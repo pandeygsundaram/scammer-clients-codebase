@@ -108,12 +108,17 @@ export async function saveScreenplay({
 /**
  * Rename a revision's note/title
  */
-export async function renameRevision(revisionId: string, note: string) {
+export async function renameRevision(revisionId: string, note: string, color?: string) {
   const session = await auth();
   const user = session?.user;
   if (!user) redirect('/auth/login');
-
-  await db.update(screenplay_revision).set({ note }).where(eq(screenplay_revision.id, revisionId));
+  const now = new Date().toISOString();
+  // If color provided, update note, color and updated_at; otherwise update note and updated_at only
+  if (typeof color !== 'undefined') {
+    await db.update(screenplay_revision).set({ note, color, updated_at: now }).where(eq(screenplay_revision.id, revisionId));
+  } else {
+    await db.update(screenplay_revision).set({ note, updated_at: now }).where(eq(screenplay_revision.id, revisionId));
+  }
   return { success: true };
 }
 

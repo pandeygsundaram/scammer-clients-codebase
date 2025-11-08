@@ -175,6 +175,7 @@ export const screenplay_revision = pgTable('screenplay_revision', {
   note: text('note'),
   content: text('content').notNull(),
   content_json: jsonb('content_json').notNull(),
+  color: text('color'),
   created_at: timestamp('created_at', { mode: 'string' }).notNull(),
   updated_at: timestamp('updated_at', { mode: 'string' }).notNull(),
 });

@@ -7,6 +7,7 @@ type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue'
 
 export const EditorShell = ({
     children,
+    topBanner,
     activeBlockType,
     onBlockTypeChange,
     screenName,
@@ -19,9 +20,16 @@ export const EditorShell = ({
     onLoadRevision,
     onRequestDownload,
     onRevisionAction,
+    onRenumber,
+    onAutosaveSettings,
+    onImportScreenplay,
+    locked,
+    onToggleLock,
+    onSync,
     currentRevisionId,
 }: {
     children: React.ReactNode;
+    topBanner?: React.ReactNode;
     activeBlockType: BlockType;
     onBlockTypeChange: (type: BlockType) => void;
     screenName?: string;
@@ -33,7 +41,13 @@ export const EditorShell = ({
     loadingRevisions?: boolean;
     onLoadRevision?: (rev: any) => void;
     onRequestDownload?: (opts: { includeHeader?: boolean; includeFooter?: boolean; includeWatermark?: boolean; includeTitlePage?: boolean }) => void;
+    onSync?: () => void;
     onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void;
+    onRenumber?: () => void;
+    onAutosaveSettings?: () => void;
+    onImportScreenplay?: () => void;
+    locked?: boolean;
+    onToggleLock?: () => void;
     currentRevisionId?: string | null;
 }) => {
     // helper to format updated_at as relative "X ago" strings
@@ -78,8 +92,8 @@ export const EditorShell = ({
         return (
             <li className={`p-2 rounded cursor-pointer ${active ? 'bg-blue-50 border-l-4 border-blue-400' : 'bg-white '}`}>
                 <div className="flex items-center gap-3 flex-row">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
-                        <span className="text-blue-600 font-medium text-sm">V{revision.version}</span>
+                    <div className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: revision.color ? revision.color : undefined }}>
+                        <span className={`${revision.color ? 'text-white' : 'text-blue-600'} font-medium text-sm`}>V{revision.version}</span>
                     </div>
                     <div className="flex-1" onClick={() => onLoadRevision?.(revision)}>
                         {/* <div className="text-sm font-medium text-gray-900">{screenName || `Revision ${revision.version}`}</div> */}
@@ -104,6 +118,18 @@ export const EditorShell = ({
         );
     };
     const [dotsOpen, setDotsOpen] = React.useState(false);
+    const dotsRef = React.useRef<HTMLDivElement | null>(null);
+    React.useEffect(() => {
+        function onDocDown(e: MouseEvent) {
+            const el = dotsRef.current;
+            if (!el) return;
+            if (!el.contains(e.target as Node)) {
+                setDotsOpen(false);
+            }
+        }
+        if (dotsOpen) document.addEventListener('mousedown', onDocDown);
+        return () => document.removeEventListener('mousedown', onDocDown);
+    }, [dotsOpen]);
     const [downloadOpen, setDownloadOpen] = React.useState(false);
     const [includeHeader, setIncludeHeader] = React.useState(true);
     const [includeFooter, setIncludeFooter] = React.useState(true);
@@ -170,16 +196,16 @@ export const EditorShell = ({
                             </button>
                         ))}
 
-                        <div className="cursor-pointer flex flex-col items-center space-y-1 hover:opacity-80 ">
-                            <Image src="/script/l.svg" alt="Lock" width={28} height={28} />
-                        </div>
+                        <button onClick={() => onToggleLock?.()} aria-pressed={locked} className="cursor-pointer flex flex-col items-center space-y-1 hover:opacity-80 p-1 rounded">
+                            <Image src={locked ? '/script/l.svg' : '/script/unlock.svg'} alt={locked ? 'Lock' : 'Unlock'} width={28} height={28} />
+                        </button>
                     </div>
 
                     {/* Right: sync and other controls */}
                     <div className="flex items-center space-x-4">
                         
 
-                        <button
+                        <button onClick={() => onSync?.()}
 
                             className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
                         >
@@ -192,15 +218,41 @@ export const EditorShell = ({
 
                         </button>
                         {/* <button className="bg-blue-50 rounded-lg p-2"><Image src="/script/sy.svg" alt="Sync" width={22} height={22} /></button> */}
-                        <div className="relative">
+                        <div className="relative" ref={dotsRef}>
                             <button onClick={() => setDotsOpen(v => !v)} className="cursor-pointer bg-blue-50 rounded-lg p-2 flex items-center justify-center h-10"><Image src="/script/vc.svg" alt="Menu" width={22} height={22} /></button>
                             {dotsOpen && (
-                                <div className="absolute right-0 mt-2 w-40 bg-white rounded shadow-lg border">
-                                    <button onClick={() => { setDotsOpen(false); setDownloadOpen(true); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50">Download PDF</button>
+                                <div className="absolute right-0 mt-2 w-48 bg-white rounded shadow-lg border">
+                                    <button onClick={() => { setDotsOpen(false); setDownloadOpen(true); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
+                                        <img src="/icons/download.svg" alt="download" className="w-4 h-4" />
+                                        <span>Download PDF</span>
+                                    </button>
+                                    <button onClick={() => { setDotsOpen(false); typeof onRenumber === 'function' && onRenumber(); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
+                                        <img src="/icons/renumber.svg" alt="renumber" className="w-4 h-4" />
+                                        <span>Renumber</span>
+                                    </button>
+                                    <button onClick={() => { setDotsOpen(false); typeof onAutosaveSettings === 'function' && onAutosaveSettings(); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
+                                        <img src="/icons/save.svg" alt="autosave" className="w-4 h-4" />
+                                        <span>Autosave Settings</span>
+                                    </button>
+                                    <button onClick={() => { setDotsOpen(false); typeof onImportScreenplay === 'function' && onImportScreenplay(); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
+                                        <img src="/icons/import.svg" alt="import" className="w-4 h-4" />
+                                        <span>Import Screenplay</span>
+                                    </button>
                                 </div>
                             )}
                         </div>
                         <button className="bg-blue-50 rounded-lg p-2"><Image src="/script/gr.svg" alt="Chat" width={22} height={22} /></button>
+                    </div>
+                </div>
+
+                {/* Top banner area (renders under the top bar, outside the white editor canvas).
+                    Reserve vertical space to avoid layout shift when banner appears. */}
+                <div className="px-6 pt-10 min-h-[65px] relative">
+                    {/* absolute-position banner so it doesn't push content when it appears/disappears */}
+                    <div className="absolute inset-0 flex items-end justify-center pointer-events-none">
+                        <div className="w-full flex justify-center pointer-events-auto">
+                            {topBanner ? topBanner : null}
+                        </div>
                     </div>
                 </div>
 
@@ -260,6 +312,8 @@ export const EditorShell = ({
                     </div>
                 </div>
             )}
+            {/* Autosave Settings Modal (managed by parent via onAutosaveSettings) */}
+            {/* This component leaves the implementation to parent; if parent provides a UI, it will control state. */}
         </div>
     );
 };
