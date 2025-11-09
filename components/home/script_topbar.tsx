@@ -8,9 +8,12 @@ import { useRouter } from 'next/navigation';
 interface TopbarProps {
   name?: string;
   projectName?: string;
+  pageName?: string;
+  movieId?: string;
+  scriptId?: string;
 }
 
-export default function ScriptTopbar({ name = "Sam", projectName }: TopbarProps) {
+export default function ScriptTopbar({ name = "Sam", projectName, pageName, movieId, scriptId }: TopbarProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
@@ -28,7 +31,7 @@ export default function ScriptTopbar({ name = "Sam", projectName }: TopbarProps)
   }, []);
 
   return (
-    <header className="flex justify-between items-center px-6 py-4 bg-white">
+    <header id="script-topbar" className="flex justify-between items-center px-6 py-4 bg-white">
       {/* Left: project title and tabs */}
       <div className="flex items-center gap-4">
         <div className="text-black font-semibold">{projectName || "Untitled Script"}</div>
@@ -36,20 +39,28 @@ export default function ScriptTopbar({ name = "Sam", projectName }: TopbarProps)
         <div className="h-6 w-px bg-gray-200" />
 
         <div className="flex items-center gap-2">
-          <button className="flex items-center gap-2 text-blue-600 bg-blue-50 px-3 py-1 rounded-md cursor-pointer">
-            <img src="/m2.svg" alt="screenwrite" className="w-4 h-4" />
-            <span className="text-sm font-medium">Screenwrite</span>
-          </button>
+          {/** highlight the active tab based on pageName prop */}
+          {(() => {
+            const isActive = (label?: string) => !!pageName && pageName === label;
+            return (
+              <>
+                <button onClick={() => { if (scriptId) router.push(`/script/${scriptId}/write`); }} className={`flex items-center gap-2 px-3 py-1 rounded-md cursor-pointer ${isActive('Screenwrite') ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50'}`}>
+                  <img src="/script/write.svg" alt="screenwrite" className="w-4 h-4" />
+                  <span className="text-sm font-medium">Screenwrite</span>
+                </button>
 
-          <button className="flex items-center gap-2 text-gray-700 px-3 py-1 rounded-md hover:bg-gray-50 cursor-pointer">
-            <img src="/icons/finance.svg" alt="docs" className="w-4 h-4" />
-            <span className="text-sm">Docs</span>
-          </button>
+                <button className={`flex items-center gap-2 px-3 py-1 rounded-md cursor-pointer ${isActive('Docs') ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50'}`}>
+                  <img src="/icons/finance.svg" alt="docs" className="w-4 h-4" />
+                  <span className="text-sm">Docs</span>
+                </button>
 
-          <button className="flex items-center gap-2 text-gray-700 px-3 py-1 rounded-md hover:bg-gray-50 cursor-pointer">
-            <img src="/icons/finance.svg" alt="censor" className="w-4 h-4" />
-            <span className="text-sm">Censor Script</span>
-          </button>
+                <button onClick={() => { if (movieId) router.push(`/censor/${movieId}`); }} className={`flex items-center gap-2 px-3 py-1 rounded-md cursor-pointer ${isActive('Censor Script') ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50'}`}>
+                  <img src="/icons/finance.svg" alt="censor" className="w-4 h-4" />
+                  <span className="text-sm">Censor Script</span>
+                </button>
+              </>
+            );
+          })()}
         </div>
       </div>
 
