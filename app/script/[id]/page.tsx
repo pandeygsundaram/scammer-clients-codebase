@@ -41,7 +41,7 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
             <ScriptSidebar active='Script Writing' />
 
         <div className="flex-1 flex flex-col md:ml-64">
-                <ScriptTopbar name={user.name!} projectName={movie.projectName} />
+                <ScriptTopbar name={user.name!} projectName={movie.projectName} pageName="Screenwrite" movieId={movies[0].id} />
                 <ScriptIntro movieId={id} />
 
                 {screenplays && screenplays.length > 0 ? (

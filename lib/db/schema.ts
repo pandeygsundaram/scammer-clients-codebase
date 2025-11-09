@@ -179,3 +179,27 @@ export const screenplay_revision = pgTable('screenplay_revision', {
   created_at: timestamp('created_at', { mode: 'string' }).notNull(),
   updated_at: timestamp('updated_at', { mode: 'string' }).notNull(),
 });
+
+export const censor_script = pgTable('censor_script', {
+  id: uuid('id').primaryKey().defaultRandom(),
+
+  screenplay_id: uuid('screenplay_id')
+    .notNull()
+    .references(() => screenplay.id, { onDelete: 'cascade' }),
+
+  // Optional sequence field to maintain order
+  line_number: integer('line_number').notNull(),
+
+  tcr: varchar('tcr', { length: 255 }),
+  description: text('description'),
+  dialogue: text('dialogue'),
+  subtitle: text('subtitle'),
+  comment: text('comment'),
+
+  created_at: timestamp('created_at', { mode: 'string', withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updated_at: timestamp('updated_at', { mode: 'string', withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
