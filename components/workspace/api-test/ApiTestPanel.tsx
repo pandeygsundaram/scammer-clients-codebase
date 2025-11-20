@@ -47,10 +47,10 @@ export default function ApiTestPanel() {
         setNewspaperId(firstId);
         localStorage.setItem("cineartery_newspaper_id", firstId);
         alert(
-          `✅ Found newspapers!\nFirst newspaper ID: ${firstId}\n\nThis has been auto-filled and saved. Click "Test All Endpoints" now.`
+          `Found newspapers!\nFirst newspaper ID: ${firstId}\n\nThis has been auto-filled and saved. Click "Test All Endpoints" now.`
         );
       } else {
-        alert("⚠️ No newspapers found in response. Check console.");
+        alert("No newspapers found in response. Check console.");
       }
     } catch (error: any) {
       alert(`Error: ${error.message}`);

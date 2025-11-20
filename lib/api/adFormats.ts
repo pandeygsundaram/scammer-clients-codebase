@@ -77,7 +77,7 @@ export const adFormatsAPI = {
       let formats: AdFormat[] = [];
 
       for (const url of urls) {
-        console.log(`🔍 Trying: ${url}`);
+        console.log(`Trying: ${url}`);
 
         const response = await fetch(url, {
           method: "GET",
@@ -109,7 +109,7 @@ export const adFormatsAPI = {
 
         if (formats.length > 0) {
           console.log(
-            `✅ SUCCESS! Found ${formats.length} formats from: ${url}`
+            `SUCCESS! Found ${formats.length} formats from: ${url}`
           );
           break;
         }
@@ -199,7 +199,7 @@ export const adFormatsAPI = {
     }
 
     const result = await response.json();
-    console.log("✅ Format created successfully!");
+    console.log(" Format created successfully!");
 
     const createdFormat = result?.data || result;
     return createdFormat;

@@ -10,7 +10,7 @@ export default function ToastProvider() {
         duration: 3000,
         style: {
           background: "#333",
-          color: "#fff",
+          color: "#fff",    
         },
         success: {
           iconTheme: {
