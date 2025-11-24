@@ -39,7 +39,7 @@ export const adPositionsAPI = {
       ];
 
       for (const url of urls) {
-        console.log(`🔍 Trying position URL: ${url}`);
+        console.log(`Trying position URL: ${url}`);
 
         const response = await fetch(url, {
           headers: {
@@ -50,13 +50,13 @@ export const adPositionsAPI = {
 
         if (response.ok) {
           const data = await response.json();
-          console.log(`📦 Position response:`, data);
+          console.log(`Position response:`, data);
 
           const positions =
             data?.data?.results || data?.results || data?.data || data || [];
 
           if (Array.isArray(positions) && positions.length > 0) {
-            console.log(`✅ Found ${positions.length} positions`);
+            console.log(` Found ${positions.length} positions`);
             return positions;
           }
         } else {

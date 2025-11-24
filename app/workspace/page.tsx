@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Settings, List, Eye, Bug } from "lucide-react";
+import { Settings, List, Eye } from "lucide-react";
 import WorkspaceSidebar from "@/components/workspace/WorkspaceSidebar";
 import WorkspaceHeader from "@/components/workspace/WorkspaceHeader";
 import AdFormatForm from "@/components/workspace/ad-formats/AdFormatForm";
@@ -11,16 +11,11 @@ import PositionsSection from "@/components/workspace/positions/PositionsSection"
 import PricingRulesSection from "@/components/workspace/pricing-rules/PricingRulesSection";
 import ListOfAdsSection from "@/components/workspace/list-of-ads/ListOfAdsSection";
 import LivePreviewSection from "@/components/workspace/live-preview/LivePreviewSection";
-import ApiTestPanel from "@/components/workspace/api-test/ApiTestPanel";
 import { workspaceSettingsAPI } from "@/lib/api/workspaceSettings";
 
 type TabType = "Normal Ads" | "Packages" | "Bundles" | "Offers";
 type SubTabType = "Ad Formats" | "Positions" | "Pricing Rules";
-type ViewType =
-  | "Manage Settings"
-  | "List of Ads"
-  | "Live Preview"
-  | "API Testing";
+type ViewType = "Manage Settings" | "List of Ads" | "Live Preview";
 
 export default function WorkspacePage() {
   const [activeTab, setActiveTab] = useState<TabType>("Normal Ads");
@@ -35,7 +30,6 @@ export default function WorkspacePage() {
     { name: "Manage Settings", icon: Settings },
     { name: "List of Ads", icon: List },
     { name: "Live Preview", icon: Eye },
-    { name: "API Testing", icon: Bug },
   ];
 
   useEffect(() => {
@@ -210,29 +204,9 @@ export default function WorkspacePage() {
               transition={{ duration: 0.3 }}
             >
               {activeSubTab === "Ad Formats" && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div>
-                    <div className="bg-gradient-to-r from-pink-50 to-purple-50 dark:bg-gray-600 dark:bg-none rounded-lg p-4 mb-4">
-                      <h2 className="text-[16px] font-normal text-gray-900 dark:text-white mb-1 mt-1">
-                        Add New Format
-                      </h2>
-                    </div>
-                    <AdFormatForm onSuccess={handleFormatSuccess} />
-                  </div>
-
-                  <div>
-                    <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4 mb-4">
-                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                        Recently Added
-                      </h2>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        Last 10 formats added to the system
-                      </p>
-                    </div>
-                    <div className="bg-white dark:bg-gray-900 rounded-lg p-6">
-                      <AdFormatList refreshTrigger={refreshKey} />
-                    </div>
-                  </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                  <AdFormatForm onSuccess={handleFormatSuccess} />
+                  <AdFormatList refreshTrigger={refreshKey} />
                 </div>
               )}
 
@@ -265,16 +239,6 @@ export default function WorkspacePage() {
               transition={{ duration: 0.3 }}
             >
               <LivePreviewSection refreshTrigger={refreshKey} />
-            </motion.div>
-          )}
-
-          {activeView === "API Testing" && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <ApiTestPanel />
             </motion.div>
           )}
         </main>

@@ -79,19 +79,16 @@ export async function apiRequest<T>(
   url: string,
   options: RequestInit = {}
 ): Promise<T> {
-  // Hardcoded token
+  // TODO: Remove hardcoded token once onboarding screen is ready
   const hardcodedToken =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
 
-  const token = hardcodedToken;
-
-  // Only send Content-Type for POST, PUT, PATCH (JSON)
-  const isJson =
-    options.method &&
-    ["POST", "PUT", "PATCH"].includes(options.method.toUpperCase());
+  const token =
+    hardcodedToken ||
+    (typeof window !== "undefined" ? localStorage.getItem("authToken") : null);
 
   const headers: HeadersInit = {
-    ...(isJson ? { "Content-Type": "application/json" } : {}),
+    "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   };
