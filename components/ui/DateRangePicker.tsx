@@ -9,11 +9,13 @@ import "react-day-picker/dist/style.css";
 interface DateRangePickerProps {
   value: { start: string; end: string };
   onChange: (range: { start: string; end: string }) => void;
+  minDate?: string;
 }
 
 export default function DateRangePicker({
   value,
   onChange,
+  minDate,
 }: DateRangePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedRange, setSelectedRange] = useState<DateRange | undefined>({
@@ -35,9 +37,9 @@ export default function DateRangePicker({
   const displayText =
     selectedRange?.from && selectedRange?.to
       ? `${format(selectedRange.from, "MMM dd, yyyy")} - ${format(
-          selectedRange.to,
-          "MMM dd, yyyy"
-        )}`
+        selectedRange.to,
+        "MMM dd, yyyy"
+      )}`
       : "Select date range";
 
   return (
@@ -66,6 +68,7 @@ export default function DateRangePicker({
               onSelect={handleSelect}
               numberOfMonths={2}
               className="rdp-custom"
+              fromDate={minDate ? new Date(minDate) : undefined}
             />
           </div>
         </>
