@@ -52,9 +52,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Google({
       clientId: process.env.AUTH_GOOGLE_ID!,
       clientSecret: process.env.AUTH_GOOGLE_SECRET!,
-  // Allow linking provider accounts to existing users when the provider verifies the email.
-  // This must be used cautiously; we also check `profile.email_verified` in the signIn callback.
-  allowDangerousEmailAccountLinking: true,
+      // Allow linking provider accounts to existing users when the provider verifies the email.
+      // This must be used cautiously; we also check `profile.email_verified` in the signIn callback.
+      allowDangerousEmailAccountLinking: true,
       authorization: {
         params: {
           prompt: "consent",
@@ -74,7 +74,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           timestamp: new Date().toISOString(),
         });
 
-  const client = new OAuth2Client(process.env.AUTH_GOOGLE_ID, process.env.AUTH_GOOGLE_SECRET);
+        const client = new OAuth2Client(process.env.AUTH_GOOGLE_ID, process.env.AUTH_GOOGLE_SECRET);
         try {
           const ticket = await client.verifyIdToken({
             idToken: account.id_token!,
@@ -88,7 +88,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               payloadEmail: payload?.email,
               timestamp: new Date().toISOString(),
             });
-            return null;
+            return { ...token, error: "GoogleIdTokenVerificationFailed" };
           }
         } catch (error) {
           console.error("Google ID token verification failed:", {
@@ -96,7 +96,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             userId: user.id,
             timestamp: new Date().toISOString(),
           });
-          return null;
+          return { ...token, error: "GoogleIdTokenVerificationError" };
         }
 
         const dbAccount = await db
@@ -118,7 +118,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             dbUserId: dbAccount[0]?.userId,
             timestamp: new Date().toISOString(),
           });
-          return null;
+          return { ...token, error: "AccountMismatch" };
         }
 
         let accessToken = account.access_token;
@@ -128,7 +128,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           try {
             if (!account.refresh_token) {
               console.error("No refresh token available to refresh access token", { userId: user.id });
-              return null;
+              return { ...token, error: "NoRefreshToken" };
             }
 
             const params = new URLSearchParams();
@@ -152,7 +152,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 userId: user.id,
                 timestamp: new Date().toISOString(),
               });
-              return null;
+              return { ...token, error: "RefreshAccessTokenError" };
             }
 
             const refreshedTokens = await tokenResp.json();
@@ -179,7 +179,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 userId: user.id,
                 timestamp: new Date().toISOString(),
               });
-              return null;
+              return { ...token, error: "RefreshAccessTokenError" };
             }
           } catch (error) {
             console.error("Token refresh failed:", {
@@ -187,7 +187,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               userId: user.id,
               timestamp: new Date().toISOString(),
             });
-            return null;
+            return { ...token, error: "RefreshAccessTokenError" };
           }
         }
 
@@ -228,7 +228,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           userId: token.id,
           timestamp: new Date().toISOString(),
         });
-        return null;
+        return { ...token, error: "TokenExpired" };
       }
 
       return token;
@@ -400,8 +400,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         timestamp: new Date().toISOString(),
       });
     },
-    async signOut(message: { token?: JWT | null; session?: void | AdapterSession | null | undefined }) {
-      const userId = "token" in message && message.token ? message.token.id : "unknown";
+    async signOut(message) {
+      const userId = ("token" in message && message.token) ? message.token.id : "unknown";
       console.log("User signed out:", {
         userId,
         timestamp: new Date().toISOString(),

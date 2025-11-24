@@ -81,7 +81,9 @@ export default function PricingRulesSection({
 
       if (Array.isArray(daily)) {
         daily.forEach((d) => {
-          dailyMap[d.day_of_week] = d;
+          if (d.day_of_week) {
+            dailyMap[d.day_of_week] = d;
+          }
         });
       }
 
@@ -99,9 +101,9 @@ export default function PricingRulesSection({
       // Ensure active property is properly set
       const normalizedFestivals = Array.isArray(festivalData)
         ? festivalData.map((f) => ({
-            ...f,
-            active: f.active === true || f.active === "true" || f.active === 1,
-          }))
+          ...f,
+          active: f.active === true || String(f.active) === "true" || Number(f.active) === 1,
+        }))
         : [];
 
       console.log("Loaded festivals with active states:", normalizedFestivals);
@@ -200,7 +202,7 @@ export default function PricingRulesSection({
       end_date: festival.end_date || "",
       price_increase:
         festival.price_increase !== undefined &&
-        festival.price_increase !== null
+          festival.price_increase !== null
           ? festival.price_increase.toString()
           : "30",
     });
@@ -307,7 +309,7 @@ export default function PricingRulesSection({
         <div className="p-6 space-y-4">
           {DAYS_OF_WEEK.map((day, index) => {
             const pricing = dailyPricing[day.key] || { multiplier: 1.0 };
-            const multiplier = pricing.multiplier;
+            const multiplier = pricing.multiplier || 1.0;
             const percentage = ((multiplier - 1) * 100).toFixed(0);
 
             return (
@@ -323,15 +325,14 @@ export default function PricingRulesSection({
                     {day.label}
                   </span>
                   <span
-                    className={`px-3 py-1 rounded-md text-xs font-medium border ${
-                      multiplier === 1.0
-                        ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600"
-                        : multiplier < 1.0
+                    className={`px-3 py-1 rounded-md text-xs font-medium border ${multiplier === 1.0
+                      ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600"
+                      : multiplier < 1.0
                         ? "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800"
                         : multiplier >= 1.3
-                        ? "bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border-green-200 dark:border-green-800"
-                        : "bg-teal-50 dark:bg-teal-900/20 text-teal-600 dark:text-teal-400 border-teal-200 dark:border-teal-800"
-                    }`}
+                          ? "bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 border-green-200 dark:border-green-800"
+                          : "bg-teal-50 dark:bg-teal-900/20 text-teal-600 dark:text-teal-400 border-teal-200 dark:border-teal-800"
+                      }`}
                   >
                     {getMultiplierLabel(multiplier)}
                   </span>
@@ -400,13 +401,13 @@ export default function PricingRulesSection({
                   onChange={(e) =>
                     editingFestival
                       ? setEditFestivalForm({
-                          ...editFestivalForm,
-                          name: e.target.value,
-                        })
+                        ...editFestivalForm,
+                        name: e.target.value,
+                      })
                       : setFestivalForm({
-                          ...festivalForm,
-                          name: e.target.value,
-                        })
+                        ...festivalForm,
+                        name: e.target.value,
+                      })
                   }
                   className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
@@ -429,15 +430,15 @@ export default function PricingRulesSection({
                   onChange={(range) =>
                     editingFestival
                       ? setEditFestivalForm({
-                          ...editFestivalForm,
-                          start_date: range.start,
-                          end_date: range.end,
-                        })
+                        ...editFestivalForm,
+                        start_date: range.start,
+                        end_date: range.end,
+                      })
                       : setFestivalForm({
-                          ...festivalForm,
-                          start_date: range.start,
-                          end_date: range.end,
-                        })
+                        ...festivalForm,
+                        start_date: range.start,
+                        end_date: range.end,
+                      })
                   }
                   minDate={getTodayDate()}
                 />
@@ -463,13 +464,13 @@ export default function PricingRulesSection({
                     onChange={(e) =>
                       editingFestival
                         ? setEditFestivalForm({
-                            ...editFestivalForm,
-                            price_increase: e.target.value,
-                          })
+                          ...editFestivalForm,
+                          price_increase: e.target.value,
+                        })
                         : setFestivalForm({
-                            ...festivalForm,
-                            price_increase: e.target.value,
-                          })
+                          ...festivalForm,
+                          price_increase: e.target.value,
+                        })
                     }
                     className="w-full pl-8 pr-10 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     required
@@ -489,7 +490,7 @@ export default function PricingRulesSection({
                             ? editFestivalForm.price_increase
                             : festivalForm.price_increase || "0"
                         ) /
-                          100
+                        100
                       ).toFixed(2)}
                       x
                     </span>
@@ -505,7 +506,7 @@ export default function PricingRulesSection({
                               ? editFestivalForm.price_increase
                               : festivalForm.price_increase || "0"
                           ) /
-                            100)
+                          100)
                       ).toLocaleString()}
                     </span>
                   </p>
@@ -583,11 +584,10 @@ export default function PricingRulesSection({
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.03 }}
-                      className={`rounded-lg p-4 border transition-all ${
-                        isActive
-                          ? "bg-purple-50 dark:bg-purple-900/10 border-purple-200 dark:border-purple-800"
-                          : "bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-700 opacity-60"
-                      }`}
+                      className={`rounded-lg p-4 border transition-all ${isActive
+                        ? "bg-purple-50 dark:bg-purple-900/10 border-purple-200 dark:border-purple-800"
+                        : "bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-700 opacity-60"
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-3 mb-3">
                         <div className="flex-1 min-w-0">
@@ -625,19 +625,17 @@ export default function PricingRulesSection({
                             festival.id &&
                             handleToggleFestival(festival.id, isActive)
                           }
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                            isActive
-                              ? "bg-blue-600"
-                              : "bg-gray-300 dark:bg-gray-600"
-                          }`}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${isActive
+                            ? "bg-blue-600"
+                            : "bg-gray-300 dark:bg-gray-600"
+                            }`}
                           title={
                             isActive ? "Click to disable" : "Click to enable"
                           }
                         >
                           <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                              isActive ? "translate-x-6" : "translate-x-1"
-                            }`}
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isActive ? "translate-x-6" : "translate-x-1"
+                              }`}
                           />
                         </button>
                       </div>

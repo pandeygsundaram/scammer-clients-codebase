@@ -19,7 +19,11 @@ const dayMapping: Record<string, string> = {
   Sun: "Sunday",
 };
 
-export default function LivePreviewSection() {
+interface LivePreviewSectionProps {
+  refreshTrigger?: number;
+}
+
+export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSectionProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [positions, setPositions] = useState<AdPosition[]>([]);
   const [selectedFormat, setSelectedFormat] = useState<AdFormat | null>(null);
@@ -32,7 +36,7 @@ export default function LivePreviewSection() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [refreshTrigger]);
 
   const loadData = async () => {
     try {
@@ -98,8 +102,8 @@ export default function LivePreviewSection() {
       return format.name?.includes("Front")
         ? "Front cover wrap"
         : format.name?.includes("Back")
-        ? "Back cover wrap"
-        : "Full wrap coverage";
+          ? "Back cover wrap"
+          : "Full wrap coverage";
     }
     if (format.area_sq_cm && format.area_sq_cm < 10) {
       return "Flexible";
@@ -409,29 +413,26 @@ export default function LivePreviewSection() {
                   <button
                     key={position.id}
                     onClick={() => setSelectedPosition(position)}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-all border-2 ${
-                      isSelected
+                    className={`w-full text-left px-4 py-3 rounded-lg transition-all border-2 ${isSelected
                         ? "bg-black dark:bg-gray-800 text-white border-black dark:border-gray-700 shadow-lg"
                         : "bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-750 border-gray-200 dark:border-gray-700"
-                    }`}
+                      }`}
                   >
                     <div className="flex justify-between items-center gap-2">
                       <div className="flex-1 min-w-0">
                         <div
-                          className={`font-bold text-sm truncate ${
-                            isSelected
+                          className={`font-bold text-sm truncate ${isSelected
                               ? "text-white"
                               : "text-gray-900 dark:text-white"
-                          }`}
+                            }`}
                         >
                           {position.name}
                         </div>
                         <div
-                          className={`text-xs mt-1 ${
-                            isSelected
+                          className={`text-xs mt-1 ${isSelected
                               ? "text-gray-300"
                               : "text-gray-500 dark:text-gray-400"
-                          }`}
+                            }`}
                         >
                           {position.label ||
                             `${((position.price_multiplier - 1) * 100).toFixed(
@@ -441,11 +442,10 @@ export default function LivePreviewSection() {
                       </div>
                       {position.label && position.label !== "standard" && (
                         <span
-                          className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${
-                            isSelected
+                          className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${isSelected
                               ? "bg-white text-gray-900"
                               : "bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 border border-orange-300 dark:border-orange-700"
-                          }`}
+                            }`}
                         >
                           {position.label}
                         </span>
@@ -484,30 +484,27 @@ export default function LivePreviewSection() {
                   <button
                     key={day}
                     onClick={() => setSelectedDay(day)}
-                    className={`w-full px-4 py-3 rounded-lg transition-all text-left border-2 ${
-                      isSelected
+                    className={`w-full px-4 py-3 rounded-lg transition-all text-left border-2 ${isSelected
                         ? "bg-black dark:bg-gray-800 text-white border-black dark:border-gray-700 shadow-lg"
                         : "bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-750 border-gray-200 dark:border-gray-700"
-                    }`}
+                      }`}
                   >
                     <div className="flex justify-between items-center">
                       <div>
                         <span
-                          className={`font-bold text-base ${
-                            isSelected
+                          className={`font-bold text-base ${isSelected
                               ? "text-white"
                               : "text-gray-900 dark:text-white"
-                          }`}
+                            }`}
                         >
                           {day}
                         </span>
                         {increase !== "0" && (
                           <span
-                            className={`ml-2 text-xs ${
-                              isSelected
+                            className={`ml-2 text-xs ${isSelected
                                 ? "text-gray-300"
                                 : "text-gray-500 dark:text-gray-400"
-                            }`}
+                              }`}
                           >
                             {increase.startsWith("-")
                               ? increase
@@ -517,11 +514,10 @@ export default function LivePreviewSection() {
                         )}
                       </div>
                       <span
-                        className={`font-bold text-base ${
-                          isSelected
+                        className={`font-bold text-base ${isSelected
                             ? "text-white"
                             : "text-gray-900 dark:text-white"
-                        }`}
+                          }`}
                       >
                         ₹{(price / 1000).toFixed(0)}k
                       </span>

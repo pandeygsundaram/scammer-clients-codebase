@@ -9,18 +9,20 @@ import toast from "react-hot-toast";
 interface ListOfAdsSectionProps {
   onEditFormat?: (formatId: string | number) => void;
   onSwitchToManageSettings?: () => void;
+  refreshTrigger?: number;
 }
 
-export default function ListOfAdsSection({ 
-  onEditFormat, 
-  onSwitchToManageSettings 
+export default function ListOfAdsSection({
+  onEditFormat,
+  onSwitchToManageSettings,
+  refreshTrigger = 0
 }: ListOfAdsSectionProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadFormats();
-  }, []);
+  }, [refreshTrigger]);
 
   const loadFormats = async () => {
     try {
@@ -52,7 +54,7 @@ export default function ListOfAdsSection({
     if (onEditFormat) {
       onEditFormat(id);
     }
-    
+
     // Switch to Manage Settings tab
     if (onSwitchToManageSettings) {
       onSwitchToManageSettings();
@@ -73,12 +75,12 @@ export default function ListOfAdsSection({
   // FIXED: Extract category name from object or string
   const getCategoryName = (category: any): string => {
     if (!category) return "Standard";
-    
+
     // If it's an object with name property
     if (typeof category === 'object' && category !== null) {
       return category.name || "Standard";
     }
-    
+
     // If it's already a string
     return String(category);
   };
@@ -107,8 +109,8 @@ export default function ListOfAdsSection({
       return format.name?.includes("Front")
         ? "Front cover wrap"
         : format.name?.includes("Back")
-        ? "Back cover wrap"
-        : "Full wrap coverage";
+          ? "Back cover wrap"
+          : "Full wrap coverage";
     }
     if (format.area_sq_cm && format.area_sq_cm < 10) {
       return "Flexible";
