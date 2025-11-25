@@ -1,9 +1,10 @@
 "use client";
-import { createScreenplay, parseFountain, createScreenplayFromParsed } from "@/lib/screenplay/screenplay";
+import { createScreenplay, parseFountain, createScreenplayFromParsed, getAllScreenplays } from "@/lib/screenplay/screenplay";
 import { useRouter } from 'next/navigation';
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { IoAdd, IoCloudUpload } from "react-icons/io5";
+import type { Screenplay, ParsedScene } from '@/types/screenplay';
 
 export default function ScriptIntro({ movieId }: { movieId: string }) {
     const [started, setStarted] = useState(false);
@@ -42,7 +43,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
         // simulate network
         // await new Promise((r) => setTimeout(r, 400));
         try {
-            const spResp: any = await createScreenplay({ title: projectName, movieId });
+            const spResp = await createScreenplay({ title: projectName, movieId }) as { success: boolean; id: string };
             const screenplayId = spResp?.id;
             if (screenplayId) {
                 // redirect to write page
@@ -57,7 +58,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
 
     // --- Import flow ---
     const [parsing, setParsing] = useState(false);
-    const [parsedScenes, setParsedScenes] = useState<any[] | null>(null);
+    const [parsedScenes, setParsedScenes] = useState<ParsedScene[] | null>(null);
     const [previewOpen, setPreviewOpen] = useState(false);
     const [importing, setImporting] = useState(false);
     const [importProgress, setImportProgress] = useState(0);
@@ -68,7 +69,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
         const text = await file.text();
         setParsing(true);
         try {
-            const scenes: any = await parseFountain(text as string);
+            const scenes = await parseFountain(text as string) as ParsedScene[];
             setParsedScenes(scenes || []);
             // show modal to accept name
             setModalOpen(true);
@@ -95,8 +96,8 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
         }, 300);
 
         try {
-            const fullContent = (parsedScenes || []).map((s: any) => s.heading + '\n' + (s.lines || []).join('\n')).join('\n\n');
-            const res: any = await createScreenplayFromParsed({ title: projectName, movieId, content: fullContent });
+            const fullContent = (parsedScenes || []).map((s: ParsedScene) => (s.heading || '') + '\n' + ((s.lines || []) as string[]).join('\n')).join('\n\n');
+            const res = await createScreenplayFromParsed({ title: projectName, movieId, content: fullContent }) as { success: boolean; id: string };
             const id = res?.id;
 
             // finish progress
@@ -136,7 +137,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
     ];
 
     // Scene preview component: renders a scene heading + excerpt (collapsed) and full formatted lines when expanded
-    function ScenePreview({ scene, index }: { scene: any; index: number }) {
+    function ScenePreview({ scene, index }: { scene: ParsedScene; index: number }) {
         const [expanded, setExpanded] = useState(false);
 
         const heading = scene.heading || '';
@@ -334,7 +335,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
                                             setModalOpen(false);
                                             setTimeout(() => setPreviewOpen(true), 150);
                                         } else {
-                                            await handleCreateProject(e as any);
+                                            await handleCreateProject(e as React.MouseEvent);
                                         }
                                     }}
                                     className="w-full bg-blue-500 text-white py-3 rounded-full hover:bg-blue-600 cursor-pointer"
@@ -370,7 +371,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
                             </div>
                             <div className="p-6 max-h-[60vh] overflow-auto">
                                 <ul className="space-y-3">
-                                    {parsedScenes.map((s: any, idx: number) => (
+                                    {parsedScenes.map((s: ParsedScene, idx: number) => (
                                         <ScenePreview scene={s} index={idx} key={idx} />
                                     ))}
                                 </ul>
