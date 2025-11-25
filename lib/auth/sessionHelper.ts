@@ -33,7 +33,7 @@ export function verifyTOTP(token: string, secret: string) {
 
 import { NextRequest, NextResponse } from "next/server";
 
-export function json(data: any, init?: ResponseInit) {
+export function json(data: unknown, init?: ResponseInit) {
     return NextResponse.json(data, init);
 }
 
