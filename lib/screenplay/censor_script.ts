@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth/authConfig';
 import { db } from '@/lib/db/db';
 import { censor_script, screenplay } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
+import { CensorScriptRow } from '@/types/screenplay';
 
 /**
  * Get censor_script row by screenplay id
@@ -22,7 +23,7 @@ export async function getCensorScript(screenplayId: string) {
  * Initialize a censor script from the screenplay content by extracting dialogue blocks.
  * Stores the entries array as JSON string in the `dialogue` column (schema is a single-row per screenplay).
  */
-export async function initCensorScriptFromScreenplay(screenplayId: string) {
+export async function initCensorScriptFromScreenplay(screenplayId: string): Promise<CensorScriptRow[]> {
   const session = await auth();
   const user = session?.user;
   if (!user) throw new Error('Unauthorized');
@@ -35,10 +36,10 @@ export async function initCensorScriptFromScreenplay(screenplayId: string) {
   const entries: Array<{ tcrStart: string; tcrEnd: string; description: string; dialogue: string; subtitle: string }> = [];
 
   // Walk through content_json and collect dialogue blocks only
-  for (const node of contentJson as any[]) {
+  for (const node of contentJson as Array<{type?: string; children?: Array<{text?: string}>}>) {
     if (!node) continue;
     if (node.type === 'dialogue') {
-      const text = (node.children || []).map((c: any) => c.text).join('\n').trim();
+      const text = (node.children || []).map((c: {text?: string}) => c.text).join('\n').trim();
       entries.push({ tcrStart: '', tcrEnd: '', description: '', dialogue: text, subtitle: '' });
     }
   }
@@ -46,7 +47,7 @@ export async function initCensorScriptFromScreenplay(screenplayId: string) {
   const now = new Date().toISOString();
   // delete any existing rows for this screenplay and insert entries as individual rows
   await db.delete(censor_script).where(eq(censor_script.screenplay_id, screenplayId));
-  const out: any[] = [];
+  const out: CensorScriptRow[] = [];
   for (let i = 0; i < entries.length; i++) {
     const ent = entries[i];
     const line_number = i + 1;
@@ -61,7 +62,7 @@ export async function initCensorScriptFromScreenplay(screenplayId: string) {
       created_at: now,
       updated_at: now,
     });
-    out.push({ tcrStart: '', tcrEnd: '', description: ent.description || '', dialogue: ent.dialogue || '', subtitle: ent.subtitle || '', line_number });
+    out.push({ id: '', tcrStart: '', tcrEnd: '', description: ent.description || '', dialogue: ent.dialogue || '', subtitle: ent.subtitle || '', comment: '', line_number });
   }
 
   return out;
@@ -70,7 +71,7 @@ export async function initCensorScriptFromScreenplay(screenplayId: string) {
 /**
  * Upsert censor script (replace entries). We store the entries array as JSON in `dialogue`.
  */
-export async function upsertCensorScript(screenplayId: string, entries: any[]) {
+export async function upsertCensorScript(screenplayId: string, entries: CensorScriptRow[]) {
   const session = await auth();
   const user = session?.user;
   if (!user) throw new Error('Unauthorized');
@@ -83,7 +84,7 @@ export async function upsertCensorScript(screenplayId: string, entries: any[]) {
  * Get all censor_script rows for a screenplay, ordered by line_number.
  * Returns rows mapped to the editor-friendly shape (tcrStart, tcrEnd, description, dialogue, subtitle, comment, id, line_number)
  */
-export async function getAllCensorRows(screenplayId: string) {
+export async function getAllCensorRows(screenplayId: string): Promise<CensorScriptRow[]> {
   const session = await auth();
   const user = session?.user;
   if (!user) throw new Error('Unauthorized');
@@ -122,7 +123,7 @@ export async function getAllCensorRows(screenplayId: string) {
  * Save a batch of censor rows for a screenplay. This replaces existing rows for the screenplay
  * with the provided array. Each entry should include line_number and fields; id is optional.
  */
-export async function saveCensorBatch(screenplayId: string, entries: Array<any>) {
+export async function saveCensorBatch(screenplayId: string, entries: CensorScriptRow[]) {
   const session = await auth();
   const user = session?.user;
   if (!user) throw new Error('Unauthorized');
@@ -156,12 +157,12 @@ export async function saveCensorBatch(screenplayId: string, entries: Array<any>)
 /**
  * Update a single censor row by id. Partial fields allowed.
  */
-export async function updateCensorRow(screenplayId: string, rowId: string, patch: Partial<any>) {
+export async function updateCensorRow(screenplayId: string, rowId: string, patch: Partial<CensorScriptRow>) {
   const session = await auth();
   const user = session?.user;
   if (!user) throw new Error('Unauthorized');
 
-  const setObj: any = {};
+  const setObj: Record<string, any> = {};
   if (patch.tcrStart !== undefined || patch.tcrEnd !== undefined) {
     const tcr = [patch.tcrStart || '', patch.tcrEnd || ''].filter(Boolean).join(' ').trim();
     setObj.tcr = tcr;

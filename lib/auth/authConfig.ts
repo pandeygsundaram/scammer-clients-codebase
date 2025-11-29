@@ -257,7 +257,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         console.log("signIn callback (google) invoked", { email: user.email, providerAccountId: account.providerAccountId, timestamp: new Date().toISOString() });
         // If Google reports the email as verified, allow NextAuth to link the provider to an existing user.
         // This avoids the OAuthAccountNotLinked error for verified emails.
-        if (profile && (profile as any).email_verified) {
+        if (profile && (profile as {email_verified?: boolean}).email_verified) {
           console.log("Google signIn: email verified, allowing provider linking for user", { email: user.email, timestamp: new Date().toISOString() });
           return true;
         }
