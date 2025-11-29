@@ -88,7 +88,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-
       - name: Install dependencies
-        run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
+        run: |
+          # Install all dependencies including devDependencies for typechecking
+          npm ci --include=dev || npm install
       - name: Verify workspace components exist
         run: |
           echo "=== Checking workspace components ==="
@@ -106,14 +108,11 @@ jobs:
       - name: Type check
         run: npm run typecheck
       - name: Build with Next.js
-        uses: actions/nextjs@v4
-        with:
-          command: build
-          node-version: "24"
+        run: next build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ github.workspace }}/out
+          path: ./out
 
   # Deployment job
   deploy:
