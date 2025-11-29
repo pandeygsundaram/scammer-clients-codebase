@@ -8,6 +8,10 @@ import WorkspaceHeader from "@/components/workspace/WorkspaceHeader";
 import AdFormatList from "@/components/workspace/ad-formats/AdFormatList";
 import AdFormatForm from "@/components/workspace/ad-formats/AdFormatForm";
 import PositionsSection from "@/components/workspace/positions/PositionsSection";
+import { workspaceSettingsAPI } from "@/lib/api/workspaceSettings";
+import PricingRulesSection from "@/components/workspace/pricing-rules/PricingRulesSection";
+import ListOfAdsSection from "@/components/workspace/list-of-ads/ListOfAdsSection";
+import LivePreviewSection from "@/components/workspace/live-preview/LivePreviewSection";
 
 type TabType = "Normal Ads" | "Packages" | "Bundles" | "Offers";
 type SubTabType = "Ad Formats" | "Positions" | "Pricing Rules";
