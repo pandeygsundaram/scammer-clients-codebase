@@ -108,7 +108,7 @@ jobs:
       - name: Type check
         run: npm run typecheck
       - name: Build with Next.js
-        run: next build
+        run: npx next build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
