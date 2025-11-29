@@ -73,6 +73,10 @@ jobs:
           #
           # You may remove this line if you want to manage the configuration yourself.
           static_site_generator: next
+      - name: Verify Next.js config after Pages setup
+        run: |
+          echo "=== Next.js config content ==="
+          cat next.config.js || echo "next.config.js not found"
       - name: Restore cache
         uses: actions/cache@v4
         with:
@@ -85,8 +89,24 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-
       - name: Install dependencies
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
+      - name: Verify workspace components exist
+        run: |
+          echo "=== Checking workspace components ==="
+          ls -la components/workspace/ || true
+          echo "=== Checking ad-formats ==="
+          ls -la components/workspace/ad-formats/ || true
+          echo "=== Checking positions ==="
+          ls -la components/workspace/positions/ || true
+          echo "=== Verifying specific files ==="
+          test -f components/workspace/WorkspaceSidebar.tsx && echo "✓ WorkspaceSidebar.tsx exists" || echo "✗ WorkspaceSidebar.tsx missing"
+          test -f components/workspace/WorkspaceHeader.tsx && echo "✓ WorkspaceHeader.tsx exists" || echo "✗ WorkspaceHeader.tsx missing"
+          test -f components/workspace/ad-formats/AdFormatForm.tsx && echo "✓ AdFormatForm.tsx exists" || echo "✗ AdFormatForm.tsx missing"
+          test -f components/workspace/ad-formats/AdFormatList.tsx && echo "✓ AdFormatList.tsx exists" || echo "✗ AdFormatList.tsx missing"
+          test -f components/workspace/positions/PositionsSection.tsx && echo "✓ PositionsSection.tsx exists" || echo "✗ PositionsSection.tsx missing"
+      - name: Type check
+        run: npm run typecheck
       - name: Build with Next.js
-        run: ${{ steps.detect-package-manager.outputs.runner }} next build
+        run: next build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
