@@ -106,13 +106,17 @@ jobs:
       - name: Type check
         run: npm run typecheck
       - name: Build with Next.js
-        env:
-          NODE_ENV: production
-        run: ${{ steps.detect-package-manager.outputs.runner }} next build
+        uses: actions/nextjs@v4
+        with:
+          command: build
+          node-version: "24"
+          cache: ${{ steps.detect-package-manager.outputs.manager }}
+          env:
+            NODE_ENV: production
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./out
+          path: ${{ github.workspace }}/out
 
   # Deployment job
   deploy:
