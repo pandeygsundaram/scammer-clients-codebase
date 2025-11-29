@@ -3,10 +3,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Settings, List, Eye } from "lucide-react";
-import PricingRulesSection from "@/components/workspace/pricing-rules/PricingRulesSection";
-import ListOfAdsSection from "@/components/workspace/list-of-ads/ListOfAdsSection";
-import LivePreviewSection from "@/components/workspace/live-preview/LivePreviewSection";
-import { workspaceSettingsAPI } from "@/lib/api/workspaceSettings";
 import WorkspaceSidebar from "@/components/workspace/WorkspaceSidebar";
 import WorkspaceHeader from "@/components/workspace/WorkspaceHeader";
 import AdFormatList from "@/components/workspace/ad-formats/AdFormatList";
