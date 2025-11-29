@@ -110,7 +110,6 @@ jobs:
         with:
           command: build
           node-version: "24"
-          cache: ${{ steps.detect-package-manager.outputs.manager }}
           env:
             NODE_ENV: production
       - name: Upload artifact
