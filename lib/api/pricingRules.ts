@@ -49,9 +49,20 @@ export interface FestivalPeriodUpdate {
 }
 
 const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
 
-// CRITICAL: Day name mapping between UI and API
+// Fallback pricing when API fails
+const FALLBACK_DAILY_PRICING: DailyPricing[] = [
+  { id: '1', day_of_week: 'Monday', multiplier: 1.0 },
+  { id: '2', day_of_week: 'Tuesday', multiplier: 1.0 },
+  { id: '3', day_of_week: 'Wednesday', multiplier: 1.05 },
+  { id: '4', day_of_week: 'Thursday', multiplier: 1.1 },
+  { id: '5', day_of_week: 'Friday', multiplier: 1.15 },
+  { id: '6', day_of_week: 'Saturday', multiplier: 1.25 },
+  { id: '7', day_of_week: 'Sunday', multiplier: 1.4 },
+];
+
+// Day name mapping
 const DAY_MAP_UI_TO_API: Record<string, string> = {
   Monday: "mon",
   Tuesday: "tue",
@@ -84,53 +95,66 @@ export const pricingRulesAPI = {
         API_ENDPOINTS.adDay.getAll,
       ];
 
+      console.log('🔍 Fetching daily pricing...');
+
       for (const url of urls) {
-        console.log(`Trying ad day URL: ${url}`);
+        try {
+          console.log(`📅 Trying: ${url}`);
 
-        const response = await fetch(url, {
-          headers: {
-            Authorization: `Bearer ${hardcodedToken}`,
-            "Content-Type": "application/json",
-          },
-        });
+          const response = await fetch(url, {
+            headers: {
+              Authorization: `Bearer ${hardcodedToken}`,
+              "Content-Type": "application/json",
+            },
+          });
 
-        if (response.ok) {
-          const data = await response.json();
-          console.log("Ad day response:", data);
+          console.log(`📡 Pricing API status: ${response.status}`);
 
-          const days =
-            data?.data?.results || data?.results || data?.data || data || [];
-
-          if (Array.isArray(days) && days.length > 0) {
-            console.log(`Found ${days.length} existing ad days`);
-
-            // CRITICAL: Convert API day format to UI format
-            const normalized = days.map((d: any) => {
-              const apiDay = d.day || d.day_of_week;
-              const uiDay = DAY_MAP_API_TO_UI[apiDay] || apiDay;
-
-              console.log(`📝 Mapping: API "${apiDay}" → UI "${uiDay}"`);
-
-              return {
-                id: d.id,
-                day_of_week: uiDay, // UI uses full name
-                multiplier: parseFloat(
-                  d.price_multiplier || d.multiplier || 1.0
-                ),
-                media_type: d.media_type,
-              };
-            });
-
-            return normalized;
+          if (response.status === 500) {
+            console.warn(`❌ HTTP 500 - Trying next URL...`);
+            continue;
           }
+
+          if (response.ok) {
+            const data = await response.json();
+            console.log("📅 Pricing response:", data);
+
+            const days =
+              data?.data?.results || data?.results || data?.data || data || [];
+
+            if (Array.isArray(days) && days.length > 0) {
+              console.log(`✅ Found ${days.length} pricing rules from API`);
+
+              // Convert API format to UI format
+              const normalized = days.map((d: any) => {
+                const apiDay = d.day || d.day_of_week;
+                const uiDay = DAY_MAP_API_TO_UI[apiDay] || apiDay;
+
+                return {
+                  id: d.id,
+                  day_of_week: uiDay,
+                  multiplier: parseFloat(
+                    d.price_multiplier || d.multiplier || 1.0
+                  ),
+                  media_type: d.media_type,
+                };
+              });
+
+              return normalized;
+            }
+          }
+        } catch (error) {
+          console.error(`❌ Error with URL ${url}:`, error);
         }
       }
 
-      console.log("⚠️ No existing days found");
-      return [];
+      console.warn('⚠️ All pricing API endpoints failed. Using fallback data.');
+      return FALLBACK_DAILY_PRICING;
+
     } catch (error) {
-      console.error("Error fetching ad days:", error);
-      return [];
+      console.error("❌ Error fetching pricing:", error);
+      console.warn('⚠️ Using fallback pricing.');
+      return FALLBACK_DAILY_PRICING;
     }
   },
 
@@ -141,7 +165,6 @@ export const pricingRulesAPI = {
   /* ---------------- CREATE DAY ------------------ */
 
   async createDay(day: DailyPricingCreate): Promise<DailyPricing> {
-    // Convert UI day name to API format
     const apiDay =
       DAY_MAP_UI_TO_API[day.day_of_week] ||
       day.day_of_week.substring(0, 3).toLowerCase();
@@ -149,12 +172,10 @@ export const pricingRulesAPI = {
     console.log(`🚀 Creating day: UI "${day.day_of_week}" → API "${apiDay}"`);
 
     const body = {
-      day: apiDay, // API expects: "mon", "tue", etc.
+      day: apiDay,
       price_multiplier: day.multiplier,
       media_type: "newsagency",
     };
-
-    console.log("   Sending:", body);
 
     const result = await apiRequest<any>(API_ENDPOINTS.adDay.create, {
       method: "POST",
@@ -163,7 +184,7 @@ export const pricingRulesAPI = {
 
     return {
       id: result.id,
-      day_of_week: day.day_of_week, // Return UI format
+      day_of_week: day.day_of_week,
       multiplier: day.multiplier,
       media_type: result.media_type,
     };
@@ -219,30 +240,32 @@ export const pricingRulesAPI = {
       ];
 
       for (const url of urls) {
-        console.log(`Trying special day URL: ${url}`);
+        try {
+          const response = await fetch(url, {
+            headers: {
+              Authorization: `Bearer ${hardcodedToken}`,
+              "Content-Type": "application/json",
+            },
+          });
 
-        const response = await fetch(url, {
-          headers: {
-            Authorization: `Bearer ${hardcodedToken}`,
-            "Content-Type": "application/json",
-          },
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          console.log(`Special day response:`, data);
-
-          const specialDays =
-            data?.data?.results || data?.results || data?.data || data || [];
-
-          if (Array.isArray(specialDays) && specialDays.length > 0) {
-            console.log(` Found ${specialDays.length} special days`);
-            return specialDays;
+          if (response.status === 500) {
+            continue;
           }
+
+          if (response.ok) {
+            const data = await response.json();
+            const specialDays =
+              data?.data?.results || data?.results || data?.data || data || [];
+
+            if (Array.isArray(specialDays) && specialDays.length > 0) {
+              return specialDays;
+            }
+          }
+        } catch (error) {
+          console.error(`Error fetching special days:`, error);
         }
       }
 
-      console.log("⚠️ No special days found");
       return [];
     } catch (error) {
       console.error("Error fetching special days:", error);

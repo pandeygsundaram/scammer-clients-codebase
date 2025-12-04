@@ -1,15 +1,17 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { ThemeProvider } from "@/contexts/ThemeContext";
-import ToastProvider from "@/components/providers/ToastProvider";
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { CartProvider } from '@/contexts/CartContext';
+import { CompareProvider } from '@/contexts/CompareContext';
+import { SavedProvider } from '@/contexts/SavedContext';
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: "News Agency Platform",
-  description: "Manage newspaper advertising",
+  title: 'CineArtery - Media Planning Platform',
+  description: 'Professional media planning and advertising solutions',
 };
 
 export default function RootLayout({
@@ -20,12 +22,16 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <ThemeProvider>
-          <AuthProvider>
-            <ToastProvider />
-            {children}
-          </AuthProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <CartProvider>
+            <CompareProvider>
+              <SavedProvider>
+                {children}
+                <Toaster position="top-right" />
+              </SavedProvider>
+            </CompareProvider>
+          </CartProvider>
+        </AuthProvider>
       </body>
     </html>
   );

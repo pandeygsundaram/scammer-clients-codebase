@@ -26,7 +26,53 @@ export interface AdPositionUpdate {
 }
 
 const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
+
+// Fallback positions when API fails
+const FALLBACK_POSITIONS: AdPosition[] = [
+  {
+    id: '1',
+    name: 'Front Page',
+    description: 'Premium front page placement',
+    price_multiplier: 1.5,
+    label: '+50%',
+  },
+  {
+    id: '2',
+    name: 'Back Page',
+    description: 'Back page placement',
+    price_multiplier: 1.3,
+    label: '+30%',
+  },
+  {
+    id: '3',
+    name: 'Main Section',
+    description: 'Main section placement',
+    price_multiplier: 1.0,
+    label: 'Base',
+  },
+  {
+    id: '4',
+    name: 'Sports Section',
+    description: 'Sports section placement',
+    price_multiplier: 1.1,
+    label: '+10%',
+  },
+  {
+    id: '5',
+    name: 'Business Section',
+    description: 'Business section placement',
+    price_multiplier: 1.1,
+    label: '+10%',
+  },
+  {
+    id: '6',
+    name: 'Supplement',
+    description: 'Supplement section',
+    price_multiplier: 0.85,
+    label: '-15%',
+  },
+];
 
 export const adPositionsAPI = {
   async getAll(): Promise<AdPosition[]> {
@@ -38,44 +84,62 @@ export const adPositionsAPI = {
         API_ENDPOINTS.adPosition.getAll,
       ];
 
+      console.log('🔍 Fetching ad positions...');
+
       for (const url of urls) {
-        console.log(`Trying position URL: ${url}`);
+        try {
+          console.log(`📍 Trying: ${url}`);
 
-        const response = await fetch(url, {
-          headers: {
-            Authorization: `Bearer ${hardcodedToken}`,
-            "Content-Type": "application/json",
-          },
-        });
+          const response = await fetch(url, {
+            headers: {
+              Authorization: `Bearer ${hardcodedToken}`,
+              "Content-Type": "application/json",
+            },
+          });
 
-        if (response.ok) {
-          const data = await response.json();
-          console.log(`Position response:`, data);
+          console.log(`📡 Position API status: ${response.status}`);
 
-          const positions =
-            data?.data?.results || data?.results || data?.data || data || [];
-
-          if (Array.isArray(positions) && positions.length > 0) {
-            console.log(` Found ${positions.length} positions`);
-            return positions;
+          if (response.status === 500) {
+            console.warn(`❌ HTTP 500 - Trying next URL...`);
+            continue;
           }
-        } else {
-          console.warn(`❌ Failed: ${response.status}`);
+
+          if (response.ok) {
+            const data = await response.json();
+            console.log(`📍 Position response:`, data);
+
+            const positions =
+              data?.data?.results || data?.results || data?.data || data || [];
+
+            if (Array.isArray(positions) && positions.length > 0) {
+              console.log(`✅ Found ${positions.length} positions from API`);
+              return positions;
+            }
+          }
+        } catch (error) {
+          console.error(`❌ Error with URL ${url}:`, error);
         }
       }
 
-      console.log("No positions found");
-      return [];
+      console.warn('⚠️ All position API endpoints failed. Using fallback data.');
+      return FALLBACK_POSITIONS;
+
     } catch (error) {
-      console.error("Error fetching positions:", error);
-      return [];
+      console.error("❌ Error fetching positions:", error);
+      console.warn('⚠️ Using fallback positions.');
+      return FALLBACK_POSITIONS;
     }
   },
 
   async getById(id: string): Promise<AdPosition | null> {
-    return apiRequest<AdPosition>(API_ENDPOINTS.adPosition.getById(id), {
-      method: "GET",
-    });
+    try {
+      return apiRequest<AdPosition>(API_ENDPOINTS.adPosition.getById(id), {
+        method: "GET",
+      });
+    } catch (error) {
+      const fallback = FALLBACK_POSITIONS.find(p => p.id === id);
+      return fallback || null;
+    }
   },
 
   async create(position: AdPositionCreate): Promise<AdPosition> {

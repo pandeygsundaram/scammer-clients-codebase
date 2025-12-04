@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.dev.cineartery.com/api";
 
 export const API_ENDPOINTS = {
   adCategory: {
@@ -51,6 +51,9 @@ export const API_ENDPOINTS = {
     delete: (id: string | number) =>
       `${API_BASE_URL}/newspaper/ad-special-day/${id}/`,
   },
+  adPurchase: {
+    getAll: `${API_BASE_URL}/newspaper/ad-purchase/`,
+  },
   compareMedia: {
     get: `${API_BASE_URL}/newspaper/compare-media/`,
   },
@@ -59,16 +62,17 @@ export const API_ENDPOINTS = {
     get: `${API_BASE_URL}/newspaper/live-preview/`,
   },
   newsAgency: {
+    getListing: `${API_BASE_URL}/newspaper/newsagency-listing/`,
     getDetails: (id: string | number) =>
       `${API_BASE_URL}/newspaper/newsagency-details/${id}/`,
-    getListing: `${API_BASE_URL}/newspaper/newsagency-listing/`,
   },
   cart: {
-    getAll: `${API_BASE_URL}/purchase-ad/cart/`,
-    create: `${API_BASE_URL}/purchase-ad/cart/`,
-    getById: (id: string | number) => `${API_BASE_URL}/purchase-ad/cart/${id}/`,
-    update: (id: string | number) => `${API_BASE_URL}/purchase-ad/cart/${id}/`,
-    delete: (id: string | number) => `${API_BASE_URL}/purchase-ad/cart/${id}/`,
+    // ✅ CORRECTED: Using /cart/producer/cart/ instead of /purchase-ad/cart/
+    getAll: `${API_BASE_URL}/cart/producer/cart/`,
+    create: `${API_BASE_URL}/cart/producer/cart/`,
+    getById: (id: string | number) => `${API_BASE_URL}/cart/producer/cart/${id}/`,
+    update: (id: string | number) => `${API_BASE_URL}/cart/producer/cart/${id}/`,
+    delete: (id: string | number) => `${API_BASE_URL}/cart/producer/cart/${id}/`,
   },
   auth: {
     googleLogin: `${API_BASE_URL}/auth/google_login/`,
@@ -81,7 +85,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   // TODO: Remove hardcoded token once onboarding screen is ready
   const hardcodedToken =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
 
   const token =
     hardcodedToken ||

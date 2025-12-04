@@ -61,12 +61,122 @@ export interface AdFormatUpdate {
 }
 
 const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
+
+// Fallback formats matching original mock data design
+const FALLBACK_FORMATS: AdFormat[] = [
+  { 
+    id: 'custom', 
+    name: 'Custom Sized Ad', 
+    category: 'Custom',
+    dimensions: 'Flexible', 
+    price: 450, 
+    format_type: 'standard' 
+  },
+  { 
+    id: 'quarter', 
+    name: 'Quarter Page', 
+    category: 'Standard',
+    dimensions: '25cm × 18cm', 
+    area_sq_cm: 450, 
+    price: 125000, 
+    format_type: 'standard' 
+  },
+  { 
+    id: 'half', 
+    name: 'Half Page', 
+    category: 'Standard',
+    dimensions: '36cm × 25cm', 
+    area_sq_cm: 900, 
+    price: 245000, 
+    format_type: 'standard' 
+  },
+  { 
+    id: 'full', 
+    name: 'Full Page', 
+    category: 'Standard',
+    dimensions: '36cm × 50cm', 
+    area_sq_cm: 1800, 
+    price: 485000, 
+    format_type: 'standard' 
+  },
+  { 
+    id: 'jacket-front', 
+    name: 'Jacket Front', 
+    category: 'Premium',
+    dimensions: 'Front cover wrap', 
+    price: 750000, 
+    format_type: 'standard' 
+  },
+  { 
+    id: 'jacket-back', 
+    name: 'Jacket Back', 
+    category: 'Premium',
+    dimensions: 'Back cover wrap', 
+    price: 650000, 
+    format_type: 'standard' 
+  },
+  { 
+    id: 'jacket-both', 
+    name: 'Jacket Both Sides', 
+    category: 'Premium',
+    dimensions: 'Full wrap coverage', 
+    price: 1200000, 
+    format_type: 'standard' 
+  },
+  { 
+    id: 'pointer', 
+    name: 'Pointer Ad', 
+    category: 'Special',
+    dimensions: '5cm × 10cm', 
+    price: 45000, 
+    format_type: 'custom' 
+  },
+  { 
+    id: 'skybus', 
+    name: 'Skybus Banner', 
+    category: 'Special',
+    dimensions: '8cm × 25cm', 
+    price: 85000, 
+    format_type: 'custom' 
+  },
+  { 
+    id: 'display', 
+    name: 'Display Classified', 
+    category: 'Special',
+    dimensions: 'Editorial-style ad', 
+    price: 3500, 
+    format_type: 'custom' 
+  },
+  { 
+    id: 'advertorial', 
+    name: 'Advertorial', 
+    category: 'Special',
+    dimensions: 'Editorial-style ad', 
+    price: 125000, 
+    format_type: 'custom' 
+  },
+  { 
+    id: 'obituary', 
+    name: 'Obituary Ad', 
+    category: 'Special',
+    dimensions: 'Per sq cm', 
+    price: 8500, 
+    format_type: 'custom' 
+  },
+  { 
+    id: 'notice', 
+    name: 'Public Notice', 
+    category: 'Special',
+    dimensions: 'Per sq cm', 
+    price: 4500, 
+    format_type: 'custom' 
+  },
+];
 
 export const adFormatsAPI = {
   async getAll(): Promise<AdFormat[]> {
     try {
-      // Try with media_type=newsagency as suggested by backend
       const urls = [
         `${API_ENDPOINTS.adFormat.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adFormat.getAll}?media_type=newsagency`,
@@ -74,63 +184,77 @@ export const adFormatsAPI = {
         API_ENDPOINTS.adFormat.getAll,
       ];
 
-      let formats: AdFormat[] = [];
+      console.log('🔍 Fetching ad formats...');
 
       for (const url of urls) {
-        console.log(`Trying: ${url}`);
+        try {
+          console.log(`📋 Trying: ${url}`);
 
-        const response = await fetch(url, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${hardcodedToken}`,
-          },
-        });
+          const response = await fetch(url, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${hardcodedToken}`,
+            },
+          });
 
-        if (!response.ok) {
-          console.warn(`❌ HTTP ${response.status}`);
-          continue;
-        }
+          console.log(`📡 Format API status: ${response.status}`);
 
-        const data = await response.json();
+          // Handle 401 (Unauthorized) - token expired
+          if (response.status === 401) {
+            console.warn(`❌ HTTP 401 - Token expired, using fallback data`);
+            continue;
+          }
 
-        if (data?.data?.results && Array.isArray(data.data.results)) {
-          formats = data.data.results;
-        } else if (data?.results && Array.isArray(data.results)) {
-          formats = data.results;
-        } else if (Array.isArray(data?.data)) {
-          formats = data.data;
-        } else if (Array.isArray(data)) {
-          formats = data;
-        }
+          if (response.status === 500) {
+            console.warn(`❌ HTTP 500 - Trying next URL...`);
+            continue;
+          }
 
-        const count = data?.data?.count || data?.count || 0;
-        console.log(`Count: ${count}, Results: ${formats.length}`);
+          if (response.ok) {
+            const data = await response.json();
+            console.log('📋 Format response:', data);
 
-        if (formats.length > 0) {
-          console.log(
-            `SUCCESS! Found ${formats.length} formats from: ${url}`
-          );
-          break;
+            let formats: AdFormat[] = [];
+            
+            if (data?.data?.results && Array.isArray(data.data.results)) {
+              formats = data.data.results;
+            } else if (data?.results && Array.isArray(data.results)) {
+              formats = data.results;
+            } else if (Array.isArray(data?.data)) {
+              formats = data.data;
+            } else if (Array.isArray(data)) {
+              formats = data;
+            }
+
+            if (formats.length > 0) {
+              console.log(`✅ Found ${formats.length} formats from API`);
+              
+              // Process dimensions
+              return formats.map((format) => {
+                if (format.dimensions && !format.length_cm && !format.width_cm) {
+                  const parts = format.dimensions.split("*");
+                  if (parts.length === 2) {
+                    const [length, width] = parts.map((v) => parseFloat(v.trim()));
+                    return { ...format, length_cm: length, width_cm: width };
+                  }
+                }
+                return format;
+              });
+            }
+          }
+        } catch (error) {
+          console.error(`❌ Error with URL ${url}:`, error);
         }
       }
 
-      console.log(`📈 Final total: ${formats.length} formats`);
+      console.warn('⚠️ All format API endpoints failed. Using fallback data.');
+      return FALLBACK_FORMATS;
 
-      // Process dimensions
-      return formats.map((format) => {
-        if (format.dimensions && !format.length_cm && !format.width_cm) {
-          const parts = format.dimensions.split("*");
-          if (parts.length === 2) {
-            const [length, width] = parts.map((v) => parseFloat(v.trim()));
-            return { ...format, length_cm: length, width_cm: width };
-          }
-        }
-        return format;
-      });
     } catch (error) {
-      console.error("❌ Error:", error);
-      return [];
+      console.error("❌ Error fetching formats:", error);
+      console.warn('⚠️ Using fallback formats.');
+      return FALLBACK_FORMATS;
     }
   },
 
@@ -142,14 +266,14 @@ export const adFormatsAPI = {
       );
       return response?.data || response;
     } catch (error) {
-      return null;
+      // Return from fallback
+      const fallback = FALLBACK_FORMATS.find(f => f.id.toString() === id.toString());
+      return fallback || null;
     }
   },
 
   async create(format: AdFormatCreate): Promise<AdFormat> {
     const formData = new FormData();
-
-    // Use media_type=newsagency instead of newspaper
     const mediaType = "newsagency";
 
     if (format.format_type === "standard") {
@@ -199,7 +323,7 @@ export const adFormatsAPI = {
     }
 
     const result = await response.json();
-    console.log(" Format created successfully!");
+    console.log("✅ Format created successfully!");
 
     const createdFormat = result?.data || result;
     return createdFormat;
