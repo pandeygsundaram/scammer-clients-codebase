@@ -5,9 +5,8 @@ import { db } from '../db/db';
 import { movies_movie, production_house } from '../db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { auth } from '../auth/authConfig';
-import type { MovieQueryResult } from '@/types/screenplay';
 
-export async function getMovies(productionHouseId?: string): Promise<MovieQueryResult[]> {
+export async function getMovies(productionHouseId?: string) {
   const session = await auth();
   const user = session?.user;
 

@@ -11,11 +11,10 @@ import ProjectList from "@/components/home/projectlist";
 import SettingsForm from '@/components/settings/SettingsForm';
 import ViewMovies from '@/components/movies/ViewMovies';
 import { getMovies } from '@/lib/movies/getMovies';
-import type { ExtendedSession, MovieQueryResult } from '@/types/screenplay';
 
 
 export default async function SettingsPage() {
-  const session = await auth() as ExtendedSession | null;
+  const session = await auth();
   const user = session?.user;
 
   if (!user) {
@@ -23,8 +22,8 @@ export default async function SettingsPage() {
   }
 
   // Fetch movies server-side and pass to the client component
-  const rows = await getMovies(user.productionHouseId);
-  const movies = (rows || []).map((r: MovieQueryResult) => ({
+  const rows = await getMovies((user as any)?.productionHouseId);
+  const movies = (rows || []).map((r: any) => ({
     id: String(r.id),
     title: r.projectName,
     production_house: r.productionHouseId ?? undefined,

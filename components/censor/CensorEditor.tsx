@@ -3,10 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { FiTrash2, FiSave, FiCornerDownLeft, FiPlus, FiDownload, FiRefreshCw } from 'react-icons/fi';
 import { MdOutlineWarningAmber } from 'react-icons/md';
-import type { CensorScriptRow } from '@/types/screenplay';
 
-export default function CensorEditor({ initialEntries, screenplayTitle, screenplayMeta, didAutoPrefill }: { initialEntries: CensorScriptRow[]; screenplayTitle?: string; screenplayMeta?: string; didAutoPrefill?: boolean }) {
-    const [entries, setEntries] = useState<CensorScriptRow[]>(initialEntries || []);
+export default function CensorEditor({ initialEntries, screenplayTitle, screenplayMeta, didAutoPrefill }: { initialEntries: any[]; screenplayTitle?: string; screenplayMeta?: string; didAutoPrefill?: boolean }) {
+    const [entries, setEntries] = useState<any[]>(initialEntries || []);
     const [savedNotice, setSavedNotice] = useState(false);
     const [selected, setSelected] = useState<Record<number, boolean>>({});
     const dragIndexRef = React.useRef<number | null>(null);
@@ -38,29 +37,29 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
     }, [initialEntries]);
 
     const updateField = (idx: number, key: string, value: string) => {
-        setEntries((prev: CensorScriptRow[]) => {
+        setEntries((prev: any[]) => {
             const copy = (prev || []).slice();
-            copy[idx] = { ...(copy[idx] || {}), [key]: value } as CensorScriptRow;
+            copy[idx] = { ...(copy[idx] || {}), [key]: value };
             return copy;
         });
     };
 
     const addRow = () => {
-        setEntries((prev: CensorScriptRow[]) => [...(prev || []), { id: '', tcr: '', tcrStart: '', tcrEnd: '', description: '', dialogue: '', subtitle: '', comment: '', line_number: (prev?.length || 0) + 1 } as CensorScriptRow]);
+        setEntries((prev: any[]) => [...(prev || []), { tcrStart: '', tcrEnd: '', description: '', dialogue: '', subtitle: '' }]);
     };
 
     const deleteRow = (idx: number) => {
-        setEntries((prev: CensorScriptRow[]) => {
+        setEntries((prev: any[]) => {
             const copy = (prev || []).slice();
             const [removed] = copy.splice(idx, 1);
             // stash removed row for undo by putting it into window (simple approach)
-            (window as unknown as {__lastDeletedRow?: {idx: number; row: CensorScriptRow}}).__lastDeletedRow = { idx, row: removed };
+            (window as any).__lastDeletedRow = { idx, row: removed };
             return copy;
         });
     };
 
     const moveRow = (idx: number, dir: 'up' | 'down') => {
-        setEntries((prev: CensorScriptRow[]) => {
+        setEntries((prev: any[]) => {
             const copy = (prev || []).slice();
             const swapWith = dir === 'up' ? idx - 1 : idx + 1;
             if (swapWith < 0 || swapWith >= copy.length) return copy;
@@ -77,20 +76,20 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
     };
 
     const undoDelete = () => {
-        const last = (window as unknown as {__lastDeletedRow?: {idx: number; row: CensorScriptRow} | null}).__lastDeletedRow;
+        const last = (window as any).__lastDeletedRow;
         if (!last) return;
-        setEntries((prev: CensorScriptRow[]) => {
+        setEntries((prev: any[]) => {
             const copy = (prev || []).slice();
             copy.splice(last.idx, 0, last.row);
             return copy;
         });
-        (window as unknown as {__lastDeletedRow?: null}).__lastDeletedRow = null;
+        (window as any).__lastDeletedRow = null;
     };
 
     // TCR mask: auto-insert colons while typing simple numeric groups
     const maskTcrInput = (raw: string) => {
         const digits = raw.replace(/[^0-9]/g, '').slice(0, 8);
-        const parts: string[] = [];
+        const parts = [];
         for (let i = 0; i < digits.length; i += 2) parts.push(digits.slice(i, i + 2));
         return parts.join(':');
     };
@@ -103,7 +102,7 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
     const deleteSelected = () => {
         setEntries(prev => (prev || []).filter((_, i) => !selected[i]));
         setSelected({});
-        (window as unknown as {__lastDeletedRow?: null}).__lastDeletedRow = null; // clear undo stash
+        (window as any).__lastDeletedRow = null; // clear undo stash
     };
 
     // drag handlers
@@ -142,6 +141,7 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
         <div className="p-4 bg-white rounded shadow-sm">
             {/* screenplay header */}
 
+
             {/* hidden form field 'entries' will be submitted by the parent form
                 Ensure we include the current line_number (index + 1) so server-side
                 saveCensorBatch persists reordering. */}
@@ -176,6 +176,7 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
                     </button>
                     <button type="button" onClick={async () => {
                         try {
+                            // @ts-ignore - dynamic import, dev environment may not have jspdf installed
                             const mod = await import('jspdf').catch(() => null);
                             if (!mod || !mod.jsPDF) {
                                 // fallback: download JSON if jspdf isn't available
@@ -191,9 +192,8 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
                                 URL.revokeObjectURL(url);
                                 return;
                             }
-                            // @ts-expect-error - jsPDF dynamic import type mismatch
-                            const { jsPDF } = mod as { jsPDF: { new: (opts: unknown) => unknown } };
-                            const doc = new (jsPDF as any)({ unit: 'pt', format: 'a4' });
+                            const { jsPDF } = mod as any;
+                            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
                             const title = screenplayTitle || 'Censor Export';
                             const meta = screenplayMeta || '';
@@ -229,12 +229,12 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
                             const headers = ['TCR', 'Description', 'Dialogue', 'Subtitle'];
                             const lineHeight = 12;
 
-                            let xStart: number = marginLeft;
-                            let y: number = marginTop;
+                            let xStart = marginLeft;
+                            let y = marginTop;
 
                             const drawHeader = () => {
                                 doc.setFontSize(11);
-                                doc.setFont('Helvetica', 'bold');
+                                doc.setFont(undefined as any, 'bold');
                                 let x = xStart;
                                 for (let i = 0; i < headers.length; i++) {
                                     const w = colWidths[i];
@@ -242,22 +242,23 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
                                     doc.rect(x, y, w, lineHeight + 6);
                                     x += w;
                                 }
-                                doc.setFont('Helvetica', 'normal');
+                                doc.setFont(undefined as any, 'normal');
                                 y += lineHeight + 10;
                             };
 
                             drawHeader();
 
                             // iterate rows
-                            for (const r of entries || []) {
+                            for (const r of (entries || [])) {
                                 // prepare cell lines
-                                const tcrDisplay = [r.tcrStart, r.tcrEnd].filter(Boolean).join(' → ');
-                                const tcrLines = (tcrDisplay || '').split('\n').filter(l => l.trim());
+                                const tcrLines = [] as string[];
+                                if (r.tcrStart) tcrLines.push(r.tcrStart);
+                                if (r.tcrEnd) tcrLines.push(r.tcrEnd);
                                 if (tcrLines.length === 0) tcrLines.push('');
 
-                                const descLines = doc.splitTextToSize(r.description || '', colWidths[1] - 8) as string[];
-                                const dialLines = doc.splitTextToSize(r.dialogue || '', colWidths[2] - 8) as string[];
-                                const subLines = doc.splitTextToSize(r.subtitle || '', colWidths[3] - 8) as string[];
+                                const descLines = doc.splitTextToSize(r.description || '', colWidths[1] - 8);
+                                const dialLines = doc.splitTextToSize(r.dialogue || '', colWidths[2] - 8);
+                                const subLines = doc.splitTextToSize(r.subtitle || '', colWidths[3] - 8);
 
                                 const maxLines = Math.max(tcrLines.length, descLines.length, dialLines.length, subLines.length);
                                 const rowHeight = (maxLines * lineHeight) + 8;
@@ -293,7 +294,7 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
                                 y += rowHeight + 4; // spacing after row
                             }
 
-                            (doc as { save: (filename: string) => void }).save(`${(screenplayTitle || 'censor').replace(/[^a-z0-9\-_]/ig, '-').toLowerCase()}-censor.pdf`);
+                            (doc as any).save(`${(screenplayTitle || 'censor').replace(/[^a-z0-9\-_]/ig, '-').toLowerCase()}-censor.pdf`);
                         } catch (e) { console.error(e); }
                     }} className="p-2 rounded bg-gray-50 text-gray-600 cursor-pointer" title="Download PDF">
                         <FiDownload />

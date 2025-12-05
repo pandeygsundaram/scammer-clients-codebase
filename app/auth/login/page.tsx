@@ -1,18 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const [step, setStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [resendCooldown, setResendCooldown] = useState(0);
-  const router = useRouter();
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,73 +19,21 @@ export default function LoginPage() {
     }
 
     setError("");
-    setLoading(true);
-    setMessage("");
-    fetch('/api/otp/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mobile: phone }),
-    })
-      .then(async (res) => {
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.success) {
-          setError(json.message || 'Failed to send OTP');
-        } else {
-          setStep('otp');
-          setMessage('OTP sent');
-          setResendCooldown(30); 
-        }
-      })
-      .catch(() => setError('Network error sending OTP'))
-      .finally(() => setLoading(false));
+    console.log("Mock OTP sent to:", phone);
+    setStep("otp");
   };
 
   const handleOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
-    setMessage("");
-    signIn('credentials', { redirect: false, mobile: phone, otp })
-      .then((res: any) => {
-        if (res?.ok) {
-          setMessage('Login successful');
-          router.push('/');
-        } else {
-          setError(res?.error || 'Invalid OTP');
-        }
-      })
-      .catch(() => setError('Sign in failed'))
-      .finally(() => setLoading(false));
-  };
 
-  const handleResend = () => {
-    if (resendCooldown > 0) return;
-    setError("");
-    setMessage("");
-    setLoading(true);
-    fetch('/api/otp/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mobile: phone }),
-    })
-      .then(async (res) => {
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.success) {
-          setError(json.message || 'Failed to resend OTP');
-        } else {
-          setMessage('OTP resent');
-          setResendCooldown(30);
-        }
-      })
-      .catch(() => setError('Network error'))
-      .finally(() => setLoading(false));
-  };
+    if (otp !== "123456") {
+      setError("Wrong code");
+      return;
+    }
 
-  useEffect(() => {
-    if (resendCooldown <= 0) return;
-    const t = setInterval(() => setResendCooldown((s) => s - 1), 1000);
-    return () => clearInterval(t);
-  }, [resendCooldown]);
+    setError("");
+    alert("Login successful (mocked)");
+  };
 
   return (
     <div

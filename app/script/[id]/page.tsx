@@ -8,7 +8,6 @@ import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import Link from 'next/link';
-import type { Screenplay } from '@/types/screenplay';
 import { notFound, redirect } from "next/navigation";
 
 
@@ -39,7 +38,7 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
 
     return (
         <div className="flex min-h-screen bg-gray-50 text-gray-800">
-            <ScriptSidebar active='Script Writing' movieId={movies[0].id} />
+            <ScriptSidebar active='Script Writing' />
 
         <div className="flex-1 flex flex-col md:ml-64">
                 <ScriptTopbar name={user.name!} projectName={movie.projectName} pageName="Screenwrite" movieId={movies[0].id} />
@@ -65,7 +64,7 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
                                 </div>
 
                                 <ul className="divide-y divide-gray-100 mt-2">
-                                    {screenplays.map((sp: Screenplay) => (
+                                    {screenplays.map((sp: any) => (
                                         <li key={sp.id} className="hover:bg-gray-50">
                                             <Link href={`/script/${sp.id}/write`} className="block w-full px-3 py-3">
                                                 <div className="flex items-center justify-between">

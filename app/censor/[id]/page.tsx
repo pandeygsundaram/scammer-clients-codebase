@@ -6,7 +6,6 @@ import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import { notFound, redirect } from "next/navigation";
-import type { Screenplay, CensorScriptRow } from '@/types/screenplay';
 
 
 export default async function ScriptPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +21,7 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
     if (!movie) return notFound();
 
     // fetch screenplays for this movie
-    const screenplays = await getAllScreenplays({ movieId: id }) as Screenplay[];
+    const screenplays = await getAllScreenplays({ movieId: id });
 
     // If we have screenplays, redirect to the most recently-updated one
     if (!screenplays || screenplays.length == 0) {
@@ -37,7 +36,7 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
         // fetch existing censor script rows (row-per-entry model)
     const existingRows = await getAllCensorRows(selectedScreenplay!.id);
 
-        let initialEntries: CensorScriptRow[] = [];
+        let initialEntries: any[] = [];
         let didAutoPrefill = false;
 
         if (existingRows && existingRows.length > 0) {

@@ -20,31 +20,6 @@ const eslintConfig = [
       "next-env.d.ts",
     ],
   },
-  {
-    rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-unused-vars": "warn",
-    },
-  },
-  {
-    files: ["components/scriptwriting/ScreenplayEditor.tsx", "lib/screenplay/censor_script.ts", "lib/screenplay/screenplay.ts"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-    },
-  },
-  {
-    files: ["components/censor/CensorEditor.tsx"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      "prefer-const": "off",
-    },
-  },
-  {
-    files: ["components/scriptwriting/ScreenplayEditor.tsx"],
-    rules: {
-      "prefer-const": "off",
-    },
-  },
 ];
 
 export default eslintConfig;

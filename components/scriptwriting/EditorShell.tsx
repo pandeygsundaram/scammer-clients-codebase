@@ -5,31 +5,6 @@ import Image from 'next/image';
 
 type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'general';
 
-type Revision = {
-  id: string;
-  version: number;
-  note?: string;
-  color?: string;
-  created_at?: string;
-  updated_at?: string;
-};
-
-type EditorShellProps = {
-    children?: React.ReactNode;
-    topBanner?: React.ReactNode;
-    screenName?: string;
-    onSave?: () => Promise<void> | void;
-    isSaving?: boolean;
-    onToggleRevisions?: () => void;
-    revisionsOpen?: boolean;
-    revisions?: (Revision | Record<string, unknown>)[] | null;
-    loadingRevisions?: boolean;
-    onLoadRevision?: (rev: Revision | Record<string, unknown>) => void;
-    onRequestDownload?: (opts: { includeHeader?: boolean; includeFooter?: boolean; includeWatermark?: boolean; includeTitlePage?: boolean }) => void;
-    onSync?: () => void;
-    onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void;
-};
-
 export const EditorShell = ({
     children,
     topBanner,
@@ -52,9 +27,22 @@ export const EditorShell = ({
     onToggleLock,
     onSync,
     currentRevisionId,
-}: EditorShellProps & {
+}: {
+    children: React.ReactNode;
+    topBanner?: React.ReactNode;
     activeBlockType: BlockType;
     onBlockTypeChange: (type: BlockType) => void;
+    screenName?: string;
+    onSave?: () => Promise<void> | void;
+    isSaving?: boolean;
+    onToggleRevisions?: () => void;
+    revisionsOpen?: boolean;
+    revisions?: any[] | null;
+    loadingRevisions?: boolean;
+    onLoadRevision?: (rev: any) => void;
+    onRequestDownload?: (opts: { includeHeader?: boolean; includeFooter?: boolean; includeWatermark?: boolean; includeTitlePage?: boolean }) => void;
+    onSync?: () => void;
+    onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void;
     onRenumber?: () => void;
     onAutosaveSettings?: () => void;
     onImportScreenplay?: () => void;
@@ -86,10 +74,7 @@ export const EditorShell = ({
         return `${years} ${years === 1 ? 'year' : 'years'} ago`;
     }
 
-    const RevisionListItem = ({ revision, screenName, onLoadRevision, onRevisionAction, active }: { revision: Revision | Record<string, unknown>; screenName?: string; onLoadRevision?: (rev: Revision | Record<string, unknown>) => void; onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void; active?: boolean }) => {
-        // Type guard for revision
-        const rev = revision as Revision;
-        
+    const RevisionListItem = ({ revision, screenName, onLoadRevision, onRevisionAction, active }: { revision: any; screenName?: string; onLoadRevision?: (rev: any) => void; onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void; active?: boolean }) => {
         const [open, setOpen] = React.useState(false);
         const ref = React.useRef<HTMLDivElement | null>(null);
 
@@ -107,13 +92,13 @@ export const EditorShell = ({
         return (
             <li className={`p-2 rounded cursor-pointer ${active ? 'bg-blue-50 border-l-4 border-blue-400' : 'bg-white '}`}>
                 <div className="flex items-center gap-3 flex-row">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center" style={rev.color ? { background: rev.color } : {}}>
-                        <span className={`${rev.color ? 'text-white' : 'text-blue-600'} font-medium text-sm`}>V{rev.version}</span>
+                    <div className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: revision.color ? revision.color : undefined }}>
+                        <span className={`${revision.color ? 'text-white' : 'text-blue-600'} font-medium text-sm`}>V{revision.version}</span>
                     </div>
                     <div className="flex-1" onClick={() => onLoadRevision?.(revision)}>
-                        {/* <div className="text-sm font-medium text-gray-900">{screenName || `Revision ${rev.version}`}</div> */}
-                        <div className="text-sm font-medium text-gray-900">{rev.note ? rev.note : ''}</div>
-                        <div className="text-xs text-blue-500 italic">{rev.updated_at ? `${formatTimeAgo(rev.updated_at)}` : ''}</div>
+                        {/* <div className="text-sm font-medium text-gray-900">{screenName || `Revision ${revision.version}`}</div> */}
+                        <div className="text-sm font-medium text-gray-900">{revision.note ? revision.note : ''}</div>
+                        <div className="text-xs text-blue-500 italic">{revision.updated_at ? `${formatTimeAgo(revision.updated_at)}` : ''}</div>
 
                     </div>
                     <div className="relative" ref={ref}>
@@ -122,9 +107,9 @@ export const EditorShell = ({
                         </button>
                         {open && (
                             <div className="absolute right-0 mt-2 w-48 bg-white rounded shadow-lg border z-10">
-                                <button onClick={(e) => { e.stopPropagation(); onRevisionAction?.('rename', rev.id); setOpen(false); }} className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2"> <img src="/script/write.svg" alt="write" className="w-4 h-4" /> Rename</button>
-                                <button onClick={(e) => { e.stopPropagation(); onRevisionAction?.('duplicate', rev.id); setOpen(false); }} className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2"> <img src="/script/duplicate.svg" alt="dup" className="w-4 h-4" /> Duplicate</button>
-                                <button onClick={(e) => { e.stopPropagation(); onRevisionAction?.('remove', rev.id); setOpen(false); }} className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2"> <img src="/script/delete.svg" alt="del" className="w-4 h-4" /> Remove</button>
+                                <button onClick={(e) => { e.stopPropagation(); onRevisionAction?.('rename', revision.id); setOpen(false); }} className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2"> <img src="/script/write.svg" alt="write" className="w-4 h-4" /> Rename</button>
+                                <button onClick={(e) => { e.stopPropagation(); onRevisionAction?.('duplicate', revision.id); setOpen(false); }} className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2"> <img src="/script/duplicate.svg" alt="dup" className="w-4 h-4" /> Duplicate</button>
+                                <button onClick={(e) => { e.stopPropagation(); onRevisionAction?.('remove', revision.id); setOpen(false); }} className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2"> <img src="/script/delete.svg" alt="del" className="w-4 h-4" /> Remove</button>
                             </div>
                         )}
                     </div>
@@ -282,18 +267,15 @@ export const EditorShell = ({
                                 ) : (
                                     <ul className="space-y-3 my-2">
                                         {revisions && revisions.length ? (
-                                            revisions.map((r) => {
-                                                const rev = r as Revision;
-                                                return (
-                                                    <RevisionListItem key={rev.id}
-                                                        revision={r}
-                                                        screenName={screenName}
-                                                        onLoadRevision={onLoadRevision}
-                                                        onRevisionAction={onRevisionAction}
-                                                        active={currentRevisionId === rev.id}
-                                                    />
-                                                );
-                                            })
+                                            revisions.map(r => (
+                                                <RevisionListItem key={r.id}
+                                                    revision={r}
+                                                    screenName={screenName}
+                                                    onLoadRevision={onLoadRevision}
+                                                    onRevisionAction={onRevisionAction}
+                                                    active={currentRevisionId === r.id}
+                                                />
+                                            ))
                                         ) : (
                                             <li className="text-xs text-gray-500">No revisions</li>
                                         )}
