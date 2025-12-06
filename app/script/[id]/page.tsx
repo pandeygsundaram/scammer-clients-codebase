@@ -37,6 +37,8 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
         }
     }
 
+    
+
     return (
         <div className="flex min-h-screen bg-gray-50 text-gray-800">
             <ScriptSidebar active='Script Writing' movieId={movies[0].id} />

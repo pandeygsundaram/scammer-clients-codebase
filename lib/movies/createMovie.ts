@@ -2,8 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
-import { db } from '../db/db';
-import { movies_movie } from '../db/schema';
+import { createMovie } from './moviesServer';
 
 export async function createMovieProject({
   title,
@@ -22,20 +21,14 @@ export async function createMovieProject({
 
   if (!title) throw new Error('Missing required fields');
 
-  const DEFAULT_PRODUCTION_HOUSE_ID = '33333333-3333-3333-3333-333333333333';
-  const prodId = productionHouseId || DEFAULT_PRODUCTION_HOUSE_ID;
-  const id = crypto.randomUUID();
-  const now = new Date().toISOString();
+  const token = (session as any)?.accessToken;
+  if (!token) throw new Error('No access token');
 
-  await db.insert(movies_movie).values({
-    id,
-    production_house_id: prodId,
+  const result = await createMovie({
     title,
-    display_picture: image ?? 'default',
-    is_active: true,
-    created_at: now,
-    updated_at: now,
+    image: image ?? 'default',
+    token,
   });
 
-  return { success: true, id };
-  }
+  return { success: true, id: result.id };
+}
