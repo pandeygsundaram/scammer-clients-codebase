@@ -1,7 +1,4 @@
-import { API_ENDPOINTS, apiRequest } from './config';
-
-const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
+import { API_ENDPOINTS, apiRequest, getAuthToken } from './config';
 
 export interface NewsAgency {
   id: string | number;
@@ -149,6 +146,8 @@ const MOCK_NEWSPAPERS: NewsAgency[] = [
 export const newsAgencyAPI = {
   async getListing(): Promise<NewsAgency[]> {
     try {
+      const token = getAuthToken();
+      
       // Try different URL patterns
       const urls = [
         `${API_ENDPOINTS.newsAgency.getListing}`,
@@ -164,7 +163,7 @@ export const newsAgencyAPI = {
           const response = await fetch(url, {
             method: 'GET',
             headers: {
-              Authorization: `Bearer ${hardcodedToken}`,
+              Authorization: `Bearer ${token}`,
               'Content-Type': 'application/json',
             },
           });
@@ -223,13 +222,14 @@ export const newsAgencyAPI = {
 
   async getDetails(id: string | number): Promise<NewsAgency | null> {
     try {
+      const token = getAuthToken();
       const url = API_ENDPOINTS.newsAgency.getDetails(id);
       console.log(`🔍 Fetching details from: ${url}`);
 
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });

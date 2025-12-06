@@ -1,7 +1,4 @@
-import { API_ENDPOINTS } from './config';
-
-const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
+import { API_ENDPOINTS, getAuthToken } from './config';
 
 export interface CartItem {
   id: string | number;
@@ -118,9 +115,10 @@ export function calculateCartItemPrice(
 export const cartAPI = {
   async getAll(): Promise<CartSummary> {
     try {
+      const token = getAuthToken();
       const response = await fetch(API_ENDPOINTS.cart.getAll, {
         headers: {
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
@@ -304,7 +302,7 @@ export const cartAPI = {
         return item;
       });
 
-      // 🚮 Drop invalid “ghost” items: must have a real id
+      // 🚮 Drop invalid "ghost" items: must have a real id
       const items = normalizedItems.filter((item) => {
         const hasId = item.id !== null && item.id !== undefined;
         if (!hasId) {
@@ -347,9 +345,10 @@ export const cartAPI = {
 
   async getById(id: string | number): Promise<CartItem | null> {
     try {
+      const token = getAuthToken();
       const response = await fetch(API_ENDPOINTS.cart.getById(id), {
         headers: {
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
@@ -368,6 +367,8 @@ export const cartAPI = {
 
   async create(item: CartItemCreate): Promise<CartItem | null> {
     try {
+      const token = getAuthToken();
+      
       // Step 1: Create cart item with item_type and media
       const mediaId = String(item.newspaper_id).trim();
       
@@ -381,7 +382,7 @@ export const cartAPI = {
       const createResponse = await fetch(API_ENDPOINTS.cart.create, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(createPayload),
@@ -441,7 +442,7 @@ export const cartAPI = {
       const updateResponse = await fetch(API_ENDPOINTS.cart.update(cartItemId), {
         method: 'PATCH',
         headers: {
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(updatePayload),
@@ -505,6 +506,7 @@ export const cartAPI = {
     updates: CartItemUpdate
   ): Promise<CartItem | null> {
     try {
+      const token = getAuthToken();
       const payload: any = {};
 
       // Map updates to API format
@@ -526,7 +528,7 @@ export const cartAPI = {
       const response = await fetch(API_ENDPOINTS.cart.update(id), {
         method: 'PATCH',
         headers: {
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
@@ -554,12 +556,13 @@ export const cartAPI = {
     }
 
     try {
+      const token = getAuthToken();
       console.log('📤 Deleting cart item:', id);
 
       const response = await fetch(API_ENDPOINTS.cart.delete(id), {
         method: 'DELETE',
         headers: {
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });

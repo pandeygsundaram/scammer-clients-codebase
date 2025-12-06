@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, apiRequest } from "./config";
+import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface DailyPricing {
   id?: string;
@@ -48,9 +48,6 @@ export interface FestivalPeriodUpdate {
   active?: boolean;
 }
 
-const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
-
 // Fallback pricing when API fails
 const FALLBACK_DAILY_PRICING: DailyPricing[] = [
   { id: '1', day_of_week: 'Monday', multiplier: 1.0 },
@@ -88,6 +85,7 @@ export const pricingRulesAPI = {
 
   async getAllDays(): Promise<DailyPricing[]> {
     try {
+      const token = getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adDay.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adDay.getAll}?media_type=newsagency`,
@@ -103,7 +101,7 @@ export const pricingRulesAPI = {
 
           const response = await fetch(url, {
             headers: {
-              Authorization: `Bearer ${hardcodedToken}`,
+              Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
           });
@@ -232,6 +230,7 @@ export const pricingRulesAPI = {
 
   async getAllSpecialDays(): Promise<FestivalPeriod[]> {
     try {
+      const token = getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=newsagency`,
@@ -243,7 +242,7 @@ export const pricingRulesAPI = {
         try {
           const response = await fetch(url, {
             headers: {
-              Authorization: `Bearer ${hardcodedToken}`,
+              Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
           });

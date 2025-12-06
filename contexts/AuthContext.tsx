@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 
 interface User {
   id: string;
+  mobile?: string;
   email?: string;
   name?: string;
   token: string;
@@ -26,11 +27,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const AUTH_TOKEN_KEY = 'cineartery_auth_token';
 const USER_DATA_KEY = 'cineartery_user_data';
 
-// Check if auth is disabled via environment variable
 const IS_AUTH_DISABLED = process.env.NEXT_PUBLIC_DISABLE_AUTH === 'true';
-const LOGIN_URL = process.env.NEXT_PUBLIC_LOGIN_URL || 'https://script-writer.cineartery.com/auth/login';
 
-// Mock user for testing when auth is disabled
 const MOCK_USER: User = {
   id: 'test-user',
   email: 'test@cineartery.com',
@@ -43,11 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  // Load user from localStorage on mount
   useEffect(() => {
     const loadUser = () => {
       try {
-        // If auth is disabled, use mock user
         if (IS_AUTH_DISABLED) {
           console.log('🔓 Authentication is DISABLED - Using mock user for testing');
           setUser(MOCK_USER);
@@ -55,7 +51,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Normal auth flow
         const token = localStorage.getItem(AUTH_TOKEN_KEY);
         const userData = localStorage.getItem(USER_DATA_KEY);
 
@@ -63,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const parsedUser = userData ? JSON.parse(userData) : {};
           setUser({
             id: parsedUser.id || 'user',
+            mobile: parsedUser.mobile,
             email: parsedUser.email,
             name: parsedUser.name,
             token,
@@ -91,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const newUser: User = {
         id: userData?.id || 'user',
+        mobile: userData?.mobile,
         email: userData?.email,
         name: userData?.name,
         token,
@@ -101,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(newUser);
       
       toast.success('Successfully logged in!');
-      router.push('/newspaper');
+      router.push('/');
     } catch (error) {
       console.error('Error during login:', error);
       toast.error('Login failed');
@@ -111,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     if (IS_AUTH_DISABLED) {
       console.warn('🔓 Logout called but auth is disabled');
-      toast.info('Authentication is disabled for testing');
+      toast('Authentication is disabled for testing');
       return;
     }
 
@@ -121,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       
       toast.success('Successfully logged out');
-      window.location.href = LOGIN_URL;
+      router.push('/auth/login');
     } catch (error) {
       console.error('Error during logout:', error);
     }

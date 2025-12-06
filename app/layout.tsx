@@ -1,17 +1,15 @@
-import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import './globals.css';
-import { Toaster } from 'react-hot-toast';
-import { AuthProvider } from '@/contexts/AuthContext';
-import { CartProvider } from '@/contexts/CartContext';
-import { CompareProvider } from '@/contexts/CompareContext';
-import { SavedProvider } from '@/contexts/SavedContext';
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { CompareProvider } from "@/contexts/CompareContext";
+import { Toaster } from "react-hot-toast";
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'CineArtery - Media Planning Platform',
-  description: 'Professional media planning and advertising solutions',
+  title: "CineArtery - Film Production Management",
+  description: "Manage your film production workflow",
 };
 
 export default function RootLayout({
@@ -23,14 +21,10 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <AuthProvider>
-          <CartProvider>
-            <CompareProvider>
-              <SavedProvider>
-                {children}
-                <Toaster position="top-right" />
-              </SavedProvider>
-            </CompareProvider>
-          </CartProvider>
+          <CompareProvider>
+            {children}
+            <Toaster position="top-right" />
+          </CompareProvider>
         </AuthProvider>
       </body>
     </html>

@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, apiRequest } from "./config";
+import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface AdFormat {
   id: string | number;
@@ -59,9 +59,6 @@ export interface AdFormatUpdate {
   image?: File | null;
   media_type?: string;
 }
-
-const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
 
 // Fallback formats matching original mock data design
 const FALLBACK_FORMATS: AdFormat[] = [
@@ -177,6 +174,7 @@ const FALLBACK_FORMATS: AdFormat[] = [
 export const adFormatsAPI = {
   async getAll(): Promise<AdFormat[]> {
     try {
+      const token = getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adFormat.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adFormat.getAll}?media_type=newsagency`,
@@ -194,7 +192,7 @@ export const adFormatsAPI = {
             method: "GET",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${hardcodedToken}`,
+              Authorization: `Bearer ${token}`,
             },
           });
 
@@ -273,6 +271,7 @@ export const adFormatsAPI = {
   },
 
   async create(format: AdFormatCreate): Promise<AdFormat> {
+    const token = getAuthToken();
     const formData = new FormData();
     const mediaType = "newsagency";
 
@@ -311,7 +310,7 @@ export const adFormatsAPI = {
 
     const response = await fetch(API_ENDPOINTS.adFormat.create, {
       method: "POST",
-      headers: { Authorization: `Bearer ${hardcodedToken}` },
+      headers: { Authorization: `Bearer ${token}` },
       body: formData,
     });
 

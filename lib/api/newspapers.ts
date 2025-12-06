@@ -1,5 +1,4 @@
-const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
+import { API_ENDPOINTS, getAuthToken } from "./config";
 
 export interface Newspaper {
   id: string;
@@ -10,12 +9,14 @@ export interface Newspaper {
 export const newspapersAPI = {
   async getAll(): Promise<Newspaper[]> {
     try {
+      const token = getAuthToken();
+      
       // Try newsagency-details endpoint
       const response = await fetch(
         "https://api.dev.cineartery.com/api/newspaper/newsagency-details/",
         {
           headers: {
-            Authorization: `Bearer ${hardcodedToken}`,
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
         }
@@ -34,12 +35,15 @@ export const newspapersAPI = {
       if (data?.data?.results && Array.isArray(data.data.results)) {
         return data.data.results;
       }
+
       if (data?.results && Array.isArray(data.results)) {
         return data.results;
       }
+
       if (Array.isArray(data?.data)) {
         return data.data;
       }
+
       if (Array.isArray(data)) {
         return data;
       }

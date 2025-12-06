@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, apiRequest } from "./config";
+import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface AdPosition {
   id: string;
@@ -24,9 +24,6 @@ export interface AdPositionUpdate {
   price_multiplier?: number;
   label?: string | null;
 }
-
-const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
 
 // Fallback positions when API fails
 const FALLBACK_POSITIONS: AdPosition[] = [
@@ -77,6 +74,7 @@ const FALLBACK_POSITIONS: AdPosition[] = [
 export const adPositionsAPI = {
   async getAll(): Promise<AdPosition[]> {
     try {
+      const token = getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency`,
@@ -92,7 +90,7 @@ export const adPositionsAPI = {
 
           const response = await fetch(url, {
             headers: {
-              Authorization: `Bearer ${hardcodedToken}`,
+              Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
           });

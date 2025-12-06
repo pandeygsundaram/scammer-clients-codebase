@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, Plus, X } from "lucide-react";
 import { adFormatsAPI } from "@/lib/api/adFormats";
-import { API_ENDPOINTS } from "@/lib/api/config";
+import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
 
 interface Category {
@@ -49,15 +49,13 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
   const loadCategories = async () => {
     try {
       setCategoriesLoading(true);
-
-      const hardcodedToken =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
+      const token = getAuthToken();
 
       const response = await fetch(API_ENDPOINTS.adCategory.getAll, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
         },
       });
 

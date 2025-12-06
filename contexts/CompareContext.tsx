@@ -21,26 +21,18 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
     setCompareList((prev) => {
       // Check if already in compare list
       if (prev.some((item) => item.id === agency.id)) {
-        // Schedule toast after render
-        setTimeout(() => {
-          toast.error(`${agency.name} is already in comparison`);
-        }, 0);
+        toast.error(`${agency.name} is already in comparison`);
         return prev;
       }
 
       // Check if limit reached (max 4)
       if (prev.length >= 4) {
-        setTimeout(() => {
-          toast.error('Maximum 4 items can be compared');
-        }, 0);
+        toast.error('Maximum 4 items can be compared');
         return prev;
       }
 
       // Add to compare list
-      setTimeout(() => {
-        toast.success(`${agency.name} added to comparison`);
-      }, 0);
-      
+      toast.success(`${agency.name} added to comparison`);
       return [...prev, agency];
     });
   }, []);
@@ -49,20 +41,18 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
     setCompareList((prev) => {
       const item = prev.find((item) => item.id === id);
       if (item) {
-        setTimeout(() => {
-          toast.success(`${item.name} removed from comparison`);
-        }, 0);
+        toast.success(`${item.name} removed from comparison`);
       }
       return prev.filter((item) => item.id !== id);
     });
   }, []);
 
   const clearCompare = useCallback(() => {
-    setCompareList([]);
-    setTimeout(() => {
+    if (compareList.length > 0) {
+      setCompareList([]);
       toast.success('Comparison cleared');
-    }, 0);
-  }, []);
+    }
+  }, [compareList.length]);
 
   const isComparing = useCallback(
     (id: string | number) => {

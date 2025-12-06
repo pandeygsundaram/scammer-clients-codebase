@@ -13,7 +13,7 @@ export default async function BreakdownPage({ params }: { params: Promise<{ id: 
     const user = session?.user;
 
     if (!user) {
-        redirect('/auth/login');
+        redirect('/login');
     }
     const { id } = await params;
     const movies = await getMovieById(id);
