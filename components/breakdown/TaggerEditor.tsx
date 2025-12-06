@@ -299,7 +299,7 @@ export const TaggerEditor = ({ breakdownId, onMountToggle }: { breakdownId: stri
     // For each character in the scene, check if they have a corresponding tag
     for (const character of content.characters) {
       // Find matching tag (case-insensitive)
-      const matchingTag = castTags.find(tag => 
+      const matchingTag = castTags.find((tag: { name: string; }) => 
         tag.name.toLowerCase() === character.toLowerCase()
       );
       
@@ -337,12 +337,12 @@ export const TaggerEditor = ({ breakdownId, onMountToggle }: { breakdownId: stri
       
       // Load tags for each element, but filter to only show tags used in this scene
       const tagsMap: Record<string, TagItem[]> = {};
-      const usedTagIds = new Set(tags.map(t => t.tagId).filter(Boolean));
+      const usedTagIds = new Set(tags.map((t: { tagId: any; }) => t.tagId).filter(Boolean));
       
       for (const element of elementItems) {
         const allTags = await getElementsByCategory(element.id);
         // Only show tags that have been used in this scene
-        tagsMap[element.id] = allTags.filter(tag => usedTagIds.has(tag.id));
+        tagsMap[element.id] = allTags.filter((tag: { id: unknown; }) => usedTagIds.has(tag.id));
       }
       setElementTags(tagsMap);
       

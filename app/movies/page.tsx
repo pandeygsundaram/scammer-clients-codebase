@@ -22,19 +22,23 @@ export default async function SettingsPage() {
     redirect('/auth/login');
   }
 
-  // Fetch movies server-side and pass to the client component
-  const rows = await getMovies(user.productionHouseId);
-  const movies = (rows || []).map((r: MovieQueryResult) => ({
-    id: String(r.id),
-    title: r.projectName,
-    production_house: r.productionHouseId ?? undefined,
-    display_picture: r.image ?? undefined,
-    created_at: r.created ?? undefined,
-    productionHouseName: r.productionHouseName ?? undefined,
+  // Fetch movies using centralized server action
+  let movies: MovieQueryResult[] = [];
+  try {
+    movies = await getMovies();
+  } catch (e) {
+    console.error('Failed to fetch movies:', e);
+  }
+
+  // Map to component format
+  const displayMovies = movies.map((m) => ({
+    id: String(m.id),
+    title: m.projectName ?? 'Untitled',
+    production_house: m.productionHouseId ?? undefined,
+    display_picture: m.image ?? undefined,
+    created_at: m.created ?? undefined,
+    productionHouseName: m.productionHouseName ?? undefined,
   }));
-
-  // call the getMovies server action here to fetch movies and pass it to ViewMovies component if needed
-
 
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
@@ -44,12 +48,9 @@ export default async function SettingsPage() {
          <Topbar name={user.name!} />
 
         <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <ViewMovies movies={movies} />
+          <ViewMovies movies={displayMovies} />
         </main>
       </div>
     </div>
   );
-
-
-
 }

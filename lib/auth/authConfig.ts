@@ -95,8 +95,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (!payload?.success || !payload?.data) return null;
 
           const profile = payload.data.profile_data || {};
+          const userId = profile.id || crypto.randomUUID();
+          
+          // Create or get user in oauth_users table
+          try {
+            const existingUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+            if (existingUser.length === 0) {
+              // Generate a placeholder email if not provided (OTP users may not have email)
+              const placeholderEmail = profile.email || `otp_${userId}@otp.local`;
+              await db.insert(users).values({
+                id: userId,
+                name: profile.full_name || profile.username || null,
+                email: placeholderEmail,
+                created_at: new Date(),
+              } as any);
+            }
+          } catch (dbErr) {
+            console.error("Error creating oauth_users entry during OTP authorize:", dbErr);
+          }
+
           return {
-            id: profile.id,
+            id: userId,
             name: profile.full_name || profile.username || credentials.mobile,
             email: profile.email || null,
             mobile: profile.mobile || credentials.mobile,
@@ -143,26 +162,37 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
         try {
           const profile = (user as any).profile || {};
+          const userId = (user as any).id || profile.id || crypto.randomUUID();
           let localUser = null;
-          if (profile.email) {
+          
+          // Try to find by ID first
+          if (userId) {
+            const found = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+            if (found.length > 0) localUser = found[0];
+          }
+          
+          // If not found by ID, try to find by email
+          if (!localUser && profile.email) {
             const found = await db.select().from(users).where(eq(users.email, profile.email)).limit(1);
             if (found.length > 0) localUser = found[0];
           }
 
+          // Create user if it doesn't exist
           if (!localUser) {
-            const newUserId = profile.id || crypto.randomUUID();
+            // Generate a placeholder email if not provided (OTP users may not have email)
+            const placeholderEmail = profile.email || `otp_${userId}@otp.local`;
             await db.insert(users).values({
-              id: newUserId,
+              id: userId,
               name: profile.full_name || profile.username || null,
-              email: profile.email || null,
-              created_at: new Date().toISOString(),
+              email: placeholderEmail,
+              created_at: new Date(),
             } as any);
-            const found = await db.select().from(users).where(eq(users.id, newUserId)).limit(1);
+            const found = await db.select().from(users).where(eq(users.id, userId)).limit(1);
             localUser = found[0];
           }
 
           // Upsert account row for provider 'django'
-          const providerId = profile.id || profile.mobile || token.id;
+          const providerId = userId;
           const existingAccount = await db
             .select()
             .from(accounts)
