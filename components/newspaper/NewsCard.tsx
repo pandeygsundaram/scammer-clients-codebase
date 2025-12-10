@@ -13,8 +13,8 @@ interface NewsCardProps {
   onViewDetails: (newspaper: NewsAgency) => void;
 }
 
-// Random newspaper images for visual appeal
-const NEWSPAPER_IMAGES = [
+// Fallback images if API doesn't provide one
+const FALLBACK_IMAGES = [
   'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&q=80',
   'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&q=80',
   'https://images.unsplash.com/photo-1586339949916-3e9457bef6d3?w=800&q=80',
@@ -30,14 +30,29 @@ export function NewsCard({ newspaper, onViewDetails }: NewsCardProps) {
   const saved = isSaved(newspaper.id);
   const comparing = isComparing(newspaper.id);
 
-  // Get a consistent random image based on newspaper id
+  // Get image URL - prefer API image, fallback to random
   const getImageUrl = () => {
+    // First check if newspaper has an image from API
+    if (newspaper.image) {
+      return newspaper.image;
+    }
+    
+    // Fallback to consistent random image based on newspaper id
     const hash = newspaper.id.toString().split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return NEWSPAPER_IMAGES[hash % NEWSPAPER_IMAGES.length];
+    return FALLBACK_IMAGES[hash % FALLBACK_IMAGES.length];
   };
 
   // Check if this is likely the first card (for LCP optimization)
-  const isFirstCard = newspaper.id === '1' || newspaper.id === 1;
+  const isFirstCard = newspaper.id === '1fd4d325-609a-4520-bbd1-3a5468118dbd' || 
+                       newspaper.id === '48698ff9-3a67-49ed-b4bd-aebce9cfd0bc';
+
+  // Get starting price - handle both array and single value
+  const getStartingPrice = () => {
+    if (Array.isArray(newspaper.starting_price)) {
+      return newspaper.starting_price[0] || 0;
+    }
+    return newspaper.starting_price || 0;
+  };
 
   const handleCompare = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -53,6 +68,9 @@ export function NewsCard({ newspaper, onViewDetails }: NewsCardProps) {
     addToSaved(newspaper);
   };
 
+  const imageUrl = getImageUrl();
+  const startingPrice = getStartingPrice();
+
   return (
     <div
       className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200 border border-gray-100 flex flex-col h-full cursor-pointer"
@@ -62,14 +80,15 @@ export function NewsCard({ newspaper, onViewDetails }: NewsCardProps) {
     >
       {/* Image Section - Reduced from h-56 to h-44 */}
       <div className="relative h-44 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200">
-        {/* Real Image */}
+        {/* Real Image from API or Fallback */}
         <Image
-          src={getImageUrl()}
+          src={imageUrl}
           alt={newspaper.name}
           fill
           className="object-cover"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           priority={isFirstCard}
+          unoptimized={imageUrl.startsWith('http')}
         />
 
         {/* Feature Badge - Top Right */}
@@ -197,7 +216,7 @@ export function NewsCard({ newspaper, onViewDetails }: NewsCardProps) {
             <div className="text-[10px] text-blue-600 mb-0.5">Starting from</div>
             <div className="flex items-baseline gap-1">
               <span className="text-lg font-semibold text-gray-900">
-                ₹{newspaper.starting_price?.toLocaleString('en-IN')}
+                ₹{startingPrice.toLocaleString('en-IN')}
               </span>
             </div>
             <div className="text-[10px] text-gray-500">per insertion</div>

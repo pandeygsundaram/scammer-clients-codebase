@@ -25,52 +25,6 @@ export interface AdPositionUpdate {
   label?: string | null;
 }
 
-// Fallback positions when API fails
-const FALLBACK_POSITIONS: AdPosition[] = [
-  {
-    id: '1',
-    name: 'Front Page',
-    description: 'Premium front page placement',
-    price_multiplier: 1.5,
-    label: '+50%',
-  },
-  {
-    id: '2',
-    name: 'Back Page',
-    description: 'Back page placement',
-    price_multiplier: 1.3,
-    label: '+30%',
-  },
-  {
-    id: '3',
-    name: 'Main Section',
-    description: 'Main section placement',
-    price_multiplier: 1.0,
-    label: 'Base',
-  },
-  {
-    id: '4',
-    name: 'Sports Section',
-    description: 'Sports section placement',
-    price_multiplier: 1.1,
-    label: '+10%',
-  },
-  {
-    id: '5',
-    name: 'Business Section',
-    description: 'Business section placement',
-    price_multiplier: 1.1,
-    label: '+10%',
-  },
-  {
-    id: '6',
-    name: 'Supplement',
-    description: 'Supplement section',
-    price_multiplier: 0.85,
-    label: '-15%',
-  },
-];
-
 export const adPositionsAPI = {
   async getAll(): Promise<AdPosition[]> {
     try {
@@ -82,7 +36,7 @@ export const adPositionsAPI = {
         API_ENDPOINTS.adPosition.getAll,
       ];
 
-      console.log('🔍 Fetching ad positions...');
+      console.log('🔍 Fetching ad positions from API...');
 
       for (const url of urls) {
         try {
@@ -97,8 +51,13 @@ export const adPositionsAPI = {
 
           console.log(`📡 Position API status: ${response.status}`);
 
-          if (response.status === 500) {
-            console.warn(`❌ HTTP 500 - Trying next URL...`);
+          if (response.status === 401) {
+            console.error(`❌ HTTP 401 - Unauthorized. Please check your authentication token.`);
+            throw new Error('Authentication failed. Please log in again.');
+          }
+
+          if (response.status === 500 || response.status === 404) {
+            console.warn(`❌ HTTP ${response.status} - Trying next URL...`);
             continue;
           }
 
@@ -116,16 +75,18 @@ export const adPositionsAPI = {
           }
         } catch (error) {
           console.error(`❌ Error with URL ${url}:`, error);
+          if (error instanceof Error && error.message.includes('Authentication')) {
+            throw error;
+          }
         }
       }
 
-      console.warn('⚠️ All position API endpoints failed. Using fallback data.');
-      return FALLBACK_POSITIONS;
+      console.error('❌ All position API endpoints failed or returned no data');
+      throw new Error('Unable to fetch ad positions from API. Please check your connection or contact support.');
 
     } catch (error) {
       console.error("❌ Error fetching positions:", error);
-      console.warn('⚠️ Using fallback positions.');
-      return FALLBACK_POSITIONS;
+      throw error;
     }
   },
 
@@ -135,8 +96,8 @@ export const adPositionsAPI = {
         method: "GET",
       });
     } catch (error) {
-      const fallback = FALLBACK_POSITIONS.find(p => p.id === id);
-      return fallback || null;
+      console.error(`❌ Error fetching position ${id}:`, error);
+      throw error;
     }
   },
 

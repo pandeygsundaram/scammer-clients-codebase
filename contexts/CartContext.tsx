@@ -17,7 +17,6 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-// Default empty cart
 const EMPTY_CART: CartSummary = {
   items: [],
   total_items: 0,
@@ -41,7 +40,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Load cart on mount
   useEffect(() => {
     refreshCart();
   }, [refreshCart]);
@@ -51,7 +49,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       try {
         setIsLoading(true);
         
-        // Check if item already exists in cart (by newspaper_id)
+        // Validate UUID format
+        const mediaId = String(item.newspaper_id);
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        
+        if (!uuidRegex.test(mediaId)) {
+          toast.error('Invalid newspaper ID. Please ensure you are using real newspapers from the API.');
+          console.error('❌ Invalid UUID:', mediaId);
+          return;
+        }
+        
         const existingItem = cart?.items?.find(
           (cartItem) => cartItem.newspaper_id === item.newspaper_id
         );
@@ -68,21 +75,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (result) {
           console.log('✅ Item added to cart:', result);
           
-          // Update cart state immediately with the new item
-          setCart((prevCart) => {
-            const newItems = [...prevCart.items, result];
-            const subtotal = newItems.reduce((sum, item) => sum + (item.subtotal || 0), 0);
-            const gst = newItems.reduce((sum, item) => sum + (item.gst || 0), 0);
-            const total = newItems.reduce((sum, item) => sum + (item.total || 0), 0);
-            
-            return {
-              items: newItems,
-              total_items: newItems.length,
-              subtotal,
-              gst,
-              total,
-            };
-          });
+          // Refresh cart from server to get accurate data
+          await refreshCart();
           
           toast.success(`${item.newspaper_name || 'Item'} added to cart`);
         } else {
@@ -91,13 +85,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         
       } catch (error: any) {
         console.error('❌ Error adding to cart:', error);
-        toast.error(error.message || 'Failed to add to cart');
-        throw error;
+        
+        // Better error messages
+        if (error.message?.includes('UUID')) {
+          toast.error('Invalid newspaper ID format. Please use real newspapers from the API.');
+        } else if (error.message?.includes('401')) {
+          toast.error('Authentication failed. Please log in again.');
+        } else {
+          toast.error(error.message || 'Failed to add to cart');
+        }
       } finally {
         setIsLoading(false);
       }
     },
-    [cart]
+    [cart, refreshCart]
   );
 
   const removeFromCart = useCallback(async (id: string | number) => {
@@ -115,7 +116,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const success = await cartAPI.delete(id);
 
       if (success) {
-        // Update cart state immediately
         setCart((prevCart) => {
           const newItems = prevCart.items.filter((item) => item.id !== id);
           const subtotal = newItems.reduce((sum, item) => sum + (item.subtotal || 0), 0);

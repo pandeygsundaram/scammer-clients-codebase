@@ -16,7 +16,7 @@ export interface MediaComparison {
 
 export const compareMediaAPI = {
   async get(params?: Record<string, any>): Promise<MediaComparison> {
-    let url = API_ENDPOINTS.compareMedia.get;
+    let url = API_ENDPOINTS.compareMedia.compare;
 
     if (params) {
       const queryParams = new URLSearchParams();

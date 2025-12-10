@@ -15,11 +15,13 @@ import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { LayoutProvider } from '@/contexts/LayoutContext';
 import { cn } from '@/lib/utils';
+import { AlertCircle } from 'lucide-react';
 
 function NewspaperPageContent() {
   const [newspapers, setNewspapers] = useState<NewsAgency[]>([]);
   const [filteredNewspapers, setFilteredNewspapers] = useState<NewsAgency[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   
   // Filter states
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,11 +51,25 @@ function NewspaperPageContent() {
   const loadNewspapers = async () => {
     try {
       setIsLoading(true);
+      setError(null);
+      console.log('🔄 Loading newspapers from API...');
+      
       const data = await newsAgencyAPI.getListing();
-      setNewspapers(data);
-      setFilteredNewspapers(data);
-    } catch (error) {
-      console.error('Error loading newspapers:', error);
+      console.log('✅ Newspapers loaded:', data);
+      
+      if (!data || data.length === 0) {
+        setError('No newspapers available at the moment. Please try again later.');
+      } else {
+        // Log first newspaper to check image field
+        console.log('📰 First newspaper data:', data[0]);
+        console.log('🖼️ Image field:', data[0]?.image);
+        
+        setNewspapers(data);
+        setFilteredNewspapers(data);
+      }
+    } catch (error: any) {
+      console.error('❌ Error loading newspapers:', error);
+      setError(error.message || 'Failed to load newspapers. Please check your connection.');
       toast.error('Failed to load newspapers');
     } finally {
       setIsLoading(false);
@@ -84,9 +100,16 @@ function NewspaperPageContent() {
 
     // Language filter
     if (languageFilter !== 'All Language') {
-      filtered = filtered.filter((news) =>
-        news.language?.toLowerCase().includes(languageFilter.toLowerCase())
-      );
+      filtered = filtered.filter((news) => {
+        // Check if languages is an array
+        if (Array.isArray(news.languages)) {
+          return news.languages.some(lang => 
+            lang.toLowerCase().includes(languageFilter.toLowerCase())
+          );
+        }
+        // Fallback to single language field
+        return news.language?.toLowerCase().includes(languageFilter.toLowerCase());
+      });
     }
 
     // Format filter
@@ -99,10 +122,18 @@ function NewspaperPageContent() {
     // Sort
     switch (sortOption) {
       case 'Price: High to Low':
-        filtered.sort((a, b) => (b.starting_price || 0) - (a.starting_price || 0));
+        filtered.sort((a, b) => {
+          const priceA = Array.isArray(a.starting_price) ? a.starting_price[0] : a.starting_price || 0;
+          const priceB = Array.isArray(b.starting_price) ? b.starting_price[0] : b.starting_price || 0;
+          return priceB - priceA;
+        });
         break;
       case 'Price: Low to High':
-        filtered.sort((a, b) => (a.starting_price || 0) - (b.starting_price || 0));
+        filtered.sort((a, b) => {
+          const priceA = Array.isArray(a.starting_price) ? a.starting_price[0] : a.starting_price || 0;
+          const priceB = Array.isArray(b.starting_price) ? b.starting_price[0] : b.starting_price || 0;
+          return priceA - priceB;
+        });
         break;
       case 'Highest Reach':
         filtered.sort((a, b) => {
@@ -156,7 +187,7 @@ function NewspaperPageContent() {
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
         <div className="pt-[200px]">
-          {/* Content Header - Reduced padding */}
+          {/* Content Header */}
           <div className="bg-white dark:bg-card px-4 py-4 border-b border-border">
             <h1 className="text-lg font-semibold text-foreground mb-1">Newspaper Advertising</h1>
             <p className="text-sm text-muted-foreground">
@@ -167,7 +198,7 @@ function NewspaperPageContent() {
             </div>
           </div>
 
-          {/* Cards Grid - Reduced padding and gap */}
+          {/* Cards Grid */}
           <div className="p-4">
             {isLoading ? (
               <motion.div 
@@ -196,6 +227,20 @@ function NewspaperPageContent() {
                   </motion.div>
                 ))}
               </motion.div>
+            ) : error ? (
+              <div className="text-center py-20">
+                <div className="flex justify-center mb-4">
+                  <AlertCircle className="w-16 h-16 text-red-500" />
+                </div>
+                <h3 className="text-lg font-medium text-foreground mb-2">Unable to Load Newspapers</h3>
+                <p className="text-muted-foreground mb-4 max-w-md mx-auto">{error}</p>
+                <button
+                  onClick={loadNewspapers}
+                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                >
+                  Try Again
+                </button>
+              </div>
             ) : filteredNewspapers.length === 0 ? (
               <div className="text-center py-20">
                 <div className="text-muted-foreground text-6xl mb-4">📰</div>
@@ -259,6 +304,7 @@ function NewspaperPageContent() {
   );
 }
 
+// ✅ PROPER DEFAULT EXPORT
 export default function NewspaperPage() {
   return (
     <LayoutProvider>

@@ -9,26 +9,37 @@ export const API_ENDPOINTS = {
 
   // Newspaper endpoints
   newsAgency: {
-    getListing: `${API_BASE_URL}/newspaper/newsagency-details/`,
+    getListing: `${API_BASE_URL}/newspaper/newsagency-listing/`,  
     getDetails: (id: string | number) => `${API_BASE_URL}/newspaper/newsagency-details/${id}/`,
+  },
+
+  // Compare Media endpoints
+  compareMedia: {
+    compare: `${API_BASE_URL}/newspaper/compare-media/`,
+  },
+
+  // Live Preview endpoints
+  livePreview: {
+    getFields: `${API_BASE_URL}/newspaper/live-preview/fields/`,
+    get: `${API_BASE_URL}/newspaper/live-preview/`,
   },
 
   // Ad Format endpoints
   adFormat: {
-    getAll: `${API_BASE_URL}/newspaper/ad-formats/`,
-    getById: (id: string | number) => `${API_BASE_URL}/newspaper/ad-formats/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-formats/`,
-    update: (id: string | number) => `${API_BASE_URL}/newspaper/ad-formats/${id}/`,
-    delete: (id: string | number) => `${API_BASE_URL}/newspaper/ad-formats/${id}/`,
+    getAll: `${API_BASE_URL}/newspaper/ad-format/`,  
+    getById: (id: string | number) => `${API_BASE_URL}/newspaper/ad-format/${id}/`,
+    create: `${API_BASE_URL}/newspaper/ad-format/`,
+    update: (id: string | number) => `${API_BASE_URL}/newspaper/ad-format/${id}/`,
+    delete: (id: string | number) => `${API_BASE_URL}/newspaper/ad-format/${id}/`,
   },
 
   // Ad Position endpoints
   adPosition: {
-    getAll: `${API_BASE_URL}/newspaper/ad-positions/`,
-    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-positions/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-positions/`,
-    update: (id: string) => `${API_BASE_URL}/newspaper/ad-positions/${id}/`,
-    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-positions/${id}/`,
+    getAll: `${API_BASE_URL}/newspaper/ad-position/`,
+    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-position/${id}/`,
+    create: `${API_BASE_URL}/newspaper/ad-position/`,
+    update: (id: string) => `${API_BASE_URL}/newspaper/ad-position/${id}/`,
+    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-position/${id}/`,
   },
 
   // Ad Category endpoints
@@ -42,20 +53,20 @@ export const API_ENDPOINTS = {
 
   // Ad Day endpoints
   adDay: {
-    getAll: `${API_BASE_URL}/newspaper/ad-days/`,
-    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-days/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-days/`,
-    update: (id: string) => `${API_BASE_URL}/newspaper/ad-days/${id}/`,
-    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-days/${id}/`,
+    getAll: `${API_BASE_URL}/newspaper/ad-day/`,
+    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-day/${id}/`,
+    create: `${API_BASE_URL}/newspaper/ad-day/`,
+    update: (id: string) => `${API_BASE_URL}/newspaper/ad-day/${id}/`,
+    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-day/${id}/`,
   },
 
   // Ad Special Day endpoints
   adSpecialDay: {
-    getAll: `${API_BASE_URL}/newspaper/ad-special-days/`,
-    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-special-days/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-special-days/`,
-    update: (id: string) => `${API_BASE_URL}/newspaper/ad-special-days/${id}/`,
-    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-special-days/${id}/`,
+    getAll: `${API_BASE_URL}/newspaper/ad-special-day/`,
+    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-special-day/${id}/`,
+    create: `${API_BASE_URL}/newspaper/ad-special-day/`,
+    update: (id: string) => `${API_BASE_URL}/newspaper/ad-special-day/${id}/`,
+    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-special-day/${id}/`,
   },
 
   // Cart endpoints
@@ -115,4 +126,126 @@ export async function apiRequest<T>(
   }
 
   return response.json();
+}
+
+// ============================================
+// COMPARE MEDIA API
+// ============================================
+
+export interface CompareMediaParams {
+  print_media: string[];  // Array of newspaper IDs (UUIDs)
+  ad_format?: string;     // Optional: format name like "Full Page", "Half Page"
+  position?: string;      // Optional: position name like "Main", "Front Page"
+  days?: string;          // Optional: day like "mon", "tue", "wed", etc.
+}
+
+export interface ComparedNewspaper {
+  id: string;
+  name: string;
+  tagline?: string;
+  circulation?: string;
+  readership?: string;
+  language?: string;
+  location?: string;
+  image?: string;
+  base_price?: number;
+  compared_price: number;  // Price with selected format/position/day
+  format_details?: {
+    name: string;
+    price: number;
+    dimensions?: string;
+  };
+  position_details?: {
+    name: string;
+    multiplier: number;
+  };
+  day_details?: {
+    day: string;
+    multiplier: number;
+  };
+}
+
+export interface CompareMediaResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: {
+    newspapers: ComparedNewspaper[];
+    filters_applied: {
+      ad_format?: string;
+      position?: string;
+      day?: string;
+    };
+  };
+}
+
+/**
+ * Compare multiple newspapers with optional filters
+ * 
+ * @example
+ * // Compare 2 newspapers with Full Page format on Main position for Monday
+ * const result = await compareMedia({
+ *   print_media: ['uuid1', 'uuid2'],
+ *   ad_format: 'Full Page',
+ *   position: 'Main',
+ *   days: 'mon'
+ * });
+ */
+export async function compareMedia(params: CompareMediaParams): Promise<CompareMediaResponse> {
+  try {
+    const token = getAuthToken();
+    
+    // Validate that we have at least 2 newspapers to compare
+    if (!params.print_media || params.print_media.length < 2) {
+      throw new Error('At least 2 newspapers are required for comparison');
+    }
+    
+    // Build query string
+    const queryParams = new URLSearchParams();
+    
+    // Add each newspaper ID as separate print_media param
+    params.print_media.forEach(id => {
+      queryParams.append('print_media', id);
+    });
+    
+    // Add optional filters
+    if (params.ad_format) {
+      queryParams.append('ad_format', params.ad_format);
+    }
+    
+    if (params.position) {
+      queryParams.append('position', params.position);
+    }
+    
+    if (params.days) {
+      queryParams.append('days', params.days);
+    }
+    
+    const url = `${API_ENDPOINTS.compareMedia.compare}?${queryParams.toString()}`;
+    console.log('🔍 Compare media URL:', url);
+    
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || `Compare media failed: HTTP ${response.status}`
+      );
+    }
+    
+    const data: CompareMediaResponse = await response.json();
+    console.log('✅ Compare media response:', data);
+    
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Error comparing media:', error);
+    throw error;
+  }
 }

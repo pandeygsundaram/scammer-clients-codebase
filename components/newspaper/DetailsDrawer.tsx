@@ -6,9 +6,6 @@ import { useEffect, useState } from 'react';
 import { useSaved } from '@/contexts/SavedContext';
 import { useCompare } from '@/contexts/CompareContext';
 import { useCart } from '@/contexts/CartContext';
-import { adFormatsAPI, AdFormat } from '@/lib/api/adFormats';
-import { adPositionsAPI, AdPosition } from '@/lib/api/adPositions';
-import { pricingRulesAPI, DailyPricing } from '@/lib/api/pricingRules';
 import toast from 'react-hot-toast';
 
 interface DetailsDrawerProps {
@@ -17,29 +14,57 @@ interface DetailsDrawerProps {
   newspaper: NewsAgency | null;
 }
 
-const DAYS_MAP = [
-  { id: 'Monday', short: 'Mon' },
-  { id: 'Tuesday', short: 'Tue' },
-  { id: 'Wednesday', short: 'Wed' },
-  { id: 'Thursday', short: 'Thu' },
-  { id: 'Friday', short: 'Fri' },
-  { id: 'Saturday', short: 'Sat' },
-  { id: 'Sunday', short: 'Sun' },
-];
+// Types for newspaper-specific data (from details API response)
+interface AdFormat {
+  id: string;
+  name: string;
+  category: string;
+  dimensions?: string;
+  area_sq_cm?: string | number;
+  price: string | number;
+  format_type?: string;
+  custom_dimensions?: any[];
+}
+
+interface AdPosition {
+  id: string;
+  name: string;
+  price_multiplier: string | number;
+}
+
+interface AdDay {
+  id: string;
+  day: string;
+  price_multiplier: string | number;
+}
+
+interface NewspaperDetails {
+  id?: string;
+  name?: string;
+  description?: string;
+  language?: string;
+  format?: string;
+  circulation?: string;
+  readership?: string;
+  location?: string;
+  ad_formats?: Record<string, AdFormat[]> | string;
+  ad_position?: AdPosition[] | string;
+  ad_day_pricing?: AdDay[] | string;
+}
 
 export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) {
   // State
   const [selectedFormat, setSelectedFormat] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('');
-  const [selectedDays, setSelectedDays] = useState<string[]>(['Monday']);
+  const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedDate, setSelectedDate] = useState<number | null>(27);
 
-  // API Data
+  // Newspaper-specific data
+  const [newspaperDetails, setNewspaperDetails] = useState<NewspaperDetails | null>(null);
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [positions, setPositions] = useState<AdPosition[]>([]);
-  const [dailyPricing, setDailyPricing] = useState<DailyPricing[]>([]);
-  const [newspaperDetails, setNewspaperDetails] = useState<NewsAgency | null>(null);
+  const [dailyPricing, setDailyPricing] = useState<AdDay[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Contexts
@@ -47,52 +72,124 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   const { addToCompare, isComparing } = useCompare();
   const { addToCart } = useCart();
 
-  // Load data when drawer opens
+  // Load newspaper-specific data when drawer opens
   useEffect(() => {
-    const loadData = async () => {
+    const loadNewspaperDetails = async () => {
       if (!newspaper || !open) return;
 
       try {
         setIsLoading(true);
-        console.log('📊 Loading details for:', newspaper.name);
+        console.log('📊 Loading details for newspaper:', newspaper.id, newspaper.name);
 
-        // Load all data in parallel
-        const [formatsData, positionsData, pricingData, details] = await Promise.all([
-          adFormatsAPI.getAll(),
-          adPositionsAPI.getAll(),
-          pricingRulesAPI.getDailyPricing(),
-          newsAgencyAPI.getDetails(newspaper.id),
-        ]);
+        const response = await newsAgencyAPI.getDetails(newspaper.id);
+        console.log('✅ Newspaper details loaded:', response);
 
-        console.log('✅ Loaded data:', {
-          formats: formatsData.length,
-          positions: positionsData.length,
-          pricing: pricingData.length,
-        });
+        if (!response || !response.data) {
+          toast.error('Failed to load newspaper details');
+          return;
+        }
 
-        setFormats(formatsData);
-        setPositions(positionsData);
-        setDailyPricing(pricingData);
+        const details = response.data;
         setNewspaperDetails(details);
 
-        // Set defaults
-        if (formatsData.length > 0 && !selectedFormat) {
-          setSelectedFormat(formatsData[0].id.toString());
+        // Parse ad_formats
+        let parsedFormats: AdFormat[] = [];
+        if (details.ad_formats) {
+          try {
+            const formatsStr = details.ad_formats;
+            
+            if (typeof formatsStr === 'string') {
+              const jsonStr = formatsStr
+                .replace(/'/g, '"')
+                .replace(/None/g, 'null')
+                .replace(/True/g, 'true')
+                .replace(/False/g, 'false');
+              
+              const formatsObj = JSON.parse(jsonStr);
+              parsedFormats = Object.values(formatsObj).flat() as AdFormat[];
+            } else if (typeof formatsStr === 'object') {
+              parsedFormats = Object.values(formatsStr).flat() as AdFormat[];
+            }
+
+            console.log('📋 Parsed formats:', parsedFormats);
+            setFormats(parsedFormats);
+
+            if (parsedFormats.length > 0 && !selectedFormat) {
+              setSelectedFormat(parsedFormats[0].id);
+            }
+          } catch (error) {
+            console.error('❌ Error parsing formats:', error);
+            console.log('Raw formats data:', details.ad_formats);
+          }
         }
-        if (positionsData.length > 0 && !selectedPosition) {
-          setSelectedPosition(positionsData[0].id.toString());
+
+        // Parse ad_position
+        let parsedPositions: AdPosition[] = [];
+        if (details.ad_position) {
+          try {
+            const positionsStr = details.ad_position;
+            
+            if (typeof positionsStr === 'string') {
+              const jsonStr = positionsStr
+                .replace(/'/g, '"')
+                .replace(/None/g, 'null');
+              
+              parsedPositions = JSON.parse(jsonStr);
+            } else if (Array.isArray(positionsStr)) {
+              parsedPositions = positionsStr;
+            }
+
+            console.log('📍 Parsed positions:', parsedPositions);
+            setPositions(parsedPositions);
+
+            if (parsedPositions.length > 0 && !selectedPosition) {
+              setSelectedPosition(parsedPositions[0].id);
+            }
+          } catch (error) {
+            console.error('❌ Error parsing positions:', error);
+            console.log('Raw positions data:', details.ad_position);
+          }
+        }
+
+        // Parse ad_day_pricing - FULLY DYNAMIC
+        let parsedDays: AdDay[] = [];
+        if (details.ad_day_pricing) {
+          try {
+            const daysStr = details.ad_day_pricing;
+            
+            if (typeof daysStr === 'string') {
+              const jsonStr = daysStr
+                .replace(/'/g, '"')
+                .replace(/None/g, 'null');
+              
+              parsedDays = JSON.parse(jsonStr);
+            } else if (Array.isArray(daysStr)) {
+              parsedDays = daysStr;
+            }
+
+            console.log('📅 Parsed daily pricing:', parsedDays);
+            setDailyPricing(parsedDays);
+
+            // Auto-select first day if available
+            if (parsedDays.length > 0 && selectedDays.length === 0) {
+              setSelectedDays([parsedDays[0].day]);
+            }
+          } catch (error) {
+            console.error('❌ Error parsing daily pricing:', error);
+            console.log('Raw days data:', details.ad_day_pricing);
+          }
         }
 
       } catch (error) {
-        console.error('❌ Error loading details:', error);
+        console.error('❌ Error loading newspaper details:', error);
         toast.error('Failed to load details');
       } finally {
         setIsLoading(false);
       }
     };
 
-    loadData();
-  }, [newspaper, open]);
+    loadNewspaperDetails();
+  }, [newspaper?.id, open]);
 
   // Body scroll control
   useEffect(() => {
@@ -112,24 +209,29 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   const comparing = isComparing(newspaper.id);
 
   // Get selected data
-  const selectedFormatData = formats.find((f) => f.id.toString() === selectedFormat);
-  const selectedPositionData = positions.find((p) => p.id.toString() === selectedPosition);
+  const selectedFormatData = formats.find((f) => f.id === selectedFormat);
+  const selectedPositionData = positions.find((p) => p.id === selectedPosition);
 
-  // Group formats by type
-  const standardFormats = formats.filter((f) => f.format_type === 'standard');
-  const customFormats = formats.filter((f) => f.format_type === 'custom');
+  // Group formats by category
+  const formatsByCategory: Record<string, AdFormat[]> = {};
+  formats.forEach((fmt) => {
+    if (!formatsByCategory[fmt.category]) {
+      formatsByCategory[fmt.category] = [];
+    }
+    formatsByCategory[fmt.category].push(fmt);
+  });
 
-  // Calculate total price
+  // Calculate total price - DYNAMIC
   const calculateTotalPrice = () => {
     if (!selectedFormatData) return 0;
 
     let total = 0;
-    const basePrice = selectedFormatData.price || 0;
-    const positionMultiplier = selectedPositionData?.price_multiplier || 1;
+    const basePrice = parseFloat(String(selectedFormatData.price)) || 0;
+    const positionMultiplier = parseFloat(String(selectedPositionData?.price_multiplier)) || 1;
 
-    selectedDays.forEach((day) => {
-      const dayPricing = dailyPricing.find((d) => d.day_of_week === day);
-      const dayMultiplier = dayPricing?.multiplier || 1;
+    selectedDays.forEach((dayName) => {
+      const dayPricing = dailyPricing.find((d) => d.day === dayName);
+      const dayMultiplier = parseFloat(String(dayPricing?.price_multiplier)) || 1;
       const dayPrice = basePrice * positionMultiplier * dayMultiplier;
       total += dayPrice;
     });
@@ -139,23 +241,46 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
   const totalPrice = calculateTotalPrice();
 
-  // Get day price
-  const getDayPrice = (dayId: string) => {
+  // Get day price - DYNAMIC
+  const getDayPrice = (dayName: string) => {
     if (!selectedFormatData) return { price: 0, multiplier: 1 };
 
-    const basePrice = selectedFormatData.price || 0;
-    const positionMultiplier = selectedPositionData?.price_multiplier || 1;
-    const dayPricing = dailyPricing.find((d) => d.day_of_week === dayId);
-    const dayMultiplier = dayPricing?.multiplier || 1;
+    const basePrice = parseFloat(String(selectedFormatData.price)) || 0;
+    const positionMultiplier = parseFloat(String(selectedPositionData?.price_multiplier)) || 1;
+    const dayPricing = dailyPricing.find((d) => d.day === dayName);
+    const dayMultiplier = parseFloat(String(dayPricing?.price_multiplier)) || 1;
 
     const price = Math.round(basePrice * positionMultiplier * dayMultiplier);
     return { price, multiplier: dayMultiplier };
   };
 
-  // Handle day toggle
-  const handleDayToggle = (dayId: string) => {
+  // Get short day name - DYNAMIC
+  const getShortDayName = (dayName: string): string => {
+    // Handle both full names and abbreviations
+    const dayMap: Record<string, string> = {
+      'Monday': 'Mon',
+      'Tuesday': 'Tue',
+      'Wednesday': 'Wed',
+      'Thursday': 'Thu',
+      'Friday': 'Fri',
+      'Saturday': 'Sat',
+      'Sunday': 'Sun',
+      'Mon': 'Mon',
+      'Tue': 'Tue',
+      'Wed': 'Wed',
+      'Thu': 'Thu',
+      'Fri': 'Fri',
+      'Sat': 'Sat',
+      'Sun': 'Sun',
+    };
+    
+    return dayMap[dayName] || dayName.substring(0, 3);
+  };
+
+  // Handle day toggle - DYNAMIC
+  const handleDayToggle = (dayName: string) => {
     setSelectedDays((prev) =>
-      prev.includes(dayId) ? prev.filter((d) => d !== dayId) : [...prev, dayId]
+      prev.includes(dayName) ? prev.filter((d) => d !== dayName) : [...prev, dayName]
     );
   };
 
@@ -181,12 +306,9 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
       position: selectedPosition,
       position_id: selectedPosition,
       position_display: selectedPositionData?.name || 'Standard',
-      selected_days: selectedDays.map((d) => {
-        const mapped = DAYS_MAP.find((dm) => dm.id === d);
-        return mapped?.short || d;
-      }),
+      selected_days: selectedDays.map(dayName => getShortDayName(dayName)),
       insertions: 1,
-      base_price: selectedFormatData.price || 0,
+      base_price: parseFloat(String(selectedFormatData.price)) || 0,
     });
 
     onClose();
@@ -209,10 +331,10 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                 {newspaperDetails?.name || newspaper.name}
               </h2>
               <div className="flex items-center gap-2.5 text-[11px] text-gray-600 mb-2">
-                <span>📰 {newspaperDetails?.format || 'Daily Newspaper'}</span>
-                <span>🌐 {newspaperDetails?.language || 'English, Hindi'}</span>
-                <span>📊 {newspaperDetails?.circulation || '2.5L Circulation'}</span>
-                <span>📚 {newspaperDetails?.location || 'Multiple Editions'}</span>
+                <span>📰 {newspaperDetails?.format || newspaper.format || 'Daily Newspaper'}</span>
+                <span>🌐 {newspaperDetails?.language || newspaper.language || 'English'}</span>
+                <span>📊 {newspaperDetails?.circulation || newspaper.circulation || 'N/A'} Circulation</span>
+                <span>📚 {newspaperDetails?.readership || newspaper.readership || 'N/A'} Readership</span>
               </div>
               <p className="text-[11px] text-gray-600 leading-relaxed">
                 {newspaperDetails?.description || newspaper.description}
@@ -226,7 +348,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
         {/* Body */}
         <div className="flex-1 overflow-hidden flex">
-          {/* Left Sidebar */}
+          {/* Left Sidebar - Formats */}
           <div className="w-72 border-r border-gray-200 bg-white overflow-y-auto">
             <div className="p-4">
               {isLoading ? (
@@ -237,35 +359,35 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                 <>
                   <h3 className="text-xs font-semibold text-gray-900 mb-3">📐 Select Ad Format</h3>
 
-                  {/* Standard Formats */}
-                  {standardFormats.length > 0 && (
-                    <div className="mb-4">
+                  {/* Render formats grouped by category */}
+                  {Object.entries(formatsByCategory).map(([category, categoryFormats]) => (
+                    <div key={category} className="mb-4">
                       <div className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                        STANDARD FORMATS
+                        {category}
                       </div>
                       <div className="space-y-1.5">
-                        {standardFormats.map((fmt) => (
+                        {categoryFormats.map((fmt) => (
                           <button
                             key={fmt.id}
-                            onClick={() => setSelectedFormat(fmt.id.toString())}
+                            onClick={() => setSelectedFormat(fmt.id)}
                             className={`w-full p-2.5 rounded-md border text-left transition-all ${
-                              selectedFormat === fmt.id.toString()
+                              selectedFormat === fmt.id
                                 ? 'border-black bg-black text-white'
                                 : 'border-gray-200 bg-white hover:border-gray-300'
                             }`}
                           >
                             <div className="flex justify-between items-start mb-0.5">
                               <span className="text-xs font-medium">
-                                {fmt.name || fmt.category}
+                                {fmt.name}
                               </span>
                               <span className="text-xs font-semibold">
-                                ₹{fmt.price?.toLocaleString('en-IN')}
+                                ₹{parseFloat(String(fmt.price)).toLocaleString('en-IN')}
                               </span>
                             </div>
                             {fmt.dimensions && (
                               <div
                                 className={`text-[10px] ${
-                                  selectedFormat === fmt.id.toString()
+                                  selectedFormat === fmt.id
                                     ? 'text-gray-300'
                                     : 'text-gray-500'
                                 }`}
@@ -278,45 +400,11 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                         ))}
                       </div>
                     </div>
-                  )}
-
-                  {/* Custom Formats */}
-                  {customFormats.length > 0 && (
-                    <div className="mb-4">
-                      <div className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                        CUSTOM FORMATS
-                      </div>
-                      <div className="space-y-1.5">
-                        {customFormats.map((fmt) => (
-                          <button
-                            key={fmt.id}
-                            onClick={() => setSelectedFormat(fmt.id.toString())}
-                            className={`w-full p-2.5 rounded-md border text-left transition-all ${
-                              selectedFormat === fmt.id.toString()
-                                ? 'border-cyan-300 bg-cyan-200'
-                                : 'border-cyan-200 bg-cyan-50 hover:border-cyan-300'
-                            }`}
-                          >
-                            <div className="flex justify-between items-start mb-0.5">
-                              <span className="text-xs font-medium text-gray-900">
-                                {fmt.name || fmt.category}
-                              </span>
-                              <span className="text-xs font-semibold text-gray-900">
-                                ₹{fmt.price?.toLocaleString('en-IN')}
-                              </span>
-                            </div>
-                            {fmt.dimensions && (
-                              <div className="text-[10px] text-gray-600">{fmt.dimensions}</div>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  ))}
 
                   {formats.length === 0 && !isLoading && (
                     <div className="text-center py-6 text-sm text-gray-500">
-                      No formats available
+                      No formats available for this newspaper
                     </div>
                   )}
                 </>
@@ -346,7 +434,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                         </svg>
                       </div>
                       <div className="text-xs font-semibold text-purple-600">
-                        {selectedFormatData?.name || selectedFormatData?.category || 'Select Format'}
+                        {selectedFormatData?.name || 'Select Format'}
                       </div>
                       {selectedFormatData?.dimensions && (
                         <div className="text-[10px] text-gray-500">{selectedFormatData.dimensions}</div>
@@ -365,9 +453,9 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                         {positions.map((pos) => (
                           <button
                             key={pos.id}
-                            onClick={() => setSelectedPosition(pos.id.toString())}
+                            onClick={() => setSelectedPosition(pos.id)}
                             className={`w-full px-2.5 py-1.5 rounded-md text-left flex justify-between items-center transition-all ${
-                              selectedPosition === pos.id.toString()
+                              selectedPosition === pos.id
                                 ? 'bg-gray-100 border-2 border-black'
                                 : 'bg-white border border-gray-200 hover:border-gray-300'
                             }`}
@@ -386,20 +474,22 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                       </div>
                     </div>
 
-                    {/* Days */}
+                    {/* Days - FULLY DYNAMIC FROM API */}
                     <div>
                       <h4 className="text-[9px] font-semibold text-gray-600 uppercase tracking-wider mb-2">
                         DAYS ({selectedDays.length})
                       </h4>
                       <div className="space-y-1.5">
-                        {DAYS_MAP.map((day) => {
-                          const { price } = getDayPrice(day.id);
+                        {dailyPricing.map((dayData) => {
+                          const { price, multiplier } = getDayPrice(dayData.day);
+                          const isSelected = selectedDays.includes(dayData.day);
+                          
                           return (
                             <button
-                              key={day.id}
-                              onClick={() => handleDayToggle(day.id)}
+                              key={dayData.id}
+                              onClick={() => handleDayToggle(dayData.day)}
                               className={`w-full px-2.5 py-1.5 rounded-md text-left flex justify-between items-center transition-all ${
-                                selectedDays.includes(day.id)
+                                isSelected
                                   ? 'bg-black text-white border-2 border-black'
                                   : 'bg-white border border-gray-200 hover:border-gray-300'
                               }`}
@@ -407,16 +497,21 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                               <div className="flex items-center gap-1.5">
                                 <div
                                   className={`w-3 h-3 rounded border flex items-center justify-center ${
-                                    selectedDays.includes(day.id)
+                                    isSelected
                                       ? 'bg-white border-white'
                                       : 'bg-white border-gray-300'
                                   }`}
                                 >
-                                  {selectedDays.includes(day.id) && (
+                                  {isSelected && (
                                     <div className="w-1.5 h-1.5 bg-black rounded-sm" />
                                   )}
                                 </div>
-                                <span className="text-[11px] font-medium">{day.short}</span>
+                                <span className="text-[11px] font-medium">
+                                  {getShortDayName(dayData.day)}
+                                </span>
+                                <span className={`text-[9px] ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
+                                  (×{multiplier})
+                                </span>
                               </div>
                               <span className="text-[10px] font-semibold">
                                 ₹{(price / 1000).toFixed(0)}k
@@ -424,6 +519,11 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                             </button>
                           );
                         })}
+                        {dailyPricing.length === 0 && (
+                          <div className="text-xs text-gray-500 text-center py-2">
+                            No day pricing available
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -443,7 +543,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
                     {showCalendar && (
                       <div className="mt-2 bg-white border border-gray-200 rounded-lg p-4">
-                        {/* Calendar Header */}
                         <div className="flex items-center justify-between mb-3">
                           <button className="p-1 hover:bg-gray-100 rounded">
                             <ChevronLeft className="w-4 h-4" />
@@ -454,7 +553,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                           </button>
                         </div>
 
-                        {/* Week Days */}
                         <div className="grid grid-cols-7 gap-1 mb-2">
                           {weekDays.map((day) => (
                             <div
@@ -466,7 +564,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                           ))}
                         </div>
 
-                        {/* Calendar Grid */}
                         <div className="grid grid-cols-7 gap-1">
                           {[...Array(6)].map((_, i) => (
                             <div key={`empty-${i}`} className="aspect-square" />

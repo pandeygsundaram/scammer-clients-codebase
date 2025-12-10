@@ -16,145 +16,46 @@ export interface NewsAgency {
   features?: string[];
   category?: string;
   newspapers?: any[];
-  ad_formats?: AdFormat[];
-  ad_positions?: AdPosition[];
-  special_days?: SpecialDay[];
   created_at?: string;
   updated_at?: string;
   [key: string]: any;
 }
 
-export interface AdFormat {
-  id: string | number;
-  name: string;
-  dimensions?: string;
-  price: number;
-  base_price?: number;
-  format_type?: string;
-  description?: string;
+// Types for the details API response
+export interface NewspaperDetailsResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: {
+    ad_formats: string;  // Python dict as string
+    ad_position: string;  // Array as string
+    ad_day_pricing: string;  // Array as string
+    id?: string;
+    name?: string;
+    description?: string;
+    language?: string;
+    format?: string;
+    circulation?: string;
+    readership?: string;
+    location?: string;
+  };
 }
-
-export interface AdPosition {
-  id: string | number;
-  name: string;
-  price_multiplier: number;
-  multiplier?: number;
-  description?: string;
-}
-
-export interface SpecialDay {
-  id: string | number;
-  name: string;
-  price_multiplier: number;
-  description?: string;
-}
-
-export interface AdDay {
-  id: string;
-  name: string;
-  multiplier: number;
-}
-
-// Mock/Fallback data for when API fails
-const MOCK_NEWSPAPERS: NewsAgency[] = [
-  {
-    id: '1',
-    name: 'The Times of India',
-    description: 'India\'s leading English daily newspaper with nationwide circulation',
-    language: 'English, Hindi',
-    format: 'Broadsheet',
-    readership: '7.5M',
-    circulation: '3.14M',
-    location: 'Mumbai, Delhi, Bangalore',
-    starting_price: 120000,
-    base_price: 120000,
-    features: ['Popular', 'High Reach', 'National Coverage'],
-    category: 'Print - Newspaper',
-  },
-  {
-    id: '2',
-    name: 'Hindustan Times',
-    description: 'Premium English newspaper with strong presence in North India',
-    language: 'English, Hindi',
-    format: 'Broadsheet',
-    readership: '4.5M',
-    circulation: '1.16M',
-    location: 'Delhi, Mumbai, Chandigarh',
-    starting_price: 95000,
-    base_price: 95000,
-    features: ['High Reach', 'Premium Audience'],
-    category: 'Print - Newspaper',
-  },
-  {
-    id: '3',
-    name: 'Dainik Jagran',
-    description: 'India\'s most widely read Hindi newspaper',
-    language: 'Hindi',
-    format: 'Broadsheet',
-    readership: '16.3M',
-    circulation: '2.5M',
-    location: 'UP, Bihar, Uttarakhand',
-    starting_price: 85000,
-    base_price: 85000,
-    features: ['Highest Readership', 'Hindi Belt'],
-    category: 'Print - Newspaper',
-  },
-  {
-    id: '4',
-    name: 'The Hindu',
-    description: 'India\'s national newspaper with credible journalism',
-    language: 'English',
-    format: 'Berliner',
-    readership: '2.2M',
-    circulation: '0.48M',
-    location: 'Chennai, Bangalore, Delhi',
-    starting_price: 75000,
-    base_price: 75000,
-    features: ['Quality Journalism', 'South Focus'],
-    category: 'Print - Newspaper',
-  },
-  {
-    id: '5',
-    name: 'Amar Ujala',
-    description: 'Leading Hindi daily in North and Central India',
-    language: 'Hindi',
-    format: 'Broadsheet',
-    readership: '9.1M',
-    circulation: '1.8M',
-    location: 'UP, Uttarakhand, Haryana',
-    starting_price: 70000,
-    base_price: 70000,
-    features: ['Popular', 'Regional Strength'],
-    category: 'Print - Newspaper',
-  },
-  {
-    id: '6',
-    name: 'Deccan Chronicle',
-    description: 'South India\'s premier English newspaper',
-    language: 'English',
-    format: 'Broadsheet',
-    readership: '1.8M',
-    circulation: '0.42M',
-    location: 'Hyderabad, Bangalore, Chennai',
-    starting_price: 65000,
-    base_price: 65000,
-    features: ['South Focus', 'Regional Leader'],
-    category: 'Print - Newspaper',
-  },
-];
 
 export const newsAgencyAPI = {
+  /**
+   * Get list of all newspapers
+   */
   async getListing(): Promise<NewsAgency[]> {
     try {
       const token = getAuthToken();
       
-      // Try different URL patterns
       const urls = [
+        `${API_ENDPOINTS.newsAgency.getListing}?media_type=newsagency`,
+        `${API_ENDPOINTS.newsAgency.getListing}?media_type=newspaper`,
         `${API_ENDPOINTS.newsAgency.getListing}`,
-        `${API_ENDPOINTS.newsAgency.getListing}?page_size=100`,
       ];
 
-      console.log('🔍 Attempting to fetch newspapers from API...');
+      console.log('🔍 Fetching newspapers from API...');
 
       for (const url of urls) {
         try {
@@ -170,9 +71,8 @@ export const newsAgencyAPI = {
 
           console.log(`📡 Response status: ${response.status}`);
 
-          // If we get a 500 error, try next URL
-          if (response.status === 500) {
-            console.warn(`❌ HTTP 500 (Server Error) - Trying next URL...`);
+          if (response.status === 500 || response.status === 404 || response.status === 401) {
+            console.warn(`❌ HTTP ${response.status} - Trying next URL...`);
             continue;
           }
 
@@ -180,7 +80,6 @@ export const newsAgencyAPI = {
             const data = await response.json();
             console.log('📡 API Response:', data);
 
-            // Try different response structures
             const agencies =
               data?.data?.results || 
               data?.results || 
@@ -191,36 +90,62 @@ export const newsAgencyAPI = {
             if (Array.isArray(agencies) && agencies.length > 0) {
               console.log(`✅ Found ${agencies.length} newspapers from API`);
 
-              return agencies.map((agency) => ({
-                ...agency,
-                starting_price: agency.starting_price || agency.base_price || 45000,
-                features: agency.features || [],
-                readership: agency.readership || 'N/A',
-                circulation: agency.circulation || 'N/A',
-                language: agency.language || 'Not specified',
-                format: agency.format || 'Not specified',
-                location: agency.location || 'India',
-              }));
+              // Validate that IDs are UUIDs
+              const validAgencies = agencies.filter(agency => {
+                const id = String(agency.id);
+                const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+                const isValid = uuidRegex.test(id);
+                if (!isValid) {
+                  console.warn(`⚠️ Skipping agency with invalid UUID: ${id}`);
+                }
+                return isValid;
+              });
+
+              if (validAgencies.length > 0) {
+                return validAgencies.map((agency) => ({
+                  ...agency,
+                  starting_price: agency.starting_price || agency.base_price || 0,
+                  features: agency.features || [],
+                  readership: agency.readership || 'N/A',
+                  circulation: agency.circulation || 'N/A',
+                  language: agency.language || 'Not specified',
+                  format: agency.format || 'Not specified',
+                  location: agency.location || 'India',
+                }));
+              }
             }
           }
         } catch (error) {
           console.error(`❌ Error with URL ${url}:`, error);
-          // Continue to next URL
         }
       }
 
-      // If all API attempts fail, use mock data
-      console.warn('⚠️ All API endpoints failed. Using fallback data.');
-      return MOCK_NEWSPAPERS;
+      console.error('❌ All API endpoints failed or returned no valid data');
+      throw new Error('Unable to fetch newspapers from API. Please check your connection or contact support.');
 
     } catch (error) {
       console.error('❌ Error fetching news agencies:', error);
-      console.warn('⚠️ Using fallback data due to error.');
-      return MOCK_NEWSPAPERS;
+      throw error;
     }
   },
 
-  async getDetails(id: string | number): Promise<NewsAgency | null> {
+  /**
+   * Get details for a specific newspaper
+   * Returns formats, positions, and days specific to THIS newspaper
+   * 
+   * API Response Example:
+   * {
+   *   "status_code": 200,
+   *   "status": true,
+   *   "message": "Success",
+   *   "data": {
+   *     "ad_formats": "{'Standard': [...], 'Premium': [...]}", 
+   *     "ad_position": "[{...}, {...}]",                        
+   *     "ad_day_pricing": "[{...}, {...}]"                     
+   *   }
+   * }
+   */
+  async getDetails(id: string | number): Promise<NewspaperDetailsResponse> {
     try {
       const token = getAuthToken();
       const url = API_ENDPOINTS.newsAgency.getDetails(id);
@@ -234,36 +159,19 @@ export const newsAgencyAPI = {
         },
       });
 
-      // If 500 error, return mock data
-      if (response.status === 500) {
-        console.warn('❌ HTTP 500 on details endpoint, using mock data');
-        const mockNewspaper = MOCK_NEWSPAPERS.find(n => n.id.toString() === id.toString());
-        return mockNewspaper || null;
+      if (!response.ok) {
+        console.error(`❌ HTTP ${response.status} on details endpoint`);
+        throw new Error(`Failed to fetch newspaper details: HTTP ${response.status}`);
       }
 
-      if (response.ok) {
-        const data = await response.json();
-        console.log('📡 Details response:', data);
-        const details = data?.data || data;
+      const data: NewspaperDetailsResponse = await response.json();
+      console.log('📡 Details response:', data);
 
-        return {
-          ...details,
-          starting_price: details.starting_price || details.base_price || 0,
-          ad_formats: details.ad_formats || [],
-          ad_positions: details.ad_positions || [],
-          special_days: details.special_days || [],
-        };
-      }
-
-      // Fallback to mock data
-      const mockNewspaper = MOCK_NEWSPAPERS.find(n => n.id.toString() === id.toString());
-      return mockNewspaper || null;
+      return data;
 
     } catch (error) {
       console.error('❌ Error fetching news agency details:', error);
-      // Return mock data
-      const mockNewspaper = MOCK_NEWSPAPERS.find(n => n.id.toString() === id.toString());
-      return mockNewspaper || null;
+      throw error;
     }
   },
 };

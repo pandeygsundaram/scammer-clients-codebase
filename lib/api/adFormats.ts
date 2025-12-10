@@ -60,117 +60,6 @@ export interface AdFormatUpdate {
   media_type?: string;
 }
 
-// Fallback formats matching original mock data design
-const FALLBACK_FORMATS: AdFormat[] = [
-  { 
-    id: 'custom', 
-    name: 'Custom Sized Ad', 
-    category: 'Custom',
-    dimensions: 'Flexible', 
-    price: 450, 
-    format_type: 'standard' 
-  },
-  { 
-    id: 'quarter', 
-    name: 'Quarter Page', 
-    category: 'Standard',
-    dimensions: '25cm × 18cm', 
-    area_sq_cm: 450, 
-    price: 125000, 
-    format_type: 'standard' 
-  },
-  { 
-    id: 'half', 
-    name: 'Half Page', 
-    category: 'Standard',
-    dimensions: '36cm × 25cm', 
-    area_sq_cm: 900, 
-    price: 245000, 
-    format_type: 'standard' 
-  },
-  { 
-    id: 'full', 
-    name: 'Full Page', 
-    category: 'Standard',
-    dimensions: '36cm × 50cm', 
-    area_sq_cm: 1800, 
-    price: 485000, 
-    format_type: 'standard' 
-  },
-  { 
-    id: 'jacket-front', 
-    name: 'Jacket Front', 
-    category: 'Premium',
-    dimensions: 'Front cover wrap', 
-    price: 750000, 
-    format_type: 'standard' 
-  },
-  { 
-    id: 'jacket-back', 
-    name: 'Jacket Back', 
-    category: 'Premium',
-    dimensions: 'Back cover wrap', 
-    price: 650000, 
-    format_type: 'standard' 
-  },
-  { 
-    id: 'jacket-both', 
-    name: 'Jacket Both Sides', 
-    category: 'Premium',
-    dimensions: 'Full wrap coverage', 
-    price: 1200000, 
-    format_type: 'standard' 
-  },
-  { 
-    id: 'pointer', 
-    name: 'Pointer Ad', 
-    category: 'Special',
-    dimensions: '5cm × 10cm', 
-    price: 45000, 
-    format_type: 'custom' 
-  },
-  { 
-    id: 'skybus', 
-    name: 'Skybus Banner', 
-    category: 'Special',
-    dimensions: '8cm × 25cm', 
-    price: 85000, 
-    format_type: 'custom' 
-  },
-  { 
-    id: 'display', 
-    name: 'Display Classified', 
-    category: 'Special',
-    dimensions: 'Editorial-style ad', 
-    price: 3500, 
-    format_type: 'custom' 
-  },
-  { 
-    id: 'advertorial', 
-    name: 'Advertorial', 
-    category: 'Special',
-    dimensions: 'Editorial-style ad', 
-    price: 125000, 
-    format_type: 'custom' 
-  },
-  { 
-    id: 'obituary', 
-    name: 'Obituary Ad', 
-    category: 'Special',
-    dimensions: 'Per sq cm', 
-    price: 8500, 
-    format_type: 'custom' 
-  },
-  { 
-    id: 'notice', 
-    name: 'Public Notice', 
-    category: 'Special',
-    dimensions: 'Per sq cm', 
-    price: 4500, 
-    format_type: 'custom' 
-  },
-];
-
 export const adFormatsAPI = {
   async getAll(): Promise<AdFormat[]> {
     try {
@@ -182,7 +71,7 @@ export const adFormatsAPI = {
         API_ENDPOINTS.adFormat.getAll,
       ];
 
-      console.log('🔍 Fetching ad formats...');
+      console.log('🔍 Fetching ad formats from API...');
 
       for (const url of urls) {
         try {
@@ -198,14 +87,13 @@ export const adFormatsAPI = {
 
           console.log(`📡 Format API status: ${response.status}`);
 
-          // Handle 401 (Unauthorized) - token expired
           if (response.status === 401) {
-            console.warn(`❌ HTTP 401 - Token expired, using fallback data`);
-            continue;
+            console.error(`❌ HTTP 401 - Unauthorized. Please check your authentication token.`);
+            throw new Error('Authentication failed. Please log in again.');
           }
 
-          if (response.status === 500) {
-            console.warn(`❌ HTTP 500 - Trying next URL...`);
+          if (response.status === 500 || response.status === 404) {
+            console.warn(`❌ HTTP ${response.status} - Trying next URL...`);
             continue;
           }
 
@@ -243,16 +131,18 @@ export const adFormatsAPI = {
           }
         } catch (error) {
           console.error(`❌ Error with URL ${url}:`, error);
+          if (error instanceof Error && error.message.includes('Authentication')) {
+            throw error;
+          }
         }
       }
 
-      console.warn('⚠️ All format API endpoints failed. Using fallback data.');
-      return FALLBACK_FORMATS;
+      console.error('❌ All format API endpoints failed or returned no data');
+      throw new Error('Unable to fetch ad formats from API. Please check your connection or contact support.');
 
     } catch (error) {
       console.error("❌ Error fetching formats:", error);
-      console.warn('⚠️ Using fallback formats.');
-      return FALLBACK_FORMATS;
+      throw error;
     }
   },
 
@@ -264,9 +154,8 @@ export const adFormatsAPI = {
       );
       return response?.data || response;
     } catch (error) {
-      // Return from fallback
-      const fallback = FALLBACK_FORMATS.find(f => f.id.toString() === id.toString());
-      return fallback || null;
+      console.error(`❌ Error fetching format ${id}:`, error);
+      throw error;
     }
   },
 
