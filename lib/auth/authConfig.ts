@@ -1,23 +1,24 @@
-import type { Adapter } from "@auth/core/adapters";
-// auth.ts
+import type { Adapter } from "next-auth/adapters";
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
+import Credentials from "next-auth/providers/credentials";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { OAuth2Client } from "google-auth-library";
 import { and, eq, lte } from "drizzle-orm";
 import { users, accounts, verificationToken } from "../db/schema";
-import { setName } from "./setNameServerAction";
 import { JWT } from "next-auth/jwt";
 import { AdapterSession } from "next-auth/adapters";
 import { db } from "../db/db";
 
-// Validate environment variables
 const requiredEnvVars = ["AUTH_SECRET", "AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"];
 requiredEnvVars.forEach((varName) => {
   if (!process.env[varName]) {
     throw new Error(`Environment variable ${varName} is missing`);
   }
 });
+
+const DJANGO_BASE_URL = process.env.DJANGO_BASE_URL || "";
+const DJANGO_REFRESH_PATH = process.env.DJANGO_REFRESH_PATH || "/api/token/refresh/";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   trustHost: true,
@@ -29,8 +30,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   secret: process.env.AUTH_SECRET,
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 days
-    updateAge: 24 * 60 * 60, // Refresh token daily
+    maxAge: 30 * 24 * 60 * 60, 
+    updateAge: 24 * 60 * 60,
   },
   cookies: {
     sessionToken: {
@@ -44,7 +45,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
   },
   pages: {
-    signIn: "/login",
+    signIn: "/auth/login",
     verifyRequest: "/auth/success",
     error: "/auth/error",
   },
@@ -52,9 +53,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Google({
       clientId: process.env.AUTH_GOOGLE_ID!,
       clientSecret: process.env.AUTH_GOOGLE_SECRET!,
-      // Allow linking provider accounts to existing users when the provider verifies the email.
-      // This must be used cautiously; we also check `profile.email_verified` in the signIn callback.
-      allowDangerousEmailAccountLinking: true,
+ 
+  allowDangerousEmailAccountLinking: true,
       authorization: {
         params: {
           prompt: "consent",
@@ -63,9 +63,176 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         },
       },
     }),
+    Credentials({
+      name: "OTP",
+      credentials: {
+        mobile: { label: "Mobile", type: "text" },
+        otp: { label: "OTP", type: "text" },
+      },
+      async authorize(credentials) {
+        if (!credentials || !credentials.mobile || !credentials.otp) return null;
+        try {
+  
+          if (!DJANGO_BASE_URL) {
+            console.error('DJANGO_BASE_URL is not configured; cannot verify OTP');
+            return null;
+          }
+          const verifyUrl = `${DJANGO_BASE_URL.replace(/\/+$/, '')}/api/users/verify_login_otp/`;
+          const resp = await fetch(verifyUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mobile: credentials.mobile, otp: credentials.otp }),
+            signal: AbortSignal.timeout(10000),
+          });
+
+          if (!resp.ok) {
+            const body = await resp.text().catch(() => "");
+            console.error("OTP verify proxy returned non-OK", { status: resp.status, body });
+            return null;
+          }
+
+          const payload = await resp.json();
+          if (!payload?.success || !payload?.data) return null;
+
+          const profile = payload.data.profile_data || {};
+          const userId = profile.id || crypto.randomUUID();
+          
+          // Create or get user in oauth_users table
+          try {
+            const existingUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+            if (existingUser.length === 0) {
+              // Generate a placeholder email if not provided (OTP users may not have email)
+              const placeholderEmail = profile.email || `otp_${userId}@otp.local`;
+              await db.insert(users).values({
+                id: userId,
+                name: profile.full_name || profile.username || null,
+                email: placeholderEmail,
+                created_at: new Date(),
+              } as any);
+            }
+          } catch (dbErr) {
+            console.error("Error creating oauth_users entry during OTP authorize:", dbErr);
+          }
+
+          return {
+            id: userId,
+            name: profile.full_name || profile.username || credentials.mobile,
+            email: profile.email || null,
+            mobile: profile.mobile || credentials.mobile,
+            accessToken: payload.data.token,
+            refreshToken: payload.data.refresh_token,
+            profile,
+          } as any;
+        } catch (error) {
+          console.error("OTP authorize error:", error);
+          return null;
+        }
+      },
+    }),
   ],
   callbacks: {
-    async jwt({ token, user, account, trigger, session }) {
+    async jwt({ token, user, account }) {
+      if (user && (user as any).accessToken) {
+        token.id = (user as any).id || token.id;
+        token.accessToken = (user as any).accessToken;
+        token.refreshToken = (user as any).refreshToken;
+        try {
+          const parts = (token.accessToken as string || "").split('.');
+          if (parts.length === 3) {
+            const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
+            if (payload && payload.exp) {
+              token.accessTokenExpires = payload.exp * 1000; 
+            }
+          }
+        } catch (e) {
+          token.accessTokenExpires = Date.now() + 60 * 60 * 1000; 
+        }
+        token.user = (user as any).profile || null;
+        try {
+          const prof = (user as any).profile || {};
+          if (prof.is_superuser) {
+            token.role = 'ADMIN';
+          } else if (prof.user_type) {
+            token.role = String(prof.user_type).toUpperCase();
+          } else {
+            token.role = token.role || 'USER';
+          }
+        } catch (e) {
+          token.role = token.role || 'USER';
+        }
+        try {
+          const profile = (user as any).profile || {};
+          const userId = (user as any).id || profile.id || crypto.randomUUID();
+          let localUser = null;
+          
+          // Try to find by ID first
+          if (userId) {
+            const found = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+            if (found.length > 0) localUser = found[0];
+          }
+          
+          // If not found by ID, try to find by email
+          if (!localUser && profile.email) {
+            const found = await db.select().from(users).where(eq(users.email, profile.email)).limit(1);
+            if (found.length > 0) localUser = found[0];
+          }
+
+          // Create user if it doesn't exist
+          if (!localUser) {
+            // Generate a placeholder email if not provided (OTP users may not have email)
+            const placeholderEmail = profile.email || `otp_${userId}@otp.local`;
+            await db.insert(users).values({
+              id: userId,
+              name: profile.full_name || profile.username || null,
+              email: placeholderEmail,
+              created_at: new Date(),
+            } as any);
+            const found = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+            localUser = found[0];
+          }
+
+          // Upsert account row for provider 'django'
+          const providerId = userId;
+          const existingAccount = await db
+            .select()
+            .from(accounts)
+            .where(
+              and(
+                eq(accounts.provider, 'django'),
+                eq(accounts.providerAccountId, String(providerId))
+              )
+            )
+            .limit(1);
+
+          if (existingAccount.length > 0) {
+            await db
+              .update(accounts)
+              .set({
+                userId: localUser.id,
+                access_token: (token as any).accessToken ? String((token as any).accessToken) : null,
+                refresh_token: (token as any).refreshToken ? String((token as any).refreshToken) : null,
+                expires_at: (token as any).accessTokenExpires ? Math.floor((token as any).accessTokenExpires / 1000) : null,
+              })
+              .where(eq(accounts.id, existingAccount[0].id));
+          } else {
+            await db.insert(accounts).values({
+              id: crypto.randomUUID(),
+              userId: localUser.id,
+              type: 'credentials',
+              provider: 'django',
+              providerAccountId: String(providerId),
+              access_token: (token as any).accessToken ? String((token as any).accessToken) : null,
+              refresh_token: (token as any).refreshToken ? String((token as any).refreshToken) : null,
+              expires_at: (token as any).accessTokenExpires ? Math.floor((token as any).accessTokenExpires / 1000) : null,
+            } as any);
+          }
+        } catch (err) {
+          console.error('Failed to persist refresh token to DB', err);
+        }
+
+        return token;
+      }
+
       if (account && account.provider === "google") {
         console.log("JWT callback triggered for Google:", {
           userId: user.id,
@@ -88,7 +255,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               payloadEmail: payload?.email,
               timestamp: new Date().toISOString(),
             });
-            return { ...token, error: "GoogleIdTokenVerificationFailed" };
+            return null;
           }
         } catch (error) {
           console.error("Google ID token verification failed:", {
@@ -96,7 +263,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             userId: user.id,
             timestamp: new Date().toISOString(),
           });
-          return { ...token, error: "GoogleIdTokenVerificationError" };
+          return null;
         }
 
         const dbAccount = await db
@@ -118,7 +285,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             dbUserId: dbAccount[0]?.userId,
             timestamp: new Date().toISOString(),
           });
-          return { ...token, error: "AccountMismatch" };
+          return null;
         }
 
         let accessToken = account.access_token;
@@ -128,7 +295,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           try {
             if (!account.refresh_token) {
               console.error("No refresh token available to refresh access token", { userId: user.id });
-              return { ...token, error: "NoRefreshToken" };
+              return null;
             }
 
             const params = new URLSearchParams();
@@ -152,7 +319,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 userId: user.id,
                 timestamp: new Date().toISOString(),
               });
-              return { ...token, error: "RefreshAccessTokenError" };
+              return null;
             }
 
             const refreshedTokens = await tokenResp.json();
@@ -179,7 +346,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 userId: user.id,
                 timestamp: new Date().toISOString(),
               });
-              return { ...token, error: "RefreshAccessTokenError" };
+              return null;
             }
           } catch (error) {
             console.error("Token refresh failed:", {
@@ -187,7 +354,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               userId: user.id,
               timestamp: new Date().toISOString(),
             });
-            return { ...token, error: "RefreshAccessTokenError" };
+            return null;
           }
         }
 
@@ -210,25 +377,43 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         return token;
       }
 
-      if (trigger === "update" && session?.name && typeof session.name === "string" && session.name.length <= 255) {
-        token.name = session.name;
-        try {
-          await setName(token.name!);
-        } catch (error) {
-          console.error("Failed to set user name:", {
-            error: error instanceof Error ? error.message : "Unknown error",
-            userId: token.id,
-            timestamp: new Date().toISOString(),
-          });
-        }
+      if ((token as any).accessToken && (token as any).accessTokenExpires && Date.now() < (token as any).accessTokenExpires) {
+        return token;
       }
 
-      if (token.exp && token.exp < Math.floor(Date.now() / 1000)) {
-        console.error("JWT token expired for user:", {
-          userId: token.id,
-          timestamp: new Date().toISOString(),
-        });
-        return { ...token, error: "TokenExpired" };
+      if ((token as any).refreshToken) {
+        try {
+          if (!DJANGO_BASE_URL) return token;
+          const resp = await fetch(`${DJANGO_BASE_URL}${DJANGO_REFRESH_PATH}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh: (token as any).refreshToken }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!resp.ok) {
+            console.warn('Django refresh returned non-ok', resp.status);
+            return token;
+          }
+          const refreshed = await resp.json();
+          if (refreshed.access) {
+            (token as any).accessToken = refreshed.access;
+            try {
+              const parts = refreshed.access.split('.');
+              if (parts.length === 3) {
+                const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
+                if (payload && payload.exp) {
+                  (token as any).accessTokenExpires = payload.exp * 1000;
+                }
+              }
+            } catch (e) {
+              (token as any).accessTokenExpires = Date.now() + 60 * 60 * 1000;
+            }
+            (token as any).refreshToken = refreshed.refresh ?? (token as any).refreshToken;
+            return token;
+          }
+        } catch (e) {
+          console.error('Refresh access token failed', e);
+        }
       }
 
       return token;
@@ -238,12 +423,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (token) {
         session.user.id = token.id;
         session.user.role = token.role;
-        // console.log("Session created:", {
-        //   userId: token.id,
-        //   email: session.user.email,
-        //   role: token.role,
-        //   timestamp: new Date().toISOString(),
-        // });
+        (session as any).accessToken = (token as any).accessToken;
+        (session as any).refreshToken = (token as any).refreshToken;
+        (session as any).userProfile = (token as any).user || null;
+     
       } else {
         console.warn("No token provided to session callback", {
           timestamp: new Date().toISOString(),
@@ -255,9 +438,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async signIn({ user, account, profile }) {
       if (account?.provider === "google") {
         console.log("signIn callback (google) invoked", { email: user.email, providerAccountId: account.providerAccountId, timestamp: new Date().toISOString() });
-        // If Google reports the email as verified, allow NextAuth to link the provider to an existing user.
-        // This avoids the OAuthAccountNotLinked error for verified emails.
-        if (profile && (profile as any).email_verified) {
+        if (profile && (profile as {email_verified?: boolean}).email_verified) {
           console.log("Google signIn: email verified, allowing provider linking for user", { email: user.email, timestamp: new Date().toISOString() });
           return true;
         }
@@ -283,14 +464,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             timestamp: new Date().toISOString(),
           });
 
-          // Debug: log the provider profile and any provider account rows to help diagnose linking failures.
-          try {
-            console.log("signIn debug - provider profile:", { profile: typeof profile === 'object' ? profile : String(profile) });
-          } catch (e) {
-            console.log("signIn debug - failed to stringify profile");
-          }
-
-          // Check whether the existing user already has an account for this provider
           const existingProviderAccount = await db
             .select()
             .from(accounts)
@@ -303,7 +476,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             .limit(1);
 
           if (existingProviderAccount.length === 0) {
-            // Reassign the new provider account to the existing user and remove the duplicate user record.
             try {
               await db
                 .update(accounts)
@@ -331,12 +503,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 existingUserId: existingUser[0].id,
                 timestamp: new Date().toISOString(),
               });
-              // Fall through to throw the original error to surface to the user
             }
           }
 
-          // It's possible the provider account row exists but is linked to a different user (the one we just created).
-          // Try to find the provider account row by provider and providerAccountId and reassign it to the existing user.
+         
           const providerAccountRow = await db
             .select()
             .from(accounts)
@@ -355,7 +525,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 .set({ userId: existingUser[0].id })
                 .where(eq(accounts.id, providerAccountRow[0].id));
 
-              // Remove the duplicate user record that was created for the auth attempt.
               await db.delete(users).where(eq(users.id, user.id!));
 
               console.log("Reassigned existing provider account to existing user and removed duplicate user", {
@@ -374,7 +543,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 userId: user.id,
                 timestamp: new Date().toISOString(),
               });
-              // fall through to throw below
             }
           }
 
@@ -400,8 +568,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         timestamp: new Date().toISOString(),
       });
     },
-    async signOut(message) {
-      const userId = ("token" in message && message.token) ? message.token.id : "unknown";
+    async signOut(message: { token?: JWT | null; session?: void | AdapterSession | null | undefined }) {
+      const userId = "token" in message && message.token ? message.token.id : "unknown";
       console.log("User signed out:", {
         userId,
         timestamp: new Date().toISOString(),

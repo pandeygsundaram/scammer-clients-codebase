@@ -1019,6 +1019,37 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         return;
       }
     }
+
+    // Handle Alt+[S/A/C/P/D/T/G] shortcuts for block type changes (when dropdown is NOT visible)
+    if (!blockDropdownVisible && event.altKey && !event.ctrlKey && !event.metaKey && event.key.length === 1) {
+      const key = event.key.toLowerCase();
+      const map: Record<string, BlockType> = {
+        s: 'scene',
+        a: 'action',
+        c: 'character',
+        p: 'parenthetical',
+        d: 'dialogue',
+        t: 'transition',
+        g: 'general',
+      };
+
+      if (key in map) {
+        event.preventDefault();
+        const newType = map[key];
+        const { selection } = editor;
+        if (selection) {
+          const [node, path] = Editor.above(editor, { match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n) }) || [];
+          if (node && path && SlateElement.isElement(node)) {
+            Transforms.setNodes(editor, { type: newType }, { at: path });
+            const start = Editor.start(editor, path);
+            Transforms.select(editor, { anchor: start, focus: start });
+            ReactEditor.focus(editor);
+          }
+        }
+        return;
+      }
+    }
+
     // Handle Ctrl+Alt+[1-7] shortcuts
     if (event.ctrlKey && event.altKey) {
       const blockTypes: BlockType[] = ['scene', 'action', 'character', 'parenthetical', 'dialogue', 'transition', 'general'];
@@ -1122,15 +1153,30 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       // use the current editor children as the structured content
       const content_json = editor.children as Descendant[];
       let res: any = null;
-      // Only save into the currently opened revision. Do NOT auto-create a new revision.
+      
+      // If no revision exists, create an initial one
       if (!currentRevisionId) {
-        setToast({ type: 'error', message: 'No revision open. Open a revision before saving.' });
-        return null;
+        try {
+          const newRevision = await createRevision(screenplayId, '', content_json, 'Initial');
+          setCurrentRevisionId(newRevision.id);
+          // Reload revisions to reflect the new one
+          const revs: any = await getScreenplayRevisions(screenplayId);
+          setRevisions(revs || []);
+          res = newRevision;
+          setToast({ type: 'success', message: 'Screenplay saved' });
+        } catch (e) {
+          console.error('Failed to create initial revision', e);
+          setToast({ type: 'error', message: 'Failed to create initial revision' });
+          throw e;
+        }
+      } else {
+        // Save into the currently opened revision
+        res = await updateRevision(currentRevisionId, '', content_json);
+        setToast({ type: 'success', message: 'Screenplay saved' });
       }
-    res = await updateRevision(currentRevisionId, '', content_json);
-    setToast({ type: 'success', message: 'Screenplay saved' });
-    // mark saved time and snapshot for autosave gating
-    try { setLastSavedAt(Date.now()); lastSavedContentRef.current = JSON.stringify(content_json); } catch (e) { /* ignore */ }
+      
+      // mark saved time and snapshot for autosave gating
+      try { setLastSavedAt(Date.now()); lastSavedContentRef.current = JSON.stringify(content_json); } catch (e) { /* ignore */ }
       return res;
     } catch (e) {
       console.error('Save failed', e);
@@ -1140,7 +1186,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       setIsSaving(false);
       setTimeout(() => setToast(null), 2500);
     }
-  }, [screenplayId, editor, currentRevisionId, updateRevision]);
+  }, [screenplayId, editor, currentRevisionId, updateRevision, createRevision]);
 
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);

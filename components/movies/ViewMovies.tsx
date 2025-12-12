@@ -46,7 +46,23 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
     };
 
     const resolveImage = (src?: string) => {
+        console.log("Resolving image for src:", src);
         if (!src) return '/movieplaceholder.jpg';
+        // Treat explicit 'default' placeholder value as missing
+        if (src === 'default') return '/movieplaceholder.jpg';
+        try {
+            // If src is an absolute URL and its filename is 'default' (possibly with querystring), treat as missing
+            if (src.startsWith('http://') || src.startsWith('https://')) {
+                try {
+                    const u = new URL(src);
+                    if (u.pathname && u.pathname.split('/').pop() === 'default') return '/movieplaceholder.jpg';
+                } catch (e) {
+                    // ignore parse errors
+                }
+            }
+        } catch (e) {
+            // ignore
+        }
         try {
             // allow absolute URLs and root-relative paths
             if (src.startsWith('/') || src.startsWith('http://') || src.startsWith('https://')) return src;
@@ -381,7 +397,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                                         await editMovieProject({
                                             id,
                                             title: editData.title,
-                                            image: editData.image,
+                                            poster_url: editData.image,
                                             productionHouseId: editData.productionHouseId
                                         });
                                         setEditModalOpen(false);
@@ -389,7 +405,6 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                                         router.refresh();
                                     } catch (error) {
                                         console.error('Failed to edit:', error);
-                                        // You might want to show an error message to the user here
                                     }
                                 }}
                                 className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 cursor-pointer"

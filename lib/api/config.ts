@@ -1,3 +1,5 @@
+// lib/api/config.ts
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.dev.cineartery.com/api";
 
 export const API_ENDPOINTS = {
@@ -76,6 +78,37 @@ export const API_ENDPOINTS = {
     create: `${API_BASE_URL}/cart/producer/cart/`,
     update: (id: string | number) => `${API_BASE_URL}/cart/producer/cart/${id}/`,
     delete: (id: string | number) => `${API_BASE_URL}/cart/producer/cart/${id}/`,
+  },
+
+  // ============================================
+  // RADIO/BROADCAST MEDIA ENDPOINTS
+  // ============================================
+  radio: {
+    adFormat: {
+      getAll: `${API_BASE_URL}/broadcast-media/ad-format/`,
+      getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
+      create: `${API_BASE_URL}/broadcast-media/ad-format/`,
+      update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
+    },
+    timeSlots: {
+      getAll: `${API_BASE_URL}/broadcast-media/ad-time-slot/`,
+      getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
+      create: `${API_BASE_URL}/broadcast-media/ad-time-slot/`,
+      update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
+    },
+    days: {
+      getAll: `${API_BASE_URL}/broadcast-media/ad-day/`,
+      getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
+      create: `${API_BASE_URL}/broadcast-media/ad-day/`,
+      update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
+    },
+    livePreview: {
+      getField: `${API_BASE_URL}/broadcast-media/live-preview-field/`,
+      calculate: `${API_BASE_URL}/broadcast-media/live-preview/`,
+    },
   },
 };
 

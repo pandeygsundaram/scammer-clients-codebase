@@ -2,9 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
-import { db } from '../db/db';
-import { movies_movie } from '../db/schema';
-import { eq } from 'drizzle-orm';
+import { deleteMovie } from './moviesServer';
 
 export async function deleteMovieProject(id: string) {
   const session = await auth();
@@ -15,7 +13,10 @@ export async function deleteMovieProject(id: string) {
 
   if (!id) throw new Error('Missing movie ID');
 
-  await db.delete(movies_movie).where(eq(movies_movie.id, id));
+  const token = (session as any)?.accessToken;
+  if (!token) throw new Error('No access token');
 
-  return { success: true };
+  const result = await deleteMovie(id, token);
+
+  return result;
 }
