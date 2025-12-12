@@ -1020,7 +1020,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       }
     }
 
-    if (!blockDropdownVisible && !event.ctrlKey && !event.altKey && !event.metaKey && event.key.length === 1) {
+    // Handle Alt+[S/A/C/P/D/T/G] shortcuts for block type changes (when dropdown is NOT visible)
+    if (!blockDropdownVisible && event.altKey && !event.ctrlKey && !event.metaKey && event.key.length === 1) {
       const key = event.key.toLowerCase();
       const map: Record<string, BlockType> = {
         s: 'scene',
