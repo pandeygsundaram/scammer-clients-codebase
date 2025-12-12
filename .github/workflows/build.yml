@@ -10,6 +10,11 @@ env:
   REGION: ${{ secrets.GCP_REGION || 'us-central1' }}
   REPO_NAME: cinema-app-repo
   IMAGE_NAME: frontend-app
+  NODE_ENV: ${{ vars.NODE_ENV }}
+  AUTH_GOOGLE_ID: ${{ vars.AUTH_GOOGLE_ID }}
+  AUTH_GOOGLE_SECRET: ${{ vars.AUTH_GOOGLE_SECRET }}
+  AUTH_SECRET: ${{ vars.AUTH_SECRET }}
+  DJANGO_BASE_URL: ${{ vars.DJANGO_BASE_URL }}
 
 jobs:
   build-and-push:
