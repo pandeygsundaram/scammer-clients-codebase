@@ -27,6 +27,20 @@ COPY . .
 # Uncomment the following line in case you want to disable telemetry during the build.
 # ENV NEXT_TELEMETRY_DISABLED=1
 
+# Accept build arguments for environment variables required during build
+ARG AUTH_SECRET
+ARG AUTH_GOOGLE_ID
+ARG AUTH_GOOGLE_SECRET
+ARG DJANGO_BASE_URL
+ARG NODE_ENV
+
+# Set environment variables for the build process
+ENV AUTH_SECRET=$AUTH_SECRET
+ENV AUTH_GOOGLE_ID=$AUTH_GOOGLE_ID
+ENV AUTH_GOOGLE_SECRET=$AUTH_GOOGLE_SECRET
+ENV DJANGO_BASE_URL=$DJANGO_BASE_URL
+ENV NODE_ENV=$NODE_ENV
+
 RUN \
   if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
