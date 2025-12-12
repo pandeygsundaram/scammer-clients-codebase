@@ -335,14 +335,12 @@ export const TaggerEditor = ({ breakdownId, onMountToggle }: { breakdownId: stri
       setElements(elementItems);
       setBreakdownTags(tags as BreakdownTag[]);
       
-      // Load tags for each element, but filter to only show tags used in this scene
+      // Load all tags for each element (show all, not just used in scene)
       const tagsMap: Record<string, TagItem[]> = {};
-      const usedTagIds = new Set(tags.map((t: { tagId: any; }) => t.tagId).filter(Boolean));
       
       for (const element of elementItems) {
         const allTags = await getElementsByCategory(element.id);
-        // Only show tags that have been used in this scene
-        tagsMap[element.id] = allTags.filter((tag: { id: unknown; }) => usedTagIds.has(tag.id));
+        tagsMap[element.id] = allTags;
       }
       setElementTags(tagsMap);
       
@@ -605,11 +603,14 @@ export const TaggerEditor = ({ breakdownId, onMountToggle }: { breakdownId: stri
                           sceneTags.map(tag => {
                             // Count occurrences of this specific tag in the scene by matching tag_id
                             const occurrenceCount = breakdownTags.filter(bt => bt.tagId === tag.id).length;
+                            const isUsedInScene = occurrenceCount > 0;
                             return (
                               <button
                                 key={tag.id}
                                 onClick={() => handleTagClick(tag, element)}
-                                className="block w-full text-left px-2 py-1 text-sm rounded hover:bg-gray-100"
+                                className={`block w-full text-left px-2 py-1 text-sm rounded hover:bg-gray-100 ${
+                                  isUsedInScene ? '' : 'opacity-60'
+                                }`}
                                 style={{
                                   borderLeft: `3px solid ${tag.default_color || element.default_color || '#cccccc'}`,
                                 }}
@@ -618,7 +619,7 @@ export const TaggerEditor = ({ breakdownId, onMountToggle }: { breakdownId: stri
                                 <div className="flex items-center justify-between">
                                   <span>{tag.name}</span>
                                   {occurrenceCount > 0 && (
-                                    <span className="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded">
+                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
                                       x{occurrenceCount}
                                     </span>
                                   )}
@@ -628,7 +629,7 @@ export const TaggerEditor = ({ breakdownId, onMountToggle }: { breakdownId: stri
                           })
                         ) : (
                           <div className="text-xs text-gray-500 italic px-2 py-2">
-                            No tags in this scene yet
+                            No tags yet. Add one below.
                           </div>
                         )}
                       </div>
@@ -661,22 +662,27 @@ export const TaggerEditor = ({ breakdownId, onMountToggle }: { breakdownId: stri
                           >
                             Add
                           </button>
-                          <button
-                            onClick={() => { setAddTagOpen(null); setNewTagName(''); }}
-                            className="px-3 py-1 bg-gray-200 rounded text-sm"
-                          >
-                            Cancel
-                          </button>
                         </div>
                       </div>
                     )}
                     
-                    {/* Add Tag Button */}
+                    {/* Add Tag / Cancel Button */}
                     <button
-                      onClick={() => setAddTagOpen(element.id)}
-                      className="w-full text-left px-2 py-1 text-sm text-blue-600 hover:bg-gray-100 rounded mt-2"
+                      onClick={() => {
+                        if (addTagOpen === element.id) {
+                          setAddTagOpen(null);
+                          setNewTagName('');
+                        } else {
+                          setAddTagOpen(element.id);
+                        }
+                      }}
+                      className={`w-full text-left px-2 py-1 text-sm rounded mt-2 ${
+                        addTagOpen === element.id 
+                          ? 'text-gray-600 hover:bg-gray-100' 
+                          : 'text-blue-600 hover:bg-gray-100'
+                      }`}
                     >
-                      + Add Tag
+                      {addTagOpen === element.id ? 'Cancel' : '+ Add Tag'}
                     </button>
                   </div>
                 )}
