@@ -46,3 +46,10 @@ jobs:
             AUTH_GOOGLE_SECRET=${{ vars.AUTH_GOOGLE_SECRET }}
             DJANGO_BASE_URL=${{ vars.DJANGO_BASE_URL }}
             NODE_ENV=production
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: screenplay-frontend
+          region: ${{ env.REGION }}
+          image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}:latest
