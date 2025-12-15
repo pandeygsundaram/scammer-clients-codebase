@@ -334,7 +334,7 @@ export default function ApiTestPanel() {
         </h3>
         <ol className="text-sm text-yellow-800 dark:text-yellow-300 space-y-1 list-decimal list-inside">
           <li>
-            Click <strong>"📰 1. Fetch Newspapers"</strong> to get available
+            Click <strong>&quot;📰 1. Fetch Newspapers&quot;</strong> to get available
             newspapers and extract the ID
           </li>
           <li>
@@ -342,12 +342,12 @@ export default function ApiTestPanel() {
             localStorage
           </li>
           <li>
-            Click <strong>"🧪 2. Test All Endpoints"</strong> to test which URL
+            Click <strong>&quot;🧪 2. Test All Endpoints&quot;</strong> to test which URL
             returns formats
           </li>
-          <li>Look for the endpoint with green "✅ SUCCESS!" badge</li>
+          <li>Look for the endpoint with green &quot;✅ SUCCESS!&quot; badge</li>
           <li>
-            Once working, go back to the "Manage Settings" tab and create a
+            Once working, go back to the &quot;Manage Settings&quot; tab and create a
             format
           </li>
         </ol>
