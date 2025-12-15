@@ -3,19 +3,24 @@ import { API_ENDPOINTS, apiRequest, getAuthToken } from './config';
 export interface NewsAgency {
   id: string | number;
   name: string;
+  tagline?: string;
+  media_type?: string;
   description?: string;
+  circulation?: string;
+  readership?: string;
+  editions?: number;
+  starting_price?: number | number[];
+  image?: string;  // ← Image URL from backend
+  languages?: string[];
+  ad_format?: string[];
   location?: string;
   contact?: string;
   email?: string;
-  language?: string;
   format?: string;
-  readership?: string;
-  circulation?: string;
-  starting_price?: number;
+  language?: string;
   base_price?: number;
   features?: string[];
   category?: string;
-  newspapers?: any[];
   created_at?: string;
   updated_at?: string;
   [key: string]: any;
@@ -32,12 +37,15 @@ export interface NewspaperDetailsResponse {
     ad_day_pricing: string;  // Array as string
     id?: string;
     name?: string;
+    tagline?: string;
     description?: string;
     language?: string;
     format?: string;
     circulation?: string;
     readership?: string;
     location?: string;
+    image?: string;
+    editions?: number;
   };
 }
 
@@ -90,6 +98,9 @@ export const newsAgencyAPI = {
             if (Array.isArray(agencies) && agencies.length > 0) {
               console.log(`✅ Found ${agencies.length} newspapers from API`);
 
+              // Log first item to see structure
+              console.log('📄 First newspaper from API:', agencies[0]);
+
               // Validate that IDs are UUIDs
               const validAgencies = agencies.filter(agency => {
                 const id = String(agency.id);
@@ -102,16 +113,38 @@ export const newsAgencyAPI = {
               });
 
               if (validAgencies.length > 0) {
-                return validAgencies.map((agency) => ({
-                  ...agency,
-                  starting_price: agency.starting_price || agency.base_price || 0,
-                  features: agency.features || [],
-                  readership: agency.readership || 'N/A',
-                  circulation: agency.circulation || 'N/A',
-                  language: agency.language || 'Not specified',
-                  format: agency.format || 'Not specified',
-                  location: agency.location || 'India',
-                }));
+                return validAgencies.map((agency) => {
+                  // Extract starting price (handle array or single value)
+                  const startingPrice = Array.isArray(agency.starting_price)
+                    ? agency.starting_price[0]
+                    : agency.starting_price || agency.base_price || 0;
+
+                  // Map the data with all fields including image
+                  const mapped = {
+                    ...agency,
+                    id: agency.id,
+                    name: agency.name,
+                    tagline: agency.tagline || '',
+                    media_type: agency.media_type || 'newsagency',
+                    description: agency.description || '',
+                    circulation: agency.circulation || 'N/A',
+                    readership: agency.readership || 'N/A',
+                    editions: agency.editions || 1,
+                    starting_price: agency.starting_price || [startingPrice],
+                    image: agency.image || '',  // ← Map image field
+                    languages: agency.languages || [],
+                    ad_format: agency.ad_format || [],
+                    format: agency.format || 'Not specified',
+                    language: agency.language || 'Not specified',
+                    location: agency.location || 'India',
+                    features: agency.features || [],
+                  };
+
+                  // Log to verify image is being mapped
+                  console.log(`📰 ${mapped.name} - Image: ${mapped.image}`);
+
+                  return mapped;
+                });
               }
             }
           }
@@ -132,18 +165,6 @@ export const newsAgencyAPI = {
   /**
    * Get details for a specific newspaper
    * Returns formats, positions, and days specific to THIS newspaper
-   * 
-   * API Response Example:
-   * {
-   *   "status_code": 200,
-   *   "status": true,
-   *   "message": "Success",
-   *   "data": {
-   *     "ad_formats": "{'Standard': [...], 'Premium': [...]}", 
-   *     "ad_position": "[{...}, {...}]",                        
-   *     "ad_day_pricing": "[{...}, {...}]"                     
-   *   }
-   * }
    */
   async getDetails(id: string | number): Promise<NewspaperDetailsResponse> {
     try {

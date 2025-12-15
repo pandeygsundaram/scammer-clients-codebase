@@ -1,44 +1,16 @@
-// lib/api/radioTimeSlots.ts 
+// lib/api/radioTimeSlots.ts
 import { API_ENDPOINTS, apiRequest } from './config';
-
-export interface TimeSlot {
-  id: string;
-  name: string;
-  start_time: string;
-  end_time: string;
-  multiplier: number;
-  is_active: boolean;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface CreateTimeSlotPayload {
-  name: string;
-  start_time: string;
-  end_time: string;
-  multiplier: number;
-  is_active: boolean;
-}
-
-export interface TimeSlotResponse {
-  status: boolean;
-  message: string;
-  data: TimeSlot;
-}
-
-export interface TimeSlotsListResponse {
-  status: boolean;
-  message?: string;
-  data: TimeSlot[] | {
-    results?: TimeSlot[];
-    time_slots?: TimeSlot[];
-    count?: number;
-  };
-}
+import { 
+  TimeSlot, 
+  CreateTimeSlotPayload, 
+  TimeSlotResponse,
+  TimeSlotsListResponse 
+} from '@/types/radio';
 
 export const radioTimeSlotsAPI = {
   // Create new time slot
   create: async (payload: CreateTimeSlotPayload): Promise<TimeSlotResponse> => {
+    console.log('Creating time slot:', payload);
     return apiRequest<TimeSlotResponse>(API_ENDPOINTS.radio.timeSlots.create, {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -61,6 +33,7 @@ export const radioTimeSlotsAPI = {
 
   // Update time slot
   update: async (id: string, payload: Partial<CreateTimeSlotPayload>): Promise<TimeSlotResponse> => {
+    console.log('Updating time slot:', id, payload);
     return apiRequest<TimeSlotResponse>(API_ENDPOINTS.radio.timeSlots.update(id), {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -69,6 +42,7 @@ export const radioTimeSlotsAPI = {
 
   // Delete time slot
   delete: async (id: string): Promise<{ status: boolean; message: string }> => {
+    console.log('Deleting time slot:', id);
     return apiRequest<{ status: boolean; message: string }>(API_ENDPOINTS.radio.timeSlots.delete(id), {
       method: 'DELETE',
     });

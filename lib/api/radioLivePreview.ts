@@ -70,17 +70,6 @@ export interface LivePreviewResponse {
   };
 }
 
-// Available days (static data matching the API structure)
-const AVAILABLE_DAYS: LivePreviewDay[] = [
-  { id: '1', name: 'Monday', short_name: 'Mon', is_weekend: false },
-  { id: '2', name: 'Tuesday', short_name: 'Tue', is_weekend: false },
-  { id: '3', name: 'Wednesday', short_name: 'Wed', is_weekend: false },
-  { id: '4', name: 'Thursday', short_name: 'Thu', is_weekend: false },
-  { id: '5', name: 'Friday', short_name: 'Fri', is_weekend: false },
-  { id: '6', name: 'Saturday', short_name: 'Sat', is_weekend: true },
-  { id: '7', name: 'Sunday', short_name: 'Sun', is_weekend: true },
-];
-
 export const radioLivePreviewAPI = {
   // Get live preview field (station details)
   getField: async (mediaType: 'radio' = 'radio') => {
@@ -105,14 +94,10 @@ export const radioLivePreviewAPI = {
     return response.json();
   },
 
-  // Get available days (static data)
+  // Get available days
   getDays: async () => {
-    // Return static days data since the API endpoint structure is different
-    // The actual day-wise rates API is for creating rates, not listing available days
-    return Promise.resolve({
-      status: true,
-      message: 'Success',
-      data: AVAILABLE_DAYS
+    return apiRequest(API_ENDPOINTS.radio.days.getAll, {
+      method: 'GET',
     });
   },
 

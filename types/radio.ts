@@ -1,33 +1,49 @@
 // types/radio.ts
-
-// ============================================
-// DURATION PRICE TYPE
-// ============================================
-
-export interface DurationPrice {
-  duration: string;
-  price: number;
-}
-
-// ============================================
-// AD FORMAT TYPES
-// ============================================
-
 export interface AdFormat {
   id: string;
   name: string;
   description: string;
   duration_option: 'fixed' | 'range' | 'flexible';
   duration_unit: 'second' | 'minute';
+  enable_immediately: boolean;
+  is_active: boolean;
+  
+  // For range pricing
   min_duration?: number;
   max_duration?: number;
-  base_duration: number;
-  price: number;
-  enable_immediately: boolean;
-  is_active?: boolean; // Added for toggle status
-  adformat_fixed_price?: DurationPrice[]; // Array of duration-price objects
+  
+  // For all types
+  base_duration?: number;
+  price?: number;
+  
+  // For fixed pricing
+  fixed_pricing?: FixedPricing[];
+  adformat_fixed_price?: FixedPricing[]; // Backend might use this name
+  
+  // For range pricing
+  range_pricing?: RangePricing;
+  
+  // For flexible pricing
+  flexible_pricing?: FlexiblePricing;
+  
   created_at?: string;
   updated_at?: string;
+}
+
+export interface FixedPricing {
+  duration: number;
+  price: number;
+}
+
+export interface RangePricing {
+  min_duration: number;
+  max_duration: number;
+  price_per_unit: number;
+}
+
+export interface FlexiblePricing {
+  base_price: number;
+  price_per_unit: number;
 }
 
 export interface CreateAdFormatPayload {
@@ -35,17 +51,22 @@ export interface CreateAdFormatPayload {
   description: string;
   duration_option: 'fixed' | 'range' | 'flexible';
   duration_unit: 'second' | 'minute';
+  enable_immediately: boolean;
+  
+  // Optional fields based on duration_option
   min_duration?: number;
   max_duration?: number;
-  base_duration: number;
-  price: number;
-  enable_immediately: boolean;
-  adformat_fixed_price?: DurationPrice[]; // Array of duration-price objects
+  base_duration?: number;
+  price?: number;
+  fixed_pricing?: FixedPricing[];
+  adformat_fixed_price?: FixedPricing[]; // Backend might expect this name
+  range_pricing?: RangePricing;
+  flexible_pricing?: FlexiblePricing;
 }
 
 export interface AdFormatResponse {
   status: boolean;
-  message?: string;
+  message: string;
   data: AdFormat;
 }
 
@@ -54,132 +75,78 @@ export interface AdFormatsListResponse {
   message?: string;
   data: AdFormat[] | {
     results?: AdFormat[];
+    ad_formats?: AdFormat[];
     count?: number;
-    next?: string | null;
-    previous?: string | null;
   };
 }
 
-// ============================================
-// TIME SLOT TYPES
-// ============================================
-
+// Time Slot Types
 export interface TimeSlot {
   id: string;
   name: string;
-  time_range: string;
-  description?: string;
-  percentage_change?: number;
-  is_active?: boolean; // Added for toggle status
+  description: string;
+  time_range: string | null; // API uses this instead of start_time/end_time
+  start_time?: string; // Keep for backward compatibility
+  end_time?: string;   // Keep for backward compatibility
+  percentage_change: number | null; // API uses this instead of multiplier
+  multiplier?: number; // Keep for backward compatibility
+  is_active: boolean;
   created_at?: string;
   updated_at?: string;
 }
 
 export interface CreateTimeSlotPayload {
   name: string;
-  time_range: string;
-  description?: string;
-  percentage_change?: number;
-  is_active?: boolean; // Added for toggle status
+  description: string;
+  time_range?: string; // For API that uses time_range
+  start_time?: string; // For API that uses separate times
+  end_time?: string;
+  percentage_change?: number; // For API that uses percentage_change
+  multiplier?: number; // For API that uses multiplier
+  is_active: boolean;
 }
+// types/radio.ts - Add these to your existing types file
 
-export interface TimeSlotResponse {
-  status: boolean;
-  message?: string;
-  data: TimeSlot;
-}
-
-export interface TimeSlotsListResponse {
-  status: boolean;
-  message?: string;
-  data: TimeSlot[] | {
-    results?: TimeSlot[];
-    count?: number;
-    next?: string | null;
-    previous?: string | null;
-  };
-}
-
-// ============================================
-// DAY-WISE RATE TYPES
-// ============================================
-
-export interface DayWiseRate {
-  id: string;
-  ad_format: string;
-  day: string;
-  slot: string;
-  percentage_change: number;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface CreateDayWiseRatePayload {
-  ad_format: string;
-  day: string;
-  slot: string;
-  percentage_change: number;
-}
-
-export interface DayWiseRateResponse {
-  status: boolean;
-  message?: string;
-  data: DayWiseRate;
-}
-
-export interface DayWiseRatesListResponse {
-  status: boolean;
-  message?: string;
-  data: DayWiseRate[] | {
-    results?: DayWiseRate[];
-    count?: number;
-    next?: string | null;
-    previous?: string | null;
-  };
-}
-
-// ============================================
-// LIVE PREVIEW TYPES
-// ============================================
-
-export interface StationMedia {
+// Live Preview Types
+export interface LivePreviewField {
   id: string;
   name: string;
-  freequency?: string;
-  city?: string;
-  primary_language?: string;
-  station_type?: string;
-  total_listeners?: string;
-  description?: string;
-  rating?: string;
+  description: string;
+  frequency?: string;
+  location?: string;
+  listeners?: string;
+  language?: string;
+  demographics?: string;
+  peak_time?: string;
+  base_rate?: number;
+  logo?: string;
+  is_featured?: boolean;
 }
 
 export interface LivePreviewAdFormat {
   id: string;
   name: string;
-  description?: string;
-  price: number;
-  adformat_fixed_price?: DurationPrice[];
+  description: string;
+  multiplier?: number;
+  pricing_type: 'fixed' | 'range' | 'flexible';
 }
 
 export interface LivePreviewTimeSlot {
   id: string;
   name: string;
   time_range: string;
-  description?: string;
-  percentage_change?: number;
+  percentage_change: number;
+  is_active: boolean;
+  available_slots?: number;
+  price?: number;
 }
 
-export interface LivePreviewField {
-  media: StationMedia;
-  ad_formats: LivePreviewAdFormat[];
-  time_slot: LivePreviewTimeSlot[];
-}
-
-export interface LivePreviewFieldResponse {
-  status: boolean;
-  message?: string;
-  data: LivePreviewField;
+export interface LivePreviewDay {
+  id: string;
+  name: string;
+  short_name: string;
+  is_weekend: boolean;
+  multiplier?: number;
 }
 
 export interface TimeSlotSelection {
@@ -188,7 +155,7 @@ export interface TimeSlotSelection {
 }
 
 export interface LivePreviewRequest {
-  media_type: string;
+  media_type: 'radio';
   ad_format: string;
   slots: TimeSlotSelection[];
   days: string[];
@@ -196,197 +163,81 @@ export interface LivePreviewRequest {
   total_slots: number;
 }
 
-export interface PriceBreakdown {
+export interface LivePreviewPricing {
   base_price: number;
   duration_multiplier: number;
+  format_multiplier: number;
+  time_slot_multiplier: number;
   day_multiplier: number;
-  slot_multiplier: number;
   subtotal: number;
   total: number;
   per_slot_price: number;
-  campaign_duration: number;
-  total_slots: number;
-  per_day_slots: number;
 }
 
 export interface LivePreviewResponse {
   status: boolean;
-  message?: string;
+  message: string;
   data: {
-    pricing: PriceBreakdown;
-    details?: any;
+    pricing: LivePreviewPricing;
+    breakdown: {
+      ad_format: string;
+      duration: string;
+      campaign_days: number;
+      total_slots: number;
+      selected_days: string[];
+      time_slots: Array<{
+        name: string;
+        time_range: string;
+        slots_allocated: number;
+        price: number;
+      }>;
+    };
   };
 }
-
-// ============================================
-// DAYS TYPES
-// ============================================
-
-export interface Day {
-  id: string;
-  name: string;
-  short_name: string;
-  is_weekend: boolean;
+export interface TimeSlotResponse {
+  status: boolean;
+  message: string;
+  data: TimeSlot;
 }
 
-export interface DaysListResponse {
+export interface TimeSlotsListResponse {
   status: boolean;
   message?: string;
-  data: Day[] | {
-    results?: Day[];
+  data: TimeSlot[] | {
+    results?: TimeSlot[];
+    time_slots?: TimeSlot[];
+    count?: number;
   };
 }
 
-// ============================================
-// COMPONENT TYPES
-// ============================================
-
-export interface StationData {
+// Day Wise Rate Types
+export interface DayWiseRate {
   id: string;
-  name: string;
-  description?: string;
-  frequency?: string;
-  location?: string;
-  listeners?: string;
-  language?: string;
-  demographics?: string;
-  peak_time?: string;
-  base_rate?: number;
-  is_featured?: boolean;
-}
-
-export interface DayRate {
-  day: string;
-  dayFull: string;
-  percentage: number;
-  saved: boolean;
-}
-
-export interface Duration {
-  value: string;
-  seconds: number;
+  day: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
   multiplier: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
-// ============================================
-// FILTER & SEARCH TYPES
-// ============================================
-
-export interface FilterOptions {
-  status?: 'all' | 'active' | 'inactive';
-  duration?: string;
-  priceRange?: {
-    min: number;
-    max: number;
-  };
-  searchQuery?: string;
+export interface CreateDayWiseRatePayload {
+  day: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+  multiplier: number;
+  is_active: boolean;
 }
 
-export interface PaginationInfo {
-  page: number;
-  pageSize: number;
-  totalItems: number;
-  totalPages: number;
-}
-
-// ============================================
-// API RESPONSE TYPES
-// ============================================
-
-export interface ApiError {
-  status: false;
+export interface DayWiseRateResponse {
+  status: boolean;
   message: string;
-  errors?: Record<string, string[]>;
+  data: DayWiseRate;
 }
 
-export interface ApiSuccess<T = any> {
-  status: true;
+export interface DayWiseRatesListResponse {
+  status: boolean;
   message?: string;
-  data: T;
+  data: DayWiseRate[] | {
+    results?: DayWiseRate[];
+    day_wise_rates?: DayWiseRate[];
+    count?: number;
+  };
 }
-
-export type ApiResponse<T = any> = ApiSuccess<T> | ApiError;
-
-// ============================================
-// FORM TYPES
-// ============================================
-
-export interface AdFormatFormData {
-  name: string;
-  description: string;
-  duration_option: 'fixed' | 'range' | 'flexible';
-  duration_unit: 'second' | 'minute';
-  min_duration: number;
-  max_duration: number;
-  base_duration: number;
-  price: number;
-  enable_immediately: boolean;
-  adformat_fixed_price?: DurationPrice[];
-}
-
-export interface TimeSlotFormData {
-  name: string;
-  time_range: string;
-  description?: string;
-  percentage_change?: number;
-  is_active?: boolean;
-}
-
-export interface DayWiseRateFormData {
-  ad_format: string;
-  day: string;
-  slot: string;
-  percentage_change: number;
-}
-
-// ============================================
-// CHART/STATS TYPES
-// ============================================
-
-export interface PricingStats {
-  totalFormats: number;
-  activeFormats: number;
-  totalSlots: number;
-  averagePrice: number;
-}
-
-export interface ChartData {
-  label: string;
-  value: number;
-  color?: string;
-}
-
-// ============================================
-// VALIDATION TYPES
-// ============================================
-
-export interface ValidationError {
-  field: string;
-  message: string;
-}
-
-export interface ValidationResult {
-  valid: boolean;
-  errors: ValidationError[];
-}
-
-// ============================================
-// UTILITY TYPES
-// ============================================
-
-export type SortOrder = 'asc' | 'desc';
-
-export type SortField = 'name' | 'price' | 'created_at' | 'updated_at';
-
-export interface SortOptions {
-  field: SortField;
-  order: SortOrder;
-}
-
-// ============================================
-// EXPORT ALL
-// ============================================
-
-export type {
-  // Re-export all types for convenience
-};

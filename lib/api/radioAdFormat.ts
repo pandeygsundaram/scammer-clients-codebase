@@ -6,22 +6,25 @@ import {
   AdFormatResponse,
   AdFormatsListResponse 
 } from '@/types/radio';
-
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+import { API_ENDPOINTS, getAuthToken } from './config';
 
 export const radioAdFormatAPI = {
   // Create new ad format
   create: async (payload: CreateAdFormatPayload): Promise<AdFormatResponse> => {
-    const response = await fetch(`${BASE_URL}/api/broadcast-media/ad-format/`, {
+    const token = getAuthToken();
+    
+    const response = await fetch(API_ENDPOINTS.radio.adFormat.create, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
-      const error = await response.json();
+      const error = await response.json().catch(() => ({ message: 'Request failed' }));
+      console.error('Create error:', error);
       throw new Error(error.message || 'Failed to create ad format');
     }
 
@@ -30,31 +33,47 @@ export const radioAdFormatAPI = {
 
   // Get all ad formats
   getAll: async (): Promise<AdFormatsListResponse> => {
-    const response = await fetch(`${BASE_URL}/api/broadcast-media/ad-format/`, {
+    const token = getAuthToken();
+    
+    console.log('🔍 Fetching ad formats from:', API_ENDPOINTS.radio.adFormat.getAll);
+    console.log('🔑 Using token:', token ? 'Token present' : 'No token');
+    
+    const response = await fetch(API_ENDPOINTS.radio.adFormat.getAll, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       },
     });
 
+    console.log('📡 Response status:', response.status, response.statusText);
+
     if (!response.ok) {
-      throw new Error('Failed to fetch ad formats');
+      const errorText = await response.text();
+      console.error('❌ Error response:', errorText);
+      throw new Error(`Failed to fetch ad formats: ${response.status} ${response.statusText}`);
     }
 
-    return response.json();
+    const data = await response.json();
+    console.log('✅ Ad formats loaded:', data);
+    return data;
   },
 
   // Get single ad format by ID
   getById: async (id: string): Promise<AdFormatResponse> => {
-    const response = await fetch(`${BASE_URL}/api/broadcast-media/ad-format/${id}/`, {
+    const token = getAuthToken();
+    
+    const response = await fetch(API_ENDPOINTS.radio.adFormat.getById(id), {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       },
     });
 
     if (!response.ok) {
-      throw new Error('Failed to fetch ad format');
+      const error = await response.json().catch(() => ({ message: 'Request failed' }));
+      throw new Error(error.message || 'Failed to fetch ad format');
     }
 
     return response.json();
@@ -62,16 +81,20 @@ export const radioAdFormatAPI = {
 
   // Update ad format
   update: async (id: string, payload: Partial<CreateAdFormatPayload>): Promise<AdFormatResponse> => {
-    const response = await fetch(`${BASE_URL}/api/broadcast-media/ad-format/${id}/`, {
+    const token = getAuthToken();
+    
+    const response = await fetch(API_ENDPOINTS.radio.adFormat.update(id), {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
-      const error = await response.json();
+      const error = await response.json().catch(() => ({ message: 'Request failed' }));
+      console.error('Update error:', error);
       throw new Error(error.message || 'Failed to update ad format');
     }
 
@@ -80,15 +103,19 @@ export const radioAdFormatAPI = {
 
   // Delete ad format
   delete: async (id: string): Promise<{ status: boolean; message: string }> => {
-    const response = await fetch(`${BASE_URL}/api/broadcast-media/ad-format/${id}/`, {
+    const token = getAuthToken();
+    
+    const response = await fetch(API_ENDPOINTS.radio.adFormat.delete(id), {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       },
     });
 
     if (!response.ok) {
-      throw new Error('Failed to delete ad format');
+      const error = await response.json().catch(() => ({ message: 'Request failed' }));
+      throw new Error(error.message || 'Failed to delete ad format');
     }
 
     return response.json();

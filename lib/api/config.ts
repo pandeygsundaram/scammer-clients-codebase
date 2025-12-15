@@ -98,6 +98,13 @@ export const API_ENDPOINTS = {
       update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
       delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
     },
+    dayWiseRates: {
+      getAll: `${API_BASE_URL}/broadcast-media/day-wise-rate/`,
+      getById: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
+      create: `${API_BASE_URL}/broadcast-media/day-wise-rate/`,
+      update: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
+    },
     days: {
       getAll: `${API_BASE_URL}/broadcast-media/ad-day/`,
       getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
@@ -116,10 +123,8 @@ export const API_ENDPOINTS = {
 export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
   
-  // First try to get from localStorage
   const token = localStorage.getItem('cineartery_auth_token');
   
-  // Fallback to hardcoded token if needed (for development)
   if (!token) {
     console.warn('⚠️ No auth token found in localStorage, using fallback token');
     return "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
@@ -166,10 +171,10 @@ export async function apiRequest<T>(
 // ============================================
 
 export interface CompareMediaParams {
-  print_media: string[];  // Array of newspaper IDs (UUIDs)
-  ad_format?: string;     // Optional: format name like "Full Page", "Half Page"
-  position?: string;      // Optional: position name like "Main", "Front Page"
-  days?: string;          // Optional: day like "mon", "tue", "wed", etc.
+  print_media: string[];
+  ad_format?: string;
+  position?: string;
+  days?: string;
 }
 
 export interface ComparedNewspaper {
@@ -182,7 +187,7 @@ export interface ComparedNewspaper {
   location?: string;
   image?: string;
   base_price?: number;
-  compared_price: number;  // Price with selected format/position/day
+  compared_price: number;
   format_details?: {
     name: string;
     price: number;
@@ -212,36 +217,20 @@ export interface CompareMediaResponse {
   };
 }
 
-/**
- * Compare multiple newspapers with optional filters
- * 
- * @example
- * // Compare 2 newspapers with Full Page format on Main position for Monday
- * const result = await compareMedia({
- *   print_media: ['uuid1', 'uuid2'],
- *   ad_format: 'Full Page',
- *   position: 'Main',
- *   days: 'mon'
- * });
- */
 export async function compareMedia(params: CompareMediaParams): Promise<CompareMediaResponse> {
   try {
     const token = getAuthToken();
     
-    // Validate that we have at least 2 newspapers to compare
     if (!params.print_media || params.print_media.length < 2) {
       throw new Error('At least 2 newspapers are required for comparison');
     }
     
-    // Build query string
     const queryParams = new URLSearchParams();
     
-    // Add each newspaper ID as separate print_media param
     params.print_media.forEach(id => {
       queryParams.append('print_media', id);
     });
     
-    // Add optional filters
     if (params.ad_format) {
       queryParams.append('ad_format', params.ad_format);
     }

@@ -1,30 +1,63 @@
 // components/radio/LivePreviewTab.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
-import { X, Radio, Check, Minus, Plus, Clock, Zap, Loader2 } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { X, Radio, Check, Minus, Plus, Clock, Menu } from 'lucide-react';
 import { radioLivePreviewAPI } from '@/lib/api/radioLivePreview';
 import toast from 'react-hot-toast';
-import type {
-  AdFormat,
-  TimeSlot,
-} from '@/types/radio';
-import type {
-  LivePreviewField,
-  LivePreviewDay,
-  TimeSlotSelection,
-} from '@/lib/api/radioLivePreview';
 
-interface TimeSlotWithSelection extends TimeSlot {
-  selected: boolean;
-  selectedCount: number;
+interface StationMedia {
+  id: string;
+  name: string;
+  freequency?: string;
+  city?: string;
+  primary_language?: string;
+  station_type?: string;
+  total_listeners?: string;
+  description?: string;
+  rating?: string;
 }
 
-const durations = [
-  { value: '10s', label: '10s', multiplier: '0.6x' },
-  { value: '15s', label: '15s', multiplier: '0.8x' },
-  { value: '30s', label: '30s', multiplier: '1x' },
-  { value: '60s', label: '60s', multiplier: '1.8x' },
+interface AdFormat {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  adformat_fixed_price: Array<{
+    duration: string;
+    price: number;
+  }>;
+}
+
+interface TimeSlot {
+  id: string;
+  name: string;
+  time_range: string;
+  description?: string;
+  percentage_change?: number;
+  available_slots?: number;
+  base_price?: number;
+}
+
+interface Day {
+  id: string;
+  name: string;
+  short_name: string;
+  is_weekend: boolean;
+}
+
+interface DurationOption {
+  value: string;
+  label: string;
+  seconds: number;
+  multiplier: number;
+}
+
+const DURATIONS: DurationOption[] = [
+  { value: '10s', label: '10s', seconds: 10, multiplier: 0.6 },
+  { value: '15s', label: '15s', seconds: 15, multiplier: 0.8 },
+  { value: '30s', label: '30s', seconds: 30, multiplier: 1 },
+  { value: '60s', label: '60s', seconds: 60, multiplier: 1.8 },
 ];
 
 // Helper function to format time range
@@ -53,13 +86,13 @@ const formatTimeRange = (timeRange: string | null): string => {
 
 export function LivePreviewTab() {
   const [loading, setLoading] = useState(true);
-  const [calculating, setCalculating] = useState(false);
+  const [showFormatsSidebar, setShowFormatsSidebar] = useState(false);
   
   // Data from API
-  const [stationData, setStationData] = useState<LivePreviewField | null>(null);
+  const [stationData, setStationData] = useState<StationMedia | null>(null);
   const [adFormats, setAdFormats] = useState<AdFormat[]>([]);
-  const [timeSlots, setTimeSlots] = useState<TimeSlotWithSelection[]>([]);
-  const [availableDays, setAvailableDays] = useState<LivePreviewDay[]>([]);
+  const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
+  const [availableDays, setAvailableDays] = useState<Day[]>([]);
   
   // User selections
   const [selectedFormat, setSelectedFormat] = useState<string | null>(null);
@@ -67,9 +100,7 @@ export function LivePreviewTab() {
   const [campaignDays, setCampaignDays] = useState(5);
   const [totalSlots, setTotalSlots] = useState(25);
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
-  
-  // Pricing
-  const [pricingData, setPricingData] = useState<any>(null);
+  const [selectedTimeSlots, setSelectedTimeSlots] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     loadInitialData();
@@ -79,89 +110,69 @@ export function LivePreviewTab() {
     try {
       setLoading(true);
       
-      // Load live preview field and days in parallel
       const [previewRes, daysRes] = await Promise.all([
         radioLivePreviewAPI.getField(),
         radioLivePreviewAPI.getDays(),
       ]);
 
-      console.log('📥 Preview Response:', previewRes);
-      console.log('📥 Days Response:', daysRes);
-
-      // Handle the nested response structure
       if (previewRes.data) {
         const responseData = previewRes.data as any;
         
-        // Set station data from 'media' field
         if (responseData.media) {
-          const media = responseData.media;
-          setStationData({
-            id: media.id,
-            name: media.name || 'Unknown Station',
-            description: media.description || '',
-            frequency: media.freequency ? `${media.freequency} FM` : undefined,
-            location: 'Chennai', // You may want to fetch city name from city ID via another API
-            listeners: media.total_listeners ? `${media.total_listeners}M+` : undefined,
-            language: media.primary_language || undefined,
-            demographics: media.rating ? `Rating ${media.rating}/5` : undefined,
-            peak_time: media.station_type ? media.station_type.charAt(0).toUpperCase() + media.station_type.slice(1) : undefined,
-            base_rate: undefined, // Not in API response
-            is_featured: false, // Not in API response
-          });
+          setStationData(responseData.media);
         }
 
-        // Set ad formats from 'ad_formats' field
         if (responseData.ad_formats && Array.isArray(responseData.ad_formats)) {
-          const formats = responseData.ad_formats.map((format: any) => ({
-            id: format.id,
-            name: format.name,
-            description: format.description,
-            pricing_type: 'fixed' as const,
-            base_duration: null,
-            price: format.price,
-          }));
-          setAdFormats(formats);
+          setAdFormats(responseData.ad_formats);
           
-          // Auto-select first format
-          if (formats.length > 0 && formats[0].id) {
-            setSelectedFormat(formats[0].id);
+          if (responseData.ad_formats.length > 0) {
+            setSelectedFormat(responseData.ad_formats[0].id);
           }
         }
 
-        // Set time slots from 'time_slot' field
         if (responseData.time_slot && Array.isArray(responseData.time_slot)) {
-          const slotsWithSelection: TimeSlotWithSelection[] = responseData.time_slot.map((slot: any) => ({
-            id: slot.id,
-            name: slot.name,
-            time_range: slot.time_range,
-            description: slot.description,
-            percentage_change: slot.percentage_change,
-            is_active: true,
-            selected: false,
-            selectedCount: 0,
-          }));
-          setTimeSlots(slotsWithSelection);
+          setTimeSlots(responseData.time_slot);
         }
       }
 
-      // Set available days with proper type handling
       const daysResponse = daysRes as any;
-      let days: LivePreviewDay[] = [];
-      
-      if (Array.isArray(daysResponse.data)) {
-        days = daysResponse.data;
-      } else if (daysResponse.data && 'results' in daysResponse.data) {
-        days = daysResponse.data.results || [];
+      let days: Day[] = [];
+
+      if (daysResponse.status && daysResponse.data) {
+        if (Array.isArray(daysResponse.data)) {
+          days = daysResponse.data.map((day: any) => ({
+            id: day.id,
+            name: day.name || day.day_name || '',
+            short_name: day.short_name || day.name?.substring(0, 3).toUpperCase() || '',
+            is_weekend: day.is_weekend || false,
+          }));
+        } else if (daysResponse.data.results) {
+          days = daysResponse.data.results.map((day: any) => ({
+            id: day.id,
+            name: day.name || day.day_name || '',
+            short_name: day.short_name || day.name?.substring(0, 3).toUpperCase() || '',
+            is_weekend: day.is_weekend || false,
+          }));
+        }
       }
-      
-      console.log('✅ Days loaded:', days);
+
+      if (days.length === 0) {
+        days = [
+          { id: '1', name: 'Monday', short_name: 'Mon', is_weekend: false },
+          { id: '2', name: 'Tuesday', short_name: 'Tue', is_weekend: false },
+          { id: '3', name: 'Wednesday', short_name: 'Wed', is_weekend: false },
+          { id: '4', name: 'Thursday', short_name: 'Thu', is_weekend: false },
+          { id: '5', name: 'Friday', short_name: 'Fri', is_weekend: false },
+          { id: '6', name: 'Saturday', short_name: 'Sat', is_weekend: true },
+          { id: '7', name: 'Sunday', short_name: 'Sun', is_weekend: true },
+        ];
+      }
+
       setAvailableDays(days);
       
-      // Auto-select some days (last 5 days)
       if (days.length > 0) {
         const defaultDays = days.slice(-5).map(d => d.short_name.toLowerCase());
         setSelectedDays(defaultDays);
-        console.log('✅ Auto-selected days:', defaultDays);
       }
 
     } catch (error) {
@@ -172,11 +183,6 @@ export function LivePreviewTab() {
     }
   };
 
-  const selectFormat = (id: string) => {
-    setSelectedFormat(id);
-    setPricingData(null);
-  };
-
   const toggleDay = (dayShortName: string) => {
     const dayLower = dayShortName.toLowerCase();
     setSelectedDays(prev =>
@@ -184,77 +190,71 @@ export function LivePreviewTab() {
         ? prev.filter(d => d !== dayLower) 
         : [...prev, dayLower]
     );
-    setPricingData(null);
   };
 
-  const updateSlotCount = (slotId: string, delta: number) => {
-    setTimeSlots(prev =>
-      prev.map(slot =>
-        slot.id === slotId
-          ? {
-              ...slot,
-              selectedCount: Math.max(0, slot.selectedCount + delta),
-              selected: slot.selectedCount + delta > 0,
-            }
-          : slot
-      )
-    );
-    setPricingData(null);
-  };
-
-  const calculatePreview = async () => {
-    if (!selectedFormat) {
-      toast.error('Please select an ad format');
-      return;
-    }
-
-    if (selectedDays.length === 0) {
-      toast.error('Please select at least one day');
-      return;
-    }
-
-    const selectedSlots = timeSlots.filter(s => s.selectedCount > 0);
-    if (selectedSlots.length === 0) {
-      toast.error('Please select at least one time slot');
-      return;
-    }
-
-    try {
-      setCalculating(true);
-
-      const slots: TimeSlotSelection[] = selectedSlots.map(s => ({
-        id: s.id,
-        number: s.selectedCount,
-      }));
-
-      const response = await radioLivePreviewAPI.calculatePreview({
-        media_type: 'radio',
-        ad_format: selectedFormat,
-        slots,
-        days: selectedDays,
-        campaign_duration: campaignDays,
-        total_slots: totalSlots,
-      });
-
-      console.log('📊 Full API Response:', response);
-      console.log('📊 Response.data:', response.data);
-      
-      if (response.data) {
-        setPricingData(response.data);
-        toast.success('Preview calculated successfully');
-      } else if (response) {
-        setPricingData(response);
-        toast.success('Preview calculated successfully');
+  const toggleTimeSlot = (slotId: string) => {
+    setSelectedTimeSlots(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(slotId)) {
+        newSet.delete(slotId);
       } else {
-        toast.error('No pricing data received from API');
+        newSet.add(slotId);
       }
-    } catch (error: any) {
-      console.error('Error calculating preview:', error);
-      toast.error(error.message || 'Failed to calculate preview');
-    } finally {
-      setCalculating(false);
-    }
+      return newSet;
+    });
   };
+
+  const selectedFormatData = useMemo(() => {
+    return adFormats.find(f => f.id === selectedFormat);
+  }, [adFormats, selectedFormat]);
+
+  const getDurationPrice = useMemo(() => {
+    if (!selectedFormatData) return null;
+    
+    const duration = DURATIONS.find(d => d.value === selectedDuration);
+    if (!duration) return null;
+
+    const fixedPrice = selectedFormatData.adformat_fixed_price?.find(
+      fp => fp.duration === selectedDuration || fp.duration === duration.seconds.toString()
+    );
+
+    if (fixedPrice) {
+      return fixedPrice.price;
+    }
+
+    return selectedFormatData.price * duration.multiplier;
+  }, [selectedFormatData, selectedDuration]);
+
+  const totalPricing = useMemo(() => {
+    if (!getDurationPrice || selectedTimeSlots.size === 0) {
+      return {
+        basePrice: 0,
+        perSlot: 0,
+        total: 0,
+        perDay: 0,
+      };
+    }
+
+    const selectedSlots = timeSlots.filter(slot => selectedTimeSlots.has(slot.id));
+    const basePrice = getDurationPrice;
+    
+    let totalSlotPrice = 0;
+    selectedSlots.forEach(slot => {
+      const multiplier = slot.percentage_change ? (1 + slot.percentage_change / 100) : 1;
+      totalSlotPrice += basePrice * multiplier;
+    });
+
+    const perSlotPrice = totalSlotPrice;
+    const total = perSlotPrice * totalSlots * campaignDays;
+    const perDayPrice = perSlotPrice * (totalSlots / campaignDays);
+
+    return {
+      basePrice,
+      perSlot: perSlotPrice,
+      total,
+      perDay: perDayPrice,
+    };
+  }, [getDurationPrice, selectedTimeSlots, timeSlots, totalSlots, campaignDays]);
 
   const perDaySlot = Math.ceil(totalSlots / campaignDays);
   const weekdays = availableDays.filter(d => !d.is_weekend);
@@ -263,186 +263,212 @@ export function LivePreviewTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        <div className="text-gray-600">Loading...</div>
       </div>
     );
   }
+
+  // Ad Format Sidebar Component (for mobile)
+  const FormatsSidebar = () => (
+    <div className="p-4">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Radio className="w-4 h-4 text-red-500" />
+          <span className="text-sm font-semibold text-gray-900">Ad Format</span>
+        </div>
+        <button
+          onClick={() => setShowFormatsSidebar(false)}
+          className="lg:hidden p-1 hover:bg-gray-100 rounded"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+      <div className="space-y-2">
+        {adFormats.map((format) => {
+          const hasFixedPricing = format.adformat_fixed_price && format.adformat_fixed_price.length > 0;
+          const multiplier = hasFixedPricing ? '1.5x' : '1x';
+          
+          return (
+            <button
+              key={format.id}
+              onClick={() => {
+                setSelectedFormat(format.id);
+                setShowFormatsSidebar(false);
+              }}
+              className={`w-full text-left p-3 rounded-lg border-2 transition-all ${
+                selectedFormat === format.id
+                  ? 'border-green-500 bg-white shadow-sm'
+                  : 'border-transparent bg-white hover:border-gray-200'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2 mb-1">
+                <span className="text-sm font-medium text-gray-900 flex-1">{format.name}</span>
+                <div className="flex items-center gap-1">
+                  <span className="text-xs font-semibold text-gray-700">{multiplier}</span>
+                  {selectedFormat === format.id && (
+                    <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
+                  )}
+                </div>
+              </div>
+              <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
+                {format.description}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <div className="bg-white rounded-xl overflow-hidden shadow-sm">
       {/* Station Header */}
       {stationData && (
         <div className="relative">
-          {/* Background pattern */}
-          <div className="absolute inset-0 bg-gradient-to-br from-gray-50 to-white" 
-               style={{ 
-                 backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0,0,0,0.02) 10px, rgba(0,0,0,0.02) 20px)'
-               }} 
-          />
+          <div className="absolute inset-0 bg-gradient-to-br from-gray-50 to-white" />
           
-          <div className="relative p-6 border-b border-gray-200">
-            <div className="flex items-start justify-between">
-              <div className="flex items-start gap-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-xl flex items-center justify-center overflow-hidden shadow-lg">
-                  {stationData.logo ? (
-                    <img src={stationData.logo} alt={stationData.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <Radio className="w-8 h-8 text-white" />
-                  )}
+          <div className="relative p-4 sm:p-6 border-b border-gray-200">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 sm:gap-4 flex-1 min-w-0">
+                <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                  <Radio className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <h2 className="text-xl font-bold text-gray-900">{stationData.name}</h2>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 sm:gap-3 mb-1 flex-wrap">
+                    <h2 className="text-lg sm:text-xl font-bold text-gray-900">{stationData.name}</h2>
+                    <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded">Featured</span>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-gray-600 mb-2">
-                    {stationData.frequency && <span className="font-medium">{stationData.frequency}</span>}
-                    {stationData.location && (
+                  <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600 mb-2 flex-wrap">
+                    {stationData.freequency && <span className="font-medium">{stationData.freequency} FM</span>}
+                    <span className="flex items-center gap-1">
+                      <span className="w-1 h-1 bg-gray-400 rounded-full" />
+                      Chennai
+                    </span>
+                    {stationData.total_listeners && (
                       <span className="flex items-center gap-1">
                         <span className="w-1 h-1 bg-gray-400 rounded-full" />
-                        Chennai
-                      </span>
-                    )}
-                    {stationData.listeners && (
-                      <span className="flex items-center gap-1">
-                        <span className="w-1 h-1 bg-gray-400 rounded-full" />
-                        {stationData.listeners} listeners
+                        {stationData.total_listeners}M+ listeners
                       </span>
                     )}
                   </div>
                   {stationData.description && (
-                    <p className="text-sm text-gray-600 max-w-2xl">
+                    <p className="text-xs sm:text-sm text-gray-600">
                       {stationData.description}
                     </p>
                   )}
                 </div>
               </div>
-              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                <X className="w-5 h-5 text-gray-600" />
+              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
               </button>
             </div>
 
             {/* Stats */}
-            <div className="flex items-center gap-3 mt-4">
-              {stationData.language && (
-                <div className="px-4 py-2 bg-white rounded-lg border border-gray-200 text-center">
+            <div className="flex items-center gap-2 sm:gap-3 mt-4 overflow-x-auto scrollbar-hide pb-2">
+              {stationData.primary_language && (
+                <div className="px-3 sm:px-4 py-2 bg-white rounded-lg border border-gray-200 text-center flex-shrink-0">
                   <p className="text-xs text-gray-500 mb-0.5">Language</p>
-                  <p className="text-sm font-semibold text-gray-900">{stationData.language}</p>
+                  <p className="text-xs sm:text-sm font-semibold text-gray-900">{stationData.primary_language}</p>
                 </div>
               )}
-              {stationData.peak_time && (
-                <div className="px-4 py-2 bg-white rounded-lg border border-gray-200 text-center">
+              {stationData.station_type && (
+                <div className="px-3 sm:px-4 py-2 bg-white rounded-lg border border-gray-200 text-center flex-shrink-0">
                   <p className="text-xs text-gray-500 mb-0.5">Station Type</p>
-                  <p className="text-sm font-semibold text-gray-900">{stationData.peak_time}</p>
+                  <p className="text-xs sm:text-sm font-semibold text-gray-900 capitalize">{stationData.station_type}</p>
                 </div>
               )}
-              {stationData.demographics && (
-                <div className="px-4 py-2 bg-white rounded-lg border border-gray-200 text-center">
+              {stationData.rating && (
+                <div className="px-3 sm:px-4 py-2 bg-white rounded-lg border border-gray-200 text-center flex-shrink-0">
                   <p className="text-xs text-gray-500 mb-0.5">Rating</p>
-                  <p className="text-sm font-semibold text-gray-900">{stationData.demographics}</p>
+                  <p className="text-xs sm:text-sm font-semibold text-gray-900">Rating {stationData.rating}/5</p>
                 </div>
               )}
-              {stationData.base_rate && (
-                <div className="px-4 py-2 bg-white rounded-lg border border-gray-200 text-center">
-                  <p className="text-xs text-gray-500 mb-0.5">Base rate</p>
-                  <p className="text-sm font-semibold text-gray-900">₹{stationData.base_rate.toLocaleString()}</p>
-                </div>
-              )}
+              <div className="px-3 sm:px-4 py-2 bg-white rounded-lg border border-gray-200 text-center flex-shrink-0">
+                <p className="text-xs text-gray-500 mb-0.5">Base rate</p>
+                <p className="text-xs sm:text-sm font-semibold text-gray-900">
+                  ₹{getDurationPrice ? Math.round(getDurationPrice).toLocaleString() : '0'}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* Content */}
-      <div className="grid grid-cols-[240px_1fr]">
-        {/* Left Sidebar - Ad Formats */}
-        <div className="border-r border-gray-200 bg-gray-50">
-          <div className="p-4">
-            <div className="flex items-center gap-2 mb-4">
-              <Radio className="w-4 h-4 text-red-500" />
-              <span className="text-sm font-semibold text-gray-900">Ad Format</span>
-            </div>
-            <div className="space-y-2">
-              {adFormats.map((format) => (
-                <button
-                  key={format.id}
-                  onClick={() => selectFormat(format.id)}
-                  className={`w-full text-left p-3 rounded-lg border-2 transition-all ${
-                    selectedFormat === format.id
-                      ? 'border-green-500 bg-white shadow-sm'
-                      : 'border-transparent bg-white hover:border-gray-200'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium text-gray-900">{format.name}</span>
-                        {selectedFormat === format.id && (
-                          <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
-                        )}
-                      </div>
-                      <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
-                        {format.description}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              ))}
+      <div className="lg:grid lg:grid-cols-[240px_1fr]">
+        {/* Mobile Format Selection Button */}
+        <button
+          onClick={() => setShowFormatsSidebar(true)}
+          className="lg:hidden w-full p-4 flex items-center justify-between bg-gray-50 border-b border-gray-200"
+        >
+          <div className="flex items-center gap-2">
+            <Menu className="w-4 h-4 text-gray-600" />
+            <span className="text-sm font-medium text-gray-900">
+              {selectedFormatData?.name || 'Select Ad Format'}
+            </span>
+          </div>
+          <span className="text-xs text-gray-500">Change</span>
+        </button>
+
+        {/* Mobile Sidebar Overlay */}
+        {showFormatsSidebar && (
+          <div className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-50" onClick={() => setShowFormatsSidebar(false)}>
+            <div className="absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-gray-50 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <FormatsSidebar />
             </div>
           </div>
+        )}
+
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block border-r border-gray-200 bg-gray-50">
+          <FormatsSidebar />
         </div>
 
         {/* Right Panel - Configuration */}
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
           {/* Duration */}
           <div>
             <h3 className="text-sm font-semibold text-gray-900 mb-3">Duration</h3>
-            <div className="grid grid-cols-4 gap-3">
-              {durations.map((dur) => (
-                <button
-                  key={dur.value}
-                  onClick={() => {
-                    setSelectedDuration(dur.value);
-                    setPricingData(null);
-                  }}
-                  className={`px-3 py-2.5 rounded-lg border-2 text-center transition-all ${
-                    selectedDuration === dur.value
-                      ? 'border-green-500 bg-green-50'
-                      : 'border-gray-200 bg-white hover:border-gray-300'
-                  }`}
-                >
-                  <div className="text-sm font-semibold text-gray-900">{dur.label}</div>
-                  <div className="text-xs text-gray-500 mt-0.5">{dur.multiplier}</div>
-                </button>
-              ))}
+            <div className="grid grid-cols-4 gap-2">
+              {DURATIONS.map((dur) => {
+                return (
+                  <button
+                    key={dur.value}
+                    onClick={() => setSelectedDuration(dur.value)}
+                    className={`px-2 py-2 rounded-lg border-2 text-center transition-all ${
+                      selectedDuration === dur.value
+                        ? 'border-green-500 bg-green-50'
+                        : 'border-gray-200 bg-white hover:border-gray-300'
+                    }`}
+                  >
+                    <div className="text-xs sm:text-sm font-semibold text-gray-900">{dur.label}</div>
+                    <div className="text-xs text-gray-500">{dur.multiplier}x</div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Campaign Settings */}
-          <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                 Campaign duration in days
                 <span className="block text-xs text-gray-500 font-normal mt-0.5">Max 7 days</span>
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 justify-center sm:justify-start">
                 <button
-                  onClick={() => {
-                    setCampaignDays(Math.max(1, campaignDays - 1));
-                    setPricingData(null);
-                  }}
-                  className="w-9 h-9 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                  onClick={() => setCampaignDays(Math.max(1, campaignDays - 1))}
+                  className="w-8 h-8 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   <Minus className="w-4 h-4 text-gray-600" />
                 </button>
-                <div className="flex-1 h-9 flex items-center justify-center bg-gray-50 border-2 border-gray-300 rounded-lg font-semibold text-gray-900">
+                <div className="w-16 h-8 flex items-center justify-center bg-gray-50 border-2 border-gray-300 rounded-lg font-semibold text-sm text-gray-900">
                   {campaignDays}
                 </div>
                 <button
-                  onClick={() => {
-                    setCampaignDays(Math.min(30, campaignDays + 1));
-                    setPricingData(null);
-                  }}
-                  className="w-9 h-9 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                  onClick={() => setCampaignDays(Math.min(30, campaignDays + 1))}
+                  className="w-8 h-8 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   <Plus className="w-4 h-4 text-gray-600" />
                 </button>
@@ -450,26 +476,20 @@ export function LivePreviewTab() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Total No.of Slots</label>
-              <div className="flex items-center gap-2 mt-6">
+              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">Total No.of Slots</label>
+              <div className="flex items-center gap-1.5 mt-0 sm:mt-6 justify-center sm:justify-start">
                 <button
-                  onClick={() => {
-                    setTotalSlots(Math.max(1, totalSlots - 1));
-                    setPricingData(null);
-                  }}
-                  className="w-9 h-9 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                  onClick={() => setTotalSlots(Math.max(1, totalSlots - 1))}
+                  className="w-8 h-8 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   <Minus className="w-4 h-4 text-gray-600" />
                 </button>
-                <div className="flex-1 h-9 flex items-center justify-center bg-gray-50 border-2 border-gray-300 rounded-lg font-semibold text-gray-900">
+                <div className="w-16 h-8 flex items-center justify-center bg-gray-50 border-2 border-gray-300 rounded-lg font-semibold text-sm text-gray-900">
                   {totalSlots}
                 </div>
                 <button
-                  onClick={() => {
-                    setTotalSlots(totalSlots + 1);
-                    setPricingData(null);
-                  }}
-                  className="w-9 h-9 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                  onClick={() => setTotalSlots(totalSlots + 1)}
+                  className="w-8 h-8 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   <Plus className="w-4 h-4 text-gray-600" />
                 </button>
@@ -477,8 +497,8 @@ export function LivePreviewTab() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Per day Slot</label>
-              <div className="flex items-center justify-center h-9 bg-gray-100 border-2 border-gray-300 rounded-lg font-semibold text-gray-900 mt-6">
+              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">Per day Slot</label>
+              <div className="flex items-center justify-center w-16 h-8 bg-gray-100 border-2 border-gray-300 rounded-lg font-semibold text-sm text-gray-900 mt-0 sm:mt-6 mx-auto sm:mx-0">
                 {perDaySlot}
               </div>
             </div>
@@ -492,7 +512,7 @@ export function LivePreviewTab() {
                 {selectedDays.length} days
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <p className="text-xs font-medium text-gray-600 mb-2">Weekdays</p>
                 <div className="flex flex-wrap gap-2">
@@ -500,7 +520,7 @@ export function LivePreviewTab() {
                     <button
                       key={day.id}
                       onClick={() => toggleDay(day.short_name)}
-                      className={`px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all ${
+                      className={`px-3 sm:px-4 py-2 rounded-lg border-2 text-xs sm:text-sm font-medium transition-all ${
                         selectedDays.includes(day.short_name.toLowerCase())
                           ? 'border-green-500 bg-white text-gray-900'
                           : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
@@ -518,7 +538,7 @@ export function LivePreviewTab() {
                     <button
                       key={day.id}
                       onClick={() => toggleDay(day.short_name)}
-                      className={`px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all ${
+                      className={`px-3 sm:px-4 py-2 rounded-lg border-2 text-xs sm:text-sm font-medium transition-all ${
                         selectedDays.includes(day.short_name.toLowerCase())
                           ? 'border-green-500 bg-white text-gray-900'
                           : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
@@ -533,9 +553,9 @@ export function LivePreviewTab() {
           </div>
 
           {/* Format Summary */}
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+          <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 sm:p-4">
             <h3 className="text-sm font-semibold text-gray-900 mb-3">Format</h3>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+            <div className="grid grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-2 text-xs sm:text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-600">Duration:</span>
                 <span className="font-medium text-gray-900">{selectedDuration} x {campaignDays}</span>
@@ -559,178 +579,70 @@ export function LivePreviewTab() {
           <div>
             <h3 className="text-sm font-semibold text-gray-900 mb-3">Available time slots</h3>
             <div className="space-y-3">
-              {timeSlots.map((slot) => (
-                <div
-                  key={slot.id}
-                  className={`flex items-center justify-between p-4 rounded-lg border-2 transition-all ${
-                    slot.selected
-                      ? 'bg-green-50 border-green-500'
-                      : 'bg-gray-50 border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="text-sm font-medium text-gray-900">{slot.name}</h4>
-                      {slot.percentage_change && slot.percentage_change > 0 && (
-                        <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded flex items-center gap-1">
-                          <Zap className="w-3 h-3" /> +{slot.percentage_change}%
+              {timeSlots.map((slot) => {
+                const isSelected = selectedTimeSlots.has(slot.id);
+                const slotMultiplier = slot.percentage_change ? (1 + slot.percentage_change / 100) : 1;
+                const slotPrice = getDurationPrice ? Math.round(getDurationPrice * slotMultiplier) : 0;
+                
+                return (
+                  <button
+                    key={slot.id}
+                    onClick={() => toggleTimeSlot(slot.id)}
+                    className={`w-full flex items-center justify-between p-3 sm:p-4 rounded-lg border-2 transition-all ${
+                      isSelected
+                        ? 'bg-green-50 border-green-500'
+                        : 'bg-gray-50 border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <div className="text-left flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <h4 className="text-xs sm:text-sm font-medium text-gray-900">{slot.name}</h4>
+                        {slot.percentage_change && slot.percentage_change > 0 && (
+                          <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-xs font-medium rounded">
+                            ↗ Prime
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 sm:gap-3 text-xs text-gray-600 flex-wrap">
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                          {formatTimeRange(slot.time_range)}
                         </span>
-                      )}
+                        <span className="hidden sm:inline">•</span>
+                        <span>{slot.available_slots || 11} Available</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{formatTimeRange(slot.time_range)}</span>
+                    <div className="text-right ml-3 flex-shrink-0">
+                      <div className="text-base sm:text-lg font-bold text-gray-900">
+                        ₹{slotPrice.toLocaleString()}
+                      </div>
+                      <div className="text-xs text-gray-600">Campaign</div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => updateSlotCount(slot.id, -1)}
-                      disabled={slot.selectedCount === 0}
-                      className="w-8 h-8 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      <Minus className="w-4 h-4 text-gray-600" />
-                    </button>
-                    <div className="w-12 h-8 flex items-center justify-center bg-white border-2 border-gray-300 rounded-lg font-semibold text-gray-900">
-                      {slot.selectedCount}
-                    </div>
-                    <button
-                      onClick={() => updateSlotCount(slot.id, 1)}
-                      className="w-8 h-8 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
-                    >
-                      <Plus className="w-4 h-4 text-gray-600" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Calculate Button */}
-          <div className="flex justify-center pt-4">
-            <button
-              onClick={calculatePreview}
-              disabled={calculating}
-              className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-            >
-              {calculating ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Calculating...
-                </>
-              ) : (
-                'Calculate Preview'
-              )}
-            </button>
-          </div>
-
-          {/* Pricing Results */}
-          {pricingData && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 space-y-4">
-              <h3 className="text-lg font-semibold text-gray-900">Pricing Breakdown</h3>
-              
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600">Base Price:</span>
-                  <span className="font-medium text-gray-900">
-                    ₹{(pricingData.pricing?.base_price ?? 0).toLocaleString()}
-                  </span>
+          {/* Total Price Display */}
+          {selectedTimeSlots.size > 0 && (
+            <div className="bg-blue-50 border-2 border-blue-300 rounded-lg p-3 sm:p-4 sticky bottom-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs sm:text-sm text-gray-600">Total Campaign Cost</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {selectedTimeSlots.size} slot{selectedTimeSlots.size > 1 ? 's' : ''} × {totalSlots} ads × {campaignDays} days
+                  </p>
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600">Duration Multiplier:</span>
-                  <span className="font-medium text-gray-900">
-                    {pricingData.pricing?.duration_multiplier ?? 1}x
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600">Format Multiplier:</span>
-                  <span className="font-medium text-gray-900">
-                    {pricingData.pricing?.format_multiplier ?? 1}x
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600">Time Slot Multiplier:</span>
-                  <span className="font-medium text-gray-900">
-                    {pricingData.pricing?.time_slot_multiplier ?? 1}x
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600">Day Multiplier:</span>
-                  <span className="font-medium text-gray-900">
-                    {pricingData.pricing?.day_multiplier ?? 1}x
-                  </span>
-                </div>
-                
-                <div className="border-t-2 border-blue-200 pt-3 mt-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-gray-900">Subtotal:</span>
-                    <span className="font-bold text-gray-900">
-                      ₹{(pricingData.pricing?.subtotal ?? 0).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-                
-                <div className="bg-white border-2 border-blue-300 rounded-lg p-4 mt-3">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-base font-bold text-gray-900">Total Campaign Cost:</span>
-                    <span className="text-2xl font-bold text-blue-600">
-                      ₹{(pricingData.pricing?.total ?? 0).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-600">Per slot price:</span>
-                    <span className="text-sm font-semibold text-gray-900">
-                      ₹{(pricingData.pricing?.per_slot_price ?? 0).toLocaleString()}
-                    </span>
-                  </div>
+                <div className="text-right flex-shrink-0">
+                  <p className="text-xl sm:text-2xl font-bold text-blue-600">
+                    ₹{Math.round(totalPricing.total).toLocaleString()}
+                  </p>
+                  <p className="text-xs text-gray-600">
+                    ₹{Math.round(totalPricing.perSlot).toLocaleString()}/slot
+                  </p>
                 </div>
               </div>
-
-              {/* Debug Info */}
-              {process.env.NODE_ENV === 'development' && (
-                <details className="pt-4 border-t border-blue-200">
-                  <summary className="text-xs font-semibold text-gray-700 cursor-pointer hover:text-gray-900">
-                    Debug: Raw API Response
-                  </summary>
-                  <pre className="mt-2 text-xs text-gray-600 bg-white p-3 rounded border border-gray-200 overflow-auto max-h-60">
-                    {JSON.stringify(pricingData, null, 2)}
-                  </pre>
-                </details>
-              )}
-
-              {/* Campaign Details */}
-              {pricingData.breakdown && (
-                <div className="border-t border-blue-200 pt-4 mt-4">
-                  <h4 className="text-sm font-semibold text-gray-900 mb-2">Campaign Details</h4>
-                  <div className="space-y-1 text-sm text-gray-700">
-                    {pricingData.breakdown.ad_format && (
-                      <p>• Ad Format: <span className="font-medium">{pricingData.breakdown.ad_format}</span></p>
-                    )}
-                    {pricingData.breakdown.duration && (
-                      <p>• Duration: <span className="font-medium">{pricingData.breakdown.duration}</span></p>
-                    )}
-                    {pricingData.breakdown.campaign_days !== undefined && (
-                      <p>• Campaign Days: <span className="font-medium">{pricingData.breakdown.campaign_days}</span></p>
-                    )}
-                    {pricingData.breakdown.total_slots !== undefined && (
-                      <p>• Total Slots: <span className="font-medium">{pricingData.breakdown.total_slots}</span></p>
-                    )}
-                    {pricingData.breakdown.selected_days && pricingData.breakdown.selected_days.length > 0 && (
-                      <p>• Selected Days: <span className="font-medium">{pricingData.breakdown.selected_days.join(', ')}</span></p>
-                    )}
-                    
-                    {pricingData.breakdown.time_slots && pricingData.breakdown.time_slots.length > 0 && (
-                      <div className="mt-2">
-                        <p className="font-semibold text-gray-900">Time Slots:</p>
-                        {pricingData.breakdown.time_slots.map((ts: any, idx: number) => (
-                          <p key={idx} className="ml-2">
-                            • {ts.name} ({ts.time_range}): {ts.slots_allocated} slots - ₹{(ts.price ?? 0).toLocaleString()}
-                          </p>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>
