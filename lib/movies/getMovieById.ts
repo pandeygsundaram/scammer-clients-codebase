@@ -1,8 +1,13 @@
+// lib/movies/getMovieById.ts
 'use server';
 
 import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
 import { getMovieById as getMovieByIdFromDjango } from './moviesServer';
+
+interface SessionWithToken {
+  accessToken?: string;
+}
 
 export async function getMovieById(id: string) {
   const session = await auth();
@@ -14,7 +19,7 @@ export async function getMovieById(id: string) {
 
   if (!id) throw new Error('Missing movie ID');
 
-  const token = (session as any)?.accessToken;
+  const token = (session as SessionWithToken)?.accessToken;
   if (!token) throw new Error('No access token');
 
   const movie = await getMovieByIdFromDjango(id, token);

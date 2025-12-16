@@ -2,17 +2,19 @@
 
 import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
-import { editMovie } from './moviesServer';
+import { db } from '../db/db';
+import { movies_movie } from '../db/schema';
+import { eq } from 'drizzle-orm';
 
 export async function editMovieProject({
   id,
   title,
-  poster_url,
+  image,
   productionHouseId,
 }: {
   id: string;
   title?: string;
-  poster_url?: string;
+  image?: string;
   productionHouseId?: string;
 }) {
   const session = await auth();
@@ -22,19 +24,24 @@ export async function editMovieProject({
   if (user.role !== 'ADMIN') throw new Error('Unauthorized');
   if (!id) throw new Error('Missing movie ID');
 
-  const token = (session as any)?.accessToken;
-  if (!token) throw new Error('No access token');
+  // Build the update object dynamically
+  const updateData: {
+    title?: string;
+    display_picture?: string;
+    production_house_id?: string;
+    updated_at: string;
+  } = {
+    updated_at: new Date().toISOString(),
+  };
 
-  const updates: any = {};
-  if (title) updates.title = title;
-  if (poster_url) updates.poster_url = poster_url;
-  if (productionHouseId) updates.production_house_id = productionHouseId;
+  if (title) updateData.title = title;
+  if (image) updateData.display_picture = image;
+  if (productionHouseId) updateData.production_house_id = productionHouseId;
 
-  const result = await editMovie({
-    id,
-    updates,
-    token,
-  });
+  await db
+    .update(movies_movie)
+    .set(updateData)
+    .where(eq(movies_movie.id, id));
 
-  return { success: true, ...result };
+  return { success: true };
 }
