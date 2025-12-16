@@ -1,4 +1,4 @@
-// components/radio/ListOfAdsTab.tsx - FIXED VERSION
+// components/radio/ListOfAdsTab.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,10 +6,6 @@ import { Radio, Edit2, Trash2, Check, Search, Filter, Plus, X, Loader2 } from 'l
 import { radioAdFormatAPI } from '@/lib/api/radioAdFormat';
 import toast from 'react-hot-toast';
 import type { AdFormat } from '@/types/radio';
-
-interface ListOfAdsTabProps {
-  mediaId: string; // ✅ REQUIRED: Radio station ID
-}
 
 interface FormData {
   name: string;
@@ -35,12 +31,7 @@ const initialFormData: FormData = {
   enable_immediately: true,
 };
 
-interface DurationPrice {
-  duration: number;
-  price: number;
-}
-
-export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
+export function ListOfAdsTab() {
   const [loading, setLoading] = useState(true);
   const [adFormats, setAdFormats] = useState<AdFormat[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -50,17 +41,10 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
   const [showModal, setShowModal] = useState(false);
   const [editingFormat, setEditingFormat] = useState<AdFormat | null>(null);
   const [formData, setFormData] = useState<FormData>(initialFormData);
-  
-  // For fixed duration pricing
-  const [durationPrices, setDurationPrices] = useState<DurationPrice[]>([
-    { duration: 30, price: 5000 }
-  ]);
 
   useEffect(() => {
-    if (mediaId) {
-      loadAdFormats();
-    }
-  }, [mediaId]);
+    loadAdFormats();
+  }, []);
 
   const loadAdFormats = async () => {
     try {
@@ -74,9 +58,7 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
         formats = response.data.results || [];
       }
       
-      // Filter formats for this specific radio station
-      const filteredFormats = formats.filter(f => f.media === mediaId);
-      setAdFormats(filteredFormats);
+      setAdFormats(formats);
     } catch (error) {
       console.error('Error loading ad formats:', error);
       toast.error('Failed to load ad formats');
@@ -88,38 +70,18 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!mediaId) {
-      toast.error('Media ID is required');
-      return;
-    }
-
     try {
-      const payload: any = {
-        media: mediaId, // ✅ Include media ID
+      const payload = {
         name: formData.name,
         description: formData.description,
         duration_option: formData.duration_option,
         duration_unit: formData.duration_unit,
+        min_duration: formData.min_duration,
+        max_duration: formData.max_duration,
+        base_duration: formData.base_duration,
+        price: formData.price,
         enable_immediately: formData.enable_immediately,
       };
-
-      if (formData.duration_option === 'range') {
-        payload.min_duration = formData.min_duration;
-        payload.max_duration = formData.max_duration;
-        payload.base_duration = formData.base_duration;
-        payload.price = formData.price;
-      } else if (formData.duration_option === 'fixed') {
-        payload.base_duration = durationPrices[0].duration;
-        payload.price = durationPrices[0].price;
-        payload.adformat_fixed_price = durationPrices.map(dp => ({
-          duration: dp.duration,
-          price: dp.price
-        }));
-      } else {
-        // Flexible
-        payload.base_duration = formData.base_duration;
-        payload.price = formData.price;
-      }
 
       if (editingFormat) {
         await radioAdFormatAPI.update(editingFormat.id, payload);
@@ -139,8 +101,6 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
 
   const handleEdit = (format: AdFormat) => {
     setEditingFormat(format);
-    
-    // Populate form with format data
     setFormData({
       name: format.name || '',
       description: format.description || '',
@@ -152,17 +112,6 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
       price: format.price || 0,
       enable_immediately: format.enable_immediately ?? true,
     });
-    
-    // Populate fixed durations if available
-    if (format.duration_option === 'fixed' && format.adformat_fixed_price) {
-      setDurationPrices(format.adformat_fixed_price.map(fp => ({
-        duration: fp.duration,
-        price: fp.price
-      })));
-    } else {
-      setDurationPrices([{ duration: 30, price: 5000 }]);
-    }
-    
     setShowModal(true);
   };
 
@@ -183,13 +132,11 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
     setShowModal(false);
     setEditingFormat(null);
     setFormData(initialFormData);
-    setDurationPrices([{ duration: 30, price: 5000 }]);
   };
 
   const toggleStatus = async (format: AdFormat) => {
     try {
       await radioAdFormatAPI.update(format.id, {
-        media: mediaId, // Include media ID in update
         enable_immediately: !format.enable_immediately,
       });
       
@@ -206,43 +153,14 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
     }
   };
 
-  const addDurationPrice = () => {
-    setDurationPrices([...durationPrices, { duration: 30, price: 5000 }]);
-  };
-
-  const removeDurationPrice = (index: number) => {
-    if (durationPrices.length > 1) {
-      setDurationPrices(durationPrices.filter((_, i) => i !== index));
-    }
-  };
-
-  const updateDurationPrice = (index: number, field: 'duration' | 'price', value: number) => {
-    const updated = [...durationPrices];
-    updated[index][field] = value;
-    setDurationPrices(updated);
-  };
-
   const getDurationDisplay = (format: AdFormat): string => {
     if (format.duration_option === 'fixed') {
-      if (format.adformat_fixed_price && format.adformat_fixed_price.length > 1) {
-        return `${format.adformat_fixed_price.map(fp => 
-          `${fp.duration}${format.duration_unit === 'second' ? 's' : 'm'}`
-        ).join(', ')}`;
-      }
       return `${format.base_duration}${format.duration_unit === 'second' ? 's' : 'm'}`;
     } else if (format.duration_option === 'range') {
       return `${format.min_duration}-${format.max_duration}${format.duration_unit === 'second' ? 's' : 'm'}`;
     } else {
       return 'Flexible';
     }
-  };
-
-  const getPriceDisplay = (format: AdFormat): string => {
-    if (format.duration_option === 'fixed' && format.adformat_fixed_price && format.adformat_fixed_price.length > 0) {
-      const prices = format.adformat_fixed_price.map(fp => `₹${fp.price.toLocaleString()}`);
-      return prices.length > 1 ? prices.join(', ') : prices[0];
-    }
-    return `₹${(format.price || 0).toLocaleString()}`;
   };
 
   const filteredFormats = adFormats.filter(format => {
@@ -358,7 +276,7 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-sm font-semibold text-gray-900">
-                          {getPriceDisplay(format)}
+                          ₹{(format.price || 0).toLocaleString()}
                         </span>
                       </td>
                       <td className="px-6 py-4">
@@ -402,9 +320,7 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
                         </div>
                         <h3 className="text-sm font-semibold text-gray-900 mb-1">No formats found</h3>
                         <p className="text-xs text-gray-600">
-                          {searchQuery || filterStatus !== 'all' 
-                            ? "Try adjusting your search or filter to find what you're looking for."
-                            : "Click 'Add Format' to create your first ad format for this radio station."}
+                          Try adjusting your search or filter to find what you're looking for.
                         </p>
                       </div>
                     </td>
@@ -450,10 +366,7 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
                     <p className="text-xs text-gray-500 line-clamp-2">{format.description}</p>
                   </div>
                   <span className="text-xs font-medium text-gray-500 flex-shrink-0 mt-0.5">
-                    {format.duration_option === 'fixed' && format.adformat_fixed_price && format.adformat_fixed_price.length > 0
-                      ? `₹${format.adformat_fixed_price[0].price.toLocaleString()}`
-                      : `₹${(format.price || 0).toLocaleString()}`
-                    }
+                    ₹{(format.price || 0).toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -547,134 +460,78 @@ export function ListOfAdsTab({ mediaId }: ListOfAdsTabProps) {
                 </select>
               </div>
 
-              {/* Duration Fields - Different for each option */}
-              {formData.duration_option === 'range' ? (
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Min Duration *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      value={formData.min_duration}
-                      onChange={(e) => setFormData({ ...formData, min_duration: parseInt(e.target.value) || 0 })}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Max Duration *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min={formData.min_duration}
-                      value={formData.max_duration}
-                      onChange={(e) => setFormData({ ...formData, max_duration: parseInt(e.target.value) || 0 })}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Base Duration *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min={formData.min_duration}
-                      max={formData.max_duration}
-                      value={formData.base_duration}
-                      onChange={(e) => setFormData({ ...formData, base_duration: parseInt(e.target.value) || 0 })}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-              ) : formData.duration_option === 'fixed' ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-sm font-medium text-gray-700">
-                      Duration & Price Options *
-                    </label>
-                    <button
-                      type="button"
-                      onClick={addDurationPrice}
-                      className="text-sm text-blue-600 hover:text-blue-700 font-medium"
-                    >
-                      + Add Option
-                    </button>
-                  </div>
-                  {durationPrices.map((dp, index) => (
-                    <div key={index} className="grid grid-cols-2 gap-3">
-                      <div>
-                        <input
-                          type="number"
-                          required
-                          min="1"
-                          value={dp.duration}
-                          onChange={(e) => updateDurationPrice(index, 'duration', parseInt(e.target.value) || 0)}
-                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                          placeholder="Duration"
-                        />
-                      </div>
-                      <div className="flex gap-2">
-                        <input
-                          type="number"
-                          required
-                          min="0"
-                          value={dp.price}
-                          onChange={(e) => updateDurationPrice(index, 'price', parseInt(e.target.value) || 0)}
-                          className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                          placeholder="Price (₹)"
-                        />
-                        {durationPrices.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeDurationPrice(index)}
-                            className="px-3 text-red-600 hover:bg-red-50 rounded-lg"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
+              {/* Duration Fields */}
+              <div className="grid grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Base Duration *
+                    {formData.duration_option === 'range' ? 'Min Duration *' : 'Base Duration *'}
                   </label>
                   <input
                     type="number"
                     required
                     min="1"
-                    value={formData.base_duration}
-                    onChange={(e) => setFormData({ ...formData, base_duration: parseInt(e.target.value) || 0 })}
+                    value={formData.duration_option === 'range' ? formData.min_duration : formData.base_duration}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value) || 0;
+                      if (formData.duration_option === 'range') {
+                        setFormData({ ...formData, min_duration: val });
+                      } else {
+                        setFormData({ ...formData, base_duration: val });
+                      }
+                    }}
                     className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-              )}
 
-              {/* Price (only for range and flexible) */}
-              {(formData.duration_option === 'range' || formData.duration_option === 'flexible') && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Base Price (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    step="0.01"
-                    value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="12000"
-                  />
-                </div>
-              )}
+                {formData.duration_option === 'range' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Max Duration *
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={formData.min_duration}
+                        value={formData.max_duration}
+                        onChange={(e) => setFormData({ ...formData, max_duration: parseInt(e.target.value) || 0 })}
+                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Base Duration *
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={formData.min_duration}
+                        max={formData.max_duration}
+                        value={formData.base_duration}
+                        onChange={(e) => setFormData({ ...formData, base_duration: parseInt(e.target.value) || 0 })}
+                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Price */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Base Price (₹) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  step="0.01"
+                  value={formData.price}
+                  onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="12000"
+                />
+              </div>
 
               {/* Enable Immediately */}
               <div className="flex items-center gap-3">
