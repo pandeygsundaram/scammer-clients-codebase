@@ -65,7 +65,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                     height={20}
                     className={`${
                       isActive ? "opacity-100" : "opacity-70"
-                    } filter brightness-30 transition`}
+                    } `}
                   />
                   <span>{item.label}</span>
                 </Link>
@@ -103,7 +103,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                         height={20}
                         className={`${
                           isActive ? "opacity-100" : "opacity-70"
-                        } filter brightness-30 transition`}
+                        }`}
                       />
                       <span>{item.label}</span>
                     </button>
@@ -127,7 +127,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                       height={20}
                       className={`${
                         isActive ? "opacity-100" : "opacity-70"
-                      } filter brightness-30 transition`}
+                      } `}
                     />
                     <span>{item.label}</span>
                   </Link>
