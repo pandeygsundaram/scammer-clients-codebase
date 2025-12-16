@@ -37,24 +37,32 @@ export default function Dashboard() {
     return null;
   }
 
-  return (
-    <div className="flex h-screen bg-gray-50">
+ return (
+    <div className="min-h-screen bg-gray-50 md:pl-64">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex min-h-screen flex-col">
         <Topbar />
         <main className="flex-1 overflow-y-auto p-6">
-          <DashboardCards />
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-            <div className="lg:col-span-2">
-              <RecentProjects />
-              <ProjectList />
-            </div>
-            <div className="space-y-6">
-              <MySchedules />
-              <RecentActivity />
-            </div>
-          </div>
-        </main>
+  <DashboardCards />
+
+  <div className="mt-6 grid grid-cols-1 xl:grid-cols-12 gap-6">
+    {/* LEFT */}
+    <div className="xl:col-span-4 space-y-6">
+      <RecentProjects />
+      <ProjectList />
+    </div>
+
+    {/* MIDDLE */}
+    <div className="xl:col-span-4">
+      <MySchedules />
+    </div>
+
+    {/* RIGHT */}
+    <div className="xl:col-span-4">
+      <RecentActivity />
+    </div>
+  </div>
+</main>
       </div>
     </div>
   );

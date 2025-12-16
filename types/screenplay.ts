@@ -4,64 +4,64 @@ import { screenplay, censor_script, movies_movie } from '@/lib/db/schema';
 // Infer types from Drizzle schema
 export type Screenplay = InferSelectModel<typeof screenplay>;
 export interface CensorScript {
-  id: string;
-  screenplay_id: string;
-  line_number: number;
-  tcr: string;
-  description?: string;
-  dialogue?: string;
-  subtitle?: string;
-  comment?: string;
+id: string;
+screenplay_id: string;
+line_number: number;
+tcr: string;
+description?: string;
+dialogue?: string;
+subtitle?: string;
+comment?: string;
 }
 
 export interface CensorScriptRow {
-  id: string;
-  line_number: number;
-  tcrStart: string;
-  tcrEnd: string;
-  description: string;
-  dialogue: string;
-  subtitle: string;
-  comment: string;
+id: string;
+line_number: number;
+tcrStart: string;
+tcrEnd: string;
+description: string;
+dialogue: string;
+subtitle: string;
+comment: string;
 }
 export type MovieRow = InferSelectModel<typeof movies_movie>;
 
 export interface MovieQueryResult {
-  image: string;
-  projectName: string;
-  id: string;
-  productionHouseId: string;
-  productionHouseName: string | null;
-  created: string;
+image: string;
+projectName: string;
+id: string;
+productionHouseId: string;
+productionHouseName: string | null;
+created: string;
 }
 
 // Extended types for parsed/formatted data
 export type ParsedScene = {
-  heading?: string;
-  lines?: string[];
-  [key: string]: any;
+heading?: string;
+lines?: string[];
+[key: string]: any;
 };
 
 export type ContentNode = {
-  id?: string;
-  type: 'scene' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'action';
-  children?: Array<{ text: string }>;
-  sceneLabel?: string;
-  [key: string]: any;
+id?: string;
+type: 'scene' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'action';
+children?: Array<{ text: string }>;
+sceneLabel?: string;
+[key: string]: any;
 };
 
 export type SceneGroup = {
-  heading: string;
-  lines: string[];
+heading: string;
+lines: string[];
 };
 
 export type ExtendedSession = {
-  user: {
-    id: string;
-    role: string;
-    productionHouseId?: string;
-    email?: string | null;
-    name?: string | null;
-    image?: string | null;
-  };
+user: {
+  id: string;
+  role: string;
+  productionHouseId?: string;
+  email?: string | null;
+  name?: string | null;
+  image?: string | null;
+};
 };

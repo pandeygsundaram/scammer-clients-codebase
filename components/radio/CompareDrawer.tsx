@@ -5,14 +5,28 @@ import { X, Bookmark, ShoppingCart } from 'lucide-react';
 import { useRadioCompare } from '@/contexts/RadioCompareContext';
 import { useCart } from '@/contexts/CartContext';
 import { useSaved } from '@/contexts/SavedContext';
-import { useEffect, useState } from 'react';
-import { RadioStation } from '@/lib/data/mockRadioData';
-import toast from 'react-hot-toast';
+import { useEffect } from 'react';
+import { TransformedRadioStation } from '@/lib/api/radio';
 import Image from 'next/image';
 
 interface CompareDrawerProps {
   open: boolean;
   onClose: () => void;
+}
+
+interface CartItem {
+  newspaper_id: string;
+  newspaper_name: string;
+  newspaper_description: string;
+  format: string;
+  format_id: string;
+  format_display: string;
+  position: string;
+  position_id: string;
+  position_display: string;
+  selected_days: string[];
+  insertions: number;
+  base_price: number;
 }
 
 export function CompareDrawer({ open, onClose }: CompareDrawerProps) {
@@ -44,9 +58,9 @@ export function CompareDrawer({ open, onClose }: CompareDrawerProps) {
 
   const bestValueIndex = getBestValueIndex();
 
-  const handleAddToCart = async (station: RadioStation) => {
-    // Mock cart item - adapt to your cart structure
-    await addToCart({
+  const handleAddToCart = async (station: TransformedRadioStation) => {
+    // Convert TransformedRadioStation to CartItem format
+    const cartItem: CartItem = {
       newspaper_id: station.id,
       newspaper_name: station.name,
       newspaper_description: station.description || `${station.type} - ${station.city}`,
@@ -59,7 +73,9 @@ export function CompareDrawer({ open, onClose }: CompareDrawerProps) {
       selected_days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
       insertions: 1,
       base_price: station.price,
-    } as any);
+    };
+    
+    await addToCart(cartItem);
   };
 
   if (!open) return null;
@@ -208,7 +224,7 @@ export function CompareDrawer({ open, onClose }: CompareDrawerProps) {
                       {/* Actions */}
                       <div className="flex gap-2">
                         <button
-                          onClick={() => addToSaved(station as any)}
+                          onClick={() => addToSaved(station)}
                           className={`flex-1 py-2 px-3 rounded-md text-xs font-medium transition-colors ${
                             isSaved(station.id)
                               ? 'bg-blue-600 text-white'

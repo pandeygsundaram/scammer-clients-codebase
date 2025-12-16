@@ -1,70 +1,47 @@
 // contexts/RadioCompareContext.tsx
 'use client';
 
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { RadioStation } from '@/lib/data/mockRadioData';
-import toast from 'react-hot-toast';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
+import type { TransformedRadioStation } from '@/lib/api/radio';
 
-interface RadioCompareContextType {
-  compareList: RadioStation[];
-  addToCompare: (station: RadioStation) => void;
+export interface RadioCompareContextType {
+  compareList: TransformedRadioStation[];
+  addToCompare: (station: TransformedRadioStation) => void;
   removeFromCompare: (id: string) => void;
-  clearCompare: () => void;
   isComparing: (id: string) => boolean;
+  clearCompare: () => void;
 }
 
 const RadioCompareContext = createContext<RadioCompareContextType | undefined>(undefined);
 
-export function RadioCompareProvider({ children }: { children: React.ReactNode }) {
-  const [compareList, setCompareList] = useState<RadioStation[]>([]);
+export function RadioCompareProvider({ children }: { children: ReactNode }) {
+  const [compareList, setCompareList] = useState<TransformedRadioStation[]>([]);
 
-  const addToCompare = useCallback((station: RadioStation) => {
+  const addToCompare = (station: TransformedRadioStation) => {
     setCompareList((prev) => {
-      // Check if already in compare list
-      if (prev.some((item) => item.id === station.id)) {
-        // Don't call toast inside setState
-        setTimeout(() => toast.error(`${station.name} is already in comparison`), 0);
+      // Limit to 3 stations for comparison
+      if (prev.length >= 3) {
         return prev;
       }
-
-      // Check if limit reached
-      if (prev.length >= 4) {
-        setTimeout(() => toast.error('Maximum 4 stations can be compared'), 0);
+      // Don't add duplicates
+      if (prev.some((s) => s.id === station.id)) {
         return prev;
       }
-
-      // Show success toast after state update
-      setTimeout(() => toast.success(`${station.name} added to comparison`), 0);
       return [...prev, station];
     });
-  }, []);
+  };
 
-  const removeFromCompare = useCallback((id: string) => {
-    setCompareList((prev) => {
-      const item = prev.find((item) => item.id === id);
-      if (item) {
-        setTimeout(() => toast.success(`${item.name} removed from comparison`), 0);
-      }
-      return prev.filter((item) => item.id !== id);
-    });
-  }, []);
+  const removeFromCompare = (id: string) => {
+    setCompareList((prev) => prev.filter((s) => s.id !== id));
+  };
 
-  const clearCompare = useCallback(() => {
-    setCompareList((prev) => {
-      if (prev.length > 0) {
-        setTimeout(() => toast.success('Comparison cleared'), 0);
-        return [];
-      }
-      return prev;
-    });
-  }, []);
+  const isComparing = (id: string) => {
+    return compareList.some((s) => s.id === id);
+  };
 
-  const isComparing = useCallback(
-    (id: string) => {
-      return compareList.some((item) => item.id === id);
-    },
-    [compareList]
-  );
+  const clearCompare = () => {
+    setCompareList([]);
+  };
 
   return (
     <RadioCompareContext.Provider
@@ -72,8 +49,8 @@ export function RadioCompareProvider({ children }: { children: React.ReactNode }
         compareList,
         addToCompare,
         removeFromCompare,
-        clearCompare,
         isComparing,
+        clearCompare,
       }}
     >
       {children}

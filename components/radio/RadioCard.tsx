@@ -2,16 +2,16 @@
 'use client';
 
 import { useState } from 'react';
-import { RadioStation } from '@/lib/data/mockRadioData';
 import { Bookmark, GitCompare } from 'lucide-react';
 import { useRadioCompare } from '@/contexts/RadioCompareContext';
 import { useSaved } from '@/contexts/SavedContext';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
+import type { TransformedRadioStation } from '@/lib/api/radio';
 
 interface RadioCardProps {
-  station: RadioStation;
-  onViewDetails: (station: RadioStation) => void;
+  station: TransformedRadioStation;
+  onViewDetails: (station: TransformedRadioStation) => void;
 }
 
 export function RadioCard({ station, onViewDetails }: RadioCardProps) {
@@ -33,7 +33,7 @@ export function RadioCard({ station, onViewDetails }: RadioCardProps) {
 
   const handleSave = (e: React.MouseEvent) => {
     e.stopPropagation();
-    addToSaved(station as any); // Type casting for saved context
+    addToSaved(station);
   };
 
   return (

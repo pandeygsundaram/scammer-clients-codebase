@@ -13,22 +13,34 @@ export const radioAdFormatAPI = {
   create: async (payload: CreateAdFormatPayload): Promise<AdFormatResponse> => {
     const token = getAuthToken();
     
+    console.log('🔧 Creating ad format:', payload);
+    
     const response = await fetch(API_ENDPOINTS.radio.adFormat.create, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        'Authorization': `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
     });
 
+    const responseText = await response.text();
+    console.log('📡 Response status:', response.status);
+    console.log('📡 Response body:', responseText);
+
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Request failed' }));
-      console.error('Create error:', error);
-      throw new Error(error.message || 'Failed to create ad format');
+      let errorData;
+      try {
+        errorData = JSON.parse(responseText);
+      } catch {
+        errorData = { message: responseText || 'Request failed' };
+      }
+      
+      console.error('❌ Create ad format error:', errorData);
+      throw new Error(errorData.message || `Failed to create ad format: HTTP ${response.status}`);
     }
 
-    return response.json();
+    return JSON.parse(responseText);
   },
 
   // Get all ad formats
@@ -42,7 +54,7 @@ export const radioAdFormatAPI = {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        'Authorization': `Bearer ${token}`,
       },
     });
 
@@ -67,13 +79,14 @@ export const radioAdFormatAPI = {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        'Authorization': `Bearer ${token}`,
       },
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Request failed' }));
-      throw new Error(error.message || 'Failed to fetch ad format');
+      const errorText = await response.text();
+      console.error('❌ Get ad format error:', errorText);
+      throw new Error(`Failed to fetch ad format: HTTP ${response.status}`);
     }
 
     return response.json();
@@ -83,39 +96,61 @@ export const radioAdFormatAPI = {
   update: async (id: string, payload: Partial<CreateAdFormatPayload>): Promise<AdFormatResponse> => {
     const token = getAuthToken();
     
+    console.log('🔧 Updating ad format:', id, payload);
+    
     const response = await fetch(API_ENDPOINTS.radio.adFormat.update(id), {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        'Authorization': `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
     });
 
+    const responseText = await response.text();
+    console.log('📡 Update response status:', response.status);
+    console.log('📡 Update response body:', responseText);
+
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Request failed' }));
-      console.error('Update error:', error);
-      throw new Error(error.message || 'Failed to update ad format');
+      let errorData;
+      try {
+        errorData = JSON.parse(responseText);
+      } catch {
+        errorData = { message: responseText || 'Request failed' };
+      }
+      
+      console.error('❌ Update ad format error:', errorData);
+      throw new Error(errorData.message || `Failed to update ad format: HTTP ${response.status}`);
     }
 
-    return response.json();
+    return JSON.parse(responseText);
   },
 
   // Delete ad format
   delete: async (id: string): Promise<{ status: boolean; message: string }> => {
     const token = getAuthToken();
     
+    console.log('🗑️ Deleting ad format:', id);
+    
     const response = await fetch(API_ENDPOINTS.radio.adFormat.delete(id), {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        'Authorization': `Bearer ${token}`,
       },
     });
 
+    console.log('📡 Delete response status:', response.status);
+
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Request failed' }));
-      throw new Error(error.message || 'Failed to delete ad format');
+      const errorText = await response.text();
+      console.error('❌ Delete ad format error:', errorText);
+      throw new Error(`Failed to delete ad format: HTTP ${response.status}`);
+    }
+
+    // Handle 204 No Content
+    if (response.status === 204) {
+      return { status: true, message: 'Ad format deleted successfully' };
     }
 
     return response.json();

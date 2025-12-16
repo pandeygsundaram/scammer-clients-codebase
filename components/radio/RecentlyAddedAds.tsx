@@ -1,4 +1,4 @@
-// components/radio/RecentlyAddedAds.tsx - CINEARTERY DESIGN
+// components/radio/RecentlyAddedAds.tsx - FIXED WITH MEDIA FILTER
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,34 +8,39 @@ import { Edit2, Trash2, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface RecentlyAddedAdsProps {
+  mediaId: string; // Filter by radio station
   refreshKey: number;
 }
 
-export function RecentlyAddedAds({ refreshKey }: RecentlyAddedAdsProps) {
+export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     loadFormats();
-  }, [refreshKey]);
+  }, [refreshKey, mediaId]);
 
   const loadFormats = async () => {
     try {
       setIsLoading(true);
       const response = await radioAdFormatAPI.getAll();
       
-      const data: any = response.data;
+      const data = response.data;
       let items: AdFormat[] = [];
 
       if (Array.isArray(data)) {
         items = data;
-      } else if (data.results) {
+      } else if ('results' in data && Array.isArray(data.results)) {
         items = data.results;
-      } else if (data.ad_formats) {
+      } else if ('ad_formats' in data && Array.isArray(data.ad_formats)) {
         items = data.ad_formats;
       }
 
-      const sorted = items.sort((a, b) => {
+      // ✅ FILTER by mediaId
+      const filteredItems = items.filter(item => item.media === mediaId);
+
+      // Sort by creation date
+      const sorted = filteredItems.sort((a, b) => {
         const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
         const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
         return dateB - dateA;
@@ -43,7 +48,7 @@ export function RecentlyAddedAds({ refreshKey }: RecentlyAddedAdsProps) {
 
       setFormats(sorted.slice(0, 10));
     } catch (error) {
-      console.error('Error:', error);
+      console.error('Error loading formats:', error);
       setFormats([]);
     } finally {
       setIsLoading(false);
@@ -57,8 +62,9 @@ export function RecentlyAddedAds({ refreshKey }: RecentlyAddedAdsProps) {
       await radioAdFormatAPI.delete(id);
       toast.success('Format deleted');
       loadFormats();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to delete');
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete';
+      toast.error(errorMessage);
     }
   };
 
@@ -83,7 +89,7 @@ export function RecentlyAddedAds({ refreshKey }: RecentlyAddedAdsProps) {
 
       {formats.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
-          <p>No ad formats yet</p>
+          <p>No ad formats yet for this station</p>
         </div>
       ) : (
         <div className="space-y-4">

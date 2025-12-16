@@ -1,22 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
-import toast from "react-hot-toast";
-import { Loader2 } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const { login } = useAuth();
-
   const [step, setStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const router = useRouter();
 
-  const handlePhoneSubmit = async (e: React.FormEvent) => {
+  const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     const phoneRegex = /^[6-9]\d{9}$/;
@@ -25,140 +23,74 @@ export default function LoginPage() {
       return;
     }
 
-    setLoading(true);
     setError("");
-
-    try {
-      console.log("📞 Sending OTP to:", phone);
-
-      const response = await fetch(
-        "https://api.dev.cineartery.com/api/users/login/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ mobile: phone }),
+    setLoading(true);
+    setMessage("");
+    fetch('/api/otp/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mobile: phone }),
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) {
+          setError(json.message || 'Failed to send OTP');
+        } else {
+          setStep('otp');
+          setMessage('OTP sent');
+          setResendCooldown(30); 
         }
-      );
-
-      const data = await response.json();
-      console.log("📥 Response:", data);
-
-      if (response.ok && data.success) {
-        toast.success("OTP sent successfully!");
-        setStep("otp");
-      } else {
-        throw new Error(data.message || "Failed to send OTP");
-      }
-    } catch (err: any) {
-      console.error("❌ Error:", err);
-      setError(err.message || "Failed to send OTP");
-      toast.error(err.message || "Failed to send OTP");
-    } finally {
-      setLoading(false);
-    }
+      })
+      .catch(() => setError('Network error sending OTP'))
+      .finally(() => setLoading(false));
   };
 
-  const handleOtpSubmit = async (e: React.FormEvent) => {
+  const handleOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!otp || otp.length < 4) {
-      setError("Please enter a valid OTP");
-      return;
-    }
-
     setLoading(true);
     setError("");
-
-    try {
-      console.log("🔐 Verifying OTP:", otp);
-
-      const response = await fetch(
-        "https://api.dev.cineartery.com/api/users/verify_login_otp/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            mobile: phone,
-            otp: otp,
-          }),
+    setMessage("");
+    signIn('credentials', { redirect: false, mobile: phone, otp })
+      .then((res: any) => {
+        if (res?.ok) {
+          setMessage('Login successful');
+          router.push('/');
+        } else {
+          setError(res?.error || 'Invalid OTP');
         }
-      );
-
-      const data = await response.json();
-      console.log("📥 Verify Response:", data);
-
-      if (response.ok && data.success) {
-        console.log("✅ Login successful!");
-
-        // Extract token and user data
-        const token = data.data?.token;
-        const userData = data.data?.profile_data;
-
-        if (!token) {
-          throw new Error("No token received from server");
-        }
-
-        console.log("🎟️ Token:", token);
-        console.log("👤 User:", userData);
-
-        // Store token and user data using AuthContext
-        login(token, {
-          id: userData?.id || "user",
-          mobile: userData?.mobile || phone,
-          email: userData?.email,
-          name: userData?.full_name || userData?.first_name || "User",
-        });
-
-        toast.success("Login successful!");
-
-        // Redirect to homepage
-        router.push("/");
-      } else {
-        throw new Error(data.message || "Invalid OTP");
-      }
-    } catch (err: any) {
-      console.error("❌ Error:", err);
-      setError(err.message || "Invalid OTP");
-      toast.error(err.message || "Invalid OTP");
-    } finally {
-      setLoading(false);
-    }
+      })
+      .catch(() => setError('Sign in failed'))
+      .finally(() => setLoading(false));
   };
 
-  const handleResendOtp = async () => {
-    setOtp("");
+  const handleResend = () => {
+    if (resendCooldown > 0) return;
     setError("");
-
-    try {
-      console.log("🔄 Resending OTP...");
-
-      const response = await fetch(
-        "https://api.dev.cineartery.com/api/users/login/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ mobile: phone }),
+    setMessage("");
+    setLoading(true);
+    fetch('/api/otp/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mobile: phone }),
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) {
+          setError(json.message || 'Failed to resend OTP');
+        } else {
+          setMessage('OTP resent');
+          setResendCooldown(30);
         }
-      );
-
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        toast.success("OTP resent successfully!");
-      } else {
-        throw new Error(data.message || "Failed to resend OTP");
-      }
-    } catch (err: any) {
-      console.error("❌ Error:", err);
-      toast.error(err.message || "Failed to resend OTP");
-    }
+      })
+      .catch(() => setError('Network error'))
+      .finally(() => setLoading(false));
   };
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setInterval(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearInterval(t);
+  }, [resendCooldown]);
 
   return (
     <div
@@ -185,7 +117,6 @@ export default function LoginPage() {
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                 placeholder="Enter your number"
                 className="w-full bg-transparent outline-none text-gray-700"
-                disabled={loading}
               />
             </div>
 
@@ -193,20 +124,11 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || phone.length !== 10}
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer"
             >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Sending OTP...
-                </>
-              ) : (
-                "Login with OTP"
-              )}
+              Login with OTP
             </button>
 
-            {/* Commented out Google login - uncomment if needed
             <button
               type="button"
               onClick={() => signIn("google", { callbackUrl: "/" })}
@@ -215,7 +137,6 @@ export default function LoginPage() {
               <img src="/google.png" alt="Google" className="w-5 h-5" />
               Continue with Google
             </button>
-            */}
           </form>
         )}
 
@@ -243,7 +164,6 @@ export default function LoginPage() {
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               placeholder="••••••"
               className="w-full border rounded-lg px-3 py-2 bg-gray-50 outline-none tracking-widest text-left text-gray-700 text-2xl"
-              disabled={loading}
             />
 
             {error && (
@@ -252,7 +172,11 @@ export default function LoginPage() {
                 <button
                   type="button"
                   className="text-blue-600 hover:underline ml-1 cursor-pointer"
-                  onClick={handleResendOtp}
+                  onClick={() => {
+                    setOtp("");
+                    setError("");
+                    console.log("Mock OTP resent");
+                  }}
                 >
                   Request again
                 </button>
@@ -261,17 +185,9 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || otp.length < 4}
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer"
             >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Verifying...
-                </>
-              ) : (
-                "Verify"
-              )}
+              Verify
             </button>
           </form>
         )}

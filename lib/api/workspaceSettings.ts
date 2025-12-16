@@ -17,6 +17,7 @@
       };
     },
 
+
     async update(customAdPricing: number): Promise<WorkspaceSettings> {
       return {
         id: '1',

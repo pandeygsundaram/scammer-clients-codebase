@@ -4,18 +4,22 @@
 import { GitCompare, X } from 'lucide-react';
 import { useRadioCompare } from '@/contexts/RadioCompareContext';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 
-interface CompareBarProps {
-  onCompare: () => void;
-}
-
-export function CompareBar({ onCompare }: CompareBarProps) {
+export function CompareBar() {
   const { compareList, removeFromCompare, clearCompare } = useRadioCompare();
+  const router = useRouter();
 
   if (compareList.length === 0) return null;
 
+  const handleCompare = () => {
+    // Navigate to compare page with selected station IDs
+    const ids = compareList.map(station => station.id).join(',');
+    router.push(`/radio-ad/compare?stations=${ids}`);
+  };
+
   return (
-    <div className="fixed bottom-0 left-[220px] right-0 bg-white border-t-2 border-gray-200 shadow-2xl z-40 animate-slide-up">
+    <div className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-gray-200 shadow-2xl z-40 animate-slide-up">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -59,10 +63,11 @@ export function CompareBar({ onCompare }: CompareBarProps) {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs text-gray-500 mb-0.5">{index + 1}</div>
+                    <div className="text-xs text-gray-500 mb-0.5">Station {index + 1}</div>
                     <div className="font-medium text-gray-900 text-sm truncate max-w-[150px]">
                       {item.name}
                     </div>
+                    <div className="text-xs text-gray-500">{item.city}</div>
                   </div>
                 </div>
               </div>
@@ -78,12 +83,12 @@ export function CompareBar({ onCompare }: CompareBarProps) {
               Clear All
             </button>
             <button
-              onClick={onCompare}
+              onClick={handleCompare}
               disabled={compareList.length < 2}
-              className="px-6 py-2.5 bg-gray-900 text-white font-medium rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600"
             >
               <GitCompare className="w-4 h-4" />
-              Compare Now
+              Compare ({compareList.length})
             </button>
           </div>
         </div>

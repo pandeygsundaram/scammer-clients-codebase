@@ -2,9 +2,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, TrendingUp, Edit2, Trash2, Info, Loader2, X } from 'lucide-react';
+import { Plus, TrendingUp, Edit2, Trash2, Info, Loader2, X, Radio } from 'lucide-react';
 import { radioTimeSlotsAPI } from '@/lib/api/radioTimeSlots';
 import { TimeSlot, CreateTimeSlotPayload } from '@/types/radio';
+import { API_ENDPOINTS, getAuthToken } from '@/lib/api/config';
 import toast from 'react-hot-toast';
 
 interface PricingRow {
@@ -21,6 +22,13 @@ const mockPricing: PricingRow[] = [
   { duration: '30s', pricePerSec: 186.67, morningDrive: 6000, midday: 5000, eveningDrive: 6250 },
   { duration: '60s', pricePerSec: 133.33, morningDrive: 9600, midday: 8000, eveningDrive: 10000 },
 ];
+
+interface RadioStation {
+  id: string;
+  name: string;
+  freequency: string;
+  city: { name: string };
+}
 
 // Helper function to convert 24-hour time to 12-hour format with AM/PM
 const formatTimeTo12Hour = (time24: string): string => {
@@ -52,7 +60,10 @@ const formatTimeRange = (timeRange: string | null): string => {
 
 export function TimeSlotsTab() {
   const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
+  const [radioStations, setRadioStations] = useState<RadioStation[]>([]);
+  const [selectedStation, setSelectedStation] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [loadingStations, setLoadingStations] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingSlot, setEditingSlot] = useState<TimeSlot | null>(null);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
@@ -65,11 +76,54 @@ export function TimeSlotsTab() {
     is_active: true,
   });
 
+  // Fetch radio stations on mount
   useEffect(() => {
-    fetchTimeSlots();
+    fetchRadioStations();
   }, []);
 
+  // Fetch time slots when station is selected
+  useEffect(() => {
+    if (selectedStation) {
+      fetchTimeSlots();
+    } else {
+      setTimeSlots([]);
+      setLoading(false);
+    }
+  }, [selectedStation]);
+
+  const fetchRadioStations = async () => {
+    try {
+      setLoadingStations(true);
+      const response = await fetch(API_ENDPOINTS.radio.listing, {
+        headers: {
+          'Authorization': `Bearer ${getAuthToken()}`,
+          'Content-Type': 'application/json',
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch radio stations');
+      }
+
+      const data = await response.json();
+      const stations = data.data?.results || [];
+      setRadioStations(stations);
+
+      // Auto-select first station if available
+      if (stations.length > 0 && !selectedStation) {
+        setSelectedStation(stations[0].id);
+      }
+    } catch (error) {
+      console.error('Error fetching radio stations:', error);
+      toast.error('Failed to load radio stations');
+    } finally {
+      setLoadingStations(false);
+    }
+  };
+
   const fetchTimeSlots = async () => {
+    if (!selectedStation) return;
+
     try {
       setLoading(true);
       const response = await radioTimeSlotsAPI.getAll();
@@ -85,8 +139,14 @@ export function TimeSlotsTab() {
         slots = [response.data];
       }
       
-      // Normalize the data - ensure each slot has an 'id' field
-      const normalizedSlots: TimeSlot[] = slots.map((slot: any) => {
+      // Filter slots by selected station
+      const filteredSlots = slots.filter(slot => {
+        if (!slot.media) return true; // Show slots without media field (backward compatibility)
+        return slot.media === selectedStation;
+      });
+      
+      // Normalize the data
+      const normalizedSlots: TimeSlot[] = filteredSlots.map((slot: any) => {
         const id = slot.id || slot._id || slot.uuid || slot.slot_id;
         return {
           ...slot,
@@ -107,6 +167,11 @@ export function TimeSlotsTab() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (!selectedStation) {
+      toast.error('Please select a radio station first');
+      return;
+    }
+
     if (!formData.name.trim()) {
       toast.error('Please enter time slot name');
       return;
@@ -131,12 +196,15 @@ export function TimeSlotsTab() {
       const time_range = `${formData.start_time} - ${formData.end_time}`;
       
       const payload: CreateTimeSlotPayload = {
+        media: selectedStation, // ✅ Include radio station ID
         name: formData.name,
         description: formData.description,
         time_range: time_range,
-        percentage_change: formData.percentage_change,
+        percentage_change: formData.percentage_change ?? 0,
         is_active: formData.is_active,
       };
+      
+      console.log('📤 Submitting time slot payload:', payload);
       
       if (editingSlot) {
         await radioTimeSlotsAPI.update(editingSlot.id, payload);
@@ -223,6 +291,7 @@ export function TimeSlotsTab() {
       );
       
       await radioTimeSlotsAPI.update(slot.id, {
+        media: selectedStation,
         is_active: newStatus,
       });
       
@@ -273,230 +342,283 @@ export function TimeSlotsTab() {
 
   const activeCount = timeSlots.filter(slot => slot.is_active).length;
   const totalCount = timeSlots.length;
+  const selectedStationData = radioStations.find(s => s.id === selectedStation);
 
-  if (loading) {
+  if (loadingStations) {
     return (
       <div className="flex items-center justify-center py-12">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        <span className="ml-3 text-sm text-gray-600">Loading radio stations...</span>
+      </div>
+    );
+  }
+
+  if (radioStations.length === 0) {
+    return (
+      <div className="bg-white rounded-lg border border-yellow-200 p-8 text-center">
+        <Radio className="w-12 h-12 text-yellow-500 mx-auto mb-3" />
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">No Radio Stations Found</h3>
+        <p className="text-sm text-gray-600">
+          Please add radio stations before managing time slots.
+        </p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Radio Station Selector */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <div className="flex items-start justify-between mb-6">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <h2 className="text-xl font-bold text-gray-900">Time Slot Multipliers</h2>
-              <span className="px-3 py-1 bg-blue-50 text-blue-600 text-xs font-medium rounded-full">
-                {activeCount} of {totalCount} Active
-              </span>
-            </div>
-            <p className="text-sm text-gray-600">
-              These multipliers will apply to all ad formats across different time periods
-            </p>
-          </div>
-          <button 
-            onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-          >
-            <Plus className="w-4 h-4" />
-            Add Slot
-          </button>
-        </div>
-
-        {/* Info Banner */}
-        <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          <TrendingUp className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-gray-700">
-            Set percentage increase/decrease for time slots. 0% = base price, positive = premium, negative for discount.
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Select Radio Station
+        </label>
+        <select
+          value={selectedStation}
+          onChange={(e) => setSelectedStation(e.target.value)}
+          className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Select a radio station...</option>
+          {radioStations.map((station) => (
+            <option key={station.id} value={station.id}>
+              {station.name} - {station.freequency} ({station.city?.name || 'N/A'})
+            </option>
+          ))}
+        </select>
+        {selectedStationData && (
+          <p className="text-xs text-gray-500 mt-2">
+            Managing time slots for: <span className="font-medium text-gray-700">{selectedStationData.name}</span>
           </p>
-        </div>
+        )}
       </div>
 
-      {/* Time Slots Table */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                Time Slot
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                Time Range
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                Percentage Change (%)
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                Status
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {timeSlots.length > 0 ? (
-              timeSlots.map((slot, index) => {
-                const slotId = slot.id || `temp-${index}`;
-                const isToggling = togglingIds.has(slotId);
-                const hasValidId = !!slot.id;
-                
-                return (
-                  <tr key={`time-slot-${slotId}`} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4">
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">
-                          {slot.name || 'Unnamed Slot'}
+      {!selectedStation ? (
+        <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
+          <Radio className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Select a Radio Station</h3>
+          <p className="text-sm text-gray-600">
+            Choose a radio station from the dropdown above to manage its time slots.
+          </p>
+        </div>
+      ) : loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        </div>
+      ) : (
+        <>
+          {/* Header */}
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="flex items-start justify-between mb-6">
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <h2 className="text-xl font-bold text-gray-900">Time Slot Multipliers</h2>
+                  <span className="px-3 py-1 bg-blue-50 text-blue-600 text-xs font-medium rounded-full">
+                    {activeCount} of {totalCount} Active
+                  </span>
+                </div>
+                <p className="text-sm text-gray-600">
+                  These multipliers will apply to all ad formats across different time periods
+                </p>
+              </div>
+              <button 
+                onClick={() => setShowModal(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              >
+                <Plus className="w-4 h-4" />
+                Add Slot
+              </button>
+            </div>
+
+            {/* Info Banner */}
+            <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
+              <TrendingUp className="w-5 h-5 text-gray-600 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-gray-700">
+                Set percentage increase/decrease for time slots. 0% = base price, positive = premium, negative for discount.
+              </p>
+            </div>
+          </div>
+
+          {/* Time Slots Table */}
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Time Slot
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Time Range
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Percentage Change (%)
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {timeSlots.length > 0 ? (
+                  timeSlots.map((slot, index) => {
+                    const slotId = slot.id || `temp-${index}`;
+                    const isToggling = togglingIds.has(slotId);
+                    
+                    return (
+                      <tr key={`time-slot-${slotId}`} className="hover:bg-gray-50 transition-colors">
+                        <td className="px-6 py-4">
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">
+                              {slot.name || 'Unnamed Slot'}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                              {slot.description || 'No description'}
+                            </p>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-600 text-sm rounded-md font-medium">
+                            {formatTimeRange(slot.time_range)}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-gray-900">
+                              {slot.percentage_change !== undefined && slot.percentage_change !== null
+                                ? `${slot.percentage_change > 0 ? '+' : ''}${slot.percentage_change}%`
+                                : '0%'
+                              }
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => toggleStatus(slot)}
+                              disabled={isToggling}
+                              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                                isToggling ? 'opacity-50 cursor-not-allowed' : ''
+                              } ${
+                                slot.is_active ? 'bg-gray-900' : 'bg-gray-200'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                  slot.is_active ? 'translate-x-6' : 'translate-x-1'
+                                }`}
+                              />
+                            </button>
+                            <span className={`text-xs font-medium ${
+                              slot.is_active ? 'text-green-600' : 'text-gray-500'
+                            }`}>
+                              {isToggling ? 'Updating...' : (slot.is_active ? 'Active' : 'Inactive')}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <button 
+                              onClick={() => handleEdit(slot)}
+                              className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button 
+                              onClick={() => handleDelete(slotId)}
+                              className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-12 text-center">
+                      <div className="flex flex-col items-center">
+                        <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                          <TrendingUp className="w-6 h-6 text-gray-400" />
+                        </div>
+                        <h3 className="text-sm font-semibold text-gray-900 mb-1">No time slots yet</h3>
+                        <p className="text-xs text-gray-600 mb-4">
+                          Create your first time slot for this radio station
                         </p>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {slot.description || 'No description'}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-600 text-sm rounded-md font-medium">
-                        {formatTimeRange(slot.time_range)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-900">
-                          {slot.percentage_change !== undefined && slot.percentage_change !== null
-                            ? `${slot.percentage_change > 0 ? '+' : ''}${slot.percentage_change}%`
-                            : '0%'
-                          }
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => toggleStatus(slot)}
-                          disabled={isToggling}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                            isToggling ? 'opacity-50 cursor-not-allowed' : ''
-                          } ${
-                            slot.is_active ? 'bg-gray-900' : 'bg-gray-200'
-                          }`}
-                        >
-                          <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                              slot.is_active ? 'translate-x-6' : 'translate-x-1'
-                            }`}
-                          />
-                        </button>
-                        <span className={`text-xs font-medium ${
-                          slot.is_active ? 'text-green-600' : 'text-gray-500'
-                        }`}>
-                          {isToggling ? 'Updating...' : (slot.is_active ? 'Active' : 'Inactive')}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
                         <button 
-                          onClick={() => handleEdit(slot)}
-                          className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          onClick={() => setShowModal(true)}
+                          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
                         >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(slotId)}
-                          className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
+                          <Plus className="w-4 h-4" />
+                          Add Time Slot
                         </button>
                       </div>
                     </td>
                   </tr>
-                );
-              })
-            ) : (
-              <tr>
-                <td colSpan={5} className="px-6 py-12 text-center">
-                  <div className="flex flex-col items-center">
-                    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                      <TrendingUp className="w-6 h-6 text-gray-400" />
-                    </div>
-                    <h3 className="text-sm font-semibold text-gray-900 mb-1">No time slots yet</h3>
-                    <p className="text-xs text-gray-600 mb-4">
-                      Create your first time slot to get started
-                    </p>
-                    <button 
-                      onClick={() => setShowModal(true)}
-                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Add Time Slot
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Duration Pricing Section */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6">
-        <div className="flex items-start gap-3 mb-6">
-          <div className="w-6 h-6 rounded-full border-2 border-gray-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <Info className="w-3 h-3 text-gray-700" />
+                )}
+              </tbody>
+            </table>
           </div>
-          <div>
-            <h3 className="text-base font-semibold text-gray-900">How Duration Affects Pricing</h3>
-            <p className="text-sm text-gray-600 mt-1">
-              Example pricing for Spot Ads across different durations and time slots
+
+          {/* Duration Pricing Section */}
+          <div className="bg-white border border-gray-200 rounded-xl p-6">
+            <div className="flex items-start gap-3 mb-6">
+              <div className="w-6 h-6 rounded-full border-2 border-gray-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <Info className="w-3 h-3 text-gray-700" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-gray-900">How Duration Affects Pricing</h3>
+                <p className="text-sm text-gray-600 mt-1">
+                  Example pricing for Spot Ads across different durations and time slots
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-200">
+                    <th className="pb-3 text-left text-sm font-medium text-gray-600">Duration</th>
+                    <th className="pb-3 text-left text-sm font-medium text-gray-600">Price/Sec</th>
+                    <th className="pb-3 text-left text-sm font-medium text-gray-600">Morning Drive</th>
+                    <th className="pb-3 text-left text-sm font-medium text-gray-600">Midday</th>
+                    <th className="pb-3 text-left text-sm font-medium text-gray-600">Evening Drive</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {mockPricing.map((row, index) => (
+                    <tr key={`pricing-row-${row.duration}-${index}`}>
+                      <td className="py-3 text-sm text-gray-900">{row.duration}</td>
+                      <td className="py-3 text-sm text-blue-600 font-medium">₹{row.pricePerSec.toFixed(2)}</td>
+                      <td className="py-3 text-sm text-gray-900">₹{row.morningDrive.toLocaleString()}</td>
+                      <td className="py-3 text-sm text-gray-900">₹{row.midday.toLocaleString()}</td>
+                      <td className="py-3 text-sm text-gray-900">₹{row.eveningDrive.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="text-xs text-gray-500 mt-4 mb-4">
+              Formula: Base Price × (1 + Percentage Change/100)
             </p>
-          </div>
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Duration</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Price/Sec</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Morning Drive</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Midday</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Evening Drive</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {mockPricing.map((row, index) => (
-                <tr key={`pricing-row-${row.duration}-${index}`}>
-                  <td className="py-3 text-sm text-gray-900">{row.duration}</td>
-                  <td className="py-3 text-sm text-blue-600 font-medium">₹{row.pricePerSec.toFixed(2)}</td>
-                  <td className="py-3 text-sm text-gray-900">₹{row.morningDrive.toLocaleString()}</td>
-                  <td className="py-3 text-sm text-gray-900">₹{row.midday.toLocaleString()}</td>
-                  <td className="py-3 text-sm text-gray-900">₹{row.eveningDrive.toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <p className="text-xs text-gray-500 mt-4 mb-4">
-          Formula: Base Price × (1 + Percentage Change/100)
-        </p>
-
-        <div className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg border border-blue-100">
-          <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <Info className="w-3 h-3 text-blue-600" />
+            <div className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg border border-blue-100">
+              <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <Info className="w-3 h-3 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-900">This format uses</p>
+                <p className="text-sm font-semibold text-gray-900">Individual pricing</p>
+                <p className="text-sm text-gray-600 mt-1">
+                  for each duration option. Price per second varies based on the specific duration selected.
+                </p>
+              </div>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-medium text-gray-900">This format uses</p>
-            <p className="text-sm font-semibold text-gray-900">Individual pricing</p>
-            <p className="text-sm text-gray-600 mt-1">
-              for each duration option. Price per second varies based on the specific duration selected.
-            </p>
-          </div>
-        </div>
-      </div>
+        </>
+      )}
 
       {/* Modal */}
       {showModal && (

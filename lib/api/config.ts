@@ -84,6 +84,17 @@ export const API_ENDPOINTS = {
   // RADIO/BROADCAST MEDIA ENDPOINTS
   // ============================================
   radio: {
+    // Radio Listing & Details
+    listing: `${API_BASE_URL}/broadcast-media/producer/listing/`,
+    details: (id: string) => `${API_BASE_URL}/broadcast-media/producer/details/${id}/`,
+    
+    // Radio Compare
+    compare: `${API_BASE_URL}/broadcast-media/producer/compare/`,
+    
+    // Fields List - ADDED THIS
+    fieldsList: `${API_BASE_URL}/broadcast-media/producer/fields/`,
+    
+    // Ad Format endpoints
     adFormat: {
       getAll: `${API_BASE_URL}/broadcast-media/ad-format/`,
       getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
@@ -91,6 +102,8 @@ export const API_ENDPOINTS = {
       update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
       delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
     },
+    
+    // Time Slots endpoints
     timeSlots: {
       getAll: `${API_BASE_URL}/broadcast-media/ad-time-slot/`,
       getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
@@ -98,6 +111,8 @@ export const API_ENDPOINTS = {
       update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
       delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
     },
+    
+    // Day Wise Rates endpoints
     dayWiseRates: {
       getAll: `${API_BASE_URL}/broadcast-media/day-wise-rate/`,
       getById: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
@@ -105,6 +120,8 @@ export const API_ENDPOINTS = {
       update: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
       delete: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
     },
+    
+    // Days endpoints
     days: {
       getAll: `${API_BASE_URL}/broadcast-media/ad-day/`,
       getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
@@ -112,6 +129,8 @@ export const API_ENDPOINTS = {
       update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
       delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
     },
+    
+    // Live Preview endpoints
     livePreview: {
       getField: `${API_BASE_URL}/broadcast-media/live-preview-field/`,
       calculate: `${API_BASE_URL}/broadcast-media/live-preview/`,
@@ -133,6 +152,7 @@ export function getAuthToken(): string | null {
   return token;
 }
 
+// Generic API request helper with improved error handling
 export async function apiRequest<T>(
   url: string,
   options: RequestInit = {}
@@ -145,29 +165,76 @@ export async function apiRequest<T>(
     ...options.headers,
   };
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
+  console.log('🌐 API Request:', {
+    url,
+    method: options.method || 'GET',
+    headers: {
+      ...headers,
+      Authorization: token ? 'Bearer [REDACTED]' : undefined
+    },
+    body: options.body ? JSON.parse(options.body as string) : undefined
   });
 
-  if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => ({ message: "Request failed" }));
-    throw new Error(
-      error.message || `HTTP ${response.status}: ${response.statusText}`
-    );
-  }
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers,
+    });
 
-  if (response.status === 204) {
-    return null as T;
-  }
+    console.log('📡 API Response:', {
+      url,
+      status: response.status,
+      statusText: response.statusText,
+      ok: response.ok
+    });
 
-  return response.json();
+    if (!response.ok) {
+      let errorData;
+      const contentType = response.headers.get('content-type');
+      
+      if (contentType && contentType.includes('application/json')) {
+        errorData = await response.json();
+      } else {
+        const textError = await response.text();
+        errorData = { message: textError || "Request failed" };
+      }
+
+      console.error('❌ API Error Details:', {
+        url,
+        status: response.status,
+        statusText: response.statusText,
+        errorData
+      });
+
+      // Create detailed error message
+      const errorMessage = errorData.message 
+        || errorData.error 
+        || errorData.detail
+        || (typeof errorData === 'string' ? errorData : null)
+        || `HTTP ${response.status}: ${response.statusText}`;
+
+      throw new Error(errorMessage);
+    }
+
+    if (response.status === 204) {
+      return null as T;
+    }
+
+    const data = await response.json();
+    console.log('✅ API Success:', { url, data });
+    return data;
+
+  } catch (error) {
+    console.error('💥 API Request Failed:', {
+      url,
+      error: error instanceof Error ? error.message : error
+    });
+    throw error;
+  }
 }
 
 // ============================================
-// COMPARE MEDIA API
+// COMPARE MEDIA API (Newspaper)
 // ============================================
 
 export interface CompareMediaParams {
@@ -256,6 +323,7 @@ export async function compareMedia(params: CompareMediaParams): Promise<CompareM
     
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
+      console.error('❌ Compare media error:', errorData);
       throw new Error(
         errorData.message || `Compare media failed: HTTP ${response.status}`
       );

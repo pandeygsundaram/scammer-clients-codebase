@@ -1,21 +1,50 @@
+"use client";
+
 import Image from "next/image";
-import { getMovies } from "@/lib/movies/getMovies";
+import { useEffect, useState } from "react";
 
-export default async function RecentProjects() {
-  let projects: { id: string; title: string; image: string }[] = [];
+export default function RecentProjects() {
+  const [projects, setProjects] = useState<{ id: string; title: string; image: string }[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  try {
-    const movies = await getMovies();
+  useEffect(() => {
+    async function fetchProjects() {
+      try {
+        const response = await fetch('/api/movies'); // You'll need to create this API route
+        const movies = await response.json();
 
-    if (Array.isArray(movies) && movies.length > 0) {
-      projects = movies.slice(0, 3).map((m) => ({
-        id: m.id,
-        title: m.projectName,
-        image: m.image,
-      }));
+        if (Array.isArray(movies) && movies.length > 0) {
+          const recentProjects = movies.slice(0, 3).map((m: any) => ({
+            id: m.id,
+            title: m.projectName,
+            image: m.image,
+          }));
+          setProjects(recentProjects);
+        }
+      } catch (e) {
+        console.error('Failed to fetch recent projects:', e);
+      } finally {
+        setLoading(false);
+      }
     }
-  } catch (e) {
-    console.error('Failed to fetch recent projects:', e);
+
+    fetchProjects();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="bg-white p-5 rounded-xl shadow-sm mb-6">
+        <h3 className="text-base font-semibold mb-4">Recent Projects</h3>
+        <div className="flex items-start gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="w-28 animate-pulse">
+              <div className="w-24 h-24 bg-gray-200 rounded-lg" />
+              <div className="mt-3 h-4 bg-gray-200 rounded w-20 mx-auto" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (projects.length === 0) {

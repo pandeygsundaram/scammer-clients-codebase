@@ -1,57 +1,53 @@
+// contexts/SavedContext.tsx
 'use client';
 
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { NewsAgency } from '@/lib/api/newsAgency';
-import toast from 'react-hot-toast';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
+import type { TransformedRadioStation } from '@/lib/api/radio';
 
-interface SavedContextType {
-  savedList: NewsAgency[];
-  addToSaved: (agency: NewsAgency) => void;
-  removeFromSaved: (id: string | number) => void;
-  isSaved: (id: string | number) => boolean;
+export interface SavedContextType {
+  savedItems: TransformedRadioStation[];
+  addToSaved: (item: TransformedRadioStation) => void;
+  removeFromSaved: (id: string) => void;
+  isSaved: (id: string) => boolean;
+  clearSaved: () => void;
 }
 
 const SavedContext = createContext<SavedContextType | undefined>(undefined);
 
-export function SavedProvider({ children }: { children: React.ReactNode }) {
-  const [savedList, setSavedList] = useState<NewsAgency[]>([]);
+export function SavedProvider({ children }: { children: ReactNode }) {
+  const [savedItems, setSavedItems] = useState<TransformedRadioStation[]>([]);
 
-  const addToSaved = useCallback((agency: NewsAgency) => {
-    setSavedList((prev) => {
-      if (prev.find((item) => item.id === agency.id)) {
-        const filtered = prev.filter((item) => item.id !== agency.id);
-        toast.success('Removed from saved');
-        return filtered;
+  const addToSaved = (item: TransformedRadioStation) => {
+    setSavedItems((prev) => {
+      // Toggle: if already saved, remove it; otherwise add it
+      const exists = prev.some((s) => s.id === item.id);
+      if (exists) {
+        return prev.filter((s) => s.id !== item.id);
       }
-      toast.success('Saved for later');
-      return [...prev, agency];
+      return [...prev, item];
     });
-  }, []);
+  };
 
-  const removeFromSaved = useCallback((id: string | number) => {
-    setSavedList((prev) => {
-      const filtered = prev.filter((item) => item.id !== id);
-      if (filtered.length !== prev.length) {
-        toast.success('Removed from saved');
-      }
-      return filtered;
-    });
-  }, []);
+  const removeFromSaved = (id: string) => {
+    setSavedItems((prev) => prev.filter((s) => s.id !== id));
+  };
 
-  const isSaved = useCallback(
-    (id: string | number) => {
-      return savedList.some((item) => item.id === id);
-    },
-    [savedList]
-  );
+  const isSaved = (id: string) => {
+    return savedItems.some((s) => s.id === id);
+  };
+
+  const clearSaved = () => {
+    setSavedItems([]);
+  };
 
   return (
     <SavedContext.Provider
       value={{
-        savedList,
+        savedItems,
         addToSaved,
         removeFromSaved,
         isSaved,
+        clearSaved,
       }}
     >
       {children}
