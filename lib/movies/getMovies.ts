@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { auth } from '../auth/authConfig';
+import { auth } from '../auth/auth-node';
 import { getMovies as getMoviesFromDjango } from './moviesServer';
 import type { MovieQueryResult } from '@/types/screenplay';
 

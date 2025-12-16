@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/lib/auth/authConfig";
+import { auth } from "@/lib/auth/auth-node";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { db } from "../db/db";

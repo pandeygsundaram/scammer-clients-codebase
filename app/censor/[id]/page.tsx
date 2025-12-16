@@ -2,7 +2,7 @@ import ScriptSidebar from "@/components/home/script_sidebar";
 import ScriptTopbar from "@/components/home/script_topbar";
 import CensorEditor from '@/components/censor/CensorEditor';
 import { upsertCensorScript, getCensorScript, getAllCensorRows, initCensorScriptFromScreenplay, saveCensorBatch } from '@/lib/screenplay/censor_script';
-import { auth } from "@/lib/auth/authConfig";
+import { auth } from "@/lib/auth/auth-node";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import { notFound, redirect } from "next/navigation";

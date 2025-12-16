@@ -1,4 +1,4 @@
-import { auth } from '@/lib/auth/authConfig';
+import { auth } from '@/lib/auth/auth-node';
 import { redirect } from 'next/navigation';
 
 import DashboardCards from '@/components/home/dashboardcards';

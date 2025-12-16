@@ -1,6 +1,6 @@
 'use server';
 
-import { auth } from '@/lib/auth/authConfig';
+import { auth } from '@/lib/auth/auth-node';
 import { db } from '@/lib/db/db';
 import { censor_script, screenplay } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';

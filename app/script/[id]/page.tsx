@@ -4,7 +4,7 @@ import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
 import ViewMovies from "@/components/movies/ViewMovies";
 import ScriptIntro from "@/components/scriptwriting/ScriptIntro";
-import { auth } from "@/lib/auth/authConfig";
+import { auth } from "@/lib/auth/auth-node";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import Link from 'next/link';

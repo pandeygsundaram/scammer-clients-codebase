@@ -1,6 +1,6 @@
 import ScriptSidebar from "@/components/home/script_sidebar";
 import TaggerPageClient from "@/components/breakdown/TaggerPageClient";
-import { auth } from "@/lib/auth/authConfig";
+import { auth } from "@/lib/auth/auth-node";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getScreenplayById } from '@/lib/screenplay/screenplay';
 import { getBreakdownById, getBreakdownsByScreenplayId, getBreakdownLocations, getBreakdownCasts, getScenePreview } from '@/lib/breakdown/breakdown';

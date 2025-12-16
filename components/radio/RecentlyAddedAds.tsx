@@ -8,17 +8,16 @@ import { Edit2, Trash2, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface RecentlyAddedAdsProps {
-  mediaId: string; // Filter by radio station
   refreshKey: number;
 }
 
-export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps) {
+export function RecentlyAddedAds({ refreshKey }: RecentlyAddedAdsProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     loadFormats();
-  }, [refreshKey, mediaId]);
+  }, [refreshKey]);
 
   const loadFormats = async () => {
     try {

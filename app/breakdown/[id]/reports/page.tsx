@@ -1,6 +1,6 @@
 import BreakdownTopbar from "@/components/breakdown/breakdown_topbar";
 import ScriptSidebar from "@/components/home/script_sidebar";
-import { auth } from "@/lib/auth/authConfig";
+import { auth } from "@/lib/auth/auth-node";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import { notFound, redirect } from "next/navigation";

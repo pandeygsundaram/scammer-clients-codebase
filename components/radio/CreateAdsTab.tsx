@@ -3,10 +3,8 @@
 
 import { CreateAdsSection } from './CreateAdsSection';
 
-interface CreateAdsTabProps {
-  mediaId: string;
-}
 
-export function CreateAdsTab({ mediaId }: CreateAdsTabProps) {
-  return <CreateAdsSection mediaId={mediaId} />;
+
+export function CreateAdsTab() {
+  return <CreateAdsSection />;
 }

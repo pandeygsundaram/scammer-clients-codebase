@@ -17,9 +17,7 @@ interface StationMedia {
   description?: string;
   rating?: string;
 }
-interface LivePreviewTabProps {
-  mediaId: string;
-}
+
 interface AdFormat {
   id: string;
   name: string;
@@ -86,7 +84,7 @@ const formatTimeRange = (timeRange: string | null): string => {
   return `${startTime} - ${endTime}`;
 };
 
-export function LivePreviewTab({mediaId}: LivePreviewTabProps) {
+export function LivePreviewTab() {
   const [loading, setLoading] = useState(true);
   const [showFormatsSidebar, setShowFormatsSidebar] = useState(false);
   

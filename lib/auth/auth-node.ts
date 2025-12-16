@@ -254,6 +254,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return session;
     },
 
+
     async signIn({ user, account, profile }) {
       // Allow all sign-ins for JWT strategy
       if (account?.provider === "google") {

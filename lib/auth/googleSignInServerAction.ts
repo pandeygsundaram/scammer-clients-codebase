@@ -1,6 +1,6 @@
 "use server";
 
-import { signIn } from "@/lib/auth/authConfig";
+import { signIn } from "@/lib/auth/auth-node";
 
 export const handleGoogleSignIn = async (returnUrl?: string | null) => {
   try {

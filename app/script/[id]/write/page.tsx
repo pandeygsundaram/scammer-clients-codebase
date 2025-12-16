@@ -6,7 +6,7 @@ import ViewMovies from "@/components/movies/ViewMovies";
 import ScriptIntro from "@/components/scriptwriting/ScriptIntro";
 import { EditorShell } from "@/components/scriptwriting/EditorShell";
 import { ScreenplayEditor } from "@/components/scriptwriting/ScreenplayEditor";
-import { auth } from "@/lib/auth/authConfig";
+import { auth } from "@/lib/auth/auth-node";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getScreenplayById } from '@/lib/screenplay/screenplay';
 import { notFound, redirect } from "next/navigation";

@@ -1,7 +1,7 @@
 // lib/auth/actions.ts
 "use server";
 
-import { signIn } from "@/lib/auth/authConfig";
+import { signIn } from "@/lib/auth/auth-node";
 import { AuthError } from "next-auth";
 
 // Sanitize redirect URL to prevent open redirect attacks (CVE-2025-48370 mitigation)

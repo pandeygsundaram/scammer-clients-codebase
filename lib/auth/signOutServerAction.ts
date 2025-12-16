@@ -1,6 +1,6 @@
 "use server";
 
-import { signOut } from "@/lib/auth/authConfig";
+import { signOut } from "@/lib/auth/auth-node";
 
 export const handleSignOut = async () => {
   try {
