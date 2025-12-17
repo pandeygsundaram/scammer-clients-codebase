@@ -5,6 +5,7 @@ import { createEditor, Descendant, BaseEditor, Element as SlateElement, Editor, 
 import { Slate, Editable, withReact, RenderElementProps, ReactEditor, useSlateStatic } from 'slate-react';
 import { withHistory, HistoryEditor } from 'slate-history';
 import Image from 'next/image';
+import { ChevronsRight } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { EditorShell } from './EditorShell';
 
@@ -46,6 +47,21 @@ const initialValue: Descendant[] = [
 
 // Add Courier Prime/Courier font globally for script
 const SCRIPT_FONT = '"Courier Prime", Courier, monospace';
+
+// Transition list
+const TRANSITIONS = [
+  'CUT TO:',
+  'FADE IN:',
+  'FADE OUT.',
+  'FADE TO:',
+  'FADE OUT',
+  'DISSOLVE TO:',
+  'BACK TO:',
+  'MATCH CUT TO:',
+  'JUMP CUT TO:',
+  'SMASH TO:',
+  'FADE TO BLACK.'
+];
 
 const BlockRenderer = ({ attributes, children, element }: RenderElementProps) => {
   const editor = useSlateStatic();
@@ -139,7 +155,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       return (
         <div {...attributes} className="relative flex items-start mt-8 mb-4 tracking-wider" style={{ minHeight: 32, ...baseStyle }}>
           {/* Left scene number */}
-          <span className="absolute left-[-48px] top-0 text-black font-mono w-12 text-right select-none" contentEditable={false} aria-hidden tabIndex={-1} role="presentation" style={{ pointerEvents: 'none' }}>
+          <span className="absolute left-[-48px] top-0 text-black w-12 text-right select-none font-bold" contentEditable={false} aria-hidden tabIndex={-1} role="presentation" style={{ ...baseStyle, fontWeight: 700, pointerEvents: 'none' }}>
             {sceneLabel}
           </span>
           {/* Scene text */}
@@ -147,7 +163,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
             {children}
           </div>
           {/* Right scene number */}
-          <span className="absolute right-[-48px] top-0 text-black font-mono w-12 text-left select-none" contentEditable={false} aria-hidden tabIndex={-1} role="presentation" style={{ pointerEvents: 'none' }}>
+          <span className="absolute right-[-48px] top-0 text-black w-12 text-left select-none font-bold" contentEditable={false} aria-hidden tabIndex={-1} role="presentation" style={{ ...baseStyle, fontWeight: 700, pointerEvents: 'none' }}>
             {sceneLabel}
           </span>
         </div>
@@ -157,10 +173,13 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       return (
         <div
           {...attributes}
-          className="mb-4 px-6 sm:px-16"
+          className="mb-4 px-6 sm:px-16 flex items-start"
           style={{ ...baseStyle }}
         >
-          {children}
+          <span contentEditable={false} className="select-none mr-1 mt-1 flex-shrink-0">
+            <ChevronsRight size={16} className="text-gray-500" />
+          </span>
+          <span className="flex-1">{children}</span>
         </div>
       );
     case 'character':
@@ -370,6 +389,125 @@ function SceneHeadingDropdown({
   );
 }
 
+function TransitionDropdown({ position, visible, onSelect, highlightedIndex, onHover, onClose, filteredList = TRANSITIONS }: { position: { top: number; left: number } | null; visible: boolean; onSelect: (t: string) => void; highlightedIndex?: number; onHover?: (i: number) => void; onClose?: () => void; filteredList?: string[] }) {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const [top, setTop] = React.useState<number | null>(position ? position.top : null);
+
+  React.useEffect(() => {
+    if (!visible || !position) return;
+    const el = ref.current;
+    const compute = () => {
+      if (!el) return;
+      const h = el.clientHeight || 0;
+      const padding = 8;
+      let desiredTop = position.top;
+      if (position.top + h + padding > window.innerHeight) {
+        desiredTop = Math.max(padding, position.top - h - padding);
+      }
+      if (desiredTop < padding) desiredTop = padding;
+      setTop(desiredTop);
+    };
+    const raf = requestAnimationFrame(() => compute());
+    window.addEventListener('resize', compute);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', compute); };
+  }, [position, visible]);
+
+  React.useEffect(() => {
+    if (!visible) return;
+    function onDocDown(e: MouseEvent) {
+      const el = ref.current;
+      if (!el) return;
+      if (!el.contains(e.target as Node)) {
+        onClose?.();
+      }
+    }
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [visible, onClose]);
+
+  if (!visible || !position) return null;
+  return (
+    <div ref={ref} style={{ position: 'fixed', top: top ?? position.top, left: position.left, zIndex: 1000 }}
+      className="bg-white border border-gray-200 rounded shadow-md px-2 py-2 w-48 max-h-64 overflow-y-auto">
+      {filteredList.map((t, idx) => {
+        const highlighted = highlightedIndex === idx;
+        return (
+          <button
+            key={t}
+            onMouseDown={(e) => { e.preventDefault(); onSelect(t); }}
+            onMouseEnter={() => onHover?.(idx)}
+            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer ${
+              highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
+            }`}
+          >
+            {t}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function CharacterDropdown({ position, visible, onSelect, highlightedIndex, onHover, onClose, filteredList = [] }: { position: { top: number; left: number } | null; visible: boolean; onSelect: (name: string) => void; highlightedIndex?: number; onHover?: (i: number) => void; onClose?: () => void; filteredList?: string[] }) {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const [top, setTop] = React.useState<number | null>(position ? position.top : null);
+
+  React.useEffect(() => {
+    if (!visible || !position) return;
+    const el = ref.current;
+    const compute = () => {
+      if (!el) return;
+      const h = el.clientHeight || 0;
+      const padding = 8;
+      let desiredTop = position.top;
+      if (position.top + h + padding > window.innerHeight) {
+        desiredTop = Math.max(padding, position.top - h - padding);
+      }
+      if (desiredTop < padding) desiredTop = padding;
+      setTop(desiredTop);
+    };
+    const raf = requestAnimationFrame(() => compute());
+    window.addEventListener('resize', compute);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', compute); };
+  }, [position, visible]);
+
+  React.useEffect(() => {
+    if (!visible) return;
+    function onDocDown(e: MouseEvent) {
+      const el = ref.current;
+      if (!el) return;
+      if (!el.contains(e.target as Node)) {
+        onClose?.();
+      }
+    }
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [visible, onClose]);
+
+  if (!visible || !position || filteredList.length === 0) return null;
+  return (
+    <div ref={ref} style={{ position: 'fixed', top: top ?? position.top, left: position.left, zIndex: 1000 }}
+      className="bg-white border border-gray-200 rounded shadow-md px-2 py-2 w-48 max-h-64 overflow-y-auto">
+      {/* <div className="text-xs text-gray-400 px-2 pb-1 border-b mb-1">Tab or click to select</div> */}
+      {filteredList.map((name, idx) => {
+        const highlighted = highlightedIndex === idx;
+        return (
+          <button
+            key={name}
+            onMouseDown={(e) => { e.preventDefault(); onSelect(name); }}
+            onMouseEnter={() => onHover?.(idx)}
+            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer font-mono ${
+              highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
+            }`}
+          >
+            {name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // Component: watches lastEditAt and lastSavedAt and triggers onAutoSave after inactivity
 function AutoSaveEffect({ lastEditAt, lastSavedAt, onAutoSave, enabled = true, delayMs = 10000 }: { lastEditAt: number | null; lastSavedAt: number | null; onAutoSave: () => Promise<void> | void; enabled?: boolean; delayMs?: number }) {
   const timerRef = React.useRef<number | null>(null);
@@ -408,6 +546,67 @@ function AutoSaveEffect({ lastEditAt, lastSavedAt, onAutoSave, enabled = true, d
   return null;
 }
 
+// Helper: filter transitions by input text, with best matches first
+function filterTransitions(input: string): string[] {
+  const trimmed = input.trim().toLowerCase();
+  if (!trimmed) return TRANSITIONS;
+  
+  const scored = TRANSITIONS.map(t => {
+    const lower = t.toLowerCase();
+    // Exact start match scores highest
+    if (lower.startsWith(trimmed)) return { transition: t, score: 2 };
+    // Contains anywhere scores lower
+    if (lower.includes(trimmed)) return { transition: t, score: 1 };
+    return { transition: t, score: 0 };
+  }).filter(item => item.score > 0);
+  
+  // Sort by score (descending), then alphabetically
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.transition.localeCompare(b.transition);
+  });
+  
+  return scored.map(item => item.transition);
+}
+
+// Helper: extract unique character names from the script
+function extractCharacterNames(nodes: Descendant[]): string[] {
+  const names = new Set<string>();
+  for (const node of nodes) {
+    if (SlateElement.isElement(node) && node.type === 'character') {
+      const text = node.children?.map((c: any) => c.text).join('').trim();
+      // Remove parenthetical extensions like (V.O.), (O.S.), (CONT'D)
+      const cleanName = text?.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+      if (cleanName && cleanName.length > 0) {
+        names.add(cleanName.toUpperCase());
+      }
+    }
+  }
+  return Array.from(names).sort();
+}
+
+// Helper: filter character names by input text, with best matches first
+function filterCharacterNames(input: string, allNames: string[]): string[] {
+  const trimmed = input.trim().toUpperCase();
+  if (!trimmed) return allNames;
+  
+  const scored = allNames.map(name => {
+    // Exact start match scores highest
+    if (name.startsWith(trimmed)) return { name, score: 2 };
+    // Contains anywhere scores lower
+    if (name.includes(trimmed)) return { name, score: 1 };
+    return { name, score: 0 };
+  }).filter(item => item.score > 0);
+  
+  // Sort by score (descending), then alphabetically
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.name.localeCompare(b.name);
+  });
+  
+  return scored.map(item => item.name);
+}
+
 export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: string, screenName?: string }) => {
   const editor = useMemo(() => withHistory(withReact(createEditor())), []);
   const [activeBlockType, setActiveBlockType] = useState<BlockType>('general');
@@ -419,6 +618,19 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   const [blockDropdownPos, setBlockDropdownPos] = useState<{ top: number; left: number } | null>(null);
   const [blockDropdownVisible, setBlockDropdownVisible] = useState(false);
   const [blockDropdownIndex, setBlockDropdownIndex] = useState(0);
+  // Transition dropdown state
+  const [transitionDropdownPos, setTransitionDropdownPos] = useState<{ top: number; left: number } | null>(null);
+  const [transitionDropdownVisible, setTransitionDropdownVisible] = useState(false);
+  const [transitionDropdownIndex, setTransitionDropdownIndex] = useState(0);
+  const [transitionFilteredList, setTransitionFilteredList] = useState<string[]>(TRANSITIONS);
+  const [transitionInputText, setTransitionInputText] = useState('');
+  const [currentTransitionBlockPath, setCurrentTransitionBlockPath] = useState<any>(null);
+  // Character name autocomplete dropdown state
+  const [characterDropdownPos, setCharacterDropdownPos] = useState<{ top: number; left: number } | null>(null);
+  const [characterDropdownVisible, setCharacterDropdownVisible] = useState(false);
+  const [characterDropdownIndex, setCharacterDropdownIndex] = useState(0);
+  const [characterFilteredList, setCharacterFilteredList] = useState<string[]>([]);
+  const [allCharacterNames, setAllCharacterNames] = useState<string[]>([]);
   // Revisions sidebar
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [revisions, setRevisions] = useState<any[] | null>(null);
@@ -610,14 +822,29 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           while (editor.children.length > 0) {
             Transforms.removeNodes(editor, { at: [0] });
           }
-          Transforms.insertNodes(editor, nodes as any, { at: [0] });
-          const end = Editor.end(editor, [0]);
-          Transforms.select(editor, { anchor: end, focus: end });
-          // initialize last-saved content snapshot so autosave doesn't fire immediately
-          try {
-            lastSavedContentRef.current = JSON.stringify(nodes);
-            setLastSavedAt(Date.now());
-          } catch (e) { /* ignore */ }
+
+          // If this appears to be a fresh script (no nodes or only a single empty 'general' block),
+          // seed it with a scene block, select it, focus editor, and set active block type to 'scene'.
+          const isFresh = !nodes || nodes.length === 0 || (
+            nodes.length === 1 && (nodes[0] as any).type === 'general' &&
+            ((nodes[0] as any).children && (nodes[0] as any).children[0] && ((nodes[0] as any).children[0].text || '').trim() === '')
+          );
+
+          if (isFresh) {
+            const sceneNode: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }], sceneIndex: 1 };
+            Transforms.insertNodes(editor, sceneNode, { at: [0] });
+            const start = Editor.start(editor, [0]);
+            Transforms.select(editor, { anchor: start, focus: start });
+            setActiveBlockType('scene');
+            ReactEditor.focus(editor);
+            try { lastSavedContentRef.current = JSON.stringify([sceneNode]); setLastSavedAt(Date.now()); } catch (e) { /* ignore */ }
+          } else {
+            Transforms.insertNodes(editor, nodes as any, { at: [0] });
+            const end = Editor.end(editor, [0]);
+            Transforms.select(editor, { anchor: end, focus: end });
+            // initialize last-saved content snapshot so autosave doesn't fire immediately
+            try { lastSavedContentRef.current = JSON.stringify(nodes); setLastSavedAt(Date.now()); } catch (e) { /* ignore */ }
+          }
         } catch (err) {
           // fallback: do nothing
         }
@@ -942,6 +1169,118 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   }, [deleteModal, revisionsOpen, screenplayId, currentRevisionId, editor, loadRevision]);
 
   const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
+    // If transition dropdown is open, allow arrow/enter/esc keys
+    if (transitionDropdownVisible) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === 'Escape') {
+        event.preventDefault();
+        if (event.key === 'ArrowDown') {
+          setTransitionDropdownIndex(i => (i + 1) % transitionFilteredList.length);
+          return;
+        }
+        if (event.key === 'ArrowUp') {
+          setTransitionDropdownIndex(i => (i - 1 + transitionFilteredList.length) % transitionFilteredList.length);
+          return;
+        }
+        if (event.key === 'Escape') {
+          setTransitionDropdownVisible(false);
+          return;
+        }
+        if (event.key === 'Enter') {
+          const selectedTransition = transitionFilteredList[transitionDropdownIndex];
+          if (!selectedTransition) return;
+          
+          // Get current block fresh
+          const { selection } = editor;
+          if (!selection) return;
+          
+          const [blockNode, blockPath] = Editor.above(editor, {
+            match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+          }) || [];
+          
+          if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
+            // Replace the text content of the transition block
+            const start = Editor.start(editor, blockPath);
+            const end = Editor.end(editor, blockPath);
+            Transforms.select(editor, { anchor: start, focus: end });
+            Transforms.insertText(editor, selectedTransition);
+            
+            // Check if there's already a scene block after this transition
+            const nextPath = Path.next(blockPath);
+            const nextNode = editor.children[nextPath[0]] as any;
+            const hasSceneAfter = nextNode && SlateElement.isElement(nextNode) && nextNode.type === 'scene';
+            
+            if (hasSceneAfter) {
+              // Just focus the existing scene block
+              const sceneStart = Editor.start(editor, nextPath);
+              Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
+              ReactEditor.focus(editor);
+            } else {
+              // Insert a new scene block after the transition
+              const newScene: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
+              Transforms.insertNodes(editor, newScene, { at: nextPath });
+              
+              // Focus the new scene block
+              const sceneStart = Editor.start(editor, nextPath);
+              Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
+              ReactEditor.focus(editor);
+            }
+          }
+          
+          setTransitionDropdownVisible(false);
+          setTransitionInputText('');
+          setCurrentTransitionBlockPath(null);
+          return;
+        }
+      }
+    }
+
+    // If character dropdown is open, allow arrow/tab/enter/esc keys
+    if (characterDropdownVisible && characterFilteredList.length > 0) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Tab' || event.key === 'Enter' || event.key === 'Escape') {
+        event.preventDefault();
+        if (event.key === 'ArrowDown') {
+          setCharacterDropdownIndex(i => (i + 1) % characterFilteredList.length);
+          return;
+        }
+        if (event.key === 'ArrowUp') {
+          setCharacterDropdownIndex(i => (i - 1 + characterFilteredList.length) % characterFilteredList.length);
+          return;
+        }
+        if (event.key === 'Escape') {
+          setCharacterDropdownVisible(false);
+          return;
+        }
+        if (event.key === 'Tab' || event.key === 'Enter') {
+          const selectedCharacter = characterFilteredList[characterDropdownIndex];
+          if (!selectedCharacter) return;
+          
+          // Get current block fresh
+          const { selection } = editor;
+          if (!selection) return;
+          
+          const [blockNode, blockPath] = Editor.above(editor, {
+            match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+          }) || [];
+          
+          if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
+            // Replace the text content of the character block
+            const start = Editor.start(editor, blockPath);
+            const end = Editor.end(editor, blockPath);
+            Transforms.select(editor, { anchor: start, focus: end });
+            Transforms.insertText(editor, selectedCharacter);
+            
+            // Move cursor to end
+            const newEnd = Editor.end(editor, blockPath);
+            Transforms.select(editor, { anchor: newEnd, focus: newEnd });
+            ReactEditor.focus(editor);
+          }
+          
+          setCharacterDropdownVisible(false);
+          return;
+        }
+      }
+    }
+
     // If block dropdown is open, allow quick key selection (S/A/C/P/D/T/G)
     if (blockDropdownVisible) {
       const key = event.key.toLowerCase();
@@ -1073,9 +1412,26 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
         }) || [];
         if (blockNode && blockPath && SlateElement.isElement(blockNode)) {
-          // If block is empty, show quick block selector
+          // If block is empty, show appropriate dropdown
           const isEmpty = Editor.isEmpty(editor, blockNode);
           if (isEmpty) {
+            // Show transition dropdown for transition blocks
+            if (blockNode.type === 'transition') {
+              event.preventDefault();
+              setTimeout(() => {
+                try {
+                  const domRange = ReactEditor.toDOMRange(editor, selection);
+                  const rect = domRange.getBoundingClientRect();
+                  setTransitionDropdownPos({ top: rect.bottom + 4, left: rect.left });
+                  setTransitionDropdownIndex(0);
+                  setTransitionDropdownVisible(true);
+                } catch (e) {
+                  // ignore
+                }
+              }, 0);
+              return;
+            }
+            // Show block type dropdown for other empty blocks
             event.preventDefault();
             // position dropdown at cursor
             setTimeout(() => {
@@ -1113,7 +1469,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         }
       }
     }
-  }, [editor, blockDropdownVisible, blockDropdownIndex]);
+  }, [editor, blockDropdownVisible, blockDropdownIndex, transitionDropdownVisible, transitionFilteredList, transitionDropdownIndex, currentTransitionBlockPath, characterDropdownVisible, characterFilteredList, characterDropdownIndex]);
 
   const handleBlockTypeChange = useCallback((type: BlockType) => {
     setActiveBlockType(type);
@@ -1449,17 +1805,51 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     }
   }, [importPreviewContent, importPreviewJson, importRevisionName, importRevisionColor, screenplayId, loadRevision]);
 
-  // Start sync flow: open confirmation overlay
+  // Start sync flow: duplicate current revision and sync that to project
   const beginSync = useCallback(async () => {
-    // load the current screenplay row (last synced content)
-    try {
-      const sp: any = await getScreenplayById(screenplayId!);
-      setPreviousSyncedContent(sp && sp.content_json ? sp.content_json : null);
-    } catch (e) {
-      setPreviousSyncedContent(null);
+    if (!currentRevisionId || !screenplayId) {
+      setToast({ type: 'error', message: 'Open a revision before syncing the project' });
+      setTimeout(() => setToast(null), 2600);
+      return;
     }
-    setSyncConfirmOpen(true);
-  }, [screenplayId]);
+    
+    setIsSaving(true);
+    try {
+      // First, save the current revision with latest content
+      const newContent = editor.children as any[];
+      await updateRevision(currentRevisionId, '', newContent);
+      
+      // Then duplicate the revision
+      const duplicatedRev: any = await duplicateRevision(currentRevisionId);
+      if (!duplicatedRev || !duplicatedRev.id) {
+        throw new Error('Failed to duplicate revision');
+      }
+      
+      // Load the new revision
+      const revRows: any = await getScreenplayRevisions(screenplayId);
+      setRevisions(revRows || []);
+      const newRev = (revRows || []).find((r: any) => r.id === duplicatedRev.id);
+      if (newRev) {
+        await loadRevision(newRev);
+      }
+      
+      // Now load screenplay content for diff
+      try {
+        const sp: any = await getScreenplayById(screenplayId);
+        setPreviousSyncedContent(sp && sp.content_json ? sp.content_json : null);
+      } catch (e) {
+        setPreviousSyncedContent(null);
+      }
+      
+      setSyncConfirmOpen(true);
+    } catch (e) {
+      console.error('Failed to duplicate revision before sync', e);
+      setToast({ type: 'error', message: 'Failed to duplicate revision for sync' });
+      setTimeout(() => setToast(null), 2600);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [currentRevisionId, screenplayId, editor, loadRevision]);
 
   // when user confirms initial sync, open diff overlay showing previous vs current editor content
   const openSyncDiff = useCallback(() => {
@@ -1601,6 +1991,109 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         editor={editor}
         initialValue={initialValue}
         onChange={(value) => {
+          // Extract all character names from the script for autocomplete
+          const names = extractCharacterNames(editor.children);
+          setAllCharacterNames(names);
+          
+          // Check if we're in a transition block and show/filter dropdown
+          const { selection } = editor;
+          if (selection && Range.isCollapsed(selection)) {
+            const [blockNode, blockPath] = Editor.above(editor, {
+              match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+            }) || [];
+            
+            if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
+              // Get current text in character block
+              const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
+              const currentBlockId = blockNode.id;
+              
+              // Only show dropdown if there are existing character names (from OTHER blocks) and user is typing
+              // Filter out names that come from the current block we're typing in
+              const otherNames = names.filter(name => {
+                // Check if this name exists in any OTHER character block
+                for (const node of editor.children) {
+                  if (SlateElement.isElement(node) && node.type === 'character' && node.id !== currentBlockId) {
+                    const nodeText = node.children?.map((c: any) => c.text).join('').trim();
+                    const cleanName = nodeText?.replace(/\s*\([^)]*\)\s*$/g, '').trim().toUpperCase();
+                    if (cleanName === name) return true;
+                  }
+                }
+                return false;
+              });
+              
+              if (otherNames.length > 0 && blockText.length > 0) {
+                // Filter character names
+                const filtered = filterCharacterNames(blockText, otherNames);
+                // Don't show if the current text exactly matches a name
+                const exactMatch = otherNames.some(n => n === blockText.trim().toUpperCase());
+                if (filtered.length > 0 && !exactMatch) {
+                  setCharacterFilteredList(filtered);
+                  setCharacterDropdownIndex(0);
+                  // Position dropdown at cursor
+                  setTimeout(() => {
+                    try {
+                      const domRange = ReactEditor.toDOMRange(editor, selection);
+                      const rect = domRange.getBoundingClientRect();
+                      setCharacterDropdownPos({ top: rect.bottom + 4, left: rect.left });
+                      setCharacterDropdownVisible(true);
+                    } catch (e) {
+                      // ignore
+                    }
+                  }, 0);
+                } else {
+                  setCharacterDropdownVisible(false);
+                }
+              } else {
+                setCharacterDropdownVisible(false);
+              }
+              // Don't show transition dropdown for character blocks
+              setTransitionDropdownVisible(false);
+            } else if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
+              // Hide character dropdown
+              setCharacterDropdownVisible(false);
+              
+              // Get current text in transition block
+              const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
+              setTransitionInputText(blockText);
+              setCurrentTransitionBlockPath(blockPath);
+              
+              if (blockText.length > 0) {
+                // Filter and show dropdown
+                const filtered = filterTransitions(blockText);
+                setTransitionFilteredList(filtered);
+                setTransitionDropdownIndex(0);
+                // Position dropdown at cursor
+                setTimeout(() => {
+                  try {
+                    const domRange = ReactEditor.toDOMRange(editor, selection);
+                    const rect = domRange.getBoundingClientRect();
+                    setTransitionDropdownPos({ top: rect.bottom + 4, left: rect.left });
+                    setTransitionDropdownVisible(true);
+                  } catch (e) {
+                    // ignore
+                  }
+                }, 0);
+              } else {
+                // If text is empty, show full list
+                setTransitionFilteredList(TRANSITIONS);
+                setTransitionDropdownIndex(0);
+                setTimeout(() => {
+                  try {
+                    const domRange = ReactEditor.toDOMRange(editor, selection);
+                    const rect = domRange.getBoundingClientRect();
+                    setTransitionDropdownPos({ top: rect.bottom + 4, left: rect.left });
+                    setTransitionDropdownVisible(true);
+                  } catch (e) {
+                    // ignore
+                  }
+                }, 0);
+              }
+            } else {
+              setTransitionDropdownVisible(false);
+              setCharacterDropdownVisible(false);
+            }
+          }
+          
           // selection-related updates
           handleSelectionChange();
           // update last edit timestamp for autosave only if content differs from last saved snapshot
@@ -1642,6 +2135,86 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
             }
             setBlockDropdownVisible(false);
           }} />
+          <TransitionDropdown position={transitionDropdownPos} visible={transitionDropdownVisible} highlightedIndex={transitionDropdownIndex} filteredList={transitionFilteredList} onHover={(i) => setTransitionDropdownIndex(i)} onClose={() => setTransitionDropdownVisible(false)} onSelect={(t) => {
+            // Get current block fresh at selection time
+            const { selection } = editor;
+            if (!selection) {
+              setTransitionDropdownVisible(false);
+              return;
+            }
+            
+            const [blockNode, blockPath] = Editor.above(editor, {
+              match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+            }) || [];
+            
+            if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
+              // Replace the text content of the transition block
+              const start = Editor.start(editor, blockPath);
+              const end = Editor.end(editor, blockPath);
+              Transforms.select(editor, { anchor: start, focus: end });
+              Transforms.insertText(editor, t);
+              
+              // Check if there's already a scene block after this transition
+              const nextPath = Path.next(blockPath);
+              const nextNode = editor.children[nextPath[0]] as any;
+              const hasSceneAfter = nextNode && SlateElement.isElement(nextNode) && nextNode.type === 'scene';
+              
+              if (hasSceneAfter) {
+                // Just focus the existing scene block
+                const sceneStart = Editor.start(editor, nextPath);
+                Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
+                ReactEditor.focus(editor);
+              } else {
+                // Insert a new scene block after the transition
+                const newScene: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
+                Transforms.insertNodes(editor, newScene, { at: nextPath });
+                
+                // Focus the new scene block
+                const sceneStart = Editor.start(editor, nextPath);
+                Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
+                ReactEditor.focus(editor);
+              }
+            }
+            
+            setTransitionDropdownVisible(false);
+            setTransitionInputText('');
+            setCurrentTransitionBlockPath(null);
+          }} />
+          <CharacterDropdown 
+            position={characterDropdownPos} 
+            visible={characterDropdownVisible} 
+            highlightedIndex={characterDropdownIndex} 
+            filteredList={characterFilteredList} 
+            onHover={(i) => setCharacterDropdownIndex(i)} 
+            onClose={() => setCharacterDropdownVisible(false)} 
+            onSelect={(name) => {
+              // Get current block fresh at selection time
+              const { selection } = editor;
+              if (!selection) {
+                setCharacterDropdownVisible(false);
+                return;
+              }
+              
+              const [blockNode, blockPath] = Editor.above(editor, {
+                match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+              }) || [];
+              
+              if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
+                // Replace the text content of the character block
+                const start = Editor.start(editor, blockPath);
+                const end = Editor.end(editor, blockPath);
+                Transforms.select(editor, { anchor: start, focus: end });
+                Transforms.insertText(editor, name);
+                
+                // Move cursor to end
+                const newEnd = Editor.end(editor, blockPath);
+                Transforms.select(editor, { anchor: newEnd, focus: newEnd });
+                ReactEditor.focus(editor);
+              }
+              
+              setCharacterDropdownVisible(false);
+            }} 
+          />
         </div>
       </Slate>
 

@@ -2,8 +2,6 @@ import { auth } from '@/lib/auth/authConfig';
 import { redirect } from 'next/navigation';
 import Sidebar from '@/components/home/sidebar';
 import Topbar from '@/components/home/topbar';
-import Pricing from '@/components/pricing/Pricing';
-import Image from 'next/image';
 import ProjectsIntro from '@/components/movies/ProjectsIntro';
 
 

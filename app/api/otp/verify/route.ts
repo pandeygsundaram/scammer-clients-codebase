@@ -26,8 +26,8 @@ export async function POST(req: Request) {
       const message = err?.message || String(err);
       return NextResponse.json({ success: false, message: 'Failed to reach Django backend', details: message }, { status: 502 });
     }
-  } catch (err) {
-    console.error('OTP verify proxy error', err);
+  } catch {
+    console.error('OTP verify proxy error');
     return NextResponse.json({ success: false, message: 'Proxy error' }, { status: 500 });
   }
 }

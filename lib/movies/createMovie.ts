@@ -7,7 +7,6 @@ import { createMovie } from './moviesServer';
 export async function createMovieProject({
   title,
   image,
-  productionHouseId,
 }: {
   title: string;
   image: string;

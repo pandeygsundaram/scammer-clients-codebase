@@ -272,8 +272,8 @@ export const EditorShell = ({
                 </div>
 
                 {/* Editor Content */}
-                <div className="flex-1 overflow-auto py-8 px-4">
-                    <div className={`max-w-[1200px] min-h-[1100px] rounded-sm p-4 flex items-start gap-6 ${revisionsOpen ? '' : 'mx-30'}`}>
+                <div className="flex-1 overflow-auto py-8 px-4 flex justify-center">
+                    <div className={`max-w-[1200px] min-h-[1100px] rounded-sm p-4 flex items-start gap-6 ${revisionsOpen ? 'w-full' : 'w-[calc(100%-288px)]'}`}>
                         {revisionsOpen ? (
                             <aside className="min-h-[1100px] w-72 border-r border-gray-300 p-4 overflow-auto">
                                 <div className="text-md font-bold mb-3">Screenplay Revisions</div>
