@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import { notFound, redirect } from "next/navigation";
-import { getElementsWithScenes, getElementCategories, getScreenplayIdWithBreakdown, getBreakdownByScreenplay } from '@/lib/breakdown/breakdown';
+import { getElementsWithScenes, getElementCategories, getScreenplayIdWithBreakdown } from '@/lib/breakdown/breakdown';
 import ElementsTable from '@/components/breakdown/ElementsTable';
 
 
@@ -38,11 +38,7 @@ export default async function ElementsPage({ params }: { params: Promise<{ id: s
         );
     }
 
-    // Get breakdown ID to scope elements to this breakdown only
-    const breakdowns = await getBreakdownByScreenplay(activeScreenplayId);
-    const breakdownId = Array.isArray(breakdowns) && breakdowns.length > 0 ? breakdowns[0].id : undefined;
-    
-    const elements = await getElementsWithScenes(activeScreenplayId, breakdownId);
+    const elements = await getElementsWithScenes(activeScreenplayId);
     const categories = await getElementCategories();
 
     return (

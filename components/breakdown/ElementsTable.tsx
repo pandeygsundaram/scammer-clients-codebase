@@ -52,37 +52,6 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
     const [notesElementId, setNotesElementId] = useState<string | null>(null);
     const [notesElementName, setNotesElementName] = useState('');
     const [notesValue, setNotesValue] = useState('');
-    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-
-    // Close menu when clicking outside
-    React.useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as HTMLElement;
-            const menuElements = document.querySelectorAll('[id^="category-menu-"]');
-            let isClickInsideMenu = false;
-            
-            menuElements.forEach(menu => {
-                if (menu.contains(target)) {
-                    isClickInsideMenu = true;
-                }
-            });
-            
-            // Also check if click is on the menu button
-            const menuButtons = document.querySelectorAll('[title="Category options"]');
-            menuButtons.forEach(btn => {
-                if (btn.contains(target)) {
-                    isClickInsideMenu = true;
-                }
-            });
-            
-            if (!isClickInsideMenu && openMenuId) {
-                setOpenMenuId(null);
-            }
-        };
-        
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [openMenuId]);
 
     // Filter elements by selected category and search
     const filteredElements = elements.filter(el => {
@@ -225,7 +194,7 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                     await updateElementCategory(modalCategoryId, modalInputValue.trim());
                 } else if (modalMode === 'add') {
                     const { createElementCategory } = await import('@/lib/breakdown/breakdown');
-                    await createElementCategory(modalInputValue.trim(), screenplayId, '', modalCategoryColor);
+                    await createElementCategory(modalInputValue.trim(), '', modalCategoryColor);
                 } else if (modalMode === 'delete' && modalCategoryId) {
                     const { deleteElementCategory } = await import('@/lib/breakdown/breakdown');
                     await deleteElementCategory(modalCategoryId);
@@ -324,7 +293,9 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            setOpenMenuId(openMenuId === category.id ? null : category.id);
+                                            // Show menu options
+                                            const menu = document.getElementById(`category-menu-${category.id}`);
+                                            if (menu) menu.classList.toggle('hidden');
                                         }}
                                         className="p-1 rounded hover:bg-gray-200 transition-colors text-gray-500 hover:text-gray-700"
                                         title="Category options"
@@ -334,14 +305,12 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                                     {/* Category dropdown menu */}
                                     <div
                                         id={`category-menu-${category.id}`}
-                                        className={`absolute right-1 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50 ${
-                                            openMenuId === category.id ? '' : 'hidden'
-                                        }`}
-                                    >
+                                        className="hidden absolute right-1 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50"
+                                >
                                     <button
                                         onClick={() => {
                                             openElementModal('edit', 'category', undefined, category.id, category.name);
-                                            setOpenMenuId(null);
+                                            document.getElementById(`category-menu-${category.id}`)?.classList.add('hidden');
                                         }}
                                         className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 first:rounded-t-lg"
                                     >
@@ -350,7 +319,7 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                                     <button
                                         onClick={() => {
                                             openElementModal('delete', 'category', undefined, category.id, category.name);
-                                            setOpenMenuId(null);
+                                            document.getElementById(`category-menu-${category.id}`)?.classList.add('hidden');
                                         }}
                                         className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 last:rounded-b-lg"
                                     >

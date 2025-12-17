@@ -46,6 +46,7 @@ export async function saveScreenplay({
   content_json,
   title,
   logline,
+  note,
 }: {
   id: string;
   content?: string;

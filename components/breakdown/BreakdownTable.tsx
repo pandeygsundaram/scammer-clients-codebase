@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { getScenePreview, getLocations, assignLocations, createLocation, getBreakdownLocations, getCast, createCast, assignCasts, getBreakdownCasts, tagAllMentions, deleteBreakdown, deleteBreakdownsMultiple } from '@/lib/breakdown/breakdown';
+import { getScenePreview, getLocations, assignLocations, createLocation, getBreakdownLocations, getCast, createCast, assignCasts, getBreakdownCasts, tagAllMentions } from '@/lib/breakdown/breakdown';
 import { IoLocation, IoPeople, IoTrash } from 'react-icons/io5';
 
 // Minimal local type for breakdown rows (matches `breakdown` table fields used by the UI)
@@ -25,7 +24,6 @@ type Props = {
 };
 
 export default function BreakdownTable({ rows, movieId }: Props) {
-  const router = useRouter();
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const allSelected = rows.length > 0 && rows.every(r => selected[r.id]);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -59,8 +57,6 @@ export default function BreakdownTable({ rows, movieId }: Props) {
   const [newCastContact, setNewCastContact] = useState('');
   const [rowCasts, setRowCasts] = useState<Record<string, Array<{ castId: string; castName: string; characterName: string | null }>>>({});
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({ visible: false, message: '', type: 'success' });
-  const [deleting, setDeleting] = useState(false);
-  const [deleteConfirmDialog, setDeleteConfirmDialog] = useState<{ visible: boolean; count: number; selectedIds: string[] }>({ visible: false, count: 0, selectedIds: [] });
 
   // Prefetch preview characters for all scenes so badges are available immediately
   useEffect(() => {
@@ -211,14 +207,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
           </button>
           <button
             className={`cursor-pointer px-4 py-2 bg-white border rounded text-sm flex items-center gap-2 ${selectedCount === 0 ? 'opacity-50 cursor-not-allowed' : 'text-red-600'}`}
-            disabled={selectedCount === 0 || deleting}
-            onClick={() => {
-              const selectedIds = Object.keys(selected).filter(k => selected[k]);
-              if (selectedIds.length === 0) return;
-              
-              // Show delete confirmation dialog
-              setDeleteConfirmDialog({ visible: true, count: selectedIds.length, selectedIds });
-            }}
+            disabled={selectedCount === 0}
           >
             <IoTrash className="text-sm" />
             <span>Delete</span>
@@ -731,65 +720,6 @@ export default function BreakdownTable({ rows, movieId }: Props) {
       {tooltip.visible && (
         <div style={{ position: 'fixed', left: tooltip.x, top: tooltip.y, zIndex: 60, transform: 'translate(-50%, -100%)' }}>
           <div className="bg-white text-black text-xs rounded px-2 py-1 shadow border pointer-events-none">{tooltip.text}</div>
-        </div>
-      )}
-
-      {/* Delete Confirmation Dialog */}
-      {deleteConfirmDialog.visible && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Scenes</h3>
-            <p className="text-sm text-gray-600 mb-4">
-              Are you sure you want to delete {deleteConfirmDialog.count} scene{deleteConfirmDialog.count > 1 ? 's' : ''}? This action cannot be undone.
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setDeleteConfirmDialog({ visible: false, count: 0, selectedIds: [] })}
-                className="px-4 py-2 bg-gray-100 text-gray-800 rounded hover:bg-gray-200 font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={async () => {
-                  setDeleteConfirmDialog({ visible: false, count: 0, selectedIds: [] });
-                  setDeleting(true);
-                  try {
-                    const selectedIds = deleteConfirmDialog.selectedIds;
-                    if (selectedIds.length === 1) {
-                      // Single deletion
-                      await deleteBreakdown(selectedIds[0]);
-                      setToast({ visible: true, message: `Scene deleted successfully`, type: 'success' });
-                    } else {
-                      // Batch deletion
-                      await deleteBreakdownsMultiple(selectedIds);
-                      setToast({ visible: true, message: `${selectedIds.length} scenes deleted successfully`, type: 'success' });
-                    }
-                    
-                    // Check if all breakdowns are deleted
-                    const remainingCount = rows.length - selectedIds.length;
-                    if (remainingCount === 0) {
-                      // Navigate to breakdown page if all deleted
-                      setTimeout(() => router.push(`/breakdown/${movieId}`), 1000);
-                    } else {
-                      // Clear selection and refresh
-                      setSelected({});
-                      window.location.reload();
-                    }
-                  } catch (err) {
-                    const errorMsg = err instanceof Error ? err.message : 'Failed to delete scenes';
-                    setToast({ visible: true, message: errorMsg, type: 'error' });
-                    console.error('Failed to delete scenes:', err);
-                  } finally {
-                    setDeleting(false);
-                  }
-                }}
-                disabled={deleting}
-                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {deleting ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          </div>
         </div>
       )}
       

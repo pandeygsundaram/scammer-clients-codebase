@@ -7,20 +7,29 @@ import { IoAdd } from "react-icons/io5";
 
 export default function ProjectsIntro() {
     const router = useRouter();
+    const [started, setStarted] = useState(false);
 
     useEffect(() => {
         try {
-            localStorage.getItem("projects_intro_started");
-        } catch (_e) {
+            const saved = localStorage.getItem("projects_intro_started");
+            if (saved === "1") setStarted(true);
+        } catch (e) {
             // ignore
         }
     }, []);
 
+    const handleStart = () => {
+        setStarted(true);
+        try {
+            localStorage.setItem("projects_intro_started", "1");
+        } catch (e) { }
+    };
+
     const [modalOpen, setModalOpen] = useState(false);
     const [projectName, setProjectName] = useState("");
 
-    const createProject = async (_e?: React.FormEvent) => {
-        if (_e && typeof _e.preventDefault === "function") _e.preventDefault();
+    const handleCreateProject = async (e?: React.FormEvent) => {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
         if (!projectName.trim()) return;
         try {
             console.log("Creating project", projectName);
@@ -33,7 +42,24 @@ export default function ProjectsIntro() {
         }
     };
 
-
+    if (!started) {
+        return (
+            <div className="flex flex-col items-center justify-center p-8 text-center mt-[12%] min-h-[60vh]">
+                <Image src="/movies.svg" alt="Movies" width={220} height={220} className="mb-6" />
+                <p className="px-10 max-w-2xl">
+                    Kickstart your filmmaking journey by crafting storyboards, breaking down scenes, and planning your budget.
+                    Seamlessly schedule tasks for your crew and bring your vision to life.
+                </p>
+                <button
+                    onClick={handleStart}
+                    className="bg-[#4880FF] text-white py-2 rounded-xl mt-4 hover:bg-[#3f72ea] transition w-[160px] px-6 cursor-pointer"
+                >
+                    Get Started
+                </button>
+                <span className="text-sm font-thin mt-4">Please subscribe to one of our available plans.</span>
+            </div>
+        );
+    }
 
     const features = [
         { id: "m1", title: "Create a project", desc: "All your work remains organised within the project." },
@@ -63,7 +89,7 @@ export default function ProjectsIntro() {
 
 
                         <button
-                            onClick={createProject}
+                            onClick={() => setModalOpen(true)}
                             className="mt-6 bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
                         >
                             <span className="font-semibold">New Project</span>
@@ -112,7 +138,7 @@ export default function ProjectsIntro() {
 
                             <div className="mt-6">
                                 <button
-                                    onClick={(e) => createProject(e)}
+                                    onClick={(e) => handleCreateProject(e)}
                                     className="w-full bg-blue-500 text-white py-3 rounded-full hover:bg-blue-600 cursor-pointer"
                                 >
                                     Create Project
