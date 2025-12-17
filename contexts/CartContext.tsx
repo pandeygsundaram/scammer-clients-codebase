@@ -1,3 +1,4 @@
+// contexts/CartContext.tsx
 'use client';
 
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
@@ -34,8 +35,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const cartData = await cartAPI.getAll();
       console.log('🔄 Cart refreshed:', cartData);
       setCart(cartData);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error refreshing cart:', error);
+      
+      // Handle 500 errors gracefully - don't show error toast on initial load
+      if (error.message?.includes('500')) {
+        console.warn('⚠️ Cart API returned 500 - using empty cart');
+      }
+      
       setCart(EMPTY_CART);
     }
   }, []);
@@ -102,6 +109,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           toast.error(error.message || 'Invalid media ID format. Please use real media from the API.');
         } else if (error.message?.includes('401')) {
           toast.error('Authentication failed. Please log in again.');
+        } else if (error.message?.includes('500')) {
+          toast.error('Server error. Please try again later.');
         } else if (error.message?.includes('not found')) {
           toast.error(error.message);
         } else {

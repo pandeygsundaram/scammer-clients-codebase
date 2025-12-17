@@ -57,7 +57,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
             className="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 overflow-hidden flex flex-col"
           >
             {/* Header */}
-            <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+            <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shrink-0">
               <div>
                 <h2 className="text-lg font-bold text-gray-900">Media Proposal Builder</h2>
                 <p className="text-sm text-gray-600">
@@ -109,7 +109,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
                         >
                           <div className="flex gap-3">
                             {/* Icon based on media type */}
-                            <div className={`w-16 h-16 ${isRadio ? 'bg-gradient-to-br from-purple-100 to-purple-200' : 'bg-gradient-to-br from-blue-100 to-blue-200'} rounded-lg flex items-center justify-center text-2xl flex-shrink-0`}>
+                            <div className={`w-16 h-16 ${isRadio ? 'bg-linear-to-br from-purple-100 to-purple-200' : 'bg-gradient-to-br from-blue-100 to-blue-200'} rounded-lg flex items-center justify-center text-2xl flex-shrink-0`}>
                               {isRadio ? <Radio className="w-8 h-8 text-purple-600" /> : '📰'}
                             </div>
                             
@@ -225,7 +225,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
 
             {/* Footer */}
             {cart.items.length > 0 && (
-              <div className="bg-white border-t border-gray-200 px-6 py-4 flex-shrink-0">
+              <div className="bg-white border-t border-gray-200 px-6 py-4 shrink-0">
                 <div className="space-y-2 mb-4">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Subtotal</span>

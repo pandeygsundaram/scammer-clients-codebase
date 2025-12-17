@@ -194,7 +194,7 @@ function NewspaperPageContent({ userName, userEmail }: NewspaperPageClientProps)
         }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
-        <div className="pt-[200px]">
+        <div className="pt-50">
           {/* Content Header */}
           <div className="bg-white dark:bg-card px-4 py-4 border-b border-border">
             <h1 className="text-lg font-semibold text-foreground mb-1">Newspaper Advertising</h1>

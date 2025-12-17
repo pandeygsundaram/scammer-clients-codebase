@@ -1,57 +1,50 @@
+'use client';
+
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Home,
-  PenTool,
-  LayoutGrid,
-  Target,
-  Calendar as CalendarIcon,
-  ShoppingCart,
-  Percent,
-  FileText,
-  Copyright,
-  Mic,
-  Users,
-  Settings,
   ChevronDown,
   ChevronLeft,
   Film,
-  Package,
-  MapPin,
-  Car,
-  Box,
   Plus,
   Radio,
   Tv,
   Newspaper,
   BookOpen,
   Youtube,
+  Package,
+  MapPin,
+  Car,
+  Box,
+  FileText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SvgIcon } from '@/components/SvgIcon';
+import { sidebarIcons } from '@/lib/sidebarIcons';
 
 interface SidebarProps {
   onDepartmentToggle?: (isOpen: boolean) => void;
 }
 
 const mainNavItems = [
-  { icon: Home, label: 'Overview', href: '/overview' },
-  { icon: PenTool, label: 'Script writing', href: '/script-writing' },
-  { icon: LayoutGrid, label: 'Breakdown', href: '/breakdown' },
-  { icon: Target, label: 'Budget', href: '/newspaper' },
-  { icon: CalendarIcon, label: 'Schedule', href: '/schedule' },
-  { icon: ShoppingCart, label: 'Seller', href: '/seller' },
-  { icon: Percent, label: 'Finance', href: '/finance' },
-  { icon: FileText, label: 'Agreement', href: '/agreement' },
-  { icon: Copyright, label: 'Copyrights', href: '/copyrights' },
+  { icon: sidebarIcons.overview, label: 'Overview', href: '/overview' },
+  { icon: sidebarIcons.scriptWriting, label: 'Script writing', href: '/script-writing' },
+  { icon: sidebarIcons.breakdown, label: 'Breakdown', href: '/breakdown' },
+  { icon: sidebarIcons.budget, label: 'Budget', href: '/newspaper', hasSubmenu: true },
+  { icon: sidebarIcons.schedule, label: 'Schedule', href: '/schedule' },
+  { icon: sidebarIcons.seller, label: 'Seller', href: '/seller' },
+  { icon: sidebarIcons.finance, label: 'Finance', href: '/finance' },
+  { icon: sidebarIcons.agreement, label: 'Agreement', href: '/agreement' },
+  { icon: sidebarIcons.copyrights, label: 'Copyrights', href: '/copyrights' },
 ];
 
 const pagesNavItems = [
-  { icon: Mic, label: 'Audition', href: '/audition' },
-  { icon: CalendarIcon, label: 'Calendar', href: '/calendar' },
-  { icon: Users, label: 'Contacts', href: '/contacts' },
-  { icon: Settings, label: 'Settings', href: '/settings' },
+  { icon: sidebarIcons.audition, label: 'Audition', href: '/audition' },
+  { icon: sidebarIcons.calendar, label: 'Calendar', href: '/calendar' },
+  { icon: sidebarIcons.contacts, label: 'Contacts', href: '/contacts' },
+  { icon: sidebarIcons.settings, label: 'Settings', href: '/settings' },
 ];
 
 const filterItems = [
@@ -87,9 +80,9 @@ const broadcastMediaSubmenu = {
 };
 
 const ottStreamingSubmenu = {
-  category: 'OTT Streaming Advertisements',
+  category: 'Web Portals',
   items: [
-    { icon: Youtube, label: 'OTT Streaming Ads', href: '/ott-streaming' },
+    { icon: Youtube, label: 'Web Portals', href: '/web-portals' },
   ]
 };
 
@@ -99,6 +92,15 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
   const [openFilters, setOpenFilters] = useState<Record<string, boolean>>({});
 
   const isActive = (path: string) => pathname === path;
+  
+  // Check if any submenu item is active
+  const isBudgetActive = () => {
+    return pathname === '/newspaper' || 
+           pathname === '/magazines' || 
+           pathname === '/radio-ad' || 
+           pathname === '/tv-ad' || 
+           pathname === '/ott-streaming';
+  };
 
   const handleDepartmentToggle = () => {
     const newState = !departmentOpen;
@@ -117,8 +119,8 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
         {/* Logo */}
         <div className="h-16 flex items-center px-5 border-b border-sidebar-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-primary rounded-lg flex items-center justify-center">
-              <Film className="w-5 h-5 text-primary-foreground" />
+            <div className="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center">
+              <Film className="w-5 h-5 text-white" />
             </div>
             <span className="text-lg font-bold text-foreground">CineArtery</span>
           </div>
@@ -126,29 +128,38 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
 
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto py-4 px-4 scrollbar-hide">
-          {/* Toggle Button */}
-          <motion.button
-            onClick={handleDepartmentToggle}
-            className="w-full mb-4 px-4 py-2.5 bg-secondary/60 border border-border rounded-lg flex items-center justify-center gap-2 hover:bg-secondary transition-colors"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            <LayoutGrid className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm font-medium text-muted-foreground">
-              {departmentOpen ? 'Close' : 'Departments'}
-            </span>
-          </motion.button>
-
           {/* Main Menu */}
           <div className="space-y-1 mb-6">
             {mainNavItems.map((item) => (
-              <NavItem
-                key={item.href}
-                icon={item.icon}
-                label={item.label}
-                href={item.href}
-                active={isActive(item.href)}
-              />
+              <div key={item.href}>
+                {item.label === 'Budget' ? (
+                  <button
+                    onClick={handleDepartmentToggle}
+                    className={cn(
+                      "w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-all text-sm font-medium",
+                      isBudgetActive()
+                        ? "bg-blue-100 text-blue-600"
+                        : "text-gray-700 hover:bg-blue-50"
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <SvgIcon src={item.icon} active={isBudgetActive()} />
+                      <span>{item.label}</span>
+                    </div>
+                    <ChevronDown className={cn(
+                      "w-4 h-4 transition-transform",
+                      departmentOpen && "rotate-180"
+                    )} />
+                  </button>
+                ) : (
+                  <NavItem
+                    icon={item.icon}
+                    label={item.label}
+                    href={item.href}
+                    active={isActive(item.href)}
+                  />
+                )}
+              </div>
             ))}
           </div>
 
@@ -170,19 +181,19 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
             </div>
           </div>
 
-          {/* Pro Card */}
+          {/* Pro Card - Blue Theme */}
           <div className="mx-1 mt-auto">
-            <div className="bg-gradient-to-br from-primary to-primary/90 rounded-xl p-4 text-primary-foreground">
-              <div className="w-9 h-9 bg-primary-foreground/20 rounded-full flex items-center justify-center mb-2">
-                <div className="w-6 h-6 bg-primary-foreground/30 rounded-full flex items-center justify-center">
-                  <div className="w-3.5 h-3.5 bg-primary-foreground rounded-full" />
+            <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-4 text-white">
+              <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center mb-2">
+                <div className="w-6 h-6 bg-white/30 rounded-full flex items-center justify-center">
+                  <div className="w-3.5 h-3.5 bg-white rounded-full" />
                 </div>
               </div>
               <div className="font-bold text-sm mb-1">CineArtery Pro</div>
-              <div className="text-xs text-primary-foreground/80 mb-3 leading-relaxed">
+              <div className="text-xs text-white/90 mb-3 leading-relaxed">
                 Get access to all features on CineArtery
               </div>
-              <button className="w-full bg-primary-foreground text-primary rounded-lg py-2 text-xs font-semibold hover:bg-primary-foreground/90 transition-colors">
+              <button className="w-full bg-white text-blue-600 rounded-lg py-2 text-xs font-semibold hover:bg-white/90 transition-colors">
                 Upgrade Now
               </button>
             </div>
@@ -190,7 +201,7 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
         </div>
       </div>
 
-      {/* Expanded Side Panel - Now above TopBar with z-25 */}
+      {/* Expanded Side Panel - Budget Submenu */}
       <AnimatePresence mode="sync">
         {departmentOpen && (
           <motion.div
@@ -219,7 +230,7 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
 
               {/* All Department Button */}
               <div className="mb-5">
-                <button className="w-full px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors">
+                <button className="w-full px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
                   All Department (50)
                 </button>
               </div>
@@ -227,12 +238,12 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
               {/* Budget Lists */}
               <div className="mb-5">
                 <div className="text-xs font-semibold text-foreground mb-2 px-1">Budget Lists</div>
-                <button className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-blue-100/30 hover:bg-secondary transition-colors mb-2">
+                <button className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 transition-colors mb-2">
                   <span className="text-sm text-foreground font-medium">Lists Name 1</span>
                   <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
                 </button>
                 
-                <button className="flex items-center gap-2 text-primary text-sm font-medium hover:text-primary/80 px-3 mt-2">
+                <button className="flex items-center gap-2 text-blue-600 text-sm font-medium hover:text-blue-700 px-3 mt-2">
                   <Plus className="w-4 h-4" />
                   Add Budget List
                 </button>
@@ -246,7 +257,7 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
                     <div key={item.label}>
                       <button
                         onClick={() => toggleFilter(item.label)}
-                        className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-blue-100/30 hover:bg-secondary transition-colors"
+                        className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 transition-colors"
                       >
                         <span className="text-sm text-foreground font-medium flex items-center gap-2.5">
                           <item.icon className="w-4 h-4 text-muted-foreground" />
@@ -283,8 +294,8 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
                                           className={cn(
                                             "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                             isActive(subItem.href)
-                                              ? "text-primary bg-primary/10 font-medium"
-                                              : "text-primary hover:bg-primary/5"
+                                              ? "text-blue-600 bg-blue-100 font-medium"
+                                              : "text-blue-600 hover:bg-blue-50"
                                           )}
                                         >
                                           <subItem.icon className="w-3.5 h-3.5" />
@@ -306,8 +317,8 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
                                           className={cn(
                                             "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                             isActive(subItem.href)
-                                              ? "text-primary bg-primary/10 font-medium"
-                                              : "text-primary hover:bg-primary/5"
+                                              ? "text-blue-600 bg-blue-100 font-medium"
+                                              : "text-blue-600 hover:bg-blue-50"
                                           )}
                                         >
                                           <subItem.icon className="w-3.5 h-3.5" />
@@ -329,8 +340,8 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
                                           className={cn(
                                             "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                             isActive(subItem.href)
-                                              ? "text-primary bg-primary/10 font-medium"
-                                              : "text-primary hover:bg-primary/5"
+                                              ? "text-blue-600 bg-blue-100 font-medium"
+                                              : "text-blue-600 hover:bg-blue-50"
                                           )}
                                         >
                                           <subItem.icon className="w-3.5 h-3.5" />
@@ -349,7 +360,7 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
                                       className={cn(
                                         "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                         isActive(sub.href)
-                                          ? "text-primary bg-primary/10 font-medium"
+                                          ? "text-blue-600 bg-blue-100 font-medium"
                                           : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                                       )}
                                     >
@@ -380,24 +391,24 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
 }
 
 interface NavItemProps {
-  icon: React.ElementType;
+  icon: string; // Changed from React.ElementType to string
   label: string;
   href: string;
   active: boolean;
 }
 
-function NavItem({ icon: Icon, label, href, active }: NavItemProps) {
+function NavItem({ icon, label, href, active }: NavItemProps) {
   return (
     <Link
       href={href}
       className={cn(
         "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all text-sm font-medium",
         active
-          ? "bg-sidebar-active text-sidebar-text-active"
-          : "text-sidebar-text hover:bg-sidebar-hover hover:text-foreground"
+          ? "bg-blue-100 text-blue-600"
+          : "text-gray-700 hover:bg-blue-50"
       )}
     >
-      <Icon className="w-4 h-4 flex-shrink-0" />
+      <SvgIcon src={icon} active={active} />
       <span>{label}</span>
     </Link>
   );

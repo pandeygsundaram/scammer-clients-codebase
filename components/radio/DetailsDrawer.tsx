@@ -224,7 +224,7 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
         )}
       >
         {/* Header */}
-        <div className="border-b border-gray-200 px-6 py-4 flex-shrink-0">
+        <div className="border-b border-gray-200 px-6 py-4 shrink-0">
           <div className="flex items-start justify-between mb-3">
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
@@ -244,7 +244,7 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
                 {station.description}
               </p>
             </div>
-            <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded flex-shrink-0 ml-2">
+            <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded shrink-0 ml-2">
               <X className="w-5 h-5" />
             </button>
           </div>

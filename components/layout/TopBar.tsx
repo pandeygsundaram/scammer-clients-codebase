@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { usePathname } from 'next/navigation';
 import {
   Bell,
   MessageCircle,
@@ -28,6 +29,28 @@ const languageOptions = ['All Language', 'English', 'Hindi', 'Multi Language'];
 const formatOptions = ['All Format', 'Full Page', 'Half Page', 'Quarter Page', 'Jacket/Cover'];
 const sortOptions = ['Popular', 'Price: High to Low', 'Price: Low to High', 'Highest Reach', 'Newest'];
 
+// Page name mapping
+const pageNames: Record<string, string> = {
+  '/overview': 'Overview',
+  '/script-writing': 'Script Writing',
+  '/breakdown': 'Breakdown',
+  '/newspaper': 'Newspaper Advertising',
+  '/magazines': 'Magazine Advertising',
+  '/radio-ad': 'Radio Advertising',
+  '/tv-ad': 'TV Advertising',
+  '/ott-streaming': 'OTT Streaming',
+  '/web-portals': 'Web Portals',
+  '/schedule': 'Schedule',
+  '/seller': 'Seller',
+  '/finance': 'Finance',
+  '/agreement': 'Agreement',
+  '/copyrights': 'Copyrights',
+  '/audition': 'Audition',
+  '/calendar': 'Calendar',
+  '/contacts': 'Contacts',
+  '/settings': 'Settings',
+};
+
 interface TopBarProps {
   sidebarExpanded?: boolean;
   userName?: string;
@@ -51,6 +74,7 @@ export function TopBar({
 }: TopBarProps) {
   const { cartCount } = useCart();
   const router = useRouter();
+  const pathname = usePathname();
   
   const [cartOpen, setCartOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
@@ -72,6 +96,9 @@ export function TopBar({
   const displayName = userName || 'User';
   const displayEmail = userEmail || 'user@cineartery.com';
   const userInitial = displayName.charAt(0).toUpperCase();
+
+  // Get current page name
+  const currentPageName = pageNames[pathname] || 'Project';
 
   // Scroll behavior
   useEffect(() => {
@@ -216,13 +243,13 @@ export function TopBar({
   return (
     <>
       {/* Fixed Top Row - Always visible, never moves */}
-      <div className="fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-30">
+      <div className="fixed top-0 right-0 left-55 h-16 bg-white dark:bg-card border-b border-border z-30">
         <div className="h-full px-6 flex items-center justify-between">
           {/* Left - Project Info */}
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2.5">
-              <span className="px-2 py-1 bg-primary/10 text-primary text-xs font-bold rounded">V2</span>
-              <span className="text-sm font-semibold text-foreground">Project Name</span>
+              <span className="px-2 py-1 bg-blue-100 text-blue-600 text-xs font-bold rounded">V2</span>
+              <span className="text-sm font-semibold text-foreground">{currentPageName}</span>
             </div>
             <div className="h-6 w-px bg-border" />
             <button className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
@@ -235,10 +262,10 @@ export function TopBar({
 
           {/* Right - Actions */}
           <div className="flex items-center gap-2">
-            {/* Cart Button */}
+            {/* Cart Button - PRIMARY BLUE */}
             <button 
               onClick={() => setCartOpen(true)}
-              className="relative flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+              className="relative flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
             >
               <ShoppingCart className="w-4 h-4" />
               <span>Cart</span>
@@ -252,14 +279,14 @@ export function TopBar({
             {/* Notifications */}
             <button className="relative p-2 hover:bg-muted rounded-lg transition-colors">
               <Bell className="w-5 h-5 text-muted-foreground" />
-              <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 bg-blue-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                 9
               </span>
             </button>
 
-            {/* Messages */}
-            <button className="relative p-2 hover:bg-muted rounded-lg transition-colors bg-primary">
-              <MessageCircle className="w-5 h-5 text-primary-foreground" />
+            {/* Messages - PRIMARY BLUE */}
+            <button className="relative p-2 hover:bg-blue-700 rounded-lg transition-colors bg-blue-600">
+              <MessageCircle className="w-5 h-5 text-white" />
             </button>
 
             {/* Language Selector */}
@@ -380,7 +407,7 @@ export function TopBar({
                 placeholder="Search newspapers..."
                 value={searchQuery}
                 onChange={handleSearchChange}
-                className="w-64 h-9 pl-9 pr-3 text-sm bg-muted border border-border rounded-lg placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                className="w-64 h-9 pl-9 pr-3 text-sm bg-muted border border-border rounded-lg placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               {searchQuery && (
@@ -399,13 +426,15 @@ export function TopBar({
 
           {/* Right - Actions */}
           <div className="flex items-center gap-2">
-            <button className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors">
+            {/* PRIMARY BLUE BUTTON */}
+            <button className="h-9 px-4 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
               Add to List
             </button>
             <button className="p-2 hover:bg-muted rounded-lg transition-colors">
               <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
             </button>
-            <button className="p-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
+            {/* PRIMARY BLUE BUTTON */}
+            <button className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
               <MessageSquare className="w-4 h-4" />
             </button>
           </div>
@@ -516,7 +545,7 @@ function FilterDropdown({ label, options, isOpen, onToggle, onSelect }: FilterDr
         onClick={onToggle}
         className={cn(
           "flex items-center gap-2 h-9 px-3 bg-card border border-border rounded-lg text-sm transition-colors whitespace-nowrap",
-          isOpen ? "border-primary text-foreground shadow-sm" : "text-muted-foreground hover:border-muted-foreground hover:text-foreground"
+          isOpen ? "border-blue-500 text-foreground shadow-sm" : "text-muted-foreground hover:border-muted-foreground hover:text-foreground"
         )}
       >
         <span>{label}</span>
@@ -546,12 +575,12 @@ function FilterDropdown({ label, options, isOpen, onToggle, onSelect }: FilterDr
                   onClick={() => onSelect(option)}
                   className={cn(
                     "w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors",
-                    option === label ? "text-primary font-medium bg-primary/5" : "text-foreground"
+                    option === label ? "text-blue-600 font-medium bg-blue-50" : "text-foreground"
                   )}
                 >
                   {option}
                   {option === label && (
-                    <span className="ml-2 text-primary">✓</span>
+                    <span className="ml-2 text-blue-600">✓</span>
                   )}
                 </button>
               ))}
@@ -574,12 +603,12 @@ function FilterTag({ label, onRemove }: FilterTagProps) {
       initial={{ scale: 0.8, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       exit={{ scale: 0.8, opacity: 0 }}
-      className="flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 text-primary text-xs font-medium rounded border border-primary/20"
+      className="flex items-center gap-1.5 px-2.5 py-1 bg-blue-100 text-blue-600 text-xs font-medium rounded border border-blue-200"
     >
       {label}
       <button 
         onClick={onRemove} 
-        className="hover:text-primary/80 transition-colors"
+        className="hover:text-blue-800 transition-colors"
         aria-label={`Remove ${label} filter`}
       >
         <X className="w-3 h-3" />

@@ -2,11 +2,24 @@
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import type { TransformedRadioStation } from '@/lib/api/radio';
 
-export interface SavedContextType {
-  savedItems: TransformedRadioStation[];
-  addToSaved: (item: TransformedRadioStation) => void;
+// Generic media type that works for both Radio and TV
+export interface SavedMedia {
+  id: string;
+  name: string;
+  city: string;
+  language: string;
+  description: string;
+  imageUrl: string;
+  rating: number;
+  price: number;
+  type?: string; // Changed from 'radio' | 'tv' to allow any string
+  [key: string]: any; // Allow other properties
+}
+
+interface SavedContextType {
+  savedItems: SavedMedia[];
+  addToSaved: (item: SavedMedia) => void;
   removeFromSaved: (id: string) => void;
   isSaved: (id: string) => boolean;
   clearSaved: () => void;
@@ -15,14 +28,13 @@ export interface SavedContextType {
 const SavedContext = createContext<SavedContextType | undefined>(undefined);
 
 export function SavedProvider({ children }: { children: ReactNode }) {
-  const [savedItems, setSavedItems] = useState<TransformedRadioStation[]>([]);
+  const [savedItems, setSavedItems] = useState<SavedMedia[]>([]);
 
-  const addToSaved = (item: TransformedRadioStation) => {
+  const addToSaved = (item: SavedMedia) => {
     setSavedItems((prev) => {
-      // Toggle: if already saved, remove it; otherwise add it
-      const exists = prev.some((s) => s.id === item.id);
-      if (exists) {
-        return prev.filter((s) => s.id !== item.id);
+      // Don't add duplicates
+      if (prev.some((s) => s.id === item.id)) {
+        return prev;
       }
       return [...prev, item];
     });
