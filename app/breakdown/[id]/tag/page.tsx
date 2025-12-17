@@ -3,7 +3,7 @@ import TaggerPageClient from "@/components/breakdown/TaggerPageClient";
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getScreenplayById } from '@/lib/screenplay/screenplay';
-import { getBreakdownById, getBreakdownsByScreenplayId, getBreakdownLocations, getBreakdownCasts, getScenePreview, getSceneContent, getSceneNote, getElementCategories, getBreakdownTags } from '@/lib/breakdown/breakdown';
+import { getBreakdownById, getBreakdownsByScreenplayId, getBreakdownLocations, getBreakdownCasts, getScenePreview } from '@/lib/breakdown/breakdown';
 import { notFound, redirect } from "next/navigation";
 import BreakdownTopbar from "@/components/breakdown/breakdown_topbar";
 
@@ -55,14 +55,6 @@ export default async function ScriptTagPage({ params }: { params: Promise<{ id: 
         });
     }
 
-    // Fetch initial data on server side to avoid loading state
-    const [sceneContent, sceneNote, elementCategories, breakdownTagsData] = await Promise.all([
-        getSceneContent(id),
-        getSceneNote(id),
-        getElementCategories(breakdown.screenplay_id),
-        getBreakdownTags(id, breakdown.screenplay_id)
-    ]);
-
     return (
         <div className="flex min-h-screen bg-gray-50 text-gray-800">
                 <ScriptSidebar active='Breakdown' movieId={movie.id} />
@@ -76,7 +68,6 @@ export default async function ScriptTagPage({ params }: { params: Promise<{ id: 
                     />
                     
                     <TaggerPageClient
-                        screenplayId={breakdown.screenplay_id}
                         breakdownId={id}
                         currentSceneNumber={breakdown.scene_number}
                         sceneLabel={breakdown.scene_label || 'Untitled Scene'}
@@ -86,10 +77,6 @@ export default async function ScriptTagPage({ params }: { params: Promise<{ id: 
                         nextBreakdownId={nextBreakdown?.id}
                         location={breakdownLocation}
                         castMembers={breakdownCasts}
-                        initialSceneContent={sceneContent}
-                        initialSceneNote={sceneNote}
-                        initialElementCategories={elementCategories}
-                        initialBreakdownTags={breakdownTagsData}
                     />
                 </div>
             </div>

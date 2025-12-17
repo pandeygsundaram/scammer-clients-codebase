@@ -14,12 +14,15 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
   const router = useRouter();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+    const getMediaLink = (path: string) => {
+    return movieId ? `/script/${movieId}${path}` : path;
+  };
 
   const menuItems = [
     { icon: "/icons/home.svg", label: "Overview", href: "/" },
     { icon: "/icons/write.svg", label: "Script Writing", href: "/movies" },
     { icon: "/icons/breakdown.svg", label: "Breakdown", href: `/breakdown/${movieId}` },
-    { icon: "/icons/budget.svg", label: "Budget", href: "/finance" },
+    { icon: "/icons/budget.svg", label: "Budget", href: getMediaLink("/broadcast-media/radio-ad") },
     { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
   ];
 

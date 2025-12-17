@@ -8,15 +8,24 @@ import { IoAdd, IoCloudUpload } from "react-icons/io5";
 import type { Screenplay, ParsedScene, ContentNode, SceneGroup } from '@/types/screenplay';
 
 export default function BreakdownIntro({ movieId }: { movieId: string }) {
+    const [started, setStarted] = useState(false);
     const router = useRouter();
 
     useEffect(() => {
         try {
-            localStorage.getItem("projects_intro_started");
-        } catch {
+            const saved = localStorage.getItem("projects_intro_started");
+            if (saved === "1") setStarted(true);
+        } catch (e) {
             // ignore
         }
     }, []);
+
+    const handleStart = () => {
+        setStarted(true);
+        try {
+            localStorage.setItem("projects_intro_started", "1");
+        } catch (e) { }
+    };
 
     const [modalOpen, setModalOpen] = useState(false);
     const [projectName, setProjectName] = useState("");
@@ -107,7 +116,8 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-    const handleCreateProject = async (_e?: React.FormEvent) => {
+    const handleCreateProject = async (e?: React.FormEvent) => {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
         if (!projectName.trim()) return;
         // mock save
         console.log("Creating project", projectName);
@@ -214,6 +224,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         const heading = scene.heading || '';
         const lines: string[] = Array.isArray(scene.lines) ? scene.lines : (scene.lines ? [scene.lines] : []);
 
+        const headingRe = /^\s*(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.|INT|EXT)\b/i;
         const isAllCaps = (s: string) => {
             const t = s.trim();
             if (!t) return false;
@@ -515,7 +526,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                                     if (!screenplayPreview) return;
                                     setCreatingBreakdown(true);
                                     try {
-                                        await createBreakdownFromScreenplay(screenplayPreview.id);
+                                        const res = await createBreakdownFromScreenplay(screenplayPreview.id);
                                         // navigate to breakdown edit view for this movie
                                         router.push(`/breakdown/${movieId}/edit`);
                                     } catch (err) {

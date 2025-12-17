@@ -21,6 +21,7 @@ export default async function BreakdownPage({ params }: { params: Promise<{ id: 
     const movie = Array.isArray(movies) ? movies[0] : movies;
     if (!movie) return notFound();
 
+    const screenplays = await getAllScreenplays({ movieId: id });
     const has = await getBreakdownExistsForMovie(id);
     if (has) redirect(`/breakdown/${id}/edit`);
 
