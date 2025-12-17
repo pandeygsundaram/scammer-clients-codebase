@@ -1,7 +1,7 @@
 import ScriptSidebar from "@/components/home/script_sidebar";
 import ScriptTopbar from "@/components/home/script_topbar";
 import CensorEditor from '@/components/censor/CensorEditor';
-import { upsertCensorScript, getCensorScript, getAllCensorRows, initCensorScriptFromScreenplay, saveCensorBatch } from '@/lib/screenplay/censor_script';
+import { getAllCensorRows, initCensorScriptFromScreenplay, saveCensorBatch } from '@/lib/screenplay/censor_script';
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
@@ -58,7 +58,7 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
                     <ScriptTopbar name={user.name!} projectName={movie.projectName} pageName="Censor Script" scriptId={screenplays[0].id} />
 
                     {/* hidden sync form - submitted programmatically by client-side confirm in the editor */}
-                    <form id="sync-from-screenplay-form" action={async (formData: FormData) => {
+                    <form id="sync-from-screenplay-form" action={async () => {
                         'use server';
                         // perform server-side sync (re-import dialogues)
                         await initCensorScriptFromScreenplay(selectedScreenplay!.id);

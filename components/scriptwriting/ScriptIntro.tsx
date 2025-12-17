@@ -1,30 +1,21 @@
 "use client";
-import { createScreenplay, parseFountain, createScreenplayFromParsed, getAllScreenplays } from "@/lib/screenplay/screenplay";
+import { createScreenplay, parseFountain, createScreenplayFromParsed } from "@/lib/screenplay/screenplay";
 import { useRouter } from 'next/navigation';
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { IoAdd, IoCloudUpload } from "react-icons/io5";
-import type { Screenplay, ParsedScene } from '@/types/screenplay';
+import type { ParsedScene } from '@/types/screenplay';
 
 export default function ScriptIntro({ movieId }: { movieId: string }) {
-    const [started, setStarted] = useState(false);
     const router = useRouter();
 
     useEffect(() => {
         try {
-            const saved = localStorage.getItem("projects_intro_started");
-            if (saved === "1") setStarted(true);
-        } catch (e) {
+            localStorage.getItem("projects_intro_started");
+        } catch (_e) {
             // ignore
         }
     }, []);
-
-    const handleStart = () => {
-        setStarted(true);
-        try {
-            localStorage.setItem("projects_intro_started", "1");
-        } catch (e) { }
-    };
 
     const [modalOpen, setModalOpen] = useState(false);
     const [projectName, setProjectName] = useState("");
@@ -35,8 +26,8 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-    const handleCreateProject = async (e?: React.FormEvent) => {
-        if (e && typeof e.preventDefault === "function") e.preventDefault();
+    const handleCreateProject = async (_e?: React.FormEvent) => {
+        if (_e && typeof _e.preventDefault === "function") _e.preventDefault();
         if (!projectName.trim()) return;
         // mock save
         console.log("Creating project", projectName);
