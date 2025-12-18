@@ -1,5 +1,5 @@
 "use client";
-import { IoNotificationsOutline } from "react-icons/io5";
+import { IoSearchOutline, IoNotificationsOutline } from "react-icons/io5";
 import { FaUserCircle } from 'react-icons/fa';
 import { useState, useRef, useEffect } from 'react';
 import { handleSignOut } from '@/lib/auth/signOutServerAction';
@@ -19,9 +19,9 @@ export default function ScriptTopbar({ name = "Sam", projectName, pageName, movi
   const router = useRouter();
 
   useEffect(() => {
-    function onDoc(_e: MouseEvent) {
+    function onDoc(e: MouseEvent) {
       if (!wrapperRef.current) return;
-      if (!wrapperRef.current.contains(_e.target as Node)) {
+      if (!wrapperRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     }

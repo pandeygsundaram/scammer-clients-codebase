@@ -1,5 +1,8 @@
 import ScriptSidebar from "@/components/home/script_sidebar";
 import ScriptTopbar from "@/components/home/script_topbar";
+import Sidebar from "@/components/home/sidebar";
+import Topbar from "@/components/home/topbar";
+import ViewMovies from "@/components/movies/ViewMovies";
 import ScriptIntro from "@/components/scriptwriting/ScriptIntro";
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";

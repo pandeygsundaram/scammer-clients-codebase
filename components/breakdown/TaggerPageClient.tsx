@@ -5,7 +5,6 @@ import SceneHeader from './SceneHeader';
 import { TaggerEditor } from './TaggerEditor';
 
 interface TaggerPageClientProps {
-  screenplayId: string;
   breakdownId: string;
   currentSceneNumber: number;
   sceneLabel: string;
@@ -15,14 +14,9 @@ interface TaggerPageClientProps {
   nextBreakdownId?: string | null;
   location?: string | null;
   castMembers?: Array<{ castName: string; characterName: string | null }>;
-  initialSceneContent?: any;
-  initialSceneNote?: string;
-  initialElementCategories?: any[];
-  initialBreakdownTags?: any[];
 }
 
 export default function TaggerPageClient({
-  screenplayId,
   breakdownId,
   currentSceneNumber,
   sceneLabel,
@@ -32,10 +26,6 @@ export default function TaggerPageClient({
   nextBreakdownId,
   location,
   castMembers,
-  initialSceneContent,
-  initialSceneNote,
-  initialElementCategories,
-  initialBreakdownTags,
 }: TaggerPageClientProps) {
   const toggleSidebarRef = useRef<(() => void) | null>(null);
 
@@ -56,12 +46,7 @@ export default function TaggerPageClient({
       
       <div className="flex-1 overflow-hidden">
         <TaggerEditor 
-          screenplayId={screenplayId}
           breakdownId={breakdownId}
-          initialSceneContent={initialSceneContent}
-          initialSceneNote={initialSceneNote}
-          initialElementCategories={initialElementCategories}
-          initialBreakdownTags={initialBreakdownTags}
           onMountToggle={(toggleFn: () => void) => { toggleSidebarRef.current = toggleFn; }}
         />
       </div>

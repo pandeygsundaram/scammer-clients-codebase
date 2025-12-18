@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IoAdd, IoSwapVertical, IoList, IoGrid } from "react-icons/io5";
+import { IoAdd, IoSwapVertical } from "react-icons/io5";
 
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
@@ -138,7 +138,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                             {view === 'grid' ? (
                                 <>
                                     {/* List icon */}
-                                    {/* <svg
+                                    <svg
                                         xmlns="http://www.w3.org/2000/svg"
                                         className="w-4 h-4 text-gray-600"
                                         fill="none"
@@ -151,14 +151,13 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                                             strokeLinejoin="round"
                                             d="M4 6h16M4 12h16M4 18h16"
                                         />
-                                    </svg> */}
-                                    <IoList className="w-6 h-6 text-blue-500" />
+                                    </svg>
                                     <span>List</span>
                                 </>
                             ) : (
                                 <>
                                     {/* Grid icon */}
-                                    {/* <svg
+                                    <svg
                                         xmlns="http://www.w3.org/2000/svg"
                                         className="w-4 h-4 text-gray-600"
                                         fill="none"
@@ -171,8 +170,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                                             strokeLinejoin="round"
                                             d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"
                                         />
-                                    </svg> */}
-                                    <IoGrid className="w-6 h-6 text-blue-500" />
+                                    </svg>
                                     <span>Grid</span>
                                 </>
                             )}
