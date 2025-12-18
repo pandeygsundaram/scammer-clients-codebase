@@ -18,7 +18,7 @@ export async function getMovieById(id: string) {
   if (!token) throw new Error('No access token');
 
   const movie = await getMovieByIdFromDjango(id, token);
-  // console.log('Raw movie from Django:', movie);
+  console.log('Raw movie from Django:', movie);
 
   // Normalize Django response to expected format
   // Django returns: projectName, posterUrl, productionHouseId, productionHouseName, created
@@ -28,6 +28,14 @@ export async function getMovieById(id: string) {
     ? '/movieplaceholder.jpg' 
     : imageUrl;
  
+  console.log('Normalized movie response:', {
+    id: movie.id,
+    projectName: movie.projectName,
+    image,
+    productionHouseId: movie.productionHouseId,
+    productionHouseName: movie.productionHouseName,
+    created: movie.created,
+  });
 
   return [{
     id: movie.id,

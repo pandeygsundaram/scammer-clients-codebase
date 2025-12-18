@@ -10,12 +10,11 @@ import { notFound, redirect } from "next/navigation";
 export default async function ScriptWritePage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     const user = session?.user;
-    
 
     if (!user) {
         redirect('/auth/login');
     }
-    const { id } = await params;
+    const { id } = await params; // this id is now the screenplay id
 
     const sp = await getScreenplayById(id);
     if (!sp) return notFound();

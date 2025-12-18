@@ -21,6 +21,8 @@ export default function SceneHeader({
     currentSceneNumber,
     sceneLabel,
     totalScenes,
+    currentPage,
+    totalPages,
     prevBreakdownId,
     nextBreakdownId,
     location,

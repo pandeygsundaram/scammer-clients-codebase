@@ -16,6 +16,7 @@ export default function Topbar({ name = "Sam" }: TopbarProps) {
   const router = useRouter();
 
   useEffect(() => {
+
     function onDoc(e: MouseEvent) {
       if (!wrapperRef.current) return;
       if (!wrapperRef.current.contains(e.target as Node)) {

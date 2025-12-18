@@ -95,10 +95,6 @@ export const DJANGO_BREAKDOWN = {
   createBreakdownTag: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/tags/create/`,
   deleteBreakdownTag: (breakdownTagId: string) => `${DJANGO_BASE}/api/breakdown/breakdown-tags/${breakdownTagId}/delete/`,
   
-  // Breakdown deletion
-  deleteBreakdown: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/`,
-  deleteBreakdownMultiple: () => `${DJANGO_BASE}/api/breakdown/delete-multiple/`,
-  
   // Metadata & reports
   screenplayMetadata: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/screenplay-metadata/${screenplayId}/`,
   breakdownSummary: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/summary/`,
