@@ -54,7 +54,7 @@ export default function LoginPage() {
       .then((res: any) => {
         if (res?.ok) {
           setMessage('Login successful');
-          router.push('/');
+          router.push('/onboarding');
         } else {
           setError(res?.error || 'Invalid OTP');
         }
@@ -131,7 +131,7 @@ export default function LoginPage() {
 
             <button
               type="button"
-              onClick={() => signIn("google", { callbackUrl: "/" })}
+              onClick={() => signIn("google", { callbackUrl: "/onboarding" })}
               className="cursor-pointer mt-3 w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 py-2 rounded-lg font-medium transition"
             >
               <img src="/google.png" alt="Google" className="w-5 h-5" />

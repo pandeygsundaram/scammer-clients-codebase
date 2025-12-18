@@ -1,0 +1,188 @@
+// app/onboarding/marketing/page.tsx
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
+import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
+
+export default function MarketingServicesPage() {
+  const router = useRouter();
+  
+  // Data states
+  const [services, setServices] = useState<AccountService[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  // Selection state
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+
+  // Fetch marketing services from API
+  useEffect(() => {
+    const fetchMarketingServices = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.MARKETING);
+
+        if (response.status_code === 200 && response.data) {
+          // Filter only active services
+          const activeServices = response.data.filter((service) => service.is_active);
+          setServices(activeServices);
+        } else {
+          throw new Error(response.message || 'Failed to fetch marketing services');
+        }
+      } catch (err) {
+        console.error('Error fetching marketing services:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load marketing services');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchMarketingServices();
+  }, []);
+
+  const toggleService = (serviceId: string) => {
+    setSelectedServices((prev) =>
+      prev.includes(serviceId)
+        ? prev.filter((id) => id !== serviceId)
+        : [...prev, serviceId]
+    );
+  };
+
+  const handleNext = () => {
+    if (selectedServices.length > 0) {
+      // Store selected services in sessionStorage
+      const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
+      sessionStorage.setItem('selectedMarketingServices', JSON.stringify(selectedServiceObjs));
+      
+      console.log('Selected marketing services:', selectedServiceObjs);
+      router.push('/dashboard');
+    }
+  };
+
+  return (
+    <div 
+      className="min-h-screen flex items-center justify-center p-6 bg-cover bg-center bg-no-repeat"
+      style={{ backgroundImage: 'url(/after-login/bg.png)' }}
+    >
+      <div className="w-full max-w-4xl">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-white text-2xl font-semibold mb-2">
+            Choose your Marketing services
+          </h1>
+          <p className="text-blue-100 text-sm flex items-start gap-2">
+            Tell us what you offer so producers can reach you easily. You may update or add more platforms anytime.
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">
+              ?
+            </span>
+          </p>
+        </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="bg-white rounded-3xl p-12 shadow-2xl">
+            <div className="flex flex-col items-center justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+              <p className="text-gray-600">Loading marketing services...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && !isLoading && (
+          <div className="bg-white rounded-3xl p-8 shadow-2xl">
+            <div className="flex flex-col items-center justify-center text-center">
+              <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                Failed to Load Marketing Services
+              </h3>
+              <p className="text-gray-600 mb-6">{error}</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Services Grid */}
+        {!isLoading && !error && (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+              {services.map((service) => {
+                const isSelected = selectedServices.includes(service.id);
+                return (
+                  <button
+                    key={service.id}
+                    onClick={() => toggleService(service.id)}
+                    className={`relative flex flex-col items-start p-5 rounded-2xl border-2 transition-all duration-200 text-left min-h-[120px] ${
+                      isSelected
+                        ? 'bg-white border-white shadow-xl'
+                        : 'bg-white/95 border-white/50 hover:border-white hover:shadow-lg'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between w-full mb-3">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900 mb-1 text-sm">
+                          {service.name}
+                        </h3>
+                      </div>
+                      <div
+                        className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ml-2 ${
+                          isSelected
+                            ? 'bg-blue-500 border-blue-500'
+                            : 'bg-white border-gray-300'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-4 h-4 text-white" />}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-600 leading-relaxed">
+                        {service.tags.length > 0 
+                          ? formatServiceTags(service.tags)
+                          : 'No additional details'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Empty State */}
+            {services.length === 0 && (
+              <div className="bg-white rounded-3xl p-12 shadow-2xl text-center">
+                <p className="text-gray-600">No marketing services available</p>
+              </div>
+            )}
+
+            {/* Navigation Buttons */}
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => router.back()}
+                className="px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors flex items-center gap-2"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </button>
+              <button
+                onClick={handleNext}
+                disabled={selectedServices.length === 0}
+                className="px-6 py-2.5 bg-white hover:bg-gray-100 disabled:bg-white/50 disabled:cursor-not-allowed text-blue-600 rounded-xl font-medium transition-colors flex items-center gap-2"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
