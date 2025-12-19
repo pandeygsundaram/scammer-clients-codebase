@@ -5,39 +5,59 @@ import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
 import { getMovies as getMoviesFromDjango } from './moviesServer';
 import type { MovieQueryResult } from '@/types/screenplay';
+import type { Session } from 'next-auth';
+
+// Extend the Session type to include accessToken
+interface ExtendedSession extends Session {
+  accessToken?: string;
+}
+
+// Extend the User type to include id
+interface ExtendedUser {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+}
+
+// Define the Django movie response type
+interface DjangoMovie {
+  id: string;
+  projectName?: string;
+  title?: string;
+  posterUrl?: string;
+  image?: string;
+  productionHouseId: string;
+  productionHouseName?: string;
+  created: string;
+}
 
 export async function getMovies(productionHouseId?: string): Promise<MovieQueryResult[]> {
   const session = await auth();
   const user = session?.user;
 
   if (!user) {
-    redirect('/auth/login'); 
+    redirect('/auth/login');
   }
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') throw new Error('No access token');
+  const token = (session as ExtendedSession)?.accessToken;
+  if (!token) throw new Error('No access token');
 
-  const userObj = user as unknown as Record<string, unknown>;
-  const prodId = productionHouseId || (userObj.id as string);
+  const prodId = productionHouseId || (user as ExtendedUser).id;
   const movies = await getMoviesFromDjango(prodId, token);
 
   // Normalize Django response to expected format
-  return (movies as unknown[]).map((movie: unknown) => {
-    if (typeof movie !== 'object' || movie === null) {
-      throw new Error('Invalid movie data received');
-    }
-    
-    const movieObj = movie as Record<string, unknown>;
-    const imageUrl = (movieObj.posterUrl || movieObj.image || '') as string;
+  return movies.map((movie: DjangoMovie) => {
+    const imageUrl = movie.posterUrl || movie.image || '';
     const isDefaultUrl = imageUrl && /\/default($|\?)/.test(imageUrl);
-    const image = !imageUrl || imageUrl === 'default' || isDefaultUrl 
-      ? '/movieplaceholder.jpg' 
-      : imageUrl;
-    // console.log('Fetched movie:', movie);
+    const image =
+      !imageUrl || imageUrl === 'default' || isDefaultUrl
+        ? '/movieplaceholder.jpg'
+        : imageUrl;
+
     return {
-      id: movieObj.id as string,
-      projectName: (movieObj.projectName || movieObj.title) as string,
+      id: movie.id,
+      projectName: movie.projectName || movie.title || '',
       image,
       productionHouseId: movieObj.productionHouseId as string,
       productionHouseName: (movieObj.productionHouseName || '') as string,

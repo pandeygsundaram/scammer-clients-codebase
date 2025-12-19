@@ -195,23 +195,27 @@ export function CompareDrawer({ open, onClose }: CompareDrawerProps) {
                             ₹{station.price.toLocaleString('en-IN')}
                           </span>
                         </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-600">Reach</span>
-                          <span className="font-semibold text-gray-900">
-                            {station.reach}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-600">Frequency</span>
-                          <span className="font-semibold text-gray-900">
-                            {station.frequency}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-600">Language</span>
-                          <span className="font-semibold text-gray-900">
-                            {station.language}
-                          </span>
+
+                        {/* Actions */}
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => addToSaved(newspaper)}
+                            className={`flex-1 py-2 px-3 rounded-md text-xs font-medium transition-colors ${
+                              isSaved(String(newspaper.id))
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
+                          >
+                            <Bookmark className="w-3.5 h-3.5 inline mr-1" />
+                            {isSaved(String(newspaper.id)) ? 'Saved' : 'Save'}
+                          </button>
+                          <button
+                            onClick={() => handleAddToCart(newspaper, comparedPrice)}
+                            className="flex-1 py-2 px-3 bg-black text-white rounded-md text-xs font-medium hover:bg-gray-800 transition-colors"
+                          >
+                            <ShoppingCart className="w-3.5 h-3.5 inline mr-1" />
+                            Add to Cart
+                          </button>
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-gray-600">Slot</span>

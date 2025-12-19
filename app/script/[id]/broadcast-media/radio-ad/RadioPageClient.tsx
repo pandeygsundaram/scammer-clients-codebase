@@ -1,4 +1,3 @@
-// app/script/[id]/broadcast-media/radio-ad/RadioPageClient.tsx
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
@@ -20,11 +19,12 @@ import toast from 'react-hot-toast';
 
 interface RadioPageClientProps {
   movieId: string;
+  movieName: string;
   userName?: string;
   userEmail?: string;
 }
 
-function RadioPageContent({ movieId, userName, userEmail }: RadioPageClientProps) {
+function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPageClientProps) {
   const [stations, setStations] = useState<TransformedRadioStation[]>([]);
   const [filteredStations, setFilteredStations] = useState<TransformedRadioStation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -49,7 +49,8 @@ function RadioPageContent({ movieId, userName, userEmail }: RadioPageClientProps
   // Log movie ID for debugging
   useEffect(() => {
     console.log('📽️ Current Movie ID:', movieId);
-  }, [movieId]);
+    console.log('🎬 Current Movie Name:', movieName);
+  }, [movieId, movieName]);
 
   // Fetch stations from API on mount
   useEffect(() => {
@@ -167,12 +168,16 @@ function RadioPageContent({ movieId, userName, userEmail }: RadioPageClientProps
 
   return (
     <div className="min-h-screen bg-background">
+      {/* ✅ PASS movieId to Sidebar */}
       <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
       
       <TopBar 
         sidebarExpanded={sidebarExpanded}
         userName={userName}
         userEmail={userEmail}
+        movieName={movieName}
+        pageName="Radio Advertising"
+        searchPlaceholder="Search radio stations..."
         onSearch={setSearchQuery}
         onLocationFilter={setCityFilter}
         onLanguageFilter={setLanguageFilter}
@@ -312,7 +317,6 @@ function RadioPageContent({ movieId, userName, userEmail }: RadioPageClientProps
         </div>
       </motion.div>
 
-      {/* CompareBar - NO onCompare prop needed, it navigates automatically */}
       {compareList.length > 0 && <CompareBar />}
 
       <CompareDrawer open={compareOpen} onClose={() => setCompareOpen(false)} />

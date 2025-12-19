@@ -1,8 +1,10 @@
 // components/radio/DetailsDrawer.tsx
 'use client';
 
-import { X, Bookmark, GitCompare, Clock, Check, Minus, Plus, ChevronDown, Loader2 } from 'lucide-react';
-import { useEffect, useState, useCallback } from 'react';
+import { X, Bookmark, GitCompare, Calendar, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
+import { newsAgencyToSavedMedia } from '@/types/newspaper';
+import { useEffect, useState } from 'react';
 import { useSaved } from '@/contexts/SavedContext';
 import { useRadioCompare } from '@/contexts/RadioCompareContext';
 import { useCart } from '@/contexts/CartContext';
@@ -475,88 +477,35 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
                 </div>
               </div>
 
-              {/* Format Summary */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                <h4 className="text-sm font-semibold text-gray-900 mb-3">Format</h4>
-                <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Duration:</span>
-                    <span className="font-medium text-gray-900">{selectedDuration} x {campaignDays}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-blue-600 font-medium">Campaign:</span>
-                    <span className="font-semibold text-gray-900">{campaignDays} days</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Per day:</span>
-                    <span className="font-medium text-gray-900">{perDaySlot} Slots</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-blue-600 font-medium">Total Slots:</span>
-                    <span className="font-semibold text-gray-900">{totalSlots}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Available Time Slots */}
-              <div>
-                <h4 className="text-sm font-semibold text-gray-900 mb-3">Available time slots</h4>
-                {details.time_slot.length === 0 ? (
-                  <p className="text-sm text-gray-500 py-4">No time slots available</p>
-                ) : (
-                  <div className="space-y-3">
-                    {details.time_slot.map((slot) => {
-                      const slotPrice = selectedFormatData?.price || details.media_data.base_rate;
-                      const adjustedPrice = slotPrice * (1 + (slot.percentage_change / 100));
-                      const isPrime = slot.percentage_change > 0;
-
-                      return (
-                        <button
-                          key={slot.id}
-                          onClick={() => setSelectedTimeSlot(slot.id)}
-                          className={cn(
-                            "w-full p-4 rounded-lg border transition-all text-left",
-                            selectedTimeSlot === slot.id
-                              ? "border-blue-500 bg-blue-50"
-                              : "border-gray-200 hover:border-gray-300 bg-white"
-                          )}
-                        >
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="text-sm font-medium text-gray-900 capitalize">{slot.name}</span>
-                                {isPrime && (
-                                  <span className="px-2 py-0.5 bg-orange-500 text-white text-[10px] font-medium rounded uppercase">
-                                    ⚡ PRIME
-                                  </span>
-                                )}
-                                {slot.percentage_change !== 0 && (
-                                  <span className={cn(
-                                    "text-[10px] font-medium",
-                                    slot.percentage_change > 0 ? "text-orange-600" : "text-green-600"
-                                  )}>
-                                    {slot.percentage_change > 0 ? '+' : ''}{slot.percentage_change}%
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2 text-xs text-gray-600">
-                                <span className="flex items-center gap-1">
-                                  <Clock className="w-3.5 h-3.5" />
-                                  {slot.time_range}
-                                </span>
-                              </div>
-                              {slot.description && (
-                                <p className="text-xs text-gray-500 mt-1">{slot.description}</p>
-                              )}
-                            </div>
-                            <div className="text-right ml-4">
-                              <p className="text-base font-bold text-gray-900">₹{Math.round(adjustedPrice).toLocaleString()}</p>
-                              <p className="text-xs text-gray-500">per slot</p>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+                  {/* Action Buttons - Single Row, Smaller Size */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => newspaper && addToCompare(newspaper)}
+                      className="px-3 py-2 bg-white border-2 border-gray-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-gray-900 hover:bg-gray-50 transition-colors"
+                    >
+                      <GitCompare className="w-3.5 h-3.5" />
+                      Compare
+                    </button>
+                    <button
+                      onClick={() => newspaper && addToSaved(newsAgencyToSavedMedia(newspaper))}
+                      className="px-3 py-2 bg-white border-2 border-gray-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-gray-900 hover:bg-gray-50 transition-colors"
+                    >
+                      <Bookmark className="w-3.5 h-3.5" />
+                      Save
+                    </button>
+                    <button
+                      onClick={handleAddToCart}
+                      className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={!selectedFormatData || selectedDays.length === 0}
+                    >
+                      + Add ₹{totalPrice.toLocaleString('en-IN')}
+                    </button>
+                    <button
+                      className="px-3 py-2 bg-white border-2 border-gray-300 rounded-lg text-xs font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      Add to Budget
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 )}
               </div>

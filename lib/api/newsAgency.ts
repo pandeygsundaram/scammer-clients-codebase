@@ -1,4 +1,3 @@
-// lib/api/newsAgency.ts
 import { API_ENDPOINTS, getAuthToken } from './config';
 
 export interface NewsAgency {

@@ -405,9 +405,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
 
             <div className="space-y-3">
               {positions.map((position) => {
-                const price = selectedFormat
-                  ? calculatePrice(selectedFormat, position, selectedDay)
-                  : 0;
                 const isSelected = selectedPosition?.id === position.id;
 
                 return (

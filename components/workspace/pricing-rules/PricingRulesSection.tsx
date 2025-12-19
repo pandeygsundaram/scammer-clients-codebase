@@ -309,7 +309,7 @@ const [dailyPricing, setDailyPricing] = useState<Record<string, DailyPricing>>({
           {DAYS_OF_WEEK.map((day, index) => {
             const pricing = dailyPricing[day.key] || { multiplier: 1.0 };
             const multiplier = pricing.multiplier || 1.0;
-    
+     
 
             return (
               <motion.div

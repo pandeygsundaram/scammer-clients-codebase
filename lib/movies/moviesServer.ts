@@ -89,7 +89,7 @@ export async function editMovie({
   token,
 }: {
   id: string;
-  updates: Record<string, unknown>;
+  updates: Record<string, string | number | boolean | null>;
   token: string;
 }) {
   const url = DJANGO_MOVIES.edit(id);

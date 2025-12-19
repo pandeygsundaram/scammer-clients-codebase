@@ -38,7 +38,7 @@ export default function SettingsForm({ user }: Props) {
             });
             if (!res.ok) throw new Error("Save failed");
             setMessage("Profile saved successfully.");
-        } catch (err) {
+        } catch {
             setMessage("Failed to save profile. Try again.");
         } finally {
             setSaving(false);

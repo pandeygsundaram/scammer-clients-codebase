@@ -4,16 +4,21 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
 // Generic media type that works for both Radio and TV
+
+
 export interface SavedMedia {
-  id: string;
+  id: string | number;
   name: string;
-  city: string;
-  language: string;
-  description: string;
-  imageUrl: string;
-  rating: number;
-  price: number;
-  type?: string; // Changed from 'radio' | 'tv' to allow any string
+  city?: string;
+  language?: string;
+  description?: string;
+  imageUrl?: string;
+  image?: string; // Support both imageUrl and image
+  rating?: number;
+  price?: number;
+  starting_price?: number | number[]; // Support newspaper pricing
+  location?: string; // Support newspaper location
+  type?: string;
   [key: string]: any; // Allow other properties
 }
 
