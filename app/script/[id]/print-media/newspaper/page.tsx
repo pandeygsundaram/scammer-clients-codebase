@@ -3,7 +3,11 @@ import { redirect } from 'next/navigation';
 import { getMovies } from '@/lib/movies/getMovies';
 import NewspaperPageClient from './NewspaperPageClient';
 
-export default async function NewspaperPage({ params }: { params: { id: string } }) {
+export default async function NewspaperPage({ 
+  params 
+}: { 
+  params: Promise<{ id: string }> 
+}) {
   const session = await auth();
   
   if (!session?.user) {
