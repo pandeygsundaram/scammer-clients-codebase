@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -12,7 +12,17 @@ export default function LoginPage() {
   const [loading,setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [isNewUser, setIsNewUser] = useState<boolean | null>(null);
   const router = useRouter();
+  const { data: session, status } = useSession();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace("/");
+    }
+  }, [status, router]);
+
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +46,11 @@ export default function LoginPage() {
         if (!res.ok || !json.success) {
           setError(json.message || 'Failed to send OTP');
         } else {
+          // Store user type information
+          if (json.data) {
+            setIsNewUser(json.data.is_new_user);
+            sessionStorage.setItem('isNewUser', json.data.is_new_user.toString());
+          }
           setStep('otp');
           setMessage('OTP sent');
           setResendCooldown(30); 
@@ -54,7 +69,18 @@ export default function LoginPage() {
       .then((res: any) => {
         if (res?.ok) {
           setMessage('Login successful');
-          router.push('/');
+          
+          // Mark user as authenticated
+          sessionStorage.setItem('userAuthenticated', 'true');
+          
+          // Redirect based on user type
+          if (isNewUser) {
+            // New user - go to onboarding
+            router.replace('/onboarding');
+          } else {
+            // Existing user - go to dashboard
+            router.replace('/');
+          }
         } else {
           setError(res?.error || 'Invalid OTP');
         }
@@ -92,6 +118,20 @@ export default function LoginPage() {
     return () => clearInterval(t);
   }, [resendCooldown]);
 
+  // Show loading while checking authentication
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  // Don't render login form if already authenticated
+  if (status === "authenticated") {
+    return null;
+  }
+
   return (
     <div
       className="min-h-screen flex items-center justify-center bg-cover bg-center"
@@ -124,14 +164,15 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer"
+              disabled={loading}
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Login with OTP
+              {loading ? "Sending..." : "Login with OTP"}
             </button>
 
             <button
               type="button"
-              onClick={() => signIn("google", { callbackUrl: "/" })}
+              onClick={() => signIn("google", { callbackUrl: "/onboarding" })}
               className="cursor-pointer mt-3 w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 py-2 rounded-lg font-medium transition"
             >
               <img src="/google.png" alt="Google" className="w-5 h-5" />
@@ -172,22 +213,22 @@ export default function LoginPage() {
                 <button
                   type="button"
                   className="text-blue-600 hover:underline ml-1 cursor-pointer"
-                  onClick={() => {
-                    setOtp("");
-                    setError("");
-                    console.log("Mock OTP resent");
-                  }}
+                  onClick={handleResend}
+                  disabled={resendCooldown > 0}
                 >
-                  Request again
+                  {resendCooldown > 0 ? `Wait ${resendCooldown}s` : "Request again"}
                 </button>
               </p>
             )}
 
+            {message && <p className="text-green-600 text-sm">{message}</p>}
+
             <button
               type="submit"
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer"
+              disabled={loading}
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Verify
+              {loading ? "Verifying..." : "Verify"}
             </button>
           </form>
         )}

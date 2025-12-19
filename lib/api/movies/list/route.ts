@@ -1,3 +1,5 @@
+// lib/api/movies/list/route.ts
+
 import { NextResponse } from "next/server";
 
 export async function GET(req: Request) {
@@ -28,17 +30,32 @@ export async function GET(req: Request) {
     const data = await r.json();
     const movies = Array.isArray(data) ? data : data.results || [];
 
-    const normalized = movies.map((movie: any) => ({
-      id: movie.id,
-      projectName: movie.title || movie.projectName || movie.name,
-      image: movie.display_picture || movie.image || "/movieplaceholder.jpg",
-      created: movie.created_at || movie.created || new Date().toISOString(),
-    }));
+    const normalized = movies.map((movie: unknown) => {
+      if (typeof movie !== 'object' || movie === null) {
+        return {
+          id: '',
+          projectName: 'Unknown',
+          image: '/movieplaceholder.jpg',
+          created: new Date().toISOString(),
+        };
+      }
+
+      const movieObj = movie as Record<string, unknown>;
+
+      return {
+        id: movieObj.id as string,
+        projectName: (movieObj.title || movieObj.projectName || movieObj.name) as string,
+        image: (movieObj.display_picture || movieObj.image || "/movieplaceholder.jpg") as string,
+        created: (movieObj.created_at || movieObj.created || new Date().toISOString()) as string,
+      };
+    });
 
     return NextResponse.json({ ok: true, movies: normalized });
-  } catch (e: any) {
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    
     return NextResponse.json(
-      { ok: false, error: e?.message || "Unknown error" },
+      { ok: false, error: errorMessage },
       { status: 500 }
     );
   }

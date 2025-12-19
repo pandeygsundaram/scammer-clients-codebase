@@ -1,3 +1,4 @@
+// lib/api/adFormats.ts
 import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface AdFormat {
@@ -148,11 +149,11 @@ export const adFormatsAPI = {
 
   async getById(id: string | number): Promise<AdFormat | null> {
     try {
-      const response = await apiRequest<any>(
+      const response = await apiRequest<Record<string, unknown>>(
         API_ENDPOINTS.adFormat.getById(id),
         { method: "GET" }
       );
-      return response?.data || response;
+      return (response?.data || response) as AdFormat;
     } catch (error) {
       console.error(`❌ Error fetching format ${id}:`, error);
       throw error;

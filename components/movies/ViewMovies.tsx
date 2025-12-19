@@ -1,3 +1,4 @@
+// components/movies/ViewMovies.tsx
 "use client";
 
 import Image from "next/image";

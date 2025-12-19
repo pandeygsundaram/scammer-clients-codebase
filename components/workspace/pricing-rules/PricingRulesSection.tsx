@@ -1,3 +1,4 @@
+// components/workspace/pricing-rules/PricingRulesSection.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -35,9 +36,7 @@ interface PricingRulesSectionProps {
 export default function PricingRulesSection({
   refreshTrigger,
 }: PricingRulesSectionProps) {
-  const [dailyPricing, setDailyPricing] = useState<
-    Record<string, DailyPricing>
-  >({});
+const [dailyPricing, setDailyPricing] = useState<Record<string, DailyPricing>>({});
   const [festivals, setFestivals] = useState<FestivalPeriod[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingFestival, setEditingFestival] = useState<FestivalPeriod | null>(
@@ -185,9 +184,10 @@ export default function PricingRulesSection({
 
       await loadData();
       toast.success("Festival period added successfully");
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error adding festival:", error);
-      toast.error(error.message || "Failed to add festival period");
+      const errorMessage = error instanceof Error ? error.message : "Failed to add festival period";
+      toast.error(errorMessage);
     }
   };
 
@@ -236,9 +236,10 @@ export default function PricingRulesSection({
       toast.success("Festival period updated successfully");
       setEditingFestival(null);
       await loadData();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error updating festival:", error);
-      toast.error(error.message || "Failed to update festival period");
+      const errorMessage = error instanceof Error ? error.message : "Failed to update festival period";
+      toast.error(errorMessage);
     }
   };
 

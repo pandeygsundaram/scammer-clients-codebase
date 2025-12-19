@@ -1,3 +1,4 @@
+// lib/movies/getMovieById.ts
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -14,15 +15,23 @@ export async function getMovieById(id: string) {
 
   if (!id) throw new Error('Missing movie ID');
 
-  const token = (session as any)?.accessToken;
-  if (!token) throw new Error('No access token');
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') throw new Error('No access token');
 
-  const movie = await getMovieByIdFromDjango(id, token);
-  console.log('Raw movie from Django:', movie);
+  const movieData = await getMovieByIdFromDjango(id, token);
+  console.log('Raw movie from Django:', movieData);
+
+  // Validate movie data
+  if (typeof movieData !== 'object' || movieData === null) {
+    throw new Error('Invalid movie data received');
+  }
+
+  const movie = movieData as Record<string, unknown>;
 
   // Normalize Django response to expected format
   // Django returns: projectName, posterUrl, productionHouseId, productionHouseName, created
-  const imageUrl = movie.posterUrl || movie.image || '';
+  const imageUrl = (movie.posterUrl || movie.image || '') as string;
   const isDefaultUrl = imageUrl && /\/default($|\?)/.test(imageUrl);
   const image = !imageUrl || imageUrl === 'default' || isDefaultUrl 
     ? '/movieplaceholder.jpg' 
@@ -38,11 +47,11 @@ export async function getMovieById(id: string) {
   });
 
   return [{
-    id: movie.id,
-    projectName: movie.projectName,
+    id: movie.id as string,
+    projectName: movie.projectName as string,
     image,
-    productionHouseId: movie.productionHouseId,
-    productionHouseName: movie.productionHouseName,
-    created: movie.created,
+    productionHouseId: movie.productionHouseId as string,
+    productionHouseName: (movie.productionHouseName || '') as string,
+    created: movie.created as string,
   }];
 }

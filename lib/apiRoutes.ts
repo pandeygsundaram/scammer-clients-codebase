@@ -1,3 +1,4 @@
+// lib/apiRoutes.ts
 // Centralized API route helpers and constants
 
 export const DJANGO_BASE = (process.env.DJANGO_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '');
@@ -106,4 +107,14 @@ export const NEXT = {
   movies: '/api/movies',
 };
 
-export default { DJANGO, DJANGO_MOVIES, DJANGO_SCREENPLAY, DJANGO_BREAKDOWN, NEXT };
+// Create the API routes object
+const apiRoutes = {
+  DJANGO,
+  DJANGO_MOVIES,
+  DJANGO_SCREENPLAY,
+  DJANGO_BREAKDOWN,
+  NEXT,
+};
+
+// Export as default
+export default apiRoutes;

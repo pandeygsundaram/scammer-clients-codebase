@@ -23,7 +23,7 @@ export interface NewsAgency {
   category?: string;
   created_at?: string;
   updated_at?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 // Types for the details API response
@@ -102,8 +102,11 @@ export const newsAgencyAPI = {
               console.log('📄 First newspaper from API:', agencies[0]);
 
               // Validate that IDs are UUIDs
-              const validAgencies = agencies.filter(agency => {
-                const id = String(agency.id);
+              const validAgencies = agencies.filter((agency: unknown) => {
+                if (typeof agency !== 'object' || agency === null) return false;
+                
+                const agencyObj = agency as Record<string, unknown>;
+                const id = String(agencyObj.id);
                 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
                 const isValid = uuidRegex.test(id);
                 if (!isValid) {
@@ -113,31 +116,37 @@ export const newsAgencyAPI = {
               });
 
               if (validAgencies.length > 0) {
-                return validAgencies.map((agency) => {
+                return validAgencies.map((agency: unknown) => {
+                  if (typeof agency !== 'object' || agency === null) {
+                    throw new Error('Invalid agency data');
+                  }
+                  
+                  const agencyObj = agency as Record<string, unknown>;
+                  
                   // Extract starting price (handle array or single value)
-                  const startingPrice = Array.isArray(agency.starting_price)
-                    ? agency.starting_price[0]
-                    : agency.starting_price || agency.base_price || 0;
+                  const startingPrice = Array.isArray(agencyObj.starting_price)
+                    ? agencyObj.starting_price[0]
+                    : agencyObj.starting_price || agencyObj.base_price || 0;
 
                   // Map the data with all fields including image
-                  const mapped = {
-                    ...agency,
-                    id: agency.id,
-                    name: agency.name,
-                    tagline: agency.tagline || '',
-                    media_type: agency.media_type || 'newsagency',
-                    description: agency.description || '',
-                    circulation: agency.circulation || 'N/A',
-                    readership: agency.readership || 'N/A',
-                    editions: agency.editions || 1,
-                    starting_price: agency.starting_price || [startingPrice],
-                    image: agency.image || '',  // ← Map image field
-                    languages: agency.languages || [],
-                    ad_format: agency.ad_format || [],
-                    format: agency.format || 'Not specified',
-                    language: agency.language || 'Not specified',
-                    location: agency.location || 'India',
-                    features: agency.features || [],
+                  const mapped: NewsAgency = {
+                    ...agencyObj,
+                    id: agencyObj.id as string | number,
+                    name: agencyObj.name as string,
+                    tagline: (agencyObj.tagline as string) || '',
+                    media_type: (agencyObj.media_type as string) || 'newsagency',
+                    description: (agencyObj.description as string) || '',
+                    circulation: (agencyObj.circulation as string) || 'N/A',
+                    readership: (agencyObj.readership as string) || 'N/A',
+                    editions: (agencyObj.editions as number) || 1,
+                    starting_price: agencyObj.starting_price as number | number[] || [startingPrice as number],
+                    image: (agencyObj.image as string) || '',  // ← Map image field
+                    languages: (agencyObj.languages as string[]) || [],
+                    ad_format: (agencyObj.ad_format as string[]) || [],
+                    format: (agencyObj.format as string) || 'Not specified',
+                    language: (agencyObj.language as string) || 'Not specified',
+                    location: (agencyObj.location as string) || 'India',
+                    features: (agencyObj.features as string[]) || [],
                   };
 
                   // Log to verify image is being mapped

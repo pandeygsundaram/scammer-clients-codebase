@@ -1,3 +1,4 @@
+// lib/api/pricingRules.ts
 import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface DailyPricing {
@@ -124,17 +125,22 @@ export const pricingRulesAPI = {
               console.log(`✅ Found ${days.length} pricing rules from API`);
 
               // Convert API format to UI format
-              const normalized = days.map((d: any) => {
-                const apiDay = d.day || d.day_of_week;
+              const normalized = days.map((d: unknown) => {
+                if (typeof d !== 'object' || d === null) {
+                  return { day_of_week: 'Unknown', multiplier: 1.0 };
+                }
+                
+                const dayObj = d as Record<string, unknown>;
+                const apiDay = (dayObj.day || dayObj.day_of_week) as string;
                 const uiDay = DAY_MAP_API_TO_UI[apiDay] || apiDay;
 
                 return {
-                  id: d.id,
+                  id: dayObj.id as string,
                   day_of_week: uiDay,
                   multiplier: parseFloat(
-                    d.price_multiplier || d.multiplier || 1.0
+                    String(dayObj.price_multiplier || dayObj.multiplier || 1.0)
                   ),
-                  media_type: d.media_type,
+                  media_type: dayObj.media_type as string | undefined,
                 };
               });
 
@@ -175,37 +181,37 @@ export const pricingRulesAPI = {
       media_type: "newsagency",
     };
 
-    const result = await apiRequest<any>(API_ENDPOINTS.adDay.create, {
+    const result = await apiRequest<Record<string, unknown>>(API_ENDPOINTS.adDay.create, {
       method: "POST",
       body: JSON.stringify(body),
     });
 
     return {
-      id: result.id,
+      id: result.id as string,
       day_of_week: day.day_of_week,
       multiplier: day.multiplier,
-      media_type: result.media_type,
+      media_type: result.media_type as string | undefined,
     };
   },
 
   async updateDay(id: string, multiplier: number): Promise<DailyPricing> {
     console.log(`📝 Updating day ID: ${id} with multiplier: ${multiplier}`);
 
-    const result = await apiRequest<any>(API_ENDPOINTS.adDay.update(id), {
+    const result = await apiRequest<Record<string, unknown>>(API_ENDPOINTS.adDay.update(id), {
       method: "PATCH",
       body: JSON.stringify({
         price_multiplier: multiplier,
       }),
     });
 
-    const apiDay = result.day || result.day_of_week;
+    const apiDay = (result.day || result.day_of_week) as string;
     const uiDay = DAY_MAP_API_TO_UI[apiDay] || apiDay;
 
     return {
-      id: result.id,
+      id: result.id as string,
       day_of_week: uiDay,
-      multiplier: parseFloat(result.price_multiplier || result.multiplier),
-      media_type: result.media_type,
+      multiplier: parseFloat(String(result.price_multiplier || result.multiplier)),
+      media_type: result.media_type as string | undefined,
     };
   },
 
@@ -290,7 +296,7 @@ export const pricingRulesAPI = {
   },
 
   updateFestivalPeriod(id: string | number, specialDay: FestivalPeriodUpdate) {
-    const body: any = {};
+    const body: Record<string, unknown> = {};
     if (specialDay.name) body.name = specialDay.name;
     if (specialDay.start_date) body.start_date = specialDay.start_date;
     if (specialDay.end_date) body.end_date = specialDay.end_date;

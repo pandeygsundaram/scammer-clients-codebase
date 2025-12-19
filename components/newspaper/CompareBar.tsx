@@ -2,7 +2,6 @@
 
 import { GitCompare, X } from 'lucide-react';
 import { useCompare } from '@/contexts/CompareContext';
-import Image from 'next/image';
 
 interface CompareBarProps {
   onCompare: () => void;
