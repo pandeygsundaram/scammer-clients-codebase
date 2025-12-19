@@ -15,17 +15,12 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         try {
             const saved = localStorage.getItem("projects_intro_started");
             if (saved === "1") setStarted(true);
-        } catch (e) {
+        } catch {
             // ignore
         }
     }, []);
 
-    const handleStart = () => {
-        setStarted(true);
-        try {
-            localStorage.setItem("projects_intro_started", "1");
-        } catch (e) { }
-    };
+   
 
     const [modalOpen, setModalOpen] = useState(false);
     const [projectName, setProjectName] = useState("");
@@ -116,26 +111,26 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-    const handleCreateProject = async (e?: React.FormEvent) => {
-        if (e && typeof e.preventDefault === "function") e.preventDefault();
-        if (!projectName.trim()) return;
-        // mock save
-        console.log("Creating project", projectName);
-        // simulate network
-        // await new Promise((r) => setTimeout(r, 400));
-        try {
-            const spResp = await createScreenplay({ title: projectName, movieId }) as { success: boolean; id: string };
-            const screenplayId = spResp?.id;
-            if (screenplayId) {
-                // redirect to write page
-                router.push(`/script/${screenplayId}/write`);
-            }
-        } catch (err) {
-            console.error('Create screenplay failed', err);
-        }
-        setProjectName("");
-        setModalOpen(false);
-    };
+    // const handleCreateProject = async (e?: React.FormEvent) => {
+    //     if (e && typeof e.preventDefault === "function") e.preventDefault();
+    //     if (!projectName.trim()) return;
+    //     // mock save
+    //     console.log("Creating project", projectName);
+    //     // simulate network
+    //     // await new Promise((r) => setTimeout(r, 400));
+    //     try {
+    //         const spResp = await createScreenplay({ title: projectName, movieId }) as { success: boolean; id: string };
+    //         const screenplayId = spResp?.id;
+    //         if (screenplayId) {
+    //             // redirect to write page
+    //             router.push(`/script/${screenplayId}/write`);
+    //         }
+    //     } catch (err) {
+    //         console.error('Create screenplay failed', err);
+    //     }
+    //     setProjectName("");
+    //     setModalOpen(false);
+    // };
 
     // --- Import flow ---
     const [parsing, setParsing] = useState(false);
@@ -224,8 +219,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         const heading = scene.heading || '';
         const lines: string[] = Array.isArray(scene.lines) ? scene.lines : (scene.lines ? [scene.lines] : []);
 
-        const headingRe = /^\s*(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.|INT|EXT)\b/i;
-        const isAllCaps = (s: string) => {
+               const isAllCaps = (s: string) => {
             const t = s.trim();
             if (!t) return false;
             return /[A-Z0-9 \-\.\'\"]+/.test(t) && !/[a-z]/.test(t);

@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, apiRequest, getAuthToken } from './config';
+import { API_ENDPOINTS, getAuthToken } from './config';
 
 export interface NewsAgency {
   id: string | number;

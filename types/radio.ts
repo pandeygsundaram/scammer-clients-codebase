@@ -53,7 +53,7 @@ export interface FlexiblePricing {
 }
 
 export interface CreateAdFormatPayload {
-  media: string; // ✅ REQUIRED: Radio station ID
+  media?: string; // ✅ REQUIRED: Radio station ID
   name: string;
   description: string;
   duration_option: 'fixed' | 'range' | 'flexible';

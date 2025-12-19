@@ -2,6 +2,7 @@
 
 import { X, Bookmark, GitCompare, Calendar, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
+import { newsAgencyToSavedMedia } from '@/types/newspaper';
 import { useEffect, useState } from 'react';
 import { useSaved } from '@/contexts/SavedContext';
 import { useCompare } from '@/contexts/CompareContext';
@@ -669,7 +670,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                       Compare
                     </button>
                     <button
-                      onClick={() => newspaper && addToSaved(newspaper)}
+                      onClick={() => newspaper && addToSaved(newsAgencyToSavedMedia(newspaper))}
                       className="px-3 py-2 bg-white border-2 border-gray-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-gray-900 hover:bg-gray-50 transition-colors"
                     >
                       <Bookmark className="w-3.5 h-3.5" />

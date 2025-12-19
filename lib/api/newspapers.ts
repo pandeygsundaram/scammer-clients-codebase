@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, getAuthToken } from "./config";
+import { getAuthToken } from "./config";
 
 export interface Newspaper {
   id: string;

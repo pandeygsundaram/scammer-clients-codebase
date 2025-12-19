@@ -1,7 +1,6 @@
 // lib/api/radioAdFormat.ts
 
 import { 
-  AdFormat, 
   CreateAdFormatPayload, 
   AdFormatResponse,
   AdFormatsListResponse 
