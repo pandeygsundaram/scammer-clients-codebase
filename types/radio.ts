@@ -93,14 +93,14 @@ export interface AdFormatsListResponse {
 
 export interface TimeSlot {
   id: string;
-  media?: string; // ✅ Radio station ID
+  media?: string;
   name: string;
   description: string;
-  time_range?: string | null; // ✅ API format: "HH:MM - HH:MM"
-  start_time?: string; // Keep for backward compatibility
-  end_time?: string;   // Keep for backward compatibility
-  percentage_change?: number | null; // ✅ API uses this instead of multiplier
-  multiplier?: number; // Keep for backward compatibility
+  time_range: string | null; // ✅ Remove undefined - only allow string | null
+  start_time?: string;
+  end_time?: string;
+  percentage_change: number | null; // ✅ Also fix this if needed
+  multiplier?: number;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;

@@ -27,9 +27,8 @@ export function NewsCard({ newspaper, onViewDetails }: NewsCardProps) {
   const { addToCompare, isComparing, removeFromCompare } = useCompare();
   const { addToSaved, isSaved } = useSaved();
 
-  const saved = isSaved(newspaper.id);
+  const saved = isSaved(String(newspaper.id));
   const comparing = isComparing(newspaper.id);
-
   // Get image URL - prefer API image, fallback to random
   const getImageUrl = () => {
     // First check if newspaper has an image from API
