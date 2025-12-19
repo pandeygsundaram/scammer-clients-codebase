@@ -29,15 +29,7 @@ export default function HeroSection() {
       <div className="relative h-full flex flex-col justify-between p-8">
         <div className="flex items-start justify-between">
           <div className="space-y-2">
-            {/* <Badge className="bg-red-500 hover:bg-red-600">Live Now</Badge>
-            <div className="flex gap-2">
-              <Badge  className="bg-white/10 text-white border-white/20">
-                Gaming
-              </Badge>
-              <Badge  className="bg-white/10 text-white border-white/20">
-                Tournament
-              </Badge>
-            </div> */}
+        
           </div>
 
           <div className="flex gap-2">
