@@ -1,3 +1,4 @@
+// lib/movies/getMovies.ts
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -58,9 +59,9 @@ export async function getMovies(productionHouseId?: string): Promise<MovieQueryR
       id: movie.id,
       projectName: movie.projectName || movie.title || '',
       image,
-      productionHouseId: movie.productionHouseId,
-      productionHouseName: movie.productionHouseName || '',
-      created: movie.created,
+      productionHouseId: movieObj.productionHouseId as string,
+      productionHouseName: (movieObj.productionHouseName || '') as string,
+      created: movieObj.created as string,
     };
   });
 }

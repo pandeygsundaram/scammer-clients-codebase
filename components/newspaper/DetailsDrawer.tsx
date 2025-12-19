@@ -1,3 +1,4 @@
+// components/radio/DetailsDrawer.tsx
 'use client';
 
 import { X, Bookmark, GitCompare, Calendar, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
@@ -5,278 +6,145 @@ import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
 import { newsAgencyToSavedMedia } from '@/types/newspaper';
 import { useEffect, useState } from 'react';
 import { useSaved } from '@/contexts/SavedContext';
-import { useCompare } from '@/contexts/CompareContext';
+import { useRadioCompare } from '@/contexts/RadioCompareContext';
 import { useCart } from '@/contexts/CartContext';
 import toast from 'react-hot-toast';
+import { cn } from '@/lib/utils';
+import { fetchRadioStationDetails } from '@/lib/api/radio';
+import type { TransformedRadioStation } from '@/lib/api/radio';
 
 interface DetailsDrawerProps {
   open: boolean;
   onClose: () => void;
-  newspaper: NewsAgency | null;
+  station: TransformedRadioStation | null;
 }
 
-// Types
 interface AdFormat {
   id: string;
   name: string;
-  category: string;
-  dimensions?: string;
-  area_sq_cm?: string | number;
-  price: string | number;
-  format_type?: string;
-  custom_dimensions?: any[];
+  description: string;
+  price: number;
+  adformat_fixed_price: Array<{
+    duration: number;
+    price: number;
+  }>;
 }
 
-interface AdPosition {
+interface TimeSlot {
   id: string;
   name: string;
-  price_multiplier: string | number;
+  time_range: string;
+  description: string;
+  percentage_change: number;
 }
 
-interface AdDay {
-  id: string;
-  day: string;
-  price_multiplier: string | number;
+interface StationDetails {
+  media_data: {
+    id: string;
+    name: string;
+    freequency: string;
+    city: { id: string; name: string };
+    primary_language: string | null;
+    station_type: string;
+    total_listeners: string;
+    description: string;
+    image: string;
+    rating: string;
+    base_rate: number;
+    total_slots: number;
+  };
+  ad_formats: AdFormat[];
+  time_slot: TimeSlot[];
 }
 
-interface NewspaperDetails {
-  id?: string;
-  name?: string;
-  description?: string;
-  language?: string;
-  format?: string;
-  circulation?: string;
-  readership?: string;
-  location?: string;
-  ad_formats?: Record<string, AdFormat[]> | string;
-  ad_position?: AdPosition[] | string;
-  ad_day_pricing?: AdDay[] | string;
+interface CartItem {
+  newspaper_id: string;
+  newspaper_name: string;
+  newspaper_description: string;
+  format: string;
+  format_id: string;
+  format_display: string;
+  position: string;
+  position_id: string;
+  position_display: string;
+  selected_days: string[];
+  insertions: number;
+  base_price: number;
 }
 
-// Unique colors for each ad format (cycle through these)
-const formatColors = [
-  {
-    bg: 'bg-blue-50',
-    border: 'border-blue-300',
-    text: 'text-blue-900',
-    selectedBg: 'bg-blue-500',
-    selectedBorder: 'border-blue-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-cyan-50',
-    border: 'border-cyan-300',
-    text: 'text-cyan-900',
-    selectedBg: 'bg-cyan-500',
-    selectedBorder: 'border-cyan-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-teal-50',
-    border: 'border-teal-300',
-    text: 'text-teal-900',
-    selectedBg: 'bg-teal-500',
-    selectedBorder: 'border-teal-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-green-50',
-    border: 'border-green-300',
-    text: 'text-green-900',
-    selectedBg: 'bg-green-500',
-    selectedBorder: 'border-green-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-yellow-50',
-    border: 'border-yellow-300',
-    text: 'text-yellow-900',
-    selectedBg: 'bg-yellow-500',
-    selectedBorder: 'border-yellow-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-orange-50',
-    border: 'border-orange-300',
-    text: 'text-orange-900',
-    selectedBg: 'bg-orange-500',
-    selectedBorder: 'border-orange-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-red-50',
-    border: 'border-red-300',
-    text: 'text-red-900',
-    selectedBg: 'bg-red-500',
-    selectedBorder: 'border-red-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-pink-50',
-    border: 'border-pink-300',
-    text: 'text-pink-900',
-    selectedBg: 'bg-pink-500',
-    selectedBorder: 'border-pink-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-purple-50',
-    border: 'border-purple-300',
-    text: 'text-purple-900',
-    selectedBg: 'bg-purple-500',
-    selectedBorder: 'border-purple-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-indigo-50',
-    border: 'border-indigo-300',
-    text: 'text-indigo-900',
-    selectedBg: 'bg-indigo-500',
-    selectedBorder: 'border-indigo-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-violet-50',
-    border: 'border-violet-300',
-    text: 'text-violet-900',
-    selectedBg: 'bg-violet-500',
-    selectedBorder: 'border-violet-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-fuchsia-50',
-    border: 'border-fuchsia-300',
-    text: 'text-fuchsia-900',
-    selectedBg: 'bg-fuchsia-500',
-    selectedBorder: 'border-fuchsia-500',
-    selectedText: 'text-white'
-  },
+const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const weekends = ['Sat', 'Sun'];
+
+const durations = [
+  { value: '10s', label: '10s', rate: '0.6x' },
+  { value: '15s', label: '15s', rate: '0.8x' },
+  { value: '30s', label: '30s', rate: '1x' },
+  { value: '60s', label: '60s', rate: '1.8x' },
 ];
 
-export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) {
-  // State
-  const [selectedFormat, setSelectedFormat] = useState('');
-  const [selectedPosition, setSelectedPosition] = useState('');
-  const [selectedDays, setSelectedDays] = useState<string[]>([]);
-  const [showCalendar, setShowCalendar] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<number | null>(27);
+export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
+  // Loading and data states
+  const [isLoading, setIsLoading] = useState(false);
+  const [details, setDetails] = useState<StationDetails | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Data states
-  const [newspaperDetails, setNewspaperDetails] = useState<NewspaperDetails | null>(null);
-  const [formats, setFormats] = useState<AdFormat[]>([]);
-  const [positions, setPositions] = useState<AdPosition[]>([]);
-  const [dailyPricing, setDailyPricing] = useState<AdDay[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Selection states
+  const [selectedDuration, setSelectedDuration] = useState('30s');
+  const [campaignDays, setCampaignDays] = useState(5);
+  const [totalSlots, setTotalSlots] = useState(25);
+  const [perDaySlot, setPerDaySlot] = useState(5);
+  const [selectedDays, setSelectedDays] = useState<string[]>(['Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+  const [selectedFormat, setSelectedFormat] = useState<string>('');
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>('');
 
-  // Contexts
   const { addToSaved } = useSaved();
-  const { addToCompare } = useCompare();
+  const { addToCompare } = useRadioCompare();
   const { addToCart } = useCart();
 
-  // Get unique color for each format by index
-  const getFormatColor = (index: number) => {
-    return formatColors[index % formatColors.length];
-  };
+  // Memoized loadStationDetails to prevent infinite loops
+  const loadStationDetails = useCallback(async () => {
+    if (!station?.id) return;
 
-  // Load details
-  useEffect(() => {
-    const loadNewspaperDetails = async () => {
-      if (!newspaper || !open) return;
+    try {
+      setIsLoading(true);
+      setError(null);
 
-      try {
-        setIsLoading(true);
-        const response = await newsAgencyAPI.getDetails(newspaper.id);
+      console.log('📡 Fetching station details for:', station.id);
 
-        if (!response || !response.data) {
-          toast.error('Failed to load details');
-          return;
+      const response = await fetchRadioStationDetails(station.id);
+
+      if (response.status && response.data) {
+        console.log('✅ Station details loaded:', response.data);
+        setDetails(response.data);
+
+        // Auto-select first format and time slot
+        if (response.data.ad_formats && response.data.ad_formats.length > 0) {
+          setSelectedFormat(response.data.ad_formats[0].id);
         }
-
-        const details = response.data;
-        setNewspaperDetails(details);
-
-        // Parse ad_formats
-        let parsedFormats: AdFormat[] = [];
-        if (details.ad_formats) {
-          try {
-            const formatsStr = details.ad_formats;
-            
-            if (typeof formatsStr === 'string') {
-              const jsonStr = formatsStr
-                .replace(/'/g, '"')
-                .replace(/None/g, 'null')
-                .replace(/True/g, 'true')
-                .replace(/False/g, 'false');
-              
-              const formatsObj = JSON.parse(jsonStr);
-              parsedFormats = Object.values(formatsObj).flat() as AdFormat[];
-            } else if (typeof formatsStr === 'object') {
-              parsedFormats = Object.values(formatsStr).flat() as AdFormat[];
-            }
-
-            setFormats(parsedFormats);
-            if (parsedFormats.length > 0 && !selectedFormat) {
-              setSelectedFormat(parsedFormats[0].id);
-            }
-          } catch (error) {
-            console.error('Error parsing formats:', error);
-          }
+        if (response.data.time_slot && response.data.time_slot.length > 0) {
+          setSelectedTimeSlot(response.data.time_slot[0].id);
         }
-
-        // Parse ad_position
-        let parsedPositions: AdPosition[] = [];
-        if (details.ad_position) {
-          try {
-            const positionsStr = details.ad_position;
-            
-            if (typeof positionsStr === 'string') {
-              parsedPositions = JSON.parse(positionsStr.replace(/'/g, '"').replace(/None/g, 'null'));
-            } else if (Array.isArray(positionsStr)) {
-              parsedPositions = positionsStr;
-            }
-
-            setPositions(parsedPositions);
-            if (parsedPositions.length > 0 && !selectedPosition) {
-              setSelectedPosition(parsedPositions[0].id);
-            }
-          } catch (error) {
-            console.error('Error parsing positions:', error);
-          }
-        }
-
-        // Parse ad_day_pricing
-        let parsedDays: AdDay[] = [];
-        if (details.ad_day_pricing) {
-          try {
-            const daysStr = details.ad_day_pricing;
-            
-            if (typeof daysStr === 'string') {
-              parsedDays = JSON.parse(daysStr.replace(/'/g, '"').replace(/None/g, 'null'));
-            } else if (Array.isArray(daysStr)) {
-              parsedDays = daysStr;
-            }
-
-            setDailyPricing(parsedDays);
-            if (parsedDays.length > 0 && selectedDays.length === 0) {
-              setSelectedDays([parsedDays[0].day]);
-            }
-          } catch (error) {
-            console.error('Error parsing daily pricing:', error);
-          }
-        }
-
-      } catch (error) {
-        console.error('Error loading details:', error);
-        toast.error('Failed to load details');
-      } finally {
-        setIsLoading(false);
+      } else {
+        throw new Error('Failed to load station details');
       }
-    };
+    } catch (err) {
+      const error = err as Error;
+      console.error('❌ Error loading station details:', error);
+      setError(error.message || 'Failed to load station details');
+      toast.error('Failed to load station details');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [station?.id]);
 
-    loadNewspaperDetails();
-  }, [newspaper?.id, open]);
+  // Fetch station details when drawer opens
+  useEffect(() => {
+    if (open && station?.id) {
+      loadStationDetails();
+    }
+  }, [open, station?.id, loadStationDetails]);
 
-  // Body scroll control
+  // Handle body scroll
   useEffect(() => {
     if (open) {
       document.body.style.overflow = 'hidden';
@@ -288,377 +156,326 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     };
   }, [open]);
 
-  if (!open || !newspaper) return null;
-
-  // Get selected data
-  const selectedFormatData = formats.find((f) => f.id === selectedFormat);
-  const selectedFormatIndex = formats.findIndex((f) => f.id === selectedFormat);
-  const selectedPositionData = positions.find((p) => p.id === selectedPosition);
-
-  // Group formats by category
-  const formatsByCategory: Record<string, AdFormat[]> = {};
-  formats.forEach((fmt) => {
-    if (!formatsByCategory[fmt.category]) {
-      formatsByCategory[fmt.category] = [];
+  // Calculate per day slot when total slots or campaign days change
+  useEffect(() => {
+    if (campaignDays > 0) {
+      setPerDaySlot(Math.ceil(totalSlots / campaignDays));
     }
-    formatsByCategory[fmt.category].push(fmt);
-  });
+  }, [totalSlots, campaignDays]);
 
-  // Calculate total price
-  const calculateTotalPrice = () => {
-    if (!selectedFormatData) return 0;
-    let total = 0;
-    const basePrice = parseFloat(String(selectedFormatData.price)) || 0;
-    const positionMultiplier = parseFloat(String(selectedPositionData?.price_multiplier)) || 1;
+  if (!open || !station) return null;
 
-    selectedDays.forEach((dayName) => {
-      const dayPricing = dailyPricing.find((d) => d.day === dayName);
-      const dayMultiplier = parseFloat(String(dayPricing?.price_multiplier)) || 1;
-      total += basePrice * positionMultiplier * dayMultiplier;
-    });
-
-    return Math.round(total);
-  };
-
-  const totalPrice = calculateTotalPrice();
-
-  // Get day price
-  const getDayPrice = (dayName: string) => {
-    if (!selectedFormatData) return { price: 0, multiplier: 1 };
-    const basePrice = parseFloat(String(selectedFormatData.price)) || 0;
-    const positionMultiplier = parseFloat(String(selectedPositionData?.price_multiplier)) || 1;
-    const dayPricing = dailyPricing.find((d) => d.day === dayName);
-    const dayMultiplier = parseFloat(String(dayPricing?.price_multiplier)) || 1;
-    const price = Math.round(basePrice * positionMultiplier * dayMultiplier);
-    return { price, multiplier: dayMultiplier };
-  };
-
-  // Get short day name
-  const getShortDayName = (dayName: string): string => {
-    const dayMap: Record<string, string> = {
-      'Monday': 'Mon', 'Tuesday': 'Tue', 'Wednesday': 'Wed', 'Thursday': 'Thu',
-      'Friday': 'Fri', 'Saturday': 'Sat', 'Sunday': 'Sun',
-      'Mon': 'Mon', 'Tue': 'Tue', 'Wed': 'Wed', 'Thu': 'Thu',
-      'Fri': 'Fri', 'Sat': 'Sat', 'Sun': 'Sun',
-    };
-    return dayMap[dayName] || dayName.substring(0, 3);
-  };
-
-  // Handle day toggle
-  const handleDayToggle = (dayName: string) => {
+  const toggleDay = (day: string) => {
     setSelectedDays((prev) =>
-      prev.includes(dayName) ? prev.filter((d) => d !== dayName) : [...prev, dayName]
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
   };
 
-  // Handle add to cart
   const handleAddToCart = async () => {
     if (selectedDays.length === 0) {
       toast.error('Please select at least one day');
       return;
     }
-    if (!selectedFormatData) {
-      toast.error('Please select a format');
+
+    if (!details || !selectedTimeSlot) {
+      toast.error('Please select a time slot');
       return;
     }
 
-    await addToCart({
-      newspaper_id: newspaper.id,
-      newspaper_name: newspaper.name,
-      newspaper_description: newspaper.description,
+    const selectedSlotData = details.time_slot.find(t => t.id === selectedTimeSlot);
+    const selectedFormatData = details.ad_formats.find(f => f.id === selectedFormat);
+    
+    const cartItem: CartItem = {
+      newspaper_id: station.id,
+      newspaper_name: station.name,
+      newspaper_description: station.description,
       format: selectedFormat,
       format_id: selectedFormat,
-      format_display: selectedFormatData.name || selectedFormatData.category,
-      position: selectedPosition,
-      position_id: selectedPosition,
-      position_display: selectedPositionData?.name || 'Standard',
-      selected_days: selectedDays.map(dayName => getShortDayName(dayName)),
-      insertions: 1,
-      base_price: parseFloat(String(selectedFormatData.price)) || 0,
-    });
+      format_display: selectedFormatData?.name || 'Radio Ad',
+      position: selectedSlotData?.name || 'Time Slot',
+      position_id: selectedTimeSlot,
+      position_display: selectedSlotData?.name || 'Time Slot',
+      selected_days: selectedDays,
+      insertions: totalSlots,
+      base_price: selectedFormatData?.price || details.media_data.base_rate,
+    };
 
+    await addToCart(cartItem);
+
+    toast.success('Added to cart successfully!');
     onClose();
   };
 
-  // Calendar data
-  const daysInMonth = Array.from({ length: 30 }, (_, i) => i + 1);
-  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-  // Get selected format color
-  const selectedCategoryColor = selectedFormatIndex >= 0 
-    ? getFormatColor(selectedFormatIndex)
-    : formatColors[0];
+  const selectedFormatData = details?.ad_formats.find(f => f.id === selectedFormat);
+  const totalPrice = (selectedFormatData?.price || details?.media_data.base_rate || 0) * totalSlots;
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-50" onClick={onClose} />
+      <div 
+        className={cn(
+          "fixed inset-0 bg-black/50 z-50 transition-opacity duration-300",
+          open ? "opacity-100" : "opacity-0 pointer-events-none"
+        )}
+        onClick={onClose} 
+      />
 
-      {/* Wider drawer */}
-      <div className="fixed inset-y-0 right-0 w-full max-w-5xl bg-white shadow-2xl z-50 flex flex-col">
+      <div 
+        className={cn(
+          "fixed inset-y-0 right-0 w-full max-w-4xl bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out",
+          open ? "translate-x-0" : "translate-x-full"
+        )}
+      >
         {/* Header */}
-        <div className="border-b border-gray-200 px-6 py-4">
-          <div className="flex items-start justify-between">
+        <div className="border-b border-gray-200 px-6 py-4 shrink-0">
+          <div className="flex items-start justify-between mb-3">
             <div className="flex-1">
-              <h2 className="text-lg font-bold text-gray-900 mb-2">
-                {newspaperDetails?.name || newspaper.name}
-              </h2>
+              <div className="flex items-center gap-2 mb-2">
+                <h2 className="text-lg font-bold text-gray-900">{station.name}</h2>
+                {station.tags?.includes('Popular') && (
+                  <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded">
+                    ✓ Featured
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-3 text-xs text-gray-600 mb-2">
-                <span>📰 {newspaperDetails?.format || newspaper.format || 'Magazine'}</span>
-                <span>🌐 {newspaperDetails?.language || newspaper.language || 'English'}</span>
-                <span>📊 {newspaperDetails?.circulation || newspaper.circulation || 'N/A'} Circulation</span>
-                <span>📚 {newspaperDetails?.readership || newspaper.readership || 'N/A'} Readership</span>
+                <span>📻 {station.frequency}</span>
+                <span>📍 {station.city}</span>
+                <span>👥 {station.reach}</span>
               </div>
               <p className="text-xs text-gray-600 leading-relaxed">
-                {newspaperDetails?.description || newspaper.description}
+                {station.description}
               </p>
             </div>
-            <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-lg ml-4">
+            <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded shrink-0 ml-2">
               <X className="w-5 h-5" />
             </button>
           </div>
-        </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-hidden flex">
-          {/* Left Sidebar - Each Format Has Unique Color */}
-          <div className="w-80 border-r border-gray-200 bg-gray-50 overflow-y-auto">
-            <div className="p-4">
-              <div className="flex items-center gap-2 mb-4">
-                <span className="text-sm font-bold text-gray-900">🏷️ Select Ad Format</span>
-              </div>
-
-              {isLoading ? (
-                <div className="flex items-center justify-center py-10">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                </div>
-              ) : (
-                <>
-                  {/* Render formats grouped by category, each with unique color */}
-                  {Object.entries(formatsByCategory).map(([category, categoryFormats]) => {
-                    return (
-                      <div key={category} className="mb-5">
-                        <div className="text-[10px] font-bold uppercase tracking-wider mb-2.5 px-2 py-1 rounded bg-gray-200 text-gray-700">
-                          {category}
-                        </div>
-                        <div className="space-y-2">
-                          {categoryFormats.map((fmt) => {
-                            const isSelected = selectedFormat === fmt.id;
-                            const formatIndex = formats.findIndex(f => f.id === fmt.id);
-                            const colors = getFormatColor(formatIndex);
-                            
-                            return (
-                              <button
-                                key={fmt.id}
-                                onClick={() => setSelectedFormat(fmt.id)}
-                                className={`w-full p-3 rounded-lg border-2 text-left transition-all ${
-                                  isSelected
-                                    ? `${colors.selectedBg} ${colors.selectedBorder} ${colors.selectedText}`
-                                    : `${colors.bg} ${colors.border} ${colors.text}`
-                                }`}
-                              >
-                                <div className="flex justify-between items-start mb-1">
-                                  <span className="text-sm font-semibold">
-                                    {fmt.name}
-                                  </span>
-                                  <span className="text-sm font-bold">
-                                    ₹{parseFloat(String(fmt.price)).toLocaleString('en-IN')}
-                                  </span>
-                                </div>
-                                {fmt.dimensions && (
-                                  <div className={`text-[11px] ${isSelected ? 'text-white/80' : 'text-gray-600'}`}>
-                                    {fmt.dimensions}
-                                    {fmt.area_sq_cm && <span className="ml-1">• {fmt.area_sq_cm} sq cm</span>}
-                                  </div>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {formats.length === 0 && !isLoading && (
-                    <div className="text-center py-8 text-sm text-gray-500">
-                      No formats available
-                    </div>
-                  )}
-                </>
-              )}
+          {/* Stats Grid */}
+          <div className="grid grid-cols-4 gap-3">
+            <div className="px-3 py-2 bg-gray-50 rounded text-center">
+              <p className="text-[10px] text-gray-500 mb-0.5">Language</p>
+              <p className="text-xs font-semibold text-gray-900">{station.language}</p>
+            </div>
+            <div className="px-3 py-2 bg-gray-50 rounded text-center">
+              <p className="text-[10px] text-gray-500 mb-0.5">Type</p>
+              <p className="text-xs font-semibold text-gray-900 capitalize">{station.type}</p>
+            </div>
+            <div className="px-3 py-2 bg-gray-50 rounded text-center">
+              <p className="text-[10px] text-gray-500 mb-0.5">Rating</p>
+              <p className="text-xs font-semibold text-gray-900">⭐ {station.rating}</p>
+            </div>
+            <div className="px-3 py-2 bg-gray-50 rounded text-center">
+              <p className="text-[10px] text-gray-500 mb-0.5">Base rate</p>
+              <p className="text-xs font-semibold text-gray-900">₹{station.price.toLocaleString()}</p>
             </div>
           </div>
+        </div>
 
-          {/* Right Content */}
-          <div className="flex-1 overflow-y-auto bg-white">
-            <div className="p-6">
-              {isLoading ? (
-                <div className="flex items-center justify-center py-20">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading details...</p>
+        {/* Loading State */}
+        {isLoading && (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center">
+              <Loader2 className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
+              <p className="text-gray-600">Loading station details...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && !isLoading && (
+          <div className="flex-1 flex items-center justify-center p-6">
+            <div className="text-center max-w-md">
+              <div className="text-red-500 text-5xl mb-4">⚠️</div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Failed to Load Details</h3>
+              <p className="text-gray-600 mb-4">{error}</p>
+              <button
+                onClick={loadStationDetails}
+                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Body - Two Column Layout */}
+        {!isLoading && !error && details && (
+          <div className="flex-1 overflow-y-auto flex">
+            {/* Left Column - Ad Format Only */}
+            <div className="w-56 border-r border-gray-200 px-4 py-5 flex-shrink-0 bg-white">
+              <div className="flex items-center gap-1 mb-3">
+                <span className="text-sm font-semibold text-gray-900">📻 Ad Format</span>
+              </div>
+              <div className="space-y-3">
+                {details.ad_formats.length === 0 ? (
+                  <p className="text-xs text-gray-500">No ad formats available</p>
+                ) : (
+                  details.ad_formats.map((format) => (
+                    <button
+                      key={format.id}
+                      onClick={() => setSelectedFormat(format.id)}
+                      className={cn(
+                        "w-full p-3 rounded-lg border-2 text-left transition-all relative",
+                        selectedFormat === format.id
+                          ? "border-green-500 bg-white"
+                          : "border-gray-200 hover:border-gray-300 bg-white"
+                      )}
+                    >
+                      {selectedFormat === format.id && (
+                        <div className="absolute top-2.5 right-2.5 w-4 h-4 bg-green-600 rounded-full flex items-center justify-center">
+                          <Check className="w-2.5 h-2.5 text-white" />
+                        </div>
+                      )}
+                      <div className="pr-7">
+                        <div className="flex items-baseline justify-between mb-1">
+                          <span className="text-sm font-medium text-gray-900">{format.name}</span>
+                          <span className="text-xs text-gray-600">₹{format.price.toLocaleString()}</span>
+                        </div>
+                        <p className="text-xs text-gray-600 leading-snug line-clamp-2">
+                          {format.description}
+                        </p>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Right Column - All Other Content */}
+            <div className="flex-1 overflow-y-auto px-6 py-5 bg-white">
+              {/* Duration */}
+              <div className="mb-6">
+                <h4 className="text-sm font-semibold text-gray-900 mb-3">Duration</h4>
+                <div className="grid grid-cols-4 gap-3">
+                  {durations.map((dur) => (
+                    <button
+                      key={dur.value}
+                      onClick={() => setSelectedDuration(dur.value)}
+                      className={cn(
+                        "px-4 py-2.5 rounded-lg border-2 text-center transition-all",
+                        selectedDuration === dur.value
+                          ? "border-green-500 bg-green-50"
+                          : "border-gray-200 hover:border-gray-300 bg-white"
+                      )}
+                    >
+                      <p className="text-sm font-semibold text-gray-900">{dur.label}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">{dur.rate}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Campaign Settings */}
+              <div className="mb-6">
+                <div className="grid grid-cols-3 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-1">
+                      Campaign duration in days
+                    </label>
+                    <p className="text-xs text-gray-500 mb-3">Max 7 days</p>
+                    <div className="flex items-center gap-2">
+                      <button 
+                        onClick={() => setCampaignDays(Math.max(1, campaignDays - 1))} 
+                        className="w-12 h-12 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-shrink-0"
+                      >
+                        <Minus className="w-4 h-4 text-gray-700" />
+                      </button>
+                      <div className="flex-1 h-12 flex items-center justify-center bg-gray-50 border-2 border-gray-300 rounded-lg text-base font-semibold text-gray-900">
+                        {campaignDays}
+                      </div>
+                      <button 
+                        onClick={() => setCampaignDays(Math.min(7, campaignDays + 1))} 
+                        className="w-12 h-12 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-shrink-0"
+                      >
+                        <Plus className="w-4 h-4 text-gray-700" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-1">Total No.of Slots</label>
+                    <p className="text-xs text-transparent mb-3">spacer</p>
+                    <div className="flex items-center gap-2">
+                      <button 
+                        onClick={() => setTotalSlots(Math.max(1, totalSlots - 1))} 
+                        className="w-12 h-12 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-shrink-0"
+                      >
+                        <Minus className="w-4 h-4 text-gray-700" />
+                      </button>
+                      <div className="flex-1 h-12 flex items-center justify-center bg-gray-50 border-2 border-gray-300 rounded-lg text-base font-semibold text-gray-900">
+                        {totalSlots}
+                      </div>
+                      <button 
+                        onClick={() => setTotalSlots(totalSlots + 1)} 
+                        className="w-12 h-12 flex items-center justify-center border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-shrink-0"
+                      >
+                        <Plus className="w-4 h-4 text-gray-700" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-1">Per day Slot</label>
+                    <p className="text-xs text-transparent mb-3">spacer</p>
+                    <div className="h-12 flex items-center justify-center bg-gray-100 border-2 border-gray-300 rounded-lg text-base font-semibold text-gray-900">
+                      {perDaySlot}
+                    </div>
                   </div>
                 </div>
-              ) : (
-                <>
-                  {/* Preview with Dynamic Color based on selected format */}
-                  <div className={`rounded-xl border-2 ${selectedCategoryColor.selectedBorder} p-8 mb-6 flex items-center justify-center h-64 ${selectedCategoryColor.bg}`}>
-                    <div className="text-center">
-                      <div className={`w-32 h-48 border-[3px] ${selectedCategoryColor.selectedBorder} rounded-xl mx-auto mb-3 flex items-center justify-center bg-white shadow-lg`}>
-                        <svg className={`w-12 h-12 ${selectedCategoryColor.text}`} fill="currentColor" viewBox="0 0 20 20">
-                          <path d="M9 2a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2V6.414A2 2 0 0016.414 5L14 2.586A2 2 0 0012.586 2H9z" />
-                          <path d="M3 8a2 2 0 012-2v10h8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" />
-                        </svg>
-                      </div>
-                      <div className={`text-sm font-bold ${selectedCategoryColor.text} mb-1`}>
-                        {selectedFormatData?.name || 'Select Format'}
-                      </div>
-                      {selectedFormatData?.dimensions && (
-                        <div className="text-xs text-gray-600">{selectedFormatData.dimensions}</div>
-                      )}
+              </div>
+
+              {/* Select Days */}
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <h4 className="text-sm font-semibold text-gray-900">Select days</h4>
+                  <span className="px-2.5 py-0.5 bg-gray-100 text-xs font-medium text-gray-700 rounded-full">
+                    {selectedDays.length} days
+                  </span>
+                </div>
+                
+                <div className="flex items-start gap-8">
+                  <div>
+                    <p className="text-xs font-medium text-gray-600 mb-2">Weekdays</p>
+                    <div className="flex gap-2">
+                      {weekdays.map((day) => (
+                        <button
+                          key={day}
+                          onClick={() => toggleDay(day)}
+                          className={cn(
+                            "px-4 py-2.5 rounded-lg border-2 text-sm font-medium transition-all min-w-[60px]",
+                            selectedDays.includes(day)
+                              ? "bg-green-500 text-white border-green-500"
+                              : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
+                          )}
+                        >
+                          {day}
+                        </button>
+                      ))}
                     </div>
                   </div>
-
-                  {/* Position & Days Grid */}
-                  <div className="grid grid-cols-2 gap-6 mb-6">
-                    {/* Position */}
-                    <div>
-                      <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-3">
-                        POSITION
-                      </h4>
-                      <div className="space-y-2">
-                        {positions.map((pos) => (
-                          <button
-                            key={pos.id}
-                            onClick={() => setSelectedPosition(pos.id)}
-                            className={`w-full px-3 py-2 rounded-lg text-left flex justify-between items-center transition-all text-sm ${
-                              selectedPosition === pos.id
-                                ? 'bg-black text-white border-2 border-black font-medium'
-                                : 'bg-gray-50 border border-gray-200 hover:border-gray-300'
-                            }`}
-                          >
-                            <span>{pos.name}</span>
-                            <span className={`text-xs font-semibold ${selectedPosition === pos.id ? 'text-gray-300' : 'text-gray-600'}`}>
-                              ×{pos.price_multiplier}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Days */}
-                    <div>
-                      <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-3">
-                        DAYS ({selectedDays.length})
-                      </h4>
-                      <div className="space-y-2">
-                        {dailyPricing.map((dayData) => {
-                          const { price, multiplier } = getDayPrice(dayData.day);
-                          const isSelected = selectedDays.includes(dayData.day);
-                          
-                          return (
-                            <button
-                              key={dayData.id}
-                              onClick={() => handleDayToggle(dayData.day)}
-                              className={`w-full px-3 py-2 rounded-lg text-left flex justify-between items-center transition-all text-sm ${
-                                isSelected
-                                  ? 'bg-black text-white border-2 border-black font-medium'
-                                  : 'bg-gray-50 border border-gray-200 hover:border-gray-300'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
-                                  isSelected ? 'bg-white border-white' : 'border-gray-300'
-                                }`}>
-                                  {isSelected && <div className="w-2 h-2 bg-black rounded-sm" />}
-                                </div>
-                                <span>{getShortDayName(dayData.day)}</span>
-                                <span className={`text-[10px] ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
-                                  (×{multiplier})
-                                </span>
-                              </div>
-                              <span className="text-xs font-bold">₹{(price / 1000).toFixed(0)}k</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                  
+                  <div>
+                    <p className="text-xs font-medium text-gray-600 mb-2">Weekends</p>
+                    <div className="flex gap-2">
+                      {weekends.map((day) => (
+                        <button
+                          key={day}
+                          onClick={() => toggleDay(day)}
+                          className={cn(
+                            "px-4 py-2.5 rounded-lg border-2 text-sm font-medium transition-all min-w-[60px]",
+                            selectedDays.includes(day)
+                              ? "bg-green-500 text-white border-green-500"
+                              : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
+                          )}
+                        >
+                          {day}
+                        </button>
+                      ))}
                     </div>
                   </div>
-
-                  {/* Calendar */}
-                  <div className="mb-6">
-                    <button
-                      onClick={() => setShowCalendar(!showCalendar)}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-left flex justify-between items-center hover:border-gray-300 transition-colors"
-                    >
-                      <span className="text-sm font-medium text-gray-900 flex items-center gap-2">
-                        <Calendar className="w-4 h-4" />
-                        Advance Booking Calendar
-                      </span>
-                      <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${showCalendar ? 'rotate-180' : ''}`} />
-                    </button>
-
-                    {showCalendar && (
-                      <div className="mt-3 bg-white border border-gray-200 rounded-lg p-5">
-                        <div className="flex items-center justify-between mb-4">
-                          <button className="p-1.5 hover:bg-gray-100 rounded">
-                            <ChevronLeft className="w-4 h-4" />
-                          </button>
-                          <span className="text-sm font-bold">November 2025</span>
-                          <button className="p-1.5 hover:bg-gray-100 rounded">
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-7 gap-2 mb-2">
-                          {weekDays.map((day) => (
-                            <div key={day} className="text-center text-xs font-semibold text-gray-600 py-1">
-                              {day}
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="grid grid-cols-7 gap-2">
-                          {[...Array(6)].map((_, i) => (
-                            <div key={`empty-${i}`} className="aspect-square" />
-                          ))}
-
-                          {daysInMonth.map((day) => (
-                            <button
-                              key={day}
-                              onClick={() => setSelectedDate(day)}
-                              className={`aspect-square flex items-center justify-center rounded-lg text-sm font-medium transition-all ${
-                                selectedDate === day
-                                  ? 'bg-black text-white'
-                                  : 'hover:bg-gray-100 text-gray-700'
-                              }`}
-                            >
-                              {day}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Estimated Total Card with dynamic color matching selected format */}
-                  <div className={`rounded-xl p-5 mb-4 ${selectedCategoryColor.selectedBg}`}>
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="text-xs text-white/90 uppercase tracking-wide font-bold">
-                        ESTIMATED TOTAL
-                      </div>
-                      {selectedDays.length > 0 && (
-                        <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold text-white">
-                          {selectedDays.length} DAY
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-3xl font-bold text-white mb-1">
-                      ₹{totalPrice.toLocaleString('en-IN')}
-                    </div>
-                    <div className="text-xs text-white/80">
-                      {selectedFormatData?.name || 'Select format'} • {selectedPositionData?.name || 'Position'} • {selectedDays.length} day{selectedDays.length > 1 ? 's' : ''}
-                    </div>
-                  </div>
+                </div>
+              </div>
 
                   {/* Action Buttons - Single Row, Smaller Size */}
                   <div className="flex items-center gap-2">
@@ -690,11 +507,46 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                       <ChevronDown className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                </>
-              )}
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
+
+        {/* Footer */}
+        {!isLoading && !error && details && (
+          <div className="border-t border-gray-200 px-6 py-3 bg-white flex-shrink-0">
+            <div className="flex items-center justify-end">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => station && addToSaved(station)}
+                  className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-50 transition-colors"
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  Save
+                </button>
+                <button
+                  onClick={() => station && addToCompare(station)}
+                  className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-50 transition-colors"
+                >
+                  <GitCompare className="w-3.5 h-3.5" />
+                  Compare
+                </button>
+                <button
+                  onClick={handleAddToCart}
+                  disabled={selectedDays.length === 0 || !selectedTimeSlot || !selectedFormat}
+                  className="px-5 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Add  ₹{totalPrice.toLocaleString()}
+                </button>
+                <button className="flex items-center gap-1 px-4 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-50 transition-colors">
+                  Add to Budget
+                  <ChevronDown className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
