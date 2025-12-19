@@ -44,7 +44,7 @@ export async function POST(req: Request) {
 
     const text = await resp.text();
 
-    let json: any = {};
+    let json: Record<string, unknown> = {};
     try {
       json = text ? JSON.parse(text) : {};
     } catch {
@@ -54,14 +54,16 @@ export async function POST(req: Request) {
     console.log("📱 Django send OTP response:", resp.status, json);
 
     return NextResponse.json(json, { status: resp.status });
-  } catch (error: any) {
+  } catch (error) {
     console.error("❌ Django send OTP proxy error:", error);
+
+    const errorMessage = error instanceof Error ? error.message : String(error);
 
     return NextResponse.json(
       {
         success: false,
         message: "Django send OTP proxy failed",
-        error: error?.message || String(error),
+        error: errorMessage,
       },
       { status: 500 }
     );

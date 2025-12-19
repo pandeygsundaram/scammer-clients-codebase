@@ -13,7 +13,7 @@ import {
  * and backend format (time_range/percentage_change)
  */
 function normalizeTimeSlotPayload(payload: CreateTimeSlotPayload | Partial<CreateTimeSlotPayload>) {
-  const normalized: any = {};
+  const normalized: Record<string, unknown> = {};
 
   // Required fields
   if (payload.name !== undefined) {
@@ -66,34 +66,40 @@ function normalizeTimeSlotPayload(payload: CreateTimeSlotPayload | Partial<Creat
  * Helper to normalize time slot response from API
  * Converts backend format to frontend format
  */
-function normalizeTimeSlotResponse(slot: any): TimeSlot {
+function normalizeTimeSlotResponse(slot: unknown): TimeSlot {
+  if (typeof slot !== 'object' || slot === null) {
+    throw new Error('Invalid time slot data');
+  }
+
+  const slotObj = slot as Record<string, unknown>;
+
   const normalized: TimeSlot = {
-    id: slot.id || slot._id || slot.uuid,
-    name: slot.name || '',
-    description: slot.description || '',
-    time_range: slot.time_range || null,
-    percentage_change: slot.percentage_change ?? null,
-    is_active: slot.is_active ?? true,
-    created_at: slot.created_at,
-    updated_at: slot.updated_at,
+    id: (slotObj.id || slotObj._id || slotObj.uuid) as string,
+    name: (slotObj.name || '') as string,
+    description: (slotObj.description || '') as string,
+    time_range: (slotObj.time_range || null) as string | null,
+    percentage_change: (slotObj.percentage_change ?? null) as number | null,
+    is_active: (slotObj.is_active ?? true) as boolean,
+    created_at: slotObj.created_at as string | undefined,
+    updated_at: slotObj.updated_at as string | undefined,
   };
 
   // Add media field if present
-  if (slot.media) {
-    normalized.media = slot.media;
+  if (slotObj.media) {
+    normalized.media = slotObj.media as string;
   }
 
   // Add backward compatibility fields
-  if (slot.time_range) {
-    const parts = slot.time_range.split(' - ');
+  if (slotObj.time_range && typeof slotObj.time_range === 'string') {
+    const parts = slotObj.time_range.split(' - ');
     if (parts.length === 2) {
       normalized.start_time = parts[0].trim();
       normalized.end_time = parts[1].trim();
     }
   }
 
-  if (slot.percentage_change !== undefined && slot.percentage_change !== null) {
-    normalized.multiplier = slot.percentage_change;
+  if (slotObj.percentage_change !== undefined && slotObj.percentage_change !== null) {
+    normalized.multiplier = slotObj.percentage_change as number;
   }
 
   return normalized;
@@ -122,12 +128,13 @@ export const radioTimeSlotsAPI = {
 
       console.log('✅ Time slot created successfully:', response);
       return response;
-    } catch (error: any) {
-      console.error('❌ Failed to create time slot:', error.message);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('❌ Failed to create time slot:', errorMessage);
       
       // If error mentions specific fields, log them
-      if (error.message.includes(':')) {
-        console.error('🔴 Field errors detected in:', error.message);
+      if (errorMessage.includes(':')) {
+        console.error('🔴 Field errors detected in:', errorMessage);
       }
       
       throw error;
@@ -148,14 +155,16 @@ export const radioTimeSlotsAPI = {
 
       // Normalize response data
       if (response.data) {
-        let slots: any[] = [];
+        let slots: unknown[] = [];
+        
+        const dataObj = response.data as Record<string, unknown>;
         
         if (Array.isArray(response.data)) {
           slots = response.data;
-        } else if ('results' in response.data) {
-          slots = response.data.results || [];
-        } else if ('time_slots' in response.data) {
-          slots = response.data.time_slots || [];
+        } else if ('results' in dataObj) {
+          slots = Array.isArray(dataObj.results) ? dataObj.results : [];
+        } else if ('time_slots' in dataObj) {
+          slots = Array.isArray(dataObj.time_slots) ? dataObj.time_slots : [];
         }
 
         // Normalize each slot
@@ -170,7 +179,7 @@ export const radioTimeSlotsAPI = {
           return {
             ...response,
             data: {
-              ...response.data,
+              ...dataObj,
               results: normalizedSlots,
             }
           };
@@ -178,8 +187,9 @@ export const radioTimeSlotsAPI = {
       }
 
       return response;
-    } catch (error: any) {
-      console.error('❌ Failed to fetch time slots:', error.message);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('❌ Failed to fetch time slots:', errorMessage);
       throw error;
     }
   },
@@ -203,8 +213,9 @@ export const radioTimeSlotsAPI = {
 
       console.log('✅ Time slot fetched successfully:', response.data);
       return response;
-    } catch (error: any) {
-      console.error('❌ Failed to fetch time slot:', error.message);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('❌ Failed to fetch time slot:', errorMessage);
       throw error;
     }
   },
@@ -234,8 +245,9 @@ export const radioTimeSlotsAPI = {
 
       console.log('✅ Time slot updated successfully:', response);
       return response;
-    } catch (error: any) {
-      console.error('❌ Failed to update time slot:', error.message);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('❌ Failed to update time slot:', errorMessage);
       throw error;
     }
   },
@@ -254,8 +266,9 @@ export const radioTimeSlotsAPI = {
       
       console.log('✅ Time slot deleted successfully');
       return response;
-    } catch (error: any) {
-      console.error('❌ Failed to delete time slot:', error.message);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('❌ Failed to delete time slot:', errorMessage);
       throw error;
     }
   },

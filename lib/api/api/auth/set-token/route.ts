@@ -1,3 +1,4 @@
+// lib/api/api/auth/set-token/route.ts
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -31,7 +32,8 @@ export async function POST(req: Request) {
     });
 
     return res;
-  } catch (e: any) {
-    return NextResponse.json({ ok: false, message: e?.message ?? "Error" }, { status: 500 });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Error";
+    return NextResponse.json({ ok: false, message: errorMessage }, { status: 500 });
   }
 }

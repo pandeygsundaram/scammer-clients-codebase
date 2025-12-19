@@ -1,3 +1,5 @@
+// components/movies/ProjectsIntro.tsx
+
 "use client";
 import { createMovieProject } from "@/lib/movies/createMovie";
 import Image from "next/image";

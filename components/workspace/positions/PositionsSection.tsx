@@ -1,8 +1,9 @@
+// components/workspace/positions/PositionsSection.tsx
 "use client";
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Plus, Edit2, Trash2, MapPin, RefreshCw, X, Save } from "lucide-react";
+import { Plus, Edit2, Trash2, MapPin, X, Save } from "lucide-react";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import toast from "react-hot-toast";
 
