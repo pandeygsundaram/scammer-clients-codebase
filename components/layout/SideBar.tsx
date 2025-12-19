@@ -25,6 +25,7 @@ import { SvgIcon } from '@/components/SvgIcon';
 import { sidebarIcons } from '@/lib/sidebarIcons';
 
 interface SidebarProps {
+  movieId?: string;
   onDepartmentToggle?: (isOpen: boolean) => void;
 }
 
@@ -63,30 +64,7 @@ const rentalSubmenu = [
   { icon: Box, label: 'Props', href: '/rental/props' },
 ];
 
-const printMediaSubmenu = {
-  category: 'Print Media',
-  items: [
-    { icon: Newspaper, label: 'Newspaper', href: '/newspaper' },
-    { icon: BookOpen, label: 'Magazines', href: '/magazines' },
-  ]
-};
-
-const broadcastMediaSubmenu = {
-  category: 'Broadcast Media',
-  items: [
-    { icon: Radio, label: 'Radio', href: '/radio-ad' },
-    { icon: Tv, label: 'TV', href: '/tv-ad' },
-  ]
-};
-
-const ottStreamingSubmenu = {
-  category: 'Web Portals',
-  items: [
-    { icon: Youtube, label: 'Web Portals', href: '/web-portals' },
-  ]
-};
-
-export function Sidebar({ onDepartmentToggle }: SidebarProps) {
+export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
   const pathname = usePathname();
   const [departmentOpen, setDepartmentOpen] = useState(false);
   const [openFilters, setOpenFilters] = useState<Record<string, boolean>>({});
@@ -95,11 +73,11 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
   
   // Check if any submenu item is active
   const isBudgetActive = () => {
-    return pathname === '/newspaper' || 
-           pathname === '/magazines' || 
-           pathname === '/radio-ad' || 
-           pathname === '/tv-ad' || 
-           pathname === '/ott-streaming';
+    return pathname.includes('/newspaper') || 
+           pathname.includes('/magazines') || 
+           pathname.includes('/radio-ad') || 
+           pathname.includes('/tv-ad') || 
+           pathname.includes('/web-portals');
   };
 
   const handleDepartmentToggle = () => {
@@ -110,6 +88,35 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
 
   const toggleFilter = (label: string) => {
     setOpenFilters(prev => ({ ...prev, [label]: !prev[label] }));
+  };
+
+  // Helper function to build media links
+  const getMediaLink = (path: string) => {
+    return movieId ? `/script/${movieId}${path}` : path;
+  };
+
+  // Build dynamic submenus based on movieId
+  const printMediaSubmenu = {
+    category: 'Print Media',
+    items: [
+      { icon: Newspaper, label: 'Newspaper', href: getMediaLink('/print-media/newspaper') },
+      { icon: BookOpen, label: 'Magazines', href: getMediaLink('/print-media/magazines') },
+    ]
+  };
+
+  const broadcastMediaSubmenu = {
+    category: 'Broadcast Media',
+    items: [
+      { icon: Radio, label: 'Radio', href: getMediaLink('/broadcast-media/radio-ad') },
+      { icon: Tv, label: 'TV', href: getMediaLink('/broadcast-media/tv-ad') },
+    ]
+  };
+
+  const ottStreamingSubmenu = {
+    category: 'Web Portals',
+    items: [
+      { icon: Youtube, label: 'Web Portals', href: getMediaLink('/web-portals') },
+    ]
   };
 
   return (
@@ -391,7 +398,7 @@ export function Sidebar({ onDepartmentToggle }: SidebarProps) {
 }
 
 interface NavItemProps {
-  icon: string; // Changed from React.ElementType to string
+  icon: string;
   label: string;
   href: string;
   active: boolean;

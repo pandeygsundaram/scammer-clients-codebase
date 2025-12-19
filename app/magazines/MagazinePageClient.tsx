@@ -44,7 +44,6 @@ function MagazinePageContent({ userName, userEmail }: MagazinePageClientProps) {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   const { compareList } = useCompare();
-  const { cart } = useCart();
 
   useEffect(() => {
     loadNewspapers();

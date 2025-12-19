@@ -137,7 +137,7 @@ export function WebPortalDetailsDrawer({ open, onClose, portal }: WebPortalDetai
       
       price *= durationMultiplier;
       
-      let deviceCount = Object.values(deviceTargeting).filter(Boolean).length;
+    const deviceCount = Object.values(deviceTargeting).filter(Boolean).length;
       if (deviceCount > 1) price *= (1 + (deviceCount - 1) * 0.3);
       
       if (animationSupport) price *= 1.1;
@@ -754,7 +754,7 @@ function ArticleAdContent({
               <label className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg cursor-pointer hover:border-purple-300">
                 <div>
                   <div className="text-sm font-medium text-gray-900">Social Media Sharing</div>
-                  <div className="text-xs text-gray-600">Share on portal's social media channels</div>
+                  <div className="text-xs text-gray-600">Share on portal&apos;s social media channels</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-green-600 font-medium">+25%</span>

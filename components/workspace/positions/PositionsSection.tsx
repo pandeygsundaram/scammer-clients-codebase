@@ -143,7 +143,7 @@ export default function PositionsSection({
       <div className="border-2 border-gray-200/40 dark:border-yellow-800 rounded-xl overflow-hidden bg-transparent">
         <div className="bg-gradient-to-br from-yellow-50 to-orange-50 dark:from-yellow-900/10 dark:to-orange-900/10 p-4 md:p-6 pb-4">
           <div className="flex items-center gap-2">
-            <h3 className="text-[17px] tracking-wider text-gray-100 mt-1 mx-2 dark:text-white">
+            <h3 className="text-[17px] tracking-wider text-gray-800 mt-1 mx-2 dark:text-white">
               {editingPosition ? "Edit Position" : "Add New Position"}
             </h3>
           </div>
