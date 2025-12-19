@@ -1,3 +1,5 @@
+// lib/breakdown/breakdown.ts
+
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -12,8 +14,9 @@ async function getAuthToken() {
   const user = session?.user;
   if (!user) redirect('/auth/login');
   
-  const token = (session as any)?.accessToken;
-  if (!token) throw new Error('No access token');
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') throw new Error('No access token');
   
   return { token, user };
 }
@@ -28,7 +31,7 @@ async function safeJsonParse(res: Response) {
   }
   try {
     return JSON.parse(text);
-  } catch (e) {
+  } catch {
     console.error('Failed to parse JSON:', text);
     throw new Error('Invalid JSON response from server');
   }
@@ -42,8 +45,9 @@ export async function getLocations() {
   const user = session?.user;
   if (!user) return [];
 
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.locations(), {
@@ -75,8 +79,9 @@ export async function getBreakdownLocations(breakdownIds: string[]) {
 
   if (!breakdownIds || breakdownIds.length === 0) return {};
 
-  const token = (session as any)?.accessToken;
-  if (!token) return {};
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return {};
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.locationsByBreakdowns(), {
@@ -155,8 +160,9 @@ export async function getCast() {
   const user = session?.user;
   if (!user) return [];
 
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.cast(), {
@@ -188,8 +194,9 @@ export async function getBreakdownCasts(breakdownIds: string[]) {
 
   if (!breakdownIds || breakdownIds.length === 0) return {};
 
-  const token = (session as any)?.accessToken;
-  if (!token) return {};
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return {};
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.castsByBreakdowns(), {
@@ -365,8 +372,9 @@ export async function getBreakdownExistsForMovie(movieId: string) {
   const user = session?.user;
   if (!user) return false;
 
-  const token = (session as any)?.accessToken;
-  if (!token) return false;
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return false;
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.existsForMovie(movieId), {
@@ -395,8 +403,9 @@ export async function getScreenplayIdWithBreakdown(movieId: string) {
   const user = session?.user;
   if (!user) return null;
 
-  const token = (session as any)?.accessToken;
-  if (!token) return null;
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return null;
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.screenplayWithBreakdown(movieId), {
@@ -561,8 +570,9 @@ export async function getElementCategories() {
   const user = session?.user;
   if (!user) return [];
 
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.elementCategories(), {
@@ -658,8 +668,9 @@ export async function getElementsByCategory(categoryId: string) {
   const user = session?.user;
   if (!user) return [];
 
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.elementsByCategory(categoryId), {
@@ -801,8 +812,9 @@ export async function getTagsByElement(elementId: string) {
   const user = session?.user;
   if (!user) return [];
 
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.tagsByElement(elementId), {
@@ -898,8 +910,9 @@ export async function getBreakdownTags(breakdownId: string) {
   const user = session?.user;
   if (!user) return [];
 
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.breakdownTags(breakdownId), {

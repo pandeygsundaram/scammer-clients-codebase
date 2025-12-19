@@ -1,3 +1,4 @@
+// components/home/script_topbar.tsx
 "use client";
 import { IoSearchOutline, IoNotificationsOutline } from "react-icons/io5";
 import { FaUserCircle } from 'react-icons/fa';

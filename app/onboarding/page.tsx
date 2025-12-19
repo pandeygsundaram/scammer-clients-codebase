@@ -3,18 +3,40 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { ChevronRight, AlertCircle } from 'lucide-react';
 import { accountTypeAPI, AccountType, getRouteForAccountType, formatTags } from '@/lib/api/accountType';
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { data: session, status } = useSession();
   const [hoveredRole, setHoveredRole] = useState<string | null>(null);
   const [accountTypes, setAccountTypes] = useState<AccountType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace('/login');
+    }
+  }, [status, router]);
+
+  // Check if user has already completed onboarding (existing user)
+  useEffect(() => {
+    const isNewUser = sessionStorage.getItem('isNewUser');
+    
+    // If this is an existing user (not new), skip onboarding
+    if (isNewUser === 'false') {
+      router.replace('/');
+      return;
+    }
+  }, [router]);
+
   // Fetch account types from API
   useEffect(() => {
+    if (status !== "authenticated") return;
+
     const fetchAccountTypes = async () => {
       try {
         setIsLoading(true);
@@ -41,7 +63,7 @@ export default function OnboardingPage() {
     };
 
     fetchAccountTypes();
-  }, []);
+  }, [status]);
 
   const handleRoleSelect = (accountType: AccountType) => {
     const route = getRouteForAccountType(accountType.name);
@@ -53,8 +75,31 @@ export default function OnboardingPage() {
       description: accountType.description,
     }));
     
+    // Mark onboarding as started
+    sessionStorage.setItem('onboardingInProgress', 'true');
+    
     router.push(route);
   };
+
+  // Show loading while checking authentication
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: 'url(/after-login/bg.png)' }}>
+        <div className="bg-white rounded-3xl p-12 shadow-2xl">
+          <div className="flex flex-col items-center justify-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+            <p className="text-gray-600">Loading...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Don't render if not authenticated
+  if (status !== "authenticated") {
+    return null;
+  }
 
   return (
     <div 

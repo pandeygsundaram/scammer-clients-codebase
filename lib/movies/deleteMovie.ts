@@ -1,3 +1,4 @@
+// lib/movies/deleteMovie.ts
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -13,8 +14,9 @@ export async function deleteMovieProject(id: string) {
 
   if (!id) throw new Error('Missing movie ID');
 
-  const token = (session as any)?.accessToken;
-  if (!token) throw new Error('No access token');
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') throw new Error('No access token');
 
   const result = await deleteMovie(id, token);
 
