@@ -329,13 +329,13 @@ export function CompareDrawer({ open, onClose }: CompareDrawerProps) {
                           <button
                             onClick={() => addToSaved(newspaper)}
                             className={`flex-1 py-2 px-3 rounded-md text-xs font-medium transition-colors ${
-                              isSaved(newspaper.id)
+                              isSaved(String(newspaper.id))
                                 ? 'bg-blue-600 text-white'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                             }`}
                           >
                             <Bookmark className="w-3.5 h-3.5 inline mr-1" />
-                            {isSaved(newspaper.id) ? 'Saved' : 'Save'}
+                            {isSaved(String(newspaper.id)) ? 'Saved' : 'Save'}
                           </button>
                           <button
                             onClick={() => handleAddToCart(newspaper, comparedPrice)}

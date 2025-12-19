@@ -30,7 +30,7 @@ const navItems = [
 
 export default function WorkspaceSidebar() {
   const pathname = usePathname();
-  const { signOut } = useAuth();
+  const { logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   return (
@@ -82,7 +82,7 @@ export default function WorkspaceSidebar() {
         </button>
 
         <button
-          onClick={signOut}
+          onClick={logout}
           className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/30 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors"
         >
           <LogOut className="w-5 h-5" />
