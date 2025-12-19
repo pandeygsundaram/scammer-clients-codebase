@@ -1,11 +1,14 @@
-// components/radio/CreateAdsSection.tsx
 'use client';
 
 import { useState } from 'react';
 import { AddNewAdFormat } from './AddNewAdFormat';
 import { RecentlyAddedAds } from './RecentlyAddedAds';
 
-export function CreateAdsSection() {
+interface CreateAdsSectionProps {
+  mediaId: string; // Radio station ID to filter ads
+}
+
+export function CreateAdsSection({ mediaId }: CreateAdsSectionProps) {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const handleAdFormatCreated = () => {
@@ -22,7 +25,7 @@ export function CreateAdsSection() {
 
       {/* Right - Recently Added */}
       <div>
-        <RecentlyAddedAds refreshKey={refreshKey} />
+        <RecentlyAddedAds refreshKey={refreshKey} mediaId={mediaId} />
       </div>
     </div>
   );

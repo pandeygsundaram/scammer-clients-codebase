@@ -5,6 +5,7 @@ import "./globals.css";
 
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CompareProvider } from "@/contexts/CompareContext";
+import SessionProvider from "@/components/SessionProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -21,11 +22,13 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className} suppressHydrationWarning>
-        <AuthProvider>
-          <CompareProvider>
-            {children}
-          </CompareProvider>
-        </AuthProvider>
+        <SessionProvider>
+          <AuthProvider>
+            <CompareProvider>
+              {children}
+            </CompareProvider>
+          </AuthProvider>
+        </SessionProvider>
       </body>
     </html>
   );

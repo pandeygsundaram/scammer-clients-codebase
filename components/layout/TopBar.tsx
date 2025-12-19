@@ -29,7 +29,7 @@ const languageOptions = ['All Language', 'English', 'Hindi', 'Multi Language'];
 const formatOptions = ['All Format', 'Full Page', 'Half Page', 'Quarter Page', 'Jacket/Cover'];
 const sortOptions = ['Popular', 'Price: High to Low', 'Price: Low to High', 'Highest Reach', 'Newest'];
 
-// Page name mapping
+// Page name mapping - fallback if pageName prop is not provided
 const pageNames: Record<string, string> = {
   '/overview': 'Overview',
   '/script-writing': 'Script Writing',
@@ -55,6 +55,9 @@ interface TopBarProps {
   sidebarExpanded?: boolean;
   userName?: string;
   userEmail?: string;
+  movieName?: string;
+  pageName?: string;
+  searchPlaceholder?: string;
   onSearch?: (query: string) => void;
   onLocationFilter?: (location: string) => void;
   onLanguageFilter?: (language: string) => void;
@@ -66,6 +69,9 @@ export function TopBar({
   sidebarExpanded = false,
   userName,
   userEmail,
+  movieName = 'Project',
+  pageName,
+  searchPlaceholder = 'Search...',
   onSearch,
   onLocationFilter,
   onLanguageFilter,
@@ -97,8 +103,9 @@ export function TopBar({
   const displayEmail = userEmail || 'user@cineartery.com';
   const userInitial = displayName.charAt(0).toUpperCase();
 
-  // Get current page name
-  const currentPageName = pageNames[pathname] || 'Project';
+  // Get current page name - use prop if provided, otherwise fallback to pathname
+  const displayPageName = pageName || pageNames[pathname] || 'Project';
+  const displayMovieName = movieName || 'Project';
 
   // Scroll behavior
   useEffect(() => {
@@ -242,14 +249,14 @@ export function TopBar({
 
   return (
     <>
-      {/* Fixed Top Row - Always visible, never moves */}
-      <div className="fixed top-0 right-0 left-55 h-16 bg-white dark:bg-card border-b border-border z-30">
+      {/* Fixed Top Row - Shows Movie Name */}
+      <div className="fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-30">
         <div className="h-full px-6 flex items-center justify-between">
-          {/* Left - Project Info */}
+          {/* Left - Project Info - SHOWS MOVIE NAME */}
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2.5">
               <span className="px-2 py-1 bg-blue-100 text-blue-600 text-xs font-bold rounded">V2</span>
-              <span className="text-sm font-semibold text-foreground">{currentPageName}</span>
+              <span className="text-sm font-semibold text-foreground">{displayMovieName}</span>
             </div>
             <div className="h-6 w-px bg-border" />
             <button className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
@@ -262,7 +269,7 @@ export function TopBar({
 
           {/* Right - Actions */}
           <div className="flex items-center gap-2">
-            {/* Cart Button - PRIMARY BLUE */}
+            {/* Cart Button */}
             <button 
               onClick={() => setCartOpen(true)}
               className="relative flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
@@ -284,7 +291,7 @@ export function TopBar({
               </span>
             </button>
 
-            {/* Messages - PRIMARY BLUE */}
+            {/* Messages */}
             <button className="relative p-2 hover:bg-blue-700 rounded-lg transition-colors bg-blue-600">
               <MessageCircle className="w-5 h-5 text-white" />
             </button>
@@ -331,7 +338,6 @@ export function TopBar({
                     transition={{ duration: 0.15 }}
                     className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-card border border-border rounded-lg shadow-lg py-2 z-50"
                   >
-                    {/* User Info */}
                     <div className="px-4 py-3 border-b border-border">
                       <div className="text-sm font-semibold text-foreground">
                         {displayName}
@@ -341,7 +347,6 @@ export function TopBar({
                       </div>
                     </div>
 
-                    {/* Menu Items */}
                     <div className="py-1">
                       <button
                         onClick={() => router.push('/profile')}
@@ -359,7 +364,6 @@ export function TopBar({
                       </button>
                     </div>
 
-                    {/* Logout */}
                     <div className="border-t border-border pt-1">
                       <button
                         onClick={handleLogout}
@@ -377,7 +381,7 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Movable Sections - Shifts when sidebar opens */}
+      {/* Movable Sections - Shows Page Name */}
       <motion.div
         className="fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-20 shadow-sm"
         animate={{ 
@@ -390,21 +394,20 @@ export function TopBar({
           damping: 30 
         }}
       >
-        {/* Second Row - List Info & Actions */}
+        {/* Second Row - SHOWS PAGE NAME */}
         <div className="px-6 py-3 flex items-center justify-between border-b border-border">
-          {/* Left - List Info & Search */}
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               <div className="w-5 h-5 border-2 border-foreground rounded flex items-center justify-center">
                 <div className="w-2.5 h-2.5 border-2 border-foreground rounded-sm" />
               </div>
-              <span className="text-sm font-semibold text-foreground">List Name</span>
+              <span className="text-sm font-semibold text-foreground">{displayPageName}</span>
             </div>
             <span className="text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded font-medium">5 Lists</span>
             <div className="relative">
               <input
                 type="text"
-                placeholder="Search newspapers..."
+                placeholder={searchPlaceholder}
                 value={searchQuery}
                 onChange={handleSearchChange}
                 className="w-64 h-9 pl-9 pr-3 text-sm bg-muted border border-border rounded-lg placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -424,16 +427,13 @@ export function TopBar({
             </div>
           </div>
 
-          {/* Right - Actions */}
           <div className="flex items-center gap-2">
-            {/* PRIMARY BLUE BUTTON */}
             <button className="h-9 px-4 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
               Add to List
             </button>
             <button className="p-2 hover:bg-muted rounded-lg transition-colors">
               <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
             </button>
-            {/* PRIMARY BLUE BUTTON */}
             <button className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
               <MessageSquare className="w-4 h-4" />
             </button>
@@ -442,14 +442,11 @@ export function TopBar({
 
         {/* Third Row - Filters */}
         <div className="px-6 py-3 flex items-center gap-4 border-b border-border">
-          {/* Filter Icon */}
           <div className="flex items-center gap-2 text-muted-foreground">
             <Filter className="w-4 h-4" />
           </div>
 
-          {/* Filter Dropdowns */}
           <div className="flex items-center gap-2 flex-1">
-            {/* Location Filter */}
             <FilterDropdown
               label={selectedLocation}
               options={locationOptions}
@@ -458,7 +455,6 @@ export function TopBar({
               onSelect={(value) => handleSelect('location', value)}
             />
 
-            {/* Language Filter */}
             <FilterDropdown
               label={selectedLanguage}
               options={languageOptions}
@@ -467,7 +463,6 @@ export function TopBar({
               onSelect={(value) => handleSelect('language', value)}
             />
 
-            {/* Format Filter */}
             <FilterDropdown
               label={selectedFormat}
               options={formatOptions}
@@ -476,7 +471,6 @@ export function TopBar({
               onSelect={(value) => handleSelect('format', value)}
             />
 
-            {/* Sort By */}
             <FilterDropdown
               label={selectedSort}
               options={sortOptions}
@@ -486,7 +480,6 @@ export function TopBar({
             />
           </div>
 
-          {/* Reset Filter */}
           <button 
             onClick={resetFilters}
             className="flex items-center gap-1.5 text-sm text-destructive hover:text-destructive/80 font-medium transition-colors disabled:opacity-50"
@@ -520,7 +513,6 @@ export function TopBar({
         </AnimatePresence>
       </motion.div>
 
-      {/* Cart Drawer with smooth animation */}
       <AnimatePresence>
         {cartOpen && (
           <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
@@ -555,13 +547,11 @@ function FilterDropdown({ label, options, isOpen, onToggle, onSelect }: FilterDr
       <AnimatePresence>
         {isOpen && (
           <>
-            {/* Backdrop */}
             <div 
               className="fixed inset-0 z-40" 
               onClick={onToggle}
             />
             
-            {/* Dropdown */}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}

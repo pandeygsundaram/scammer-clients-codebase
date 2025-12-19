@@ -1,10 +1,10 @@
 "use client";
-import { createScreenplay, parseFountain, createScreenplayFromParsed, getAllScreenplays } from "@/lib/screenplay/screenplay";
+import { createScreenplay, parseFountain, createScreenplayFromParsed,} from "@/lib/screenplay/screenplay";
 import { useRouter } from 'next/navigation';
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { IoAdd, IoCloudUpload } from "react-icons/io5";
-import type { Screenplay, ParsedScene } from '@/types/screenplay';
+import type { ParsedScene } from '@/types/screenplay';
 
 export default function ScriptIntro({ movieId }: { movieId: string }) {
     const [started, setStarted] = useState(false);
@@ -14,18 +14,12 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
         try {
             const saved = localStorage.getItem("projects_intro_started");
             if (saved === "1") setStarted(true);
-        } catch (e) {
+        } catch {
             // ignore
         }
     }, []);
 
-    const handleStart = () => {
-        setStarted(true);
-        try {
-            localStorage.setItem("projects_intro_started", "1");
-        } catch (e) { }
-    };
-
+   
     const [modalOpen, setModalOpen] = useState(false);
     const [projectName, setProjectName] = useState("");
 
@@ -143,7 +137,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
         const heading = scene.heading || '';
         const lines: string[] = Array.isArray(scene.lines) ? scene.lines : (scene.lines ? [scene.lines] : []);
 
-        const headingRe = /^\s*(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.|INT|EXT)\b/i;
+       
         const isAllCaps = (s: string) => {
             const t = s.trim();
             if (!t) return false;
@@ -417,10 +411,10 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
                             }}
                         />
 
-                        <aside className={`absolute right-0 top-16 bottom-0 w-[420px] bg-white rounded-l-2xl shadow-2xl z-50 transform transition-transform duration-300 flex flex-col ${importVisible ? 'translate-x-0' : 'translate-x-full'}`}>
+                        <aside className={`absolute right-0 top-16 bottom-0 w-105 bg-white rounded-l-2xl shadow-2xl z-50 transform transition-transform duration-300 flex flex-col ${importVisible ? 'translate-x-0' : 'translate-x-full'}`}>
                             <div className="border-b">
                                 <div className="flex items-center gap-3 bg-blue-500 p-6 ">
-                                    <img src="/s5.svg" alt="import" className="w-10 h-10" />
+                                    <Image width={10} height={10} src="/s5.svg" alt="import" className="w-10 h-10" />
                                     <div>
                                         <h3 className="font-semibold text-white">Import Screenplay</h3>
                                         <p className="text-sm text-white">Supported: .fdx, .txt, .pdf, .fountain</p>
@@ -474,7 +468,10 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
                                         className="w-full border-2 border-dashed border-blue-200 rounded-lg p-6 text-center cursor-pointer hover:bg-blue-50"
                                     >
                                         <div className="flex flex-col items-center gap-2">
-                                            <img src="/file.svg" alt="upload" className="w-10 h-10" />
+                                            <Image
+                                            width={10}
+                                            height={10}
+                                            src="/file.svg" alt="upload" className="w-10 h-10" />
                                             <div className="font-medium text-sm text-blue-600">Click or drag files here to upload</div>
                                             <div className="text-xs text-gray-500">Supported: .fdx, .txt, .pdf, .fountain</div>
                                         </div>
