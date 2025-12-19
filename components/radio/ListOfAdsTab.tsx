@@ -320,7 +320,7 @@ export function ListOfAdsTab() {
                         </div>
                         <h3 className="text-sm font-semibold text-gray-900 mb-1">No formats found</h3>
                         <p className="text-xs text-gray-600">
-                          Try adjusting your search or filter to find what you're looking for.
+                          Try adjusting your search or filter to find what you&rsquo;re looking for.
                         </p>
                       </div>
                     </td>

@@ -12,7 +12,7 @@ async function safeJsonParse(res: Response) {
   }
   try {
     return JSON.parse(text);
-  } catch (e) {
+  } catch {
     console.error('Failed to parse JSON:', text);
     throw new Error('Invalid JSON response from server');
   }
@@ -87,7 +87,7 @@ export async function editMovie({
   token,
 }: {
   id: string;
-  updates: Record<string, any>;
+  updates: Record<string, string | number | boolean | null>;
   token: string;
 }) {
   const url = DJANGO_MOVIES.edit(id);

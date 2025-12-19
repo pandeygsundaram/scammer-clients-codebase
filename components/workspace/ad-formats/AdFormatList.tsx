@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, TrendingUp } from "lucide-react";
+import { Plus } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 
 interface AdFormatListProps {

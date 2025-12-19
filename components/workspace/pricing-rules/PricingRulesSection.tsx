@@ -3,11 +3,9 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
-  Calendar,
   Plus,
   Edit2,
   Trash2,
-  Power,
   CalendarDays,
   Save,
   X,
@@ -310,7 +308,7 @@ export default function PricingRulesSection({
           {DAYS_OF_WEEK.map((day, index) => {
             const pricing = dailyPricing[day.key] || { multiplier: 1.0 };
             const multiplier = pricing.multiplier || 1.0;
-            const percentage = ((multiplier - 1) * 100).toFixed(0);
+     
 
             return (
               <motion.div

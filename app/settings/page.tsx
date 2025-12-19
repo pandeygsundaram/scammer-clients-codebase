@@ -1,13 +1,7 @@
 import { auth } from '@/lib/auth/authConfig';
 import { redirect } from 'next/navigation';
-
-import DashboardCards from '@/components/home/dashboardcards';
-import MySchedules from '@/components/home/myschedules';
-import RecentActivity from '@/components/home/recentactivity';
-import RecentProjects from '@/components/home/recentprojects';
 import Sidebar from '@/components/home/sidebar';
 import Topbar from '@/components/home/topbar';
-import ProjectList from "@/components/home/projectlist";
 import SettingsForm from '@/components/settings/SettingsForm';
 
 
