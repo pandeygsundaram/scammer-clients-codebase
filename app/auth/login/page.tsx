@@ -9,7 +9,7 @@ export default function LoginPage() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading,setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const router = useRouter();

@@ -44,7 +44,6 @@ function NewspaperPageContent({ userName, userEmail }: NewspaperPageClientProps)
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   const { compareList } = useCompare();
-  const { cart } = useCart();
 
   useEffect(() => {
     loadNewspapers();

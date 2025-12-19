@@ -163,7 +163,7 @@ function WebPortalPageContent() {
           <div className="bg-white px-4 py-4 border-b border-gray-200">
             <h1 className="text-lg font-semibold text-gray-900 mb-1">Web Portals</h1>
             <p className="text-sm text-gray-600">
-              Advertise across India's leading OTT platforms with customizable video and display ad packages.
+              Advertise across India&apos;s leading OTT platforms with customizable video and display ad packages.
             </p>
           </div>
 
