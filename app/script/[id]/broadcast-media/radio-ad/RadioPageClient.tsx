@@ -10,7 +10,6 @@ import { CartDrawer } from '@/components/newspaper/CartDrawer';
 import { useRadioCompare } from '@/contexts/RadioCompareContext';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
-import { LayoutProvider } from '@/contexts/LayoutContext';
 import { RadioCompareProvider } from '@/contexts/RadioCompareContext';
 import { cn } from '@/lib/utils';
 import { AlertCircle, RefreshCw } from 'lucide-react';
@@ -46,11 +45,15 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
 
   const { compareList } = useRadioCompare();
 
-  // Log movie ID for debugging
+  // Debug props
   useEffect(() => {
-    console.log('📽️ Current Movie ID:', movieId);
-    console.log('🎬 Current Movie Name:', movieName);
-  }, [movieId, movieName]);
+    console.log('🔍 RadioPageContent Props:', {
+      movieId: { value: movieId, type: typeof movieId },
+      movieName: { value: movieName, type: typeof movieName },
+      userName: { value: userName, type: typeof userName },
+      userEmail: { value: userEmail, type: typeof userEmail },
+    });
+  }, [movieId, movieName, userName, userEmail]);
 
   // Fetch stations from API on mount
   useEffect(() => {
@@ -146,6 +149,7 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
   };
 
   const handleViewDetails = (station: TransformedRadioStation) => {
+    console.log('🔍 handleViewDetails called with station:', station);
     setSelectedStation(station);
     setDetailsOpen(true);
   };
@@ -166,16 +170,21 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
     setSortOption('Popular');
   };
 
+  // ✅ CRITICAL: Ensure all string props are actually strings
+  const safeMovieId = String(movieId || '');
+  const safeMovieName = String(movieName || 'Project');
+  const safeUserName = userName ? String(userName) : undefined;
+  const safeUserEmail = userEmail ? String(userEmail) : undefined;
+
   return (
     <div className="min-h-screen bg-background">
-      {/* ✅ PASS movieId to Sidebar */}
-      <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
+      <Sidebar movieId={safeMovieId} onDepartmentToggle={handleSidebarToggle} />
       
       <TopBar 
         sidebarExpanded={sidebarExpanded}
-        userName={userName}
-        userEmail={userEmail}
-        movieName={movieName}
+        userName={safeUserName}
+        userEmail={safeUserEmail}
+        movieName={safeMovieName}
         pageName="Radio Advertising"
         searchPlaceholder="Search radio stations..."
         onSearch={setSearchQuery}
@@ -331,11 +340,21 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
 }
 
 export default function RadioPageClient(props: RadioPageClientProps) {
+  console.log('🔍 RadioPageClient received props:', props);
+  
+  // ✅ Ensure all props are strings with extra safety
+  const safeProps = {
+    movieId: String(props.movieId || ''),
+    movieName: String(props.movieName || 'Project'),
+    userName: props.userName ? String(props.userName) : undefined,
+    userEmail: props.userEmail ? String(props.userEmail) : undefined,
+  };
+
+  console.log('🔍 RadioPageClient safe props:', safeProps);
+
   return (
-    <LayoutProvider>
-      <RadioCompareProvider>
-        <RadioPageContent {...props} />
-      </RadioCompareProvider>
-    </LayoutProvider>
+    <RadioCompareProvider>
+      <RadioPageContent {...safeProps} />
+    </RadioCompareProvider>
   );
 }

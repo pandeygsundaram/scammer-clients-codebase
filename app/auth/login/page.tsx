@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { setAuthToken, setRefreshToken, setUserProfile } from "@/lib/api/config";
 
 export default function LoginPage() {
   const [step, setStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
-  const [loading,setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const router = useRouter();
@@ -26,6 +26,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     setMessage("");
+    
     fetch('/api/otp/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -37,8 +38,8 @@ export default function LoginPage() {
           setError(json.message || 'Failed to send OTP');
         } else {
           setStep('otp');
-          setMessage('OTP sent');
-          setResendCooldown(30); 
+          setMessage('OTP sent successfully');
+          setResendCooldown(30);
         }
       })
       .catch(() => setError('Network error sending OTP'))
@@ -47,27 +48,87 @@ export default function LoginPage() {
 
   const handleOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!otp || otp.length !== 4) {
+      setError("Please enter a valid 4-digit OTP");
+      return;
+    }
+
     setLoading(true);
     setError("");
     setMessage("");
-    signIn('credentials', { redirect: false, mobile: phone, otp })
-      .then((res: any) => {
-        if (res?.ok) {
-          setMessage('Login successful');
-          router.push('/');
-        } else {
-          setError(res?.error || 'Invalid OTP');
+
+    console.log('📤 Verifying OTP...');
+
+    fetch('/api/otp/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mobile: phone, otp }),
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        
+        console.log('📥 Verify Response:', json);
+        
+        if (!res.ok || !json.success) {
+          setError(json.message || 'Invalid OTP. Please try again.');
+          return;
         }
+
+        // ✅ CRITICAL: Store tokens and profile in localStorage
+        const token = json.data?.token;
+        const refreshToken = json.data?.refresh_token;
+        const profileData = json.data?.profile_data;
+
+        console.log('🔍 Token received:', token ? 'YES' : 'NO');
+        console.log('🔍 Profile received:', profileData ? 'YES' : 'NO');
+
+        if (!token) {
+          setError('No authentication token received');
+          console.error('❌ No token in response');
+          return;
+        }
+
+        // Store auth data
+        console.log('💾 Storing authentication data...');
+        setAuthToken(token);
+        
+        if (refreshToken) {
+          setRefreshToken(refreshToken);
+        }
+        
+        if (profileData) {
+          setUserProfile(profileData);
+        }
+
+        console.log('✅ Token stored successfully');
+        
+        // Verify it was stored
+        const storedToken = localStorage.getItem('cineartery_auth_token');
+        console.log('🔍 Verification - Token in localStorage:', storedToken ? 'YES' : 'NO');
+
+        setMessage('Login successful! Redirecting...');
+        
+        // Redirect to home page
+        setTimeout(() => {
+          router.push('/');
+          router.refresh();
+        }, 500);
       })
-      .catch(() => setError('Sign in failed'))
+      .catch((err) => {
+        console.error('❌ Login error:', err);
+        setError('Login failed. Please try again.');
+      })
       .finally(() => setLoading(false));
   };
 
   const handleResend = () => {
     if (resendCooldown > 0) return;
+    
     setError("");
     setMessage("");
     setLoading(true);
+    
     fetch('/api/otp/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -78,7 +139,7 @@ export default function LoginPage() {
         if (!res.ok || !json.success) {
           setError(json.message || 'Failed to resend OTP');
         } else {
-          setMessage('OTP resent');
+          setMessage('OTP resent successfully');
           setResendCooldown(30);
         }
       })
@@ -121,21 +182,14 @@ export default function LoginPage() {
             </div>
 
             {error && <p className="text-red-500 text-sm">{error}</p>}
+            {message && <p className="text-green-500 text-sm">{message}</p>}
 
             <button
               type="submit"
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer"
+              disabled={loading}
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Login with OTP
-            </button>
-
-            <button
-              type="button"
-              onClick={() => signIn("google", { callbackUrl: "/" })}
-              className="cursor-pointer mt-3 w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 py-2 rounded-lg font-medium transition"
-            >
-              <img src="/google.png" alt="Google" className="w-5 h-5" />
-              Continue with Google
+              {loading ? 'Sending OTP...' : 'Login with OTP'}
             </button>
           </form>
         )}
@@ -153,42 +207,61 @@ export default function LoginPage() {
                 value={phone}
                 className="w-full bg-transparent outline-none text-gray-500 cursor-not-allowed"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("phone");
+                  setOtp("");
+                  setError("");
+                  setMessage("");
+                }}
+                className="text-blue-600 hover:underline text-sm ml-2"
+              >
+                Change
+              </button>
             </div>
 
-            <label className="text-gray-700 text-sm font-medium">OTP</label>
+            <label className="text-gray-700 text-sm font-medium">Enter OTP</label>
             <input
-              type="password"
+              type="text"
               inputMode="numeric"
-              maxLength={6}
+              maxLength={4}
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-              placeholder="••••••"
-              className="w-full border rounded-lg px-3 py-2 bg-gray-50 outline-none tracking-widest text-left text-gray-700 text-2xl"
+              placeholder="••••"
+              className="w-full border rounded-lg px-3 py-2 bg-gray-50 outline-none tracking-widest text-center text-gray-700 text-2xl"
             />
 
             {error && (
               <p className="text-red-500 text-sm">
-                {error}{" "}
-                <button
-                  type="button"
-                  className="text-blue-600 hover:underline ml-1 cursor-pointer"
-                  onClick={() => {
-                    setOtp("");
-                    setError("");
-                    console.log("Mock OTP resent");
-                  }}
-                >
-                  Request again
-                </button>
+                {error}
               </p>
             )}
+            
+            {message && <p className="text-green-500 text-sm">{message}</p>}
 
             <button
               type="submit"
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer"
+              disabled={loading}
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Verify
+              {loading ? 'Verifying...' : 'Verify OTP'}
             </button>
+
+            <div className="text-center text-sm text-gray-600">
+              {resendCooldown > 0 ? (
+                <p>Resend OTP in {resendCooldown}s</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={loading}
+                  className="text-blue-600 hover:underline disabled:opacity-50"
+                >
+                  Resend OTP
+                </button>
+              )}
+            </div>
           </form>
         )}
       </div>

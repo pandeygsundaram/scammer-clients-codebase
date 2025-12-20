@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';
 import { fetchRadioStationDetails } from '@/lib/api/radio';
 import type { TransformedRadioStation } from '@/lib/api/radio';
+import type { CartItemCreate } from '@/lib/api/cart';
 
 interface DetailsDrawerProps {
   open: boolean;
@@ -22,6 +23,7 @@ interface AdFormat {
   name: string;
   description: string;
   price: number;
+  base_duration: number;
   adformat_fixed_price: Array<{
     duration: number;
     price: number;
@@ -55,29 +57,14 @@ interface StationDetails {
   time_slot: TimeSlot[];
 }
 
-interface CartItem {
-  newspaper_id: string;
-  newspaper_name: string;
-  newspaper_description: string;
-  format: string;
-  format_id: string;
-  format_display: string;
-  position: string;
-  position_id: string;
-  position_display: string;
-  selected_days: string[];
-  insertions: number;
-  base_price: number;
-}
-
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const weekends = ['Sat', 'Sun'];
 
 const durations = [
-  { value: '10s', label: '10s', rate: '0.6x' },
-  { value: '15s', label: '15s', rate: '0.8x' },
-  { value: '30s', label: '30s', rate: '1x' },
-  { value: '60s', label: '60s', rate: '1.8x' },
+  { value: 10, label: '10s', rate: '0.6x' },
+  { value: 15, label: '15s', rate: '0.8x' },
+  { value: 30, label: '30s', rate: '1x' },
+  { value: 60, label: '60s', rate: '1.8x' },
 ];
 
 export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
@@ -87,7 +74,7 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
   const [error, setError] = useState<string | null>(null);
 
   // Selection states
-  const [selectedDuration, setSelectedDuration] = useState('30s');
+  const [selectedDuration, setSelectedDuration] = useState(30);
   const [campaignDays, setCampaignDays] = useState(5);
   const [totalSlots, setTotalSlots] = useState(25);
   const [perDaySlot, setPerDaySlot] = useState(5);
@@ -175,33 +162,35 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
       return;
     }
 
-    if (!details || !selectedTimeSlot) {
-      toast.error('Please select a time slot');
+    if (!details || !selectedFormat) {
+      toast.error('Please select an ad format');
       return;
     }
 
-    const selectedSlotData = details.time_slot.find(t => t.id === selectedTimeSlot);
     const selectedFormatData = details.ad_formats.find(f => f.id === selectedFormat);
     
-    const cartItem: CartItem = {
-      newspaper_id: station.id,
-      newspaper_name: station.name,
-      newspaper_description: station.description,
-      format: selectedFormat,
+    if (!selectedFormatData) {
+      toast.error('Selected format not found');
+      return;
+    }
+
+    // ✅ CRITICAL FIX: Create proper CartItemCreate object for RADIO
+    const cartItem: CartItemCreate = {
+      item_type: 'broadcast',
+      radio_id: station.id,
+      radio_name: station.name,
+      radio_description: station.description || details.media_data.description,
       format_id: selectedFormat,
-      format_display: selectedFormatData?.name || 'Radio Ad',
-      position: selectedSlotData?.name || 'Time Slot',
-      position_id: selectedTimeSlot,
-      position_display: selectedSlotData?.name || 'Time Slot',
+      format_display: selectedFormatData.name,
       selected_days: selectedDays,
       insertions: totalSlots,
-      base_price: selectedFormatData?.price || details.media_data.base_rate,
+      duration: selectedDuration,
+      base_price: selectedFormatData.price,
     };
 
-    await addToCart(cartItem);
+    console.log('📦 Adding radio station to cart:', cartItem);
 
-    toast.success('Added to cart successfully!');
-    onClose();
+    await addToCart(cartItem);
   };
 
   const selectedFormatData = details?.ad_formats.find(f => f.id === selectedFormat);
@@ -481,7 +470,7 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
                 <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Duration:</span>
-                    <span className="font-medium text-gray-900">{selectedDuration} x {campaignDays}</span>
+                    <span className="font-medium text-gray-900">{selectedDuration}s x {campaignDays}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-blue-600 font-medium">Campaign:</span>
@@ -585,7 +574,7 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
                 </button>
                 <button
                   onClick={handleAddToCart}
-                  disabled={selectedDays.length === 0 || !selectedTimeSlot || !selectedFormat}
+                  disabled={selectedDays.length === 0 || !selectedFormat}
                   className="px-5 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Add  ₹{totalPrice.toLocaleString()}

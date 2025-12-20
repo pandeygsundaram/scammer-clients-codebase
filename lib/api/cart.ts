@@ -68,6 +68,7 @@ export interface CartItemUpdate {
   insertions?: number;
   quantity?: number;
   // Radio-specific fields
+  broadcast_ad_format?: string | number;
   ad_time_slot?: string | number;
   duration?: number;
   [key: string]: any;
@@ -244,11 +245,11 @@ export const cartAPI = {
         let item: CartItem;
 
         if (item_type === 'broadcast') {
-          const timeSlotData = raw.cart?.item?.ad_time_slot ?? {};
-          const time_slot_id = timeSlotData.id;
-          const time_slot_display = timeSlotData.name ?? timeSlotData.time_slot ?? 'Morning';
-          const duration = raw.cart?.item?.duration ?? 30;
-          const base_price: number = timeSlotData.price ?? 0;
+          const formatData = raw.cart?.item?.ad_format ?? {};
+          const format_id = formatData.id;
+          const format_display = formatData.name ?? 'Standard Format';
+          const duration = formatData.base_duration ?? 30;
+          const base_price: number = formatData.price ?? 0;
 
           item = {
             id,
@@ -257,9 +258,8 @@ export const cartAPI = {
             media: media_id,
             radio_name: media_name,
             radio_description: media_description,
-            time_slot_id,
-            time_slot_display,
-            ad_time_slot: time_slot_id,
+            format_id,
+            format_display,
             duration,
             selected_days,
             ad_days: selected_days,
@@ -399,11 +399,17 @@ export const cartAPI = {
         );
       }
       
-      // Step 1: Create cart item
-      const createPayload = {
+      // Step 1: Create cart item - ✅ USE CORRECT FIELD NAME
+      const createPayload: any = {
         item_type: itemType,
-        media: mediaId,
       };
+
+      // ✅ CRITICAL FIX: Use correct field names based on item type
+      if (itemType === 'broadcast') {
+        createPayload.broadcast_media = mediaId;
+      } else {
+        createPayload.media = mediaId;
+      }
 
       console.log('📤 Step 1: Creating cart item with payload:', JSON.stringify(createPayload, null, 2));
 
@@ -437,6 +443,14 @@ export const cartAPI = {
           );
         }
         
+        if (errorData.broadcast_media && Array.isArray(errorData.broadcast_media)) {
+          const errorMsg = errorData.broadcast_media[0];
+          throw new Error(
+            `Broadcast media validation failed: ${typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg)}. ` +
+            `The radio station ID "${mediaId}" was not found in the database.`
+          );
+        }
+        
         throw new Error(errorData.message || `Failed to create cart item: ${createResponse.status}`);
       }
 
@@ -464,11 +478,9 @@ export const cartAPI = {
       const updatePayload: any = {};
 
       if (itemType === 'broadcast') {
-        if (item.time_slot_id) {
-          updatePayload.ad_time_slot = String(item.time_slot_id).trim();
-        }
-        if (item.duration) {
-          updatePayload.duration = item.duration;
+        // ✅ CRITICAL FIX: Use broadcast_ad_format for radio items
+        if (item.format_id) {
+          updatePayload.broadcast_ad_format = String(item.format_id).trim();
         }
       } else {
         if (item.format_id) {
@@ -549,9 +561,8 @@ export const cartAPI = {
           radio_id: item.radio_id,
           radio_name: item.radio_name,
           radio_description: item.radio_description,
-          time_slot_id: item.time_slot_id,
-          time_slot_display: item.time_slot_display,
-          ad_time_slot: item.time_slot_id,
+          format_id: item.format_id,
+          format_display: item.format_display,
           duration: item.duration,
         });
       } else {
@@ -585,6 +596,7 @@ export const cartAPI = {
       const token = getAuthToken();
       const payload: any = {};
 
+      // Print media fields
       if (updates.ad_format !== undefined) {
         payload.ad_format = String(updates.ad_format).trim();
       }
@@ -592,6 +604,10 @@ export const cartAPI = {
         payload.ad_position = String(updates.ad_position).trim();
       }
       
+      // ✅ Broadcast media fields
+      if (updates.broadcast_ad_format !== undefined) {
+        payload.broadcast_ad_format = String(updates.broadcast_ad_format).trim();
+      }
       if (updates.ad_time_slot !== undefined) {
         payload.ad_time_slot = String(updates.ad_time_slot).trim();
       }
@@ -599,6 +615,7 @@ export const cartAPI = {
         payload.duration = updates.duration;
       }
       
+      // Common fields
       if (updates.ad_days !== undefined) {
         payload.ad_days = updates.ad_days;
       }

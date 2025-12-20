@@ -36,6 +36,14 @@ export function RadioCard({ station, onViewDetails }: RadioCardProps) {
     addToSaved(station);
   };
 
+  // ✅ Ensure all values are strings
+  const displayCity = String(station.city || 'N/A');
+  const displayFrequency = String(station.frequency || 'N/A');
+  const displayLanguage = String(station.language || 'N/A');
+  const displaySlot = String(station.slot || 'N/A');
+  const displayReach = String(station.reach || 'N/A');
+  const displayDescription = String(station.description || `${station.type} - ${displayCity}`);
+
   return (
     <div
       className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200 border border-gray-100 flex flex-col h-full cursor-pointer"
@@ -129,7 +137,7 @@ export function RadioCard({ station, onViewDetails }: RadioCardProps) {
             {station.name}
           </h3>
           <p className="text-xs text-gray-600 line-clamp-2">
-            {station.description || `${station.type} - ${station.city}`}
+            {displayDescription}
           </p>
         </div>
 
@@ -139,7 +147,7 @@ export function RadioCard({ station, onViewDetails }: RadioCardProps) {
           <div>
             <div className="text-[10px] text-gray-500 mb-0.5">Reach</div>
             <div className="text-xs font-semibold text-gray-900">
-              {station.reach}
+              {displayReach}
             </div>
           </div>
 
@@ -147,7 +155,7 @@ export function RadioCard({ station, onViewDetails }: RadioCardProps) {
           <div>
             <div className="text-[10px] text-gray-500 mb-0.5">Frequency</div>
             <div className="text-xs font-semibold text-gray-900">
-              {station.frequency}
+              {displayFrequency}
             </div>
           </div>
 
@@ -155,7 +163,7 @@ export function RadioCard({ station, onViewDetails }: RadioCardProps) {
           <div>
             <div className="text-[10px] text-gray-500 mb-0.5">Language</div>
             <div className="text-xs font-semibold text-gray-900">
-              {station.language}
+              {displayLanguage}
             </div>
           </div>
 
@@ -163,7 +171,7 @@ export function RadioCard({ station, onViewDetails }: RadioCardProps) {
           <div>
             <div className="text-[10px] text-gray-500 mb-0.5">Slot</div>
             <div className="text-xs font-semibold text-gray-900">
-              {station.slot}
+              {displaySlot}
             </div>
           </div>
         </div>

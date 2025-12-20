@@ -1,4 +1,5 @@
 // app/script/[id]/broadcast-media/radio-ad/page.tsx
+
 import { auth } from '@/lib/auth/authConfig';
 import { redirect } from 'next/navigation';
 import { getMovies } from '@/lib/movies/getMovies';
@@ -32,12 +33,22 @@ export default async function RadioPage({ params }: PageProps) {
     console.error('Error fetching movie:', error);
   }
 
+  console.log('🔍 SERVER PAGE - Passing to RadioPageClient:', {
+    movieId: id,
+    movieIdType: typeof id,
+    movieName,
+    movieNameType: typeof movieName,
+    userName: user.name,
+    userNameType: typeof user.name,
+  });
+
+  // ✅ CRITICAL: Your code shows movieId={id} but it should be movieId={String(id)}
   return (
     <RadioPageClient
-      movieId={id}
-      movieName={movieName}
-      userName={user.name ?? undefined}
-      userEmail={user.email ?? undefined}
+      movieId={String(id)}  // ✅ MUST convert to string
+      movieName={String(movieName)}  // ✅ MUST convert to string
+      userName={user.name ? String(user.name) : undefined}
+      userEmail={user.email ? String(user.email) : undefined}
     />
   );
 }

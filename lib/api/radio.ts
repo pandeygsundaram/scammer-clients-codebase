@@ -2,7 +2,7 @@
 
 import { getAuthToken } from './config';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.dev.cineartery.com/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
 
 // ============================================
 // TYPE DEFINITIONS
@@ -13,12 +13,17 @@ export interface RadioCity {
   name: string;
 }
 
+export interface RadioLanguage {
+  id: string;
+  name: string;
+}
+
 export interface RadioStation {
   id: string;
   name: string;
   freequency: string; // Note: API has typo - "freequency" instead of "frequency"
-  city: RadioCity;
-  primary_language: string | null;
+  city: RadioCity | string; // ✅ Can be object or string
+  primary_language: RadioLanguage | string | null; // ✅ Can be object, string, or null
   station_type: string; // "music", etc.
   total_listeners: string; // "2.5" (in millions)
   description: string;
@@ -136,7 +141,7 @@ export async function fetchRadioStations(
     if (params.station_type) queryParams.append('station_type', params.station_type);
     if (params.sort_by) queryParams.append('sort_by', params.sort_by);
 
-    const url = `${API_BASE_URL}/broadcast-media/producer/listing/?${queryParams.toString()}`;
+    const url = `${API_BASE_URL}/api/broadcast-media/producer/listing/?${queryParams.toString()}`;
     console.log('📡 Fetching radio stations:', url);
 
     const response = await fetch(url, {
@@ -176,7 +181,7 @@ export async function fetchRadioStationDetails(id: string): Promise<RadioDetails
       throw new Error('No authentication token found. Please login first.');
     }
 
-    const url = `${API_BASE_URL}/broadcast-media/producer/details/${id}/`;
+    const url = `${API_BASE_URL}/api/broadcast-media/producer/details/${id}/`;
     console.log('📡 Fetching radio station details:', url);
 
     const response = await fetch(url, {
@@ -207,23 +212,45 @@ export async function fetchRadioStationDetails(id: string): Promise<RadioDetails
 
 /**
  * Transform API data to match existing UI component expectations
+ * ✅ FIXED: Properly handle city AND language as objects or strings
  */
 export function transformRadioStation(apiStation: RadioStation): TransformedRadioStation {
+  // ✅ Handle city - can be object {id, name} or string
+  let cityName = 'Unknown';
+  if (apiStation.city) {
+    if (typeof apiStation.city === 'object' && 'name' in apiStation.city) {
+      cityName = apiStation.city.name;
+    } else if (typeof apiStation.city === 'string') {
+      cityName = apiStation.city;
+    }
+  }
+
+  // ✅ Handle language - can be object {id, name}, string, or null
+  let languageName = 'Multiple';
+  if (apiStation.primary_language) {
+    if (typeof apiStation.primary_language === 'object' && apiStation.primary_language !== null && 'name' in apiStation.primary_language) {
+      languageName = apiStation.primary_language.name;
+    } else if (typeof apiStation.primary_language === 'string') {
+      languageName = apiStation.primary_language;
+    }
+  }
+
+  // ✅ Ensure all values are primitive types (strings/numbers)
   return {
-    id: apiStation.id,
-    name: apiStation.name,
-    frequency: apiStation.freequency, // Note: API has typo
-    city: apiStation.city.name,
-    language: apiStation.primary_language || 'Multiple',
-    type: apiStation.station_type,
-    listeners: apiStation.total_listeners,
-    reach: `${apiStation.total_listeners}M+`,
-    description: apiStation.description,
-    imageUrl: apiStation.image,
+    id: String(apiStation.id),
+    name: String(apiStation.name),
+    frequency: String(apiStation.freequency || 'N/A'), // Note: API has typo
+    city: String(cityName),
+    language: String(languageName),
+    type: String(apiStation.station_type || 'Unknown'),
+    listeners: String(apiStation.total_listeners || '0'),
+    reach: `${apiStation.total_listeners || '0'}M+`,
+    description: String(apiStation.description || ''),
+    imageUrl: String(apiStation.image || ''),
     rating: parseFloat(apiStation.rating) || 0,
-    price: apiStation.base_rate,
+    price: Number(apiStation.base_rate) || 0,
     priceLabel: 'per 30 sec spot',
-    slot: apiStation.total_slots > 0 ? 'Prime Time' : 'Regular',
+    slot: (apiStation.total_slots || 0) > 0 ? 'Prime Time' : 'Regular',
     tags: [
       parseFloat(apiStation.rating) >= 4.5 ? 'Popular' : '',
       parseFloat(apiStation.total_listeners) >= 2.0 ? 'High Reach' : '',

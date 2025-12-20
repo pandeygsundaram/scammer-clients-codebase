@@ -12,6 +12,10 @@ export const radioAdFormatAPI = {
   create: async (payload: CreateAdFormatPayload): Promise<AdFormatResponse> => {
     const token = getAuthToken();
     
+    if (!token) {
+      throw new Error('Not authenticated. Please login first.');
+    }
+    
     console.log('🔧 Creating ad format:', payload);
     
     const response = await fetch(API_ENDPOINTS.radio.adFormat.create, {
@@ -46,6 +50,10 @@ export const radioAdFormatAPI = {
   getAll: async (): Promise<AdFormatsListResponse> => {
     const token = getAuthToken();
     
+    if (!token) {
+      throw new Error('Not authenticated. Please login first.');
+    }
+    
     console.log('🔍 Fetching ad formats from:', API_ENDPOINTS.radio.adFormat.getAll);
     console.log('🔑 Using token:', token ? 'Token present' : 'No token');
     
@@ -74,6 +82,10 @@ export const radioAdFormatAPI = {
   getById: async (id: string): Promise<AdFormatResponse> => {
     const token = getAuthToken();
     
+    if (!token) {
+      throw new Error('Not authenticated. Please login first.');
+    }
+    
     const response = await fetch(API_ENDPOINTS.radio.adFormat.getById(id), {
       method: 'GET',
       headers: {
@@ -94,6 +106,10 @@ export const radioAdFormatAPI = {
   // Update ad format
   update: async (id: string, payload: Partial<CreateAdFormatPayload>): Promise<AdFormatResponse> => {
     const token = getAuthToken();
+    
+    if (!token) {
+      throw new Error('Not authenticated. Please login first.');
+    }
     
     console.log('🔧 Updating ad format:', id, payload);
     
@@ -129,6 +145,10 @@ export const radioAdFormatAPI = {
   delete: async (id: string): Promise<{ status: boolean; message: string }> => {
     const token = getAuthToken();
     
+    if (!token) {
+      throw new Error('Not authenticated. Please login first.');
+    }
+    
     console.log('🗑️ Deleting ad format:', id);
     
     const response = await fetch(API_ENDPOINTS.radio.adFormat.delete(id), {
@@ -154,4 +174,4 @@ export const radioAdFormatAPI = {
 
     return response.json();
   },
-};
+};  

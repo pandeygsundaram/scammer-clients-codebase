@@ -11,11 +11,14 @@ import { DayWiseRatesTab } from '@/components/radio/DayWiseRatesTab';
 import { ListOfAdsTab } from '@/components/radio/ListOfAdsTab';
 import { List, Settings as SettingsIcon, Eye } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
+import { useParams } from 'next/navigation';
 
 export default function RadioAdManagementPage() {
   const [activeMainTab, setActiveMainTab] = useState('normal-ads');
   const [activeSubTab, setActiveSubTab] = useState('create-ads');
   const [activeActionButton, setActiveActionButton] = useState('manage-settings');
+  const params = useParams();
+  const mediaId = params.id as string;
 
   return (
     <>
@@ -194,7 +197,7 @@ export default function RadioAdManagementPage() {
                 {/* Manage Settings Sub-tabs */}
                 {activeActionButton === 'manage-settings' && (
                   <>
-                    {activeSubTab === 'create-ads' && <CreateAdsTab />}
+                    {activeSubTab === 'create-ads' && <CreateAdsTab mediaId={mediaId} />}
                     {activeSubTab === 'time-slots' && <TimeSlotsTab />}
                     {activeSubTab === 'day-wise-rates' && <DayWiseRatesTab />}
                   </>
