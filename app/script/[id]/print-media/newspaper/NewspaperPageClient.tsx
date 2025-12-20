@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
 import { NewsCard } from '@/components/newspaper/NewsCard';
@@ -9,13 +10,13 @@ import { CompareDrawer } from '@/components/newspaper/CompareDrawer';
 import { DetailsDrawer } from '@/components/newspaper/DetailsDrawer';
 import { CartDrawer } from '@/components/newspaper/CartDrawer';
 import { useCompare } from '@/contexts/CompareContext';
-import { useCart } from '@/contexts/CartContext';
 import toast from 'react-hot-toast';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { LayoutProvider } from '@/contexts/LayoutContext';
 import { cn } from '@/lib/utils';
 import { AlertCircle } from 'lucide-react';
+import { getAuthToken } from '@/lib/api/config';
 
 interface NewspaperPageClientProps {
   movieId?: string;
@@ -25,6 +26,7 @@ interface NewspaperPageClientProps {
 }
 
 function NewspaperPageContent({ movieId, movieName, userName, userEmail }: NewspaperPageClientProps) {
+  const router = useRouter();
   const [newspapers, setNewspapers] = useState<NewsAgency[]>([]);
   const [filteredNewspapers, setFilteredNewspapers] = useState<NewsAgency[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -46,6 +48,19 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
 
   const { compareList } = useCompare();
 
+  // ✅ Check authentication on mount
+  useEffect(() => {
+    const token = getAuthToken();
+    console.log('🔐 Auth check - Token exists:', !!token);
+    if (!token) {
+      console.log('❌ No token found, redirecting to login');
+      toast.error('Please login to continue');
+      router.push('/auth/login');
+      return;
+    }
+    console.log('✅ Token found:', token.substring(0, 20) + '...');
+  }, [router]);
+
   useEffect(() => {
     loadNewspapers();
   }, []);
@@ -58,24 +73,35 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
     try {
       setIsLoading(true);
       setError(null);
-      console.log('🔄 Loading newspapers from API...');
+      console.log('🔄 Starting to load newspapers...');
       
       const data = await newsAgencyAPI.getListing();
-      console.log('✅ Newspapers loaded:', data);
+      console.log('✅ Newspapers loaded successfully:', data.length, 'items');
       
       if (!data || data.length === 0) {
+        console.warn('⚠️ No newspapers returned from API');
         setError('No newspapers available at the moment. Please try again later.');
       } else {
-        console.log('📰 First newspaper data:', data[0]);
-        console.log('🖼️ Image field:', data[0]?.image);
+        console.log('📰 Sample newspaper:', data[0]);
         
         setNewspapers(data);
         setFilteredNewspapers(data);
+        toast.success(`Loaded ${data.length} newspapers`);
       }
     } catch (error: any) {
       console.error('❌ Error loading newspapers:', error);
-      setError(error.message || 'Failed to load newspapers. Please check your connection.');
-      toast.error('Failed to load newspapers');
+      console.error('❌ Error stack:', error.stack);
+      
+      // Handle auth errors specially
+      if (error.message?.includes('Session expired') || error.message?.includes('Please login')) {
+        toast.error('Session expired. Please login again.');
+        setTimeout(() => {
+          router.push('/auth/login');
+        }, 1500);
+      } else {
+        setError(error.message || 'Failed to load newspapers. Please check your connection.');
+        toast.error('Failed to load newspapers');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -170,7 +196,6 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
 
   return (
     <div className="min-h-screen bg-background">
-      {/* ✅ PASS movieId to Sidebar */}
       <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
       
       <TopBar 

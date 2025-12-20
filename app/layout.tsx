@@ -5,7 +5,10 @@ import "./globals.css";
 
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CompareProvider } from "@/contexts/CompareContext";
+import { CartProvider } from "@/contexts/CartContext"; // ✅ ADD THIS
+import { SavedProvider } from "@/contexts/SavedContext"; // ✅ ADD THIS IF YOU HAVE IT
 import SessionProvider from "@/components/SessionProvider";
+import { Toaster } from "react-hot-toast"; // ✅ ADD THIS
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -25,7 +28,12 @@ export default function RootLayout({
         <SessionProvider>
           <AuthProvider>
             <CompareProvider>
-              {children}
+              <CartProvider> {/* ✅ ADD THIS */}
+                <SavedProvider> {/* ✅ ADD THIS IF YOU HAVE SavedProvider */}
+                  <Toaster position="top-right" /> {/* ✅ ADD THIS */}
+                  {children}
+                </SavedProvider>
+              </CartProvider>
             </CompareProvider>
           </AuthProvider>
         </SessionProvider>
