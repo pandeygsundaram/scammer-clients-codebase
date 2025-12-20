@@ -5,16 +5,18 @@ import { NextResponse } from "next/server";
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const productionHouseId =
-      searchParams.get("productionHouseId") ||
-      "33333333-3333-3333-3333-333333333333";
+    const productionHouseId = searchParams.get("productionHouseId");
+    if (!productionHouseId) {
+      return NextResponse.json(
+        { ok: false, error: "Production house ID is required" },
+        { status: 400 }
+      );
+    }
 
-    const DJANGO_BASE_URL =
-      process.env.DJANGO_BASE_URL ||
-      "https://django-backend-to6oqnny4a-el.a.run.app";
+    const DJANGO_BASE_URL = process.env.DJANGO_BASE_URL;
 
     const url = `${DJANGO_BASE_URL}/api/movies/list/?production_house_id=${encodeURIComponent(
-      productionHouseId
+      productionHouseId as string
     )}`;
 
     const r = await fetch(url, { cache: "no-store" });
