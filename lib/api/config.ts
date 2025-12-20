@@ -1,91 +1,90 @@
 // lib/api/config.ts
 
-import { auth } from "@/auth";
-import type { Session } from "next-auth";
-import { redirect } from "next/navigation";
+const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.dev.cineartery.com/api";
-
-interface ExtendedSession extends Session {
-  accessToken?: string;
+// Validate that the API URL is configured
+if (!API_BASE_URL) {
+  throw new Error(
+    'NEXT_PUBLIC_DJANGO_BASE_URL is not configured. Please set it in your .env file.'
+  );
 }
 
 export const API_ENDPOINTS = {
   // Auth endpoints
   auth: {
-    sendOTP: `${API_BASE_URL}/users/login/`,
-    verifyOTP: `${API_BASE_URL}/users/verify_login_otp/`,
+    sendOTP: `${API_BASE_URL}/api/users/login/`,
+    verifyOTP: `${API_BASE_URL}/api/users/verify_login_otp/`,
   },
 
   // Newspaper endpoints
   newsAgency: {
-    getListing: `${API_BASE_URL}/newspaper/newsagency-listing/`,  
-    getDetails: (id: string | number) => `${API_BASE_URL}/newspaper/newsagency-details/${id}/`,
+    getListing: `${API_BASE_URL}/api/newspaper/newsagency-listing/`,  
+    getDetails: (id: string | number) => `${API_BASE_URL}/api/newspaper/newsagency-details/${id}/`,
   },
 
   // Compare Media endpoints
   compareMedia: {
-    compare: `${API_BASE_URL}/newspaper/compare-media/`,
+    compare: `${API_BASE_URL}/api/newspaper/compare-media/`,
   },
 
   // Live Preview endpoints
   livePreview: {
-    getFields: `${API_BASE_URL}/newspaper/live-preview/fields/`,
-    get: `${API_BASE_URL}/newspaper/live-preview/`,
+    getFields: `${API_BASE_URL}/api/newspaper/live-preview/fields/`,
+    get: `${API_BASE_URL}/api/newspaper/live-preview/`,
   },
 
   // Ad Format endpoints
   adFormat: {
-    getAll: `${API_BASE_URL}/newspaper/ad-format/`,  
-    getById: (id: string | number) => `${API_BASE_URL}/newspaper/ad-format/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-format/`,
-    update: (id: string | number) => `${API_BASE_URL}/newspaper/ad-format/${id}/`,
-    delete: (id: string | number) => `${API_BASE_URL}/newspaper/ad-format/${id}/`,
+    getAll: `${API_BASE_URL}/api/newspaper/ad-format/`,  
+    getById: (id: string | number) => `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
+    create: `${API_BASE_URL}/api/newspaper/ad-format/`,
+    update: (id: string | number) => `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
+    delete: (id: string | number) => `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
   },
 
   // Ad Position endpoints
   adPosition: {
-    getAll: `${API_BASE_URL}/newspaper/ad-position/`,
-    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-position/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-position/`,
-    update: (id: string) => `${API_BASE_URL}/newspaper/ad-position/${id}/`,
-    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-position/${id}/`,
+    getAll: `${API_BASE_URL}/api/newspaper/ad-position/`,
+    getById: (id: string) => `${API_BASE_URL}/api/newspaper/ad-position/${id}/`,
+    create: `${API_BASE_URL}/api/newspaper/ad-position/`,
+    update: (id: string) => `${API_BASE_URL}/api/newspaper/ad-position/${id}/`,
+    delete: (id: string) => `${API_BASE_URL}/api/newspaper/ad-position/${id}/`,
   },
 
   // Ad Category endpoints
   adCategory: {
-    getAll: `${API_BASE_URL}/newspaper/ad-categories/`,
-    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-categories/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-categories/`,
-    update: (id: string) => `${API_BASE_URL}/newspaper/ad-categories/${id}/`,
-    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-categories/${id}/`,
+    getAll: `${API_BASE_URL}/api/newspaper/ad-category/`,
+    getById: (id: string) => `${API_BASE_URL}/api/newspaper/ad-category/${id}/`,
+    create: `${API_BASE_URL}/api/newspaper/ad-category/`,
+    update: (id: string) => `${API_BASE_URL}/api/newspaper/ad-category/${id}/`,
+    delete: (id: string) => `${API_BASE_URL}/api/newspaper/ad-category/${id}/`,
   },
 
   // Ad Day endpoints
   adDay: {
-    getAll: `${API_BASE_URL}/newspaper/ad-day/`,
-    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-day/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-day/`,
-    update: (id: string) => `${API_BASE_URL}/newspaper/ad-day/${id}/`,
-    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-day/${id}/`,
+    getAll: `${API_BASE_URL}/api/newspaper/ad-day/`,
+    getById: (id: string) => `${API_BASE_URL}/api/newspaper/ad-day/${id}/`,
+    create: `${API_BASE_URL}/api/newspaper/ad-day/`,
+    update: (id: string) => `${API_BASE_URL}/api/newspaper/ad-day/${id}/`,
+    delete: (id: string) => `${API_BASE_URL}/api/newspaper/ad-day/${id}/`,
   },
 
   // Ad Special Day endpoints
   adSpecialDay: {
-    getAll: `${API_BASE_URL}/newspaper/ad-special-day/`,
-    getById: (id: string) => `${API_BASE_URL}/newspaper/ad-special-day/${id}/`,
-    create: `${API_BASE_URL}/newspaper/ad-special-day/`,
-    update: (id: string) => `${API_BASE_URL}/newspaper/ad-special-day/${id}/`,
-    delete: (id: string) => `${API_BASE_URL}/newspaper/ad-special-day/${id}/`,
+    getAll: `${API_BASE_URL}/api/newspaper/ad-special-day/`,
+    getById: (id: string) => `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
+    create: `${API_BASE_URL}/api/newspaper/ad-special-day/`,
+    update: (id: string) => `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
+    delete: (id: string) => `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
   },
 
   // Cart endpoints
   cart: {
-    getAll: `${API_BASE_URL}/cart/producer/cart/`,
-    getById: (id: string | number) => `${API_BASE_URL}/cart/producer/cart/${id}/`,
-    create: `${API_BASE_URL}/cart/producer/cart/`,
-    update: (id: string | number) => `${API_BASE_URL}/cart/producer/cart/${id}/`,
-    delete: (id: string | number) => `${API_BASE_URL}/cart/producer/cart/${id}/`,
+    getAll: `${API_BASE_URL}/api/cart/producer/cart/`,
+    getById: (id: string | number) => `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
+    create: `${API_BASE_URL}/api/cart/producer/cart/`,
+    update: (id: string | number) => `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
+    delete: (id: string | number) => `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
   },
 
   // ============================================
@@ -93,137 +92,199 @@ export const API_ENDPOINTS = {
   // ============================================
   radio: {
     // Radio Listing & Details
-    listing: `${API_BASE_URL}/broadcast-media/producer/listing/`,
-    details: (id: string) => `${API_BASE_URL}/broadcast-media/producer/details/${id}/`,
+    listing: `${API_BASE_URL}/api/broadcast-media/producer/listing/`,
+    details: (id: string) => `${API_BASE_URL}/api/broadcast-media/producer/details/${id}/`,
     
     // Radio Compare
-    compare: `${API_BASE_URL}/broadcast-media/producer/compare/`,
+    compare: `${API_BASE_URL}/api/broadcast-media/producer/compare/`,
     
-    // Fields List - ADDED THIS
-    fieldsList: `${API_BASE_URL}/broadcast-media/producer/fields/`,
+    // Fields List
+    fieldsList: `${API_BASE_URL}/api/broadcast-media/producer/fields/`,
     
     // Ad Format endpoints
     adFormat: {
-      getAll: `${API_BASE_URL}/broadcast-media/ad-format/`,
-      getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
-      create: `${API_BASE_URL}/broadcast-media/ad-format/`,
-      update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
-      delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-format/${id}/`,
+      getAll: `${API_BASE_URL}/api/broadcast-media/ad-format/`,
+      getById: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
+      create: `${API_BASE_URL}/api/broadcast-media/ad-format/`,
+      update: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
     },
     
     // Time Slots endpoints
     timeSlots: {
-      getAll: `${API_BASE_URL}/broadcast-media/ad-time-slot/`,
-      getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
-      create: `${API_BASE_URL}/broadcast-media/ad-time-slot/`,
-      update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
-      delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-time-slot/${id}/`,
+      getAll: `${API_BASE_URL}/api/broadcast-media/ad-time-slot/`,
+      getById: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
+      create: `${API_BASE_URL}/api/broadcast-media/ad-time-slot/`,
+      update: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
     },
     
     // Day Wise Rates endpoints
     dayWiseRates: {
-      getAll: `${API_BASE_URL}/broadcast-media/day-wise-rate/`,
-      getById: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
-      create: `${API_BASE_URL}/broadcast-media/day-wise-rate/`,
-      update: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
-      delete: (id: string) => `${API_BASE_URL}/broadcast-media/day-wise-rate/${id}/`,
+      getAll: `${API_BASE_URL}/api/broadcast-media/day-wise-rate/`,
+      getById: (id: string) => `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
+      create: `${API_BASE_URL}/api/broadcast-media/day-wise-rate/`,
+      update: (id: string) => `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
     },
     
     // Days endpoints
     days: {
-      getAll: `${API_BASE_URL}/broadcast-media/ad-day/`,
-      getById: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
-      create: `${API_BASE_URL}/broadcast-media/ad-day/`,
-      update: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
-      delete: (id: string) => `${API_BASE_URL}/broadcast-media/ad-day/${id}/`,
+      getAll: `${API_BASE_URL}/api/broadcast-media/ad-day/`,
+      getById: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
+      create: `${API_BASE_URL}/api/broadcast-media/ad-day/`,
+      update: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
     },
     
     // Live Preview endpoints
     livePreview: {
-      getField: `${API_BASE_URL}/broadcast-media/live-preview-field/`,
-      calculate: `${API_BASE_URL}/broadcast-media/live-preview/`,
+      getField: `${API_BASE_URL}/api/broadcast-media/live-preview-field/`,
+      calculate: `${API_BASE_URL}/api/broadcast-media/live-preview/`,
     },
   },
 };
 
-// Helper function to get token - works in both server and client contexts
-export async function getAuthToken(): Promise<string | null> {
-  // Check if auth is disabled (for development/testing)
-  const IS_AUTH_DISABLED = process.env.NEXT_PUBLIC_DISABLE_AUTH === 'true';
-  if (IS_AUTH_DISABLED) {
-    console.log('🔓 Authentication is DISABLED - Using mock token for testing');
-    return 'mock-token-for-testing';
-  }
+// ============================================
+// TOKEN MANAGEMENT
+// ============================================
 
-  // Server-side: use NextAuth session
+/**
+ * Get authentication token from localStorage
+ * Redirects to login if no token found (unless already on auth page)
+ */
+export function getAuthToken(): string | null {
   if (typeof window === 'undefined') {
-    try {
-      const session = await auth();
-      const token = (session as ExtendedSession)?.accessToken;
-      console.log('Token:', token);
-      if (!token) {
-        console.warn('No access token found in server session');
-        return null;
-      }
-      
-      return token;
-    } catch (error) {
-      console.error('Error getting auth token from server session:', error);
-      return null;
-    }
+    return null;
   }
-
-  // Client-side: get token from localStorage
-  try {
-    const AUTH_TOKEN_KEY = 'cineartery_auth_token';
-    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+  
+  const token = localStorage.getItem('cineartery_auth_token');
+  
+  if (!token) {
+    // Check if already on auth page to prevent redirect loop
+    const currentPath = window.location.pathname;
+    const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
     
-    if (!token) {
-      console.warn('No auth token found in localStorage. User may need to log in.');
-      return null;
+    if (!isAuthPage) {
+      console.warn('⚠️ No auth token found. Redirecting to login...');
+      window.location.href = '/auth/login';
     }
     
-    return token;
-  } catch (error) {
-    console.error('Error getting auth token from localStorage:', error);
+    return null;
+  }
+  
+  return token;
+}
+
+/**
+ * Get authentication token without redirecting
+ * Useful for checking auth status without forcing redirect
+ */
+export function getAuthTokenSilent(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('cineartery_auth_token');
+}
+
+/**
+ * Set authentication token in localStorage
+ */
+export function setAuthToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('cineartery_auth_token', token);
+}
+
+/**
+ * Get refresh token from localStorage
+ */
+export function getRefreshToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('cineartery_refresh_token');
+}
+
+/**
+ * Set refresh token in localStorage
+ */
+export function setRefreshToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('cineartery_refresh_token', token);
+}
+
+/**
+ * Save user profile data
+ */
+export function setUserProfile(profile: Record<string, unknown>): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('cineartery_user_profile', JSON.stringify(profile));
+}
+
+/**
+ * Get user profile data
+ */
+export function getUserProfile(): Record<string, unknown> | null {
+  if (typeof window === 'undefined') return null;
+  
+  const profile = localStorage.getItem('cineartery_user_profile');
+  if (!profile) return null;
+  
+  try {
+    return JSON.parse(profile);
+  } catch {
     return null;
   }
 }
 
-// Generic API request helper with improved error handling
+/**
+ * Clear all auth data (logout)
+ */
+export function clearAuthData(): void {
+  if (typeof window === 'undefined') return;
+  
+  // Clear all localStorage items
+  localStorage.removeItem('cineartery_auth_token');
+  localStorage.removeItem('cineartery_refresh_token');
+  localStorage.removeItem('cineartery_user_profile');
+  localStorage.removeItem('cineartery_user_data');
+  
+  // Clear all sessionStorage items
+  sessionStorage.removeItem('userAuthenticated');
+  sessionStorage.removeItem('isNewUser');
+}
+
+/**
+ * Check if user is authenticated
+ */
+export function isAuthenticated(): boolean {
+  if (typeof window === 'undefined') return false;
+  return !!localStorage.getItem('cineartery_auth_token');
+}
+
+// ============================================
+// API REQUEST HELPER
+// ============================================
+
+/**
+ * Generic API request helper with improved error handling
+ */
 export async function apiRequest<T>(
   url: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = await getAuthToken();
+  const token = getAuthToken();
+
+  if (!token) {
+    throw new Error('Not authenticated. Please login first.');
+  }
 
   const headers: HeadersInit = {
     "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    Authorization: `Bearer ${token}`,
     ...options.headers,
   };
-
-  console.log('🌐 API Request:', {
-    url,
-    method: options.method || 'GET',
-    headers: {
-      ...headers,
-      Authorization: token ? `Bearer ${token}` : undefined
-    },
-    body: options.body ? JSON.parse(options.body as string) : undefined
-  });
 
   try {
     const response = await fetch(url, {
       ...options,
       headers,
-    });
-
-    console.log('📡 API Response:', {
-      url,
-      status: response.status,
-      statusText: response.statusText,
-      ok: response.ok
     });
 
     if (!response.ok) {
@@ -237,14 +298,23 @@ export async function apiRequest<T>(
         errorData = { message: textError || "Request failed" };
       }
 
-      console.error('❌ API Error Details:', {
-        url,
-        status: response.status,
-        statusText: response.statusText,
-        errorData
-      });
+      if (response.status === 401) {
+        console.error('🔒 Unauthorized - clearing auth data and redirecting to login');
+        clearAuthData();
+        
+        // Only redirect if not already on auth page
+        if (typeof window !== 'undefined') {
+          const currentPath = window.location.pathname;
+          const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
+          
+          if (!isAuthPage) {
+            window.location.href = '/auth/login';
+          }
+        }
+        
+        throw new Error('Session expired. Please login again.');
+      }
 
-      // Create detailed error message
       const errorMessage = errorData.message 
         || errorData.error 
         || errorData.detail
@@ -259,7 +329,6 @@ export async function apiRequest<T>(
     }
 
     const data = await response.json();
-    console.log('✅ API Success:', { url, data });
     return data;
 
   } catch (error) {
@@ -324,7 +393,11 @@ export interface CompareMediaResponse {
 
 export async function compareMedia(params: CompareMediaParams): Promise<CompareMediaResponse> {
   try {
-    const token = await getAuthToken();
+    const token = getAuthToken();
+    
+    if (!token) {
+      throw new Error('Not authenticated. Please login first.');
+    }
     
     if (!params.print_media || params.print_media.length < 2) {
       throw new Error('At least 2 newspapers are required for comparison');
@@ -349,7 +422,6 @@ export async function compareMedia(params: CompareMediaParams): Promise<CompareM
     }
     
     const url = `${API_ENDPOINTS.compareMedia.compare}?${queryParams.toString()}`;
-    console.log('🔍 Compare media URL:', url);
     
     const response = await fetch(url, {
       method: 'GET',
@@ -368,7 +440,6 @@ export async function compareMedia(params: CompareMediaParams): Promise<CompareM
     }
     
     const data: CompareMediaResponse = await response.json();
-    console.log('✅ Compare media response:', data);
     
     return data;
     

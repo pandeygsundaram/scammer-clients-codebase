@@ -1,5 +1,3 @@
-import { auth } from '@/lib/auth/authConfig';
-import { redirect } from 'next/navigation';
 import { getMovies } from '@/lib/movies/getMovies';
 import NewspaperPageClient from './NewspaperPageClient';
 
@@ -8,11 +6,11 @@ export default async function NewspaperPage({
 }: { 
   params: Promise<{ id: string }> 
 }) {
-  const session = await auth();
-  
-  if (!session?.user) {
-    redirect('/auth/login');
-  }
+  // ❌ REMOVED NextAuth check - we're using Django tokens in localStorage
+  // const session = await auth();
+  // if (!session?.user) {
+  //   redirect('/auth/login');
+  // }
 
   const { id: movieId } = await params;
 
@@ -32,8 +30,8 @@ export default async function NewspaperPage({
     <NewspaperPageClient
       movieId={movieId}
       movieName={movieName}
-      userName={session.user.name || undefined}
-      userEmail={session.user.email || undefined}
+      userName="User"
+      userEmail="user@example.com"
     />
   );
 }

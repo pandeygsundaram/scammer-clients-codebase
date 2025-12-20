@@ -91,7 +91,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
   };
 
   // Helper function to build media links
-  const getMediaLink = (path: string) => {
+    const getMediaLink = (path: string) => {
     return movieId ? `/script/${movieId}${path}` : path;
   };
 
@@ -129,7 +129,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
             <div className="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center">
               <Film className="w-5 h-5 text-white" />
             </div>
-            <span className="text-lg font-bold text-foreground">CineArtery</span>
+            <Link href={'/'} className="text-lg font-bold text-foreground">CineArtery</Link>
           </div>
         </div>
 

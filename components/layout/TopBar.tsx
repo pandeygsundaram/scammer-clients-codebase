@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
+import { signOut } from 'next-auth/react';
 import {
   Bell,
   MessageCircle,
@@ -22,6 +23,8 @@ import { useCart } from '@/contexts/CartContext';
 import { CartDrawer } from '@/components/newspaper/CartDrawer';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
+import { clearAuthData } from '@/lib/api/config';
+import toast from 'react-hot-toast';
 
 // Filter options data
 const locationOptions = ['All Location', 'Mumbai', 'Delhi', 'Bangalore', 'Pune', 'Pan India'];
@@ -228,22 +231,28 @@ export function TopBar({
   };
 
   const handleLogout = async () => {
-    setShowUserMenu(false);
-    
-    // Call your logout API endpoint
     try {
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-      });
+      setShowUserMenu(false);
       
-      if (response.ok) {
-        // Redirect to login page
-        router.push('/auth/login');
-      } else {
-        console.error('Logout failed');
-      }
+      // Clear all auth tokens and profile from localStorage and sessionStorage
+      clearAuthData();
+      
+      console.log('✅ User logged out - localStorage cleared');
+      
+      // Sign out from NextAuth session
+      await signOut({ redirect: false });
+      
+      console.log('✅ User logged out - NextAuth session cleared');
+      
+      // Show success message
+      toast.success('Logged out successfully');
+      
+      // Redirect to login page
+      router.push('/auth/login');
+      
     } catch (error) {
-      console.error('Error during logout:', error);
+      console.error('❌ Error during logout:', error);
+      toast.error('Logout failed. Please try again.');
     }
   };
 
@@ -349,14 +358,20 @@ export function TopBar({
 
                     <div className="py-1">
                       <button
-                        onClick={() => router.push('/profile')}
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          router.push('/profile');
+                        }}
                         className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
                       >
                         <User className="w-4 h-4" />
                         Profile Settings
                       </button>
                       <button
-                        onClick={() => router.push('/billing')}
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          router.push('/billing');
+                        }}
                         className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
                       >
                         <Wallet className="w-4 h-4" />
@@ -599,7 +614,7 @@ function FilterTag({ label, onRemove }: FilterTagProps) {
       <button 
         onClick={onRemove} 
         className="hover:text-blue-800 transition-colors"
-        aria-label={`Remove ${label} filter`}
+        aria-label={`Remove ${Filter} filter`}
       >
         <X className="w-3 h-3" />
       </button>
