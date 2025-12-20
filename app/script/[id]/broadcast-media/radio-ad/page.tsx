@@ -1,4 +1,5 @@
 // app/script/[id]/broadcast-media/radio-ad/page.tsx
+
 import { auth } from '@/lib/auth/authConfig';
 import { redirect } from 'next/navigation';
 import { getMovies } from '@/lib/movies/getMovies';
@@ -20,7 +21,7 @@ export default async function RadioPage({ params }: PageProps) {
     redirect('/auth/login');
   }
 
-  // ✅ Fetch the specific movie to get its name
+  // Fetch the specific movie to get its name
   let movieName = 'Project';
   try {
     const movies = await getMovies();
@@ -34,10 +35,10 @@ export default async function RadioPage({ params }: PageProps) {
 
   return (
     <RadioPageClient
-      movieId={id}
-      movieName={movieName}
-      userName={user.name ?? undefined}
-      userEmail={user.email ?? undefined}
+      movieId={String(id)}
+      movieName={String(movieName)}
+      userName={user.name ? String(user.name) : undefined}
+      userEmail={user.email ? String(user.email) : undefined}
     />
   );
 }
