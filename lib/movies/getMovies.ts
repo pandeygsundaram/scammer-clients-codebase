@@ -59,9 +59,9 @@ export async function getMovies(productionHouseId?: string): Promise<MovieQueryR
       id: movie.id,
       projectName: movie.projectName || movie.title || '',
       image,
-      productionHouseId: movieObj.productionHouseId as string,
-      productionHouseName: (movieObj.productionHouseName || '') as string,
-      created: movieObj.created as string,
+      productionHouseId: movie.productionHouseId as string,
+      productionHouseName: (movie.productionHouseName || '') as string,
+      created: movie.created as string,
     };
   });
 }
