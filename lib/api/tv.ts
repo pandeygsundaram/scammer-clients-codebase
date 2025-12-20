@@ -121,7 +121,7 @@ export async function fetchTVStations(
   params: TVListingParams = {}
 ): Promise<TVListingResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
 
     if (!token) {
       throw new Error('No authentication token found. Please login first.');
@@ -180,7 +180,7 @@ export async function fetchTVStations(
  */
 export async function fetchTVStationDetails(id: string): Promise<TVDetailsResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
 
     if (!token) {
       throw new Error('No authentication token found. Please login first.');
@@ -220,7 +220,7 @@ export async function fetchTVStationDetails(id: string): Promise<TVDetailsRespon
  */
 export async function fetchTVAdFormats(): Promise<TVAdFormat[]> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
 
     if (!token) {
       throw new Error('No authentication token found. Please login first.');

@@ -9,7 +9,7 @@ export interface Newspaper {
 export const newspapersAPI = {
   async getAll(): Promise<Newspaper[]> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       
       // Try newsagency-details endpoint
       const response = await fetch(

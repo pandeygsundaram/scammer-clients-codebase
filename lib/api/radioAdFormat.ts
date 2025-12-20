@@ -10,7 +10,7 @@ import { API_ENDPOINTS, getAuthToken } from './config';
 export const radioAdFormatAPI = {
   // Create new ad format
   create: async (payload: CreateAdFormatPayload): Promise<AdFormatResponse> => {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     
     console.log('🔧 Creating ad format:', payload);
     
@@ -44,7 +44,7 @@ export const radioAdFormatAPI = {
 
   // Get all ad formats
   getAll: async (): Promise<AdFormatsListResponse> => {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     
     console.log('🔍 Fetching ad formats from:', API_ENDPOINTS.radio.adFormat.getAll);
     console.log('🔑 Using token:', token ? 'Token present' : 'No token');
@@ -72,7 +72,7 @@ export const radioAdFormatAPI = {
 
   // Get single ad format by ID
   getById: async (id: string): Promise<AdFormatResponse> => {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     
     const response = await fetch(API_ENDPOINTS.radio.adFormat.getById(id), {
       method: 'GET',
@@ -93,7 +93,7 @@ export const radioAdFormatAPI = {
 
   // Update ad format
   update: async (id: string, payload: Partial<CreateAdFormatPayload>): Promise<AdFormatResponse> => {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     
     console.log('🔧 Updating ad format:', id, payload);
     
@@ -127,7 +127,7 @@ export const radioAdFormatAPI = {
 
   // Delete ad format
   delete: async (id: string): Promise<{ status: boolean; message: string }> => {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     
     console.log('🗑️ Deleting ad format:', id);
     

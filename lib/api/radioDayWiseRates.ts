@@ -33,7 +33,7 @@ export interface DayWiseRatesListResponse {
 export const radioDayWiseRatesAPI = {
   // Create or update day-wise rate
   createOrUpdate: async (payload: CreateDayWiseRatePayload): Promise<DayWiseRateResponse> => {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     
     const response = await fetch(API_ENDPOINTS.radio.days.create, {
       method: 'POST',

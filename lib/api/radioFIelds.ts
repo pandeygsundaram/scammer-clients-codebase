@@ -80,7 +80,7 @@ export interface RadioFieldsResponse {
  */
 export async function fetchRadioFields(mediaId: string): Promise<RadioFieldsResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
 
     if (!token) {
       throw new Error('No authentication token found. Please login first.');

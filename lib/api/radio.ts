@@ -118,10 +118,14 @@ export async function fetchRadioStations(
   params: RadioListingParams = {}
 ): Promise<RadioListingResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
 
     if (!token) {
-      throw new Error('No authentication token found. Please login first.');
+      const errorMsg = typeof window !== 'undefined' 
+        ? 'No authentication token found. Please log in to continue.'
+        : 'No authentication token found. Please ensure you are logged in.';
+      console.error('❌ Authentication error:', errorMsg);
+      throw new Error(errorMsg);
     }
 
     // Build query parameters
@@ -139,12 +143,17 @@ export async function fetchRadioStations(
     const url = `${API_BASE_URL}/broadcast-media/producer/listing/?${queryParams.toString()}`;
     console.log('📡 Fetching radio stations:', url);
 
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+    };
+    
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     const response = await fetch(url, {
       method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
+      headers,
     });
 
     if (!response.ok) {
@@ -170,7 +179,7 @@ export async function fetchRadioStations(
  */
 export async function fetchRadioStationDetails(id: string): Promise<RadioDetailsResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
 
     if (!token) {
       throw new Error('No authentication token found. Please login first.');

@@ -55,7 +55,7 @@ export const newsAgencyAPI = {
    */
   async getListing(): Promise<NewsAgency[]> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       
       const urls = [
         `${API_ENDPOINTS.newsAgency.getListing}?media_type=newsagency`,
@@ -177,7 +177,7 @@ export const newsAgencyAPI = {
    */
   async getDetails(id: string | number): Promise<NewspaperDetailsResponse> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       const url = API_ENDPOINTS.newsAgency.getDetails(id);
       console.log(`🔍 Fetching details from: ${url}`);
 

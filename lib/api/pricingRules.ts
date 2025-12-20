@@ -86,7 +86,7 @@ export const pricingRulesAPI = {
 
   async getAllDays(): Promise<DailyPricing[]> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adDay.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adDay.getAll}?media_type=newsagency`,
@@ -236,7 +236,7 @@ export const pricingRulesAPI = {
 
   async getAllSpecialDays(): Promise<FestivalPeriod[]> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=newsagency`,

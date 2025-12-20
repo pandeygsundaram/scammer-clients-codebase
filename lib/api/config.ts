@@ -1,6 +1,14 @@
 // lib/api/config.ts
 
+import { auth } from "@/auth";
+import type { Session } from "next-auth";
+import { redirect } from "next/navigation";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.dev.cineartery.com/api";
+
+interface ExtendedSession extends Session {
+  accessToken?: string;
+}
 
 export const API_ENDPOINTS = {
   // Auth endpoints
@@ -138,18 +146,48 @@ export const API_ENDPOINTS = {
   },
 };
 
-// Helper function to get token from localStorage
-export function getAuthToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  
-  const token = localStorage.getItem('cineartery_auth_token');
-  
-  if (!token) {
-    console.warn('⚠️ No auth token found in localStorage, using fallback token');
-    return "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyMzQ3MzUyLCJpYXQiOjE3NjQ1NzEzNTIsImp0aSI6IjQ2YmFiYzlkZWQ3MTRhMzRhMTIyMzk2NzM4OWU3MGY1IiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.8d_w1uaITczjdwwHkrdYZQyAT-uSQWfABltXC_8aW8s";
+// Helper function to get token - works in both server and client contexts
+export async function getAuthToken(): Promise<string | null> {
+  // Check if auth is disabled (for development/testing)
+  const IS_AUTH_DISABLED = process.env.NEXT_PUBLIC_DISABLE_AUTH === 'true';
+  if (IS_AUTH_DISABLED) {
+    console.log('🔓 Authentication is DISABLED - Using mock token for testing');
+    return 'mock-token-for-testing';
   }
-  
-  return token;
+
+  // Server-side: use NextAuth session
+  if (typeof window === 'undefined') {
+    try {
+      const session = await auth();
+      const token = (session as ExtendedSession)?.accessToken;
+      console.log('Token:', token);
+      if (!token) {
+        console.warn('No access token found in server session');
+        return null;
+      }
+      
+      return token;
+    } catch (error) {
+      console.error('Error getting auth token from server session:', error);
+      return null;
+    }
+  }
+
+  // Client-side: get token from localStorage
+  try {
+    const AUTH_TOKEN_KEY = 'cineartery_auth_token';
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    
+    if (!token) {
+      console.warn('No auth token found in localStorage. User may need to log in.');
+      return null;
+    }
+    
+    return token;
+  } catch (error) {
+    console.error('Error getting auth token from localStorage:', error);
+    return null;
+  }
 }
 
 // Generic API request helper with improved error handling
@@ -157,7 +195,7 @@ export async function apiRequest<T>(
   url: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = getAuthToken();
+  const token = await getAuthToken();
 
   const headers: HeadersInit = {
     "Content-Type": "application/json",
@@ -170,7 +208,7 @@ export async function apiRequest<T>(
     method: options.method || 'GET',
     headers: {
       ...headers,
-      Authorization: token ? 'Bearer [REDACTED]' : undefined
+      Authorization: token ? `Bearer ${token}` : undefined
     },
     body: options.body ? JSON.parse(options.body as string) : undefined
   });
@@ -286,7 +324,7 @@ export interface CompareMediaResponse {
 
 export async function compareMedia(params: CompareMediaParams): Promise<CompareMediaResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     
     if (!params.print_media || params.print_media.length < 2) {
       throw new Error('At least 2 newspapers are required for comparison');

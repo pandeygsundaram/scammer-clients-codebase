@@ -28,7 +28,7 @@ export interface AdPositionUpdate {
 export const adPositionsAPI = {
   async getAll(): Promise<AdPosition[]> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency`,
