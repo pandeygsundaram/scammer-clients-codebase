@@ -73,7 +73,7 @@ export interface LivePreviewResponse {
 export const radioLivePreviewAPI = {
   // Get live preview field (station details)
   getField: async (mediaType: 'radio' = 'radio') => {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     const url = `${API_ENDPOINTS.radio.livePreview.getField}?media_type=${mediaType}`;
     
     const response = await fetch(url, {
@@ -103,7 +103,7 @@ export const radioLivePreviewAPI = {
 
   // Calculate live preview pricing
   calculatePreview: async (params: LivePreviewRequest) => {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     
     // Convert slots array to query string format
     const slotsParam = JSON.stringify(params.slots);

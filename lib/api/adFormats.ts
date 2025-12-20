@@ -64,7 +64,7 @@ export interface AdFormatUpdate {
 export const adFormatsAPI = {
   async getAll(): Promise<AdFormat[]> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adFormat.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adFormat.getAll}?media_type=newsagency`,
@@ -161,7 +161,7 @@ export const adFormatsAPI = {
   },
 
   async create(format: AdFormatCreate): Promise<AdFormat> {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     const formData = new FormData();
     const mediaType = "newsagency";
 

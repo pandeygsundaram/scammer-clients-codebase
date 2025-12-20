@@ -155,7 +155,7 @@ export function calculateRadioCartItemPrice(
 // Helper function to verify media exists
 async function verifyMediaExists(mediaId: string, itemType: 'print' | 'broadcast'): Promise<boolean> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
     let endpoint: string;
     
     if (itemType === 'broadcast') {
@@ -190,7 +190,7 @@ async function verifyMediaExists(mediaId: string, itemType: 'print' | 'broadcast
 export const cartAPI = {
   async getAll(): Promise<CartSummary> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       const response = await fetch(API_ENDPOINTS.cart.getAll, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -349,7 +349,7 @@ export const cartAPI = {
 
   async getById(id: string | number): Promise<CartItem | null> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       const response = await fetch(API_ENDPOINTS.cart.getById(id), {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -371,7 +371,7 @@ export const cartAPI = {
 
   async create(item: CartItemCreate): Promise<CartItem | null> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       
       // Determine item type
       const itemType = item.item_type || (item.radio_id ? 'broadcast' : 'print');
@@ -582,7 +582,7 @@ export const cartAPI = {
     updates: CartItemUpdate
   ): Promise<CartItem | null> {
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       const payload: any = {};
 
       if (updates.ad_format !== undefined) {
@@ -639,7 +639,7 @@ export const cartAPI = {
     }
 
     try {
-      const token = getAuthToken();
+      const token = await getAuthToken();
       console.log('📤 Deleting cart item:', id);
 
       const response = await fetch(API_ENDPOINTS.cart.delete(id), {

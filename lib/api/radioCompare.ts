@@ -83,7 +83,7 @@ export async function compareRadioStations(
   params: RadioCompareParams
 ): Promise<RadioCompareResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
 
     if (!token) {
       throw new Error('No authentication token found. Please login first.');

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { signIn, useSession } from "next-auth/react";
+import { signIn, useSession, getSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import type { Session } from "next-auth";
 
 export default function LoginPage() {
   const [step, setStep] = useState<"phone" | "otp">("phone");
@@ -15,6 +16,37 @@ export default function LoginPage() {
   const [isNewUser, setIsNewUser] = useState<boolean | null>(null);
   const router = useRouter();
   const { data: session, status } = useSession();
+
+  // Store token in localStorage when session is authenticated
+  useEffect(() => {
+    console.log('Status:', status);
+    console.log('Session:', session);
+    if (status === "authenticated") {
+      // Fetch token from API route
+      fetch('/api/auth/get-token')
+        .then(async (res) => {
+          if (res.ok) {
+            const data = await res.json();
+            if (data.token) {
+              localStorage.setItem('cineartery_auth_token', data.token);
+              console.log('✅ Token stored in localStorage after login');
+            }
+          }
+        })
+        .catch((err) => {
+          console.error('Error fetching token:', err);
+        });
+      
+      // Store user data if available
+      if (session?.user) {
+        localStorage.setItem('cineartery_user_data', JSON.stringify({
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.name,
+        }));
+      }
+    }
+  }, [status, session]);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -60,33 +92,70 @@ export default function LoginPage() {
       .finally(() => setLoading(false));
   };
 
-  const handleOtpSubmit = (e: React.FormEvent) => {
+  const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
     setMessage("");
-    signIn('credentials', { redirect: false, mobile: phone, otp })
-      .then((res: any) => {
-        if (res?.ok) {
-          setMessage('Login successful');
-          
-          // Mark user as authenticated
-          sessionStorage.setItem('userAuthenticated', 'true');
-          
-          // Redirect based on user type
-          if (isNewUser) {
-            // New user - go to onboarding
-            router.replace('/onboarding');
-          } else {
-            // Existing user - go to dashboard
-            router.replace('/');
-          }
-        } else {
-          setError(res?.error || 'Invalid OTP');
+    
+    try {
+      // First verify OTP to get the token
+      const verifyRes = await fetch('/api/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile: phone, otp }),
+      });
+      
+      const verifyData = await verifyRes.json();
+      
+      if (!verifyRes.ok || !verifyData.success) {
+        setError(verifyData.message || 'Invalid OTP');
+        return;
+      }
+      
+      // Store token immediately if available from OTP verification
+      if (verifyData.data?.token) {
+        localStorage.setItem('cineartery_auth_token', verifyData.data.token);
+        console.log('✅ Token stored in localStorage from OTP verification');
+        
+        // Store user data if available
+        if (verifyData.data?.profile_data) {
+          const profile = verifyData.data.profile_data;
+          localStorage.setItem('cineartery_user_data', JSON.stringify({
+            id: profile.id,
+            email: profile.email,
+            name: profile.full_name || profile.username,
+            mobile: phone,
+          }));
         }
-      })
-      .catch(() => setError('Sign in failed'))
-      .finally(() => setLoading(false));
+      }
+      
+      // Now sign in with NextAuth to establish session
+      const res: any = await signIn('credentials', { redirect: false, mobile: phone, otp });
+      
+      if (res?.ok) {
+        setMessage('Login successful');
+        
+        // Mark user as authenticated
+        sessionStorage.setItem('userAuthenticated', 'true');
+        
+        // Redirect based on user type
+        if (isNewUser) {
+          // New user - go to onboarding
+          router.replace('/onboarding');
+        } else {
+          // Existing user - go to dashboard
+          router.replace('/');
+        }
+      } else {
+        setError(res?.error || 'Session creation failed');
+      }
+    } catch (err) {
+      setError('Sign in failed');
+      console.error('Login error:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleResend = () => {

@@ -49,7 +49,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
   const loadCategories = async () => {
     try {
       setCategoriesLoading(true);
-      const token = getAuthToken();
+      const token = await getAuthToken();
 
       console.log('🔍 Fetching categories from:', API_ENDPOINTS.adCategory.getAll);
 
