@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getScenePreview, getLocations, assignLocations, createLocation, getBreakdownLocations, getCast, createCast, assignCasts, getBreakdownCasts, tagAllMentions } from '@/lib/breakdown/breakdown';
+import { useRouter } from 'next/navigation';
+import { getScenePreview, getLocations, assignLocations, createLocation, getBreakdownLocations, getCast, createCast, assignCasts, getBreakdownCasts, tagAllMentions, deleteBreakdown, deleteBreakdownsMultiple } from '@/lib/breakdown/breakdown';
 import { IoLocation, IoPeople, IoTrash } from 'react-icons/io5';
 
 // Minimal local type for breakdown rows (matches `breakdown` table fields used by the UI)
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export default function BreakdownTable({ rows, movieId }: Props) {
+  const router = useRouter();
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const allSelected = rows.length > 0 && rows.every(r => selected[r.id]);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -42,7 +44,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationUrl, setNewLocationUrl] = useState('');
   const [rowLocations, setRowLocations] = useState<Record<string, string>>({});
-  
+
   // Cast assignment states
   const [castOpen, setCastOpen] = useState(false);
   const [assigningCastRowId, setAssigningCastRowId] = useState<string | null>(null);
@@ -57,6 +59,8 @@ export default function BreakdownTable({ rows, movieId }: Props) {
   const [newCastContact, setNewCastContact] = useState('');
   const [rowCasts, setRowCasts] = useState<Record<string, Array<{ castId: string; castName: string; characterName: string | null }>>>({});
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({ visible: false, message: '', type: 'success' });
+  const [deleting, setDeleting] = useState(false);
+  const [deleteConfirmDialog, setDeleteConfirmDialog] = useState<{ visible: boolean; count: number; selectedIds: string[] }>({ visible: false, count: 0, selectedIds: [] });
 
   // Prefetch preview characters for all scenes so badges are available immediately
   useEffect(() => {
@@ -79,7 +83,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
       }
     })();
     return () => { mounted = false; };
-  // we intentionally depend on rows only; previewCache checked inside loop to avoid refiring
+    // we intentionally depend on rows only; previewCache checked inside loop to avoid refiring
   }, [rows]);
 
   // Initialize rowLocations with existing shoot locations on component mount
@@ -140,43 +144,43 @@ export default function BreakdownTable({ rows, movieId }: Props) {
     <div className="p-6">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
-            <div className="relative">
+          <div className="relative">
             <button className="cursor-pointer px-3 py-2 bg-blue-50 text-blue-600 rounded">All Scenes</button>
           </div>
           <div className="text-sm text-gray-600">{selectedCount} of {rows.length} scenes selected</div>
         </div>
 
         <div className="flex items-center gap-3">
-          <button 
+          <button
             className={`cursor-pointer px-4 py-2 bg-white border rounded text-sm flex items-center gap-2 ${selectedCount === 0 || selectedCount > 1 ? 'opacity-50 cursor-not-allowed' : ''}`}
             disabled={selectedCount === 0 || selectedCount > 1}
             onClick={async () => {
-            // open assign modal and fetch locations
-            const selectedIds = Object.keys(selected).filter(k => selected[k]);
-            setAssigningRowIds(selectedIds);
-            setAssignOpen(true);
-            try {
-              const list = await getLocations() as any[];
-              setLocations(Array.isArray(list) ? list : []);
-              
-              // get the location id for the single selected row
-              const selectedRowId = selectedIds[0];
-              const selectedRow = rows.find(r => r.id === selectedRowId);
-              
-              // pre-select the location if the row already has one assigned
-              if (selectedRow?.shoot_location_id) {
-                setSelectedLocation(selectedRow.shoot_location_id);
-              } else {
-                setSelectedLocation(null);
+              // open assign modal and fetch locations
+              const selectedIds = Object.keys(selected).filter(k => selected[k]);
+              setAssigningRowIds(selectedIds);
+              setAssignOpen(true);
+              try {
+                const list = await getLocations() as any[];
+                setLocations(Array.isArray(list) ? list : []);
+
+                // get the location id for the single selected row
+                const selectedRowId = selectedIds[0];
+                const selectedRow = rows.find(r => r.id === selectedRowId);
+
+                // pre-select the location if the row already has one assigned
+                if (selectedRow?.shoot_location_id) {
+                  setSelectedLocation(selectedRow.shoot_location_id);
+                } else {
+                  setSelectedLocation(null);
+                }
+              } catch (err) {
+                console.error('Failed to load locations', err);
               }
-            } catch (err) {
-              console.error('Failed to load locations', err);
-            }
-          }}>
+            }}>
             <IoLocation className="text-sm" />
             <span>Assign Location</span>
           </button>
-          <button 
+          <button
             className={`cursor-pointer px-4 py-2 bg-white border rounded text-sm flex items-center gap-2 ${selectedCount === 0 || selectedCount > 1 ? 'opacity-50 cursor-not-allowed' : ''}`}
             disabled={selectedCount === 0 || selectedCount > 1}
             onClick={async () => {
@@ -187,7 +191,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
               try {
                 const list = await getCast() as any[];
                 setCastList(Array.isArray(list) ? list : []);
-                
+
                 // build character-to-cast mapping from existing assignments
                 const currentCasts = rowCasts[selectedRowId] || [];
                 const charToCastMap: Record<string, string> = {};
@@ -207,7 +211,14 @@ export default function BreakdownTable({ rows, movieId }: Props) {
           </button>
           <button
             className={`cursor-pointer px-4 py-2 bg-white border rounded text-sm flex items-center gap-2 ${selectedCount === 0 ? 'opacity-50 cursor-not-allowed' : 'text-red-600'}`}
-            disabled={selectedCount === 0}
+            disabled={selectedCount === 0 || deleting}
+            onClick={() => {
+              const selectedIds = Object.keys(selected).filter(k => selected[k]);
+              if (selectedIds.length === 0) return;
+
+              // Show delete confirmation dialog
+              setDeleteConfirmDialog({ visible: true, count: selectedIds.length, selectedIds });
+            }}
           >
             <IoTrash className="text-sm" />
             <span>Delete</span>
@@ -246,18 +257,18 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                             const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                             const centerX = rect.left + rect.width / 2;
                             // position tooltip slightly above the badge
-                            setTooltip({ visible: true, text: `${idx+1}: ${c}`, x: centerX, y: rect.top - 8 });
+                            setTooltip({ visible: true, text: `${idx + 1}: ${c}`, x: centerX, y: rect.top - 8 });
                           }}
                           onMouseLeave={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
                           onFocus={(e) => {
                             const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                             const centerX = rect.left + rect.width / 2;
-                            setTooltip({ visible: true, text: `${idx+1}: ${c}`, x: centerX, y: rect.top - 8 });
+                            setTooltip({ visible: true, text: `${idx + 1}: ${c}`, x: centerX, y: rect.top - 8 });
                           }}
                           onBlur={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
                           tabIndex={0}
                           role="button"
-                        >{idx+1}</div>
+                        >{idx + 1}</div>
                       ))
                     ) : (
                       <div className="text-gray-400">—</div>
@@ -380,10 +391,10 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                   try {
                     setAssigning(true);
                     await assignLocations(assigningRowIds, selectedLocation);
-                    
+
                     // find the location name for the selected location
                     const selectedLocName = locations.find(l => l.id === selectedLocation)?.name || '';
-                    
+
                     // update rowLocations state to reflect the new assignments
                     setRowLocations(prev => {
                       const updated = { ...prev };
@@ -392,7 +403,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                       }
                       return updated;
                     });
-                    
+
                     setAssignOpen(false);
                     setAssigning(false);
                     // clear selection
@@ -439,13 +450,13 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                         <div className="flex items-center gap-2">
                           {characterToCast[character] && (
                             <>
-                              <button 
+                              <button
                                 className="text-xs text-blue-600 hover:underline flex items-center gap-1"
                                 onClick={async () => {
                                   const castId = characterToCast[character];
                                   const row = rows.find(r => r.id === assigningCastRowId);
                                   if (!row?.screenplay_id || !castId) return;
-                                  
+
                                   try {
                                     await tagAllMentions(row.screenplay_id, character, castId);
                                     // Refresh cast data for all rows
@@ -465,7 +476,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                                 <span>🏷️</span>
                                 <span>Tag All Mentions</span>
                               </button>
-                              <button 
+                              <button
                                 className="text-xs text-red-600 hover:underline"
                                 onClick={() => {
                                   setCharacterToCast(prev => {
@@ -511,7 +522,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
 
             {/* Add new cast button */}
             <div className="mb-4 border-t pt-4">
-              <button 
+              <button
                 className="cursor-pointer px-4 py-2 bg-green-600 text-white rounded text-sm"
                 onClick={() => setShowAddCastForm(true)}
               >
@@ -538,19 +549,19 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                   try {
                     setAssigningCast(true);
                     await assignCasts(assigningCastRowId, assignments);
-                    
+
                     // update rowCasts state to reflect the new assignments
                     const assignmentDetails = assignments.map(a => ({
                       castId: a.castId,
                       castName: castList.find(c => c.id === a.castId)?.name || '',
                       characterName: a.characterName
                     }));
-                    
+
                     setRowCasts(prev => ({
                       ...prev,
                       [assigningCastRowId]: assignmentDetails
                     }));
-                    
+
                     setCastOpen(false);
                     setAssigningCast(false);
                     setCharacterToCast({});
@@ -578,32 +589,32 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                 <span>Add New Cast Member</span>
               </h3>
             </div>
-            
+
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Name *</label>
-                <input 
-                  className="w-full border rounded px-3 py-2" 
-                  placeholder="Cast member name" 
-                  value={newCastName} 
-                  onChange={(e) => setNewCastName(e.target.value)} 
+                <input
+                  className="w-full border rounded px-3 py-2"
+                  placeholder="Cast member name"
+                  value={newCastName}
+                  onChange={(e) => setNewCastName(e.target.value)}
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium mb-1">Age</label>
-                <input 
+                <input
                   type="number"
-                  className="w-full border rounded px-3 py-2" 
-                  placeholder="Age" 
-                  value={newCastAge} 
-                  onChange={(e) => setNewCastAge(e.target.value)} 
+                  className="w-full border rounded px-3 py-2"
+                  placeholder="Age"
+                  value={newCastAge}
+                  onChange={(e) => setNewCastAge(e.target.value)}
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium mb-1">Gender</label>
-                <select 
+                <select
                   className="w-full border rounded px-3 py-2"
                   value={newCastGender}
                   onChange={(e) => setNewCastGender(e.target.value)}
@@ -615,21 +626,21 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                   <option value="Other">Other</option>
                 </select>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium mb-1">Contact Info</label>
-                <input 
-                  className="w-full border rounded px-3 py-2" 
-                  placeholder="Phone or email" 
-                  value={newCastContact} 
-                  onChange={(e) => setNewCastContact(e.target.value)} 
+                <input
+                  className="w-full border rounded px-3 py-2"
+                  placeholder="Phone or email"
+                  value={newCastContact}
+                  onChange={(e) => setNewCastContact(e.target.value)}
                 />
               </div>
             </div>
 
             <div className="flex items-center justify-end gap-3 mt-6 border-t pt-4">
-              <button 
-                className="cursor-pointer px-4 py-2 bg-gray-100 rounded" 
+              <button
+                className="cursor-pointer px-4 py-2 bg-gray-100 rounded"
                 onClick={() => {
                   setShowAddCastForm(false);
                   setNewCastName('');
@@ -640,13 +651,13 @@ export default function BreakdownTable({ rows, movieId }: Props) {
               >
                 Cancel
               </button>
-              <button 
-                className={`cursor-pointer px-4 py-2 bg-blue-600 text-white rounded ${!newCastName ? 'opacity-60 cursor-not-allowed' : ''}`} 
-                disabled={!newCastName} 
+              <button
+                className={`cursor-pointer px-4 py-2 bg-blue-600 text-white rounded ${!newCastName ? 'opacity-60 cursor-not-allowed' : ''}`}
+                disabled={!newCastName}
                 onClick={async () => {
                   try {
                     const created = await createCast(
-                      newCastName, 
+                      newCastName,
                       newCastAge ? parseInt(newCastAge) : undefined,
                       newCastGender || undefined,
                       newCastContact || undefined
@@ -722,14 +733,72 @@ export default function BreakdownTable({ rows, movieId }: Props) {
           <div className="bg-white text-black text-xs rounded px-2 py-1 shadow border pointer-events-none">{tooltip.text}</div>
         </div>
       )}
-      
+
+      {/* Delete Confirmation Dialog */}
+      {deleteConfirmDialog.visible && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md shadow-xl">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Scenes</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Are you sure you want to delete {deleteConfirmDialog.count} scene{deleteConfirmDialog.count > 1 ? 's' : ''}? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setDeleteConfirmDialog({ visible: false, count: 0, selectedIds: [] })}
+                className="px-4 py-2 bg-gray-100 text-gray-800 rounded hover:bg-gray-200 font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  setDeleteConfirmDialog({ visible: false, count: 0, selectedIds: [] });
+                  setDeleting(true);
+                  try {
+                    const selectedIds = deleteConfirmDialog.selectedIds;
+                    if (selectedIds.length === 1) {
+                      // Single deletion
+                      await deleteBreakdown(selectedIds[0]);
+                      setToast({ visible: true, message: `Scene deleted successfully`, type: 'success' });
+                    } else {
+                      // Batch deletion
+                      await deleteBreakdownsMultiple(selectedIds);
+                      setToast({ visible: true, message: `${selectedIds.length} scenes deleted successfully`, type: 'success' });
+                    }
+
+                    // Check if all breakdowns are deleted
+                    const remainingCount = rows.length - selectedIds.length;
+                    if (remainingCount === 0) {
+                      // Navigate to breakdown page if all deleted
+                      setTimeout(() => router.push(`/breakdown/${movieId}`), 1000);
+                    } else {
+                      // Clear selection and refresh
+                      setSelected({});
+                      window.location.reload();
+                    }
+                  } catch (err) {
+                    const errorMsg = err instanceof Error ? err.message : 'Failed to delete scenes';
+                    setToast({ visible: true, message: errorMsg, type: 'error' });
+                    console.error('Failed to delete scenes:', err);
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                disabled={deleting}
+                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {toast.visible && (
         <div className="fixed bottom-6 right-6 z-[70] animate-in slide-in-from-bottom-4">
-          <div className={`rounded-lg px-6 py-4 shadow-lg border ${
-            toast.type === 'success' 
-              ? 'bg-green-50 border-green-200 text-green-800' 
+          <div className={`rounded-lg px-6 py-4 shadow-lg border ${toast.type === 'success'
+              ? 'bg-green-50 border-green-200 text-green-800'
               : 'bg-red-50 border-red-200 text-red-800'
-          }`}>
+            }`}>
             <div className="flex items-center gap-3">
               <span className="text-xl">{toast.type === 'success' ? '✓' : '✕'}</span>
               <span className="font-medium">{toast.message}</span>

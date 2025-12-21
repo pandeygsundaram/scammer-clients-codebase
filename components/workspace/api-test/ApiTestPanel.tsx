@@ -9,6 +9,8 @@ export default function ApiTestPanel() {
   const [newspaperId, setNewspaperId] = useState("");
   const [newspapersData, setNewspapersData] = useState<any>(null);
 
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
   const token =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
 
@@ -16,7 +18,7 @@ export default function ApiTestPanel() {
     try {
       setLoading(true);
       const response = await fetch(
-        "https://api.dev.cineartery.com/api/newspaper/",
+        `${API_BASE_URL}/newspaper/`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -72,23 +74,23 @@ export default function ApiTestPanel() {
     const tests = [
       {
         name: "With newspaper_id",
-        url: `https://api.dev.cineartery.com/api/newspaper/ad-format/?newspaper_id=${newspaperId}`,
+        url: `${API_BASE_URL}/newspaper/ad-format/?newspaper_id=${newspaperId}`,
       },
       {
         name: "With newspaper",
-        url: `https://api.dev.cineartery.com/api/newspaper/ad-format/?newspaper=${newspaperId}`,
+        url: `${API_BASE_URL}/newspaper/ad-format/?newspaper=${newspaperId}`,
       },
       {
         name: "With newspaper_id + page_size",
-        url: `https://api.dev.cineartery.com/api/newspaper/ad-format/?newspaper_id=${newspaperId}&page_size=100`,
+        url: `${API_BASE_URL}/newspaper/ad-format/?newspaper_id=${newspaperId}&page_size=100`,
       },
       {
         name: "With newspaper + page_size",
-        url: `https://api.dev.cineartery.com/api/newspaper/ad-format/?newspaper=${newspaperId}&page_size=100`,
+        url: `${API_BASE_URL}/newspaper/ad-format/?newspaper=${newspaperId}&page_size=100`,
       },
       {
         name: "Default (no newspaper)",
-        url: "https://api.dev.cineartery.com/api/newspaper/ad-format/",
+        url: `${API_BASE_URL}/newspaper/ad-format/`,
       },
     ];
 
@@ -140,7 +142,7 @@ export default function ApiTestPanel() {
       formData.append("media_type", "newspaper");
 
       const response = await fetch(
-        "https://api.dev.cineartery.com/api/newspaper/ad-format/",
+        `${API_BASE_URL}/newspaper/ad-format/`,
         {
           method: "POST",
           headers: {

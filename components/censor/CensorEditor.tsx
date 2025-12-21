@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { FiTrash2, FiSave, FiCornerDownLeft, FiPlus, FiDownload, FiRefreshCw } from 'react-icons/fi';
+import { FiTrash2, FiSave, FiPlus, FiDownload, FiRefreshCw } from 'react-icons/fi';
 import { MdOutlineWarningAmber } from 'react-icons/md';
 import type { CensorScriptRow } from '@/types/screenplay';
 
 export default function CensorEditor({ initialEntries, screenplayTitle, screenplayMeta, didAutoPrefill }: { initialEntries: CensorScriptRow[]; screenplayTitle?: string; screenplayMeta?: string; didAutoPrefill?: boolean }) {
     const [entries, setEntries] = useState<CensorScriptRow[]>(initialEntries || []);
-    const [savedNotice, setSavedNotice] = useState(false);
     const [selected, setSelected] = useState<Record<number, boolean>>({});
+    const [savedNotice, setSavedNotice] = useState(false);
     const dragIndexRef = React.useRef<number | null>(null);
     const [dragOverIndex, setDragOverIndex] = React.useState<number | null>(null);
     const [showSyncConfirm, setShowSyncConfirm] = useState(false);
@@ -49,43 +49,14 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
         setEntries((prev: CensorScriptRow[]) => [...(prev || []), { id: '', tcr: '', tcrStart: '', tcrEnd: '', description: '', dialogue: '', subtitle: '', comment: '', line_number: (prev?.length || 0) + 1 } as CensorScriptRow]);
     };
 
-    const deleteRow = (idx: number) => {
-        setEntries((prev: CensorScriptRow[]) => {
-            const copy = (prev || []).slice();
-            const [removed] = copy.splice(idx, 1);
-            // stash removed row for undo by putting it into window (simple approach)
-            (window as unknown as {__lastDeletedRow?: {idx: number; row: CensorScriptRow}}).__lastDeletedRow = { idx, row: removed };
-            return copy;
-        });
-    };
 
-    const moveRow = (idx: number, dir: 'up' | 'down') => {
-        setEntries((prev: CensorScriptRow[]) => {
-            const copy = (prev || []).slice();
-            const swapWith = dir === 'up' ? idx - 1 : idx + 1;
-            if (swapWith < 0 || swapWith >= copy.length) return copy;
-            const tmp = copy[swapWith];
-            copy[swapWith] = copy[idx];
-            copy[idx] = tmp;
-            return copy;
-        });
-    };
 
     const validateTcrSingle = (s: string) => {
         const re = /^\d{2}:\d{2}:\d{2}:\d{2}$/;
         return s.trim() === '' || re.test(s.trim());
     };
 
-    const undoDelete = () => {
-        const last = (window as unknown as {__lastDeletedRow?: {idx: number; row: CensorScriptRow} | null}).__lastDeletedRow;
-        if (!last) return;
-        setEntries((prev: CensorScriptRow[]) => {
-            const copy = (prev || []).slice();
-            copy.splice(last.idx, 0, last.row);
-            return copy;
-        });
-        (window as unknown as {__lastDeletedRow?: null}).__lastDeletedRow = null;
-    };
+
 
     // TCR mask: auto-insert colons while typing simple numeric groups
     const maskTcrInput = (raw: string) => {
@@ -103,14 +74,14 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
     const deleteSelected = () => {
         setEntries(prev => (prev || []).filter((_, i) => !selected[i]));
         setSelected({});
-        (window as unknown as {__lastDeletedRow?: null}).__lastDeletedRow = null; // clear undo stash
+        (window as unknown as { __lastDeletedRow?: null }).__lastDeletedRow = null; // clear undo stash
     };
 
     // drag handlers
     const onDragStart = (e: React.DragEvent, idx: number) => {
         dragIndexRef.current = idx;
         e.dataTransfer.effectAllowed = 'move';
-        try { e.dataTransfer.setData('text/plain', String(idx)); } catch (err) { }
+        try { e.dataTransfer.setData('text/plain', String(idx)); } catch (_err) { }
     };
 
     const onDragOverRow = (e: React.DragEvent, idx: number) => {
@@ -318,7 +289,7 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
                                 try {
                                     const f = document.getElementById('sync-from-screenplay-form') as HTMLFormElement | null;
                                     if (f) f.requestSubmit();
-                                } catch (e) {}
+                                } catch (e) { }
                             }} className="px-3 py-1 rounded bg-white text-blue-600 border border-blue-100">Confirm sync</button>
                         </div>
                     </div>
