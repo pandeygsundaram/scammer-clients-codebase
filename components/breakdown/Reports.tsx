@@ -77,7 +77,26 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
   const [elementList, setElementList] = useState<ElementListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [showPdfDropdown, setShowPdfDropdown] = useState(false);
+  const [showViewDropdown, setShowViewDropdown] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  // Close view dropdown when clicking outside
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      const dropdownButton = document.querySelector('[data-view-dropdown-btn]');
+      const dropdownMenu = document.querySelector('[data-view-dropdown-menu]');
+
+      if (!dropdownButton?.contains(target) && !dropdownMenu?.contains(target)) {
+        setShowViewDropdown(false);
+      }
+    };
+
+    if (showViewDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showViewDropdown]);
 
   // Fetch scenes when component mounts or screenplay changes
   useEffect(() => {
@@ -224,23 +243,23 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
         // Generate PDF for all scenes
         for (let i = 0; i < scenes.length; i++) {
           const scene = scenes[i];
-          
+
           // Update the selected scene to render it
           setSelectedSceneId(scene.id);
           setSelectedSceneNumber(scene.scene_number);
-          
+
           // Wait for the component to re-render with new scene data
           await new Promise(resolve => setTimeout(resolve, 500));
-          
+
           if (!contentRef.current) continue;
-          
+
           const element = contentRef.current;
-          
+
           // Get the actual dimensions including any overflow
           const rect = element.getBoundingClientRect();
           const width = Math.max(element.scrollWidth, element.offsetWidth, rect.width);
           const height = Math.max(element.scrollHeight, element.offsetHeight, rect.height);
-          
+
           const canvas = await toPng(element, {
             quality: 0.95,
             pixelRatio: 2,
@@ -250,19 +269,19 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
           });
 
           const imgHeight = (height * imgWidth) / width;
-          
+
           // Add new page for each scene (except the first one)
           if (i > 0) {
             pdf.addPage();
           }
-          
+
           // Add blue-50 background to the page
           pdf.setFillColor(blue50R, blue50G, blue50B);
           pdf.rect(0, 0, 210, 297, 'F');
-          
+
           let heightLeft = imgHeight;
           let position = marginTop;
-          
+
           // Add first page of current scene
           pdf.addImage(canvas, 'PNG', marginLeft, position, imgWidth, imgHeight);
           heightLeft -= pageHeight;
@@ -284,12 +303,12 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
       } else {
         // Generate PDF for selected scene only
         const element = contentRef.current;
-        
+
         // Get the actual dimensions including any overflow
         const rect = element.getBoundingClientRect();
         const width = Math.max(element.scrollWidth, element.offsetWidth, rect.width);
         const height = Math.max(element.scrollHeight, element.offsetHeight, rect.height);
-        
+
         const canvas = await toPng(element, {
           quality: 0.95,
           pixelRatio: 2,
@@ -345,9 +364,8 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
       {/* Collapsible Sidebar */}
       {(reportView === 'script-order' || reportView === 'breakdown-summary' || reportView === 'element-list') && (
         <aside
-          className={`bg-white border-r border-gray-200 transition-all duration-300 flex flex-col ${
-            sidebarCollapsed ? 'w-0 overflow-hidden' : 'w-64'
-          }`}
+          className={`bg-white border-r border-gray-200 transition-all duration-300 flex flex-col ${sidebarCollapsed ? 'w-0 overflow-hidden' : 'w-64'
+            }`}
         >
           <div className="p-4 border-b border-gray-200">
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -362,9 +380,8 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
                   setSelectedSceneId(scene.id);
                   setSelectedSceneNumber(scene.scene_number);
                 }}
-                className={`w-full text-left px-4 py-3 border-b border-gray-100 transition-colors hover:bg-gray-50 ${
-                  selectedSceneId === scene.id ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
-                }`}
+                className={`w-full text-left px-4 py-3 border-b border-gray-100 transition-colors hover:bg-gray-50 ${selectedSceneId === scene.id ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
+                  }`}
               >
                 <div className="flex items-start gap-3">
                   <span className="text-sm font-semibold text-gray-400 flex-shrink-0 w-6">
@@ -408,16 +425,82 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
               </button>
             )}
 
-            {/* page view selector */}
-            <select
-              value={reportView}
-              onChange={(e) => setReportView(e.target.value as 'script-order' | 'breakdown-summary' | 'element-list')}
-              className="px-4 py-2 border-none rounded-lg bg-white text-sm font-medium text-gray-700 focus:outline-none"
-            >
-              <option value="script-order">Script Order</option>
-              <option value="breakdown-summary">Breakdown Summary</option>
-              <option value="element-list">Element List</option>
-            </select>
+            {/* page view selector dropdown */}
+            <div className="relative">
+              <button
+                data-view-dropdown-btn
+                onClick={() => setShowViewDropdown(!showViewDropdown)}
+                className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                <Image
+                  src={
+                    reportView === 'script-order'
+                      ? '/icons/1r.svg'
+                      : reportView === 'breakdown-summary'
+                        ? '/icons/2r.svg'
+                        : '/icons/3r.svg'
+                  }
+                  alt="View"
+                  width={18}
+                  height={18}
+                />
+                <span>
+                  {reportView === 'script-order'
+                    ? 'Script Order'
+                    : reportView === 'breakdown-summary'
+                      ? 'Breakdown Summary'
+                      : 'Element List'}
+                </span>
+              </button>
+
+              {/* Dropdown menu */}
+              {showViewDropdown && (
+                <div
+                  data-view-dropdown-menu
+                  className="absolute left-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50"
+                >
+                  <button
+                    onClick={() => {
+                      setReportView('script-order');
+                      setShowViewDropdown(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left text-sm transition-colors ${reportView === 'script-order'
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'text-gray-700 hover:bg-gray-50'
+                      } first:rounded-t-lg`}
+                  >
+                    <Image src="/icons/1r.svg" alt="Script Order" width={18} height={18} />
+                    <span>Script Order</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setReportView('breakdown-summary');
+                      setShowViewDropdown(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left text-sm transition-colors ${reportView === 'breakdown-summary'
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                  >
+                    <Image src="/icons/2r.svg" alt="Breakdown Summary" width={18} height={18} />
+                    <span>Breakdown Summary</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setReportView('element-list');
+                      setShowViewDropdown(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left text-sm transition-colors ${reportView === 'element-list'
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'text-gray-700 hover:bg-gray-50'
+                      } last:rounded-b-lg`}
+                  >
+                    <Image src="/icons/3r.svg" alt="Element List" width={18} height={18} />
+                    <span>Element List</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Right Section: Action Buttons */}
@@ -434,25 +517,25 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
             <button className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors" title="Action 4">
               <Image src="/icons/b4.svg" alt="Action 4" width={20} height={20} />
             </button>
-            
+
             {/* PDF Download Dropdown */}
             <div className="relative">
-              <button 
+              <button
                 onClick={() => setShowPdfDropdown(!showPdfDropdown)}
-                className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors" 
+                className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
                 title="Download PDF"
               >
                 <Image src="/icons/b5.svg" alt="Download PDF" width={20} height={20} />
               </button>
-              
+
               {showPdfDropdown && (
                 <>
                   {/* Backdrop to close dropdown */}
-                  <div 
-                    className="fixed inset-0 z-10" 
+                  <div
+                    className="fixed inset-0 z-10"
                     onClick={() => setShowPdfDropdown(false)}
                   />
-                  
+
                   {/* Dropdown Menu */}
                   <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-20">
                     <button
@@ -549,7 +632,7 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
                       <span className="text-sm text-gray-500 font-medium">Scene {selectedSceneNumber} of {scenes.length}</span>
                     </div>
                   )}
-                  
+
                   {/* Scene content nodes */}
                   <div className="space-y-4 mt-6">
                     {scenePreview.nodes.map((node: any, idx: number) => (
@@ -717,10 +800,10 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
                     </p>
                     {metadata?.created_at && (
                       <p className="text-blue-100 text-sm">
-                        Created {new Date(metadata.created_at).toLocaleDateString('en-US', { 
-                          weekday: 'short', 
-                          month: 'short', 
-                          day: 'numeric', 
+                        Created {new Date(metadata.created_at).toLocaleDateString('en-US', {
+                          weekday: 'short',
+                          month: 'short',
+                          day: 'numeric',
                           year: 'numeric',
                           hour: 'numeric',
                           minute: '2-digit',

@@ -1,5 +1,5 @@
 "use client";
-import { IoSearchOutline, IoNotificationsOutline } from "react-icons/io5";
+import { IoNotificationsOutline } from "react-icons/io5";
 import { FaUserCircle } from 'react-icons/fa';
 import { useState, useRef, useEffect } from 'react';
 import { handleSignOut } from '@/lib/auth/signOutServerAction';
@@ -13,15 +13,15 @@ interface TopbarProps {
   scriptId?: string;
 }
 
-export default function BreakdownTopbar({ name = "Sam", projectName, pageName, movieId, scriptId }: TopbarProps) {
+export default function BreakdownTopbar({ name = "Sam", projectName, pageName, movieId }: TopbarProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    function onDoc(e: MouseEvent) {
+    function onDoc(_e: MouseEvent) {
       if (!wrapperRef.current) return;
-      if (!wrapperRef.current.contains(e.target as Node)) {
+      if (!wrapperRef.current.contains(_e.target as Node)) {
         setOpen(false);
       }
     }

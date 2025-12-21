@@ -1,5 +1,3 @@
-// lib/breakdown/breakdown.ts
-
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -13,11 +11,10 @@ async function getAuthToken() {
   const session = await auth();
   const user = session?.user;
   if (!user) redirect('/auth/login');
-  
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') throw new Error('No access token');
-  
+
+  const token = (session as any)?.accessToken;
+  if (!token) throw new Error('No access token');
+
   return { token, user };
 }
 
@@ -45,9 +42,8 @@ export async function getLocations() {
   const user = session?.user;
   if (!user) return [];
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return [];
+  const token = (session as any)?.accessToken;
+  if (!token) return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.locations(), {
@@ -79,9 +75,8 @@ export async function getBreakdownLocations(breakdownIds: string[]) {
 
   if (!breakdownIds || breakdownIds.length === 0) return {};
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return {};
+  const token = (session as any)?.accessToken;
+  if (!token) return {};
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.locationsByBreakdowns(), {
@@ -160,9 +155,8 @@ export async function getCast() {
   const user = session?.user;
   if (!user) return [];
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return [];
+  const token = (session as any)?.accessToken;
+  if (!token) return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.cast(), {
@@ -194,9 +188,8 @@ export async function getBreakdownCasts(breakdownIds: string[]) {
 
   if (!breakdownIds || breakdownIds.length === 0) return {};
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return {};
+  const token = (session as any)?.accessToken;
+  if (!token) return {};
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.castsByBreakdowns(), {
@@ -372,9 +365,8 @@ export async function getBreakdownExistsForMovie(movieId: string) {
   const user = session?.user;
   if (!user) return false;
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return false;
+  const token = (session as any)?.accessToken;
+  if (!token) return false;
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.existsForMovie(movieId), {
@@ -403,9 +395,8 @@ export async function getScreenplayIdWithBreakdown(movieId: string) {
   const user = session?.user;
   if (!user) return null;
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return null;
+  const token = (session as any)?.accessToken;
+  if (!token) return null;
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.screenplayWithBreakdown(movieId), {
@@ -450,8 +441,8 @@ export async function getScenePreview(breakdownId: string) {
     console.error('Error fetching scene preview:', error);
     return null;
   }
-}
 
+}
 /**
  * Get breakdown row by ID
  */
@@ -504,6 +495,7 @@ export async function getSceneContent(breakdownId: string) {
     }
 
     const data = await safeJsonParse(res);
+    // console.log('Fetched scene content:', data);
     return data || null;
   } catch (error) {
     console.error('Error fetching scene content:', error);
@@ -565,17 +557,20 @@ export async function getSceneNote(breakdownId: string) {
 /**
  * Get all element categories
  */
-export async function getElementCategories() {
+export async function getElementCategories(screenplayId?: string) {
   const session = await auth();
   const user = session?.user;
   if (!user) return [];
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return [];
+  const token = (session as any)?.accessToken;
+  if (!token) return [];
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.elementCategories(), {
+    let url = DJANGO_BREAKDOWN.elementCategories();
+    if (screenplayId) {
+      url += `?screenplay_id=${screenplayId}`;
+    }
+    const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
@@ -586,6 +581,7 @@ export async function getElementCategories() {
     }
 
     const data = await safeJsonParse(res);
+    // console.log('Fetched element categories:', data);
     return data || [];
   } catch (error) {
     console.error('Error fetching element categories:', error);
@@ -596,7 +592,7 @@ export async function getElementCategories() {
 /**
  * Create a new element category
  */
-export async function createElementCategory(name: string, description?: string, defaultColor?: string) {
+export async function createElementCategory(name: string, screenplayId?: string, description?: string, defaultColor?: string) {
   const { token } = await getAuthToken();
 
   const res = await fetch(DJANGO_BREAKDOWN.createElementCategory(), {
@@ -605,7 +601,7 @@ export async function createElementCategory(name: string, description?: string, 
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ name, description, default_color: defaultColor }),
+    body: JSON.stringify({ name, screenplay_id: screenplayId, description, default_color: defaultColor }),
   });
 
   if (!res.ok) {
@@ -663,17 +659,20 @@ export async function deleteElementCategory(categoryId: string) {
 /**
  * Get all elements for a specific category
  */
-export async function getElementsByCategory(categoryId: string) {
+export async function getElementsByCategory(categoryId: string, breakdownId?: string) {
   const session = await auth();
   const user = session?.user;
   if (!user) return [];
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return [];
+  const token = (session as any)?.accessToken;
+  if (!token) return [];
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.elementsByCategory(categoryId), {
+    let url = DJANGO_BREAKDOWN.elementsByCategory(categoryId);
+    if (breakdownId) {
+      url += `?breakdown_id=${breakdownId}`;
+    }
+    const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
@@ -684,6 +683,7 @@ export async function getElementsByCategory(categoryId: string) {
     }
 
     const data = await safeJsonParse(res);
+    // console.log('Fetched elements by category:', data);
     return data || [];
   } catch (error) {
     console.error('Error fetching elements by category:', error);
@@ -717,7 +717,7 @@ export async function createElement(categoryId: string, name: string, icon?: str
 /**
  * Get existing element or create a new one
  */
-export async function getOrCreateElement(categoryId: string, name: string, icon?: string, defaultColor?: string, defaultQty?: number) {
+export async function getOrCreateElement(categoryId: string, name: string, screenplayId?: string, icon?: string, defaultColor?: string, defaultQty?: number) {
   const { token } = await getAuthToken();
 
   const res = await fetch(DJANGO_BREAKDOWN.getOrCreateElement(), {
@@ -726,7 +726,7 @@ export async function getOrCreateElement(categoryId: string, name: string, icon?
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ category_id: categoryId, name, icon, default_color: defaultColor, default_qty: defaultQty }),
+    body: JSON.stringify({ category_id: categoryId, name, screenplay_id: screenplayId, icon, default_color: defaultColor, default_qty: defaultQty }),
   });
 
   if (!res.ok) {
@@ -812,9 +812,8 @@ export async function getTagsByElement(elementId: string) {
   const user = session?.user;
   if (!user) return [];
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return [];
+  const token = (session as any)?.accessToken;
+  if (!token) return [];
 
   try {
     const res = await fetch(DJANGO_BREAKDOWN.tagsByElement(elementId), {
@@ -838,7 +837,7 @@ export async function getTagsByElement(elementId: string) {
 /**
  * Create a new tag under an element
  */
-export async function createTag(elementId: string, name: string, color?: string, shortCode?: string) {
+export async function createTag(elementId: string, name: string, screenplayId?: string, color?: string, shortCode?: string) {
   const { token } = await getAuthToken();
 
   const res = await fetch(DJANGO_BREAKDOWN.createTag(), {
@@ -847,7 +846,7 @@ export async function createTag(elementId: string, name: string, color?: string,
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ element_id: elementId, name, color, short_code: shortCode }),
+    body: JSON.stringify({ element_id: elementId, screenplay_id: screenplayId, name, color, short_code: shortCode }),
   });
 
   if (!res.ok) {
@@ -905,17 +904,21 @@ export async function deleteTag(tagId: string) {
 /**
  * Get all tag instances for a breakdown row
  */
-export async function getBreakdownTags(breakdownId: string) {
+export async function getBreakdownTags(breakdownId: string, screenplayId?: string) {
   const session = await auth();
   const user = session?.user;
   if (!user) return [];
 
-  const sessionObj = session as unknown as Record<string, unknown>;
-  const token = sessionObj?.accessToken;
-  if (typeof token !== 'string') return [];
+  const token = (session as any)?.accessToken;
+  if (!token) return [];
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.breakdownTags(breakdownId), {
+    // Use breakdownId in the URL path - don't pass screenplay_id as it may cause the backend
+    // to return all tags for the screenplay instead of just this breakdown
+    const url = DJANGO_BREAKDOWN.breakdownTags(breakdownId);
+    // console.log('Fetching breakdown tags for breakdownId:', breakdownId);
+
+    const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
@@ -926,6 +929,8 @@ export async function getBreakdownTags(breakdownId: string) {
     }
 
     const data = await safeJsonParse(res);
+    // console.log('Fetched breakdown tags:', data);
+
     return data || [];
   } catch (error) {
     console.error('Error fetching breakdown tags:', error);
@@ -939,6 +944,7 @@ export async function getBreakdownTags(breakdownId: string) {
 export async function createBreakdownTag(
   breakdownId: string,
   elementId: string,
+  screenplayId?: string,
   tagId?: string,
   anchorStart?: number,
   anchorEnd?: number,
@@ -955,6 +961,7 @@ export async function createBreakdownTag(
     },
     body: JSON.stringify({
       element_id: elementId,
+      screenplay_id: screenplayId,
       tag_id: tagId,
       anchor_start: anchorStart,
       anchor_end: anchorEnd,
@@ -991,13 +998,61 @@ export async function deleteBreakdownTag(breakdownTagId: string) {
 }
 
 /**
+ * Delete a single breakdown by ID
+ */
+export async function deleteBreakdown(breakdownId: string) {
+  const { token } = await getAuthToken();
+
+  const res = await fetch(DJANGO_BREAKDOWN.deleteBreakdown(breakdownId), {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!res.ok) {
+    const error = await res.text();
+    throw new Error(`Failed to delete breakdown: ${res.status} - ${error}`);
+  }
+
+  return { success: res.status === 204 || res.status === 200 };
+}
+
+/**
+ * Delete multiple breakdowns by their IDs
+ */
+export async function deleteBreakdownsMultiple(breakdownIds: string[]) {
+  const { token } = await getAuthToken();
+
+  const res = await fetch(DJANGO_BREAKDOWN.deleteBreakdownMultiple(), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ breakdown_ids: breakdownIds }),
+  });
+
+  if (!res.ok) {
+    const error = await res.text();
+    throw new Error(`Failed to delete breakdowns: ${res.status} - ${error}`);
+  }
+
+  return res.json();
+}
+
+/**
  * Get all elements with their tagged scenes for a screenplay
  */
-export async function getElementsWithScenes(screenplayId: string) {
+export async function getElementsWithScenes(screenplayId: string, breakdownId?: string) {
+  console.log('breakdownId hh', breakdownId);
   const { token } = await getAuthToken();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.elementsWithScenes(screenplayId), {
+    let url = DJANGO_BREAKDOWN.elementsWithScenes(screenplayId);
+    if (breakdownId) {
+      url += `?breakdown_id=${breakdownId}`;
+    }
+
+    const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });

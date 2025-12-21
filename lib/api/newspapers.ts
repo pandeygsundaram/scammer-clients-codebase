@@ -1,5 +1,7 @@
 import { getAuthToken } from "./config";
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
 export interface Newspaper {
   id: string;
   name: string;
@@ -13,7 +15,7 @@ export const newspapersAPI = {
       
       // Try newsagency-details endpoint
       const response = await fetch(
-        "https://api.dev.cineartery.com/api/newspaper/newsagency-details/",
+        `${API_BASE_URL}/newspaper/newsagency-details/`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

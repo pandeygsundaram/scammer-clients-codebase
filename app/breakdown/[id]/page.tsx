@@ -21,20 +21,17 @@ export default async function BreakdownPage({ params }: { params: Promise<{ id: 
     const movie = Array.isArray(movies) ? movies[0] : movies;
     if (!movie) return notFound();
 
-    const screenplays = await getAllScreenplays({ movieId: id });
     const has = await getBreakdownExistsForMovie(id);
     if (has) redirect(`/breakdown/${id}/edit`);
-
-    
 
     return (
         <div className="flex min-h-screen bg-gray-50 text-gray-800">
             <ScriptSidebar active='Breakdown' movieId={movie.id} />
 
-        <div className="flex-1 flex flex-col md:ml-64">
+            <div className="flex-1 flex flex-col md:ml-64">
                 <BreakdownTopbar name={user.name!} projectName={movie.projectName} pageName="Screenwrite" movieId={movies[0].id} />
                 <BreakdownIntro movieId={id} />
-                
+
             </div>
         </div>
     );

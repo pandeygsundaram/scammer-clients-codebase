@@ -68,6 +68,7 @@ export default async function ScriptTagPage({ params }: { params: Promise<{ id: 
                     />
                     
                     <TaggerPageClient
+                        screenplayId={breakdown.screenplay_id}
                         breakdownId={id}
                         currentSceneNumber={breakdown.scene_number}
                         sceneLabel={breakdown.scene_label || 'Untitled Scene'}
