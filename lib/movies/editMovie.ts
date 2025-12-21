@@ -27,7 +27,7 @@ export async function editMovieProject({
   const token = sessionObj?.accessToken;
   if (typeof token !== 'string') throw new Error('No access token');
 
-  const updates: Record<string, unknown> = {};
+  const updates: Record<string, string | number | boolean | null> = {};
   if (title) updates.title = title;
   if (poster_url) updates.poster_url = poster_url;
   if (productionHouseId) updates.production_house_id = productionHouseId;
