@@ -16,13 +16,13 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
 
   const menuItems = [
     { icon: "/icons/home.svg", label: "Dashboard", href: "/" },
+    { icon: "/icons/dashboard.svg", label: "Overview", href: "/overview" },
     { icon: "/icons/movies.svg", label: "Movies", href: "/movies" },
     { icon: "/icons/shop.svg", label: "Seller", href: "/seller" },
     { icon: "/icons/finance.svg", label: "Finance", href: "/finance" },
     { icon: "/icons/agreement.svg", label: "Agreements", href: "/agreements" },
     { icon: "/icons/copyrights.svg", label: "Copyrights", href: "/copyrights" },
   ];
-
   const pages = [
     { icon: "/icons/price.svg", label: "Pricing" },
     { icon: "/icons/audition.svg", label: "Audition" },

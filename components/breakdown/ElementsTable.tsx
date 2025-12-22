@@ -5,21 +5,21 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 type ElementRow = {
-  index: number;
-  displayIndex?: number;
-  id: string;
-  name: string;
-  categoryId: string;
-  categoryName: string | null;
-  color: string;
-  taggedScenes: Array<{
-    tagId: string;
-    breakdownId: string;
-    sceneNumber: number;
-    sceneLabel: string | null;
-  }>;
-  notes?: string;
-};type CategoryItem = {
+    index: number;
+    displayIndex?: number;
+    id: string;
+    name: string;
+    categoryId: string;
+    categoryName: string | null;
+    color: string;
+    taggedScenes: Array<{
+        tagId: string;
+        breakdownId: string;
+        sceneNumber: number;
+        sceneLabel: string | null;
+    }>;
+    notes?: string;
+}; type CategoryItem = {
     id: string;
     name: string;
     default_color: string | null;
@@ -52,6 +52,37 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
     const [notesElementId, setNotesElementId] = useState<string | null>(null);
     const [notesElementName, setNotesElementName] = useState('');
     const [notesValue, setNotesValue] = useState('');
+    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+    // Close menu when clicking outside
+    React.useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as HTMLElement;
+            const menuElements = document.querySelectorAll('[id^="category-menu-"]');
+            let isClickInsideMenu = false;
+
+            menuElements.forEach(menu => {
+                if (menu.contains(target)) {
+                    isClickInsideMenu = true;
+                }
+            });
+
+            // Also check if click is on the menu button
+            const menuButtons = document.querySelectorAll('[title="Category options"]');
+            menuButtons.forEach(btn => {
+                if (btn.contains(target)) {
+                    isClickInsideMenu = true;
+                }
+            });
+
+            if (!isClickInsideMenu && openMenuId) {
+                setOpenMenuId(null);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [openMenuId]);
 
     // Filter elements by selected category and search
     const filteredElements = elements.filter(el => {
@@ -103,11 +134,11 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
             const { deleteElements } = await import('@/lib/breakdown/breakdown');
             const elementIds = Array.from(selectedRows);
             await deleteElements(elementIds);
-            
+
             // Clear selection and refresh - in a real app, you'd use a state management solution
             setSelectedRows(new Set());
             setShowDeleteConfirm(false);
-            
+
             // Refresh the page to reload data
             window.location.reload();
         } catch (error) {
@@ -194,13 +225,13 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                     await updateElementCategory(modalCategoryId, modalInputValue.trim());
                 } else if (modalMode === 'add') {
                     const { createElementCategory } = await import('@/lib/breakdown/breakdown');
-                    await createElementCategory(modalInputValue.trim(), '', modalCategoryColor);
+                    await createElementCategory(modalInputValue.trim(), screenplayId, '', modalCategoryColor);
                 } else if (modalMode === 'delete' && modalCategoryId) {
                     const { deleteElementCategory } = await import('@/lib/breakdown/breakdown');
                     await deleteElementCategory(modalCategoryId);
                 }
             }
-            
+
             closeElementModal();
             window.location.reload();
         } catch (error) {
@@ -293,9 +324,7 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            // Show menu options
-                                            const menu = document.getElementById(`category-menu-${category.id}`);
-                                            if (menu) menu.classList.toggle('hidden');
+                                            setOpenMenuId(openMenuId === category.id ? null : category.id);
                                         }}
                                         className="p-1 rounded hover:bg-gray-200 transition-colors text-gray-500 hover:text-gray-700"
                                         title="Category options"
@@ -305,26 +334,27 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                                     {/* Category dropdown menu */}
                                     <div
                                         id={`category-menu-${category.id}`}
-                                        className="hidden absolute right-1 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50"
-                                >
-                                    <button
-                                        onClick={() => {
-                                            openElementModal('edit', 'category', undefined, category.id, category.name);
-                                            document.getElementById(`category-menu-${category.id}`)?.classList.add('hidden');
-                                        }}
-                                        className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 first:rounded-t-lg"
+                                        className={`absolute right-1 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50 ${openMenuId === category.id ? '' : 'hidden'
+                                            }`}
                                     >
-                                        Edit Name
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            openElementModal('delete', 'category', undefined, category.id, category.name);
-                                            document.getElementById(`category-menu-${category.id}`)?.classList.add('hidden');
-                                        }}
-                                        className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 last:rounded-b-lg"
-                                    >
-                                        Delete
-                                    </button>
+                                        <button
+                                            onClick={() => {
+                                                openElementModal('edit', 'category', undefined, category.id, category.name);
+                                                setOpenMenuId(null);
+                                            }}
+                                            className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 first:rounded-t-lg"
+                                        >
+                                            Edit Name
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                openElementModal('delete', 'category', undefined, category.id, category.name);
+                                                setOpenMenuId(null);
+                                            }}
+                                            className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 last:rounded-b-lg"
+                                        >
+                                            Delete
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -393,11 +423,10 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                         <button
                             onClick={() => setShowDeleteConfirm(true)}
                             disabled={selectedRows.size === 0 || isDeleting}
-                            className={`p-2 rounded-lg transition-colors ${
-                                selectedRows.size === 0 || isDeleting
+                            className={`p-2 rounded-lg transition-colors ${selectedRows.size === 0 || isDeleting
                                     ? 'text-gray-300 cursor-not-allowed'
                                     : 'text-gray-400 hover:text-red-600 hover:bg-red-50'
-                            }`}
+                                }`}
                             title={selectedRows.size === 0 ? 'Select rows to delete' : `Delete ${selectedRows.size} selected row(s)`}
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -607,9 +636,9 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                                                 </svg>
                                             </button>
                                         </td>
-                                        
-                                        
-                                        
+
+
+
                                         <td className="px-4 py-4 text-center">
                                             <button
                                                 onClick={() => toggleScenes(el.id)}
@@ -627,7 +656,7 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                                                 </svg>
                                             </button>
                                         </td>
-                                        
+
                                     </tr>
                                     {/* Expanded Scenes Row */}
                                     {expandedScenes[el.id] && el.taggedScenes.length > 0 && (
@@ -642,7 +671,7 @@ export default function ElementsTable({ elements, categories, movieId, screenpla
                                                             <a
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
-                                                                key={scene.breakdownId} 
+                                                                key={scene.breakdownId}
                                                                 href={`/breakdown/${scene.breakdownId}/tag`}
                                                                 className="text-sm text-gray-700 hover:text-blue-600 bg-white border border-gray-200 rounded px-2 py-1"
                                                             >

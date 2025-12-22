@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, apiRequest } from "./config";
+import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface AdPosition {
   id: string;
@@ -25,12 +25,10 @@ export interface AdPositionUpdate {
   label?: string | null;
 }
 
-const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
-
 export const adPositionsAPI = {
   async getAll(): Promise<AdPosition[]> {
     try {
+      const token = await getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency`,
@@ -38,44 +36,69 @@ export const adPositionsAPI = {
         API_ENDPOINTS.adPosition.getAll,
       ];
 
+      console.log('🔍 Fetching ad positions from API...');
+
       for (const url of urls) {
-        console.log(`Trying position URL: ${url}`);
+        try {
+          console.log(`📍 Trying: ${url}`);
 
-        const response = await fetch(url, {
-          headers: {
-            Authorization: `Bearer ${hardcodedToken}`,
-            "Content-Type": "application/json",
-          },
-        });
+          const response = await fetch(url, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          });
 
-        if (response.ok) {
-          const data = await response.json();
-          console.log(`Position response:`, data);
+          console.log(`📡 Position API status: ${response.status}`);
 
-          const positions =
-            data?.data?.results || data?.results || data?.data || data || [];
-
-          if (Array.isArray(positions) && positions.length > 0) {
-            console.log(` Found ${positions.length} positions`);
-            return positions;
+          if (response.status === 401) {
+            console.error(`❌ HTTP 401 - Unauthorized. Please check your authentication token.`);
+            throw new Error('Authentication failed. Please log in again.');
           }
-        } else {
-          console.warn(`❌ Failed: ${response.status}`);
+
+          if (response.status === 500 || response.status === 404) {
+            console.warn(`❌ HTTP ${response.status} - Trying next URL...`);
+            continue;
+          }
+
+          if (response.ok) {
+            const data = await response.json();
+            console.log(`📍 Position response:`, data);
+
+            const positions =
+              data?.data?.results || data?.results || data?.data || data || [];
+
+            if (Array.isArray(positions) && positions.length > 0) {
+              console.log(`✅ Found ${positions.length} positions from API`);
+              return positions;
+            }
+          }
+        } catch (error) {
+          console.error(`❌ Error with URL ${url}:`, error);
+          if (error instanceof Error && error.message.includes('Authentication')) {
+            throw error;
+          }
         }
       }
 
-      console.log("No positions found");
-      return [];
+      console.error('❌ All position API endpoints failed or returned no data');
+      throw new Error('Unable to fetch ad positions from API. Please check your connection or contact support.');
+
     } catch (error) {
-      console.error("Error fetching positions:", error);
-      return [];
+      console.error("❌ Error fetching positions:", error);
+      throw error;
     }
   },
 
   async getById(id: string): Promise<AdPosition | null> {
-    return apiRequest<AdPosition>(API_ENDPOINTS.adPosition.getById(id), {
-      method: "GET",
-    });
+    try {
+      return apiRequest<AdPosition>(API_ENDPOINTS.adPosition.getById(id), {
+        method: "GET",
+      });
+    } catch (error) {
+      console.error(`❌ Error fetching position ${id}:`, error);
+      throw error;
+    }
   },
 
   async create(position: AdPositionCreate): Promise<AdPosition> {

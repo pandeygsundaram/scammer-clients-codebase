@@ -1,10 +1,14 @@
+// components/movies/ProjectsIntro.tsx
+
 "use client";
 import { createMovieProject } from "@/lib/movies/createMovie";
 import Image from "next/image";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { IoAdd } from "react-icons/io5";
 
 export default function ProjectsIntro() {
+    const router = useRouter();
     const [started, setStarted] = useState(false);
 
     useEffect(() => {
@@ -29,13 +33,15 @@ export default function ProjectsIntro() {
     const handleCreateProject = async (e?: React.FormEvent) => {
         if (e && typeof e.preventDefault === "function") e.preventDefault();
         if (!projectName.trim()) return;
-        // mock save
-        console.log("Creating project", projectName);
-        // simulate network
-        // await new Promise((r) => setTimeout(r, 400));
-        await createMovieProject({ title: projectName, image: 'default' });
-        setProjectName("");
-        setModalOpen(false);
+        try {
+            console.log("Creating project", projectName);
+            await createMovieProject({ title: projectName, image: 'default' });
+            setProjectName("");
+            setModalOpen(false);
+            router.push('/movies');
+        } catch (error) {
+            console.error('Failed to create project:', error);
+        }
     };
 
     if (!started) {

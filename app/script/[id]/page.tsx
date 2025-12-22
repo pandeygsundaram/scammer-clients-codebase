@@ -1,8 +1,5 @@
 import ScriptSidebar from "@/components/home/script_sidebar";
 import ScriptTopbar from "@/components/home/script_topbar";
-import Sidebar from "@/components/home/sidebar";
-import Topbar from "@/components/home/topbar";
-import ViewMovies from "@/components/movies/ViewMovies";
 import ScriptIntro from "@/components/scriptwriting/ScriptIntro";
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
@@ -36,6 +33,8 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
             redirect(`/script/${latestId}/write`);
         }
     }
+
+    
 
     return (
         <div className="flex min-h-screen bg-gray-50 text-gray-800">

@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Upload, Plus, X } from "lucide-react";
+import {  Plus, X } from "lucide-react";
 import { adFormatsAPI } from "@/lib/api/adFormats";
-import { API_ENDPOINTS } from "@/lib/api/config";
+import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
 
 interface Category {
@@ -49,17 +49,19 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
   const loadCategories = async () => {
     try {
       setCategoriesLoading(true);
+      const token = await getAuthToken();
 
-      const hardcodedToken =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
+      console.log('🔍 Fetching categories from:', API_ENDPOINTS.adCategory.getAll);
 
       const response = await fetch(API_ENDPOINTS.adCategory.getAll, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${hardcodedToken}`,
+          Authorization: `Bearer ${token}`,
         },
       });
+
+      console.log('📡 Categories API status:', response.status);
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -75,6 +77,8 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
         cats = data.data.results;
       } else if (data?.results && Array.isArray(data.results)) {
         cats = data.results;
+      } else if (data?.data && Array.isArray(data.data)) {
+        cats = data.data;
       } else if (Array.isArray(data)) {
         cats = data;
       }
@@ -224,7 +228,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
 
   return (
     <div className="border-2 border-gray-100 dark:border-gray-700 rounded-lg overflow-hidden bg-transparent">
-      <div className="bg-gradient-to-r from-pink-50 to-pink-100 dark:bg-pink-800/20 px-6 py-6 border-b-2 border-gray-200 dark:border-gray-700">
+      <div className="bg-linear-to-r from-pink-50 to-pink-100 dark:bg-pink-800/20 px-6 py-6 border-b-2 border-gray-200 dark:border-gray-700">
         <h3 className="text-[14px] tracking-wider text-gray-900 dark:text-white">
           Add New Format
         </h3>

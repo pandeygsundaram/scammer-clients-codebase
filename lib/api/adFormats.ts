@@ -1,4 +1,5 @@
-import { API_ENDPOINTS, apiRequest } from "./config";
+// lib/api/adFormats.ts
+import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface AdFormat {
   id: string | number;
@@ -60,13 +61,10 @@ export interface AdFormatUpdate {
   media_type?: string;
 }
 
-const hardcodedToken =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
-
 export const adFormatsAPI = {
   async getAll(): Promise<AdFormat[]> {
     try {
-      // Try with media_type=newsagency as suggested by backend
+      const token = await getAuthToken();
       const urls = [
         `${API_ENDPOINTS.adFormat.getAll}?media_type=newsagency&page_size=100`,
         `${API_ENDPOINTS.adFormat.getAll}?media_type=newsagency`,
@@ -74,82 +72,97 @@ export const adFormatsAPI = {
         API_ENDPOINTS.adFormat.getAll,
       ];
 
-      let formats: AdFormat[] = [];
+      console.log('🔍 Fetching ad formats from API...');
 
       for (const url of urls) {
-        console.log(`Trying: ${url}`);
+        try {
+          console.log(`📋 Trying: ${url}`);
 
-        const response = await fetch(url, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${hardcodedToken}`,
-          },
-        });
+          const response = await fetch(url, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          });
 
-        if (!response.ok) {
-          console.warn(`❌ HTTP ${response.status}`);
-          continue;
-        }
+          console.log(`📡 Format API status: ${response.status}`);
 
-        const data = await response.json();
+          if (response.status === 401) {
+            console.error(`❌ HTTP 401 - Unauthorized. Please check your authentication token.`);
+            throw new Error('Authentication failed. Please log in again.');
+          }
 
-        if (data?.data?.results && Array.isArray(data.data.results)) {
-          formats = data.data.results;
-        } else if (data?.results && Array.isArray(data.results)) {
-          formats = data.results;
-        } else if (Array.isArray(data?.data)) {
-          formats = data.data;
-        } else if (Array.isArray(data)) {
-          formats = data;
-        }
+          if (response.status === 500 || response.status === 404) {
+            console.warn(`❌ HTTP ${response.status} - Trying next URL...`);
+            continue;
+          }
 
-        const count = data?.data?.count || data?.count || 0;
-        console.log(`Count: ${count}, Results: ${formats.length}`);
+          if (response.ok) {
+            const data = await response.json();
+            console.log('📋 Format response:', data);
 
-        if (formats.length > 0) {
-          console.log(
-            `SUCCESS! Found ${formats.length} formats from: ${url}`
-          );
-          break;
+            let formats: AdFormat[] = [];
+            
+            if (data?.data?.results && Array.isArray(data.data.results)) {
+              formats = data.data.results;
+            } else if (data?.results && Array.isArray(data.results)) {
+              formats = data.results;
+            } else if (Array.isArray(data?.data)) {
+              formats = data.data;
+            } else if (Array.isArray(data)) {
+              formats = data;
+            }
+
+            if (formats.length > 0) {
+              console.log(`✅ Found ${formats.length} formats from API`);
+              
+              // Process dimensions
+              return formats.map((format) => {
+                if (format.dimensions && !format.length_cm && !format.width_cm) {
+                  const parts = format.dimensions.split("*");
+                  if (parts.length === 2) {
+                    const [length, width] = parts.map((v) => parseFloat(v.trim()));
+                    return { ...format, length_cm: length, width_cm: width };
+                  }
+                }
+                return format;
+              });
+            }
+          }
+        } catch (error) {
+          console.error(`❌ Error with URL ${url}:`, error);
+          if (error instanceof Error && error.message.includes('Authentication')) {
+            throw error;
+          }
         }
       }
 
-      console.log(`📈 Final total: ${formats.length} formats`);
+      console.error('❌ All format API endpoints failed or returned no data');
+      throw new Error('Unable to fetch ad formats from API. Please check your connection or contact support.');
 
-      // Process dimensions
-      return formats.map((format) => {
-        if (format.dimensions && !format.length_cm && !format.width_cm) {
-          const parts = format.dimensions.split("*");
-          if (parts.length === 2) {
-            const [length, width] = parts.map((v) => parseFloat(v.trim()));
-            return { ...format, length_cm: length, width_cm: width };
-          }
-        }
-        return format;
-      });
     } catch (error) {
-      console.error("❌ Error:", error);
-      return [];
+      console.error("❌ Error fetching formats:", error);
+      throw error;
     }
   },
 
   async getById(id: string | number): Promise<AdFormat | null> {
     try {
-      const response = await apiRequest<any>(
+      const response = await apiRequest<Record<string, unknown>>(
         API_ENDPOINTS.adFormat.getById(id),
         { method: "GET" }
       );
-      return response?.data || response;
+      return (response?.data || response) as AdFormat;
     } catch (error) {
-      return null;
+      console.error(`❌ Error fetching format ${id}:`, error);
+      throw error;
     }
   },
 
   async create(format: AdFormatCreate): Promise<AdFormat> {
+    const token = await getAuthToken();
     const formData = new FormData();
-
-    // Use media_type=newsagency instead of newspaper
     const mediaType = "newsagency";
 
     if (format.format_type === "standard") {
@@ -187,7 +200,7 @@ export const adFormatsAPI = {
 
     const response = await fetch(API_ENDPOINTS.adFormat.create, {
       method: "POST",
-      headers: { Authorization: `Bearer ${hardcodedToken}` },
+      headers: { Authorization: `Bearer ${token}` },
       body: formData,
     });
 
@@ -199,7 +212,7 @@ export const adFormatsAPI = {
     }
 
     const result = await response.json();
-    console.log(" Format created successfully!");
+    console.log("✅ Format created successfully!");
 
     const createdFormat = result?.data || result;
     return createdFormat;

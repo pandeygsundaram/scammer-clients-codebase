@@ -1,80 +1,150 @@
-"use client";
+'use client';
 
-import { createContext, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
 
-interface AuthUser {
+interface User {
   id: string;
-  email: string;
+  mobile?: string;
+  email?: string;
   name?: string;
+  token: string;
 }
 
 interface AuthContextType {
-  user: AuthUser | null;
-  loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signOut: () => void;
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  isAuthEnabled: boolean;
+  login: (token: string, userData?: Partial<User>) => void;
+  logout: () => void;
+  getToken: () => string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+const AUTH_TOKEN_KEY = 'cineartery_auth_token';
+const USER_DATA_KEY = 'cineartery_user_data';
+
+const IS_AUTH_DISABLED = process.env.NEXT_PUBLIC_DISABLE_AUTH === 'true';
+
+const MOCK_USER: User = {
+  id: 'test-user',
+  email: 'test@cineartery.com',
+  name: 'Test User',
+  token: 'mock-token-for-testing',
+};
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-    const token = localStorage.getItem("authToken");
+    const loadUser = () => {
+      try {
+        if (IS_AUTH_DISABLED) {
+          console.log('🔓 Authentication is DISABLED - Using mock user for testing');
+          setUser(MOCK_USER);
+          setIsLoading(false);
+          return;
+        }
 
-    if (savedUser && token) {
-      setUser(JSON.parse(savedUser));
-    }
+        const token = localStorage.getItem(AUTH_TOKEN_KEY);
+        const userData = localStorage.getItem(USER_DATA_KEY);
 
-    setLoading(false);
-  }, []);
-
-  const signIn = async (email: string, password: string) => {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/auth/login/`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
+        if (token) {
+          const parsedUser = userData ? JSON.parse(userData) : {};
+          setUser({
+            id: parsedUser.id || 'user',
+            mobile: parsedUser.mobile,
+            email: parsedUser.email,
+            name: parsedUser.name,
+            token,
+          });
+        }
+      } catch (error) {
+        console.error('Error loading user:', error);
+        if (!IS_AUTH_DISABLED) {
+          localStorage.removeItem(AUTH_TOKEN_KEY);
+          localStorage.removeItem(USER_DATA_KEY);
+        }
+      } finally {
+        setIsLoading(false);
       }
-    );
-
-    if (!response.ok) {
-      throw new Error("Invalid credentials");
-    }
-
-    const data = await response.json();
-
-    localStorage.setItem("authToken", data.access);
-
-    const userObj = {
-      id: data.user?.id || "",
-      email: data.user?.email || email,
-      name: data.user?.name || "",
     };
 
-    localStorage.setItem("user", JSON.stringify(userObj));
+    loadUser();
+  }, []);
 
-    setUser(userObj);
-    router.push("/workspace");
+  const login = (token: string, userData?: Partial<User>) => {
+    if (IS_AUTH_DISABLED) {
+      console.warn('🔓 Login called but auth is disabled');
+      return;
+    }
+
+    try {
+      const newUser: User = {
+        id: userData?.id || 'user',
+        mobile: userData?.mobile,
+        email: userData?.email,
+        name: userData?.name,
+        token,
+      };
+
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+      localStorage.setItem(USER_DATA_KEY, JSON.stringify(newUser));
+      setUser(newUser);
+      
+      toast.success('Successfully logged in!');
+      router.push('/');
+    } catch (error) {
+      console.error('Error during login:', error);
+      toast.error('Login failed');
+    }
   };
 
-  const signOut = () => {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("user");
-    setUser(null);
-    router.push("/login");
+  const logout = () => {
+    if (IS_AUTH_DISABLED) {
+      console.warn('🔓 Logout called but auth is disabled');
+      toast('Authentication is disabled for testing');
+      return;
+    }
+
+    try {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      localStorage.removeItem(USER_DATA_KEY);
+      setUser(null);
+      
+      toast.success('Successfully logged out');
+      router.push('/auth/login');
+    } catch (error) {
+      console.error('Error during logout:', error);
+    }
   };
+
+  const getToken = (): string | null => {
+    if (IS_AUTH_DISABLED) {
+      return MOCK_USER.token;
+    }
+    return user?.token || localStorage.getItem(AUTH_TOKEN_KEY);
+  };
+
+  const isAuthenticated = IS_AUTH_DISABLED ? true : !!user;
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user: IS_AUTH_DISABLED ? MOCK_USER : user,
+        isAuthenticated,
+        isLoading,
+        isAuthEnabled: !IS_AUTH_DISABLED,
+        login,
+        logout,
+        getToken,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -82,8 +152,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 }

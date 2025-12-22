@@ -1,10 +1,9 @@
+// lib/movies/getMovieById.ts
 'use server';
 
 import { redirect } from 'next/navigation';
-import { db } from '../db/db';
-import { movies_movie, production_house } from '../db/schema';
-import { eq, desc } from 'drizzle-orm';
 import { auth } from '../auth/authConfig';
+import { getMovieById as getMovieByIdFromDjango } from './moviesServer';
 
 export async function getMovieById(id: string) {
   const session = await auth();
@@ -14,25 +13,45 @@ export async function getMovieById(id: string) {
     redirect('/auth/login'); 
   }
 
-  // Use default production house ID if not provided
+  if (!id) throw new Error('Missing movie ID');
 
-  const movies = await db
-    .select({
-      image: movies_movie.display_picture,
-      projectName: movies_movie.title,
-      id: movies_movie.id,
-      productionHouseId: movies_movie.production_house_id,
-      productionHouseName: production_house.name,
-      created: movies_movie.created_at,
-    })
-    .from(movies_movie)
-    .leftJoin(
-      production_house,
-      eq(movies_movie.production_house_id, production_house.id)
-    )
-    .where(eq(movies_movie.id, id as string))
-    .orderBy(desc(movies_movie.created_at));
-    console.log("Movies fetched by ID:", movies);
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') throw new Error('No access token');
 
-  return movies;
+  const movieData = await getMovieByIdFromDjango(id, token);
+  console.log('Raw movie from Django:', movieData);
+
+  // Validate movie data
+  if (typeof movieData !== 'object' || movieData === null) {
+    throw new Error('Invalid movie data received');
+  }
+
+  const movie = movieData as Record<string, unknown>;
+
+  // Normalize Django response to expected format
+  // Django returns: projectName, posterUrl, productionHouseId, productionHouseName, created
+  const imageUrl = (movie.posterUrl || movie.image || '') as string;
+  const isDefaultUrl = imageUrl && /\/default($|\?)/.test(imageUrl);
+  const image = !imageUrl || imageUrl === 'default' || isDefaultUrl 
+    ? '/movieplaceholder.jpg' 
+    : imageUrl;
+ 
+  console.log('Normalized movie response:', {
+    id: movie.id,
+    projectName: movie.projectName,
+    image,
+    productionHouseId: movie.productionHouseId,
+    productionHouseName: movie.productionHouseName,
+    created: movie.created,
+  });
+
+  return [{
+    id: movie.id as string,
+    projectName: movie.projectName as string,
+    image,
+    productionHouseId: movie.productionHouseId as string,
+    productionHouseName: (movie.productionHouseName || '') as string,
+    created: movie.created as string,
+  }];
 }

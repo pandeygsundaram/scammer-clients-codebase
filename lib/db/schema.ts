@@ -14,7 +14,6 @@ import {
   date,
   boolean,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
 
 // ---------- ENUMS ----------
 export const userRoleEnum = pgEnum("user_role", ["ADMIN", "USER"]);
@@ -23,7 +22,7 @@ export const userRoleEnum = pgEnum("user_role", ["ADMIN", "USER"]);
 export const users = pgTable("oauth_users", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: varchar("name", { length: 255 }),
-  email: varchar("email", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }),
   emailVerified: timestamp("emailVerified", { withTimezone: true }),
   image: text("image"),
   role: userRoleEnum("role").notNull().default("ADMIN"),

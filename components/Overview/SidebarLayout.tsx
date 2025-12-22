@@ -10,7 +10,7 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
     const [isCollapsed, setIsCollapsed] = useState(false);
 
     return (
-         <main className="flex">
+         <main className="flex h-screen">
                 <Sidebar
                  isCollapsed={isCollapsed}
                     setIsCollapsed={setIsCollapsed}

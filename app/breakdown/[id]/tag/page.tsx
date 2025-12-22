@@ -29,7 +29,7 @@ export default async function ScriptTagPage({ params }: { params: Promise<{ id: 
     if (!movie) return notFound();
 
     const allBreakdowns = await getBreakdownsByScreenplayId(breakdown.screenplay_id);
-    const currentIndex = allBreakdowns.findIndex(b => b.id === id);
+    const currentIndex = allBreakdowns.findIndex((b: { id: string; }) => b.id === id);
     const prevBreakdown = currentIndex > 0 ? allBreakdowns[currentIndex - 1] : null;
     const nextBreakdown = currentIndex < allBreakdowns.length - 1 ? allBreakdowns[currentIndex + 1] : null;
 
@@ -68,6 +68,7 @@ export default async function ScriptTagPage({ params }: { params: Promise<{ id: 
                     />
                     
                     <TaggerPageClient
+                        screenplayId={breakdown.screenplay_id}
                         breakdownId={id}
                         currentSceneNumber={breakdown.scene_number}
                         sceneLabel={breakdown.scene_label || 'Untitled Scene'}

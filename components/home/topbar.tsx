@@ -1,3 +1,4 @@
+// components/home/topbar.tsx
 "use client";
 import { IoSearchOutline, IoNotificationsOutline } from "react-icons/io5";
 import { FaUserCircle } from "react-icons/fa";
@@ -16,6 +17,7 @@ export default function Topbar({ name = "Sam" }: TopbarProps) {
   const router = useRouter();
 
   useEffect(() => {
+
     function onDoc(e: MouseEvent) {
       if (!wrapperRef.current) return;
       if (!wrapperRef.current.contains(e.target as Node)) {

@@ -1,3 +1,5 @@
+// lib/api/compareMedia.ts
+
 import { API_ENDPOINTS, apiRequest } from './config';
 
 export interface MediaComparison {
@@ -6,17 +8,17 @@ export interface MediaComparison {
     name: string;
     circulation?: number;
     reach?: number;
-    ad_pricing?: any;
+    ad_pricing?: Record<string, unknown>;
   }>;
   comparison?: {
-    [key: string]: any;
+    [key: string]: unknown;
   };
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export const compareMediaAPI = {
-  async get(params?: Record<string, any>): Promise<MediaComparison> {
-    let url = API_ENDPOINTS.compareMedia.get;
+  async get(params?: Record<string, unknown>): Promise<MediaComparison> {
+    let url = API_ENDPOINTS.compareMedia.compare;
 
     if (params) {
       const queryParams = new URLSearchParams();

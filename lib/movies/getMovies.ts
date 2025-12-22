@@ -1,39 +1,67 @@
+// lib/movies/getMovies.ts
 'use server';
 
 import { redirect } from 'next/navigation';
-import { db } from '../db/db';
-import { movies_movie, production_house } from '../db/schema';
-import { eq, desc } from 'drizzle-orm';
 import { auth } from '../auth/authConfig';
+import { getMovies as getMoviesFromDjango } from './moviesServer';
 import type { MovieQueryResult } from '@/types/screenplay';
+import type { Session } from 'next-auth';
+
+// Extend the Session type to include accessToken
+interface ExtendedSession extends Session {
+  accessToken?: string;
+}
+
+// Extend the User type to include id
+interface ExtendedUser {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+}
+
+// Define the Django movie response type
+interface DjangoMovie {
+  id: string;
+  projectName?: string;
+  title?: string;
+  posterUrl?: string;
+  image?: string;
+  productionHouseId: string;
+  productionHouseName?: string;
+  created: string;
+}
 
 export async function getMovies(productionHouseId?: string): Promise<MovieQueryResult[]> {
   const session = await auth();
   const user = session?.user;
 
   if (!user) {
-    redirect('/auth/login'); 
+    redirect('/auth/login');
   }
 
-  // Use default production house ID if not provided
-  const PROD_ID = productionHouseId || '33333333-3333-3333-3333-333333333333';
+  const token = (session as ExtendedSession)?.accessToken;
+  if (!token) throw new Error('No access token');
 
-  const movies = await db
-    .select({
-      image: movies_movie.display_picture,
-      projectName: movies_movie.title,
-      id: movies_movie.id,
-      productionHouseId: movies_movie.production_house_id,
-      productionHouseName: production_house.name,
-      created: movies_movie.created_at,
-    })
-    .from(movies_movie)
-    .leftJoin(
-      production_house,
-      eq(movies_movie.production_house_id, production_house.id)
-    )
-    .where(eq(movies_movie.production_house_id, PROD_ID as string))
-    .orderBy(desc(movies_movie.created_at));
+  const prodId = productionHouseId || (user as ExtendedUser).id;
+  const movies = await getMoviesFromDjango(prodId, token);
 
-  return movies;
+  // Normalize Django response to expected format
+  return movies.map((movie: DjangoMovie) => {
+    const imageUrl = movie.posterUrl || movie.image || '';
+    const isDefaultUrl = imageUrl && /\/default($|\?)/.test(imageUrl);
+    const image =
+      !imageUrl || imageUrl === 'default' || isDefaultUrl
+        ? '/movieplaceholder.jpg'
+        : imageUrl;
+
+    return {
+      id: movie.id,
+      projectName: movie.projectName || movie.title || '',
+      image,
+      productionHouseId: movie.productionHouseId as string,
+      productionHouseName: (movie.productionHouseName || '') as string,
+      created: movie.created as string,
+    };
+  });
 }

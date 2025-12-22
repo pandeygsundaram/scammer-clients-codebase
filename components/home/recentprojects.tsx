@@ -2,26 +2,24 @@ import Image from "next/image";
 import { getMovies } from "@/lib/movies/getMovies";
 
 export default async function RecentProjects() {
-  // fallback static projects (ids as strings so we can assign movie ids)
-  let projects: { id: string; title: string; image: string }[] = [
-    { id: '1', title: "Byewind", image: "/movie1.jpg" },
-    { id: '2', title: "Natali Craig", image: "/movie2.jpg" },
-    { id: '3', title: "Orlando Diggs", image: "/movie3.jpg" },
-  ];
+  let projects: { id: string; title: string; image: string }[] = [];
 
   try {
     const movies = await getMovies();
+
     if (Array.isArray(movies) && movies.length > 0) {
       projects = movies.slice(0, 3).map((m) => ({
         id: m.id,
-        title: m.projectName || "Untitled",
-        image: m.image == 'default' ?  '/movieplaceholder.jpg' : m.image || "/movieplaceholder.jpg",
+        title: m.projectName,
+        image: m.image,
       }));
     }
   } catch (e) {
-    // If fetching fails (for example unauthenticated), keep fallback projects
-    // Optionally log the error for debugging
-    // console.error('Failed to load recent movies', e);
+    console.error('Failed to fetch recent projects:', e);
+  }
+
+  if (projects.length === 0) {
+    return null;
   }
 
   return (
