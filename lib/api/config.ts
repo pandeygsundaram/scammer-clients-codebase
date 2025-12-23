@@ -8,12 +8,25 @@ if (!API_BASE_URL) {
     'NEXT_PUBLIC_DJANGO_BASE_URL is not configured. Please set it in your .env file.'
   );
 }
-
+export { API_BASE_URL };
 export const API_ENDPOINTS = {
   // Auth endpoints
   auth: {
     sendOTP: `${API_BASE_URL}/api/users/login/`,
     verifyOTP: `${API_BASE_URL}/api/users/verify_login_otp/`,
+  },
+  // ============================================
+  // WEB PORTALS ENDPOINTS
+  // ============================================
+  webPortals: {
+     listing: `${API_BASE_URL}/api/web-portals/web-portal/`,
+    contentPriority: `${API_BASE_URL}/api/web-portals/content-priority/`,
+    contentRequirements: `${API_BASE_URL}/api/web-portals/content-requirements/`,
+    adType: `${API_BASE_URL}/api/web-portals/ad-type/`,
+    adPrice: `${API_BASE_URL}/api/web-portals/ad-price/`,
+    targeting: `${API_BASE_URL}/api/web-portals/targeting/`,
+    campaignDuration: `${API_BASE_URL}/api/web-portals/campaign-duration/`,
+    premiumAdOn: `${API_BASE_URL}/api/web-portals/premium-ad-on/`,
   },
 
   // Newspaper endpoints
