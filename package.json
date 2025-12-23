@@ -15,6 +15,7 @@
   "dependencies": {
     "@auth/core": "^0.34.0",
     "@auth/drizzle-adapter": "^1.11.0",
+    "@headlessui/react": "^2.2.9",
     "@hookform/resolvers": "^3.9.0",
     "@ionic/react": "^8.7.6",
     "@radix-ui/react-accordion": "^1.2.0",
