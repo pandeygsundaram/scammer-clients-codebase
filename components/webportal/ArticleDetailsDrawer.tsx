@@ -167,7 +167,7 @@ export function ArticleDetailsDrawer({ open, onClose, portal }: ArticleDetailsDr
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="fixed inset-y-0 right-0 w-full max-w-[1400px] bg-gray-100 shadow-2xl z-50 overflow-hidden flex flex-col"
+            className="fixed inset-y-0 right-0 w-full sm:w-[640px] lg:w-[900px] xl:w-[1100px] bg-gray-100 shadow-2xl z-50 overflow-hidden flex flex-col"
           >
             {/* Header */}
             <div className="flex-shrink-0 bg-white border-b border-gray-200 p-6">
