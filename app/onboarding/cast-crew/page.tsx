@@ -111,6 +111,13 @@ export default function CastCrewPage() {
 
       console.log('Submitting onboarding data:', onboardingData);
 
+      // Store in sessionStorage
+      sessionStorage.setItem('onboardingData', JSON.stringify(onboardingData));
+      
+      // Mark onboarding as complete
+      sessionStorage.setItem('onboardingCompleted', 'true');
+      sessionStorage.setItem('isNewUser', 'false'); // User is no longer "new"
+
       // TODO: Send to your API
       // try {
       //   const response = await fetch('/api/onboarding', {
@@ -122,14 +129,15 @@ export default function CastCrewPage() {
       //   });
       //   
       //   if (response.ok) {
-      //     router.push('/dashboard');
+      //     router.push('/');
       //   }
       // } catch (error) {
       //   console.error('Error submitting:', error);
       // }
 
       // Redirect to dashboard
-      router.push('/dashboard');
+      console.log('Onboarding complete, redirecting to dashboard');
+      router.push('/');
     }
   };
 
@@ -324,8 +332,6 @@ export default function CastCrewPage() {
             </form>
           </div>
         )}
-
-        
       </div>
     </div>
   );

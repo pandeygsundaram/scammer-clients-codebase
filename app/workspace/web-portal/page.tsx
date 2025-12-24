@@ -1,17 +1,30 @@
-// app/workspace/web-portals/page.tsx
+// app/workspace/web-portal/page.tsx
 'use client';
 
-import { useState } from 'react';
-import { Plus, FileText, Layout } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { FileText, Layout } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AgencySidebar } from '@/components/workspace/layout/AgencySidebar';
 import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 import { SponsoredArticlesTab } from '@/components/workspace/webportals/SponsoredArticlesTab';
 import { DisplayAdsTab } from '@/components/workspace/webportals/DisplayAdsTab';
+import { getUserInfo } from '@/lib/utils/getUserInfo';
 
-export default function WebPortalsWorkspace() {
+export default function WebPortalWorkspace() {
   const [activeMainTab, setActiveMainTab] = useState<'normal' | 'packages'>('normal');
   const [activeSubTab, setActiveSubTab] = useState<'articles' | 'display'>('articles');
+  const [userInfo, setUserInfo] = useState({
+    name: 'User',
+    email: 'user@cineartery.com',
+    role: 'Admin',
+    accountType: 'Web Portal',
+  });
+
+  useEffect(() => {
+    // Get user info from storage
+    const info = getUserInfo();
+    setUserInfo(info);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -19,7 +32,12 @@ export default function WebPortalsWorkspace() {
       <AgencySidebar />
       
       {/* Agency TopBar */}
-      <AgencyTopBar userName="Sam" userRole="Admin" />
+      <AgencyTopBar 
+        userName={userInfo.name}
+        userEmail={userInfo.email}
+        userRole={userInfo.role}
+        accountType={userInfo.accountType}
+      />
 
       {/* Main Content */}
       <div className="ml-[200px] pt-16">

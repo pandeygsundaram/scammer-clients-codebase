@@ -163,7 +163,7 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
 
       <div 
         className={cn(
-          "fixed inset-y-0 right-0 w-full max-w-4xl bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out",
+          "fixed inset-y-0 right-0 w-full sm:w-[600px] lg:w-[800px] xl:w-[900px] bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out",
           open ? "translate-x-0" : "translate-x-full"
         )}
       >

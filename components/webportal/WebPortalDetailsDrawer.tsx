@@ -167,7 +167,7 @@ export function WebPortalDetailsDrawer({ open, onClose, portal }: WebPortalDetai
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="fixed inset-y-0 right-0 w-full max-w-3xl bg-white shadow-2xl z-50 overflow-hidden flex flex-col"
+            className="fixed inset-y-0 right-0 w-full sm:w-[600px] lg:w-[800px] bg-white shadow-2xl z-50 overflow-hidden flex flex-col"
           >
             {/* Header */}
             <div className="flex-shrink-0 bg-white border-b border-gray-200 p-6">
