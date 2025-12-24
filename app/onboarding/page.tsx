@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { ChevronRight, AlertCircle } from 'lucide-react';
-import { accountTypeAPI, AccountType, getRouteForAccountType, formatTags } from '@/lib/api/accountType';
+import { accountTypeAPI, AccountType, getOnboardingRouteForAccountType, formatTags } from '@/lib/api/accountType';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -18,20 +18,37 @@ export default function OnboardingPage() {
   // Redirect if not authenticated
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.replace('/login');
+      console.log('User not authenticated, redirecting to login');
+      router.replace('/auth/login');
     }
   }, [status, router]);
 
-  // Check if user has already completed onboarding (existing user)
+  // Check if user should be here
   useEffect(() => {
-    const isNewUser = sessionStorage.getItem('isNewUser');
-    
-    // If this is an existing user (not new), skip onboarding
-    if (isNewUser === 'false') {
-      router.replace('/');
-      return;
+    if (status === "authenticated") {
+      const isNewUser = sessionStorage.getItem('isNewUser');
+      const onboardingCompleted = sessionStorage.getItem('onboardingCompleted');
+      
+      console.log('Onboarding check:', { isNewUser, onboardingCompleted });
+      
+      // If onboarding is already completed, redirect to home
+      if (onboardingCompleted === 'true') {
+        console.log('Onboarding already completed, redirecting to home');
+        router.replace('/');
+        return;
+      }
+      
+      // If this is an existing user (not new), redirect to home
+      if (isNewUser === 'false') {
+        console.log('Existing user, redirecting to home');
+        router.replace('/');
+        return;
+      }
+      
+      // If we're here, it's a new user who hasn't completed onboarding yet
+      console.log('New user in onboarding flow');
     }
-  }, [router]);
+  }, [status, router]);
 
   // Fetch account types from API
   useEffect(() => {
@@ -66,9 +83,10 @@ export default function OnboardingPage() {
   }, [status]);
 
   const handleRoleSelect = (accountType: AccountType) => {
-    const route = getRouteForAccountType(accountType.name);
+    // Get the onboarding route based on account type
+    const route = getOnboardingRouteForAccountType(accountType.name);
     
-    // Store account type info in sessionStorage for next page
+    // Store account type info in sessionStorage for later use
     sessionStorage.setItem('selectedAccountType', JSON.stringify({
       id: accountType.id,
       name: accountType.name,
@@ -78,6 +96,7 @@ export default function OnboardingPage() {
     // Mark onboarding as started
     sessionStorage.setItem('onboardingInProgress', 'true');
     
+    console.log('Selected account type:', accountType.name, 'routing to:', route);
     router.push(route);
   };
 

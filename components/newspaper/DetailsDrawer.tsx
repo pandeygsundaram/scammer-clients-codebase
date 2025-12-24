@@ -394,7 +394,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
       <div className="fixed inset-0 bg-black/50 z-50" onClick={onClose} />
 
       {/* Wider drawer */}
-      <div className="fixed inset-y-0 right-0 w-full max-w-5xl bg-white shadow-2xl z-50 flex flex-col">
+      <div className="fixed inset-y-0 right-0 w-full sm:w-[640px] lg:w-[900px] xl:w-[1000px] bg-white shadow-2xl z-50 flex flex-col">
         {/* Header */}
         <div className="border-b border-gray-200 px-6 py-4">
           <div className="flex items-start justify-between">

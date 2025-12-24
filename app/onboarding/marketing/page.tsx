@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
 import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
+import { getWorkspaceRouteForAccountType } from '@/lib/api/accountType';
 
 export default function MarketingServicesPage() {
   const router = useRouter();
@@ -27,7 +28,6 @@ export default function MarketingServicesPage() {
         const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.MARKETING);
 
         if (response.status_code === 200 && response.data) {
-          // Filter only active services
           const activeServices = response.data.filter((service) => service.is_active);
           setServices(activeServices);
         } else {
@@ -58,8 +58,29 @@ export default function MarketingServicesPage() {
       const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
       sessionStorage.setItem('selectedMarketingServices', JSON.stringify(selectedServiceObjs));
       
+      // Mark onboarding as complete
+      sessionStorage.setItem('onboardingCompleted', 'true');
+      sessionStorage.setItem('isNewUser', 'false');
+      
+      // Get the selected account type from earlier in onboarding
+      const selectedAccountType = sessionStorage.getItem('selectedAccountType');
+      let workspaceRoute = '/workspace'; // default
+      
+      if (selectedAccountType) {
+        try {
+          const accountType = JSON.parse(selectedAccountType);
+          workspaceRoute = getWorkspaceRouteForAccountType(accountType.name);
+          console.log('Redirecting to workspace:', workspaceRoute, 'for account type:', accountType.name);
+        } catch (e) {
+          console.error('Error parsing account type:', e);
+        }
+      }
+      
       console.log('Selected marketing services:', selectedServiceObjs);
-      router.push('/dashboard');
+      console.log('Onboarding complete, redirecting to:', workspaceRoute);
+      
+      // Use hard redirect to ensure clean navigation
+      window.location.href = workspaceRoute;
     }
   };
 
@@ -176,7 +197,7 @@ export default function MarketingServicesPage() {
                 disabled={selectedServices.length === 0}
                 className="px-6 py-2.5 bg-white hover:bg-gray-100 disabled:bg-white/50 disabled:cursor-not-allowed text-blue-600 rounded-xl font-medium transition-colors flex items-center gap-2"
               >
-                Next
+                Complete Profile
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>

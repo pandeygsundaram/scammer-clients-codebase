@@ -1,13 +1,12 @@
 // lib/api/accountType.ts
-
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-backend-to6oqnny4a-el.a.run.app';
 
 export interface AccountType {
   id: string;
   name: string;
   description: string;
-  tags: string[];
   is_active: boolean;
+  tags: string[];
   group: number;
 }
 
@@ -24,16 +23,18 @@ export interface AccountTypeResponse {
 }
 
 export const accountTypeAPI = {
-  // Get all account types
   getAccountTypes: async (): Promise<AccountTypeResponse> => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/account-type`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store', // Disable caching for fresh data
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/api/account-type`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -48,21 +49,41 @@ export const accountTypeAPI = {
   },
 };
 
-// Helper function to map account type to route
-export const getRouteForAccountType = (accountTypeName: string): string => {
-  const nameMap: Record<string, string> = {
-    'Cast & Crew': '/onboarding/cast-crew',
-    'Production': '/onboarding/production',
-    'Rental your Gear Easily': '/onboarding/rentals',
-    'Marketing,Publicity & Promotion': '/onboarding/marketing',
-    'Movie Distribution Network': '/onboarding/movie-networks',
-    'Content Acquisition': '/onboarding/content-acquisition',
-  };
-
-  return nameMap[accountTypeName] || '/onboarding';
-};
-
-// Helper function to format tags as subtitle
+// Helper function to format tags
 export const formatTags = (tags: string[]): string => {
   return tags.join(' | ');
+};
+
+// Map account type names to their onboarding routes
+export const getOnboardingRouteForAccountType = (accountTypeName: string): string => {
+  const routeMap: { [key: string]: string } = {
+    'Cast & Crew': '/onboarding/cast-crew',
+    'Marketing': '/onboarding/marketing',
+    'Rentals': '/onboarding/rentals',
+    'Content Acquisition': '/onboarding/content-acquisition',
+    'Production': '/onboarding/production',
+    'Movie Networks': '/onboarding/movie-networks',
+  };
+
+  return routeMap[accountTypeName] || '/onboarding/default';
+};
+
+// Map account type names to their workspace routes AFTER onboarding
+export const getWorkspaceRouteForAccountType = (accountTypeName: string): string => {
+  const normalizedName = accountTypeName.toLowerCase().trim();
+  
+  const routeMap: { [key: string]: string } = {
+    'cast & crew': '/workspace',
+    'marketing': '/workspace',
+    'rentals': '/workspace',
+    'content acquisition': '/workspace',
+    'production': '/workspace',
+    'movie networks': '/workspace',
+    'web portal': '/workspace/web-portal',
+    'webportal': '/workspace/web-portal',
+    'agency': '/workspace',
+  };
+
+  // Return specific route if found, otherwise default to /workspace
+  return routeMap[normalizedName] || '/workspace';
 };

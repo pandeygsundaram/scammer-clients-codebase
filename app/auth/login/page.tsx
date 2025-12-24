@@ -1,35 +1,32 @@
+// app/auth/login/page.tsx (or app/login/page.tsx)
 "use client";
 
 import { useState, useEffect } from "react";
-import { signIn, useSession, getSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import type { Session } from "next-auth";
 
 export default function LoginPage() {
   const [step, setStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
-  const [loading,setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const [isNewUser, setIsNewUser] = useState<boolean | null>(null);
   const router = useRouter();
   const { data: session, status } = useSession();
+  const [redirecting, setRedirecting] = useState(false);
 
   // Store token in localStorage when session is authenticated
   useEffect(() => {
-    console.log('Status:', status);
-    console.log('Session:', session);
-    if (status === "authenticated") {
-      // Fetch token from API route
+    if (status === "authenticated" && session) {
       fetch('/api/auth/get-token')
         .then(async (res) => {
           if (res.ok) {
             const data = await res.json();
             if (data.token) {
               localStorage.setItem('cineartery_auth_token', data.token);
-              console.log('✅ Token stored in localStorage after login');
             }
           }
         })
@@ -37,7 +34,6 @@ export default function LoginPage() {
           console.error('Error fetching token:', err);
         });
       
-      // Store user data if available
       if (session?.user) {
         localStorage.setItem('cineartery_user_data', JSON.stringify({
           id: session.user.id,
@@ -48,13 +44,30 @@ export default function LoginPage() {
     }
   }, [status, session]);
 
-  // Redirect if already logged in
+  // Simple redirect logic based only on isNewUser flag
   useEffect(() => {
-    if (status === "authenticated") {
-      router.replace("/");
+    if (status === "authenticated" && !redirecting) {
+      setRedirecting(true);
+      
+      const storedIsNewUser = sessionStorage.getItem('isNewUser');
+      
+      console.log('Authenticated, checking redirect:', { 
+        storedIsNewUser
+      });
+      
+      // Simple logic:
+      // - New user (is_new_user = true) → /onboarding
+      // - Existing user (is_new_user = false) → / (home)
+      
+      if (storedIsNewUser === 'true') {
+        console.log('New user - redirecting to onboarding');
+        window.location.href = '/onboarding';
+      } else {
+        console.log('Existing user - redirecting to home');
+        window.location.href = '/';
+      }
     }
-  }, [status, router]);
-
+  }, [status, redirecting]);
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,10 +91,12 @@ export default function LoginPage() {
         if (!res.ok || !json.success) {
           setError(json.message || 'Failed to send OTP');
         } else {
-          // Store user type information
           if (json.data) {
+            // Store the is_new_user flag from backend
             setIsNewUser(json.data.is_new_user);
             sessionStorage.setItem('isNewUser', json.data.is_new_user.toString());
+            
+            console.log('OTP sent, is_new_user:', json.data.is_new_user);
           }
           setStep('otp');
           setMessage('OTP sent');
@@ -99,7 +114,6 @@ export default function LoginPage() {
     setMessage("");
     
     try {
-      // First verify OTP to get the token
       const verifyRes = await fetch('/api/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -113,40 +127,32 @@ export default function LoginPage() {
         return;
       }
       
-      // Store token immediately if available from OTP verification
       if (verifyData.data?.token) {
         localStorage.setItem('cineartery_auth_token', verifyData.data.token);
-        console.log('✅ Token stored in localStorage from OTP verification');
         
-        // Store user data if available
         if (verifyData.data?.profile_data) {
           const profile = verifyData.data.profile_data;
+          
           localStorage.setItem('cineartery_user_data', JSON.stringify({
             id: profile.id,
             email: profile.email,
             name: profile.full_name || profile.username,
             mobile: phone,
           }));
+          
+          // Store full profile
+          localStorage.setItem('cineartery_user_profile', JSON.stringify(profile));
+          
+          console.log('Profile data stored');
         }
       }
       
-      // Now sign in with NextAuth to establish session
       const res: any = await signIn('credentials', { redirect: false, mobile: phone, otp });
       
       if (res?.ok) {
         setMessage('Login successful');
-        
-        // Mark user as authenticated
         sessionStorage.setItem('userAuthenticated', 'true');
-        
-        // Redirect based on user type
-        if (isNewUser) {
-          // New user - go to onboarding
-          router.replace('/onboarding');
-        } else {
-          // Existing user - go to dashboard
-          router.replace('/');
-        }
+        // Redirect will happen via useEffect based on isNewUser flag
       } else {
         setError(res?.error || 'Session creation failed');
       }
@@ -187,18 +193,13 @@ export default function LoginPage() {
     return () => clearInterval(t);
   }, [resendCooldown]);
 
-  // Show loading while checking authentication
-  if (status === "loading") {
+  // Show loading while checking or redirecting
+  if (status === "loading" || (status === "authenticated" && redirecting)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
       </div>
     );
-  }
-
-  // Don't render login form if already authenticated
-  if (status === "authenticated") {
-    return null;
   }
 
   return (
