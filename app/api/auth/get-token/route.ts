@@ -1,11 +1,6 @@
 // app/api/auth/get-token/route.ts
-import { auth } from "@/auth";
+import { auth } from "@/lib/auth/authConfig";
 import { NextResponse } from "next/server";
-import type { Session } from "next-auth";
-
-interface ExtendedSession extends Session {
-  accessToken?: string;
-}
 
 export async function GET() {
   try {
@@ -18,10 +13,11 @@ export async function GET() {
       );
     }
 
-    const extendedSession = session as ExtendedSession;
-    const token = extendedSession.accessToken;
+    // Access the token from the session
+    const token = (session as any).accessToken;
 
     if (!token) {
+      console.log('No access token in session');
       return NextResponse.json(
         { error: "No access token found" },
         { status: 404 }
@@ -37,4 +33,3 @@ export async function GET() {
     );
   }
 }
-
