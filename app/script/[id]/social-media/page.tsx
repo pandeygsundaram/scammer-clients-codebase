@@ -1,9 +1,9 @@
-// app/script/[id]/web-portals/page.tsx
+// app/script/[id]/social-media/page.tsx
 
 import { auth } from '@/lib/auth/authConfig';
 import { redirect } from 'next/navigation';
 import { getMovies } from '@/lib/movies/getMovies';
-import WebPortalPageClient from '../web-portals/WebPortalPageClient';
+import SocialMediaPageClient from './SocialMediaPageClient';
 
 interface PageProps {
   params: Promise<{
@@ -11,7 +11,7 @@ interface PageProps {
   }>;
 }
 
-export default async function WebPortalPage({ params }: PageProps) {
+export default async function SocialMediaPage({ params }: PageProps) {
   const { id } = await params;
 
   const session = await auth();
@@ -34,7 +34,7 @@ export default async function WebPortalPage({ params }: PageProps) {
   }
 
   return (
-    <WebPortalPageClient
+    <SocialMediaPageClient
       movieId={String(id)}
       movieName={String(movieName)}
       userName={user.name ? String(user.name) : undefined}

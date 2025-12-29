@@ -9,9 +9,16 @@ import { TopBar } from '@/components/layout/TopBar';
 import { TransitMediaCard, type TransitMediaVehicle } from '@/components/transit-media/TransitMediaCard';
 import { TransitMediaDetailsDrawer } from '@/components/transit-media/TransitMediaDetailsDrawer';
 import { LayoutProvider } from '@/contexts/LayoutContext';
+import { HiOutlineLocationMarker } from "react-icons/hi";
+import { CiWallet } from "react-icons/ci";
 import { CartProvider } from '@/contexts/CartContext';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
+import { 
+  getTransitMediaListing, 
+  convertApiVehicleToFrontend,
+  type TransitMediaCategory 
+} from '@/lib/api/transit-media';
 
 interface TransitMediaPageClientProps {
   movieId: string;
@@ -19,17 +26,6 @@ interface TransitMediaPageClientProps {
   userName?: string;
   userEmail?: string;
 }
-
-// Vehicle type categories
-const vehicleCategories = [
-  { id: 'all', label: 'All Vehicles' },
-  { id: 'autorickshaw', label: 'Auto Rickshaw' },
-  { id: 'tricycle', label: 'Tricycle' },
-  { id: 'cab', label: 'Cab' },
-  { id: 'bus', label: 'Bus' },
-  { id: 'metro', label: 'Metro Train' },
-  { id: 'mobile-van', label: 'Mobile Van' },
-];
 
 // Location options
 const locationOptions = [
@@ -69,7 +65,9 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [allVehicles, setAllVehicles] = useState<TransitMediaVehicle[]>([]);
+  const [categories, setCategories] = useState<TransitMediaCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   
   // Details Drawer
   const [selectedVehicle, setSelectedVehicle] = useState<TransitMediaVehicle | null>(null);
@@ -92,232 +90,67 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
 
   const loadVehicles = async () => {
     setLoading(true);
+    setError(null);
+    
     try {
-      // Mock data
-      const mockVehicles: TransitMediaVehicle[] = [
-        // Auto Rickshaw (5 items)
-        {
-          id: '1',
-          type: 'autorickshaw',
-          name: 'Premium Auto Rickshaw Branding',
-          branding_type: 'Backlit 4-Side',
-          location: 'Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 50,
-          price_per_unit: 2.5,
-          original_price: 5625,
-          discount_percentage: 15,
-          rating: 4.8,
-          total_reviews: 124,
-          verified: true,
-          provider: 'Transit Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1581888227599-779811939961?w=400',
-          availability: 150,
-        },
-        {
-          id: '2',
-          type: 'autorickshaw',
-          name: 'Premium Auto Rickshaw Branding',
-          branding_type: 'Backlit 4-Side',
-          location: 'Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 50,
-          price_per_unit: 2.5,
-          original_price: 5625,
-          discount_percentage: 15,
-          rating: 4.8,
-          total_reviews: 124,
-          verified: true,
-          provider: 'Transit Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1581888227599-779811939961?w=400',
-          availability: 150,
-        },
-        {
-          id: '3',
-          type: 'autorickshaw',
-          name: 'Premium Auto Rickshaw Branding',
-          branding_type: 'Backlit 4-Side',
-          location: 'Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 50,
-          price_per_unit: 2.5,
-          original_price: 5625,
-          discount_percentage: 15,
-          rating: 4.8,
-          total_reviews: 124,
-          verified: true,
-          provider: 'Transit Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1581888227599-779811939961?w=400',
-          availability: 150,
-        },
-        {
-          id: '4',
-          type: 'autorickshaw',
-          name: 'Premium Auto Rickshaw Branding',
-          branding_type: 'Backlit 4-Side',
-          location: 'Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 50,
-          price_per_unit: 2.5,
-          original_price: 5625,
-          discount_percentage: 15,
-          rating: 4.8,
-          total_reviews: 124,
-          verified: true,
-          provider: 'Transit Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1581888227599-779811939961?w=400',
-          availability: 150,
-        },
-        {
-          id: '5',
-          type: 'autorickshaw',
-          name: 'Premium Auto Rickshaw Branding',
-          branding_type: 'Backlit 4-Side',
-          location: 'Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 50,
-          price_per_unit: 2.5,
-          original_price: 5625,
-          discount_percentage: 15,
-          rating: 4.8,
-          total_reviews: 124,
-          verified: true,
-          provider: 'Transit Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1581888227599-779811939961?w=400',
-          availability: 150,
-        },
+      console.log('🚀 Loading transit media vehicles from API...');
+      
+      // Fetch from backend API
+      const apiCategories = await getTransitMediaListing();
+      
+      if (!apiCategories || apiCategories.length === 0) {
+        console.warn('⚠️ No categories returned from API');
+        setCategories([]);
+        setAllVehicles([]);
+        setLoading(false);
+        return;
+      }
 
-        // Tricycle (5 items)
-        {
-          id: '6',
-          type: 'tricycle',
-          name: 'E-Tricycle - 360° Backlit Branding',
-          branding_type: '360° Backlit',
-          location: 'Dadar, Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 15,
-          price_per_unit: 1.2,
-          original_price: 12000,
-          discount_percentage: 20,
-          rating: 4.6,
-          total_reviews: 67,
-          verified: true,
-          provider: 'Green Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=400',
-          availability: 45,
-        },
-        {
-          id: '7',
-          type: 'tricycle',
-          name: 'E-Tricycle - 360° Backlit Branding 2',
-          branding_type: '360° Backlit',
-          location: 'Dadar, Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 15,
-          price_per_unit: 1.2,
-          original_price: 12000,
-          discount_percentage: 20,
-          rating: 4.5,
-          total_reviews: 72,
-          verified: true,
-          provider: 'Green Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=400',
-          availability: 45,
-        },
-        {
-          id: '8',
-          type: 'tricycle',
-          name: 'E-Tricycle - 360° Backlit Branding 3',
-          branding_type: '360° Backlit',
-          location: 'Dadar, Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 15,
-          price_per_unit: 1.2,
-          original_price: 12000,
-          discount_percentage: 20,
-          rating: 4.7,
-          total_reviews: 77,
-          verified: true,
-          provider: 'Green Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=400',
-          availability: 45,
-        },
-        {
-          id: '9',
-          type: 'tricycle',
-          name: 'E-Tricycle - 360° Backlit Branding 4',
-          branding_type: '360° Backlit',
-          location: 'Dadar, Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 15,
-          price_per_unit: 1.2,
-          original_price: 12000,
-          discount_percentage: 20,
-          rating: 4.6,
-          total_reviews: 82,
-          verified: true,
-          provider: 'Green Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=400',
-          availability: 45,
-        },
-        {
-          id: '10',
-          type: 'tricycle',
-          name: 'E-Tricycle - 360° Backlit Branding 5',
-          branding_type: '360° Backlit',
-          location: 'Dadar, Mumbai, Maharashtra',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          min_units: 15,
-          price_per_unit: 1.2,
-          original_price: 12000,
-          discount_percentage: 20,
-          rating: 4.6,
-          total_reviews: 67,
-          verified: true,
-          provider: 'Green Media',
-          provider_type: 'Transit Media',
-          image: 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=400',
-          availability: 45,
-        },
-      ];
+      console.log('✅ Received categories:', apiCategories.length);
+      setCategories(apiCategories);
 
-      setAllVehicles(mockVehicles);
-      console.log('✅ Loaded vehicles:', mockVehicles.length);
-    } catch (error) {
-      console.error('❌ Error loading vehicles:', error);
-      toast.error('Failed to load vehicles. Please try again.');
+      // Convert API data to frontend format
+      const convertedVehicles: TransitMediaVehicle[] = [];
+      
+      apiCategories.forEach((category) => {
+        category.results.forEach((apiVehicle) => {
+          const converted = convertApiVehicleToFrontend(
+            apiVehicle,
+            category.transit_mode
+          );
+          convertedVehicles.push(converted);
+        });
+      });
+
+      console.log('✅ Converted vehicles:', convertedVehicles.length);
+      setAllVehicles(convertedVehicles);
+      
+    } catch (err) {
+      console.error('❌ Error loading vehicles:', err);
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load vehicles';
+      setError(errorMessage);
+      
+      toast.error(errorMessage, {
+        duration: 5000,
+        position: 'top-right',
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const handleViewDetails = (vehicle: TransitMediaVehicle) => {
+    console.log('👁️ View details for vehicle:', vehicle.id);
     setSelectedVehicle(vehicle);
     setDetailsOpen(true);
   };
 
   const handleBookNow = (vehicle: TransitMediaVehicle) => {
-    console.log('Book now:', vehicle);
-    toast.success('Added to cart!');
+    console.log('🛒 Book now:', vehicle.id);
+    toast.success(`${vehicle.name} added to cart!`, {
+      duration: 3000,
+      position: 'top-right',
+    });
   };
 
   const handleSidebarToggle = (isOpen: boolean) => {
@@ -329,13 +162,38 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
   const safeUserName = userName ? String(userName) : undefined;
   const safeUserEmail = userEmail ? String(userEmail) : undefined;
 
-  // Filter vehicles
+  // Generate vehicle categories from API data
+  const vehicleCategories = [
+    { id: 'all', label: 'All Vehicles' },
+    ...categories.map((cat) => ({
+      id: cat.transit_mode.toLowerCase().replace(/\s+/g, '-'),
+      label: cat.transit_mode,
+    })),
+  ];
+
+  // Filter vehicles by category
   const filteredVehicles = selectedCategory === 'all' 
     ? allVehicles 
     : allVehicles.filter(v => v.type === selectedCategory);
 
+  // Apply additional filters
+  const finalFilteredVehicles = filteredVehicles.filter((vehicle) => {
+    // City filter
+    if (selectedCity !== 'All Cities' && vehicle.city !== selectedCity) {
+      return false;
+    }
+
+    // Price range filter
+    const vehiclePrice = vehicle.price_per_unit * 1000; // Convert to actual price
+    if (vehiclePrice < priceRange[0] || vehiclePrice > priceRange[1]) {
+      return false;
+    }
+
+    return true;
+  });
+
   // Group by type
-  const groupedVehicles = filteredVehicles.reduce((acc, vehicle) => {
+  const groupedVehicles = finalFilteredVehicles.reduce((acc, vehicle) => {
     const type = vehicle.type;
     if (!acc[type]) {
       acc[type] = [];
@@ -345,7 +203,7 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
   }, {} as Record<string, TransitMediaVehicle[]>);
 
   const displayTypes = Object.keys(groupedVehicles).sort();
-  const totalVehicles = filteredVehicles.length;
+  const totalVehicles = finalFilteredVehicles.length;
 
   const hasActiveFilters = selectedCity !== 'All Cities' || 
     selectedRoutes.length > 0 || 
@@ -360,6 +218,10 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
     setSelectedFeatures([]);
   };
 
+  const handleRetry = () => {
+    loadVehicles();
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Sidebar movieId={safeMovieId} onDepartmentToggle={handleSidebarToggle} />
@@ -371,6 +233,7 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
         movieName={safeMovieName}
         pageName="Transit Media"
         showFilters={false}
+        showRevisionToggle={false}
       />
 
       <motion.div
@@ -380,15 +243,9 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
         }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
-        {/* ADJUSTED PADDING: pt-[120px] when filters are hidden (64px top bar + 56px second row) */}
         <div className="pt-[120px]">
-          {/* Header Title */}
-          <div className="bg-white px-6 py-4">
-            <h1 className="text-lg font-bold text-gray-900">Transit Media Inventory</h1>
-          </div>
-
           {/* Category Tabs */}
-          <div className="bg-white px-6 py-4 border-t border-gray-200">
+          <div className="bg-white px-6 py-4">
             <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
               {vehicleCategories.map((category) => (
                 <button
@@ -408,7 +265,7 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
           </div>
 
           {/* Filters Bar */}
-          <div className="bg-white px-6 py-3 border-t border-gray-200">
+          <div className="bg-white px-6 py-3 border-t-4 border-gray-200">
             <div className="flex items-center gap-3">
               <span className="text-sm font-semibold text-gray-900 whitespace-nowrap flex items-center gap-2">
                 <span className="text-gray-400">⚙</span>
@@ -425,7 +282,7 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
                   }}
                   className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 whitespace-nowrap"
                 >
-                  <span>📍</span>
+                  <span><HiOutlineLocationMarker /></span>
                   <span>Location</span>
                   <ChevronDown className={cn("w-3 h-3 transition-transform", locationOpen && "rotate-180")} />
                 </button>
@@ -490,7 +347,7 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
                   }}
                   className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 whitespace-nowrap"
                 >
-                  <span>💰</span>
+                  <span><CiWallet /></span>
                   <span>Pricing</span>
                   <ChevronDown className={cn("w-3 h-3 transition-transform", pricingOpen && "rotate-180")} />
                 </button>
@@ -609,12 +466,39 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
           {/* Content */}
           <div className="px-6 py-6">
             {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              <div className="flex flex-col items-center justify-center py-20">
+                <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-600 mb-4"></div>
+                <p className="text-gray-600 text-lg">Loading transit media vehicles...</p>
+              </div>
+            ) : error ? (
+              <div className="flex flex-col items-center justify-center py-20">
+                <div className="text-red-500 text-6xl mb-4">⚠️</div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">Failed to Load Vehicles</h3>
+                <p className="text-gray-600 mb-6 max-w-md text-center">{error}</p>
+                <button
+                  onClick={handleRetry}
+                  className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                >
+                  Retry
+                </button>
               </div>
             ) : totalVehicles === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-500">No vehicles available for this category.</p>
+              <div className="flex flex-col items-center justify-center py-20">
+                <div className="text-gray-400 text-6xl mb-4">🚗</div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">No Vehicles Available</h3>
+                <p className="text-gray-600 mb-6">
+                  {hasActiveFilters 
+                    ? 'Try adjusting your filters to see more results.' 
+                    : 'No vehicles available for this category.'}
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    onClick={clearFilters}
+                    className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                  >
+                    Clear All Filters
+                  </button>
+                )}
               </div>
             ) : (
               <div className="space-y-8">
@@ -639,10 +523,6 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
                           <span className="text-sm text-gray-500">
                             ({typeVehicles.length})
                           </span>
-                          <button className="text-sm font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 whitespace-nowrap">
-                            View all {typeVehicles.length} agencies
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
                         </div>
                         <button className="text-sm font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 whitespace-nowrap">
                           View all
@@ -652,7 +532,7 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
 
                       {/* Cards Grid */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                        {typeVehicles.slice(0, 4).map((vehicle, index) => (
+                        {typeVehicles.slice(0, 8).map((vehicle, index) => (
                           <motion.div
                             key={vehicle.id}
                             initial={{ opacity: 0, y: 20 }}

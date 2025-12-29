@@ -2,7 +2,6 @@
 'use client';
 
 import { MapPin, Star, CheckCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
 export interface TransitMediaVehicle {
