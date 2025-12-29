@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
+import Image from 'next/image';
 import {
   Bell,
   MessageCircle,
@@ -64,6 +65,9 @@ interface TopBarProps {
   pageName?: string;
   searchPlaceholder?: string;
   showFilters?: boolean;
+  showRevisionToggle?: boolean;
+  revisionsOpen?: boolean;
+  onToggleRevisions?: () => void;
   onSearch?: (query: string) => void;
   onLocationFilter?: (location: string) => void;
   onLanguageFilter?: (language: string) => void;
@@ -79,6 +83,9 @@ export function TopBar({
   pageName,
   searchPlaceholder = 'Search...',
   showFilters = true,
+  showRevisionToggle = false,
+  revisionsOpen = false,
+  onToggleRevisions,
   onSearch,
   onLocationFilter,
   onLanguageFilter,
@@ -294,7 +301,7 @@ export function TopBar({
 
             <button className="flex items-center gap-2 px-3 py-1.5 hover:bg-muted rounded-lg transition-colors">
               <span className="text-lg">🇬🇧</span>
-              <span className="text-sm text-muted-foreground font-medium">English</span>
+              <span className="text-sm text-muted-foreground font-medium">Engli sh</span>
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
             </button>
 
@@ -392,9 +399,20 @@ export function TopBar({
         )}>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <div className="w-5 h-5 border-2 border-foreground rounded flex items-center justify-center">
-                <div className="w-2.5 h-2.5 border-2 border-foreground rounded-sm" />
-              </div>
+              {/* Revision Toggle Button OR Default Icon */}
+              {showRevisionToggle ? (
+                <button 
+                  className="cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100" 
+                  onClick={() => onToggleRevisions?.()} 
+                  aria-pressed={revisionsOpen}
+                >
+                  <Image src="/script/toggle.svg" alt="Toggle Revisions" width={20} height={20} />
+                </button>
+              ) : (
+                <div className="w-5 h-5 border-2 border-foreground rounded flex items-center justify-center">
+                  <div className="w-2.5 h-2.5 border-2 border-foreground rounded-sm" />
+                </div>
+              )}
               <span className="text-sm font-semibold text-foreground">{displayPageName}</span>
             </div>
             <span className="text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded font-medium">5 Lists</span>
