@@ -1,3 +1,4 @@
+// components/Sidebar.tsx
 'use client';
 
 import { useState } from 'react';
@@ -19,6 +20,13 @@ import {
   Car,
   Box,
   FileText,
+  Share2,
+  Instagram,
+  Facebook,
+  Twitter,
+  Bus,
+  Train,
+  Plane,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SvgIcon } from '@/components/SvgIcon';
@@ -77,7 +85,9 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
            pathname.includes('/magazines') || 
            pathname.includes('/radio-ad') || 
            pathname.includes('/tv-ad') || 
-           pathname.includes('/web-portals');
+           pathname.includes('/web-portals') ||
+           pathname.includes('/social-media') ||
+           pathname.includes('/transit-media');
   };
 
   const handleDepartmentToggle = () => {
@@ -91,7 +101,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
   };
 
   // Helper function to build media links
-    const getMediaLink = (path: string) => {
+  const getMediaLink = (path: string) => {
     return movieId ? `/script/${movieId}${path}` : path;
   };
 
@@ -112,10 +122,31 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
     ]
   };
 
-  const ottStreamingSubmenu = {
+  const webPortalsSubmenu = {
     category: 'Web Portals',
     items: [
       { icon: Youtube, label: 'Web Portals', href: getMediaLink('/web-portals') },
+    ]
+  };
+
+  // NEW: Social Media Submenu
+  const socialMediaSubmenu = {
+    category: 'Social Media',
+    items: [
+      { icon: Instagram, label: 'Social Media', href: getMediaLink('/social-media') },
+      // { icon: Facebook, label: 'Facebook', href: getMediaLink('/social-media/facebook') },
+      // { icon: Twitter, label: 'Twitter/X', href: getMediaLink('/social-media/twitter') },
+      // { icon: Youtube, label: 'YouTube', href: getMediaLink('/social-media/youtube') },
+      // { icon: Share2, label: 'Others', href: getMediaLink('/social-media/others') },
+    ]
+  };
+
+  // NEW: Transit Media Submenu
+  const transitMediaSubmenu = {
+    category: 'Transmit Media',
+    items: [
+      { icon: Bus, label: 'Transmission Media', href: getMediaLink('/transit-media') },
+ 
     ]
   };
 
@@ -289,6 +320,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                             <div className="ml-2 mt-1.5 pl-4 border-l-2 border-border">
                               {item.isMarketReacher ? (
                                 <div className="space-y-3 py-1.5">
+                                  {/* Print Media */}
                                   <div>
                                     <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                       {printMediaSubmenu.category}
@@ -312,6 +344,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                     </div>
                                   </div>
 
+                                  {/* Broadcast Media */}
                                   <div>
                                     <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                       {broadcastMediaSubmenu.category}
@@ -335,12 +368,61 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                     </div>
                                   </div>
 
+                                  {/* Web Portals */}
                                   <div>
                                     <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                                      {ottStreamingSubmenu.category}
+                                      {webPortalsSubmenu.category}
                                     </div>
                                     <div className="space-y-1">
-                                      {ottStreamingSubmenu.items.map((subItem) => (
+                                      {webPortalsSubmenu.items.map((subItem) => (
+                                        <Link
+                                          key={subItem.label}
+                                          href={subItem.href}
+                                          className={cn(
+                                            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
+                                            isActive(subItem.href)
+                                              ? "text-blue-600 bg-blue-100 font-medium"
+                                              : "text-blue-600 hover:bg-blue-50"
+                                          )}
+                                        >
+                                          <subItem.icon className="w-3.5 h-3.5" />
+                                          {subItem.label}
+                                        </Link>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  {/* NEW: Social Media */}
+                                  <div>
+                                    <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                      {socialMediaSubmenu.category}
+                                    </div>
+                                    <div className="space-y-1">
+                                      {socialMediaSubmenu.items.map((subItem) => (
+                                        <Link
+                                          key={subItem.label}
+                                          href={subItem.href}
+                                          className={cn(
+                                            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
+                                            isActive(subItem.href)
+                                              ? "text-blue-600 bg-blue-100 font-medium"
+                                              : "text-blue-600 hover:bg-blue-50"
+                                          )}
+                                        >
+                                          <subItem.icon className="w-3.5 h-3.5" />
+                                          {subItem.label}
+                                        </Link>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  {/* NEW: Transit Media */}
+                                  <div>
+                                    <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                      {transitMediaSubmenu.category}
+                                    </div>
+                                    <div className="space-y-1">
+                                      {transitMediaSubmenu.items.map((subItem) => (
                                         <Link
                                           key={subItem.label}
                                           href={subItem.href}
