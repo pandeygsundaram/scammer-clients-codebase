@@ -1,97 +1,45 @@
 'use client';
 
 import { useState } from 'react';
-import { Grid, List, Plus, Search } from 'lucide-react';
+import { Grid, List, Plus, Search, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Package, createDefaultPackage, defaultEventSections } from '@/types/package';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Package } from '@/types/package';
 import { PackageCard } from '@/components/workspace/social-media/PackageCard';
 import { PackageDrawer } from '@/components/workspace/social-media/PackageDrawer';
 import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
 import { SocialMediaTopbar } from '@/components/workspace/social-media/SocialMediaTopbar';
+import OverviewPage from '@/components/workspace/social-media/OverviewPage';
+import { EditProfile } from '@/components/workspace/social-media/EditProfile';
+import { useSocialMediaPackages } from '@/hooks/use-social-media-packages';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
-// Sample data generator
-const generateSamplePackages = (): Package[] => {
-  const dates = [
-    new Date('2025-11-30'),
-    new Date('2025-12-05'),
-    new Date('2025-12-10'),
-    new Date('2025-12-15'),
-    new Date('2025-12-20'),
-    new Date('2025-12-23'),
-    new Date('2025-12-27'),
-    new Date('2025-12-29'),
-  ];
-
-  return dates.map((date, i) => ({
-    id: `pkg-${i + 1}`,
-    name: 'New Package',
-    price: 325000,
-    status: 'active' as const,
-    description: 'Comprehensive multi-platform promotion package',
-    platforms: {
-      youtube: true,
-      meta: true,
-      twitter: true,
-      linkedin: true,
-    },
-    youtubeContent: {
-      enabled: true,
-      totalCount: 10,
-      onDemand: true,
-      description: 'Interview content and promotional videos',
-      interviews: 3,
-      lBands: 8,
-      communityPosts: 15,
-    },
-    metaContent: {
-      enabled: true,
-      totalCount: 25,
-      onDemand: true,
-      description: 'High-quality feed posts with professional imagery',
-      stories: 20,
-      feedPosts: 12,
-      carousels: 6,
-      reels: 8,
-      reelDuration: 45,
-    },
-    twitterContent: {
-      enabled: true,
-      totalCount: 30,
-      onDemand: true,
-      description: 'Tweets, threads and live audio conversations',
-      tweets: 25,
-      threads: 5,
-      spaces: 3,
-      spaceDuration: 60,
-    },
-    linkedInContent: {
-      enabled: true,
-      totalCount: 20,
-      onDemand: false,
-      description: 'Professional articles and industry updates',
-      articles: 5,
-      posts: 12,
-      polls: 3,
-    },
-    eventSections: JSON.parse(JSON.stringify(defaultEventSections)),
-    createdAt: date,
-    updatedAt: date,
-  }));
-};
-
 export default function SocialMediaPackages() {
-  const [packages, setPackages] = useState<Package[]>(generateSamplePackages());
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<'create' | 'edit'>('create');
   const [selectedPackage, setSelectedPackage] = useState<Package | null>(null);
   const [activeSection, setActiveSection] = useState('orders');
+  const [activeTab, setActiveTab] = useState<'services' | 'overview'>('services');
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  
   const { toast } = useToast();
+  
+  // Use the API hook
+  const {
+    packages,
+    platforms,
+    isLoading,
+    error,
+    refetch,
+    createPackage,
+    updatePackage,
+    deletePackage,
+  } = useSocialMediaPackages();
 
   const filteredPackages = packages.filter(
     (pkg) =>
@@ -111,38 +59,43 @@ export default function SocialMediaPackages() {
     setDrawerOpen(true);
   };
 
-  const handleDeletePackage = (pkg: Package) => {
-    setPackages((prev) => prev.filter((p) => p.id !== pkg.id));
-    toast({
-      title: 'Package deleted',
-      description: `${pkg.name} has been deleted successfully.`,
-    });
+  const handleDeletePackage = async (pkg: Package) => {
+    try {
+      await deletePackage(pkg.id);
+      toast({
+        title: 'Package deleted',
+        description: `${pkg.name} has been deleted successfully.`,
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to delete package',
+        variant: 'destructive',
+      });
+    }
   };
 
-  const handleSavePackage = (data: Omit<Package, 'id' | 'createdAt' | 'updatedAt'>) => {
-    if (drawerMode === 'create') {
-      const newPackage: Package = {
-        ...data,
-        id: `pkg-${Date.now()}`,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      setPackages((prev) => [newPackage, ...prev]);
+  const handleSavePackage = async (data: Omit<Package, 'id' | 'createdAt' | 'updatedAt'>) => {
+    try {
+      if (drawerMode === 'create') {
+        await createPackage(data);
+        toast({
+          title: 'Package created',
+          description: `${data.name} has been created successfully.`,
+        });
+      } else if (selectedPackage) {
+        await updatePackage(selectedPackage.id, data);
+        toast({
+          title: 'Package updated',
+          description: `${data.name} has been updated successfully.`,
+        });
+      }
+      setDrawerOpen(false);
+    } catch (error) {
       toast({
-        title: 'Package created',
-        description: `${data.name} has been created successfully.`,
-      });
-    } else if (selectedPackage) {
-      setPackages((prev) =>
-        prev.map((p) =>
-          p.id === selectedPackage.id
-            ? { ...data, id: p.id, createdAt: p.createdAt, updatedAt: new Date() }
-            : p
-        )
-      );
-      toast({
-        title: 'Package updated',
-        description: `${data.name} has been updated successfully.`,
+        title: 'Error',
+        description: error instanceof Error ? error.message : `Failed to ${drawerMode} package`,
+        variant: 'destructive',
       });
     }
   };
@@ -211,7 +164,7 @@ export default function SocialMediaPackages() {
                   </div>
                 </div>
 
-                <Button variant="outline" className="shrink-0">
+                <Button variant="outline" className="shrink-0" onClick={() => setEditProfileOpen(true)}>
                   Edit Profile
                 </Button>
               </div>
@@ -222,17 +175,35 @@ export default function SocialMediaPackages() {
           <div className="border-b border-border bg-card">
             <div className="max-w-[1400px] mx-auto px-6">
               <div className="flex items-center gap-8">
-                <button className="py-3 px-1 border-b-2 border-primary text-primary font-medium text-sm">
+                <button 
+                  onClick={() => setActiveTab('services')}
+                  className={cn(
+                    "py-3 px-1 border-b-2 font-medium text-sm transition-colors",
+                    activeTab === 'services' 
+                      ? "border-primary text-primary" 
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
                   Services & Packages
                 </button>
-                <button className="py-3 px-1 border-b-2 border-transparent text-muted-foreground hover:text-foreground text-sm transition-colors">
+                <button 
+                  onClick={() => setActiveTab('overview')}
+                  className={cn(
+                    "py-3 px-1 border-b-2 font-medium text-sm transition-colors",
+                    activeTab === 'overview' 
+                      ? "border-primary text-primary" 
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
                   Overview
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Main Content */}
+          {/* Tab Content */}
+          {activeTab === 'services' ? (
+            // Services & Packages Content
           <div className="max-w-[1400px] mx-auto px-6 py-8">
             {/* Package Management Header */}
             <div className="flex items-center justify-between mb-6">
@@ -240,18 +211,41 @@ export default function SocialMediaPackages() {
                 <h2 className="text-2xl font-bold text-foreground">Package Management</h2>
                 <p className="text-muted-foreground">Create and manage your multi-platform service packages</p>
               </div>
-              <Button onClick={handleCreatePackage} className="gap-2">
+              <Button onClick={handleCreatePackage} className="gap-2" disabled={isLoading}>
                 <Plus className="w-4 h-4" />
                 Create New Package
               </Button>
             </div>
+
+            {/* Error Alert */}
+            {error && (
+              <Alert variant="destructive" className="mb-6">
+                <AlertDescription>
+                  {error.message}
+                  <Button variant="outline" size="sm" onClick={refetch} className="ml-4">
+                    Retry
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {/* Platform Status */}
+            {platforms.length > 0 && (
+              <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                <p className="text-sm text-blue-900 dark:text-blue-100">
+                  <strong>{platforms.length} platforms</strong> available: {platforms.map(p => p.platform_name).join(', ')}
+                </p>
+              </div>
+            )}
 
             {/* Toolbar */}
             <div className="flex items-center justify-between mb-6 p-4 bg-card rounded-lg border border-border">
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-primary" />
-                  <span className="text-sm font-medium">Total Packages: {packages.length}</span>
+                  <span className="text-sm font-medium">
+                    Total Packages: {isLoading ? '...' : packages.length}
+                  </span>
                 </div>
 
                 <div className="relative w-80">
@@ -261,6 +255,7 @@ export default function SocialMediaPackages() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9"
+                    disabled={isLoading}
                   />
                 </div>
               </div>
@@ -271,6 +266,7 @@ export default function SocialMediaPackages() {
                   size="sm"
                   onClick={() => setViewMode('grid')}
                   className="gap-1.5"
+                  disabled={isLoading}
                 >
                   <Grid className="w-4 h-4" />
                   Grid
@@ -280,6 +276,7 @@ export default function SocialMediaPackages() {
                   size="sm"
                   onClick={() => setViewMode('list')}
                   className="gap-1.5"
+                  disabled={isLoading}
                 >
                   <List className="w-4 h-4" />
                   List
@@ -287,29 +284,49 @@ export default function SocialMediaPackages() {
               </div>
             </div>
 
-            {/* Package Grid */}
-            <div
-              className={cn(
-                'grid gap-5',
-                viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4' : 'grid-cols-1'
-              )}
-            >
-              {filteredPackages.map((pkg) => (
-                <PackageCard
-                  key={pkg.id}
-                  package_={pkg}
-                  onEdit={handleEditPackage}
-                  onDelete={handleDeletePackage}
-                />
-              ))}
-            </div>
-
-            {filteredPackages.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">No packages found. Create your first package to get started.</p>
+            {/* Loading State */}
+            {isLoading && (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                <span className="ml-3 text-muted-foreground">Loading packages...</span>
               </div>
             )}
+
+            {/* Package Grid */}
+            {!isLoading && (
+              <>
+                <div
+                  className={cn(
+                    'grid gap-5',
+                    viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4' : 'grid-cols-1'
+                  )}
+                >
+                  {filteredPackages.map((pkg) => (
+                    <PackageCard
+                      key={pkg.id}
+                      package_={pkg}
+                      onEdit={handleEditPackage}
+                      onDelete={handleDeletePackage}
+                    />
+                  ))}
+                </div>
+
+                {filteredPackages.length === 0 && !isLoading && (
+                  <div className="text-center py-12">
+                    <p className="text-muted-foreground">
+                      {searchQuery 
+                        ? 'No packages found matching your search.' 
+                        : 'No packages found. Create your first package to get started.'}
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
           </div>
+          ) : (
+            // Overview Content
+            <OverviewPage />
+          )}
         </div>
       </div>
 
@@ -320,6 +337,19 @@ export default function SocialMediaPackages() {
         package_={selectedPackage}
         onSave={handleSavePackage}
         mode={drawerMode}
+      />
+
+      {/* Edit Profile Drawer */}
+      <EditProfile
+        open={editProfileOpen}
+        onClose={() => setEditProfileOpen(false)}
+        onSave={(data) => {
+          console.log('Profile saved:', data);
+          toast({
+            title: 'Profile updated',
+            description: 'Your profile has been updated successfully.',
+          });
+        }}
       />
     </div>
   );
