@@ -56,34 +56,99 @@ export const formatTags = (tags: string[]): string => {
 
 // Map account type names to their onboarding routes
 export const getOnboardingRouteForAccountType = (accountTypeName: string): string => {
+  // Normalize the name: lowercase and remove extra spaces
+  const normalizedName = accountTypeName.toLowerCase().trim();
+  
+  console.log('Getting onboarding route for:', accountTypeName, '→ normalized:', normalizedName);
+  
   const routeMap: { [key: string]: string } = {
-    'Cast & Crew': '/onboarding/cast-crew',
-    'Marketing': '/onboarding/marketing',
-    'Rentals': '/onboarding/rentals',
-    'Content Acquisition': '/onboarding/content-acquisition',
-    'Production': '/onboarding/production',
-    'Movie Networks': '/onboarding/movie-networks',
+    // Cast & Crew
+    'cast & crew': '/onboarding/cast-crew',
+    'cast and crew': '/onboarding/cast-crew',
+    'cast&crew': '/onboarding/cast-crew',
+    
+    // Marketing - ACTUAL BACKEND NAME
+    'marketing,publicity & promotion': '/onboarding/marketing',
+    'marketing': '/onboarding/marketing',
+    'marketing services': '/onboarding/marketing',
+    'marketing, publicity & promotion': '/onboarding/marketing',
+    
+    // Rentals - ACTUAL BACKEND NAME
+    'rental your gear easily': '/onboarding/rentals',
+    'rentals': '/onboarding/rentals',
+    'rental services': '/onboarding/rentals',
+    'rental': '/onboarding/rentals',
+    
+    // Content Acquisition
+    'content acquisition': '/onboarding/content-acquisition',
+    'contentacquisition': '/onboarding/content-acquisition',
+    
+    // Production
+    'production': '/onboarding/production',
+    'production workflow': '/onboarding/production',
+    
+    // Movie Networks - ACTUAL BACKEND NAME
+    'movie distribution network': '/onboarding/movie-networks',
+    'movie networks': '/onboarding/movie-networks',
+    'movie network': '/onboarding/movie-networks',
+    'movienetworks': '/onboarding/movie-networks',
+    'moviedistributionnetwork': '/onboarding/movie-networks',
   };
 
-  return routeMap[accountTypeName] || '/onboarding/default';
+  const route = routeMap[normalizedName] || '/onboarding/default';
+  console.log('Returning route:', route);
+  return route;
 };
 
 // Map account type names to their workspace routes AFTER onboarding
 export const getWorkspaceRouteForAccountType = (accountTypeName: string): string => {
   const normalizedName = accountTypeName.toLowerCase().trim();
   
+  console.log('Getting workspace route for:', accountTypeName, '→ normalized:', normalizedName);
+  
   const routeMap: { [key: string]: string } = {
+    // Cast & Crew
     'cast & crew': '/workspace',
+    'cast and crew': '/workspace',
+    'cast&crew': '/workspace',
+    
+    // Marketing - ACTUAL BACKEND NAME
+    'marketing,publicity & promotion': '/workspace',
     'marketing': '/workspace',
+    'marketing services': '/workspace',
+    'marketing, publicity & promotion': '/workspace',
+    
+    // Rentals - ACTUAL BACKEND NAME  
+    'rental your gear easily': '/workspace',
     'rentals': '/workspace',
+    'rental services': '/workspace',
+    'rental': '/workspace',
+    
+    // Content Acquisition
     'content acquisition': '/workspace',
+    'contentacquisition': '/workspace',
+    
+    // Production
     'production': '/workspace',
+    'production workflow': '/workspace',
+    
+    // Movie Networks - ACTUAL BACKEND NAME
+    'movie distribution network': '/workspace',
     'movie networks': '/workspace',
+    'movie network': '/workspace',
+    'movienetworks': '/workspace',
+    'moviedistributionnetwork': '/workspace',
+    
+    // Web Portal
     'web portal': '/workspace/web-portal',
     'webportal': '/workspace/web-portal',
+    'web-portal': '/workspace/web-portal',
+    
+    // Agency
     'agency': '/workspace',
   };
 
-  // Return specific route if found, otherwise default to /workspace
-  return routeMap[normalizedName] || '/workspace';
+  const route = routeMap[normalizedName] || '/workspace';
+  console.log('Returning workspace route:', route);
+  return route;
 };

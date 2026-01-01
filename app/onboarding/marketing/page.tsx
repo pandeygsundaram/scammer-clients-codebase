@@ -5,11 +5,11 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
 import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
-import { getWorkspaceRouteForAccountType } from '@/lib/api/accountType';
+import { getWorkspaceRouteForService } from '@/lib/api/accountServices';
 
 export default function MarketingServicesPage() {
   const router = useRouter();
-  
+
   // Data states
   const [services, setServices] = useState<AccountService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,30 +54,26 @@ export default function MarketingServicesPage() {
 
   const handleNext = () => {
     if (selectedServices.length > 0) {
-      // Store selected services in sessionStorage
+      // Get selected service objects
       const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
+      
+      // Store selected services in sessionStorage
       sessionStorage.setItem('selectedMarketingServices', JSON.stringify(selectedServiceObjs));
       
       // Mark onboarding as complete
       sessionStorage.setItem('onboardingCompleted', 'true');
       sessionStorage.setItem('isNewUser', 'false');
       
-      // Get the selected account type from earlier in onboarding
-      const selectedAccountType = sessionStorage.getItem('selectedAccountType');
-      let workspaceRoute = '/workspace'; // default
-      
-      if (selectedAccountType) {
-        try {
-          const accountType = JSON.parse(selectedAccountType);
-          workspaceRoute = getWorkspaceRouteForAccountType(accountType.name);
-          console.log('Redirecting to workspace:', workspaceRoute, 'for account type:', accountType.name);
-        } catch (e) {
-          console.error('Error parsing account type:', e);
-        }
-      }
+      // Determine workspace route based on primary selected service
+      const primaryService = selectedServiceObjs[0]; // First selected service
+      const workspaceRoute = getWorkspaceRouteForService(primaryService.name, primaryService.tags);
       
       console.log('Selected marketing services:', selectedServiceObjs);
-      console.log('Onboarding complete, redirecting to:', workspaceRoute);
+      console.log('Primary service:', primaryService.name);
+      console.log('Routing to workspace:', workspaceRoute);
+      
+      // Store primary service for later use
+      sessionStorage.setItem('primaryService', JSON.stringify(primaryService));
       
       // Use hard redirect to ensure clean navigation
       window.location.href = workspaceRoute;
