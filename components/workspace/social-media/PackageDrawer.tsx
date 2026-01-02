@@ -90,17 +90,18 @@ export const PackageDrawer = ({ open, onOpenChange, package_, onSave, mode }: Pa
       eventSections: prev.eventSections.filter((s) => s.id !== sectionId),
     }));
   };
-const platformIcons: Record<PlatformType, JSX.Element> = {
-  youtube: <FiYoutube className="w-4 h-4" />,
-  meta: (
-    <span className="flex items-center gap-1">
-      <FiFacebook className="w-4 h-4" />
-      <FiInstagram className="w-4 h-4" />
-    </span>
-  ),
-  twitter: <FiTwitter className="w-4 h-4" />,
-  linkedin: <FiLinkedin className="w-4 h-4" />,
-};
+
+  const platformIcons: Record<PlatformType, JSX.Element> = {
+    youtube: <FiYoutube className="w-4 h-4" />,
+    meta: (
+      <span className="flex items-center gap-1">
+        <FiFacebook className="w-4 h-4" />
+        <FiInstagram className="w-4 h-4" />
+      </span>
+    ),
+    twitter: <FiTwitter className="w-4 h-4" />,
+    linkedin: <FiLinkedin className="w-4 h-4" />,
+  };
 
   const addEvent = (sectionId: string) => {
     const eventName = newEventName[sectionId];
@@ -177,7 +178,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
 
           {/* Content */}
           <div className="flex-1 flex overflow-hidden">
-            {/* Form Section - Scrollable - Responsive width */}
+            {/* Form Section - Scrollable */}
             <div className="flex-1 overflow-y-auto px-6 py-6 scrollbar-thin">
               {/* Package Information */}
               <div className="mb-8">
@@ -262,47 +263,39 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
               </div>
 
               {/* Active Platforms */}
- <div className="grid grid-cols-2 gap-3">
-  {(['youtube', 'meta', 'twitter', 'linkedin'] as PlatformType[]).map((platform) => {
-    const enabled = formData.platforms[platform];
-
-    return (
-      <button
-        key={platform}
-        type="button"
-        onClick={() => handlePlatformToggle(platform)}
-        className={cn(
-          "flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all cursor-pointer",
-          enabled
-            ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/20"
-            : "border-border bg-background text-foreground hover:border-blue-300 hover:bg-blue-50/50"
-        )}
-      >
-        {/* Tick box */}
-        <span
-          className={cn(
-            "flex items-center justify-center w-5 h-5 rounded text-xs font-bold",
-            enabled
-              ? "bg-blue-600 text-white"
-              : "border border-muted-foreground"
-          )}
-        >
-          {enabled && "✓"}
-        </span>
-
-        {/* Icon + Label */}
-        <span className="flex items-center gap-2 text-sm font-medium">
-          {platformIcons[platform]}
-          <span>
-            {platform === "twitter" ? "X (Twitter)" : getPlatformLabel(platform)}
-          </span>
-        </span>
-      </button>
-    );
-  })}
-</div>
-
-
+              <div className="grid grid-cols-2 gap-3 mb-8">
+                {(['youtube', 'meta', 'twitter', 'linkedin'] as PlatformType[]).map((platform) => {
+                  const enabled = formData.platforms[platform];
+                  return (
+                    <button
+                      key={platform}
+                      type="button"
+                      onClick={() => handlePlatformToggle(platform)}
+                      className={cn(
+                        "flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all cursor-pointer",
+                        enabled
+                          ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/20"
+                          : "border-border bg-background text-foreground hover:border-blue-300 hover:bg-blue-50/50"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex items-center justify-center w-5 h-5 rounded text-xs font-bold",
+                          enabled ? "bg-blue-600 text-white" : "border border-muted-foreground"
+                        )}
+                      >
+                        {enabled && "✓"}
+                      </span>
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        {platformIcons[platform]}
+                        <span>
+                          {platform === "twitter" ? "X (Twitter)" : getPlatformLabel(platform)}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
               {/* Content Repurposing */}
               <div className="mb-8 p-4 rounded-lg border border-border bg-muted/30">
@@ -333,37 +326,25 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
 
                 {/* Platform Tabs */}
                 <div className="flex items-center gap-2 mb-4 p-1 bg-muted/50 rounded-lg border border-border">
-  {activePlatforms.map((platform) => (
-    <button
-      key={platform}
-      type="button"
-      onClick={() => setActivePlatform(platform)}
-      className={cn(
-        "flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
-        activePlatform === platform
-          ? "bg-white dark:bg-card shadow-sm text-foreground"
-          : "text-muted-foreground hover:text-foreground"
-      )}
-    >
-      {/* SAME ICONS AS ACTIVE PLATFORMS */}
-      <span
-        className={cn(
-          "flex items-center",
-          activePlatform === platform
-            ? "text-foreground"
-            : "text-muted-foreground"
-        )}
-      >
-        {platformIcons[platform]}
-      </span>
-
-      <span>
-        {platform === "twitter" ? "X" : getPlatformLabel(platform)}
-      </span>
-    </button>
-  ))}
-</div>
-
+                  {activePlatforms.map((platform) => (
+                    <button
+                      key={platform}
+                      type="button"
+                      onClick={() => setActivePlatform(platform)}
+                      className={cn(
+                        "flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
+                        activePlatform === platform
+                          ? "bg-white dark:bg-card shadow-sm text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <span className={cn("flex items-center", activePlatform === platform ? "text-foreground" : "text-muted-foreground")}>
+                        {platformIcons[platform]}
+                      </span>
+                      <span>{platform === "twitter" ? "X" : getPlatformLabel(platform)}</span>
+                    </button>
+                  ))}
+                </div>
 
                 {/* YOUTUBE TAB CONTENT */}
                 {activePlatform === 'youtube' && (
@@ -377,10 +358,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              youtubeContent: {
-                                ...prev.youtubeContent,
-                                totalCount: parseInt(e.target.value) || 0,
-                              },
+                              youtubeContent: { ...prev.youtubeContent, totalCount: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-10"
@@ -403,9 +381,6 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                         </div>
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Video count will be flexible based on client requirements
-                    </p>
 
                     {/* Exclusive Interview */}
                     <div className="p-4 rounded-lg border border-border bg-background">
@@ -419,45 +394,83 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              youtubeContent: {
-                                ...prev.youtubeContent,
-                                interviews: checked ? 3 : 0,
-                              },
+                              youtubeContent: { ...prev.youtubeContent, interviews: checked ? 3 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
                         />
                       </div>
                       <div className="mb-3">
-                        <Label className="text-sm">Description</Label>
+                        <Label className="text-sm">Interview Description</Label>
                         <Textarea
-                          value={formData.youtubeContent.description}
+                          value={formData.youtubeContent.interviewDescription ?? ''}
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              youtubeContent: { ...prev.youtubeContent, description: e.target.value },
+                              youtubeContent: { ...prev.youtubeContent, interviewDescription: e.target.value },
                             }))
                           }
+                          placeholder="In-depth interviews with cast and crew"
                           className="mt-1.5 resize-none min-h-[50px] text-sm"
                           rows={2}
                         />
                       </div>
                       <div className="grid grid-cols-4 gap-3">
                         <div>
-                          <Label className="text-xs">Min (mins)</Label>
-                          <Input type="number" defaultValue="40" className="mt-1 h-9 text-sm" />
+                          <Label className="text-xs">Min Duration (mins)</Label>
+                          <Input 
+                            type="number" 
+                            value={formData.youtubeContent.minDuration || 40}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                youtubeContent: { ...prev.youtubeContent, minDuration: parseInt(e.target.value) || 40 },
+                              }))
+                            }
+                            className="mt-1 h-9 text-sm" 
+                          />
                         </div>
                         <div>
-                          <Label className="text-xs">Max (mins)</Label>
-                          <Input type="number" defaultValue="50" className="mt-1 h-9 text-sm" />
+                          <Label className="text-xs">Max Duration (mins)</Label>
+                          <Input 
+                            type="number" 
+                            value={formData.youtubeContent.maxDuration || 50}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                youtubeContent: { ...prev.youtubeContent, maxDuration: parseInt(e.target.value) || 50 },
+                              }))
+                            }
+                            className="mt-1 h-9 text-sm" 
+                          />
                         </div>
                         <div>
-                          <Label className="text-xs">Min Cost</Label>
-                          <Input type="number" defaultValue="5" className="mt-1 h-9 text-sm" />
+                          <Label className="text-xs">Min Cast</Label>
+                          <Input 
+                            type="number" 
+                            value={formData.youtubeContent.minCast || 20}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                youtubeContent: { ...prev.youtubeContent, minCast: parseInt(e.target.value) || 20 },
+                              }))
+                            }
+                            className="mt-1 h-9 text-sm" 
+                          />
                         </div>
                         <div>
-                          <Label className="text-xs">Max Cost</Label>
-                          <Input type="number" defaultValue="10" className="mt-1 h-9 text-sm" />
+                          <Label className="text-xs">Max Cast</Label>
+                          <Input 
+                            type="number" 
+                            value={formData.youtubeContent.maxCast || 30}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                youtubeContent: { ...prev.youtubeContent, maxCast: parseInt(e.target.value) || 30 },
+                              }))
+                            }
+                            className="mt-1 h-9 text-sm" 
+                          />
                         </div>
                       </div>
                       <div className="mt-3">
@@ -468,10 +481,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              youtubeContent: {
-                                ...prev.youtubeContent,
-                                interviews: parseInt(e.target.value) || 0,
-                              },
+                              youtubeContent: { ...prev.youtubeContent, interviews: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-10"
@@ -491,10 +501,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              youtubeContent: {
-                                ...prev.youtubeContent,
-                                lBands: checked ? 8 : 0,
-                              },
+                              youtubeContent: { ...prev.youtubeContent, lBands: checked ? 8 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600" 
@@ -508,10 +515,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              youtubeContent: {
-                                ...prev.youtubeContent,
-                                lBands: parseInt(e.target.value) || 0,
-                              },
+                              youtubeContent: { ...prev.youtubeContent, lBands: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-10"
@@ -520,7 +524,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Promotional L-Band graphics for video corners and branding"
+                          value={formData.youtubeContent.lBandDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              youtubeContent: { ...prev.youtubeContent, lBandDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Promotional L-Band graphics for video corners and branding"
                           className="mt-1.5 resize-none min-h-[50px] text-sm"
                           rows={2}
                         />
@@ -539,10 +550,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              youtubeContent: {
-                                ...prev.youtubeContent,
-                                communityPosts: checked ? 15 : 0,
-                              },
+                              youtubeContent: { ...prev.youtubeContent, communityPosts: checked ? 15 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600" 
@@ -556,10 +564,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              youtubeContent: {
-                                ...prev.youtubeContent,
-                                communityPosts: parseInt(e.target.value) || 0,
-                              },
+                              youtubeContent: { ...prev.youtubeContent, communityPosts: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-10"
@@ -568,7 +573,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Engaging community posts with updates, polls, and exclusive content"
+                          value={formData.youtubeContent.communityPostDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              youtubeContent: { ...prev.youtubeContent, communityPostDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Engaging community posts with updates, polls, and exclusive content"
                           className="mt-1.5 resize-none min-h-[50px] text-sm"
                           rows={2}
                         />
@@ -577,7 +589,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                   </div>
                 )}
 
-                {/* META TAB CONTENT */}
+                {/* META TAB CONTENT - All fields controlled */}
                 {activePlatform === 'meta' && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3">
@@ -589,10 +601,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              metaContent: {
-                                ...prev.metaContent,
-                                totalCount: parseInt(e.target.value) || 0,
-                              },
+                              metaContent: { ...prev.metaContent, totalCount: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -628,10 +637,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              metaContent: {
-                                ...prev.metaContent,
-                                stories: checked ? 20 : 0,
-                              },
+                              metaContent: { ...prev.metaContent, stories: checked ? 20 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -645,10 +651,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              metaContent: {
-                                ...prev.metaContent,
-                                stories: parseInt(e.target.value) || 0,
-                              },
+                              metaContent: { ...prev.metaContent, stories: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -657,7 +660,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Daily Instagram/Facebook stories with BTS, updates, and interactive content"
+                          value={formData.metaContent.storyDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              metaContent: { ...prev.metaContent, storyDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Daily Instagram/Facebook stories with BTS, updates, and interactive content"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -676,10 +686,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              metaContent: {
-                                ...prev.metaContent,
-                                feedPosts: checked ? 12 : 0,
-                              },
+                              metaContent: { ...prev.metaContent, feedPosts: checked ? 12 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -693,10 +700,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              metaContent: {
-                                ...prev.metaContent,
-                                feedPosts: parseInt(e.target.value) || 0,
-                              },
+                              metaContent: { ...prev.metaContent, feedPosts: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -705,7 +709,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="High-quality feed posts with professional imagery and engaging captions"
+                          value={formData.metaContent.feedDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              metaContent: { ...prev.metaContent, feedDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="High-quality feed posts with professional imagery and engaging captions"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -724,10 +735,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              metaContent: {
-                                ...prev.metaContent,
-                                carousels: checked ? 6 : 0,
-                              },
+                              metaContent: { ...prev.metaContent, carousels: checked ? 6 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -741,10 +749,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              metaContent: {
-                                ...prev.metaContent,
-                                carousels: parseInt(e.target.value) || 0,
-                              },
+                              metaContent: { ...prev.metaContent, carousels: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -753,7 +758,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Multi-image carousel posts showcasing different aspects of the production"
+                          value={formData.metaContent.carouselDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              metaContent: { ...prev.metaContent, carouselDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Multi-image carousel posts showcasing different aspects of the production"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -772,10 +784,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              metaContent: {
-                                ...prev.metaContent,
-                                reels: checked ? 8 : 0,
-                              },
+                              metaContent: { ...prev.metaContent, reels: checked ? 8 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -790,10 +799,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                             onChange={(e) =>
                               setFormData((prev) => ({
                                 ...prev,
-                                metaContent: {
-                                  ...prev.metaContent,
-                                  reels: parseInt(e.target.value) || 0,
-                                },
+                                metaContent: { ...prev.metaContent, reels: parseInt(e.target.value) || 0 },
                               }))
                             }
                             className="mt-1.5 h-9"
@@ -807,10 +813,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                             onChange={(e) =>
                               setFormData((prev) => ({
                                 ...prev,
-                                metaContent: {
-                                  ...prev.metaContent,
-                                  reelDuration: parseInt(e.target.value) || 0,
-                                },
+                                metaContent: { ...prev.metaContent, reelDuration: parseInt(e.target.value) || 0 },
                               }))
                             }
                             className="mt-1.5 h-9"
@@ -820,7 +823,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Short-form video content optimized for Instagram Reels and Facebook"
+                          value={formData.metaContent.reelDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              metaContent: { ...prev.metaContent, reelDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Short-form video content optimized for Instagram Reels and Facebook"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -834,115 +844,51 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           <FiMessageSquare className="w-4 h-4 text-muted-foreground" />
                           <span className="font-medium text-sm">Threads</span>
                         </div>
-                        <Switch className="data-[state=checked]:bg-blue-600" />
+                        <Switch 
+                          checked={formData.metaContent.threads > 0}
+                          onCheckedChange={(checked) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              metaContent: { ...prev.metaContent, threads: checked ? 5 : 0 },
+                            }))
+                          }
+                          className="data-[state=checked]:bg-blue-600" 
+                        />
                       </div>
                       <div className="mb-2.5">
                         <Label className="text-sm">Number of Threads</Label>
-                        <Input type="number" defaultValue="5" className="mt-1.5 h-9" />
+                        <Input 
+                          type="number" 
+                          value={formData.metaContent.threads}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              metaContent: { ...prev.metaContent, threads: parseInt(e.target.value) || 0 },
+                            }))
+                          }
+                          className="mt-1.5 h-9" 
+                        />
                       </div>
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Detailed threads for in-depth stories and announcements"
+                          value={formData.metaContent.threadDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              metaContent: { ...prev.metaContent, threadDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Detailed threads for in-depth stories and announcements"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
                       </div>
                     </div>
-
-                    {/* Campaign Event Sections */}
-                    <div className="mt-5">
-                      <div className="flex items-center justify-between mb-2.5">
-                        <span className="text-sm font-medium text-foreground">Campaign Event Sections</span>
-                      </div>
-
-                      <div className="flex items-center gap-2 mb-3 p-2.5 rounded-lg border-2 border-dashed border-blue-300 bg-blue-50/50 dark:bg-blue-950/10">
-                        <Input
-                          placeholder="e.g., Instagram Launch Campaign..."
-                          className="flex-1 bg-white dark:bg-background h-9 border-border"
-                        />
-                        <Button size="default" className="gap-2 shrink-0 h-9">
-                          <Plus className="w-4 h-4" />
-                          Add
-                        </Button>
-                      </div>
-
-                      {/* Pre-Release Promotions */}
-                      <div className="mb-3 p-3.5 rounded-lg border border-border bg-background">
-                        <div className="flex items-center justify-between mb-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-1 h-5 bg-blue-600 rounded-full" />
-                            <h4 className="font-medium text-sm">Pre-Release Promotions</h4>
-                          </div>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 hover:bg-destructive/10 hover:text-destructive">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-
-                        <div className="flex items-center gap-2 mb-2.5">
-                          <Input placeholder="Add promotion" className="flex-1 h-8 text-sm" />
-                          <Button variant="outline" size="sm" className="gap-1 h-8 text-sm">
-                            <Plus className="w-3.5 h-3.5" />
-                            Add
-                          </Button>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="flex items-center justify-between py-1.5 px-2.5 rounded-md bg-muted/50 border border-border">
-                            <span className="text-xs truncate flex-1">Title Reveal Posts</span>
-                            <Switch className="ml-2 scale-75 data-[state=checked]:bg-blue-600" defaultChecked />
-                          </div>
-                          <div className="flex items-center justify-between py-1.5 px-2.5 rounded-md bg-muted/50 border border-border">
-                            <span className="text-xs truncate flex-1">First Look Posters</span>
-                            <Switch className="ml-2 scale-75 data-[state=checked]:bg-blue-600" defaultChecked />
-                          </div>
-                          <div className="flex items-center justify-between py-1.5 px-2.5 rounded-md bg-muted/50 border border-border">
-                            <span className="text-xs truncate flex-1">Character Posters</span>
-                            <Switch className="ml-2 scale-75 data-[state=checked]:bg-blue-600" defaultChecked />
-                          </div>
-                          <div className="flex items-center justify-between py-1.5 px-2.5 rounded-md bg-muted/50 border border-border">
-                            <span className="text-xs truncate flex-1">BTS Snippets</span>
-                            <Switch className="ml-2 scale-75 data-[state=checked]:bg-blue-600" defaultChecked />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Post-Release Promotions */}
-                      <div className="mb-3 p-3.5 rounded-lg border border-border bg-background">
-                        <div className="flex items-center justify-between mb-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-1 h-5 bg-blue-600 rounded-full" />
-                            <h4 className="font-medium text-sm">Post-Release Promotions</h4>
-                          </div>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 hover:bg-destructive/10 hover:text-destructive">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-
-                        <div className="flex items-center gap-2 mb-2.5">
-                          <Input placeholder="Add promotion" className="flex-1 h-8 text-sm" />
-                          <Button variant="outline" size="sm" className="gap-1 h-8 text-sm">
-                            <Plus className="w-3.5 h-3.5" />
-                            Add
-                          </Button>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="flex items-center justify-between py-1.5 px-2.5 rounded-md bg-muted/50 border border-border">
-                            <span className="text-xs truncate flex-1">Success Celebration</span>
-                            <Switch className="ml-2 scale-75 data-[state=checked]:bg-blue-600" defaultChecked />
-                          </div>
-                          <div className="flex items-center justify-between py-1.5 px-2.5 rounded-md bg-muted/50 border border-border">
-                            <span className="text-xs truncate flex-1">Audience Reactions</span>
-                            <Switch className="ml-2 scale-75 data-[state=checked]:bg-blue-600" defaultChecked />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 )}
 
-                {/* TWITTER TAB CONTENT */}
+                {/* TWITTER TAB CONTENT - All fields controlled */}
                 {activePlatform === 'twitter' && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3">
@@ -954,10 +900,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              twitterContent: {
-                                ...prev.twitterContent,
-                                totalCount: parseInt(e.target.value) || 0,
-                              },
+                              twitterContent: { ...prev.twitterContent, totalCount: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -993,10 +936,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              twitterContent: {
-                                ...prev.twitterContent,
-                                tweets: checked ? 25 : 0,
-                              },
+                              twitterContent: { ...prev.twitterContent, tweets: checked ? 25 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -1010,10 +950,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              twitterContent: {
-                                ...prev.twitterContent,
-                                tweets: parseInt(e.target.value) || 0,
-                              },
+                              twitterContent: { ...prev.twitterContent, tweets: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -1022,7 +959,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Regular tweets with updates, announcements, and engagement content"
+                          value={formData.twitterContent.tweetDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              twitterContent: { ...prev.twitterContent, tweetDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Regular tweets with updates, announcements, and engagement content"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -1041,10 +985,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              twitterContent: {
-                                ...prev.twitterContent,
-                                threads: checked ? 5 : 0,
-                              },
+                              twitterContent: { ...prev.twitterContent, threads: checked ? 5 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -1058,10 +999,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              twitterContent: {
-                                ...prev.twitterContent,
-                                threads: parseInt(e.target.value) || 0,
-                              },
+                              twitterContent: { ...prev.twitterContent, threads: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -1070,7 +1008,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Detailed Twitter threads for in-depth stories and announcements"
+                          value={formData.twitterContent.threadDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              twitterContent: { ...prev.twitterContent, threadDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Detailed Twitter threads for in-depth stories and announcements"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -1089,10 +1034,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              twitterContent: {
-                                ...prev.twitterContent,
-                                spaces: checked ? 3 : 0,
-                              },
+                              twitterContent: { ...prev.twitterContent, spaces: checked ? 3 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -1107,10 +1049,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                             onChange={(e) =>
                               setFormData((prev) => ({
                                 ...prev,
-                                twitterContent: {
-                                  ...prev.twitterContent,
-                                  spaces: parseInt(e.target.value) || 0,
-                                },
+                                twitterContent: { ...prev.twitterContent, spaces: parseInt(e.target.value) || 0 },
                               }))
                             }
                             className="mt-1.5 h-9"
@@ -1124,10 +1063,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                             onChange={(e) =>
                               setFormData((prev) => ({
                                 ...prev,
-                                twitterContent: {
-                                  ...prev.twitterContent,
-                                  spaceDuration: parseInt(e.target.value) || 0,
-                                },
+                                twitterContent: { ...prev.twitterContent, spaceDuration: parseInt(e.target.value) || 0 },
                               }))
                             }
                             className="mt-1.5 h-9"
@@ -1137,7 +1073,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Live audio conversations with cast, crew, and fans"
+                          value={formData.twitterContent.spaceDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              twitterContent: { ...prev.twitterContent, spaceDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Live audio conversations with cast, crew, and fans"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -1146,7 +1089,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                   </div>
                 )}
 
-                {/* LINKEDIN TAB CONTENT */}
+                {/* LINKEDIN TAB CONTENT - All fields controlled */}
                 {activePlatform === 'linkedin' && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3">
@@ -1158,10 +1101,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              linkedInContent: {
-                                ...prev.linkedInContent,
-                                totalCount: parseInt(e.target.value) || 0,
-                              },
+                              linkedInContent: { ...prev.linkedInContent, totalCount: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -1197,10 +1137,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              linkedInContent: {
-                                ...prev.linkedInContent,
-                                articles: checked ? 5 : 0,
-                              },
+                              linkedInContent: { ...prev.linkedInContent, articles: checked ? 5 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -1214,10 +1151,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              linkedInContent: {
-                                ...prev.linkedInContent,
-                                articles: parseInt(e.target.value) || 0,
-                              },
+                              linkedInContent: { ...prev.linkedInContent, articles: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -1226,59 +1160,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Thought leadership articles, industry insights, and professional content"
-                          className="mt-1.5 resize-none min-h-[45px] text-sm"
-                          rows={2}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Video Posts */}
-                    <div className="p-3.5 rounded-lg border border-border bg-background">
-                      <div className="flex items-center justify-between mb-2.5">
-                        <div className="flex items-center gap-2">
-                          <FiVideo className="w-4 h-4 text-muted-foreground" />
-                          <span className="font-medium text-sm">Video Posts</span>
-                        </div>
-                        <Switch className="data-[state=checked]:bg-blue-600" defaultChecked />
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 mb-2.5">
-                        <div>
-                          <Label className="text-sm">Number of Videos</Label>
-                          <Input type="number" defaultValue="6" className="mt-1.5 h-9" />
-                        </div>
-                        <div>
-                          <Label className="text-sm">Duration (minutes)</Label>
-                          <Input type="number" defaultValue="3" className="mt-1.5 h-9" />
-                        </div>
-                      </div>
-                      <div>
-                        <Label className="text-sm">Description</Label>
-                        <Textarea
-                          defaultValue="Professional video content, BTS clips, interviews, and promotional videos"
-                          className="mt-1.5 resize-none min-h-[45px] text-sm"
-                          rows={2}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Document Posts */}
-                    <div className="p-3.5 rounded-lg border border-border bg-background">
-                      <div className="flex items-center justify-between mb-2.5">
-                        <div className="flex items-center gap-2">
-                          <FiFile className="w-4 h-4 text-muted-foreground" />
-                          <span className="font-medium text-sm">Document Posts</span>
-                        </div>
-                        <Switch className="data-[state=checked]:bg-blue-600" defaultChecked />
-                      </div>
-                      <div className="mb-2.5">
-                        <Label className="text-sm">Number of Documents</Label>
-                        <Input type="number" defaultValue="4" className="mt-1.5 h-9" />
-                      </div>
-                      <div>
-                        <Label className="text-sm">Description</Label>
-                        <Textarea
-                          defaultValue="PDFs, presentations, case studies, and professional reports"
+                          value={formData.linkedInContent.articleDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              linkedInContent: { ...prev.linkedInContent, articleDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Thought leadership articles, industry insights, and professional content"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -1297,10 +1186,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onCheckedChange={(checked) =>
                             setFormData((prev) => ({
                               ...prev,
-                              linkedInContent: {
-                                ...prev.linkedInContent,
-                                polls: checked ? 3 : 0,
-                              },
+                              linkedInContent: { ...prev.linkedInContent, polls: checked ? 3 : 0 },
                             }))
                           }
                           className="data-[state=checked]:bg-blue-600"
@@ -1314,10 +1200,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              linkedInContent: {
-                                ...prev.linkedInContent,
-                                polls: parseInt(e.target.value) || 0,
-                              },
+                              linkedInContent: { ...prev.linkedInContent, polls: parseInt(e.target.value) || 0 },
                             }))
                           }
                           className="mt-1.5 h-9"
@@ -1326,7 +1209,14 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
                       <div>
                         <Label className="text-sm">Description</Label>
                         <Textarea
-                          defaultValue="Engaging polls for audience interaction and feedback"
+                          value={formData.linkedInContent.pollDescription || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              linkedInContent: { ...prev.linkedInContent, pollDescription: e.target.value },
+                            }))
+                          }
+                          placeholder="Engaging polls for audience interaction and feedback"
                           className="mt-1.5 resize-none min-h-[45px] text-sm"
                           rows={2}
                         />
@@ -1412,7 +1302,7 @@ const platformIcons: Record<PlatformType, JSX.Element> = {
               </div>
             </div>
 
-            {/* Preview Section - Flexible Width */}
+            {/* Preview Section */}
             <div className="flex-1 min-w-[400px] max-w-[500px] border-l border-border bg-muted/20 p-6 overflow-y-auto scrollbar-thin">
               <LivePreview 
                 package_={formData} 

@@ -3,7 +3,7 @@
 import { apiRequest, API_BASE_URL } from './config';
 
 // ============================================
-// TYPES & INTERFACES
+// PLATFORM TYPES & INTERFACES
 // ============================================
 
 export interface Platform {
@@ -31,6 +31,10 @@ export interface PlatformListResponse {
     results: Platform[];
   };
 }
+
+// ============================================
+// PACKAGE TYPES & INTERFACES
+// ============================================
 
 export interface TotalPost {
   number_of_posts: number;
@@ -176,17 +180,116 @@ export interface PackageListResponse {
 }
 
 // ============================================
+// PROFILE TYPES & INTERFACES
+// ============================================
+
+export interface City {
+  id: string;
+  name: string;
+}
+
+export interface State {
+  id: string;
+  name: string;
+}
+
+export interface Language {
+  id: string;
+  name: string;
+}
+
+export interface SocialMediaPlatform {
+  id: string;
+  name: string;
+  code: string;
+}
+
+export interface AccountPlatform {
+  id: string;
+  socialmedia: SocialMediaPlatform;
+  total_views: string;
+  extra_fields: {
+    subscribers?: string;
+    views_28d?: string;
+    watch_time?: string;
+    avg_views?: string;
+    frequency?: string;
+    top_video_views?: string;
+    followers?: string;
+    engagement_rate?: string;
+    avg_likes?: string;
+    avg_comments?: string;
+    avg_shares?: string;
+    [key: string]: string | undefined;
+  };
+}
+
+export interface ProfileData {
+  name: string;
+  influencer_type: string;
+  youtube_category: string | null;
+  meta_role: string | null;
+  tags: string;
+  description: string;
+  response_time: string | null;
+  coverage_city: City[];
+  language: Language[];
+  coverage_state: State[];
+  image: string;
+  platforms: AccountPlatform[];
+  core_deliverable: Record<string, unknown>;
+}
+
+export interface ProfileResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: ProfileData;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  influencer_type?: string;
+  youtube_category?: string | null;
+  meta_role?: string | null;
+  tags?: string;
+  description?: string;
+  response_time?: string | null;
+  coverage_city?: string[];
+  language?: string[];
+  coverage_state?: string[];
+  image?: string;
+}
+
+export interface AddPlatformPayload {
+  platform: string; // Platform ID
+  total_views: string;
+  extra_fields: Record<string, string>;
+}
+
+export interface UpdatePlatformPayload {
+  total_views?: string;
+  extra_fields?: Record<string, string>;
+}
+
+// ============================================
 // API ENDPOINTS
 // ============================================
 
 export const SOCIAL_MEDIA_ENDPOINTS = {
+  // Platform endpoints
   platformList: `${API_BASE_URL}/api/social-media/platform-list/`,
+  
+  // Package endpoints
   socialMediaAd: `${API_BASE_URL}/api/social-media/social-media-ad/`,
   packageDetail: (id: string) => `${API_BASE_URL}/api/social-media/social-media-ad/${id}/`,
+  
+  // Profile endpoints
+  accountProfile: `${API_BASE_URL}/api/social-media/account/profile/`,
 };
 
 // ============================================
-// API FUNCTIONS
+// PLATFORM API FUNCTIONS
 // ============================================
 
 /**
@@ -208,6 +311,10 @@ export async function getPlatformList(): Promise<PlatformListResponse> {
     throw error;
   }
 }
+
+// ============================================
+// PACKAGE API FUNCTIONS
+// ============================================
 
 /**
  * Create a new social media package
@@ -331,6 +438,137 @@ export async function deleteSocialMediaPackage(id: string): Promise<void> {
     console.log('✅ Package deleted successfully:', id);
   } catch (error) {
     console.error(`❌ Error deleting package ${id}:`, error);
+    throw error;
+  }
+}
+
+// ============================================
+// PROFILE API FUNCTIONS
+// ============================================
+
+/**
+ * Get social media account profile
+ */
+export async function getAccountProfile(): Promise<ProfileResponse> {
+  try {
+    console.log('📡 Fetching account profile...');
+    
+    const response = await apiRequest<ProfileResponse>(
+      SOCIAL_MEDIA_ENDPOINTS.accountProfile,
+      { method: 'GET' }
+    );
+
+    console.log('✅ Profile loaded:', response.data.name);
+    return response;
+  } catch (error) {
+    console.error('❌ Error fetching profile:', error);
+    throw error;
+  }
+}
+
+/**
+ * Update social media account profile
+ * NOTE: Uses PUT method as PATCH is not allowed by the API
+ */
+export async function updateAccountProfile(
+  payload: UpdateProfilePayload
+): Promise<ProfileResponse> {
+  try {
+    console.log('📡 Updating account profile with PUT method...');
+    console.log('📝 Payload:', payload);
+    
+    const response = await apiRequest<ProfileResponse>(
+      SOCIAL_MEDIA_ENDPOINTS.accountProfile,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    );
+
+    console.log('✅ Profile updated successfully');
+    return response;
+  } catch (error) {
+    console.error('❌ Error updating profile:', error);
+    throw error;
+  }
+}
+
+/**
+ * Add a new platform to account
+ * POST /api/social-media/account/profile/
+ */
+export async function addAccountPlatform(
+  payload: AddPlatformPayload
+): Promise<ProfileResponse> {
+  try {
+    console.log('📡 Adding platform to account...');
+    
+    const response = await apiRequest<ProfileResponse>(
+      SOCIAL_MEDIA_ENDPOINTS.accountProfile,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+
+    console.log('✅ Platform added successfully');
+    return response;
+  } catch (error) {
+    console.error('❌ Error adding platform:', error);
+    throw error;
+  }
+}
+
+/**
+ * Update an existing platform
+ * PATCH /api/social-media/account/profile/?platform={id}
+ */
+export async function updateAccountPlatform(
+  platformId: string,
+  payload: UpdatePlatformPayload
+): Promise<ProfileResponse> {
+  try {
+    console.log('📡 Updating platform:', platformId);
+    
+    // Use query parameter for platform ID
+    const url = `${SOCIAL_MEDIA_ENDPOINTS.accountProfile}?platform=${platformId}`;
+    
+    const response = await apiRequest<ProfileResponse>(
+      url,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+
+    console.log('✅ Platform updated successfully');
+    return response;
+  } catch (error) {
+    console.error('❌ Error updating platform:', error);
+    throw error;
+  }
+}
+
+/**
+ * Delete a platform from account
+ * DELETE /api/social-media/account/profile/?platform={id}
+ */
+export async function deleteAccountPlatform(platformId: string): Promise<ProfileResponse> {
+  try {
+    console.log('📡 Deleting platform:', platformId);
+    
+    // Try with 'platform' query parameter (not 'platform_id')
+    const url = `${SOCIAL_MEDIA_ENDPOINTS.accountProfile}?platform=${platformId}`;
+    
+    const response = await apiRequest<ProfileResponse>(
+      url,
+      { method: 'DELETE' }
+    );
+
+    console.log('✅ Platform deleted successfully');
+    return response;
+  } catch (error) {
+    console.error('❌ Error deleting platform:', error);
     throw error;
   }
 }
