@@ -20,6 +20,7 @@ export const API_ENDPOINTS = {
   auth: {
     sendOTP: `${API_BASE_URL}/api/users/login/`,
     verifyOTP: `${API_BASE_URL}/api/users/verify_login_otp/`,
+    getToken: '/api/auth/get-token', // NextAuth token endpoint
   },
 
   // ============================================
@@ -177,56 +178,91 @@ export const API_ENDPOINTS = {
 };
 
 // ============================================
-// TOKEN MANAGEMENT
+// TOKEN MANAGEMENT (NextAuth Integration)
 // ============================================
 
 /**
- * Get authentication token from localStorage
- * Redirects to login if no token found (unless already on auth page)
+ * Get authentication token from NextAuth session
+ * This fetches the token from the server-side session via API endpoint
  */
-export function getAuthToken(): string | null {
+export async function getAuthToken(): Promise<string | null> {
   if (typeof window === 'undefined') {
     return null;
   }
 
-  const token = localStorage.getItem('cineartery_auth_token');
+  try {
+    // Fetch token from NextAuth API endpoint
+    const response = await fetch('/api/auth/get-token', {
+      method: 'GET',
+      credentials: 'include', // Include session cookie
+      cache: 'no-store', // Don't cache token requests
+    });
 
-  if (!token) {
-    // Check if already on auth page to prevent redirect loop
-    const currentPath = window.location.pathname;
-    const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
+    if (!response.ok) {
+      if (response.status === 401) {
+        console.warn('⚠️ Not authenticated. Redirecting to login...');
+        // Check if already on auth page to prevent redirect loop
+        const currentPath = window.location.pathname;
+        const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
 
-    if (!isAuthPage) {
-      console.warn('⚠️ No auth token found. Redirecting to login...');
-      window.location.href = '/auth/login';
+        if (!isAuthPage) {
+          window.location.href = '/auth/login';
+        }
+      }
+      return null;
+    }
+
+    const data = await response.json();
+    
+    if (data.token) {
+      console.log('✅ Auth token retrieved from session');
+      return data.token;
     }
 
     return null;
+  } catch (error) {
+    console.error('❌ Error fetching auth token:', error);
+    return null;
   }
-
-  return token;
 }
 
 /**
  * Get authentication token without redirecting
  * Useful for checking auth status without forcing redirect
  */
-export function getAuthTokenSilent(): string | null {
+export async function getAuthTokenSilent(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('cineartery_auth_token');
+
+  try {
+    const response = await fetch('/api/auth/get-token', {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    });
+
+    if (!response.ok) return null;
+
+    const data = await response.json();
+    return data.token || null;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Set authentication token in localStorage
+ * Set authentication token (legacy - not needed with NextAuth)
+ * Kept for backward compatibility but not used in new flow
+ * @deprecated Use NextAuth session instead
  */
 export function setAuthToken(token: string): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem('cineartery_auth_token', token);
-  console.log('✅ Auth token set successfully');
+  console.log('✅ Auth token set successfully (legacy method)');
 }
 
 /**
- * Get refresh token from localStorage
+ * Get refresh token (legacy - not needed with NextAuth)
+ * @deprecated Use NextAuth session instead
  */
 export function getRefreshToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -234,7 +270,8 @@ export function getRefreshToken(): string | null {
 }
 
 /**
- * Set refresh token in localStorage
+ * Set refresh token (legacy - not needed with NextAuth)
+ * @deprecated Use NextAuth session instead
  */
 export function setRefreshToken(token: string): void {
   if (typeof window === 'undefined') return;
@@ -242,7 +279,8 @@ export function setRefreshToken(token: string): void {
 }
 
 /**
- * Save user profile data
+ * Save user profile data (legacy - not needed with NextAuth)
+ * @deprecated Use NextAuth session instead
  */
 export function setUserProfile(profile: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
@@ -250,7 +288,8 @@ export function setUserProfile(profile: Record<string, unknown>): void {
 }
 
 /**
- * Get user profile data
+ * Get user profile data (legacy - not needed with NextAuth)
+ * @deprecated Use NextAuth session instead
  */
 export function getUserProfile(): Record<string, unknown> | null {
   if (typeof window === 'undefined') return null;
@@ -267,29 +306,33 @@ export function getUserProfile(): Record<string, unknown> | null {
 
 /**
  * Clear all auth data (logout)
+ * This will redirect to NextAuth signOut
  */
 export function clearAuthData(): void {
   if (typeof window === 'undefined') return;
 
-  // Clear all localStorage items
+  // Clear legacy localStorage items
   localStorage.removeItem('cineartery_auth_token');
   localStorage.removeItem('cineartery_refresh_token');
   localStorage.removeItem('cineartery_user_profile');
   localStorage.removeItem('cineartery_user_data');
 
-  // Clear all sessionStorage items
+  // Clear sessionStorage items
   sessionStorage.removeItem('userAuthenticated');
   sessionStorage.removeItem('isNewUser');
 
-  console.log('🔒 Auth data cleared');
+  // Redirect to NextAuth signout
+  window.location.href = '/api/auth/signout';
+  
+  console.log('🔒 Logging out via NextAuth...');
 }
 
 /**
  * Check if user is authenticated
  */
-export function isAuthenticated(): boolean {
-  if (typeof window === 'undefined') return false;
-  return !!localStorage.getItem('cineartery_auth_token');
+export async function isAuthenticated(): Promise<boolean> {
+  const token = await getAuthTokenSilent();
+  return !!token;
 }
 
 // ============================================
@@ -297,13 +340,13 @@ export function isAuthenticated(): boolean {
 // ============================================
 
 /**
- * Generic API request helper with improved error handling
+ * Generic API request helper with NextAuth integration
  */
 export async function apiRequest<T>(
   url: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = getAuthToken();
+  const token = await getAuthToken();
 
   if (!token) {
     throw new Error('Not authenticated. Please login first.');
@@ -336,19 +379,8 @@ export async function apiRequest<T>(
 
       // Handle 401 Unauthorized
       if (response.status === 401) {
-        console.error('🔒 Unauthorized - clearing auth data and redirecting to login');
+        console.error('🔒 Unauthorized - session expired');
         clearAuthData();
-
-        // Only redirect if not already on auth page
-        if (typeof window !== 'undefined') {
-          const currentPath = window.location.pathname;
-          const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
-
-          if (!isAuthPage) {
-            window.location.href = '/auth/login';
-          }
-        }
-
         throw new Error('Session expired. Please login again.');
       }
 
@@ -434,7 +466,7 @@ export interface CompareMediaResponse {
 
 export async function compareMedia(params: CompareMediaParams): Promise<CompareMediaResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken();
 
     if (!token) {
       throw new Error('Not authenticated. Please login first.');
