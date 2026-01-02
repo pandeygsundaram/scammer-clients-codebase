@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Settings, List, Eye } from "lucide-react";
-import { AgencySidebar } from "@/components/workspace/layout/AgencySidebar";
+import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import AdFormatList from "@/components/workspace/ad-formats/AdFormatList";
 import AdFormatForm from "@/components/workspace/ad-formats/AdFormatForm";
@@ -86,9 +86,9 @@ export default function WorkspacePage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <AgencySidebar />
+      <SocialMediaSidebar />
 
-      <div className="flex-1 flex flex-col ml-[200px]">
+      <div className="flex-1 flex flex-col">
         <AgencyTopBar 
           userName={userInfo.name}
           userEmail={userInfo.email}
