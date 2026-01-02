@@ -43,10 +43,7 @@ export default function TransitMediaPage() {
   return (
     <div className="flex h-screen bg-background overflow-hidden">
       {/* Sidebar */}
-      <SocialMediaSidebar
-        activeSection={activeSection}
-        onSectionChange={handleSectionChange}
-      />
+      <SocialMediaSidebar/>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
