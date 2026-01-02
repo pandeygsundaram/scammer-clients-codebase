@@ -270,9 +270,9 @@ export default function SocialMediaPackages() {
   };
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="w">
       {/* Sidebar */}
-      <SocialMediaSidebar activeSection={activeSection} onSectionChange={setActiveSection} />
+      <SocialMediaSidebar />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
