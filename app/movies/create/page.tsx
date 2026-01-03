@@ -20,7 +20,7 @@ export default async function MoviesCreateNewPage() {
         >
             <Sidebar active='Movies' />
 
-            <div className="flex-1 flex flex-col md:ml-64 bg-blue-50">
+            <div className="flex-1 flex flex-col md:ml-[216px] bg-gray-50">
                 <Topbar name={user.name!} />
             
                 <ProjectsIntro />

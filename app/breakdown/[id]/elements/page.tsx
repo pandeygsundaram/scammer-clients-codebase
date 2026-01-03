@@ -30,7 +30,7 @@ export default async function ElementsPage({ params }: { params: Promise<{ id: s
         return (
             <div className="flex min-h-screen bg-gray-50 text-gray-800">
                 <ScriptSidebar active='Breakdown' />
-                <div className="flex-1 flex flex-col md:ml-64">
+                <div className="flex-1 flex flex-col md:ml-[216px]">
                     <BreakdownTopbar name={user.name!} projectName={movie.projectName} pageName="Elements" movieId={movies[0].id} />
                     <div className="p-6 text-sm text-gray-500">No screenplay available. Create or import a screenplay first.</div>
                 </div>
@@ -48,7 +48,7 @@ export default async function ElementsPage({ params }: { params: Promise<{ id: s
     return (
         <div className="flex min-h-screen bg-gray-50 text-gray-800">
             <ScriptSidebar active='Breakdown' movieId={movie.id}/>
-            <div className="flex-1 flex flex-col md:ml-64">
+            <div className="flex-1 flex flex-col md:ml-[216px]">
                 <BreakdownTopbar name={user.name!} projectName={movie.projectName} pageName="Elements" movieId={movies[0].id} />
                 <div className="flex-1 overflow-hidden">
                     <ElementsTable 

@@ -39,7 +39,7 @@ export default async function SettingsPage() {
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
       <Sidebar active='Movies' />
 
-      <div className="flex-1 flex flex-col md:ml-64">
+      <div className="flex-1 flex flex-col md:ml-[216px]">
          <Topbar name={user.name!} />
 
         <main className="flex-1 p-6">

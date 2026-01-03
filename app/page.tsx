@@ -23,10 +23,10 @@ export default async function Dashboard() {
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
       <Sidebar />
 
-      <div className="flex-1 flex flex-col md:ml-64">
+      <div className="flex-1 flex flex-col md:ml-[216px]">
         <Topbar name={user.name!} />
 
-  <DashboardCards name={user.name!} date={new Date()} />
+        <DashboardCards name={user.name!} date={new Date()} />
         <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
 
           <div className="lg:col-span-2 space-y-6">

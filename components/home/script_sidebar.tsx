@@ -17,7 +17,7 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
 
   const menuItems = [
     { icon: "/icons/home.svg", label: "Overview", href: "/" },
-    { icon: "/icons/write.svg", label: "Script Writing", href: "/movies" },
+    { icon: "/script/write.svg", label: "Script Writing", href: "/movies" },
     { icon: "/icons/breakdown.svg", label: "Breakdown", href: `/breakdown/${movieId}` },
     { icon: "/icons/budget.svg", label: "Budget", href: "/finance" },
     { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
@@ -33,15 +33,14 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
   ];
 
   return (
-    <aside className="w-64 bg-white flex flex-col h-screen fixed left-0 top-0 border-r border-gray-100 z-40">
+    <aside className="fixed left-0 top-0 h-screen w-[216px] bg-white flex flex-col justify-center items-center border-r border-gray-100 z-40">
       {/* === TOP SECTION === */}
       <div className="flex flex-col">
         <div className="px-6 pt-6 pb-4">
           <Link href={"/"}>
-            <div className="text-xl font-bold">
-              <span className="text-blue-600">Cine</span>
-              <span className="text-gray-800">Artery</span>
-            </div></Link>
+             <Image src="/mainlogo.svg" alt="CineArtery Logo" width={140} height={40} />
+            
+            </Link>
         </div>
 
         {/* === MENU === */}
@@ -53,21 +52,22 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`text-sm flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors ${isActive
+                  className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
                     ? "bg-blue-100 text-blue-600 font-medium"
                     : "text-gray-700 hover:bg-blue-50"
                     }`}
                 >
-                  <Image
-                    src={item.icon}
-                    alt={item.label}
-                    width={20}
-                    height={20}
-                    className={`${isActive ? "opacity-100" : "opacity-70"
-                      } filter brightness-30`}
-                    unoptimized
-                  />
-                  <span>{item.label}</span>
+                  <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
+                    <Image
+                      src={item.icon}
+                      alt={item.label}
+                      width={20}
+                      height={20}
+                      className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
+                      unoptimized
+                    />
+                  </div>
+                  <span className="truncate">{item.label}</span>
                 </Link>
               );
             })}
@@ -89,19 +89,21 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                     <button
                       key={item.label}
                       onClick={() => setShowLogoutConfirm(true)}
-                      className={`text-sm w-full text-left flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors ${isActive
+                      className={`text-sm w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
                         ? "bg-blue-100 text-blue-600 font-medium"
                         : "text-gray-700 hover:bg-blue-50"
                         }`}
                     >
-                      <Image
-                        src={item.icon}
-                        alt={item.label}
-                        width={20}
-                        height={20}
-                        className={isActive ? "opacity-100" : "opacity-70"}
-                      />
-                      <span>{item.label}</span>
+                      <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
+                        <Image
+                          src={item.icon}
+                          alt={item.label}
+                          width={20}
+                          height={20}
+                          className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
+                        />
+                      </div>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 }
@@ -110,19 +112,21 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                   <Link
                     key={item.label}
                     href={`/${item.label.toLowerCase()}`}
-                    className={`text-sm flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors ${isActive
+                    className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
                       ? "bg-blue-100 text-blue-600 font-medium"
                       : "text-gray-700 hover:bg-blue-50"
                       }`}
                   >
-                    <Image
-                      src={item.icon}
-                      alt={item.label}
-                      width={20}
-                      height={20}
-                      className={isActive ? "opacity-100" : "opacity-70"}
-                    />
-                    <span>{item.label}</span>
+                    <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
+                      <Image
+                        src={item.icon}
+                        alt={item.label}
+                        width={20}
+                        height={20}
+                        className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
+                      />
+                    </div>
+                    <span className="truncate">{item.label}</span>
                   </Link>
                 );
               })}
