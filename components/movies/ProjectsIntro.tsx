@@ -63,7 +63,7 @@ export default function ProjectsIntro() {
 
 
                         <button
-                            onClick={createProject}
+                            onClick={() => setModalOpen(true)}
                             className="mt-6 bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
                         >
                             <span className="font-semibold">New Project</span>
@@ -96,7 +96,7 @@ export default function ProjectsIntro() {
                     <div className="fixed inset-0 z-50 flex items-center justify-center">
                         <div className="absolute inset-0 bg-black/40" onClick={() => setModalOpen(false)} />
 
-                        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+                        <div className="relative bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
                             <h2 className="text-lg font-semibold flex items-center gap-3">
                                 <span className="inline-block w-1 h-6 bg-blue-500 rounded" />
                                 Name your project
