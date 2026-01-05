@@ -58,7 +58,7 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
       router.push('/auth/login');
       return;
     }
-    console.log('✅ Token found:', token.substring(0, 20) + '...');
+    // console.log('✅ Token found:', token.substring(0, 20) + '...');
   }, [router]);
 
   useEffect(() => {

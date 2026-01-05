@@ -1,14 +1,15 @@
 // app/radio/page.tsx
 'use client';
 
-import { useState } from 'react';
-import { RadioSidebar } from '@/components/radio/RadioSidebar';
-import { RadioTopBar } from '@/components/radio/RadioTopBar';
+import { useEffect, useState } from 'react';
+import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
+import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 import { CreateAdsTab } from '@/components/radio/CreateAdsTab';
 import { TimeSlotsTab } from '@/components/radio/TimeSlotsTab';
 import { LivePreviewTab } from '@/components/radio/LivePreviewTab';
 import { DayWiseRatesTab } from '@/components/radio/DayWiseRatesTab';
 import { ListOfAdsTab } from '@/components/radio/ListOfAdsTab';
+import { getUserInfo } from '@/lib/utils/getUserInfo';
 import { List, Settings as SettingsIcon, Eye } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 
@@ -16,20 +17,34 @@ export default function RadioAdManagementPage() {
   const [activeMainTab, setActiveMainTab] = useState('normal-ads');
   const [activeSubTab, setActiveSubTab] = useState('create-ads');
   const [activeActionButton, setActiveActionButton] = useState('manage-settings');
-
+const [userInfo, setUserInfo] = useState({
+    name: 'User',
+    email: 'user@cineartery.com',
+    role: 'Admin',
+    accountType: 'Web Portal',
+  });
+    useEffect(() => {
+      setUserInfo(getUserInfo());
+    }, []);
+  
   return (
     <>
       <Toaster position="top-right" />
       
-      <div className="min-h-screen bg-gray-50">
+      <div className="flex min-h-screen bg-gray-50">
         {/* Radio Sidebar */}
-        <RadioSidebar />
+        <SocialMediaSidebar />
         
         {/* Radio TopBar */}
-        <RadioTopBar />
+        <AgencyTopBar
+          userName={userInfo.name}
+          userEmail={userInfo.email}
+          userRole={userInfo.role}
+          accountType={userInfo.accountType}
+        />
 
         {/* Main Content - Offset for 250px sidebar and topbar */}
-        <div className="ml-[250px] pt-16">
+        <div className="pt-14">
           {/* Page Header */}
           <div className="bg-white px-6 pt-6 pb-0">
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Workspace</h1>

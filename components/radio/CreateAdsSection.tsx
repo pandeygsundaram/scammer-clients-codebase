@@ -21,7 +21,8 @@ export function CreateAdsSection({ mediaId }: CreateAdsSectionProps) {
       {/* Left - Form */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h2 className="text-base font-semibold text-gray-900 mb-1">Format Name</h2>
-        <AddNewAdFormat  onAdFormatCreated={handleAdFormatCreated} />
+        {/* ✅ Pass mediaId to AddNewAdFormat */}
+        <AddNewAdFormat mediaId={mediaId} onAdFormatCreated={handleAdFormatCreated} />
       </div>
 
       {/* Right - Recently Added */}

@@ -1,37 +1,74 @@
+// types/package.ts
+
 export type PlatformType = 'youtube' | 'meta' | 'twitter' | 'linkedin';
 
-export interface PlatformContent {
+export interface YouTubeContent {
   enabled: boolean;
   totalCount: number;
   onDemand: boolean;
-  description: string;
-}
-
-export interface YouTubeContent extends PlatformContent {
   interviews: number;
   lBands: number;
   communityPosts: number;
+  description: string;
+  
+  // NEW: Additional API fields
+  interviewDescription?: string;
+  lBandDescription?: string;
+  communityPostDescription?: string;
+  minDuration?: number;
+  maxDuration?: number;
+  minCast?: number;
+  maxCast?: number;
 }
 
-export interface MetaContent extends PlatformContent {
+export interface MetaContent {
+  enabled: boolean;
+  totalCount: number;
+  onDemand: boolean;
   stories: number;
   feedPosts: number;
   carousels: number;
   reels: number;
+  threads: number;
   reelDuration: number;
+  description: string;
+  
+  // NEW: Individual descriptions
+  storyDescription?: string;
+  feedDescription?: string;
+  carouselDescription?: string;
+  reelDescription?: string;
+  threadDescription?: string;
 }
 
-export interface TwitterContent extends PlatformContent {
+export interface TwitterContent {
+  enabled: boolean;
+  totalCount: number;
+  onDemand: boolean;
   tweets: number;
   threads: number;
   spaces: number;
   spaceDuration: number;
+  description: string;
+  
+  // NEW: Individual descriptions
+  tweetDescription?: string;
+  threadDescription?: string;
+  spaceDescription?: string;
 }
 
-export interface LinkedInContent extends PlatformContent {
+export interface LinkedInContent {
+  enabled: boolean;
+  totalCount: number;
+  onDemand: boolean;
   articles: number;
   posts: number;
   polls: number;
+  description: string;
+  
+  // NEW: Individual descriptions
+  articleDescription?: string;
+  pollDescription?: string;
 }
 
 export interface EventSection {
@@ -63,18 +100,26 @@ export interface Package {
   twitterContent: TwitterContent;
   linkedInContent: LinkedInContent;
   eventSections: EventSection[];
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
 }
 
+// Default values
 export const defaultYouTubeContent: YouTubeContent = {
   enabled: true,
   totalCount: 10,
   onDemand: true,
-  description: 'Interview content and promotional videos',
+  description: 'In-depth interviews with cast and crew, behind-the-scenes insights',
   interviews: 3,
   lBands: 8,
   communityPosts: 15,
+  interviewDescription: 'In-depth interviews with cast and crew, behind-the-scenes insights',
+  lBandDescription: 'Promotional L-Band graphics for video corners and branding',
+  communityPostDescription: 'Engaging community posts with updates, polls, and exclusive content',
+  minDuration: 40,
+  maxDuration: 50,
+  minCast: 20,
+  maxCast: 30,
 };
 
 export const defaultMetaContent: MetaContent = {
@@ -86,7 +131,13 @@ export const defaultMetaContent: MetaContent = {
   feedPosts: 12,
   carousels: 6,
   reels: 8,
+  threads: 5,
   reelDuration: 45,
+  storyDescription: 'Daily Instagram/Facebook stories with BTS, updates, and interactive content',
+  feedDescription: 'High-quality feed posts with professional imagery and engaging captions',
+  carouselDescription: 'Multi-image carousel posts showcasing different aspects of the production',
+  reelDescription: 'Short-form video content optimized for Instagram Reels and Facebook',
+  threadDescription: 'Detailed threads for in-depth stories and announcements',
 };
 
 export const defaultTwitterContent: TwitterContent = {
@@ -98,6 +149,9 @@ export const defaultTwitterContent: TwitterContent = {
   threads: 5,
   spaces: 3,
   spaceDuration: 60,
+  tweetDescription: 'Regular tweets with updates, announcements, and engagement content',
+  threadDescription: 'Detailed Twitter threads for in-depth stories and announcements',
+  spaceDescription: 'Live audio conversations with cast, crew, and fans',
 };
 
 export const defaultLinkedInContent: LinkedInContent = {
@@ -108,12 +162,14 @@ export const defaultLinkedInContent: LinkedInContent = {
   articles: 5,
   posts: 12,
   polls: 3,
+  articleDescription: 'Thought leadership articles, industry insights, and professional content',
+  pollDescription: 'Engaging polls for audience interaction and feedback',
 };
 
 export const defaultEventSections: EventSection[] = [
   {
     id: 'pre-release',
-    name: 'Pre-Release Events',
+    name: 'Pre Release Event',
     events: [
       { id: 'muhurta', name: 'Muhurta/Pooja Event', enabled: true },
       { id: 'poster-release', name: 'Poster Release', enabled: true },
@@ -143,15 +199,15 @@ export const defaultEventSections: EventSection[] = [
 ];
 
 export const createDefaultPackage = (): Omit<Package, 'id' | 'createdAt' | 'updatedAt'> => ({
-  name: 'New Package',
-  price: 325000,
+  name: '',
+  price: 0,
   status: 'active',
-  description: 'Comprehensive multi-platform promotion package',
+  description: '',
   platforms: {
-    youtube: true,
-    meta: true,
-    twitter: true,
-    linkedin: true,
+    youtube: false,
+    meta: false,
+    twitter: false,
+    linkedin: false,
   },
   youtubeContent: { ...defaultYouTubeContent },
   metaContent: { ...defaultMetaContent },
