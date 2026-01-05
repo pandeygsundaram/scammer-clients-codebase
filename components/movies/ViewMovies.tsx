@@ -4,7 +4,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IoAdd, IoSwapVertical } from "react-icons/io5";
+import { IoAdd, IoGrid, IoList, IoSwapVertical } from "react-icons/io5";
 
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
