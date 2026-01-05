@@ -28,6 +28,9 @@ type EditorShellProps = {
     onRequestDownload?: (opts: { includeHeader?: boolean; includeFooter?: boolean; includeWatermark?: boolean; includeTitlePage?: boolean }) => void;
     onSync?: () => void;
     onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void;
+    syncNameOpen?: boolean;
+    onSyncNameClose?: () => void;
+    onSyncNameConfirm?: (name: string, color: string | null) => void;
 };
 
 export const EditorShell = ({
@@ -52,6 +55,9 @@ export const EditorShell = ({
     onToggleLock,
     onSync,
     currentRevisionId,
+    syncNameOpen,
+    onSyncNameClose,
+    onSyncNameConfirm,
 }: EditorShellProps & {
     activeBlockType: BlockType;
     onBlockTypeChange: (type: BlockType) => void;
@@ -62,6 +68,17 @@ export const EditorShell = ({
     onToggleLock?: () => void;
     currentRevisionId?: string | null;
 }) => {
+    // Sync name/color modal state
+    const [syncName, setSyncName] = React.useState('');
+    const [syncColor, setSyncColor] = React.useState<string | null>(null);
+    
+    // Reset sync name/color when modal opens
+    React.useEffect(() => {
+        if (syncNameOpen) {
+            setSyncName('');
+            setSyncColor(null);
+        }
+    }, [syncNameOpen]);
     // helper to format updated_at as relative "X ago" strings
     function formatTimeAgo(dateInput?: string | number | Date | null) {
         if (!dateInput) return '';
@@ -155,7 +172,7 @@ export const EditorShell = ({
             {/* Main Editor Area */}
             <div className="flex-1 flex flex-col">
                 {/* Top Bar */}
-                <div className="sticky top-0 z-30 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6">
+                <div className="sticky top-0 z-30 h-16 bg-white border-t border-gray-200 flex items-center justify-between px-6">
                     {/* Left: screenplay name and save icon */}
 
                     <div className="flex items-center space-x-3">
@@ -164,7 +181,16 @@ export const EditorShell = ({
                         <button className='cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100' onClick={() => onToggleRevisions?.()} aria-pressed={revisionsOpen}>
                             <Image src="/script/toggle.svg" alt="Character" width={20} height={20} />
                         </button>
-                        <span className="font-medium text-lg text-gray-900">{screenName}</span>
+                        {/* show the current revision's name being edited */}
+                        <span className="font-medium text-lg text-gray-900">
+                            {(() => {
+                                if (currentRevisionId && revisions) {
+                                    const currentRev = revisions.find((r: any) => r.id === currentRevisionId) as Revision | undefined;
+                                    if (currentRev?.note) return currentRev.note;
+                                }
+                                return screenName;
+                            })()}
+                        </span>
                         {/* save button here - always enabled so user can click anytime */}
                         <button
                             className="flex items-center gap-2 cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100"
@@ -326,6 +352,39 @@ export const EditorShell = ({
                                 onRequestDownload?.({ includeHeader, includeFooter, includeWatermark, includeTitlePage });
                                 setDownloadOpen(false);
                             }} className="cursor-pointer px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Download PDF</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Sync Name/Color Modal */}
+            {syncNameOpen && (
+                <div className="fixed inset-0 z-[1100] flex items-center justify-center">
+                    <div className="absolute inset-0 bg-black/40" onClick={() => onSyncNameClose?.()} />
+                    <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+                        <h2 className="text-lg font-semibold flex items-center gap-3">
+                            <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
+                            Name & Color
+                        </h2>
+                        <label className="block text-sm text-gray-700 mt-4">Revision name</label>
+                        <input value={syncName} onChange={(e) => setSyncName(e.target.value)} placeholder="Enter revision name" className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 placeholder:text-gray-300 outline-none" />
+                        <label className="block text-sm text-gray-700 mt-4">Color</label>
+                        <div className="mt-2 flex items-center gap-3">
+                            {[
+                                '#3B82F6', // blue
+                                '#34D399', // green
+                                '#F97316', // orange
+                                '#F43F5E', // red/pink
+                                '#A78BFA', // purple
+                                '#FBBF24', // yellow
+                                '#9CA3AF', // gray
+                            ].map(c => (
+                                <button key={c} onClick={() => setSyncColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${syncColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
+                            ))}
+                            <button onClick={() => setSyncColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${syncColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
+                        </div>
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button onClick={() => onSyncNameClose?.()} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+                            <button onClick={() => onSyncNameConfirm?.(syncName, syncColor)} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Continue</button>
                         </div>
                     </div>
                 </div>

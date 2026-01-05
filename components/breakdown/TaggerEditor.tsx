@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { getSceneContent, getSceneNote, saveSceneNote, getElementCategories, createElementCategory, getOrCreateElement, getBreakdownTags, createBreakdownTag, deleteBreakdownTag, deleteElement } from '@/lib/breakdown/breakdown';
+import { line } from 'drizzle-orm/pg-core';
+import { ChevronsRight } from 'lucide-react';
 
 type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'general';
 
@@ -89,7 +91,7 @@ const BlockRenderer = ({
   blockStartIndex: number;
   onTextSelect: (start: number, end: number, text: string, rect: DOMRect) => void;
 }) => {
-  const baseStyle = { fontFamily: SCRIPT_FONT };
+  const baseStyle = { fontFamily: SCRIPT_FONT, color: '#000', lineHeight: '1' };
   const blockRef = useRef<HTMLDivElement>(null);
 
   const handleMouseUp = () => {
@@ -201,8 +203,11 @@ const BlockRenderer = ({
     }
     case 'action':
       return (
-        <div ref={blockRef} onMouseUp={handleMouseUp} className="mb-4 px-6 sm:px-16" style={{ ...baseStyle }}>
-          {renderTextWithHighlights(text, blockStartIndex)}
+        <div ref={blockRef} onMouseUp={handleMouseUp} className="mb-4 flex items-start" style={{ ...baseStyle }}>
+          <span className="select-none mr-1 -ml-4 mt-0 flex-shrink-0 relative" style={{ pointerEvents: 'none' }}>
+            <ChevronsRight size={16} color="#000000" />
+          </span>
+          <span className="flex-1 px-1">{renderTextWithHighlights(text, blockStartIndex)}</span>
         </div>
       );
     case 'character':
@@ -223,7 +228,7 @@ const BlockRenderer = ({
       );
     case 'dialogue':
       return (
-        <div ref={blockRef} onMouseUp={handleMouseUp} className="text-left mb-4 px-6 sm:px-24" style={{ ...baseStyle }}>
+        <div ref={blockRef} onMouseUp={handleMouseUp} className="text-left mb-4 px-8 sm:px-28" style={{ ...baseStyle }}>
           {renderTextWithHighlights(text, blockStartIndex)}
         </div>
       );
@@ -236,7 +241,7 @@ const BlockRenderer = ({
     case 'general':
     default:
       return (
-        <div ref={blockRef} onMouseUp={handleMouseUp} className="mb-4 px-6 sm:px-16" style={{ ...baseStyle }}>
+        <div ref={blockRef} onMouseUp={handleMouseUp} className="mb-4 px-2" style={{ ...baseStyle }}>
           {renderTextWithHighlights(text, blockStartIndex)}
         </div>
       );
@@ -299,7 +304,11 @@ export const TaggerEditor = ({
     top: number;
     left: number;
   }>({ visible: false, start: 0, end: 0, text: '', top: 0, left: 0 });
-
+  
+  // Selection dropdown UI state - for the redesigned dropdown
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [tagAllMentions, setTagAllMentions] = useState(false);
+  
   // Form states
   const [newElementName, setNewElementName] = useState('');
   const [newElementColor, setNewElementColor] = useState('#cccccc');
@@ -751,6 +760,8 @@ export const TaggerEditor = ({
 
   const closeSelectionDropdown = () => {
     setSelectionDropdown({ visible: false, start: 0, end: 0, text: '', top: 0, left: 0 });
+    setSelectedCategoryId(null);
+    setTagAllMentions(false);
   };
 
   // Close dropdown when clicking outside
@@ -834,9 +845,7 @@ export const TaggerEditor = ({
                               <div
                                 key={tag.id}
                                 className="flex items-center justify-between px-2 py-1 rounded hover:bg-gray-100 group"
-                                style={{
-                                  borderLeft: `3px solid ${tag.default_color || element.default_color || '#cccccc'}`,
-                                }}
+
                               >
                                 <button
                                   onClick={() => handleTagClick(tag, element)}
@@ -986,9 +995,20 @@ export const TaggerEditor = ({
                       setDeleting(true);
                       try {
                         if (deleteElementDialog.elementId) {
+                          // First, delete all breakdown tags that reference this tag
+                          const tagsToDelete = breakdownTags.filter(
+                            (t) => t.tagId === deleteElementDialog.elementId
+                          );
+                          for (const tag of tagsToDelete) {
+                            await deleteBreakdownTag(tag.id);
+                          }
+                          
+                          // Then delete the tag/element itself
                           await deleteElement(deleteElementDialog.elementId);
+                          
                           // Refresh breakdown tags and element categories after deletion
                           await refreshBreakdownTagsOnly();
+                          
                           // Reload element tags to reflect the deletion in sidebar
                           const elementItems = await getElementCategories(screenplayId);
                           setElements(elementItems);
@@ -1035,19 +1055,22 @@ export const TaggerEditor = ({
       {/* Main Content - Script with Highlights */}
       <div ref={scrollContainerRef} className="flex-1 flex flex-col overflow-y-auto relative">
         <div className="flex-1 py-12 px-8">
-          <div className="max-w-[900px] mx-auto min-h-[1100px] px-16 py-20 bg-white rounded-lg shadow-sm border border-gray-200">
+          <div className="max-w-[900px] mx-auto min-h-[1100px] px-36 py-20 bg-white rounded-lg shadow-sm border border-gray-200">
             {sceneContent && (() => {
               let cumulativeIndex = 0;
-              return sceneContent.nodes.map((node) => {
+              return sceneContent.nodes.map((node, idx) => {
                 const nodeText = node.children.map(c => c.text).join('\n');
                 const blockStart = cumulativeIndex;
                 cumulativeIndex += nodeText.length + 1; // +1 for newline between blocks
 
+                // Use a compound key combining the node id and index to ensure uniqueness
+                const key = `${node.id}-${idx}`;
+
                 return (
-                  <BlockRenderer
-                    key={node.id}
-                    element={node}
-                    tagHighlights={breakdownTags}
+                  <BlockRenderer 
+                    key={key} 
+                    element={node} 
+                    tagHighlights={breakdownTags} 
                     blockStartIndex={blockStart}
                     onTextSelect={handleTextSelection}
                   />
@@ -1056,85 +1079,149 @@ export const TaggerEditor = ({
             })()}
           </div>
         </div>
-
-        {/* Text Selection Dropdown */}
+        
+        {/* Text Selection Dropdown - New Design */}
         {selectionDropdown.visible && (
           <div
             id="selection-dropdown"
-            className="absolute z-50 bg-white border border-gray-300 rounded-lg shadow-xl max-h-96 overflow-y-auto"
+            className="absolute z-50 bg-white border border-gray-300 rounded-lg shadow-xl w-80"
             style={{
               top: `${selectionDropdown.top}px`,
               left: `${selectionDropdown.left}px`,
-              minWidth: '250px',
             }}
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <div className="p-2 border-b bg-gray-50 sticky top-0">
-              <div className="text-xs font-medium text-gray-700">Tag as:</div>
-              <div className="text-xs text-gray-500 italic truncate">&quot;{selectionDropdown.text}&quot;</div>
+            {/* Element Name Input */}
+            <div className="p-4 border-b border-gray-200">
+              <label className="text-xs font-bold text-gray-800 mb-2 block">ELEMENT NAME</label>
+              <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded px-3 py-2">
+                <input
+                  type="text"
+                  value={selectionDropdown.text}
+                  readOnly
+                  className="flex-1 bg-transparent outline-none text-sm"
+                />
+                <button
+                  onClick={closeSelectionDropdown}
+                  className="text-gray-400 hover:text-gray-600"
+                  title="Close"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
-            <div className="max-h-80 overflow-y-auto">
-              {elements.map(element => {
-                const tags = elementTags[element.id] || [];
 
-                // Sort tags by similarity to selected text
-                const sortedTags = [...tags].sort((a, b) => {
-                  const similarityA = calculateSimilarity(a.name, selectionDropdown.text);
-                  const similarityB = calculateSimilarity(b.name, selectionDropdown.text);
-                  return similarityB - similarityA;
-                });
+            {/* Select Category */}
+            <div className="p-4 border-b border-gray-200">
+              <label className="text-xs font-bold text-gray-800 mb-3 flex items-center justify-between">
+                SELECT CATEGORY
+                <svg className="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                  <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
+                </svg>
+              </label>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {elements.map(element => (
+                  <button
+                    key={element.id}
+                    onClick={() => setSelectedCategoryId(element.id)}
+                    className={`w-full flex items-center gap-3 px-3 py-2 rounded text-left transition-colors ${
+                      selectedCategoryId === element.id
+                        ? 'bg-blue-50 border border-blue-300'
+                        : 'hover:bg-gray-50 border border-transparent'
+                    }`}
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: element.default_color || '#cccccc' }}
+                    />
+                    <span className="text-sm text-gray-700">{element.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                return (
-                  <div key={element.id} className="border-b last:border-b-0">
-                    <div
-                      className="px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-700"
-                      style={{ borderLeft: `3px solid ${element.default_color}` }}
-                    >
-                      {element.name}
-                    </div>
-                    <div className="space-y-0">
-                      {sortedTags.map(tag => (
-                        <button
-                          key={tag.id}
-                          onClick={() => handleTagSelection(element, tag)}
-                          className="w-full text-left px-4 py-2 text-sm hover:bg-blue-50 flex items-center gap-2"
-                          style={{
-                            borderLeft: `3px solid ${tag.default_color || element.default_color || '#cccccc'}`,
-                          }}
-                        >
-                          <span
-                            className="w-3 h-3 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: tag.default_color || element.default_color || '#cccccc' }}
-                          />
-                          <span>{tag.name}</span>
-                        </button>
-                      ))}
-                      {/* Create & Tag All button */}
-                      <button
-                        onClick={() => handleCreateTagFromDropdown(element.id, true)}
-                        className="w-full text-left px-4 py-2 text-sm hover:bg-blue-50 flex items-center gap-2 border-t text-blue-700 font-medium"
-                        style={{
-                          borderLeft: `3px solid ${element.default_color}`,
-                        }}
-                      >
-                        <span className="text-lg">+</span>
-                        <span>Create & Tag All</span>
-                      </button>
-                      {/* Create & Tag Once button */}
-                      <button
-                        onClick={() => handleCreateTagFromDropdown(element.id, false)}
-                        className="w-full text-left px-4 py-2 text-sm hover:bg-green-50 flex items-center gap-2 text-green-700 font-medium"
-                        style={{
-                          borderLeft: `3px solid ${element.default_color}`,
-                        }}
-                      >
-                        <span className="text-lg">+</span>
-                        <span>Create & Tag Once</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+            {/* Tag All Mentions Checkbox */}
+            <div className="p-4 border-b border-gray-200 flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="tag-all-mentions"
+                checked={tagAllMentions}
+                onChange={(e) => setTagAllMentions(e.target.checked)}
+                className="w-4 h-4 cursor-pointer"
+              />
+              <label htmlFor="tag-all-mentions" className="text-sm text-gray-700 cursor-pointer">
+                Tag all mentions in script
+              </label>
+            </div>
+
+            {/* Action Button */}
+            <div className="p-4">
+              <button
+                onClick={async () => {
+                  if (!selectedCategoryId) {
+                    alert('Please select a category');
+                    return;
+                  }
+                  const element = elements.find(e => e.id === selectedCategoryId);
+                  if (!element) return;
+                  
+                  // Get or create tag
+                  try {
+                    const elementColor = element.default_color || '#cccccc';
+                    const result = await getOrCreateElement(
+                      selectedCategoryId,
+                      selectionDropdown.text,
+                      screenplayId,
+                      undefined,
+                      elementColor
+                    );
+                    
+                    // Optimistically add tag to sidebar
+                    setElementTags(prev => {
+                      const existing = prev[selectedCategoryId] || [];
+                      const tagExists = existing.some(t => t.id === result.id);
+                      return {
+                        ...prev,
+                        [selectedCategoryId]: tagExists ? existing : [...existing, {
+                          id: result.id,
+                          name: result.name,
+                          default_color: result.default_color || elementColor,
+                          category_id: selectedCategoryId,
+                        }],
+                      };
+                    });
+                    
+                    closeSelectionDropdown();
+                    setSelectedCategoryId(null);
+                    setTagAllMentions(false);
+                    window.getSelection()?.removeAllRanges();
+                    
+                    if (tagAllMentions) {
+                      // Tag all occurrences
+                      tagAllOccurrencesAsync(selectionDropdown.text, selectedCategoryId, result.id);
+                    } else {
+                      // Tag just selected text
+                      createBreakdownTag(
+                        breakdownId,
+                        selectedCategoryId,
+                        screenplayId,
+                        result.id,
+                        selectionDropdown.start,
+                        selectionDropdown.end,
+                        selectionDropdown.text
+                      ).then(() => refreshBreakdownTagsOnly())
+                       .catch(error => console.error('Failed to tag selection:', error));
+                    }
+                  } catch (error) {
+                    console.error('Failed to create tag:', error);
+                    alert('Failed to create tag');
+                  }
+                }}
+                disabled={!selectedCategoryId}
+                className="w-full px-4 py-2 bg-blue-600 text-white rounded font-medium hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+              >
+                Add Element
+              </button>
             </div>
           </div>
         )}
