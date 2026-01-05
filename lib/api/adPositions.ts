@@ -1,0 +1,126 @@
+import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
+
+export interface AdPosition {
+  id: string;
+  name: string;
+  description?: string | null;
+  price_multiplier: number;
+  label?: string | null;
+  media_type?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface AdPositionCreate {
+  name: string;
+  description?: string | null;
+  price_multiplier: number;
+  label?: string | null;
+}
+
+export interface AdPositionUpdate {
+  name?: string;
+  description?: string | null;
+  price_multiplier?: number;
+  label?: string | null;
+}
+
+export const adPositionsAPI = {
+  async getAll(): Promise<AdPosition[]> {
+    try {
+      const token = await getAuthToken();
+      const urls = [
+        `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency&page_size=100`,
+        `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency`,
+        `${API_ENDPOINTS.adPosition.getAll}?page_size=100`,
+        API_ENDPOINTS.adPosition.getAll,
+      ];
+
+      console.log('🔍 Fetching ad positions from API...');
+
+      for (const url of urls) {
+        try {
+          console.log(`📍 Trying: ${url}`);
+
+          const response = await fetch(url, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          });
+
+          console.log(`📡 Position API status: ${response.status}`);
+
+          if (response.status === 401) {
+            console.error(`❌ HTTP 401 - Unauthorized. Please check your authentication token.`);
+            throw new Error('Authentication failed. Please log in again.');
+          }
+
+          if (response.status === 500 || response.status === 404) {
+            console.warn(`❌ HTTP ${response.status} - Trying next URL...`);
+            continue;
+          }
+
+          if (response.ok) {
+            const data = await response.json();
+            console.log(`📍 Position response:`, data);
+
+            const positions =
+              data?.data?.results || data?.results || data?.data || data || [];
+
+            if (Array.isArray(positions) && positions.length > 0) {
+              console.log(`✅ Found ${positions.length} positions from API`);
+              return positions;
+            }
+          }
+        } catch (error) {
+          console.error(`❌ Error with URL ${url}:`, error);
+          if (error instanceof Error && error.message.includes('Authentication')) {
+            throw error;
+          }
+        }
+      }
+
+      console.error('❌ All position API endpoints failed or returned no data');
+      throw new Error('Unable to fetch ad positions from API. Please check your connection or contact support.');
+
+    } catch (error) {
+      console.error("❌ Error fetching positions:", error);
+      throw error;
+    }
+  },
+
+  async getById(id: string): Promise<AdPosition | null> {
+    try {
+      return apiRequest<AdPosition>(API_ENDPOINTS.adPosition.getById(id), {
+        method: "GET",
+      });
+    } catch (error) {
+      console.error(`❌ Error fetching position ${id}:`, error);
+      throw error;
+    }
+  },
+
+  async create(position: AdPositionCreate): Promise<AdPosition> {
+    return apiRequest<AdPosition>(API_ENDPOINTS.adPosition.create, {
+      method: "POST",
+      body: JSON.stringify({
+        ...position,
+        media_type: "newsagency",
+      }),
+    });
+  },
+
+  async update(id: string, position: AdPositionUpdate): Promise<AdPosition> {
+    return apiRequest<AdPosition>(API_ENDPOINTS.adPosition.update(id), {
+      method: "PATCH",
+      body: JSON.stringify(position),
+    });
+  },
+
+  async delete(id: string): Promise<void> {
+    return apiRequest<void>(API_ENDPOINTS.adPosition.delete(id), {
+      method: "DELETE",
+    });
+  },
+};

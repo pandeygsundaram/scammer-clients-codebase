@@ -1,11 +1,15 @@
-"use server";
+// lib/auth/signOutServerAction.ts
+'use server';
 
-import { signOut } from "@/lib/auth/authConfig";
+import { signOut } from '@/lib/auth/authConfig';
 
-export const handleSignOut = async () => {
+export async function handleSignOut() {
   try {
-    await signOut({redirectTo:'/'});
+    console.log('Server-side sign out initiated');
+    await signOut({ redirect: false });
+    console.log('Server-side sign out completed');
   } catch (error) {
+    console.error('Server-side sign out error:', error);
     throw error;
   }
-};
+}

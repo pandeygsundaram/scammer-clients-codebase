@@ -1,3 +1,5 @@
+// lib/movies/createMovie.ts
+
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -10,7 +12,6 @@ export async function createMovieProject({
 }: {
   title: string;
   image: string;
-  productionHouseId?: string;
 }) {
   const session = await auth();
   const user = session?.user;
@@ -20,8 +21,9 @@ export async function createMovieProject({
 
   if (!title) throw new Error('Missing required fields');
 
-  const token = (session as any)?.accessToken;
-  if (!token) throw new Error('No access token');
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') throw new Error('No access token');
 
   const result = await createMovie({
     title,

@@ -6,12 +6,12 @@ import Image from 'next/image';
 type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'general';
 
 type Revision = {
-  id: string;
-  version: number;
-  note?: string;
-  color?: string;
-  created_at?: string;
-  updated_at?: string;
+    id: string;
+    version: number;
+    note?: string;
+    color?: string;
+    created_at?: string;
+    updated_at?: string;
 };
 
 type EditorShellProps = {
@@ -106,7 +106,7 @@ export const EditorShell = ({
     const RevisionListItem = ({ revision, screenName, onLoadRevision, onRevisionAction, active }: { revision: Revision | Record<string, unknown>; screenName?: string; onLoadRevision?: (rev: Revision | Record<string, unknown>) => void; onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void; active?: boolean }) => {
         // Type guard for revision
         const rev = revision as Revision;
-        
+
         const [open, setOpen] = React.useState(false);
         const ref = React.useRef<HTMLDivElement | null>(null);
 
@@ -244,7 +244,7 @@ export const EditorShell = ({
 
                     {/* Right: sync and other controls */}
                     <div className="flex items-center space-x-4">
-                        
+
 
                         <button onClick={() => onSync?.()}
 

@@ -51,17 +51,17 @@ type BreakdownTag = {
 const calculateSimilarity = (str1: string, str2: string): number => {
   const s1 = str1.toLowerCase();
   const s2 = str2.toLowerCase();
-  
+
   if (s1 === s2) return 1;
   if (s1.includes(s2) || s2.includes(s1)) return 0.9;
-  
+
   const len1 = s1.length;
   const len2 = s2.length;
   const matrix: number[][] = Array(len2 + 1).fill(null).map(() => Array(len1 + 1).fill(0));
-  
+
   for (let i = 0; i <= len1; i++) matrix[0][i] = i;
   for (let j = 0; j <= len2; j++) matrix[j][0] = j;
-  
+
   for (let j = 1; j <= len2; j++) {
     for (let i = 1; i <= len1; i++) {
       const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
@@ -72,7 +72,7 @@ const calculateSimilarity = (str1: string, str2: string): number => {
       );
     }
   }
-  
+
   const distance = matrix[len2][len1];
   const maxLen = Math.max(len1, len2);
   return 1 - (distance / maxLen);
@@ -80,47 +80,47 @@ const calculateSimilarity = (str1: string, str2: string): number => {
 
 const SCRIPT_FONT = '"Courier Prime", Courier, monospace';
 
-const BlockRenderer = ({ 
-  element, 
-  tagHighlights, 
-  blockStartIndex, 
-  onTextSelect 
-}: { 
-  element: CustomElement; 
-  tagHighlights: BreakdownTag[]; 
+const BlockRenderer = ({
+  element,
+  tagHighlights,
+  blockStartIndex,
+  onTextSelect
+}: {
+  element: CustomElement;
+  tagHighlights: BreakdownTag[];
   blockStartIndex: number;
   onTextSelect: (start: number, end: number, text: string, rect: DOMRect) => void;
 }) => {
   const baseStyle = { fontFamily: SCRIPT_FONT, color: '#000', lineHeight: '1' };
   const blockRef = useRef<HTMLDivElement>(null);
-  
+
   const handleMouseUp = () => {
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed) return;
-    
+
     const selectedText = selection.toString().trim();
     if (!selectedText) return;
-    
+
     // Get selection position relative to the entire script
     const range = selection.getRangeAt(0);
     const blockText = element.children.map(c => c.text).join('\n');
-    
+
     // Find the offset within this block
     const preSelectionRange = range.cloneRange();
     if (blockRef.current) {
       preSelectionRange.selectNodeContents(blockRef.current);
       preSelectionRange.setEnd(range.startContainer, range.startOffset);
       const startOffset = preSelectionRange.toString().length;
-      
+
       const start = blockStartIndex + startOffset;
       const end = start + selectedText.length;
-      
+
       // Get bounding rect for dropdown position
       const rect = range.getBoundingClientRect();
       onTextSelect(start, end, selectedText, rect);
     }
   };
-  
+
   const renderTextWithHighlights = (text: string, blockStart: number) => {
     const blockEnd = blockStart + text.length;
     const sorted = tagHighlights
@@ -131,31 +131,31 @@ const BlockRenderer = ({
         return hStart < blockEnd && hEnd > blockStart;
       })
       .sort((a, b) => (a.anchorStart || 0) - (b.anchorStart || 0));
-    
+
     if (sorted.length === 0) return text;
-    
+
     const parts: React.ReactElement[] = [];
     let lastIndex = 0;
-    
+
     sorted.forEach((highlight, idx) => {
       const start = Math.max(0, (highlight.anchorStart || 0) - blockStart);
       const end = Math.min(text.length, (highlight.anchorEnd || 0) - blockStart);
-      
+
       if (start >= text.length || end <= 0) return;
-      
+
       // Skip highlights that are completely covered by already rendered text
       if (end <= lastIndex) return;
-      
+
       // Add plain text before this highlight (if any gap exists)
       if (start > lastIndex) {
         parts.push(<span key={`text-${idx}`}>{text.slice(lastIndex, start)}</span>);
       }
-      
+
       const highlightColor = highlight.elementColor || '#4f46e5';
-      
+
       // Adjust start to avoid re-rendering already rendered text (for overlapping highlights)
       const adjustedStart = Math.max(start, lastIndex);
-      
+
       parts.push(
         <span
           key={`mark-${idx}`}
@@ -170,20 +170,20 @@ const BlockRenderer = ({
           {text.slice(adjustedStart, end)}
         </span>
       );
-      
+
       lastIndex = end;
     });
-    
+
     // Add remaining text
     if (lastIndex < text.length) {
       parts.push(<span key="text-end">{text.slice(lastIndex)}</span>);
     }
-    
+
     return <>{parts}</>;
   };
-  
+
   const text = element.children.map(c => c.text).join('\n');
-  
+
   switch (element.type) {
     case 'scene': {
       const sceneLabel = element.sceneLabel || '';
@@ -248,17 +248,17 @@ const BlockRenderer = ({
   }
 };
 
-export const TaggerEditor = ({ 
-  screenplayId, 
-  breakdownId, 
+export const TaggerEditor = ({
+  screenplayId,
+  breakdownId,
   initialSceneContent,
   initialSceneNote,
   initialElementCategories,
   initialBreakdownTags,
-  onMountToggle 
-}: { 
-  screenplayId: string; 
-  breakdownId: string; 
+  onMountToggle
+}: {
+  screenplayId: string;
+  breakdownId: string;
   initialSceneContent?: any;
   initialSceneNote?: string;
   initialElementCategories?: any[];
@@ -276,25 +276,25 @@ export const TaggerEditor = ({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [deleteElementDialog, setDeleteElementDialog] = useState<{ visible: boolean; elementId: string | null; elementName: string }>({ visible: false, elementId: null, elementName: '' });
   const [deleting, setDeleting] = useState(false);
-  
+
   const handleToggleSidebar = useCallback(() => {
     setSidebarCollapsed(prev => !prev);
   }, []);
-  
+
   // Expose toggle function to parent component
   useEffect(() => {
     if (onMountToggle) {
       onMountToggle(handleToggleSidebar);
     }
   }, [onMountToggle, handleToggleSidebar]);
-  
+
   // Modal states
   const [addElementOpen, setAddElementOpen] = useState(false);
   const [addTagOpen, setAddTagOpen] = useState<string | null>(null);
-  
+
   // Ref for the scrollable container
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  
+
   // Text selection dropdown state - stores position relative to scroll container
   const [selectionDropdown, setSelectionDropdown] = useState<{
     visible: boolean;
@@ -313,7 +313,7 @@ export const TaggerEditor = ({
   const [newElementName, setNewElementName] = useState('');
   const [newElementColor, setNewElementColor] = useState('#cccccc');
   const [newTagName, setNewTagName] = useState('');
-  
+
   // Auto-tag characters found in the scene
   const autoTagCharacters = async (
     content: { heading: string; nodes: CustomElement[]; characters: string[] },
@@ -323,24 +323,24 @@ export const TaggerEditor = ({
     // Find the "Cast" element category
     const castElement = elementItems.find(e => e.name.toLowerCase() === 'cast');
     if (!castElement) return;
-    
+
     // Get all tags under Cast (from nested elements)
     const castTags = castElement.elements || [];
-    
+
     // Get full scene text for searching
     const fullText = content.nodes.map(n => n.children.map(c => c.text).join('\n')).join('\n');
-    
+
     // For each character in the scene, check if they have a corresponding tag
     for (const character of content.characters) {
       // Find matching tag (case-insensitive)
-      const matchingTag = castTags.find((tag: { name: string; }) => 
+      const matchingTag = castTags.find((tag: { name: string; }) =>
         tag.name.toLowerCase() === character.toLowerCase()
       );
-      
+
       if (matchingTag) {
         // Check if this character is already tagged in this scene
         const alreadyTagged = existingTags.some(t => t.tagId === matchingTag.id);
-        
+
         if (!alreadyTagged) {
           // Auto-tag all occurrences of this character
           await tagAllOccurrences(character, castElement.id, matchingTag.id);
@@ -348,7 +348,7 @@ export const TaggerEditor = ({
       }
     }
   };
-  
+
   // Load scene content and categories
   useEffect(() => {
     console.log('TaggerEditor useEffect triggered:', {
@@ -357,7 +357,7 @@ export const TaggerEditor = ({
       initialBreakdownTagsCount: initialBreakdownTags?.length || 0,
       initialBreakdownTags: initialBreakdownTags
     });
-    
+
     // If initial data is provided, populate state and skip loading
     if (initialSceneContent && initialElementCategories) {
       // Ensure nodes have unique IDs - deduplicate if needed
@@ -374,15 +374,15 @@ export const TaggerEditor = ({
         processedContent = { ...processedContent, nodes: uniqueNodes };
         setSceneContent(processedContent);
       }
-      
+
       // Set breakdown tags for this scene (important: must update on scene change!)
       console.log('Setting breakdownTags to:', initialBreakdownTags || []);
       setBreakdownTags(initialBreakdownTags || []);
       setSceneNote(initialSceneNote || '');
-      
+
       const tagsMap: Record<string, TagItem[]> = {};
       const expandedState: Record<string, boolean> = {};
-      
+
       for (const element of initialElementCategories) {
         const allTags = element.elements || [];
         tagsMap[element.id] = allTags;
@@ -392,14 +392,14 @@ export const TaggerEditor = ({
       setElementTags(tagsMap);
       setElements(initialElementCategories);
       setExpandedElements(expandedState);
-      
+
       // Auto-tag characters if Cast element exists (async)
       if (initialBreakdownTags && initialBreakdownTags.length > 0) {
         autoTagCharacters(processedContent, initialElementCategories, initialBreakdownTags);
       }
       return;
     }
-    
+
     // Clear state when breakdownId changes to avoid stale data (scene switching)
     setSceneContent(null);
     setSceneNote('');
@@ -407,7 +407,7 @@ export const TaggerEditor = ({
     setElementTags({});
     loadData();
   }, [breakdownId, initialSceneContent, initialElementCategories, initialBreakdownTags]);
-  
+
   const loadData = async () => {
     setLoading(true);
     try {
@@ -417,7 +417,7 @@ export const TaggerEditor = ({
         getElementCategories(screenplayId),
         getBreakdownTags(breakdownId, screenplayId)
       ]);
-      
+
       // Ensure nodes have unique IDs - deduplicate if needed
       if (content && content.nodes) {
         const seenIds = new Set<string>();
@@ -431,16 +431,16 @@ export const TaggerEditor = ({
         });
         content.nodes = uniqueNodes;
       }
-      
+
       setSceneContent(content);
       setSceneNote(note || '');
       setElements(elementItems);
       setBreakdownTags(tags as BreakdownTag[]);
-      
+
       // Load all tags for each element available in this screenplay (sidebar items)
       const tagsMap: Record<string, TagItem[]> = {};
       const expandedState: Record<string, boolean> = {};
-      
+
       for (const element of elementItems) {
         const allTags = element.elements || [];
         tagsMap[element.id] = allTags;
@@ -449,7 +449,7 @@ export const TaggerEditor = ({
       }
       setElementTags(tagsMap);
       setExpandedElements(expandedState);
-      
+
       // Auto-tag characters if Cast element exists
       await autoTagCharacters(content, elementItems, tags);
     } catch (error) {
@@ -468,7 +468,7 @@ export const TaggerEditor = ({
       console.error('Failed to refresh breakdown tags:', error);
     }
   };
-  
+
   const handleSaveNote = async () => {
     setSaving(true);
     try {
@@ -479,10 +479,10 @@ export const TaggerEditor = ({
       setSaving(false);
     }
   };
-  
+
   const handleAddElement = async () => {
     if (!newElementName.trim()) return;
-    
+
     try {
       await createElementCategory(newElementName, screenplayId, '', newElementColor); // Creates element
       setNewElementName('');
@@ -493,21 +493,21 @@ export const TaggerEditor = ({
       console.error('Failed to create element:', error);
     }
   };
-  
+
   const handleAddTag = async (elementId: string, autoTag: boolean = false) => {
     if (!newTagName.trim()) return;
-    
+
     try {
       // Get element for color info
       const element = elements.find(el => el.id === elementId);
       const elementColor = element?.default_color || '#cccccc';
-      
+
       // Get or create the tag with element's color (handles duplicates across scenes)
       const result = await getOrCreateElement(elementId, newTagName, screenplayId, undefined, elementColor);
       const tagName = newTagName; // Save before clearing
       setNewTagName('');
       setAddTagOpen(null);
-      
+
       // Optimistically update UI with new tag
       const newTag: TagItem = {
         id: result.id,
@@ -515,12 +515,12 @@ export const TaggerEditor = ({
         default_color: result.default_color || elementColor,
         category_id: elementId,
       };
-      
+
       setElementTags(prev => ({
         ...prev,
         [elementId]: [...(prev[elementId] || []), newTag],
       }));
-      
+
       // If autoTag is true, search and tag all occurrences in THIS SCENE ONLY (async, no wait)
       if (autoTag && sceneContent) {
         tagAllOccurrencesAsync(tagName, elementId, result.id);
@@ -536,28 +536,28 @@ export const TaggerEditor = ({
           undefined,
           undefined
         ).then(() => refreshBreakdownTagsOnly())
-         .catch(error => {
-          console.error('Failed to create breakdown tag:', error);
-          // Remove optimistic tag on error
-          setElementTags(prev => ({
-            ...prev,
-            [elementId]: prev[elementId]?.filter(t => t.id !== result.id) || [],
-          }));
-        });
+          .catch(error => {
+            console.error('Failed to create breakdown tag:', error);
+            // Remove optimistic tag on error
+            setElementTags(prev => ({
+              ...prev,
+              [elementId]: prev[elementId]?.filter(t => t.id !== result.id) || [],
+            }));
+          });
       }
     } catch (error) {
       console.error('Failed to create tag:', error);
       alert(`Error creating tag: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
-  
+
   // Async version of tagAllOccurrences that doesn't block UI
   const tagAllOccurrencesAsync = async (searchTerm: string, elementId: string, tagId: string) => {
     if (!sceneContent) return;
-    
+
     // Only search within current scene content
     const fullText = sceneContent.nodes.map(n => n.children.map(c => c.text).join('\n')).join('\n');
-    
+
     // Use Unicode-aware word boundary matching (works with Kannada, Hindi, etc.)
     // Matches whole words by checking for whitespace/punctuation/start/end boundaries
     const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -568,7 +568,7 @@ export const TaggerEditor = ({
     const promises: Promise<{ id: string; success: boolean; duplicate: boolean }>[] = [];
     let occurrenceIndex = 1;
     let m: RegExpExecArray | null;
-    
+
     // Helper to check if a position overlaps with any existing tag
     const overlapsExistingTag = (start: number, end: number): boolean => {
       return breakdownTags.some(tag => {
@@ -577,14 +577,14 @@ export const TaggerEditor = ({
         return start < tag.anchorEnd && end > tag.anchorStart;
       });
     };
-    
+
     while ((m = re.exec(fullText)) !== null) {
       const index = m.index;
       const endIndex = index + searchTerm.length;
-      
+
       // Skip if this position overlaps with an existing tag
       if (overlapsExistingTag(index, endIndex)) continue;
-      
+
       promises.push(
         createBreakdownTag(
           breakdownId,
@@ -599,7 +599,7 @@ export const TaggerEditor = ({
       );
       occurrenceIndex++;
     }
-    
+
     try {
       await Promise.all(promises);
       refreshBreakdownTagsOnly();
@@ -607,19 +607,19 @@ export const TaggerEditor = ({
       console.error('Failed to tag occurrences:', error);
     }
   };
-  
+
   // Create tag from dropdown and tag the selected text (or all occurrences) - with optimistic updates
   const handleCreateTagFromDropdown = async (elementId: string, tagAll: boolean = false) => {
     if (!selectionDropdown.visible || !selectionDropdown.text) return;
-    
+
     try {
       // Get element for color info
       const element = elements.find(el => el.id === elementId);
       const elementColor = element?.default_color || '#cccccc';
-      
+
       // Get or create the tag
       const result = await getOrCreateElement(elementId, selectionDropdown.text, screenplayId, undefined, elementColor);
-      
+
       // Optimistically add tag to sidebar if not already there
       setElementTags(prev => {
         const existing = prev[elementId] || [];
@@ -634,10 +634,10 @@ export const TaggerEditor = ({
           }],
         };
       });
-      
+
       closeSelectionDropdown();
       window.getSelection()?.removeAllRanges();
-      
+
       if (tagAll) {
         // Tag all occurrences (async, no wait)
         tagAllOccurrencesAsync(selectionDropdown.text, elementId, result.id);
@@ -652,13 +652,13 @@ export const TaggerEditor = ({
           selectionDropdown.end,
           selectionDropdown.text
         ).then(() => refreshBreakdownTagsOnly())
-         .catch(error => console.error('Failed to tag selection:', error));
+          .catch(error => console.error('Failed to tag selection:', error));
       }
     } catch (error) {
       console.error('Failed to create tag from dropdown:', error);
     }
   };
-  
+
   const tagAllOccurrences = async (searchTerm: string, elementId: string, tagId: string) => {
     if (!sceneContent) return;
 
@@ -675,7 +675,7 @@ export const TaggerEditor = ({
     const promises: Promise<{ id: string; success: boolean; duplicate: boolean }>[] = [];
     let occurrenceIndex = 1;
     let m: RegExpExecArray | null;
-    
+
     // Helper to check if a position overlaps with any existing tag
     const overlapsExistingTag = (start: number, end: number): boolean => {
       return breakdownTags.some(tag => {
@@ -684,14 +684,14 @@ export const TaggerEditor = ({
         return start < tag.anchorEnd && end > tag.anchorStart;
       });
     };
-    
+
     while ((m = re.exec(fullText)) !== null) {
       const index = m.index;
       const endIndex = index + searchTerm.length;
-      
+
       // Skip if this position overlaps with an existing tag
       if (overlapsExistingTag(index, endIndex)) continue;
-      
+
       promises.push(
         createBreakdownTag(
           breakdownId,
@@ -709,39 +709,39 @@ export const TaggerEditor = ({
 
     await Promise.all(promises);
   };
-  
+
   const handleTagClick = async (tag: TagItem, element: ElementItem) => {
     // Tag all occurrences of this tag in the CURRENT SCENE only (async, no wait)
     if (!sceneContent) return;
-    
+
     // Pass element.id (element_category) and tag.id (specific tag)
     tagAllOccurrencesAsync(tag.name, element.id, tag.id);
   };
-  
+
   const handleTextSelection = (start: number, end: number, text: string, rect: DOMRect) => {
     // Calculate position relative to the scroll container
     const container = scrollContainerRef.current;
     if (!container) return;
-    
+
     const containerRect = container.getBoundingClientRect();
     const scrollTop = container.scrollTop;
     const scrollLeft = container.scrollLeft;
-    
+
     // Position relative to container (accounting for scroll)
     const top = rect.bottom - containerRect.top + scrollTop + 8;
     const left = rect.left - containerRect.left + scrollLeft;
-    
+
     setSelectionDropdown({ visible: true, start, end, text, top, left });
   };
-  
+
   const handleTagSelection = async (element: ElementItem, tag: TagItem) => {
     if (!selectionDropdown.visible) return;
-    
+
     try {
       // Optimistically close dropdown and clear selection
       setSelectionDropdown({ visible: false, start: 0, end: 0, text: '', top: 0, left: 0 });
       window.getSelection()?.removeAllRanges();
-      
+
       // Create tag in background (no wait)
       createBreakdownTag(
         breakdownId,
@@ -752,18 +752,18 @@ export const TaggerEditor = ({
         selectionDropdown.end,
         selectionDropdown.text
       ).then(() => refreshBreakdownTagsOnly())
-       .catch(error => console.error('Failed to tag selection:', error));
+        .catch(error => console.error('Failed to tag selection:', error));
     } catch (error) {
       console.error('Failed to tag selection:', error);
     }
   };
-  
+
   const closeSelectionDropdown = () => {
     setSelectionDropdown({ visible: false, start: 0, end: 0, text: '', top: 0, left: 0 });
     setSelectedCategoryId(null);
     setTagAllMentions(false);
   };
-  
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -776,11 +776,11 @@ export const TaggerEditor = ({
         closeSelectionDropdown();
       }
     };
-    
+
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [selectionDropdown.visible]);
-  
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -788,13 +788,12 @@ export const TaggerEditor = ({
       </div>
     );
   }
-  
+
   return (
     <div className="flex h-full">
       {/* Left Sidebar - Element Categories */}
-      <aside className={`bg-gray-50 border-r border-gray-200 overflow-y-auto transition-all duration-300 ${
-        sidebarCollapsed ? 'w-0' : 'w-60'
-      }`}>
+      <aside className={`bg-gray-50 border-r border-gray-200 overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? 'w-0' : 'w-60'
+        }`}>
         <div className={`p-4 ${sidebarCollapsed ? 'hidden' : ''}`}>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">Scene Elements</h2>
@@ -806,13 +805,13 @@ export const TaggerEditor = ({
               +
             </button>
           </div>
-          
+
           {/* Elements */}
-          
+
           <div className="space-y-2">
             {elements.map(element => {
               const sceneTags = elementTags[element.id] || [];
-              
+
               return (
                 <div key={element.id} className="border border-gray-200 rounded-lg bg-white">
                   {/* Element Header */}
@@ -831,7 +830,7 @@ export const TaggerEditor = ({
                       {expandedElements[element.id] ? '▼' : '▶'}
                     </span>
                   </button>
-                  
+
                   {/* Expanded Element Content - Tags */}
                   {expandedElements[element.id] && (
                     <div className="p-2 border-t border-gray-200">
@@ -850,9 +849,8 @@ export const TaggerEditor = ({
                               >
                                 <button
                                   onClick={() => handleTagClick(tag, element)}
-                                  className={`flex-1 text-left text-sm ${
-                                    isUsedInScene ? '' : 'opacity-60'
-                                  }`}
+                                  className={`flex-1 text-left text-sm ${isUsedInScene ? '' : 'opacity-60'
+                                    }`}
                                   title="Click to tag all occurrences in scene"
                                 >
                                   <div className="flex items-center justify-between">
@@ -882,64 +880,63 @@ export const TaggerEditor = ({
                           </div>
                         )}
                       </div>
-                        
-                    {/* Add Tag Form */}
-                    {addTagOpen === element.id && (
-                      <div className="mt-2 p-2 bg-white border rounded">
-                        <input
-                          type="text"
-                          placeholder="Tag name (e.g., coffee, table, gun)"
-                          value={newTagName}
-                          onChange={(e) => setNewTagName(e.target.value)}
-                          className="w-full px-2 py-1 border rounded text-sm mb-2"
-                        />
-                        <div className="text-xs text-gray-500 mb-2">
-                          Uses element color: <span style={{ color: element.default_color || '#cccccc' }}>●</span>
+
+                      {/* Add Tag Form */}
+                      {addTagOpen === element.id && (
+                        <div className="mt-2 p-2 bg-white border rounded">
+                          <input
+                            type="text"
+                            placeholder="Tag name (e.g., coffee, table, gun)"
+                            value={newTagName}
+                            onChange={(e) => setNewTagName(e.target.value)}
+                            className="w-full px-2 py-1 border rounded text-sm mb-2"
+                          />
+                          <div className="text-xs text-gray-500 mb-2">
+                            Uses element color: <span style={{ color: element.default_color || '#cccccc' }}>●</span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleAddTag(element.id, true)}
+                              className="flex-1 px-3 py-1 bg-blue-600 text-white rounded text-sm"
+                              title="Create tag and auto-tag all occurrences"
+                            >
+                              Tag All
+                            </button>
+                            <button
+                              onClick={() => handleAddTag(element.id, false)}
+                              className="flex-1 px-3 py-1 bg-blue-600 text-white rounded text-sm"
+                              title="Create tag only (manual tagging)"
+                            >
+                              Add
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => handleAddTag(element.id, true)}
-                            className="flex-1 px-3 py-1 bg-blue-600 text-white rounded text-sm"
-                            title="Create tag and auto-tag all occurrences"
-                          >
-                            Tag All
-                          </button>
-                          <button
-                            onClick={() => handleAddTag(element.id, false)}
-                            className="flex-1 px-3 py-1 bg-blue-600 text-white rounded text-sm"
-                            title="Create tag only (manual tagging)"
-                          >
-                            Add
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {/* Add Tag / Cancel Button */}
-                    <button
-                      onClick={() => {
-                        if (addTagOpen === element.id) {
-                          setAddTagOpen(null);
-                          setNewTagName('');
-                        } else {
-                          setAddTagOpen(element.id);
-                        }
-                      }}
-                      className={`w-full text-left px-2 py-1 text-sm rounded mt-2 ${
-                        addTagOpen === element.id 
-                          ? 'text-gray-600 hover:bg-gray-100' 
-                          : 'text-blue-600 hover:bg-gray-100'
-                      }`}
-                    >
-                      {addTagOpen === element.id ? 'Cancel' : '+ Add Tag'}
-                    </button>
-                  </div>
-                )}
-              </div>
+                      )}
+
+                      {/* Add Tag / Cancel Button */}
+                      <button
+                        onClick={() => {
+                          if (addTagOpen === element.id) {
+                            setAddTagOpen(null);
+                            setNewTagName('');
+                          } else {
+                            setAddTagOpen(element.id);
+                          }
+                        }}
+                        className={`w-full text-left px-2 py-1 text-sm rounded mt-2 ${addTagOpen === element.id
+                            ? 'text-gray-600 hover:bg-gray-100'
+                            : 'text-blue-600 hover:bg-gray-100'
+                          }`}
+                      >
+                        {addTagOpen === element.id ? 'Cancel' : '+ Add Tag'}
+                      </button>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
-          
+
           {/* Add Element Modal */}
           {addElementOpen && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -976,7 +973,7 @@ export const TaggerEditor = ({
               </div>
             </div>
           )}
-          
+
           {/* Delete Element/Tag Confirmation Dialog */}
           {deleteElementDialog.visible && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -1040,7 +1037,7 @@ export const TaggerEditor = ({
           )}
         </div>
       </aside>
-      
+
       {/* Sidebar Toggle Button - When Collapsed */}
       {sidebarCollapsed && (
         <button
@@ -1054,7 +1051,7 @@ export const TaggerEditor = ({
           <span className="text-sm font-medium text-gray-700">Scene Elements</span>
         </button>
       )}
-      
+
       {/* Main Content - Script with Highlights */}
       <div ref={scrollContainerRef} className="flex-1 flex flex-col overflow-y-auto relative">
         <div className="flex-1 py-12 px-8">
@@ -1228,7 +1225,7 @@ export const TaggerEditor = ({
             </div>
           </div>
         )}
-        
+
         {/* Scene Notes Section */}
         <div className="border-t border-gray-200 bg-gray-50 p-4">
           <div className="max-w-[900px] mx-auto">

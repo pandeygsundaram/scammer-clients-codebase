@@ -1,3 +1,4 @@
+// lib/movies/editMovie.ts
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -22,10 +23,11 @@ export async function editMovieProject({
   if (user.role !== 'ADMIN') throw new Error('Unauthorized');
   if (!id) throw new Error('Missing movie ID');
 
-  const token = (session as any)?.accessToken;
-  if (!token) throw new Error('No access token');
+  const sessionObj = session as unknown as Record<string, unknown>;
+  const token = sessionObj?.accessToken;
+  if (typeof token !== 'string') throw new Error('No access token');
 
-  const updates: any = {};
+  const updates: Record<string, string | number | boolean | null> = {};
   if (title) updates.title = title;
   if (poster_url) updates.poster_url = poster_url;
   if (productionHouseId) updates.production_house_id = productionHouseId;

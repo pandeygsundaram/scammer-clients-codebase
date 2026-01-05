@@ -11,10 +11,10 @@ async function getAuthToken() {
   const session = await auth();
   const user = session?.user;
   if (!user) redirect('/auth/login');
-  
+
   const token = (session as any)?.accessToken;
   if (!token) throw new Error('No access token');
-  
+
   return { token, user };
 }
 
@@ -28,7 +28,7 @@ async function safeJsonParse(res: Response) {
   }
   try {
     return JSON.parse(text);
-  } catch (e) {
+  } catch {
     console.error('Failed to parse JSON:', text);
     throw new Error('Invalid JSON response from server');
   }
@@ -917,7 +917,7 @@ export async function getBreakdownTags(breakdownId: string, screenplayId?: strin
     // to return all tags for the screenplay instead of just this breakdown
     const url = DJANGO_BREAKDOWN.breakdownTags(breakdownId);
     // console.log('Fetching breakdown tags for breakdownId:', breakdownId);
-    
+
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',

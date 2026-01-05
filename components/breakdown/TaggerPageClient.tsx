@@ -53,9 +53,9 @@ export default function TaggerPageClient({
         castMembers={castMembers}
         onToggleSidebar={() => toggleSidebarRef.current?.()}
       />
-      
+
       <div className="flex-1 overflow-hidden">
-        <TaggerEditor 
+        <TaggerEditor
           screenplayId={screenplayId}
           breakdownId={breakdownId}
           initialSceneContent={initialSceneContent}

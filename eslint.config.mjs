@@ -45,6 +45,22 @@ const eslintConfig = [
       "prefer-const": "off",
     },
   },
+  // Test files configuration - disable strict rules for test files
+  {
+    files: [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/__tests__/**/*",
+      "vitest.config.ts",
+      "vitest.setup.ts",
+      "vitest.d.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-empty-object-type": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
 ];
 
 export default eslintConfig;
