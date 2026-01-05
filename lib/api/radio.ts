@@ -1,7 +1,6 @@
-// lib/api/radio.ts
+// lib/api/radio.ts - FIXED VERSION
 
 import { getAuthToken } from './config';
-
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
 
@@ -131,7 +130,7 @@ export async function fetchRadioStations(
   params: RadioListingParams = {}
 ): Promise<RadioListingResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken(); // ✅ FIXED: Added await
 
     if (!token) {
       throw new Error('No authentication token found. Please login first.');
@@ -151,6 +150,8 @@ export async function fetchRadioStations(
 
     const url = `${API_BASE_URL}/api/broadcast-media/producer/listing/?${queryParams.toString()}`;
 
+    console.log('🔍 Fetching radio stations from:', url);
+
     const response = await fetch(url, {
       method: 'GET',
       headers: {
@@ -159,14 +160,18 @@ export async function fetchRadioStations(
       },
     });
 
+    console.log('📡 Radio stations response status:', response.status);
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
+      console.error('❌ Radio stations error:', errorData);
       throw new Error(
         errorData.message || `Failed to fetch radio stations: HTTP ${response.status}`
       );
     }
 
     const data: RadioListingResponse = await response.json();
+    console.log('✅ Radio stations loaded:', data);
 
     return data;
 
@@ -181,13 +186,15 @@ export async function fetchRadioStations(
  */
 export async function fetchRadioStationDetails(id: string): Promise<RadioDetailsResponse> {
   try {
-    const token = getAuthToken();
+    const token = await getAuthToken(); // ✅ FIXED: Added await
 
     if (!token) {
       throw new Error('No authentication token found. Please login first.');
     }
 
     const url = `${API_BASE_URL}/api/broadcast-media/producer/details/${id}/`;
+
+    console.log('🔍 Fetching radio station details from:', url);
 
     const response = await fetch(url, {
       method: 'GET',
@@ -197,14 +204,18 @@ export async function fetchRadioStationDetails(id: string): Promise<RadioDetails
       },
     });
 
+    console.log('📡 Radio station details response status:', response.status);
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
+      console.error('❌ Radio station details error:', errorData);
       throw new Error(
         errorData.message || `Failed to fetch station details: HTTP ${response.status}`
       );
     }
 
     const data: RadioDetailsResponse = await response.json();
+    console.log('✅ Radio station details loaded:', data);
 
     return data;
 
