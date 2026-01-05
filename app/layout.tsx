@@ -1,20 +1,18 @@
-// app/layout.tsx
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CompareProvider } from "@/contexts/CompareContext";
-import { CartProvider } from "@/contexts/CartContext"; // ✅ ADD THIS
-import { SavedProvider } from "@/contexts/SavedContext"; // ✅ ADD THIS IF YOU HAVE IT
+import { CartProvider } from "@/contexts/CartContext"; 
+import { SavedProvider } from "@/contexts/SavedContext";
 import SessionProvider from "@/components/SessionProvider";
-import { Toaster } from "react-hot-toast"; // ✅ ADD THIS
-
+import { Toaster } from "react-hot-toast";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Your App",
-  description: "Your app description",
+  title: "CineArtery - Dashboard",
+  description: "CineArtery Screenplay Assistant",
 };
 
 export default function RootLayout({
@@ -28,9 +26,9 @@ export default function RootLayout({
         <SessionProvider>
           <AuthProvider>
             <CompareProvider>
-              <CartProvider> {/* ✅ ADD THIS */}
-                <SavedProvider> {/* ✅ ADD THIS IF YOU HAVE SavedProvider */}
-                  <Toaster position="top-right" /> {/* ✅ ADD THIS */}
+              <CartProvider> 
+                <SavedProvider> 
+                  <Toaster position="top-right" />
                   {children}
                 </SavedProvider>
               </CartProvider>

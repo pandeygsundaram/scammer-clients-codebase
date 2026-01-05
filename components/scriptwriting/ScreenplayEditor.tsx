@@ -115,7 +115,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       // in which case they get letter suffixes based on the previous integer (2A, 2B, 2C...)
       const { children: nodes } = editor as any;
       const sceneNodes: any[] = [];
-
+      
       // Collect all scene nodes
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
@@ -127,13 +127,13 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       // Assign labels to any unlabeled scenes
       for (let idx = 0; idx < sceneNodes.length; idx++) {
         const { node } = sceneNodes[idx];
-
+        
         if (!node.sceneLabel) {
           // This scene needs a label
           // Check if it's between two labeled scenes
           let prevLabel: string | null = null;
           let nextLabel: string | null = null;
-
+          
           // Find previous labeled scene
           for (let j = idx - 1; j >= 0; j--) {
             if (sceneNodes[j].node.sceneLabel) {
@@ -141,7 +141,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
               break;
             }
           }
-
+          
           // Find next labeled scene
           for (let j = idx + 1; j < sceneNodes.length; j++) {
             if (sceneNodes[j].node.sceneLabel) {
@@ -149,9 +149,9 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
               break;
             }
           }
-
+          
           let newLabel: string;
-
+          
           if (prevLabel && nextLabel) {
             // Between two labeled scenes - assign letter suffix
             const baseNum = parseInt(prevLabel.match(/^\d+/)?.[0] || '0');
@@ -172,7 +172,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
             // First scene or no previous label - start from 1
             newLabel = '1';
           }
-
+          
           // Persist the label
           const path = ReactEditor.findPath(editor, node);
           Transforms.setNodes(editor, { sceneLabel: newLabel } as any, { at: path });
@@ -736,8 +736,9 @@ function TransitionDropdown({ position, visible, onSelect, highlightedIndex, onH
             key={t}
             onMouseDown={(e) => { e.preventDefault(); onSelect(t); }}
             onMouseEnter={() => onHover?.(idx)}
-            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer ${highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
-              }`}
+            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer ${
+              highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
+            }`}
           >
             {t}
           </button>
@@ -795,8 +796,9 @@ function CharacterDropdown({ position, visible, onSelect, highlightedIndex, onHo
             key={name}
             onMouseDown={(e) => { e.preventDefault(); onSelect(name); }}
             onMouseEnter={() => onHover?.(idx)}
-            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer font-mono ${highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
-              }`}
+            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer font-mono ${
+              highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
+            }`}
           >
             {name}
           </button>
@@ -848,7 +850,7 @@ function AutoSaveEffect({ lastEditAt, lastSavedAt, onAutoSave, enabled = true, d
 function filterTransitions(input: string): string[] {
   const trimmed = input.trim().toLowerCase();
   if (!trimmed) return TRANSITIONS;
-
+  
   const scored = TRANSITIONS.map(t => {
     const lower = t.toLowerCase();
     // Exact start match scores highest
@@ -857,13 +859,13 @@ function filterTransitions(input: string): string[] {
     if (lower.includes(trimmed)) return { transition: t, score: 1 };
     return { transition: t, score: 0 };
   }).filter(item => item.score > 0);
-
+  
   // Sort by score (descending), then alphabetically
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     return a.transition.localeCompare(b.transition);
   });
-
+  
   return scored.map(item => item.transition);
 }
 
@@ -910,7 +912,7 @@ function extractCharacterNames(nodes: Descendant[]): string[] {
 function filterCharacterNames(input: string, allNames: string[]): string[] {
   const trimmed = input.trim().toUpperCase();
   if (!trimmed) return allNames;
-
+  
   const scored = allNames.map(name => {
     // Exact start match scores highest
     if (name.startsWith(trimmed)) return { name, score: 2 };
@@ -918,13 +920,13 @@ function filterCharacterNames(input: string, allNames: string[]): string[] {
     if (name.includes(trimmed)) return { name, score: 1 };
     return { name, score: 0 };
   }).filter(item => item.score > 0);
-
+  
   // Sort by score (descending), then alphabetically
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     return a.name.localeCompare(b.name);
   });
-
+  
   return scored.map(item => item.name);
 }
 
@@ -1079,7 +1081,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       if (t.startsWith('(') && t.endsWith(')')) { types.push('parenthetical'); continue; }
       if (isTransition(t)) { types.push('transition'); continue; }
       if (isAllCaps(t) && t.length <= 60) { types.push('character'); continue; }
-      if (i > 0 && (types[i - 1] === 'character' || types[i - 1] === 'parenthetical')) { types.push('dialogue'); continue; }
+      if (i > 0 && (types[i-1] === 'character' || types[i-1] === 'parenthetical')) { types.push('dialogue'); continue; }
       types.push('action');
     }
 
@@ -1095,7 +1097,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         <div className="mt-3 text-sm text-gray-800">
           {expanded && (
             <div>
-              {lines.map((ln, i) => renderLine(ln, i, types[i - 1]))}
+              {lines.map((ln, i) => renderLine(ln, i, types[i-1]))}
             </div>
           )}
         </div>
@@ -1221,7 +1223,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     return () => { mounted = false; };
   }, [screenplayId, editor]);
 
-
+  
 
   // Toggle revisions sidebar and fetch revisions lazily
   const toggleRevisions = useCallback(async () => {
@@ -1252,8 +1254,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         Transforms.removeNodes(editor, { at: [0] });
       }
       Transforms.insertNodes(editor, nodes as any, { at: [0] });
-      const end = Editor.end(editor, [0]);
-      Transforms.select(editor, { anchor: end, focus: end });
+  const end = Editor.end(editor, [0]);
+  Transforms.select(editor, { anchor: end, focus: end });
       ReactEditor.focus(editor);
       // update last-saved content snapshot
       try { lastSavedContentRef.current = JSON.stringify(nodes); setLastSavedAt(Date.now()); } catch (e) { /* ignore */ }
@@ -1392,8 +1394,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     const norm = (s: string) => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
     // Build matching keys: prefer label, otherwise normalized heading, otherwise a unique placeholder
-    const prevKeys = prev.map((p: any, i: number) => (p && p.label) ? `L:${p.label}` : (p && p.heading ? `H:${norm(p.heading)}` : `__P${i}`));
-    const newKeys = next.map((n: any, i: number) => (n && n.label) ? `L:${n.label}` : (n && n.heading ? `H:${norm(n.heading)}` : `__N${i}`));
+  const prevKeys = prev.map((p: any, i: number) => (p && p.label) ? `L:${p.label}` : (p && p.heading ? `H:${norm(p.heading)}` : `__P${i}`));
+  const newKeys = next.map((n: any, i: number) => (n && n.label) ? `L:${n.label}` : (n && n.heading ? `H:${norm(n.heading)}` : `__N${i}`));
 
     const m = prevKeys.length, n = newKeys.length;
     if (m === 0 || n === 0) return new Array(n).fill(null);
@@ -1402,8 +1404,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
     for (let i = m - 1; i >= 0; i--) {
       for (let j = n - 1; j >= 0; j--) {
-        if (prevKeys[i] === newKeys[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
-        else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        if (prevKeys[i] === newKeys[j]) dp[i][j] = dp[i+1][j+1] + 1;
+        else dp[i][j] = Math.max(dp[i+1][j], dp[i][j+1]);
       }
     }
 
@@ -1412,7 +1414,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     let i = 0, j = 0;
     while (i < m && j < n) {
       if (prevKeys[i] === newKeys[j]) { pairs.push({ prevIndex: i, newIndex: j }); i++; j++; }
-      else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+      else if (dp[i+1][j] >= dp[i][j+1]) i++; else j++;
     }
 
     // Build map newIndex -> prevIndex
@@ -1454,8 +1456,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
     for (let i = m - 1; i >= 0; i--) {
       for (let j = n - 1; j >= 0; j--) {
-        if (a[i] === b[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
-        else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        if (a[i] === b[j]) dp[i][j] = dp[i+1][j+1] + 1;
+        else dp[i][j] = Math.max(dp[i+1][j], dp[i][j+1]);
       }
     }
     const resA: any[] = [];
@@ -1466,7 +1468,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         resA.push({ text: a[i], type: 'equal' });
         resB.push({ text: b[j], type: 'equal' });
         i++; j++;
-      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      } else if (dp[i+1][j] >= dp[i][j+1]) {
         resA.push({ text: a[i], type: 'removed' });
         i++;
       } else {
@@ -1557,27 +1559,27 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         if (event.key === 'Enter') {
           const selectedTransition = transitionFilteredList[transitionDropdownIndex];
           if (!selectedTransition) return;
-
+          
           // Get current block fresh
           const { selection } = editor;
           if (!selection) return;
-
+          
           const [blockNode, blockPath] = Editor.above(editor, {
             match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
           }) || [];
-
+          
           if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
             // Replace the text content of the transition block
             const start = Editor.start(editor, blockPath);
             const end = Editor.end(editor, blockPath);
             Transforms.select(editor, { anchor: start, focus: end });
             Transforms.insertText(editor, selectedTransition);
-
+            
             // Check if there's already a scene block after this transition
             const nextPath = Path.next(blockPath);
             const nextNode = editor.children[nextPath[0]] as any;
             const hasSceneAfter = nextNode && SlateElement.isElement(nextNode) && nextNode.type === 'scene';
-
+            
             if (hasSceneAfter) {
               // Just focus the existing scene block
               const sceneStart = Editor.start(editor, nextPath);
@@ -1587,14 +1589,14 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               // Insert a new scene block after the transition
               const newScene: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
               Transforms.insertNodes(editor, newScene, { at: nextPath });
-
+              
               // Focus the new scene block
               const sceneStart = Editor.start(editor, nextPath);
               Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
               ReactEditor.focus(editor);
             }
           }
-
+          
           setTransitionDropdownVisible(false);
           setTransitionInputText('');
           setCurrentTransitionBlockPath(null);
@@ -1622,28 +1624,28 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         if (event.key === 'Tab' || event.key === 'Enter') {
           const selectedCharacter = characterFilteredList[characterDropdownIndex];
           if (!selectedCharacter) return;
-
+          
           // Get current block fresh
           const { selection } = editor;
           if (!selection) return;
-
+          
           const [blockNode, blockPath] = Editor.above(editor, {
             match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
           }) || [];
-
+          
           if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
             // Replace the text content of the character block
             const start = Editor.start(editor, blockPath);
             const end = Editor.end(editor, blockPath);
             Transforms.select(editor, { anchor: start, focus: end });
             Transforms.insertText(editor, selectedCharacter);
-
+            
             // Move cursor to end
             const newEnd = Editor.end(editor, blockPath);
             Transforms.select(editor, { anchor: newEnd, focus: newEnd });
             ReactEditor.focus(editor);
           }
-
+          
           setCharacterDropdownVisible(false);
           return;
         }
@@ -1878,7 +1880,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       // use the current editor children as the structured content
       const content_json = editor.children as Descendant[];
       let res: any = null;
-
+      
       // If no revision exists, create an initial one
       if (!currentRevisionId) {
         try {
@@ -1899,7 +1901,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         res = await updateRevision(currentRevisionId, '', content_json);
         setToast({ type: 'success', message: 'Screenplay saved' });
       }
-
+      
       // mark saved time and snapshot for autosave gating
       try { setLastSavedAt(Date.now()); lastSavedContentRef.current = JSON.stringify(content_json); } catch (e) { /* ignore */ }
       return res;
@@ -2005,7 +2007,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           ? (scenes as any[]).map((s: any) => (s.heading || '') + '\n' + ((s.lines || []).join('\n'))).join('\n\n')
           : text;
 
-        // Build content_json using same heuristics as server-side builder
+  // Build content_json using same heuristics as server-side builder
         const buildContentJsonFromText = (raw: string) => {
           const lines = (raw || '').replace(/\r/g, '').split('\n');
           const headingRe = /^\s*(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.|INT|EXT)\b/i;
@@ -2263,7 +2265,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       } catch (e) {
         // non-fatal, revision is created
       }
-
+      
       // Load the new revision
       const revRows: any = await getScreenplayRevisions(screenplayId);
       setRevisions(revRows || []);
@@ -2311,9 +2313,9 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
 
       await saveScreenplay({ id: screenplayId, content_json: newContent });
       setSyncDiffOpen(false);
-      // mark banner dismissed and update project snapshot so banner disappears
-      setUnsyncedBannerDismissed(true);
-      setProjectContentRow(newContent);
+  // mark banner dismissed and update project snapshot so banner disappears
+  setUnsyncedBannerDismissed(true);
+  setProjectContentRow(newContent);
       setToast({ type: 'success', message: 'Script synced to project' });
       setTimeout(() => setToast(null), 2600);
     } catch (e) {
@@ -2462,23 +2464,23 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
 
   return (
     <>
-      {/* compute unsynced banner element and pass into EditorShell as topBanner */}
-      {/** build banner element */}
-      {/** (we pass it below as topBanner) */}
-      {null}
+    {/* compute unsynced banner element and pass into EditorShell as topBanner */}
+    {/** build banner element */}
+    {/** (we pass it below as topBanner) */}
+    {null}
 
-      <EditorShell
-        topBanner={(!unsyncedBannerDismissed && currentRevisionId && projectContentRow) ? (() => {
-          const currentRev = (revisions || []).find((r: any) => r.id === currentRevisionId);
-          const currentContent = currentRev && currentRev.content_json ? currentRev.content_json : (editor.children as any[]);
-          const revJsonStr = JSON.stringify(currentContent || []);
-          const projectJsonStr = JSON.stringify(projectContentRow || []);
-          if (revJsonStr !== projectJsonStr) {
-            return (
-              <div className="px-4 max-w-3xl m-auto relative flex items-center justify-center gap-2">
-
-                <img src="/script/alert.svg" alt="Unsynced Changes" className="w-5 h-5" />
-                <div className="font-semibold">Unsynced Changes:</div>
+    <EditorShell
+      topBanner={(!unsyncedBannerDismissed && currentRevisionId && projectContentRow) ? (() => {
+        const currentRev = (revisions || []).find((r: any) => r.id === currentRevisionId);
+        const currentContent = currentRev && currentRev.content_json ? currentRev.content_json : (editor.children as any[]);
+        const revJsonStr = JSON.stringify(currentContent || []);
+        const projectJsonStr = JSON.stringify(projectContentRow || []);
+        if (revJsonStr !== projectJsonStr) {
+          return (
+            <div className="px-4 max-w-3xl m-auto relative flex items-center justify-center gap-2">
+              
+              <img src="/script/alert.svg" alt="Unsynced Changes" className="w-5 h-5" />
+              <div className="font-semibold">Unsynced Changes:</div>
                 <div className="text-black">This revision has not been synced to the project yet.</div>
             </div>
           );
@@ -2599,19 +2601,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
                     setCharacterDropdownVisible(false);
                   }
                 } else {
-                  // If text is empty, show full list
-                  setTransitionFilteredList(TRANSITIONS);
-                  setTransitionDropdownIndex(0);
-                  setTimeout(() => {
-                    try {
-                      const domRange = ReactEditor.toDOMRange(editor, selection);
-                      const rect = domRange.getBoundingClientRect();
-                      setTransitionDropdownPos({ top: rect.bottom + 4, left: rect.left });
-                      setTransitionDropdownVisible(true);
-                    } catch (e) {
-                      // ignore
-                    }
-                  }, 0);
+                  setCharacterDropdownVisible(false);
                 }
               }
               // Don't show transition dropdown for character blocks
@@ -2711,16 +2701,14 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               setCharExtDropdownVisible(false);
               setTimeDropdownVisible(false);
             }
-
-            // selection-related updates
-            handleSelectionChange();
-            // update last edit timestamp for autosave only if content differs from last saved snapshot
-            try {
-              const cur = JSON.stringify(editor.children);
-              if (lastSavedContentRef.current !== cur) {
-                setLastEditAt(Date.now());
-              }
-            } catch (e) {
+          }
+          
+          // selection-related updates
+          handleSelectionChange();
+          // update last edit timestamp for autosave only if content differs from last saved snapshot
+          try {
+            const cur = JSON.stringify(editor.children);
+            if (lastSavedContentRef.current !== cur) {
               setLastEditAt(Date.now());
             }
           } catch (e) {
@@ -2788,55 +2776,51 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
                 Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
                 ReactEditor.focus(editor);
               } else {
-                // insert at end
-                const newNode: CustomElement = { type: t, id: uuidv4(), children: [{ text: '' }] };
-                Transforms.insertNodes(editor, newNode);
-                const newPath = [editor.children.length - 1];
-                const start = Editor.start(editor, newPath);
-                Transforms.select(editor, { anchor: start, focus: start });
+                // Insert a new scene block after the transition
+                const newScene: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
+                Transforms.insertNodes(editor, newScene, { at: nextPath });
+                
+                // Focus the new scene block
+                const sceneStart = Editor.start(editor, nextPath);
+                Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
                 ReactEditor.focus(editor);
               }
-              setBlockDropdownVisible(false);
-            }} />
-            <TransitionDropdown position={transitionDropdownPos} visible={transitionDropdownVisible} highlightedIndex={transitionDropdownIndex} filteredList={transitionFilteredList} onHover={(i) => setTransitionDropdownIndex(i)} onClose={() => setTransitionDropdownVisible(false)} onSelect={(t) => {
+            }
+            
+            setTransitionDropdownVisible(false);
+            setTransitionInputText('');
+            setCurrentTransitionBlockPath(null);
+          }} />
+          <CharacterDropdown 
+            position={characterDropdownPos} 
+            visible={characterDropdownVisible} 
+            highlightedIndex={characterDropdownIndex} 
+            filteredList={characterFilteredList} 
+            onHover={(i) => setCharacterDropdownIndex(i)} 
+            onClose={() => setCharacterDropdownVisible(false)} 
+            onSelect={(name) => {
               // Get current block fresh at selection time
               const { selection } = editor;
               if (!selection) {
-                setTransitionDropdownVisible(false);
+                setCharacterDropdownVisible(false);
                 return;
               }
-
+              
               const [blockNode, blockPath] = Editor.above(editor, {
                 match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
               }) || [];
-
-              if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
-                // Replace the text content of the transition block
+              
+              if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
+                // Replace the text content of the character block
                 const start = Editor.start(editor, blockPath);
                 const end = Editor.end(editor, blockPath);
                 Transforms.select(editor, { anchor: start, focus: end });
-                Transforms.insertText(editor, t);
-
-                // Check if there's already a scene block after this transition
-                const nextPath = Path.next(blockPath);
-                const nextNode = editor.children[nextPath[0]] as any;
-                const hasSceneAfter = nextNode && SlateElement.isElement(nextNode) && nextNode.type === 'scene';
-
-                if (hasSceneAfter) {
-                  // Just focus the existing scene block
-                  const sceneStart = Editor.start(editor, nextPath);
-                  Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
-                  ReactEditor.focus(editor);
-                } else {
-                  // Insert a new scene block after the transition
-                  const newScene: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
-                  Transforms.insertNodes(editor, newScene, { at: nextPath });
-
-                  // Focus the new scene block
-                  const sceneStart = Editor.start(editor, nextPath);
-                  Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
-                  ReactEditor.focus(editor);
-                }
+                Transforms.insertText(editor, name);
+                
+                // Move cursor to end
+                const newEnd = Editor.end(editor, blockPath);
+                Transforms.select(editor, { anchor: newEnd, focus: newEnd });
+                ReactEditor.focus(editor);
               }
               
               setCharacterDropdownVisible(false);
@@ -2846,262 +2830,205 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       </Slate>
       </EditingSceneLabelContext.Provider>
 
-              setTransitionDropdownVisible(false);
-              setTransitionInputText('');
-              setCurrentTransitionBlockPath(null);
-            }} />
-            <CharacterDropdown
-              position={characterDropdownPos}
-              visible={characterDropdownVisible}
-              highlightedIndex={characterDropdownIndex}
-              filteredList={characterFilteredList}
-              onHover={(i) => setCharacterDropdownIndex(i)}
-              onClose={() => setCharacterDropdownVisible(false)}
-              onSelect={(name) => {
-                // Get current block fresh at selection time
-                const { selection } = editor;
-                if (!selection) {
-                  setCharacterDropdownVisible(false);
-                  return;
-                }
-
-                const [blockNode, blockPath] = Editor.above(editor, {
-                  match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
-                }) || [];
-
-                if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
-                  // Replace the text content of the character block
-                  const start = Editor.start(editor, blockPath);
-                  const end = Editor.end(editor, blockPath);
-                  Transforms.select(editor, { anchor: start, focus: end });
-                  Transforms.insertText(editor, name);
-
-                  // Move cursor to end
-                  const newEnd = Editor.end(editor, blockPath);
-                  Transforms.select(editor, { anchor: newEnd, focus: newEnd });
-                  ReactEditor.focus(editor);
-                }
-
-                setCharacterDropdownVisible(false);
-              }}
-            />
-          </div>
-        </Slate>
-
-        {/* Autosave: when edits stop for 10s, trigger save */}
-        {/**
+      {/* Autosave: when edits stop for 10s, trigger save */}
+      {/**
        * We use a timer ref and watch lastEditAt. If lastEditAt changes, reset timer.
        * When timer fires, call handleSave if there's a current revision and there are unsaved edits.
        */}
-        <AutoSaveEffect
-          lastEditAt={lastEditAt}
-          lastSavedAt={lastSavedAt}
-          onAutoSave={async () => {
-            try {
-              await handleSave();
-            } catch (e) {
-              // errors are handled inside handleSave
-            }
-          }}
-          enabled={autosaveEnabled}
-          delayMs={autosaveDelayMs}
-        />
-      </EditorShell>
-      {/* Rename Modal */}
-      {renameModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <h2 className="text-lg font-semibold flex items-center gap-3">
-              <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
-              Rename Revision
-            </h2>
-            <label className="block text-sm text-gray-700 mt-4">Revision name</label>
-            <input value={renameModal.name} onChange={(e) => setRenameModal(v => ({ ...v, name: e.target.value }))} placeholder="Enter revision name" className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 placeholder:text-gray-300 outline-none" />
-            <label className="block text-sm text-gray-700 mt-4">Color</label>
-            <div className="mt-2 flex items-center gap-3">
-              {/* palette: define a compact set of colors matching layout (can expand later) */}
-              {[
-                '#3B82F6', // blue
-                '#34D399', // green
-                '#F97316', // orange
-                '#F43F5E', // red/pink
-                '#A78BFA', // purple
-                '#FBBF24', // yellow
-                '#9CA3AF', // gray
-              ].map(c => (
-                <button key={c} onClick={() => setRenameColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${renameColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
-              ))}
-              <button onClick={() => setRenameColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${renameColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-              <button onClick={confirmRename} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Save</button>
+      <AutoSaveEffect
+        lastEditAt={lastEditAt}
+        lastSavedAt={lastSavedAt}
+        onAutoSave={async () => {
+          try {
+            await handleSave();
+          } catch (e) {
+            // errors are handled inside handleSave
+          }
+        }}
+        enabled={autosaveEnabled}
+        delayMs={autosaveDelayMs}
+      />
+    </EditorShell>
+    {/* Rename Modal */}
+    {renameModal.open && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <h2 className="text-lg font-semibold flex items-center gap-3">
+            <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
+            Rename Revision
+          </h2>
+          <label className="block text-sm text-gray-700 mt-4">Revision name</label>
+          <input value={renameModal.name} onChange={(e) => setRenameModal(v => ({ ...v, name: e.target.value }))} placeholder="Enter revision name" className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 placeholder:text-gray-300 outline-none" />
+          <label className="block text-sm text-gray-700 mt-4">Color</label>
+          <div className="mt-2 flex items-center gap-3">
+            {/* palette: define a compact set of colors matching layout (can expand later) */}
+            {[
+              '#3B82F6', // blue
+              '#34D399', // green
+              '#F97316', // orange
+              '#F43F5E', // red/pink
+              '#A78BFA', // purple
+              '#FBBF24', // yellow
+              '#9CA3AF', // gray
+            ].map(c => (
+              <button key={c} onClick={() => setRenameColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${renameColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
+            ))}
+            <button onClick={() => setRenameColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${renameColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
+          </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+            <button onClick={confirmRename} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Save</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {/** Lock modal state (opens when EditorShell's lock button is clicked) */}
+    {lockModalOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setLockModalOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <div className="flex flex-col items-center text-center">
+            <Image src={locked ? '/script/unlock.svg' : '/script/l.svg'} alt="lock-icon" width={56} height={56} />
+            <h2 className="text-xl font-semibold mt-4">{locked ? 'Unlock your screenplay?' : 'Lock your screenplay?'}</h2>
+            <p className="text-sm text-gray-600 mt-3">
+              {locked
+                ? 'Unlocking a script enables edits without triggering automatic scene renumbering or marking deleted scenes as \u201comitted\u201d.'
+                : "Once your screenplay is finalised and you're ready to begin production planning, it's time to lock it. Locking a screenplay assigns scene numbers to each heading, ensuring that everyone on the production team works with the same clear point of reference."}
+            </p>
+            <div className="mt-6 w-full">
+              <button onClick={() => { setLocked(!locked); setLockModalOpen(false); setToast({ type: 'success', message: locked ? 'Screenplay unlocked' : 'Screenplay locked' }); setTimeout(() => setToast(null), 2600); }} className="w-full px-6 py-3 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Apply Now</button>
             </div>
           </div>
         </div>
-      )}
-      {/** Lock modal state (opens when EditorShell's lock button is clicked) */}
-      {lockModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setLockModalOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <div className="flex flex-col items-center text-center">
-              <Image src={locked ? '/script/unlock.svg' : '/script/l.svg'} alt="lock-icon" width={56} height={56} />
-              <h2 className="text-xl font-semibold mt-4">{locked ? 'Unlock your screenplay?' : 'Lock your screenplay?'}</h2>
-              <p className="text-sm text-gray-600 mt-3">
-                {locked
-                  ? 'Unlocking a script enables edits without triggering automatic scene renumbering or marking deleted scenes as \u201comitted\u201d.'
-                  : "Once your screenplay is finalised and you're ready to begin production planning, it's time to lock it. Locking a screenplay assigns scene numbers to each heading, ensuring that everyone on the production team works with the same clear point of reference."}
-              </p>
-              <div className="mt-6 w-full">
-                <button onClick={() => { setLocked(!locked); setLockModalOpen(false); setToast({ type: 'success', message: locked ? 'Screenplay unlocked' : 'Screenplay locked' }); setTimeout(() => setToast(null), 2600); }} className="w-full px-6 py-3 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Apply Now</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
+    )}
 
-      {/* Renumber Confirmation Modal */}
-      {renumberModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setRenumberModalOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
-            <h2 className="text-lg font-semibold">Scene Numbers</h2>
-            <p className="text-sm text-gray-600 mt-3">Are you sure? This will overwrite existing scene numbers and renumber based on numbers.</p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setRenumberModalOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
-              <button onClick={confirmRenumber} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Confirm</button>
-            </div>
+    {/* Renumber Confirmation Modal */}
+    {renumberModalOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setRenumberModalOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <h2 className="text-lg font-semibold">Scene Numbers</h2>
+          <p className="text-sm text-gray-600 mt-3">Are you sure? This will overwrite existing scene numbers and renumber based on numbers.</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => setRenumberModalOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
+            <button onClick={confirmRenumber} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Confirm</button>
           </div>
         </div>
-      )}
+      </div>
+    )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setDeleteModal({ open: false, revisionId: undefined })} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <h2 className="text-lg font-semibold">Delete Revision</h2>
-            <p className="text-sm text-gray-600 mt-3">Are you sure you want to delete this revision? This action cannot be undone.</p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setDeleteModal({ open: false, revisionId: undefined })} className="px-4 py-2 border rounded">Cancel</button>
-              <button onClick={confirmDelete} className="px-6 py-2 bg-red-500 text-white rounded hover:bg-red-600">Delete</button>
-            </div>
+    {/* Delete Confirmation Modal */}
+    {deleteModal.open && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setDeleteModal({ open: false, revisionId: undefined })} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <h2 className="text-lg font-semibold">Delete Revision</h2>
+          <p className="text-sm text-gray-600 mt-3">Are you sure you want to delete this revision? This action cannot be undone.</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => setDeleteModal({ open: false, revisionId: undefined })} className="px-4 py-2 border rounded">Cancel</button>
+            <button onClick={confirmDelete} className="px-6 py-2 bg-red-500 text-white rounded hover:bg-red-600">Delete</button>
           </div>
         </div>
-      )}
-      {/* Autosave Settings Modal */}
-      {autosaveSettingsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setAutosaveSettingsOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
-            <h2 className="text-lg font-semibold">Autosave Settings</h2>
-            <p className="text-sm text-gray-600 mt-2">Choose how often the editor auto-saves your changes.</p>
-            <div className="mt-4 space-y-3">
-              <label className="flex items-center gap-3">
-                <input type="radio" name="autosave" value="10" checked={autosaveTempMode === '10'} onChange={() => setAutosaveTempMode('10')} />
-                <div>
-                  <div className="font-medium">Every 10 seconds</div>
-                  <div className="text-xs text-gray-500">Auto-save after 10s of inactivity</div>
-                </div>
-              </label>
-              <label className="flex items-center gap-3">
-                <input type="radio" name="autosave" value="20" checked={autosaveTempMode === '20'} onChange={() => setAutosaveTempMode('20')} />
-                <div>
-                  <div className="font-medium">Every 20 seconds</div>
-                  <div className="text-xs text-gray-500">Auto-save after 20s of inactivity</div>
-                </div>
-              </label>
-              <label className="flex items-center gap-3">
-                <input type="radio" name="autosave" value="30" checked={autosaveTempMode === '30'} onChange={() => setAutosaveTempMode('30')} />
-                <div>
-                  <div className="font-medium">Every 30 seconds</div>
-                  <div className="text-xs text-gray-500">Auto-save after 30s of inactivity</div>
-                </div>
-              </label>
-              <label className="flex items-center gap-3">
-                <input type="radio" name="autosave" value="manual" checked={autosaveTempMode === 'manual'} onChange={() => setAutosaveTempMode('manual')} />
-                <div>
-                  <div className="font-medium">Manual</div>
-                  <div className="text-xs text-gray-500">Disable auto-save; save manually</div>
-                </div>
-              </label>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setAutosaveSettingsOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
-              <button onClick={() => {
-                // apply temp mode
-                if (autosaveTempMode === 'manual') {
-                  setAutosaveEnabled(false);
-                } else if (autosaveTempMode === '10') {
-                  setAutosaveEnabled(true); setAutosaveDelayMs(10000);
-                } else if (autosaveTempMode === '20') {
-                  setAutosaveEnabled(true); setAutosaveDelayMs(20000);
-                } else if (autosaveTempMode === '30') {
-                  setAutosaveEnabled(true); setAutosaveDelayMs(30000);
-                }
-                setAutosaveSettingsOpen(false);
-                setToast({ type: 'success', message: 'Autosave settings saved' });
-                setTimeout(() => setToast(null), 2200);
-              }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Import Name/Color Modal (Step 1) */}
-      {importNameOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setImportNameOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <h2 className="text-lg font-semibold flex items-center gap-3">
-              <Image src="/s1.svg" alt="import" width={18} height={18} />
-              Import — Name & Color
-            </h2>
-            <label className="block text-sm text-gray-700 mt-4">Revision name</label>
-            <input value={importRevisionName} onChange={(e) => setImportRevisionName(e.target.value)} className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
-            <label className="block text-sm text-gray-700 mt-4">Color</label>
-            <div className="mt-2 flex items-center gap-3">
-              {['#3B82F6', '#34D399', '#F97316', '#F43F5E', '#A78BFA', '#FBBF24', '#9CA3AF'].map(c => (
-                <button key={c} onClick={() => setImportRevisionColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${importRevisionColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
-              ))}
-              <button onClick={() => setImportRevisionColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${importRevisionColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => { setImportNameOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-              <button onClick={() => { setImportNameOpen(false); setImportPreviewOpen(true); }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Continue to Preview</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Import Preview Modal (Step 2) */}
-      {importPreviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-12">
-          <div className="absolute inset-0 bg-black/30" onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} />
-          <div className={`relative bg-white rounded-lg max-w-5xl w-full mx-6 overflow-hidden transition-all duration-300`}>
-            <div className="p-6 border-b flex items-center justify-between">
+      </div>
+    )}
+    {/* Autosave Settings Modal */}
+    {autosaveSettingsOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setAutosaveSettingsOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <h2 className="text-lg font-semibold">Autosave Settings</h2>
+          <p className="text-sm text-gray-600 mt-2">Choose how often the editor auto-saves your changes.</p>
+          <div className="mt-4 space-y-3">
+            <label className="flex items-center gap-3">
+              <input type="radio" name="autosave" value="10" checked={autosaveTempMode === '10'} onChange={() => setAutosaveTempMode('10')} />
               <div>
-                <h3 className="text-lg font-semibold">Scenes to Import</h3>
-                <p className="text-sm text-gray-500">Review scenes and click Import Script when ready.</p>
+                <div className="font-medium">Every 10 seconds</div>
+                <div className="text-xs text-gray-500">Auto-save after 10s of inactivity</div>
               </div>
+            </label>
+            <label className="flex items-center gap-3">
+              <input type="radio" name="autosave" value="20" checked={autosaveTempMode === '20'} onChange={() => setAutosaveTempMode('20')} />
               <div>
-                <button onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="text-sm text-gray-500 cursor-pointer">Close</button>
+                <div className="font-medium">Every 20 seconds</div>
+                <div className="text-xs text-gray-500">Auto-save after 20s of inactivity</div>
               </div>
+            </label>
+            <label className="flex items-center gap-3">
+              <input type="radio" name="autosave" value="30" checked={autosaveTempMode === '30'} onChange={() => setAutosaveTempMode('30')} />
+              <div>
+                <div className="font-medium">Every 30 seconds</div>
+                <div className="text-xs text-gray-500">Auto-save after 30s of inactivity</div>
+              </div>
+            </label>
+            <label className="flex items-center gap-3">
+              <input type="radio" name="autosave" value="manual" checked={autosaveTempMode === 'manual'} onChange={() => setAutosaveTempMode('manual')} />
+              <div>
+                <div className="font-medium">Manual</div>
+                <div className="text-xs text-gray-500">Disable auto-save; save manually</div>
+              </div>
+            </label>
+          </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => setAutosaveSettingsOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
+            <button onClick={() => {
+              // apply temp mode
+              if (autosaveTempMode === 'manual') {
+                setAutosaveEnabled(false);
+              } else if (autosaveTempMode === '10') {
+                setAutosaveEnabled(true); setAutosaveDelayMs(10000);
+              } else if (autosaveTempMode === '20') {
+                setAutosaveEnabled(true); setAutosaveDelayMs(20000);
+              } else if (autosaveTempMode === '30') {
+                setAutosaveEnabled(true); setAutosaveDelayMs(30000);
+              }
+              setAutosaveSettingsOpen(false);
+              setToast({ type: 'success', message: 'Autosave settings saved' });
+              setTimeout(() => setToast(null), 2200);
+            }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {/* Import Name/Color Modal (Step 1) */}
+    {importNameOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setImportNameOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <h2 className="text-lg font-semibold flex items-center gap-3">
+            <Image src="/s1.svg" alt="import" width={18} height={18} />
+            Import — Name & Color
+          </h2>
+          <label className="block text-sm text-gray-700 mt-4">Revision name</label>
+          <input value={importRevisionName} onChange={(e) => setImportRevisionName(e.target.value)} className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
+          <label className="block text-sm text-gray-700 mt-4">Color</label>
+          <div className="mt-2 flex items-center gap-3">
+            {['#3B82F6','#34D399','#F97316','#F43F5E','#A78BFA','#FBBF24','#9CA3AF'].map(c => (
+              <button key={c} onClick={() => setImportRevisionColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${importRevisionColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
+            ))}
+            <button onClick={() => setImportRevisionColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${importRevisionColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
+          </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => { setImportNameOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+            <button onClick={() => { setImportNameOpen(false); setImportPreviewOpen(true); }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Continue to Preview</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* Import Preview Modal (Step 2) */}
+    {importPreviewOpen && (
+      <div className="fixed inset-0 z-50 flex items-start justify-center pt-12">
+        <div className="absolute inset-0 bg-black/30" onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} />
+        <div className={`relative bg-white rounded-lg max-w-5xl w-full mx-6 overflow-hidden transition-all duration-300`}>
+          <div className="p-6 border-b flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold">Scenes to Import</h3>
+              <p className="text-sm text-gray-500">Review scenes and click Import Script when ready.</p>
             </div>
-            <div className="p-6 max-h-[60vh] overflow-auto">
-              <ul className="space-y-3">
-                {(importParsedScenes && importParsedScenes.length) ? (
-                  importParsedScenes.map((s: any, idx: number) => (
-                    <ScenePreview scene={s} index={idx} key={idx} />
-                  ))
-                ) : (
-                  // fallback: show raw text preview
-                  <li className="bg-white border rounded p-3">
-                    <div className="font-mono text-sm whitespace-pre-wrap">{importPreviewContent ? importPreviewContent.split('\n').slice(0, 200).join('\n') : 'No preview available'}</div>
-                  </li>
-                )}
-              </ul>
+            <div>
+              <button onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="text-sm text-gray-500 cursor-pointer">Close</button>
             </div>
           </div>
           <div className="p-6 max-h-[60vh] overflow-auto">
@@ -3191,134 +3118,115 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               <button onClick={() => setSyncDiffOpen(false)} className="text-sm text-gray-500 cursor-pointer">Close</button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Sync Diff Modal (previous vs new) */}
-      {syncDiffOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-8">
-          {/* backdrop (non-dismissable) */}
-          <div className="absolute inset-0 bg-black/30" />
-          <div className="relative bg-white rounded-lg max-w-6xl w-full mx-6 overflow-hidden transition-all duration-300" style={{ maxHeight: 'calc(100vh - 64px)' }}>
-            <div className="p-6 border-b flex items-center justify-between">
+          <div className="p-6 h-[calc(100vh-220px)] overflow-auto">
+            {/* Build scene lists */}
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <h3 className="text-lg font-semibold">Sync Script</h3>
-                <p className="text-sm text-gray-500">Review scenes — click a scene to expand and compare contents.</p>
-              </div>
-              <div>
-                <button onClick={() => setSyncDiffOpen(false)} className="text-sm text-gray-500 cursor-pointer">Close</button>
-              </div>
-            </div>
-            <div className="p-6 h-[calc(100vh-220px)] overflow-auto">
-              {/* Build scene lists */}
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <div className="text-sm font-medium mb-3">Previously Synced</div>
-                  <div className="space-y-2">
-                    {prevScenes.map((sc: any, idx: number) => {
-                      const key = sc.key || `prev-${idx}`;
-                      const isExpanded = !!expandedScenes[key];
-                      const text = sceneTextFromBlocks(sc.blocks || []);
-                      const hasOmitted = /\bomitted\b/i.test(text);
-                      return (
-                        <div key={key} className={`border rounded ${hasOmitted ? 'bg-red-50' : 'bg-white'}`}>
-                          <div
-                            className={`p-3 flex items-center justify-between cursor-pointer ${hasOmitted ? 'border-l-4 border-red-400' : ''}`}
-                            onClick={() => setExpandedScenes(es => ({ ...es, [key]: !es[key] }))}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`font-mono text-sm ${hasOmitted ? 'text-red-600' : 'text-gray-500'}`}>{sc.label || idx + 1}</div>
-                              <div className={`font-medium ${hasOmitted ? 'text-red-600' : ''}`}>{sc.heading || 'Scene'}</div>
-                            </div>
-                            <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
+                <div className="text-sm font-medium mb-3">Previously Synced</div>
+                <div className="space-y-2">
+                  {prevScenes.map((sc: any, idx: number) => {
+                    const key = sc.key || `prev-${idx}`;
+                    const isExpanded = !!expandedScenes[key];
+                    const text = sceneTextFromBlocks(sc.blocks || []);
+                    const hasOmitted = /\bomitted\b/i.test(text);
+                    return (
+                      <div key={key} className={`border rounded ${hasOmitted ? 'bg-red-50' : 'bg-white'}`}>
+                        <div
+                          className={`p-3 flex items-center justify-between cursor-pointer ${hasOmitted ? 'border-l-4 border-red-400' : ''}`}
+                          onClick={() => setExpandedScenes(es => ({ ...es, [key]: !es[key] }))}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`font-mono text-sm ${hasOmitted ? 'text-red-600' : 'text-gray-500'}`}>{sc.label || idx + 1}</div>
+                            <div className={`font-medium ${hasOmitted ? 'text-red-600' : ''}`}>{sc.heading || 'Scene'}</div>
                           </div>
-                          {isExpanded && (
+                          <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
+                        </div>
+                        {isExpanded && (
                             <div className="p-3 text-sm text-gray-800">
                               {/* render formatted scene blocks using PreviewRenderer to preserve layout; hide labels because parent shows them */}
                               <PreviewRenderer nodes={(sc.blocks || [])} hideSceneLabel />
                             </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
+              </div>
 
-                <div>
-                  <div className="text-sm font-medium mb-3">New Script</div>
-                  <div className="space-y-2">
-                    {newScenes.map((sc: any, idx: number) => {
-                      const key = sc.key || `new-${idx}`;
-                      const matchedIdx = matchedPrevIndexForNew[idx];
-                      const isNew = matchedIdx === null;
-                      const isExpanded = !!expandedScenes[key];
-                      const text = sceneTextFromBlocks(sc.blocks || []);
-                      const hasOmitted = /\bomitted\b/i.test(text);
-                      // determine if changed: matched previous scene exists and text differs
-                      const prev = (matchedIdx !== null && matchedIdx !== undefined) ? prevScenes[matchedIdx] : null;
-                      const prevText = prev ? sceneTextFromBlocks(prev.blocks || []) : null;
-                      // Helper to pull block text
-                      const blockText = (b: any) => (b && b.children ? (b.children || []).map((c: any) => c.text).join('\n') : '');
+              <div>
+                <div className="text-sm font-medium mb-3">New Script</div>
+                <div className="space-y-2">
+                  {newScenes.map((sc: any, idx: number) => {
+                    const key = sc.key || `new-${idx}`;
+                    const matchedIdx = matchedPrevIndexForNew[idx];
+                    const isNew = matchedIdx === null;
+                    const isExpanded = !!expandedScenes[key];
+                    const text = sceneTextFromBlocks(sc.blocks || []);
+                    const hasOmitted = /\bomitted\b/i.test(text);
+                    // determine if changed: matched previous scene exists and text differs
+                    const prev = (matchedIdx !== null && matchedIdx !== undefined) ? prevScenes[matchedIdx] : null;
+                    const prevText = prev ? sceneTextFromBlocks(prev.blocks || []) : null;
+                    // Helper to pull block text
+                    const blockText = (b: any) => (b && b.children ? (b.children || []).map((c: any) => c.text).join('\n') : '');
 
-                      // Determine if the only difference is the scene heading containing 'omitted'
-                      let isOnlyOmittedHeadingChange = false;
-                      if (prev && prev.blocks && sc.blocks) {
-                        const pb = prev.blocks || [];
-                        const nb = sc.blocks || [];
-                        if (pb.length === nb.length && pb.length > 0) {
-                          // Check all non-heading blocks are identical
-                          let othersEqual = true;
-                          for (let k = 1; k < pb.length; k++) {
-                            const a = blockText(pb[k]);
-                            const b = blockText(nb[k]);
-                            if (a !== b) { othersEqual = false; break; }
-                          }
-                          if (othersEqual) {
-                            const headingA = blockText(pb[0]);
-                            const headingB = blockText(nb[0]);
-                            const stripOmitted = (s: string) => (s || '').replace(/\bomitted\b/gi, '').replace(/\s+/g, ' ').trim();
-                            if (stripOmitted(headingA) === stripOmitted(headingB) && headingA !== headingB) {
-                              isOnlyOmittedHeadingChange = true;
-                            }
+                    // Determine if the only difference is the scene heading containing 'omitted'
+                    let isOnlyOmittedHeadingChange = false;
+                    if (prev && prev.blocks && sc.blocks) {
+                      const pb = prev.blocks || [];
+                      const nb = sc.blocks || [];
+                      if (pb.length === nb.length && pb.length > 0) {
+                        // Check all non-heading blocks are identical
+                        let othersEqual = true;
+                        for (let k = 1; k < pb.length; k++) {
+                          const a = blockText(pb[k]);
+                          const b = blockText(nb[k]);
+                          if (a !== b) { othersEqual = false; break; }
+                        }
+                        if (othersEqual) {
+                          const headingA = blockText(pb[0]);
+                          const headingB = blockText(nb[0]);
+                          const stripOmitted = (s: string) => (s || '').replace(/\bomitted\b/gi, '').replace(/\s+/g, ' ').trim();
+                          if (stripOmitted(headingA) === stripOmitted(headingB) && headingA !== headingB) {
+                            isOnlyOmittedHeadingChange = true;
                           }
                         }
                       }
+                    }
 
-                      // Determine hasChanged: only true when there is a meaningful difference beyond omitted-heading-only
-                      const hasChanged = prevText !== null && prevText !== undefined && !isOnlyOmittedHeadingChange && (sceneTextFromBlocks(prev?.blocks || []) !== text);
-                      // left border precedence: omitted (red) > new (green)
-                      const leftBorderClass = hasOmitted ? 'border-l-4 border-red-400' : (isNew ? 'border-l-4 border-green-400' : '');
-                      return (
-                        <div key={key} className={`border rounded ${isNew ? 'bg-green-50' : 'bg-white'}`}>
-                          <div
-                            className={`p-3 flex items-center justify-between cursor-pointer ${leftBorderClass}`}
-                            onClick={() => setExpandedScenes(es => ({ ...es, [key]: !es[key] }))}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`font-mono text-sm ${hasOmitted ? 'text-red-600' : isNew ? 'text-green-700' : 'text-gray-500'}`}>{sc.label || idx + 1}</div>
-                              <div className={`font-medium ${hasOmitted ? 'text-red-600' : isNew ? 'text-green-700' : ''}`}>{sc.heading || 'Scene'}</div>
-                              {hasChanged && (
-                                <span className="ml-2 inline-block w-2 h-2 rounded-full bg-blue-500" aria-hidden title="Changed" />
-                              )}
-                            </div>
-                            <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
+                    // Determine hasChanged: only true when there is a meaningful difference beyond omitted-heading-only
+                    const hasChanged = prevText !== null && prevText !== undefined && !isOnlyOmittedHeadingChange && (sceneTextFromBlocks(prev?.blocks || []) !== text);
+                    // left border precedence: omitted (red) > new (green)
+                    const leftBorderClass = hasOmitted ? 'border-l-4 border-red-400' : (isNew ? 'border-l-4 border-green-400' : '');
+                    return (
+                      <div key={key} className={`border rounded ${isNew ? 'bg-green-50' : 'bg-white'}`}>
+                        <div
+                          className={`p-3 flex items-center justify-between cursor-pointer ${leftBorderClass}`}
+                          onClick={() => setExpandedScenes(es => ({ ...es, [key]: !es[key] }))}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`font-mono text-sm ${hasOmitted ? 'text-red-600' : isNew ? 'text-green-700' : 'text-gray-500'}`}>{sc.label || idx + 1}</div>
+                            <div className={`font-medium ${hasOmitted ? 'text-red-600' : isNew ? 'text-green-700' : ''}`}>{sc.heading || 'Scene'}</div>
+                            {hasChanged && (
+                              <span className="ml-2 inline-block w-2 h-2 rounded-full bg-blue-500" aria-hidden title="Changed" />
+                            )}
                           </div>
-                          {isExpanded && (
-                            <div className="p-3 text-sm text-gray-800">
-                              <PreviewRenderer nodes={(sc.blocks || [])} hideSceneLabel />
-                            </div>
-                          )}
+                          <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
                         </div>
-                      );
-                    })}
-                  </div>
+                        {isExpanded && (
+                          <div className="p-3 text-sm text-gray-800">
+                            <PreviewRenderer nodes={(sc.blocks || [])} hideSceneLabel />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-            <div className="p-2 border-t flex justify-end gap-3">
-              <button onClick={() => setSyncDiffOpen(false)} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-              <button onClick={() => finalizeSync()} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Sync Script</button>
-            </div>
+          </div>
+          <div className="p-2 border-t flex justify-end gap-3">
+            <button onClick={() => setSyncDiffOpen(false)} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+            <button onClick={() => finalizeSync()} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Sync Script</button>
           </div>
         </div>
       </div>
