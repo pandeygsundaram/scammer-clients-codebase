@@ -101,15 +101,17 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
     };
 
     return (
-        <div className="col-span-1 lg:col-span-3">
-            <div className="flex items-center justify-between mb-6">
+        <div className="col-span-1 lg:col-span-3" style={{ scrollbarGutter: 'stable' }}>
+            <div className="flex items-center justify-between mb-2 bg-white p-4 rounded-sm px-18">
                 <div className="flex items-center gap-4">
-                    {/* <input
-                        type="text"
-                        placeholder="Search"
-                        className="border rounded-lg px-3 py-2 w-64 bg-white"
-                    /> */}
-                    <span className="text-lg font-semibold">All Movies</span>
+                    <div className="relative">
+                        <Image src="/icons/search.svg" alt="Search" width={16} height={16} className="absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                            type="text"
+                            placeholder="Search"
+                            className="rounded-sm border border-gray-200 pl-9 px-3 py-2 w-64 bg-gray-100 placeholder-gray-400 outline-none text-sm"
+                        />
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -117,7 +119,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                     {/* New Project button (use existing styling, but align horizontally) */}
                     <button
                         onClick={() => router.push('/movies/create')}
-                        className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
+                        className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200 min-w-[150px] justify-center"
                     >
                         <span className="font-semibold text-sm">New Project</span>
                         <div className="m-1 bg-[#458df9c5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
@@ -130,48 +132,20 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                     {/* combined grid/list toggle pill */}
 
 
-                    <div className="inline-flex items-center rounded-xl bg-white  shadow-sm overflow-hidden">
+                    <div className="inline-flex items-center rounded-xl bg-blue-100  shadow-sm overflow-hidden min-w-[96px]">
                         <button
                             onClick={() => setView(view === 'grid' ? 'list' : 'grid')}
-                            className="flex items-center gap-2 cursor-pointer px-3 py-2 sm:px-4 sm:py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
+                            className="flex items-center justify-center gap-2 cursor-pointer px-3 py-2 sm:px-4 sm:py-2 text-sm font-semibold text-blue-500 transition"
                             title={`Switch to ${view === 'grid' ? 'List' : 'Grid'} view`}
                         >
                             {view === 'grid' ? (
                                 <>
-                                    {/* List icon */}
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        className="w-4 h-4 text-gray-600"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                    >
-                                        <path
-                                            strokeWidth={2}
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M4 6h16M4 12h16M4 18h16"
-                                        />
-                                    </svg>
+                                    <IoList className="w-5 h-5 text-blue-500" />
                                     <span>List</span>
                                 </>
                             ) : (
                                 <>
-                                    {/* Grid icon */}
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        className="w-4 h-4 text-gray-600"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                    >
-                                        <path
-                                            strokeWidth={2}
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"
-                                        />
-                                    </svg>
+                                    <IoGrid className="w-5 h-5 text-blue-500" />
                                     <span>Grid</span>
                                 </>
                             )}
@@ -244,27 +218,40 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
             </div>
 
             {view === 'grid' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 ">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 bg-white px-18 py-8 rounded-2xl h-full">
                     {data.map((m) => (
                         <Link href={`/script/${m.id}`} key={m.id}>
-                            <div key={m.id} className="bg-white rounded-2xl shadow p-4 cursor-pointer">
-                                <div className="w-full rounded-lg overflow-hidden bg-gray-100 relative pb-[100%]">
-                                    <Image src={resolveImage(m.display_picture)} alt={m.title} fill className="object-cover" />
-                                </div>
-                                <h3 className="mt-3 font-semibold">{m.title}</h3>
-                                <div className="text-sm text-gray-500">{m.productionHouseName}</div>
-                                <div className="mt-3 flex items-center justify-between text-xs text-gray-400">
-                                    <div>
-                                        {formatTimeAgo(m.created_at)}{' '}
-                                        <span className="text-xs text-gray-300">({formatDateTime(m.created_at)})</span>
-                                    </div>
-                                    <div className="flex -space-x-2">
-                                        <span className="w-6 h-6 rounded-full bg-gray-200 inline-flex items-center justify-center text-xs">A</span>
-                                        <span className="w-6 h-6 rounded-full bg-gray-200 inline-flex items-center justify-center text-xs">B</span>
+                            <div className="bg-white mx-4 rounded-xl shadow-xl hover:shadow-md transition-shadow cursor-pointer overflow-hidden max-w-[280px] w-full ">
+                                <div className="w-full bg-white relative pb-[56.25%] p-4">
+                                    <div className="absolute inset-4 rounded-sm overflow-hidden">
+                                        <Image src={resolveImage(m.display_picture)} alt={m.title} fill className="object-contain" />
                                     </div>
                                 </div>
-                            </div></Link>
+                                <div className="p-4">
+                                    <h3 className="font-semibold text-gray-900 mb-1">{m.title}</h3>
+                                    <div className="text-sm text-gray-600 mb-2">{m.productionHouseName || 'Production House'}</div>
+                                    <div className="text-xs text-gray-500 mb-3">
+                                        {formatDateTime(m.created_at)}
+                                    </div>
+                                    {/* <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Designation</div> */}
+                                    <div className="flex items-center gap-2">
+                                        {/* <div className="flex -space-x-2">
+                                            <span className="w-6 h-6 rounded-full bg-blue-300 inline-flex items-center justify-center text-xs font-semibold text-white border border-white">A</span>
+                                            <span className="w-6 h-6 rounded-full bg-purple-300 inline-flex items-center justify-center text-xs font-semibold text-white border border-white">B</span>
+                                            <span className="w-6 h-6 rounded-full bg-green-300 inline-flex items-center justify-center text-xs font-semibold text-white border border-white">C</span>
+                                        </div>
+                                        <span className="w-6 h-6 rounded-full border-2 border-blue-500 inline-flex items-center justify-center text-xs font-semibold text-blue-500">+15</span> */}
+                                    </div>
+                                </div>
+                            </div>
+                        </Link>
                     ))}
+                    <br />
+                    <br />
+                    <br />
+                    <br />
+                    <br />
+                    <br />  
                 </div>
             ) : (
                 <div className="bg-white rounded-2xl shadow">
