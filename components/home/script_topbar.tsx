@@ -32,14 +32,14 @@ export default function ScriptTopbar({ name = "Sam", projectName, pageName, movi
   }, []);
 
   return (
-    <header id="script-topbar" className="flex justify-between items-center px-6 h-[70px] bg-white">
+    <header id="script-topbar" className="flex justify-between items-center px-6 py-4 bg-white">
       {/* Left: project title and tabs */}
-      <div className="flex items-center gap-3  px-3 h-10 rounded-lg">
+      <div className="flex items-center gap-4">
         <div className="text-black font-semibold">{projectName || "Untitled Script"}</div>
 
         <div className="h-6 w-px bg-gray-200" />
 
-        <div className="flex items-center gap-2 ">
+        <div className="flex items-center gap-2">
           {/** highlight the active tab based on pageName prop */}
           {(() => {
             const isActive = (label?: string) => !!pageName && pageName === label;

@@ -26,7 +26,7 @@ export default async function PricingPage() {
     >
       <Sidebar active='Pricing' />
 
-      <div className="flex-1 flex flex-col md:ml-[216px]">
+      <div className="flex-1 flex flex-col md:ml-64">
         <Topbar name={user.name!} />
        
         

@@ -40,7 +40,7 @@ export default async function ScriptPage({ params }: { params: Promise<{ id: str
         <div className="flex min-h-screen bg-gray-50 text-gray-800">
             <ScriptSidebar active='Script Writing' movieId={movies[0].id} />
 
-        <div className="flex-1 flex flex-col md:ml-[216px]">
+        <div className="flex-1 flex flex-col md:ml-64">
                 <ScriptTopbar name={user.name!} projectName={movie.projectName} pageName="Screenwrite" movieId={movies[0].id} />
                 <ScriptIntro movieId={id} />
 

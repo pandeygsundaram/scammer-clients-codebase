@@ -244,7 +244,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
               <tr key={r.id} className="border-t hover:bg-gray-50">
                 <td className="p-3"><input type="checkbox" checked={!!selected[r.id]} onChange={() => toggle(r.id)} /></td>
                 <td className="p-3 font-medium">{r.scene_number}</td>
-                <td className="p-3 cursor-pointer hover:text-blue-600" onClick={() => window.location.href = `/breakdown/${r.id}/tag`}>{r.description?.toUpperCase() || r.scene_label?.toUpperCase()}</td>
+                <td className="p-3 cursor-pointer hover:text-blue-600" onClick={() => window.location.href = `/breakdown/${r.id}/tag`}>{r.description || r.scene_label}</td>
                 <td className="p-3 text-center">
                   <div className="inline-flex gap-1">
                     {/* show numeric badges for characters using previewCache */}

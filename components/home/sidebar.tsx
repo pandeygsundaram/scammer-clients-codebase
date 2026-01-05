@@ -16,59 +16,58 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
 
   const menuItems = [
     { icon: "/icons/home.svg", label: "Dashboard", href: "/" },
-    { icon: "/icons/cinema.svg", label: "Movies", href: "/movies" },
-    // { icon: "/icons/shop.svg", label: "Seller", href: "/seller" },
-    // { icon: "/icons/finance.svg", label: "Finance", href: "/finance" },
-    // { icon: "/icons/agreement.svg", label: "Agreements", href: "/agreements" },
-    // { icon: "/icons/copyrights.svg", label: "Copyrights", href: "/copyrights" },
+    { icon: "/icons/movies.svg", label: "Movies", href: "/movies" },
+    { icon: "/icons/shop.svg", label: "Seller", href: "/seller" },
+    { icon: "/icons/finance.svg", label: "Finance", href: "/finance" },
+    { icon: "/icons/agreement.svg", label: "Agreements", href: "/agreements" },
+    { icon: "/icons/copyrights.svg", label: "Copyrights", href: "/copyrights" },
   ];
 
   const pages = [
-    // { icon: "/icons/price.svg", label: "Pricing" },
-    { icon: "/icons/cal.svg", label: "Calendar" },
+    { icon: "/icons/price.svg", label: "Pricing" },
+    { icon: "/icons/audition.svg", label: "Audition" },
     { icon: "/icons/contact.svg", label: "Contacts" },
-    { icon: "/icons/settings.svg", label: "Settings" },
+    // { icon: "/icons/settings.svg", label: "Settings" },
     // { icon: "/icons/logout.svg", label: "Logout" },
   ];
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-[216px] bg-white flex flex-col justify-center items-center border-r border-gray-100 z-40">
+    <aside className="fixed left-0 top-0 h-screen w-64 bg-white flex flex-col justify-between border-r border-gray-100 z-40">
       {/* === TOP SECTION === */}
       <div className="flex flex-col">
         {/* Logo */}
         <div className="px-6 pt-6 pb-4">
-          {/* <div className="text-xl font-bold">
+          <div className="text-xl font-bold">
             <span className="text-blue-600">Cine</span>
             <span className="text-gray-800">Artery</span>
-          </div> */}
-          <Image src="/mainlogo.svg" alt="CineArtery Logo" width={140} height={40} />
+          </div>
         </div>
 
         {/* Menu */}
         <nav className="flex-1 px-4">
-          <ul suppressHydrationWarning className="space-y-1 mb-8">
+          <ul className="space-y-1 mb-8">
             {menuItems.map((item) => {
               const isActive = item.label === active;
               return (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
+                  className={`text-sm flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors ${
                     isActive
                       ? "bg-blue-100 text-blue-600 font-medium"
                       : "text-gray-700 hover:bg-blue-50"
                   }`}
                 >
-                  <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
-                    <Image
-                      src={item.icon}
-                      alt={item.label}
-                      width={20}
-                      height={20}
-                      className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
-                    />
-                  </div>
-                  <span className="truncate">{item.label}</span>
+                  <Image
+                    src={item.icon}
+                    alt={item.label}
+                    width={20}
+                    height={20}
+                    className={`${
+                      isActive ? "opacity-100" : "opacity-70"
+                    } filter brightness-30 transition`}
+                  />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
@@ -82,7 +81,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
             <h4 className="text-sm font-semibold mb-2 text-gray-500 uppercase tracking-wide px-2">
               Pages
             </h4>
-            <ul suppressHydrationWarning className="space-y-1">
+            <ul className="space-y-1">
               {pages.map((item) => {
                 const isActive = item.label === active;
 
@@ -91,22 +90,22 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                     <button
                       key={item.label}
                       onClick={() => setShowLogoutConfirm(true)}
-                      className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
+                      className={`w-full text-left flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors ${
                         isActive
                           ? "bg-blue-100 text-blue-600 font-medium"
                           : "text-gray-700 hover:bg-blue-50"
                       }`}
                     >
-                      <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
-                        <Image
-                          src={item.icon}
-                          alt={item.label}
-                          width={20}
-                          height={20}
-                          className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
-                        />
-                      </div>
-                      <span className="truncate">{item.label}</span>
+                      <Image
+                        src={item.icon}
+                        alt={item.label}
+                        width={20}
+                        height={20}
+                        className={`${
+                          isActive ? "opacity-100" : "opacity-70"
+                        } filter brightness-30 transition`}
+                      />
+                      <span>{item.label}</span>
                     </button>
                   );
                 }
@@ -115,22 +114,22 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                   <Link
                     href={`/${item.label.toLowerCase()}`}
                     key={item.label}
-                    className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
+                    className={`text-sm flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors ${
                       isActive
                         ? "bg-blue-100 text-blue-600 font-medium"
                         : "text-gray-700 hover:bg-blue-50"
                     }`}
                   >
-                    <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
-                      <Image
-                        src={item.icon}
-                        alt={item.label}
-                        width={20}
-                        height={20}
-                        className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
-                      />
-                    </div>
-                    <span className="truncate">{item.label}</span>
+                    <Image
+                      src={item.icon}
+                      alt={item.label}
+                      width={20}
+                      height={20}
+                      className={`${
+                        isActive ? "opacity-100" : "opacity-70"
+                      } filter brightness-30 transition`}
+                    />
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}

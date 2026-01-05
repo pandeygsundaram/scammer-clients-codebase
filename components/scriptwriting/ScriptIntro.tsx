@@ -306,7 +306,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
                     <div className="fixed inset-0 z-50 flex items-center justify-center">
                         <div className="absolute inset-0 bg-black/40" onClick={() => setModalOpen(false)} />
 
-                        <div className="relative bg-white rounded-2xl p-6 w-full max-w-xs shadow-2xl">
+                        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
                             <h2 className="text-lg font-semibold flex items-center gap-3">
                                 {/* <span className="inline-block w-1 h-6 bg-blue-500 rounded" /> */}
                                 <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
