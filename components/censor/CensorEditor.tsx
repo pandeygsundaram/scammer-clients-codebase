@@ -74,7 +74,7 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
     const deleteSelected = () => {
         setEntries(prev => (prev || []).filter((_, i) => !selected[i]));
         setSelected({});
-        (window as unknown as {__lastDeletedRow?: null}).__lastDeletedRow = null; // clear undo stash
+        (window as unknown as { __lastDeletedRow?: null }).__lastDeletedRow = null; // clear undo stash
     };
 
     // drag handlers
@@ -289,7 +289,7 @@ export default function CensorEditor({ initialEntries, screenplayTitle, screenpl
                                 try {
                                     const f = document.getElementById('sync-from-screenplay-form') as HTMLFormElement | null;
                                     if (f) f.requestSubmit();
-                                } catch (e) {}
+                                } catch (e) { }
                             }} className="px-3 py-1 rounded bg-white text-blue-600 border border-blue-100">Confirm sync</button>
                         </div>
                     </div>

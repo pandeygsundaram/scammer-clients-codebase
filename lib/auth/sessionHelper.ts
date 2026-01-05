@@ -47,7 +47,7 @@ export async function requireBearerCandidate(req: NextRequest) {
             return { error: json({ error: "Invalid token scope" }, { status: 403 }) } as const;
         }
         return { userId: payload.sub } as const;
-    } catch (_e) {
+    } catch  {
         return { error: json({ error: "Invalid or expired token" }, { status: 401 }) } as const;
     }
 }

@@ -38,7 +38,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
             <div style={{ ...baseStyle }} className="max-w-full break-words box-border">
                 {nodes.map((n: ContentNode, idx: number) => {
                     if (!n) return null;
-                    const text = (n.children || []).map((c: {text: string}) => c.text).join('\n');
+                    const text = (n.children || []).map((c: { text: string }) => c.text).join('\n');
                     if (n.type === 'scene') {
                         const label = n.sceneLabel || '';
                         return (
@@ -204,7 +204,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         { id: "elements", title: "Tag elements", desc: "Click and tag elements, add notes and more." },
         { id: "report", title: "Summarize elements", desc: "Key record of all elements assigned to each scene." },
         { id: "share", title: "Share elements", desc: "Collaborate effortlessly. Share scripts via links or secured PDF" },
-        
+
     ];
 
     // Scene preview component: renders a scene heading + excerpt (collapsed) and full formatted lines when expanded
@@ -274,7 +274,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
             if (isTransition(t)) { types.push('transition'); continue; }
             if (isAllCaps(t) && t.length <= 60) { types.push('character'); continue; }
             // if previous was character or parenthetical, mark as dialogue
-            if (i > 0 && (types[i-1] === 'character' || types[i-1] === 'parenthetical')) { types.push('dialogue'); continue; }
+            if (i > 0 && (types[i - 1] === 'character' || types[i - 1] === 'parenthetical')) { types.push('dialogue'); continue; }
             types.push('action');
         }
 
@@ -290,7 +290,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                 <div className="mt-3 text-sm text-gray-800">
                     {expanded && (
                         <div>
-                            {lines.map((ln, i) => renderLine(ln, i, types[i-1]))}
+                            {lines.map((ln, i) => renderLine(ln, i, types[i - 1]))}
                         </div>
                     )}
                 </div>
@@ -307,7 +307,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
             const n = content[i];
             if (!n) continue;
             if (n.type === 'scene') {
-                const heading = (n.children || []).map((c: {text: string}) => c.text).join('\n');
+                const heading = (n.children || []).map((c: { text: string }) => c.text).join('\n');
                 current = { heading, nodes: [n] };
                 scenes.push(current);
             } else {
@@ -365,7 +365,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                                 <span className="font-semibold  text-blue-500">Import Script</span>
                                 <div className="m-1 bg-[#e3eeffc5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
                                     <span className="-mt-0.5 text-white ">
-                                        <IoCloudUpload className="text-blue-500"/>
+                                        <IoCloudUpload className="text-blue-500" />
                                     </span>
                                 </div>
 
@@ -493,11 +493,11 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                                                                 <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
                                                             </div>
                                                             {isExpanded && (
-                                                                        <div className="p-3 text-sm text-gray-800 max-h-[60vh] overflow-auto">
-                                                                            {/* render formatted scene blocks using PreviewRenderer; hide labels because header shows them */}
-                                                                            <PreviewRenderer nodes={sc.nodes} hideSceneLabel />
-                                                                        </div>
-                                                                    )}
+                                                                <div className="p-3 text-sm text-gray-800 max-h-[60vh] overflow-auto">
+                                                                    {/* render formatted scene blocks using PreviewRenderer; hide labels because header shows them */}
+                                                                    <PreviewRenderer nodes={sc.nodes} hideSceneLabel />
+                                                                </div>
+                                                            )}
                                                         </li>
                                                     );
                                                 })}
@@ -540,8 +540,8 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                 {/* Preview overlay showing scenes */}
                 {previewOpen && parsedScenes && (
                     <div className="fixed inset-0 z-50 flex items-start justify-center pt-12">
-                    <div className="absolute inset-0 bg-black/30" onClick={() => { if (!importing) setPreviewOpen(false); }} />
-                    <div className={`relative bg-white rounded-lg max-w-5xl w-full mx-6 h-[calc(100vh-48px)] overflow-hidden flex flex-col transition-all duration-300 ${closingPreview ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}>
+                        <div className="absolute inset-0 bg-black/30" onClick={() => { if (!importing) setPreviewOpen(false); }} />
+                        <div className={`relative bg-white rounded-lg max-w-5xl w-full mx-6 h-[calc(100vh-48px)] overflow-hidden flex flex-col transition-all duration-300 ${closingPreview ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}>
                             <div className="p-6 border-b flex items-center justify-between">
                                 <div>
                                     <h3 className="text-lg font-semibold">Scenes to Import</h3>
@@ -569,8 +569,8 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                                     <div className="w-full max-w-md px-6">
                                         <div className="flex items-center gap-4">
                                             <svg className="animate-spin h-6 w-6 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                                             </svg>
                                             <div className="flex-1">
                                                 <div className="text-sm font-medium text-gray-700">Importing script…</div>
@@ -586,7 +586,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                         </div>
                     </div>
                 )}
-                
+
                 {/* Import Sidebar Panel (mounted for animation) */}
                 {importMounted && (
                     <div className="fixed inset-0 z-50">

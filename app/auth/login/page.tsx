@@ -1,7 +1,8 @@
+// app/auth/login/page.tsx (or app/login/page.tsx)
 "use client";
 
 import { useState, useEffect } from "react";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -12,7 +13,61 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [isNewUser, setIsNewUser] = useState<boolean | null>(null);
   const router = useRouter();
+  const { data: session, status } = useSession();
+  const [redirecting, setRedirecting] = useState(false);
+
+  // Store token in localStorage when session is authenticated
+  useEffect(() => {
+    if (status === "authenticated" && session) {
+      fetch('/api/auth/get-token')
+        .then(async (res) => {
+          if (res.ok) {
+            const data = await res.json();
+            if (data.token) {
+              localStorage.setItem('cineartery_auth_token', data.token);
+            }
+          }
+        })
+        .catch((err) => {
+          console.error('Error fetching token:', err);
+        });
+      
+      if (session?.user) {
+        localStorage.setItem('cineartery_user_data', JSON.stringify({
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.name,
+        }));
+      }
+    }
+  }, [status, session]);
+
+  // Simple redirect logic based only on isNewUser flag
+  useEffect(() => {
+    if (status === "authenticated" && !redirecting) {
+      setRedirecting(true);
+      
+      const storedIsNewUser = sessionStorage.getItem('isNewUser');
+      
+      console.log('Authenticated, checking redirect:', { 
+        storedIsNewUser
+      });
+      
+      // Simple logic:
+      // - New user (is_new_user = true) → /onboarding
+      // - Existing user (is_new_user = false) → / (home)
+      
+      if (storedIsNewUser === 'true') {
+        console.log('New user - redirecting to onboarding');
+        window.location.href = '/onboarding';
+      } else {
+        console.log('Existing user - redirecting to home');
+        window.location.href = '/';
+      }
+    }
+  }, [status, redirecting]);
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +91,13 @@ export default function LoginPage() {
         if (!res.ok || !json.success) {
           setError(json.message || 'Failed to send OTP');
         } else {
+          if (json.data) {
+            // Store the is_new_user flag from backend
+            setIsNewUser(json.data.is_new_user);
+            sessionStorage.setItem('isNewUser', json.data.is_new_user.toString());
+            
+            console.log('OTP sent, is_new_user:', json.data.is_new_user);
+          }
           setStep('otp');
           setMessage('OTP sent');
           setResendCooldown(30); 
@@ -45,22 +107,61 @@ export default function LoginPage() {
       .finally(() => setLoading(false));
   };
 
-  const handleOtpSubmit = (e: React.FormEvent) => {
+  const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
     setMessage("");
-    signIn('credentials', { redirect: false, mobile: phone, otp })
-      .then((res: any) => {
-        if (res?.ok) {
-          setMessage('Login successful');
-          router.push('/');
-        } else {
-          setError(res?.error || 'Invalid OTP');
+    
+    try {
+      const verifyRes = await fetch('/api/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile: phone, otp }),
+      });
+      
+      const verifyData = await verifyRes.json();
+      
+      if (!verifyRes.ok || !verifyData.success) {
+        setError(verifyData.message || 'Invalid OTP');
+        return;
+      }
+      
+      if (verifyData.data?.token) {
+        localStorage.setItem('cineartery_auth_token', verifyData.data.token);
+        
+        if (verifyData.data?.profile_data) {
+          const profile = verifyData.data.profile_data;
+          
+          localStorage.setItem('cineartery_user_data', JSON.stringify({
+            id: profile.id,
+            email: profile.email,
+            name: profile.full_name || profile.username,
+            mobile: phone,
+          }));
+          
+          // Store full profile
+          localStorage.setItem('cineartery_user_profile', JSON.stringify(profile));
+          
+          console.log('Profile data stored');
         }
-      })
-      .catch(() => setError('Sign in failed'))
-      .finally(() => setLoading(false));
+      }
+      
+      const res: any = await signIn('credentials', { redirect: false, mobile: phone, otp });
+      
+      if (res?.ok) {
+        setMessage('Login successful');
+        sessionStorage.setItem('userAuthenticated', 'true');
+        // Redirect will happen via useEffect based on isNewUser flag
+      } else {
+        setError(res?.error || 'Session creation failed');
+      }
+    } catch (err) {
+      setError('Sign in failed');
+      console.error('Login error:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleResend = () => {
@@ -91,6 +192,15 @@ export default function LoginPage() {
     const t = setInterval(() => setResendCooldown((s) => s - 1), 1000);
     return () => clearInterval(t);
   }, [resendCooldown]);
+
+  // Show loading while checking or redirecting
+  if (status === "loading" || (status === "authenticated" && redirecting)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -124,14 +234,15 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer"
+              disabled={loading}
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Login with OTP
+              {loading ? "Sending..." : "Login with OTP"}
             </button>
 
             <button
               type="button"
-              onClick={() => signIn("google", { callbackUrl: "/" })}
+              onClick={() => signIn("google", { callbackUrl: "/onboarding" })}
               className="cursor-pointer mt-3 w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 py-2 rounded-lg font-medium transition"
             >
               <img src="/google.png" alt="Google" className="w-5 h-5" />
@@ -172,22 +283,22 @@ export default function LoginPage() {
                 <button
                   type="button"
                   className="text-blue-600 hover:underline ml-1 cursor-pointer"
-                  onClick={() => {
-                    setOtp("");
-                    setError("");
-                    console.log("Mock OTP resent");
-                  }}
+                  onClick={handleResend}
+                  disabled={resendCooldown > 0}
                 >
-                  Request again
+                  {resendCooldown > 0 ? `Wait ${resendCooldown}s` : "Request again"}
                 </button>
               </p>
             )}
 
+            {message && <p className="text-green-600 text-sm">{message}</p>}
+
             <button
               type="submit"
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer"
+              disabled={loading}
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Verify
+              {loading ? "Verifying..." : "Verify"}
             </button>
           </form>
         )}

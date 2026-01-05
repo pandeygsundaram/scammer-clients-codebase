@@ -41,7 +41,7 @@ export default async function ElementsPage({ params }: { params: Promise<{ id: s
     // Get breakdown ID to scope elements to this breakdown only
     const breakdowns = await getBreakdownByScreenplay(activeScreenplayId);
     const breakdownId = Array.isArray(breakdowns) && breakdowns.length > 0 ? breakdowns[0].id : undefined;
-    
+
     const elements = await getElementsWithScenes(activeScreenplayId, breakdownId);
     const categories = await getElementCategories();
 
@@ -51,11 +51,11 @@ export default async function ElementsPage({ params }: { params: Promise<{ id: s
             <div className="flex-1 flex flex-col md:ml-[216px]">
                 <BreakdownTopbar name={user.name!} projectName={movie.projectName} pageName="Elements" movieId={movies[0].id} />
                 <div className="flex-1 overflow-hidden">
-                    <ElementsTable 
-                        elements={elements} 
-                        categories={categories} 
-                        movieId={id} 
-                        screenplayId={activeScreenplayId} 
+                    <ElementsTable
+                        elements={elements}
+                        categories={categories}
+                        movieId={id}
+                        screenplayId={activeScreenplayId}
                     />
                 </div>
             </div>

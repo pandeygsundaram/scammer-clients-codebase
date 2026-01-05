@@ -1,9 +1,10 @@
+// components/movies/ViewMovies.tsx
 "use client";
 
 import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IoAdd, IoSwapVertical, IoList, IoGrid } from "react-icons/io5";
+import { IoAdd, IoSwapVertical } from "react-icons/io5";
 
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";

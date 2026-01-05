@@ -28,7 +28,7 @@ async function safeJsonParse(res: Response) {
   }
   try {
     return JSON.parse(text);
-  } catch (e) {
+  } catch  {
     console.error('Failed to parse JSON:', text);
     throw new Error('Invalid JSON response from server');
   }
