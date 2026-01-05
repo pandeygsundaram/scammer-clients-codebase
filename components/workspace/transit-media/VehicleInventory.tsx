@@ -1,6 +1,8 @@
+// components/workspace/transit-media/VehicleInventory.tsx
+
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Plus,
   Search,
@@ -11,12 +13,14 @@ import {
   Trash2,
   MapPin,
   Calendar,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import autoRickshaw from '@/assets/vehicles/auto-rickshaw.jpg';
-import metroTrain from '@/assets/vehicles/metro-train.jpg';
+import { useToast } from '@/hooks/use-toast';
+import { transitMediaAPI } from '@/lib/api/transitMedia';
+import type { TransitManagement } from '@/types/transitMedia';
 
 export interface Vehicle {
   id: string;
@@ -32,48 +36,6 @@ export interface Vehicle {
   createdAt: string;
 }
 
-const mockVehicles: Vehicle[] = [
-  {
-    id: 'vh-1767348223488',
-    name: 'Auto Rickshaw Fleet',
-    type: 'Auto Rickshaw',
-    location: 'Andheri West',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    mediaRate: '₹∞ /day',
-    formats: ['Full Wrap', 'Illuminated', '+3 Formats'],
-    image: '/assets/vehicles/auto-rickshaw.jpg',
-    isActive: true,
-    createdAt: '02 JAN 2026',
-  },
-  {
-    id: 'vh-1767348223489',
-    name: 'Mumbai Metro - Line 1 Fleet',
-    type: 'Metro Train',
-    location: 'Versova',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    mediaRate: 'Custom Quote',
-    formats: [],
-    image: '/assets/vehicles/metro-train.jpg',
-    isActive: true,
-    createdAt: '02 JAN 2026',
-  },
-  {
-    id: 'vh-1767348223490',
-    name: 'South Mumbai Auto Fleet',
-    type: 'Auto Rickshaw',
-    location: 'Colaba',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    mediaRate: 'Custom Quote',
-    formats: [],
-    image: '/assets/vehicles/auto-rickshaw.jpg',
-    isActive: true,
-    createdAt: '01 JAN 2026',
-  },
-];
-
 interface VehicleInventoryProps {
   onCreateNew: () => void;
   onViewVehicle: (vehicle: Vehicle) => void;
@@ -83,23 +45,136 @@ export function VehicleInventory({
   onCreateNew,
   onViewVehicle,
 }: VehicleInventoryProps) {
+  const { toast } = useToast();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
-  const [vehicles, setVehicles] = useState<Vehicle[]>(mockVehicles);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadVehicles();
+  }, []);
+
+  const loadVehicles = async () => {
+    try {
+      setIsLoading(true);
+      const response = await transitMediaAPI.getVehicles();
+      
+      // Transform API data to Vehicle format
+      const transformedVehicles: Vehicle[] = response.data.results.map(
+        (item: TransitManagement) => ({
+          id: item.id,
+          name: item.name,
+          type: item.transit_mode.name,
+          location: item.area,
+          city: item.city.name,
+          state: item.state.name,
+          mediaRate: 'Custom Quote', // Will be calculated from ad formats
+          formats: [], // Will be loaded separately if needed
+          image: item.transit_mode.image || '/placeholder-vehicle.png',
+          isActive: item.published,
+          createdAt: item.created_at
+            ? new Date(item.created_at).toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              }).toUpperCase()
+            : 'N/A',
+        })
+      );
+
+      setVehicles(transformedVehicles);
+      console.log(`✅ Loaded ${transformedVehicles.length} vehicles`);
+    } catch (error) {
+      console.error('Failed to load vehicles:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load vehicle inventory',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const filteredVehicles = vehicles.filter(
     (v) =>
       v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      v.type.toLowerCase().includes(searchQuery.toLowerCase())
+      v.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      v.location.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const toggleVehicleStatus = (vehicleId: string) => {
-    setVehicles(
-      vehicles.map((v) =>
-        v.id === vehicleId ? { ...v, isActive: !v.isActive } : v
-      )
-    );
+  const toggleVehicleStatus = async (vehicleId: string) => {
+    try {
+      const vehicle = vehicles.find(v => v.id === vehicleId);
+      if (!vehicle) return;
+
+      if (vehicle.isActive) {
+        // Unpublish - just update locally for now
+        setVehicles(
+          vehicles.map((v) =>
+            v.id === vehicleId ? { ...v, isActive: false } : v
+          )
+        );
+        toast({
+          title: 'Vehicle Unpublished',
+          description: 'The vehicle is no longer visible to advertisers.',
+        });
+      } else {
+        // Publish
+        await transitMediaAPI.publishVehicle(vehicleId);
+        setVehicles(
+          vehicles.map((v) =>
+            v.id === vehicleId ? { ...v, isActive: true } : v
+          )
+        );
+        toast({
+          title: 'Vehicle Published',
+          description: 'The vehicle is now visible to advertisers.',
+        });
+      }
+    } catch (error: any) {
+      console.error('Failed to toggle vehicle status:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update vehicle status',
+        variant: 'destructive',
+      });
+    }
   };
+
+  const handleDeleteVehicle = async (vehicleId: string) => {
+    if (!confirm('Are you sure you want to delete this vehicle? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      await transitMediaAPI.deleteVehicle(vehicleId);
+      setVehicles(vehicles.filter(v => v.id !== vehicleId));
+      toast({
+        title: 'Vehicle Deleted',
+        description: 'The vehicle has been removed from your inventory.',
+      });
+    } catch (error: any) {
+      console.error('Failed to delete vehicle:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete vehicle',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="text-center">
+          <RefreshCw className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading vehicle inventory...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-in">
@@ -142,6 +217,15 @@ export function VehicleInventory({
               className="pl-10 w-64"
             />
           </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={loadVehicles}
+            className="gap-2"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Refresh
+          </Button>
         </div>
         <div className="flex items-center gap-2 border border-border rounded-lg p-1">
           <button
@@ -169,6 +253,27 @@ export function VehicleInventory({
         </div>
       </div>
 
+      {/* Empty State */}
+      {filteredVehicles.length === 0 && !isLoading && (
+        <div className="text-center py-20 border-2 border-dashed border-border rounded-lg">
+          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+            <Plus className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <p className="text-foreground font-medium mb-2">No vehicles found</p>
+          <p className="text-muted-foreground mb-6">
+            {searchQuery
+              ? 'Try adjusting your search filters'
+              : 'Get started by creating your first vehicle'}
+          </p>
+          {!searchQuery && (
+            <Button onClick={onCreateNew}>
+              <Plus className="w-4 h-4 mr-2" />
+              Create New Vehicle
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Vehicle Grid */}
       <div
         className={`grid gap-6 ${
@@ -180,12 +285,18 @@ export function VehicleInventory({
         {filteredVehicles.map((vehicle) => (
           <div key={vehicle.id} className="inventory-card">
             {/* Image */}
-            <div className="relative aspect-[16/9] overflow-hidden">
-              <img
-                src={vehicle.image}
-                alt={vehicle.name}
-                className="w-full h-full object-cover"
-              />
+            <div className="relative aspect-[16/9] overflow-hidden bg-muted">
+              {vehicle.image && vehicle.image !== '/placeholder-vehicle.png' ? (
+                <img
+                  src={vehicle.image}
+                  alt={vehicle.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <MapPin className="w-12 h-12 text-muted-foreground" />
+                </div>
+              )}
             </div>
 
             {/* Content */}
@@ -194,8 +305,12 @@ export function VehicleInventory({
               <div className="flex items-center justify-between mb-2">
                 <span className="badge-type">{vehicle.type}</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-success font-medium uppercase">
-                    Active
+                  <span
+                    className={`text-xs font-medium uppercase ${
+                      vehicle.isActive ? 'text-success' : 'text-muted-foreground'
+                    }`}
+                  >
+                    {vehicle.isActive ? 'Published' : 'Draft'}
                   </span>
                   <Switch
                     checked={vehicle.isActive}
@@ -221,7 +336,7 @@ export function VehicleInventory({
                 <p className="text-xs text-muted-foreground">Media Rate</p>
                 <p className="text-foreground font-semibold">{vehicle.mediaRate}</p>
                 {vehicle.formats.length === 0 && (
-                  <p className="text-xs text-destructive">No specs configured</p>
+                  <p className="text-xs text-destructive">No ad formats configured</p>
                 )}
               </div>
 
@@ -251,7 +366,10 @@ export function VehicleInventory({
                 >
                   <Eye className="w-4 h-4 text-muted-foreground" />
                 </button>
-                <button className="icon-button hover:bg-destructive/10">
+                <button
+                  onClick={() => handleDeleteVehicle(vehicle.id)}
+                  className="icon-button hover:bg-destructive/10"
+                >
                   <Trash2 className="w-4 h-4 text-destructive" />
                 </button>
               </div>

@@ -1,4 +1,4 @@
-// lib/api/config.ts
+// lib/api/config.ts - COMPLETE UPDATED VERSION WITH TRANSIT MEDIA
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
 
@@ -21,6 +21,7 @@ export const API_ENDPOINTS = {
     sendOTP: `${API_BASE_URL}/api/users/login/`,
     verifyOTP: `${API_BASE_URL}/api/users/verify_login_otp/`,
     getToken: '/api/auth/get-token', // NextAuth token endpoint
+    getProfile: `${API_BASE_URL}/api/users/profile/`, // User profile with agency
   },
 
   // ============================================
@@ -61,7 +62,7 @@ export const API_ENDPOINTS = {
 
   // Live Preview endpoints
   livePreview: {
-    getFields: `${API_BASE_URL}/api/newspaper/live-preview/fields/`,
+    getFields: `${API_BASE_URL}/api/newspaper/live-preview-fields/`,
     get: `${API_BASE_URL}/api/newspaper/live-preview/`,
   },
 
@@ -174,6 +175,58 @@ export const API_ENDPOINTS = {
       getField: `${API_BASE_URL}/api/broadcast-media/live-preview-field/`,
       calculate: `${API_BASE_URL}/api/broadcast-media/live-preview/`,
     },
+  },
+
+  // ============================================
+  // TRANSIT MEDIA ENDPOINTS
+  // ============================================
+  transitMedia: {
+    // Transit Modes (Vehicle Types)
+    transitModes: `${API_BASE_URL}/api/transit-mode/transit-mode/`,
+    
+    // Transit Management (Vehicle CRUD)
+    management: {
+      list: `${API_BASE_URL}/api/transit-mode/transit-management/`,
+      create: `${API_BASE_URL}/api/transit-mode/transit-management/`,
+      getById: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
+      update: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
+      publish: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/publish/`,
+    },
+    
+    // Ad Formats
+    adFormats: {
+      create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/`,
+      list: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/ad-formats/`,
+      update: (managementId: string, formatId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/${formatId}/`,
+      delete: (managementId: string, formatId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/${formatId}/`,
+    },
+    
+    // Routes
+    routes: {
+      create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/`,
+      list: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/`,
+      update: (managementId: string, routeId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/${routeId}/`,
+      delete: (managementId: string, routeId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/${routeId}/`,
+    },
+    
+    // Operating Schedule
+    schedule: {
+      create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/operating-schedule/`,
+      get: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/operating-schedule/`,
+      update: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/operating-schedule/`,
+    },
+    
+    // Preview
+    preview: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/preview/`,
+  },
+
+  // ============================================
+  // LOCATION ENDPOINTS (Shared across modules)
+  // ============================================
+  locations: {
+    cities: `${API_BASE_URL}/api/hoarding/city-list/`,
+    states: `${API_BASE_URL}/api/hoarding/state-list/`,
   },
 };
 
@@ -360,6 +413,11 @@ export async function apiRequest<T>(
 
   try {
     console.log('📡 API Request:', options.method || 'GET', url);
+    
+    // Log request body for POST/PATCH/PUT
+    if (options.body && (options.method === 'POST' || options.method === 'PATCH' || options.method === 'PUT')) {
+      console.log('📤 Request Body:', options.body);
+    }
 
     const response = await fetch(url, {
       ...options,
@@ -377,11 +435,53 @@ export async function apiRequest<T>(
         errorData = { message: textError || 'Request failed' };
       }
 
+      // LOG THE FULL ERROR RESPONSE
+      console.error('❌ API Error Response:', {
+        status: response.status,
+        statusText: response.statusText,
+        errorData: errorData,
+        url: url,
+      });
+
       // Handle 401 Unauthorized
       if (response.status === 401) {
         console.error('🔒 Unauthorized - session expired');
         clearAuthData();
         throw new Error('Session expired. Please login again.');
+      }
+
+      // For 400 errors, parse and format validation errors
+      if (response.status === 400 && errorData) {
+        const validationErrors: string[] = [];
+        
+        // Handle different error formats
+        if (errorData.errors && typeof errorData.errors === 'object') {
+          // Django REST Framework style: { "errors": { "field": ["error1", "error2"] } }
+          for (const [field, errors] of Object.entries(errorData.errors)) {
+            if (Array.isArray(errors)) {
+              validationErrors.push(`${field}: ${errors.join(', ')}`);
+            } else if (typeof errors === 'string') {
+              validationErrors.push(`${field}: ${errors}`);
+            }
+          }
+        } else if (typeof errorData === 'object' && !errorData.message && !errorData.detail) {
+          // Direct field errors: { "field": ["error1"] }
+          for (const [field, errors] of Object.entries(errorData)) {
+            if (field !== 'status' && field !== 'status_code') {
+              if (Array.isArray(errors)) {
+                validationErrors.push(`${field}: ${errors.join(', ')}`);
+              } else if (typeof errors === 'string') {
+                validationErrors.push(`${field}: ${errors}`);
+              }
+            }
+          }
+        }
+        
+        if (validationErrors.length > 0) {
+          const errorMessage = `Validation Error: ${validationErrors.join('; ')}`;
+          console.error('❌ Formatted Error:', errorMessage);
+          throw new Error(errorMessage);
+        }
       }
 
       const errorMessage = errorData.message
