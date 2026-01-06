@@ -1,4 +1,4 @@
-// components/workspace/transit-media/vehicle-form/AddVehicleForm.tsx - COMPLETE
+// components/workspace/transit-media/vehicle-form/AddVehicleForm.tsx - COMPLETE FIXED
 
 'use client';
 
@@ -33,27 +33,24 @@ const steps = [
 ];
 
 interface FormData {
-  // Step 1
-  vehicleType: string; // Transit mode ID
+  vehicleType: string;
+  vehicleCode: string;
   listingName: string;
   operationalLocation: {
     area: string;
-    city: string; // City ID
-    state: string; // State ID
+    city: string;
+    state: string;
   };
-  // Step 2
   adFormats: CreateAdFormatPayload[];
-  // Step 3
   routes: CreateRoutePayload[];
   operatingSchedule: CreateSchedulePayload;
-  // Step 4
   confirmed: boolean;
-  // Backend IDs
-  managementId?: string; // Created in Step 1
+  managementId?: string;
 }
 
 const defaultFormData: FormData = {
   vehicleType: '',
+  vehicleCode: '',
   listingName: '',
   operationalLocation: {
     area: '',
@@ -80,7 +77,6 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
   const [isLoadingAgency, setIsLoadingAgency] = useState(true);
   const { toast } = useToast();
 
-  // Load user agency on mount
   useEffect(() => {
     loadUserAgency();
   }, []);
@@ -91,7 +87,6 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
     try {
       setIsLoadingAgency(true);
       
-      // Method 1: Try to get from API
       try {
         console.log('📡 Attempting to fetch user profile from API...');
         const profile = await userAPI.getProfile();
@@ -107,13 +102,11 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
         console.warn('⚠️ API profile fetch failed:', apiError.message);
       }
       
-      // Method 2: Try localStorage - THIS WILL WORK FOR YOU
       console.log('📦 Checking localStorage for user profile...');
       const localProfile = getUserProfile();
       console.log('📦 localStorage profile:', localProfile);
       
       if (localProfile) {
-        // Extract production_house.id (which is the agency for transit media)
         const productionHouse = (localProfile as any).production_house;
         
         if (productionHouse && productionHouse.id) {
@@ -124,7 +117,6 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
         }
       }
       
-      // No agency found
       console.error('❌ No production house found in profile');
       toast({
         title: 'Production House Required',
@@ -156,7 +148,6 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
     console.log('📋 Current Form Data:', formData);
     console.log('🏢 User Agency (Production House):', userAgency);
     
-    // Validation
     if (!formData.vehicleType) {
       toast({
         title: 'Vehicle type required',
@@ -202,7 +193,6 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
       return;
     }
 
-    // Check for agency (production house)
     if (!userAgency) {
       toast({
         title: 'Production House Required',
@@ -215,14 +205,13 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
     try {
       setIsLoading(true);
 
-      // Create transit management WITH agency (production house ID)
       const payload = {
         transit_mode: formData.vehicleType,
         name: formData.listingName,
         area: formData.operationalLocation.area,
         city: formData.operationalLocation.city,
         state: formData.operationalLocation.state,
-        agency: userAgency, // Production House ID
+        agency: userAgency,
       };
 
       console.log('📤 Sending payload:', payload);
@@ -255,6 +244,7 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
   // STEP 2: Ad Formats
   // ============================================
   const handleAddFormat = React.useCallback((format: CreateAdFormatPayload) => {
+    console.log('📝 Adding format:', format);
     setFormData((prev) => ({
       ...prev,
       adFormats: [...prev.adFormats, format],
@@ -273,33 +263,35 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
   }, []);
 
   const handleStep2Next = async () => {
-    if (formData.adFormats.length === 0) {
-      toast({
-        title: 'Warning',
-        description: 'Consider adding at least one ad format.',
-        variant: 'default',
-      });
-    }
-
     try {
       setIsLoading(true);
 
-      // Create all ad formats
       if (formData.adFormats.length > 0 && formData.managementId) {
-        const promises = formData.adFormats.map(format =>
-          transitMediaAPI.createAdFormat(formData.managementId!, format)
-        );
+        console.log('📤 Creating ad formats:', formData.adFormats.length);
+        
+        const promises = formData.adFormats.map((format, index) => {
+          console.log(`📤 Creating format ${index + 1}:`, format);
+          return transitMediaAPI.createAdFormat(
+            formData.managementId!, 
+            format,
+            formData.vehicleCode
+          );
+        });
+        
         await Promise.all(promises);
+        console.log('✅ All ad formats created');
 
         toast({
           title: 'Ad Formats Saved',
           description: `${formData.adFormats.length} format(s) saved successfully.`,
         });
+      } else {
+        console.log('⚠️ No ad formats to save, moving to next step');
       }
 
       setCurrentStep(3);
     } catch (error: any) {
-      console.error('Failed to save ad formats:', error);
+      console.error('❌ Failed to save ad formats:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to save ad formats',
@@ -314,19 +306,36 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
   // STEP 3: Routes & Schedule
   // ============================================
   const handleAddRoute = React.useCallback((route: CreateRoutePayload) => {
-    console.log('📍 Adding route:', route);
-    setFormData((prev) => ({
-      ...prev,
-      routes: [...prev.routes, route],
-    }));
-  }, []);
+    console.log('🎯 handleAddRoute called with:', route);
+    console.log('🎯 Route locations:', route.locations);
+    console.log('🎯 Locations length:', route.locations.length);
+    
+    setFormData((prev) => {
+      const newFormData = {
+        ...prev,
+        routes: [...prev.routes, route],
+      };
+      console.log('🎯 Updated formData.routes:', newFormData.routes);
+      console.log('🎯 Total routes now:', newFormData.routes.length);
+      return newFormData;
+    });
+    
+    toast({
+      title: 'Route Added',
+      description: `${route.name} has been added.`,
+    });
+  }, [toast]);
 
   const handleRemoveRoute = React.useCallback((index: number) => {
     setFormData((prev) => ({
       ...prev,
       routes: prev.routes.filter((_, i) => i !== index),
     }));
-  }, []);
+    toast({
+      title: 'Route Removed',
+      description: 'Route has been removed.',
+    });
+  }, [toast]);
 
   const handleScheduleChange = React.useCallback((schedule: CreateSchedulePayload) => {
     console.log('📅 Schedule changed:', schedule);
@@ -337,6 +346,11 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
   }, []);
 
   const handleStep3Next = async () => {
+    console.log('🚀 Step 3: Saving routes and schedule...');
+    console.log('📍 Routes to save:', formData.routes);
+    console.log('📍 Number of routes:', formData.routes.length);
+    console.log('📅 Schedule to save:', formData.operatingSchedule);
+    
     try {
       setIsLoading(true);
 
@@ -344,24 +358,58 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
         throw new Error('Management ID not found');
       }
 
-      // Create all routes
-      if (formData.routes.length > 0) {
-        const promises = formData.routes.map(route =>
-          transitMediaAPI.createRoute(formData.managementId!, route)
-        );
-        await Promise.all(promises);
-
+      // Validate routes
+      if (formData.routes.length === 0) {
         toast({
-          title: 'Routes Saved',
-          description: `${formData.routes.length} route(s) saved successfully.`,
+          title: 'No Routes Configured',
+          description: 'Please add at least one route before continuing.',
+          variant: 'destructive',
         });
+        setIsLoading(false);
+        return;
       }
 
+      // Validate each route has locations
+      const invalidRoutes = formData.routes.filter(r => !r.locations || r.locations.length === 0);
+      if (invalidRoutes.length > 0) {
+        console.error('❌ Invalid routes found:', invalidRoutes);
+        toast({
+          title: 'Invalid Routes',
+          description: 'All routes must have at least one location/waypoint.',
+          variant: 'destructive',
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      // Create all routes
+      console.log(`📤 Creating ${formData.routes.length} route(s)...`);
+      const routePromises = formData.routes.map((route, index) => {
+        console.log(`📤 Route ${index + 1}:`, {
+          name: route.name,
+          type: route.type,
+          distance: route.distance,
+          locations: route.locations,
+          stops: route.stops,
+        });
+        return transitMediaAPI.createRoute(formData.managementId!, route);
+      });
+      
+      await Promise.all(routePromises);
+      console.log('✅ All routes created successfully');
+
+      toast({
+        title: 'Routes Saved',
+        description: `${formData.routes.length} route(s) saved successfully.`,
+      });
+
       // Save operating schedule
+      console.log('📤 Saving operating schedule...');
       await transitMediaAPI.saveSchedule(
         formData.managementId,
         formData.operatingSchedule
       );
+      console.log('✅ Operating schedule saved');
 
       toast({
         title: 'Schedule Saved',
@@ -370,7 +418,7 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
 
       setCurrentStep(4);
     } catch (error: any) {
-      console.error('Failed to save routes/schedule:', error);
+      console.error('❌ Failed to save routes/schedule:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to save route details',
@@ -406,7 +454,6 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
     try {
       setIsLoading(true);
 
-      // Publish vehicle
       await transitMediaAPI.publishVehicle(formData.managementId);
 
       toast({
@@ -443,7 +490,6 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
     }
   };
 
-  // Show loading state while fetching agency
   if (isLoadingAgency) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -457,15 +503,16 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
 
   return (
     <div>
-      {/* Step Indicator */}
       <StepIndicator steps={steps} currentStep={currentStep} />
 
-      {/* Step Content */}
       <div className="mb-8">
         {currentStep === 1 && (
           <Step1VehicleDetails
             selectedType={formData.vehicleType}
-            onSelectType={(type) => updateFormData({ vehicleType: type })}
+            onSelectType={(type, code) => {
+              console.log('🚗 Selected vehicle type:', type, 'code:', code);
+              updateFormData({ vehicleType: type, vehicleCode: code });
+            }}
             listingName={formData.listingName}
             onListingNameChange={(name) => updateFormData({ listingName: name })}
             operationalLocation={formData.operationalLocation}
@@ -480,6 +527,7 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
             addedFormats={formData.adFormats}
             onAddFormat={handleAddFormat}
             onRemoveFormat={handleRemoveFormat}
+            vehicleCode={formData.vehicleCode}
           />
         )}
 
@@ -502,7 +550,6 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
         )}
       </div>
 
-      {/* Navigation Buttons */}
       <div className="flex items-center justify-between pt-6 border-t border-border">
         <Button
           variant="outline"
