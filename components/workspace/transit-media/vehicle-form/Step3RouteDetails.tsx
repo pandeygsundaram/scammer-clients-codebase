@@ -1,30 +1,17 @@
-// components/workspace/transit-media/vehicle-form/Step3RouteDetails.tsx
+// components/workspace/transit-media/vehicle-form/Step3RouteDetails.tsx - COMPLETE FIXED
 
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Navigation,
-  Clock,
-  MapPin,
-  Plus,
-  Pencil,
-  Trash2,
-  CheckCircle,
-} from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { Plus, MapPin, Trash2, Clock, Calendar, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-import type { CreateRoutePayload, CreateSchedulePayload } from '@/types/transitMedia';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import type { CreateRoutePayload, CreateSchedulePayload, RouteType } from '@/types/transitMedia';
 
 interface Step3RouteDetailsProps {
   routes: CreateRoutePayload[];
@@ -34,6 +21,19 @@ interface Step3RouteDetailsProps {
   onScheduleChange: (schedule: CreateSchedulePayload) => void;
 }
 
+const routeTypes: { value: RouteType; label: string }[] = [
+  { value: 'point_to_point', label: 'Point to Point' },
+  { value: 'radius_area', label: 'Radius Area' },
+  { value: 'city_circuit', label: 'City Circuit' },
+  { value: 'entire_network', label: 'Entire Network' },
+];
+
+const operatingDaysOptions = [
+  { value: 'daily', label: 'Daily (Mon-Sun)' },
+  { value: 'weekdays', label: 'Weekdays (Mon-Fri)' },
+  { value: 'weekends', label: 'Weekends (Sat-Sun)' },
+];
+
 export function Step3RouteDetails({
   routes,
   onAddRoute,
@@ -41,433 +41,486 @@ export function Step3RouteDetails({
   operatingSchedule,
   onScheduleChange,
 }: Step3RouteDetailsProps) {
-  const { toast } = useToast();
-  const [showAddRoute, setShowAddRoute] = useState(false);
-  const [newRoute, setNewRoute] = useState<CreateRoutePayload>({
+  const [showRouteForm, setShowRouteForm] = useState(false);
+  const [formErrors, setFormErrors] = useState<string[]>([]);
+  const [routeFormData, setRouteFormData] = useState({
     name: '',
-    type: 'point-to-point',
+    type: 'point_to_point' as RouteType,
     distance: '',
     stops: 0,
-    locations: [],
-    is_active: true,
+    locations: [''],
   });
-  const [locationInput, setLocationInput] = useState('');
 
   const handleAddLocation = () => {
-    if (locationInput.trim()) {
-      setNewRoute({
-        ...newRoute,
-        locations: [...newRoute.locations, locationInput.trim()],
-      });
-      setLocationInput('');
-    }
+    setRouteFormData({
+      ...routeFormData,
+      locations: [...routeFormData.locations, ''],
+    });
   };
 
   const handleRemoveLocation = (index: number) => {
-    setNewRoute({
-      ...newRoute,
-      locations: newRoute.locations.filter((_, i) => i !== index),
-    });
+    const newLocations = routeFormData.locations.filter((_, i) => i !== index);
+    setRouteFormData({ ...routeFormData, locations: newLocations });
+  };
+
+  const handleLocationChange = (index: number, value: string) => {
+    const newLocations = [...routeFormData.locations];
+    newLocations[index] = value;
+    setRouteFormData({ ...routeFormData, locations: newLocations });
+  };
+
+  const validateRoute = (): boolean => {
+    const errors: string[] = [];
+
+    if (!routeFormData.name.trim()) {
+      errors.push('Route name is required');
+    }
+
+    if (!routeFormData.distance.trim()) {
+      errors.push('Coverage area/distance is required');
+    }
+
+    const validLocations = routeFormData.locations.filter(loc => loc.trim() !== '');
+    if (validLocations.length === 0) {
+      errors.push('At least one location is required');
+    }
+
+    setFormErrors(errors);
+    return errors.length === 0;
   };
 
   const handleSaveRoute = () => {
-    if (!newRoute.name.trim()) {
-      toast({
-        title: 'Route name required',
-        description: 'Please enter a route name',
-        variant: 'destructive',
-      });
+    console.log('🔍 Validating route before save...');
+    console.log('📋 Form data:', routeFormData);
+
+    if (!validateRoute()) {
+      console.error('❌ Validation failed');
       return;
     }
 
-    if (!newRoute.distance.trim()) {
-      toast({
-        title: 'Distance required',
-        description: 'Please enter the route distance',
-        variant: 'destructive',
-      });
-      return;
-    }
+    const validLocations = routeFormData.locations.filter(loc => loc.trim() !== '');
+    
+    console.log('✅ Validation passed');
+    console.log('📍 Valid locations:', validLocations);
+    console.log('📍 Number of valid locations:', validLocations.length);
 
-    if (newRoute.stops === 0) {
-      toast({
-        title: 'Stops required',
-        description: 'Please specify number of stops',
-        variant: 'destructive',
-      });
-      return;
-    }
+    const newRoute: CreateRoutePayload = {
+      name: routeFormData.name.trim(),
+      type: routeFormData.type,
+      distance: routeFormData.distance.trim(),
+      stops: routeFormData.stops || validLocations.length,
+      locations: validLocations,
+      is_active: true,
+    };
+
+    console.log('💾 Prepared route object:', JSON.stringify(newRoute, null, 2));
+    console.log('💾 Route locations array:', newRoute.locations);
+    console.log('💾 Locations is array?:', Array.isArray(newRoute.locations));
+    console.log('💾 Locations length:', newRoute.locations.length);
 
     onAddRoute(newRoute);
-    setNewRoute({
+    
+    setRouteFormData({
       name: '',
-      type: 'point-to-point',
+      type: 'point_to_point',
       distance: '',
       stops: 0,
-      locations: [],
-      is_active: true,
+      locations: [''],
     });
-    setShowAddRoute(false);
-    
-    toast({
-      title: 'Route Added',
-      description: `${newRoute.name} has been added successfully`,
+    setFormErrors([]);
+    setShowRouteForm(false);
+  };
+
+  const handleCancelRoute = () => {
+    setShowRouteForm(false);
+    setRouteFormData({
+      name: '',
+      type: 'point_to_point',
+      distance: '',
+      stops: 0,
+      locations: [''],
     });
+    setFormErrors([]);
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
-      {/* Main Content */}
-      <div className="lg:col-span-2 space-y-6">
-        {/* Routes Section */}
-        <div className="form-section">
-          <div className="flex items-center justify-between mb-4">
+    <div className="space-y-6 animate-fade-in">
+      {/* Route Configuration */}
+      <div className="form-section">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <MapPin className="w-5 h-5 text-primary" />
+            </div>
             <div>
               <h2 className="text-xl font-semibold text-foreground">Route Configuration</h2>
-              <p className="text-muted-foreground text-sm">Define vehicle routes and coverage area</p>
+              <p className="text-sm text-muted-foreground">Define vehicle path and coverage area</p>
             </div>
-            {!showAddRoute && (
-              <Button
-                onClick={() => setShowAddRoute(true)}
-                variant="outline"
-                size="sm"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Route
-              </Button>
-            )}
           </div>
-
-          {showAddRoute && (
-            <div className="border border-border rounded-lg p-4 mb-4 bg-muted/30">
-              <h3 className="font-medium text-foreground mb-4">New Route</h3>
-              
-              <div className="space-y-4">
-                <div>
-                  <Label>Route Name</Label>
-                  <Input
-                    placeholder="e.g., Primary Route"
-                    value={newRoute.name}
-                    onChange={(e) => setNewRoute({ ...newRoute, name: e.target.value })}
-                    className="mt-1"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>Route Type</Label>
-                    <Select
-                      value={newRoute.type}
-                      onValueChange={(value: any) => setNewRoute({ ...newRoute, type: value })}
-                    >
-                      <SelectTrigger className="mt-1">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="point-to-point">Point to Point</SelectItem>
-                        <SelectItem value="radius-area">Radius Area</SelectItem>
-                        <SelectItem value="city-circuit">City Circuit</SelectItem>
-                        <SelectItem value="entire-network">Entire Network</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <Label>Distance</Label>
-                    <Input
-                      placeholder="e.g., 15 km"
-                      value={newRoute.distance}
-                      onChange={(e) => setNewRoute({ ...newRoute, distance: e.target.value })}
-                      className="mt-1"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label>Number of Stops</Label>
-                  <Input
-                    type="number"
-                    placeholder="e.g., 10"
-                    value={newRoute.stops || ''}
-                    onChange={(e) => setNewRoute({ ...newRoute, stops: parseInt(e.target.value) || 0 })}
-                    className="mt-1"
-                  />
-                </div>
-
-                <div>
-                  <Label>Key Locations</Label>
-                  <div className="flex gap-2 mt-1">
-                    <Input
-                      placeholder="Add location name"
-                      value={locationInput}
-                      onChange={(e) => setLocationInput(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleAddLocation()}
-                    />
-                    <Button type="button" onClick={handleAddLocation} variant="outline">
-                      <Plus className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  
-                  {newRoute.locations.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {newRoute.locations.map((location, index) => (
-                        <span
-                          key={index}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-full text-sm text-foreground"
-                        >
-                          <span className="w-1.5 h-1.5 bg-primary rounded-full" />
-                          {location}
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveLocation(index)}
-                            className="ml-1 hover:text-destructive"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <Button onClick={handleSaveRoute} size="sm">
-                    Save Route
-                  </Button>
-                  <Button
-                    onClick={() => setShowAddRoute(false)}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Existing Routes */}
-          <div className="space-y-4">
-            {routes.length === 0 ? (
-              <div className="text-center py-8 border-2 border-dashed border-border rounded-lg">
-                <Navigation className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-                <p className="text-muted-foreground">No routes configured yet</p>
-                <p className="text-sm text-muted-foreground">Add a route to define coverage area</p>
-              </div>
-            ) : (
-              routes.map((route, index) => (
-                <div key={index} className="border border-border rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <h4 className="font-medium text-foreground">{route.name}</h4>
-                      <span className="badge-type uppercase text-xs">
-                        {route.type.replace('-', ' ')}
-                      </span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onRemoveRoute(index)}
-                      className="text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-                    <span className="flex items-center gap-1">
-                      <Navigation className="w-4 h-4" />
-                      {route.distance}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-4 h-4" />
-                      {route.stops} Stops
-                    </span>
-                  </div>
-
-                  {route.locations.length > 0 && (
-                    <div>
-                      <p className="text-xs uppercase text-muted-foreground mb-2">Key Locations</p>
-                      <div className="flex flex-wrap gap-2">
-                        {route.locations.map((location, locIndex) => (
-                          <span
-                            key={locIndex}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-full text-sm text-foreground"
-                          >
-                            <span className="w-1.5 h-1.5 bg-primary rounded-full" />
-                            {location}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
+          <Switch checked={true} />
         </div>
 
-        {/* Operating Schedule */}
-        <div className="form-section">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-warning/10 rounded-lg flex items-center justify-center">
-              <Clock className="w-5 h-5 text-warning" />
+        {/* Existing Routes */}
+        {routes.length > 0 && (
+          <div className="space-y-4 mb-6">
+            {routes.map((route, index) => (
+              <div key={index} className="p-4 border border-border rounded-lg bg-muted/30">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <h3 className="font-medium text-foreground">{route.name}</h3>
+                      <Badge variant="outline" className="uppercase text-xs">
+                        {route.type.replace('_', ' ')}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />
+                        {route.distance}
+                      </span>
+                      <span>•</span>
+                      <span>{route.stops} Stops</span>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onRemoveRoute(index)}
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+
+                {route.locations.length > 0 && (
+                  <div className="mt-3 pt-3 border-t border-border">
+                    <p className="text-xs text-muted-foreground uppercase mb-2">Key Locations Covered</p>
+                    <div className="flex flex-wrap gap-2">
+                      {route.locations.map((location, locIndex) => (
+                        <Badge key={locIndex} variant="secondary" className="text-xs">
+                          • {location}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Add Route Form */}
+        {showRouteForm ? (
+          <div className="p-6 border-2 border-primary/20 rounded-lg bg-primary/5">
+            {/* Form Errors */}
+            {formErrors.length > 0 && (
+              <Alert variant="destructive" className="mb-4">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  <ul className="list-disc list-inside">
+                    {formErrors.map((error, index) => (
+                      <li key={index}>{error}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <div className="space-y-4">
+              {/* Route Name and Type */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label>Route Name *</Label>
+                  <Input
+                    placeholder="e.g. Primary Route"
+                    value={routeFormData.name}
+                    onChange={(e) => setRouteFormData({ ...routeFormData, name: e.target.value })}
+                    className="mt-2"
+                  />
+                </div>
+                <div>
+                  <Label>Route Type *</Label>
+                  <Select
+                    value={routeFormData.type}
+                    onValueChange={(value: RouteType) => 
+                      setRouteFormData({ ...routeFormData, type: value })
+                    }
+                  >
+                    <SelectTrigger className="mt-2">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {routeTypes.map((type) => (
+                        <SelectItem key={type.value} value={type.value}>
+                          {type.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Distance and Stops */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label>Coverage Area / Distance *</Label>
+                  <Input
+                    placeholder="e.g. 15 km"
+                    value={routeFormData.distance}
+                    onChange={(e) => setRouteFormData({ ...routeFormData, distance: e.target.value })}
+                    className="mt-2"
+                  />
+                </div>
+                <div>
+                  <Label>Number of Stops (Optional)</Label>
+                  <Input
+                    type="number"
+                    placeholder="e.g. 3"
+                    value={routeFormData.stops || ''}
+                    onChange={(e) => setRouteFormData({ ...routeFormData, stops: parseInt(e.target.value) || 0 })}
+                    className="mt-2"
+                  />
+                </div>
+              </div>
+
+              {/* Locations */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <Label>Key Locations / Waypoints *</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddLocation}
+                  >
+                    <Plus className="w-3 h-3 mr-1" />
+                    Add Location
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {routeFormData.locations.map((location, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <div className="flex-1">
+                        <Input
+                          placeholder={`Location ${index + 1} (e.g. Central Station)`}
+                          value={location}
+                          onChange={(e) => handleLocationChange(index, e.target.value)}
+                        />
+                      </div>
+                      {routeFormData.locations.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveLocation(index)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Add at least one location. Empty locations will be ignored.
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex justify-end gap-3 pt-4 border-t border-border">
+                <Button variant="ghost" onClick={handleCancelRoute}>
+                  Cancel
+                </Button>
+                <Button onClick={handleSaveRoute} className="bg-primary text-primary-foreground">
+                  Save Route
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => setShowRouteForm(true)}
+            className="w-full p-6 border-2 border-dashed border-border rounded-lg hover:border-primary transition-colors flex items-center justify-center gap-2 text-muted-foreground hover:text-primary"
+          >
+            <Plus className="w-5 h-5" />
+            <span className="font-medium">Add Another Route Variant</span>
+          </button>
+        )}
+      </div>
+
+      {/* Operating Schedule */}
+      <div className="form-section">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-orange-500/10 flex items-center justify-center">
+              <Clock className="w-5 h-5 text-orange-500" />
             </div>
             <div>
-              <h3 className="font-medium text-foreground">Operating Schedule</h3>
-              <p className="text-sm text-muted-foreground">Define active hours and operating days</p>
+              <h2 className="text-xl font-semibold text-foreground">Operating Schedule</h2>
+              <p className="text-sm text-muted-foreground">Manage active hours and shifts</p>
+            </div>
+          </div>
+          <Switch
+            checked={operatingSchedule.is_active}
+            onCheckedChange={(checked) =>
+              onScheduleChange({ ...operatingSchedule, is_active: checked })
+            }
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Operating Hours */}
+          <div>
+            <Label className="text-sm font-medium mb-3 block">Operating Hours</Label>
+            <div className="space-y-3">
+              <div>
+                <Label className="text-xs text-muted-foreground">Start Time</Label>
+                <Input
+                  type="time"
+                  value={operatingSchedule.start_time}
+                  onChange={(e) =>
+                    onScheduleChange({ ...operatingSchedule, start_time: e.target.value })
+                  }
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">End Time</Label>
+                <Input
+                  type="time"
+                  value={operatingSchedule.end_time}
+                  onChange={(e) =>
+                    onScheduleChange({ ...operatingSchedule, end_time: e.target.value })
+                  }
+                  className="mt-1"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div>
-              <Label className="text-xs uppercase text-muted-foreground mb-2 block">
-                Start Time
-              </Label>
-              <Input
-                type="time"
-                value={operatingSchedule.start_time}
-                onChange={(e) =>
-                  onScheduleChange({
-                    ...operatingSchedule,
-                    start_time: e.target.value,
-                  })
-                }
-              />
-            </div>
-            
-            <div>
-              <Label className="text-xs uppercase text-muted-foreground mb-2 block">
-                End Time
-              </Label>
-              <Input
-                type="time"
-                value={operatingSchedule.end_time}
-                onChange={(e) =>
-                  onScheduleChange({
-                    ...operatingSchedule,
-                    end_time: e.target.value,
-                  })
-                }
-              />
-            </div>
-            
-            <div>
-              <Label className="text-xs uppercase text-muted-foreground mb-2 block">
-                Daily Trips
-              </Label>
-              <Input
-                type="number"
-                value={operatingSchedule.daily_trips}
-                onChange={(e) =>
-                  onScheduleChange({
-                    ...operatingSchedule,
-                    daily_trips: parseInt(e.target.value) || 0,
-                  })
-                }
-              />
-            </div>
-            
-            <div>
-              <Label className="text-xs uppercase text-muted-foreground mb-2 block">
-                Operating Days
-              </Label>
-              <Select
-                value={operatingSchedule.operating_days}
-                onValueChange={(value) =>
-                  onScheduleChange({
-                    ...operatingSchedule,
-                    operating_days: value,
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Daily (Mon-Sun)">Daily (Mon-Sun)</SelectItem>
-                  <SelectItem value="Weekdays (Mon-Fri)">Weekdays (Mon-Fri)</SelectItem>
-                  <SelectItem value="Weekends (Sat-Sun)">Weekends (Sat-Sun)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          {/* Days Active */}
+          <div>
+            <Label className="text-sm font-medium mb-3 block">Days Active</Label>
+            <Select
+              value={operatingSchedule.operating_days}
+              onValueChange={(value) =>
+                onScheduleChange({ ...operatingSchedule, operating_days: value })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {operatingDaysOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Daily Trips */}
+          <div>
+            <Label className="text-sm font-medium mb-3 block">Daily Trips</Label>
+            <Input
+              type="number"
+              value={operatingSchedule.daily_trips}
+              onChange={(e) =>
+                onScheduleChange({
+                  ...operatingSchedule,
+                  daily_trips: parseInt(e.target.value) || 0,
+                })
+              }
+              placeholder="e.g. 15"
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              Average trips per day
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Summary Sidebar */}
-      <div className="space-y-6">
-        <div className="form-section">
-          <div className="flex items-center gap-2 mb-4">
-            <MapPin className="w-5 h-5 text-muted-foreground" />
-            <h3 className="font-medium text-foreground uppercase text-sm">Route Summary</h3>
+      {/* Route Summary */}
+      <div className="form-section bg-muted/30">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <MapPin className="w-4 h-4 text-primary" />
           </div>
-
-          <div className="mb-6">
-            <p className="text-xs uppercase text-muted-foreground mb-1">Total Routes</p>
-            <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-bold text-foreground">{routes.length}</span>
-              <span className="text-muted-foreground">configured</span>
-            </div>
+          <div>
+            <h3 className="font-medium text-foreground">Route Summary</h3>
           </div>
-
-          {routes.length > 0 && (
-            <div className="border-t border-border pt-4">
-              <p className="text-xs uppercase text-muted-foreground mb-3">Configured Routes</p>
-              {routes.map((route, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-3 py-3 border-b border-border last:border-0"
-                >
-                  <div className="w-8 h-8 bg-muted rounded-lg flex items-center justify-center">
-                    <Navigation className="w-4 h-4 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground text-sm">{route.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {route.stops} stops · {route.distance}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
-        {/* Schedule Summary */}
-        <div className="form-section">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs uppercase text-muted-foreground">Operating Schedule</p>
-            <span className="text-xs font-medium text-success">ACTIVE</span>
+        <div className="space-y-6">
+          {/* Total Network Coverage */}
+          <div className="bg-background rounded-lg p-4">
+            <p className="text-xs text-muted-foreground uppercase mb-2">Total Network Coverage</p>
+            <p className="text-3xl font-bold text-foreground">{routes.length}</p>
+            <p className="text-sm text-muted-foreground">active routes</p>
           </div>
 
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <Clock className="w-4 h-4" />
-                Hours
-              </span>
-              <span className="text-foreground font-medium">
-                {operatingSchedule.start_time} - {operatingSchedule.end_time}
-              </span>
+          {/* Configured Routes */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs text-muted-foreground uppercase">Configured Routes</p>
+              {routes.length > 0 && (
+                <Badge variant="outline" className="text-primary border-primary/30 bg-primary/5">
+                  {routes.length} Active
+                </Badge>
+              )}
             </div>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <CheckCircle className="w-4 h-4" />
-                Days
-              </span>
-              <span className="text-foreground font-medium">
-                {operatingSchedule.operating_days}
-              </span>
+            
+            {routes.length > 0 ? (
+              <div className="space-y-2">
+                {routes.map((route, index) => (
+                  <div key={index} className="bg-background rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <MapPin className="w-3 h-3 text-primary" />
+                      <p className="font-medium text-sm text-foreground">{route.name}</p>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>{route.stops || route.locations.length} stops</span>
+                      <span>•</span>
+                      <span>{route.distance}</span>
+                      <span>•</span>
+                      <span>{route.locations.length} locations</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground italic">No routes configured yet</p>
+            )}
+          </div>
+
+          {/* Operating Schedule Summary */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs text-muted-foreground uppercase">Operating Schedule</p>
+              <Badge variant="outline" className="text-success border-success/30 bg-success/5">
+                Active
+              </Badge>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <Navigation className="w-4 h-4" />
-                Daily Trips
-              </span>
-              <span className="text-foreground font-medium">
-                ~{operatingSchedule.daily_trips} trips
-              </span>
+            
+            <div className="bg-background rounded-lg p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <Clock className="w-3 h-3 text-muted-foreground" />
+                <p className="text-sm text-foreground">
+                  {operatingSchedule.start_time} - {operatingSchedule.end_time}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Calendar className="w-3 h-3 text-muted-foreground" />
+                <p className="text-sm text-foreground">
+                  {operatingSchedule.operating_days}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <MapPin className="w-3 h-3 text-muted-foreground" />
+                <p className="text-sm text-foreground">
+                  ~{operatingSchedule.daily_trips} trips/day
+                </p>
+              </div>
             </div>
           </div>
         </div>

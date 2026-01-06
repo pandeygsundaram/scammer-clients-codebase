@@ -1,4 +1,45 @@
-// types/transitMedia.ts - COMPLETE VERSION
+// types/transitMedia.ts - COMPLETE VERSION WITH FIXES
+
+// ============================================
+// BACKEND-SPECIFIC AD FORMAT TYPES
+// ============================================
+
+export interface BackendDimensionData {
+  hood_width?: string;
+  hood_height?: string;
+  back_size_width?: string;
+  back_size_height?: string;
+  side_size_width?: string;
+  side_size_height?: string;
+}
+
+export interface BackendVehicleData {
+  label: string;
+  value: string;
+}
+
+export interface BackendDiscountTier {
+  min_qty: number;
+  max_qty: number;
+  discount: string;
+  type: 'vehicle' | 'days';
+}
+
+export interface BackendAdFormatPayload {
+  name: string;
+  description: string;
+  material_specification?: string;
+  cost_per_day: string;
+  installation?: string;
+  maintenance?: string;
+  tax?: string;
+  dimension: BackendDimensionData;
+  vehicle_data: BackendVehicleData[];
+  discount: {
+    vehicle: BackendDiscountTier[];
+    days: BackendDiscountTier[];
+  };
+}
 
 // ============================================
 // TRANSIT MODE TYPES (Vehicle Types)
@@ -99,12 +140,12 @@ export interface TransitManagement {
 }
 
 export interface CreateTransitManagementPayload {
-  transit_mode: string; // UUID
+  transit_mode: string;
   name: string;
   area: string;
-  city: string; // UUID
-  state: string; // UUID
-  agency?: string; // Optional agency UUID (if required by backend)
+  city: string;
+  state: string;
+  agency?: string;
 }
 
 export interface TransitManagementResponse {
@@ -123,7 +164,7 @@ export interface TransitManagementListResponse {
 }
 
 // ============================================
-// AD FORMAT TYPES
+// AD FORMAT TYPES (Frontend)
 // ============================================
 
 export interface TransitAdFormat {
@@ -201,14 +242,16 @@ export interface AdFormatsListResponse {
 }
 
 // ============================================
-// ROUTE TYPES
+// ROUTE TYPES - FIXED WITH UNDERSCORES
 // ============================================
+
+export type RouteType = 'point_to_point' | 'radius_area' | 'city_circuit' | 'entire_network';
 
 export interface TransitRoute {
   id: string;
   transit_management: string;
   name: string;
-  type: 'point-to-point' | 'radius-area' | 'city-circuit' | 'entire-network';
+  type: RouteType;
   distance: string;
   stops: number;
   locations: string[];
@@ -219,7 +262,7 @@ export interface TransitRoute {
 
 export interface CreateRoutePayload {
   name: string;
-  type: 'point-to-point' | 'radius-area' | 'city-circuit' | 'entire-network';
+  type: RouteType;
   distance: string;
   stops: number;
   locations: string[];
@@ -243,8 +286,8 @@ export interface RoutesListResponse {
 export interface OperatingSchedule {
   id: string;
   transit_management: string;
-  start_time: string; // HH:MM format
-  end_time: string; // HH:MM format
+  start_time: string;
+  end_time: string;
   daily_trips: number;
   operating_days: string;
   is_active: boolean;
@@ -253,8 +296,8 @@ export interface OperatingSchedule {
 }
 
 export interface CreateSchedulePayload {
-  start_time: string; // HH:MM format
-  end_time: string; // HH:MM format
+  start_time: string;
+  end_time: string;
   daily_trips: number;
   operating_days: string;
   is_active: boolean;
@@ -291,44 +334,27 @@ export interface PreviewResponse {
 // UTILITY TYPES
 // ============================================
 
-export type RouteType = 'point-to-point' | 'radius-area' | 'city-circuit' | 'entire-network';
-
 export type LightingType = 'illuminated' | 'non-illuminated' | 'backlit';
 
 // ============================================
 // FORM DATA TYPES (Frontend Only)
 // ============================================
 
-/**
- * Frontend form state for multi-step vehicle creation
- */
 export interface VehicleFormData {
-  // Step 1: Vehicle Details
-  vehicleType: string; // Transit mode ID
+  vehicleType: string;
   listingName: string;
   operationalLocation: {
     area: string;
-    city: string; // City ID
-    state: string; // State ID
+    city: string;
+    state: string;
   };
-  
-  // Step 2: Ad Formats
   adFormats: CreateAdFormatPayload[];
-  
-  // Step 3: Routes & Schedule
   routes: CreateRoutePayload[];
   operatingSchedule: CreateSchedulePayload;
-  
-  // Step 4: Review & Publish
   confirmed: boolean;
-  
-  // Backend IDs (populated during form submission)
-  managementId?: string; // Created in Step 1
+  managementId?: string;
 }
 
-/**
- * Vehicle inventory display type (transformed from TransitManagement)
- */
 export interface VehicleInventoryItem {
   id: string;
   name: string;
@@ -358,17 +384,17 @@ export interface TransitMediaError {
 // ============================================
 
 export interface BulkDiscountTier {
-  id?: string; // Frontend only for React keys
+  id?: string;
   min_qty: number;
   max_qty: number | null;
-  discount: number; // Percentage
+  discount: number;
 }
 
 export interface DurationDiscountTier {
-  id?: string; // Frontend only for React keys
+  id?: string;
   min_days: number;
   max_days: number | null;
-  discount: number; // Percentage
+  discount: number;
 }
 
 // ============================================
@@ -504,14 +530,14 @@ export function isTransitRoute(obj: any): obj is TransitRoute {
 }
 
 // ============================================
-// CONSTANTS
+// CONSTANTS - FIXED WITH UNDERSCORES
 // ============================================
 
 export const ROUTE_TYPES: Array<{ value: RouteType; label: string }> = [
-  { value: 'point-to-point', label: 'Point to Point' },
-  { value: 'radius-area', label: 'Radius Area' },
-  { value: 'city-circuit', label: 'City Circuit' },
-  { value: 'entire-network', label: 'Entire Network' },
+  { value: 'point_to_point', label: 'Point to Point' },
+  { value: 'radius_area', label: 'Radius Area' },
+  { value: 'city_circuit', label: 'City Circuit' },
+  { value: 'entire_network', label: 'Entire Network' },
 ];
 
 export const LIGHTING_OPTIONS: Array<{ value: string; label: string }> = [
@@ -521,20 +547,20 @@ export const LIGHTING_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 export const OPERATING_DAYS_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: 'Daily (Mon-Sun)', label: 'Daily (Mon-Sun)' },
-  { value: 'Weekdays (Mon-Fri)', label: 'Weekdays (Mon-Fri)' },
-  { value: 'Weekends (Sat-Sun)', label: 'Weekends (Sat-Sun)' },
+  { value: 'daily', label: 'Daily (Mon-Sun)' },
+  { value: 'weekdays', label: 'Weekdays (Mon-Fri)' },
+  { value: 'weekends', label: 'Weekends (Sat-Sun)' },
 ];
 
 // ============================================
-// DEFAULT VALUES
+// DEFAULT VALUES - FIXED
 // ============================================
 
 export const DEFAULT_SCHEDULE: CreateSchedulePayload = {
   start_time: '06:00',
   end_time: '23:00',
   daily_trips: 15,
-  operating_days: 'Daily (Mon-Sun)',
+  operating_days: 'daily',
   is_active: true,
 };
 
