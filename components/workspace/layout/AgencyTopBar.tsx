@@ -1,4 +1,5 @@
-// components/workspace/layout/AgencyTopBar.tsx
+// components/workspace/layout/AgencyTopBar.tsx - FIX POSITION
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -43,23 +44,12 @@ export function AgencyTopBar({
   const handleLogout = async () => {
     try {
       setShowUserMenu(false);
-      
-      // Clear all auth tokens and data
       clearAuthData();
-      
       console.log('✅ User logged out - localStorage cleared');
-      
-      // Sign out from NextAuth session
       await signOut({ redirect: false });
-      
       console.log('✅ User logged out - NextAuth session cleared');
-      
-      // Show success message
       toast.success('Logged out successfully');
-      
-      // Redirect to login page
       router.push('/auth/login');
-      
     } catch (error) {
       console.error('❌ Error during logout:', error);
       toast.error('Logout failed. Please try again.');
@@ -67,7 +57,9 @@ export function AgencyTopBar({
   };
 
   return (
-    <div className="fixed top-0 left-[200px] right-0 h-16 bg-white border-b border-gray-200 z-20">
+    // ✅ FIXED: Changed left-[200px] to left-64 (256px to match w-64 sidebar)
+    // ✅ FIXED: Added fixed position and z-30 to stay above content
+    <div className="fixed top-0 left-64 right-0 h-16 bg-white border-b border-gray-200 z-30">
       <div className="h-full px-6 flex items-center justify-between">
         {/* Left - Account Type Badge */}
         <div className="flex items-center gap-4">
