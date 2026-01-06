@@ -1,4 +1,4 @@
-// components/workspace/transit-media/vehicle-form/AddVehicleForm.tsx - COMPLETE FIXED
+// components/workspace/transit-media/vehicle-form/AddVehicleForm.tsx - COMPLETE FINAL
 
 'use client';
 
@@ -63,7 +63,7 @@ const defaultFormData: FormData = {
     start_time: '06:00',
     end_time: '23:00',
     daily_trips: 15,
-    operating_days: 'Daily (Mon-Sun)',
+    operating_days: 'daily', // FIXED: lowercase 'daily'
     is_active: true,
   },
   confirmed: false,
@@ -77,9 +77,44 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
   const [isLoadingAgency, setIsLoadingAgency] = useState(true);
   const { toast } = useToast();
 
+  // Load user agency on mount
   useEffect(() => {
     loadUserAgency();
   }, []);
+
+  // Fix operating schedule format when entering Step 3
+  useEffect(() => {
+    if (currentStep === 3) {
+      console.log('🔧 Fixing operating schedule format for Step 3');
+      setFormData(prev => {
+        const currentSchedule = prev.operatingSchedule;
+        
+        // Fix operating_days if it's in the wrong format
+        let fixedOperatingDays = currentSchedule.operating_days;
+        if (fixedOperatingDays === 'Daily (Mon-Sun)') {
+          fixedOperatingDays = 'daily';
+          console.log('✅ Fixed operating_days: Daily (Mon-Sun) → daily');
+        } else if (fixedOperatingDays === 'Weekdays (Mon-Fri)') {
+          fixedOperatingDays = 'weekdays';
+          console.log('✅ Fixed operating_days: Weekdays (Mon-Fri) → weekdays');
+        } else if (fixedOperatingDays === 'Weekends (Sat-Sun)') {
+          fixedOperatingDays = 'weekends';
+          console.log('✅ Fixed operating_days: Weekends (Sat-Sun) → weekends');
+        }
+        
+        return {
+          ...prev,
+          operatingSchedule: {
+            start_time: currentSchedule.start_time || '06:00',
+            end_time: currentSchedule.end_time || '23:00',
+            daily_trips: currentSchedule.daily_trips || 15,
+            operating_days: fixedOperatingDays,
+            is_active: currentSchedule.is_active !== undefined ? currentSchedule.is_active : true,
+          },
+        };
+      });
+    }
+  }, [currentStep]);
 
   const loadUserAgency = async () => {
     console.log('🔄 Loading user agency (production house)...');

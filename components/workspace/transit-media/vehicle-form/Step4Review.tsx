@@ -1,4 +1,4 @@
-// components/workspace/transit-media/vehicle-form/Step4Review.tsx
+// components/workspace/transit-media/vehicle-form/Step4Review.tsx - FIXED
 
 'use client';
 
@@ -12,6 +12,7 @@ import type { CreateAdFormatPayload, CreateRoutePayload, CreateSchedulePayload }
 interface Step4ReviewProps {
   formData: {
     vehicleType: string;
+    vehicleCode: string;
     listingName: string;
     operationalLocation: {
       area: string;
@@ -38,6 +39,8 @@ export function Step4Review({
   useEffect(() => {
     if (formData.managementId) {
       loadPreview();
+    } else {
+      setIsLoading(false);
     }
   }, [formData.managementId]);
 
@@ -50,7 +53,6 @@ export function Step4Review({
       setPreview(response.data);
     } catch (error) {
       console.error('Failed to load preview:', error);
-      // Use fallback data from formData
       setPreview(null);
     } finally {
       setIsLoading(false);
@@ -68,14 +70,17 @@ export function Step4Review({
     );
   }
 
-  const vehicleData = preview?.vehicle || {
-    name: formData.listingName,
-    area: formData.operationalLocation.area,
-    city: { name: 'Selected City' },
-    state: { name: 'Selected State' },
-  };
+  // Safe data extraction with fallbacks
+  const vehicleName = preview?.vehicle?.name || formData.listingName || 'Untitled Fleet';
+  const vehicleType = preview?.vehicle?.transit_mode?.name || 'Transit Vehicle';
+  const area = preview?.vehicle?.area || formData.operationalLocation.area || 'Area';
+  const cityName = preview?.vehicle?.city?.name || 'City';
+  const stateName = preview?.vehicle?.state?.name || 'State';
+  const location = `${area}, ${cityName}, ${stateName}`;
 
-  const location = `${vehicleData.area}, ${vehicleData.city?.name || 'City'}, ${vehicleData.state?.name || 'State'}`;
+  const adFormats = preview?.ad_formats || formData.adFormats || [];
+  const routes = preview?.routes || formData.routes || [];
+  const schedule = preview?.schedule || formData.operatingSchedule;
 
   return (
     <div className="form-section animate-fade-in">
@@ -95,11 +100,11 @@ export function Step4Review({
             </div>
             <div>
               <h3 className="text-lg font-semibold text-foreground">
-                {formData.listingName || 'Untitled Fleet'}
+                {vehicleName}
               </h3>
               <div className="flex items-center gap-2 mt-1">
                 <span className="badge-type">
-                  {preview?.vehicle.transit_mode?.name || 'Vehicle'}
+                  {vehicleType}
                 </span>
                 <span className="text-muted-foreground">•</span>
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
@@ -109,7 +114,7 @@ export function Step4Review({
               </div>
             </div>
           </div>
-          <span className="text-sm font-medium text-success bg-success-muted px-3 py-1 rounded-full">
+          <span className="text-sm font-medium text-success bg-success/10 px-3 py-1 rounded-full">
             Ready to Publish
           </span>
         </div>
@@ -125,39 +130,45 @@ export function Step4Review({
               <div className="flex items-center justify-between py-2 border-b border-border">
                 <span className="text-muted-foreground">Total Formats Configured</span>
                 <span className="font-semibold text-foreground">
-                  {preview?.ad_formats?.length || formData.adFormats.length}
+                  {adFormats.length}
                 </span>
               </div>
               
-              {(preview?.ad_formats || formData.adFormats).length > 0 && (
-                <div>
-                  <p className="text-xs uppercase text-muted-foreground mb-2">Active Formats</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(preview?.ad_formats || formData.adFormats).map((format, index) => (
-                      <span key={index} className="badge-type">
-                        {format.name}
-                      </span>
-                    ))}
+              {adFormats.length > 0 ? (
+                <>
+                  <div>
+                    <p className="text-xs uppercase text-muted-foreground mb-2">Active Formats</p>
+                    <div className="flex flex-wrap gap-2">
+                      {adFormats.map((format, index) => (
+                        <span key={index} className="badge-type">
+                          {format.name}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
 
-              {/* Pricing Summary */}
-              {(preview?.ad_formats || formData.adFormats).length > 0 && (
-                <div className="pt-2">
-                  <p className="text-xs uppercase text-muted-foreground mb-2">Pricing Range</p>
-                  {(() => {
-                    const formats = preview?.ad_formats || formData.adFormats;
-                    const rates = formats.map(f => f.daily_rate);
-                    const minRate = Math.min(...rates);
-                    const maxRate = Math.max(...rates);
-                    
-                    return (
-                      <p className="text-foreground font-medium">
-                        ₹{minRate} - ₹{maxRate} per day
-                      </p>
-                    );
-                  })()}
+                  {/* Pricing Summary */}
+                  <div className="pt-2">
+                    <p className="text-xs uppercase text-muted-foreground mb-2">Pricing Range</p>
+                    {(() => {
+                      const rates = adFormats.map(f => f.daily_rate);
+                      const minRate = Math.min(...rates);
+                      const maxRate = Math.max(...rates);
+                      
+                      return (
+                        <p className="text-foreground font-medium">
+                          {minRate === maxRate 
+                            ? `₹${minRate} per day`
+                            : `₹${minRate} - ₹${maxRate} per day`
+                          }
+                        </p>
+                      );
+                    })()}
+                  </div>
+                </>
+              ) : (
+                <div className="py-4 text-center">
+                  <p className="text-sm text-muted-foreground">No ad formats configured</p>
                 </div>
               )}
             </div>
@@ -173,31 +184,31 @@ export function Step4Review({
               <div className="flex items-center justify-between py-2 border-b border-border">
                 <span className="text-muted-foreground">Total Routes</span>
                 <span className="font-semibold text-foreground">
-                  {preview?.routes?.length || formData.routes.length}
+                  {routes.length}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-border">
                 <span className="text-muted-foreground">Schedule Mode</span>
-                <span className="font-semibold text-foreground">
-                  {preview?.schedule?.operating_days || formData.operatingSchedule.operating_days}
+                <span className="font-semibold text-foreground capitalize">
+                  {schedule.operating_days || 'Daily'}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-border">
                 <span className="text-muted-foreground">Operating Hours</span>
                 <span className="font-semibold text-foreground">
-                  {preview?.schedule?.start_time || formData.operatingSchedule.start_time} - {preview?.schedule?.end_time || formData.operatingSchedule.end_time}
+                  {schedule.start_time || '06:00'} - {schedule.end_time || '23:00'}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-border">
                 <span className="text-muted-foreground">Daily Trips</span>
                 <span className="font-semibold text-foreground">
-                  ~{preview?.schedule?.daily_trips || formData.operatingSchedule.daily_trips} trips
+                  ~{schedule.daily_trips || 15} trips
                 </span>
               </div>
             </div>
 
-            {(preview?.routes || formData.routes).length > 0 && (
-              <div className="mt-4 p-3 bg-success-muted rounded-lg">
+            {routes.length > 0 && (
+              <div className="mt-4 p-3 bg-success/10 rounded-lg">
                 <p className="text-sm text-success flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4" />
                   Route configuration completed successfully
@@ -208,15 +219,15 @@ export function Step4Review({
         </div>
 
         {/* Routes List */}
-        {(preview?.routes || formData.routes).length > 0 && (
+        {routes.length > 0 && (
           <div className="mt-6 pt-6 border-t border-border">
             <h4 className="text-sm font-medium text-foreground mb-3">Configured Routes</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {(preview?.routes || formData.routes).map((route, index) => (
+              {routes.map((route, index) => (
                 <div key={index} className="p-3 bg-muted/50 rounded-lg">
                   <p className="font-medium text-foreground text-sm">{route.name}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {route.type.replace('-', ' ')} • {route.distance} • {route.stops} stops
+                  <p className="text-xs text-muted-foreground mt-1 capitalize">
+                    {route.type.replace('_', ' ')} • {route.distance} • {route.stops} stops
                   </p>
                   {route.locations && route.locations.length > 0 && (
                     <p className="text-xs text-muted-foreground mt-1">
@@ -246,6 +257,20 @@ export function Step4Review({
               <div className="p-3 bg-primary/5 rounded-lg text-center">
                 <p className="text-2xl font-bold text-primary">{preview.summary.estimated_reach || 'N/A'}</p>
                 <p className="text-xs text-muted-foreground mt-1">Est. Daily Reach</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* No Data Warning */}
+        {adFormats.length === 0 && routes.length === 0 && (
+          <div className="mt-6 p-4 bg-orange-50 border border-orange-200 rounded-lg">
+            <div className="flex gap-3">
+              <div className="text-sm">
+                <p className="text-orange-900 font-medium">Incomplete Configuration</p>
+                <p className="text-orange-700 mt-1">
+                  Your vehicle has no ad formats or routes configured. Consider going back to add these details for better campaign performance.
+                </p>
               </div>
             </div>
           </div>

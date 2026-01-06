@@ -12,7 +12,7 @@ interface UserProfile {
   user_type?: string;
   is_superuser?: boolean;
 }
-
+  
 export function SocialMediaTopbar() {
   const { data: session, status } = useSession();
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);

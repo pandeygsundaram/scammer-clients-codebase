@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { VehicleInventory, Vehicle } from '@/components/workspace/transit-media/VehicleInventory';
 import { VehicleDetailModal } from '@/components/workspace/transit-media/VehicleDetailModal';
 import { AddVehicleForm } from '@/components/workspace/transit-media/vehicle-form/AddVehicleForm';
-import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
+// import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
 import { SocialMediaTopbar } from '@/components/workspace/social-media/SocialMediaTopbar';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -41,9 +41,8 @@ export default function TransitMediaPage() {
   };
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
-      {/* Sidebar */}
-      <SocialMediaSidebar/>
+
+   <>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -99,6 +98,6 @@ export default function TransitMediaPage() {
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

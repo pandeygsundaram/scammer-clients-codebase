@@ -10,7 +10,8 @@ import { Package } from '@/types/package';
 import { PackageCard } from '@/components/workspace/social-media/PackageCard';
 import { PackageDrawer } from '@/components/workspace/social-media/PackageDrawer';
 import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
-import { SocialMediaTopbar } from '@/components/workspace/social-media/SocialMediaTopbar';
+// import { SocialMediaTopbar } from '@/components/workspace/social-media/SocialMediaTopbar';
+
 import { EditProfile } from '@/components/workspace/social-media/EditProfile';
 import { useSocialMediaPackages } from '@/hooks/use-social-media-packages';
 import { getAccountProfile, ProfileData as ApiProfileData } from '@/lib/api/social-media';
@@ -22,6 +23,7 @@ import {
   FiInstagram,
   FiTwitter,
 } from 'react-icons/fi';
+import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 
 // Frontend-managed profile data type
 interface FrontendProfileData {
@@ -270,14 +272,13 @@ export default function SocialMediaPackages() {
   };
 
   return (
-    <div className="w">
-      {/* Sidebar */}
-      <SocialMediaSidebar />
+   <>
+     
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden pt-16">
         {/* Topbar */}
-        <SocialMediaTopbar />
+        <AgencyTopBar />
 
         {/* Page Content */}
         <div className="flex-1 overflow-y-auto">
@@ -547,7 +548,7 @@ export default function SocialMediaPackages() {
               ) : apiProfile ? (
                 <>
                   {/* Platform Performance Section */}
-                  {apiProfile.platforms.length > 0 && (
+                  {apiProfile.platforms && apiProfile.platforms.length > 0 && (
                     <div className="mb-8">
                       <div className="flex items-center justify-between mb-6">
                         <h2 className="text-xl font-bold text-foreground">Platform Performance</h2>
@@ -711,6 +712,6 @@ export default function SocialMediaPackages() {
         apiProfile={apiProfile}
         onProfileUpdate={handleProfileUpdate}
       />
-    </div>
+    </>
   );
 }
