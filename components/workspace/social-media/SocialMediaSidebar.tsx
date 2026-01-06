@@ -1,3 +1,5 @@
+// components/workspace/SocialMediaSidebar.tsx - FIXED ACTIVE STATE LOGIC
+
 "use client";
 
 import React from "react";
@@ -16,8 +18,6 @@ import {
   Rss,
 } from "lucide-react";
 
-
-
 /* ---------------- MENU ITEMS ---------------- */
 
 const menuItems = [
@@ -33,15 +33,16 @@ const menuItems = [
   { id: "settings", label: "Settings", icon: Settings, href: "/workspace/settings" },
 ];
 
-/* ---------------- INVENTORY SUBMENU ---------------- */
+/* ---------------- INVENTORY SUBMENU - KEEP ORIGINAL PATHS ---------------- */
 
 const inventorySubmenu = [
   { id: "news-paper", label: "News Paper", href: "/workspace" },
   { id: "magazine", label: "Magazine", href: "/workspace" },
   { id: "web-portal", label: "Web Portal", href: "/workspace/web-portal" },
-  { id: "radio", label: "Radio", href: "/radio" },
-    { id: "transit-media", label: "Transit Media", href: "/workspace/transit-media" },
-  { id: "tv", label: "TV", href: "/radio" },
+  { id: "radio", label: "Radio", href: "/workspace/radio" },
+  { id: "transit-media", label: "Transit Media", href: "/workspace/transit-media" },
+  { id: "tv", label: "TV", href: "/workspace/radio" },
+  { id: "social-media", label: "Social Media", href: "/workspace/social-media" },
 ];
 
 /* ---------------- COMPONENT ---------------- */
@@ -50,17 +51,24 @@ export function SocialMediaSidebar() {
   const pathname = usePathname();
   const [inventoryOpen, setInventoryOpen] = React.useState(false);
 
-  /* Auto-open inventory if user is inside workspace inventory routes */
+  // ✅ Check if current path is within inventory submenu
+  const isInventoryRoute = inventorySubmenu.some(item => 
+    pathname.startsWith(item.href) && pathname !== item.href
+  ) || pathname === "/workspace" || pathname.startsWith("/workspace/web-portal") || 
+     pathname.startsWith("/workspace/radio") || pathname.startsWith("/workspace/transit-media") ||
+     pathname.startsWith("/workspace/social-media");
+
+  // ✅ Auto-open inventory if user is inside any inventory route
   React.useEffect(() => {
-    if (pathname.startsWith("/workspace")) {
+    if (isInventoryRoute) {
       setInventoryOpen(true);
     }
-  }, [pathname]);
+  }, [pathname, isInventoryRoute]);
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 flex flex-col">
+    <div className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40">
       {/* Logo */}
-      <div className="p-6 border-b border-gray-200">
+      <div className="p-6 border-b border-gray-200 flex-shrink-0">
         <h1 className="text-2xl font-bold text-gray-900">CineArtery</h1>
       </div>
 
@@ -68,8 +76,15 @@ export function SocialMediaSidebar() {
       <nav className="flex-1 overflow-y-auto py-4">
         {menuItems.map((item) => {
           const Icon = item.icon;
-          const isActive =
-            item.href && pathname.startsWith(item.href);
+          
+          // ✅ For regular menu items (not inventory), check path match
+          // But exclude if we're in an inventory route
+          const isActive = item.href 
+            ? pathname === item.href || (pathname.startsWith(item.href) && !isInventoryRoute)
+            : false;
+          
+          // ✅ For inventory parent, only highlight if we're in an inventory route
+          const isInventoryActive = item.hasSubmenu && isInventoryRoute;
 
           return (
             <div key={item.id}>
@@ -77,15 +92,15 @@ export function SocialMediaSidebar() {
                 <button
                   onClick={() => setInventoryOpen(!inventoryOpen)}
                   className={`w-full flex items-center px-6 py-3 text-sm font-medium transition-colors ${
-                    pathname.startsWith("/workspace")
+                    isInventoryActive
                       ? "bg-blue-50 text-blue-600 border-r-2 border-blue-600"
                       : "text-gray-700 hover:bg-gray-50"
                   }`}
                 >
-                  <Icon className="w-5 h-5 mr-3" />
+                  <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
                   <span className="flex-1 text-left">{item.label}</span>
                   <svg
-                    className={`w-4 h-4 transition-transform ${
+                    className={`w-4 h-4 flex-shrink-0 transition-transform ${
                       inventoryOpen ? "rotate-180" : ""
                     }`}
                     fill="none"
@@ -109,16 +124,33 @@ export function SocialMediaSidebar() {
                       : "text-gray-700 hover:bg-gray-50"
                   }`}
                 >
-                  <Icon className="w-5 h-5 mr-3" />
-                  {item.label}
+                  <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                  <span>{item.label}</span>
                 </Link>
               )}
 
               {/* Inventory Submenu */}
               {item.id === "inventory" && inventoryOpen && (
-                <div className="bg-gray-50 border-l-2 border-blue-600 ml-6">
+                <div className="bg-gray-50 border-l-2 border-blue-200 ml-6">
                   {inventorySubmenu.map((subItem) => {
-                    const isSubActive = pathname.startsWith(subItem.href);
+                    // ✅ FIXED: Check exact match based on ID to avoid multiple blues
+                    let isSubActive = false;
+                    
+                    if (subItem.id === 'news-paper') {
+                      isSubActive = pathname === '/workspace' || pathname === '/workspace/newspaper';
+                    } else if (subItem.id === 'magazine') {
+                      isSubActive = pathname === '/workspace/magazine';
+                    } else if (subItem.id === 'web-portal') {
+                      isSubActive = pathname.startsWith('/workspace/web-portal');
+                    } else if (subItem.id === 'radio') {
+                      isSubActive = pathname.startsWith('/workspace/radio') && !pathname.startsWith('/workspace/transit');
+                    } else if (subItem.id === 'transit-media') {
+                      isSubActive = pathname.startsWith('/workspace/transit-media');
+                    } else if (subItem.id === 'tv') {
+                      isSubActive = pathname.startsWith('/workspace/tv');
+                    } else if (subItem.id === 'social-media') {
+                      isSubActive = pathname.startsWith('/workspace/social-media');
+                    }
 
                     return (
                       <Link
@@ -126,11 +158,11 @@ export function SocialMediaSidebar() {
                         href={subItem.href}
                         className={`w-full flex items-center px-6 py-2.5 text-sm transition-colors ${
                           isSubActive
-                            ? "text-blue-600 font-medium bg-blue-50"
-                            : "text-gray-600 hover:text-gray-900"
+                            ? "text-blue-600 font-medium bg-blue-100 border-r-2 border-blue-600"
+                            : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                         }`}
                       >
-                        {subItem.label}
+                        <span className="truncate">{subItem.label}</span>
                       </Link>
                     );
                   })}
@@ -142,7 +174,7 @@ export function SocialMediaSidebar() {
       </nav>
 
       {/* Bottom CTA */}
-      <div className="p-6 border-t border-gray-200">
+      <div className="p-6 border-t border-gray-200 flex-shrink-0">
         <div className="bg-blue-600 text-white rounded-lg p-4 text-center">
           <Rss className="w-8 h-8 mx-auto mb-2" />
           <h3 className="font-semibold mb-1">CineArtery</h3>
