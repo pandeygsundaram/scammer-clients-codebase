@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
+// import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
 import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 import { CreateAdsTab } from '@/components/radio/CreateAdsTab';
 import { TimeSlotsTab } from '@/components/radio/TimeSlotsTab';
@@ -31,9 +31,7 @@ const [userInfo, setUserInfo] = useState({
     <>
       <Toaster position="top-right" />
       
-      <div className="flex min-h-screen bg-gray-50">
-        {/* Radio Sidebar */}
-        <SocialMediaSidebar />
+     
         
         {/* Radio TopBar */}
         <AgencyTopBar
@@ -44,7 +42,7 @@ const [userInfo, setUserInfo] = useState({
         />
 
         {/* Main Content - Offset for 250px sidebar and topbar */}
-        <div className="pt-14">
+        <div className="flex-1 overflow-y-auto pt-16">
           {/* Page Header */}
           <div className="bg-white px-6 pt-6 pb-0">
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Workspace</h1>
@@ -239,7 +237,6 @@ const [userInfo, setUserInfo] = useState({
             )}
           </div>
         </div>
-      </div>
     </>
   );
 }
