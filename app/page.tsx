@@ -1,4 +1,5 @@
-// app/page.tsx
+// app/page.tsx - ALTERNATIVE (Use this as main dashboard)
+
 import { auth } from '@/lib/auth/authConfig';
 import { redirect } from 'next/navigation';
 
@@ -18,6 +19,7 @@ export default async function Dashboard() {
     redirect('/auth/login');
   }
 
+  // ✅ This is now your main authenticated landing page
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
       <Sidebar />

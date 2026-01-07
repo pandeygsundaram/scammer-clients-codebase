@@ -1,23 +1,22 @@
-// app/onboarding/production/page.tsx
+// app/onboarding/production/page.tsx - ADD BACKEND SAVE
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, ChevronLeft, AlertCircle } from 'lucide-react';
 import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS } from '@/lib/api/accountServices';
+import { userProfileAPI } from '@/lib/api/userProfile';
 
 export default function ProductionWorkflowPage() {
   const router = useRouter();
   
-  // Data states
   const [services, setServices] = useState<AccountService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  // Hover state
+  const [isSaving, setIsSaving] = useState(false);
   const [hoveredType, setHoveredType] = useState<string | null>(null);
 
-  // Fetch production services from API
   useEffect(() => {
     const fetchProductionServices = async () => {
       try {
@@ -27,7 +26,6 @@ export default function ProductionWorkflowPage() {
         const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.PRODUCTION);
 
         if (response.status_code === 200 && response.data) {
-          // Filter only active services
           const activeServices = response.data.filter((service) => service.is_active);
           setServices(activeServices);
         } else {
@@ -44,17 +42,39 @@ export default function ProductionWorkflowPage() {
     fetchProductionServices();
   }, []);
 
-  const handleServiceSelect = (service: AccountService) => {
-    // Store selected service in sessionStorage
+  const handleServiceSelect = async (service: AccountService) => {
+    setIsSaving(true);
+    
     sessionStorage.setItem('selectedProductionService', JSON.stringify(service));
     
-    // Mark onboarding as complete
+    try {
+      const token = localStorage.getItem('cineartery_auth_token');
+      
+      if (token) {
+        const accountTypeId = ACCOUNT_TYPE_IDS.PRODUCTION;
+        const serviceIds = [service.id];
+        
+        console.log('Saving to backend:', { accountTypeId, serviceIds });
+        
+        const response = await userProfileAPI.updateAccountServices(
+          token,
+          [accountTypeId],
+          serviceIds
+        );
+        
+        console.log('Backend response:', response);
+      }
+    } catch (error) {
+      console.error('Error saving to backend:', error);
+    }
+    
     sessionStorage.setItem('onboardingCompleted', 'true');
-    sessionStorage.setItem('isNewUser', 'false'); // User is no longer "new"
+    sessionStorage.setItem('isNewUser', 'false');
     
     console.log('Selected production service:', service);
     console.log('Onboarding complete, redirecting to dashboard');
-    router.push('/');
+    
+    window.location.href = '/';
   };
 
   return (
@@ -63,7 +83,6 @@ export default function ProductionWorkflowPage() {
       style={{ backgroundImage: 'url(/after-login/bg.png)' }}
     >
       <div className="w-full max-w-xl">
-        {/* Header */}
         <div className="mb-8">
           <h1 className="text-white text-2xl font-semibold mb-2">
             Join the Production Workflow
@@ -76,7 +95,6 @@ export default function ProductionWorkflowPage() {
           </p>
         </div>
 
-        {/* Loading State */}
         {isLoading && (
           <div className="bg-white rounded-3xl p-12 shadow-2xl">
             <div className="flex flex-col items-center justify-center">
@@ -86,7 +104,6 @@ export default function ProductionWorkflowPage() {
           </div>
         )}
 
-        {/* Error State */}
         {error && !isLoading && (
           <div className="bg-white rounded-3xl p-8 shadow-2xl">
             <div className="flex flex-col items-center justify-center text-center">
@@ -105,7 +122,6 @@ export default function ProductionWorkflowPage() {
           </div>
         )}
 
-        {/* Cards */}
         {!isLoading && !error && (
           <>
             <div className="space-y-4 mb-8">
@@ -115,11 +131,12 @@ export default function ProductionWorkflowPage() {
                   onClick={() => handleServiceSelect(service)}
                   onMouseEnter={() => setHoveredType(service.id)}
                   onMouseLeave={() => setHoveredType(null)}
+                  disabled={isSaving}
                   className={`w-full flex items-center justify-between p-5 rounded-2xl border-2 transition-all duration-200 ${
                     hoveredType === service.id
                       ? 'bg-white border-white shadow-xl scale-[1.02]'
                       : 'bg-white/95 border-white/50 hover:border-white'
-                  }`}
+                  } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <span className="text-gray-900 font-medium">{service.name}</span>
                   <div
@@ -129,28 +146,31 @@ export default function ProductionWorkflowPage() {
                         : 'bg-blue-50 border border-blue-200'
                     }`}
                   >
-                    <ChevronRight
-                      className={`w-5 h-5 transition-colors ${
-                        hoveredType === service.id ? 'text-white' : 'text-blue-500'
-                      }`}
-                    />
+                    {isSaving ? (
+                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    ) : (
+                      <ChevronRight
+                        className={`w-5 h-5 transition-colors ${
+                          hoveredType === service.id ? 'text-white' : 'text-blue-500'
+                        }`}
+                      />
+                    )}
                   </div>
                 </button>
               ))}
             </div>
 
-            {/* Empty State */}
             {services.length === 0 && (
               <div className="bg-white rounded-3xl p-12 shadow-2xl text-center">
                 <p className="text-gray-600">No production services available</p>
               </div>
             )}
 
-            {/* Navigation Buttons */}
             <div className="flex items-center justify-between">
               <button
                 onClick={() => router.back()}
-                className="px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors flex items-center gap-2"
+                disabled={isSaving}
+                className="px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors flex items-center gap-2 disabled:opacity-50"
               >
                 <ChevronLeft className="w-4 h-4" />
                 Previous
