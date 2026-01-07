@@ -1,4 +1,4 @@
-// components/workspace/SocialMediaSidebar.tsx - FIXED ACTIVE STATE LOGIC
+// components/workspace/SocialMediaSidebar.tsx - COMPLETE DYNAMIC VERSION
 
 "use client";
 
@@ -16,7 +16,9 @@ import {
   MessageSquare,
   Settings,
   Rss,
+  Loader2,
 } from "lucide-react";
+import { userProfileAPI, getInventoryRoutesForServices } from "@/lib/api/userProfile";
 
 /* ---------------- MENU ITEMS ---------------- */
 
@@ -33,32 +35,57 @@ const menuItems = [
   { id: "settings", label: "Settings", icon: Settings, href: "/workspace/settings" },
 ];
 
-/* ---------------- INVENTORY SUBMENU - KEEP ORIGINAL PATHS ---------------- */
-
-const inventorySubmenu = [
-  { id: "news-paper", label: "News Paper", href: "/workspace" },
-  { id: "magazine", label: "Magazine", href: "/workspace" },
-  { id: "web-portal", label: "Web Portal", href: "/workspace/web-portal" },
-  { id: "radio", label: "Radio", href: "/workspace/radio" },
-  { id: "transit-media", label: "Transit Media", href: "/workspace/transit-media" },
-  { id: "tv", label: "TV", href: "/workspace/radio" },
-  { id: "social-media", label: "Social Media", href: "/workspace/social-media" },
-];
-
 /* ---------------- COMPONENT ---------------- */
 
 export function SocialMediaSidebar() {
   const pathname = usePathname();
   const [inventoryOpen, setInventoryOpen] = React.useState(false);
+  const [inventorySubmenu, setInventorySubmenu] = React.useState<Array<{
+    id: string;
+    label: string;
+    href: string;
+  }>>([]);
+  const [isLoadingMenu, setIsLoadingMenu] = React.useState(true);
 
-  // ✅ Check if current path is within inventory submenu
+  // Fetch user's services and build dynamic menu
+  React.useEffect(() => {
+    const loadUserServices = async () => {
+      try {
+        setIsLoadingMenu(true);
+        const token = localStorage.getItem('cineartery_auth_token');
+        
+        if (!token) {
+          console.log('No auth token found');
+          setIsLoadingMenu(false);
+          return;
+        }
+
+        const response = await userProfileAPI.getProfile(token);
+        
+        if (response.data && response.data.account_service) {
+          const routes = getInventoryRoutesForServices(response.data.account_service);
+          console.log('User services:', response.data.account_service);
+          console.log('Generated inventory routes:', routes);
+          setInventorySubmenu(routes);
+        } else {
+          console.log('No services found in user profile');
+        }
+      } catch (error) {
+        console.error('Error loading user services:', error);
+      } finally {
+        setIsLoadingMenu(false);
+      }
+    };
+
+    loadUserServices();
+  }, []);
+
+  // Check if current path is within inventory submenu
   const isInventoryRoute = inventorySubmenu.some(item => 
-    pathname.startsWith(item.href) && pathname !== item.href
-  ) || pathname === "/workspace" || pathname.startsWith("/workspace/web-portal") || 
-     pathname.startsWith("/workspace/radio") || pathname.startsWith("/workspace/transit-media") ||
-     pathname.startsWith("/workspace/social-media");
+    pathname.startsWith(item.href)
+  );
 
-  // ✅ Auto-open inventory if user is inside any inventory route
+  // Auto-open inventory if user is inside any inventory route
   React.useEffect(() => {
     if (isInventoryRoute) {
       setInventoryOpen(true);
@@ -77,13 +104,10 @@ export function SocialMediaSidebar() {
         {menuItems.map((item) => {
           const Icon = item.icon;
           
-          // ✅ For regular menu items (not inventory), check path match
-          // But exclude if we're in an inventory route
           const isActive = item.href 
             ? pathname === item.href || (pathname.startsWith(item.href) && !isInventoryRoute)
             : false;
           
-          // ✅ For inventory parent, only highlight if we're in an inventory route
           const isInventoryActive = item.hasSubmenu && isInventoryRoute;
 
           return (
@@ -129,43 +153,36 @@ export function SocialMediaSidebar() {
                 </Link>
               )}
 
-              {/* Inventory Submenu */}
+              {/* Inventory Submenu - Dynamic */}
               {item.id === "inventory" && inventoryOpen && (
                 <div className="bg-gray-50 border-l-2 border-blue-200 ml-6">
-                  {inventorySubmenu.map((subItem) => {
-                    // ✅ FIXED: Check exact match based on ID to avoid multiple blues
-                    let isSubActive = false;
-                    
-                    if (subItem.id === 'news-paper') {
-                      isSubActive = pathname === '/workspace' || pathname === '/workspace/newspaper';
-                    } else if (subItem.id === 'magazine') {
-                      isSubActive = pathname === '/workspace/magazine';
-                    } else if (subItem.id === 'web-portal') {
-                      isSubActive = pathname.startsWith('/workspace/web-portal');
-                    } else if (subItem.id === 'radio') {
-                      isSubActive = pathname.startsWith('/workspace/radio') && !pathname.startsWith('/workspace/transit');
-                    } else if (subItem.id === 'transit-media') {
-                      isSubActive = pathname.startsWith('/workspace/transit-media');
-                    } else if (subItem.id === 'tv') {
-                      isSubActive = pathname.startsWith('/workspace/tv');
-                    } else if (subItem.id === 'social-media') {
-                      isSubActive = pathname.startsWith('/workspace/social-media');
-                    }
+                  {isLoadingMenu ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                    </div>
+                  ) : inventorySubmenu.length > 0 ? (
+                    inventorySubmenu.map((subItem) => {
+                      const isSubActive = pathname.startsWith(subItem.href);
 
-                    return (
-                      <Link
-                        key={subItem.id}
-                        href={subItem.href}
-                        className={`w-full flex items-center px-6 py-2.5 text-sm transition-colors ${
-                          isSubActive
-                            ? "text-blue-600 font-medium bg-blue-100 border-r-2 border-blue-600"
-                            : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                        }`}
-                      >
-                        <span className="truncate">{subItem.label}</span>
-                      </Link>
-                    );
-                  })}
+                      return (
+                        <Link
+                          key={subItem.id}
+                          href={subItem.href}
+                          className={`w-full flex items-center px-6 py-2.5 text-sm transition-colors ${
+                            isSubActive
+                              ? "text-blue-600 font-medium bg-blue-100 border-r-2 border-blue-600"
+                              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                          }`}
+                        >
+                          <span className="truncate">{subItem.label}</span>
+                        </Link>
+                      );
+                    })
+                  ) : (
+                    <div className="px-6 py-2.5 text-xs text-gray-500">
+                      No services configured
+                    </div>
+                  )}
                 </div>
               )}
             </div>

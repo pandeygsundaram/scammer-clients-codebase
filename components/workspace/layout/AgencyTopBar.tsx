@@ -64,9 +64,9 @@ export function AgencyTopBar({
         {/* Left - Account Type Badge */}
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2.5">
-            <span className="px-2.5 py-1 bg-blue-100 text-blue-600 text-xs font-bold rounded">
+            {/* <span className="px-2.5 py-1 bg-blue-100 text-blue-600 text-xs font-bold rounded">
               {accountType}
-            </span>
+            </span> */}
           </div>
         </div>
 
@@ -85,22 +85,22 @@ export function AgencyTopBar({
         {/* Right Side Actions */}
         <div className="flex items-center gap-2">
           {/* Notifications */}
-          <button className="relative p-2 hover:bg-gray-100 rounded-lg transition-colors">
+          {/* <button className="relative p-2 hover:bg-gray-100 rounded-lg transition-colors">
             <Bell className="w-5 h-5 text-gray-600" />
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
-          </button>
+          </button> */}
 
           {/* Messages */}
-          <button className="relative p-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+          {/* <button className="relative p-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
             <MessageSquare className="w-5 h-5 text-white" />
-          </button>
+          </button> */}
 
           {/* Language Selector */}
-          <button className="flex items-center gap-2 px-3 py-1.5 hover:bg-gray-100 rounded-lg transition-colors">
+          {/* <button className="flex items-center gap-2 px-3 py-1.5 hover:bg-gray-100 rounded-lg transition-colors">
             <span className="text-lg">🇬🇧</span>
             <span className="text-sm text-gray-600 font-medium">English</span>
             <ChevronDown className="w-4 h-4 text-gray-500" />
-          </button>
+          </button> */}
 
           {/* User Profile with Dropdown */}
           <div className="relative user-menu-container">
