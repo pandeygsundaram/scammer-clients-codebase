@@ -1,3 +1,5 @@
+// lib/api/cart.ts - COMPLETE FIXED VERSION
+
 import { API_ENDPOINTS, getAuthToken } from './config';
 
 export interface CartItem {
@@ -156,6 +158,12 @@ export function calculateRadioCartItemPrice(
 async function verifyMediaExists(mediaId: string, itemType: 'print' | 'broadcast'): Promise<boolean> {
   try {
     const token = await getAuthToken();
+    
+    if (!token) {
+      console.log('⏭️ No token for media verification');
+      return false;
+    }
+    
     let endpoint: string;
     
     if (itemType === 'broadcast') {
@@ -191,6 +199,19 @@ export const cartAPI = {
   async getAll(): Promise<CartSummary> {
     try {
       const token = await getAuthToken();
+      
+      // ✅ If no token, return empty cart silently (don't log error)
+      if (!token) {
+        console.log('⏭️ No auth token - returning empty cart');
+        return {
+          items: [],
+          total_items: 0,
+          subtotal: 0,
+          gst: 0,
+          total: 0,
+        };
+      }
+
       const response = await fetch(API_ENDPOINTS.cart.getAll, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -199,6 +220,19 @@ export const cartAPI = {
       });
 
       if (!response.ok) {
+        // ✅ Handle 401 silently - user is not authenticated
+        if (response.status === 401) {
+          console.log('⏭️ 401 Unauthorized - user not authenticated, returning empty cart');
+          return {
+            items: [],
+            total_items: 0,
+            subtotal: 0,
+            gst: 0,
+            total: 0,
+          };
+        }
+        
+        // Log other errors
         console.error('❌ Cart API getAll failed with status:', response.status);
         return {
           items: [],
@@ -350,6 +384,12 @@ export const cartAPI = {
   async getById(id: string | number): Promise<CartItem | null> {
     try {
       const token = await getAuthToken();
+      
+      if (!token) {
+        console.log('⏭️ No token for getById');
+        return null;
+      }
+
       const response = await fetch(API_ENDPOINTS.cart.getById(id), {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -372,6 +412,10 @@ export const cartAPI = {
   async create(item: CartItemCreate): Promise<CartItem | null> {
     try {
       const token = await getAuthToken();
+      
+      if (!token) {
+        throw new Error('Not authenticated. Please log in first.');
+      }
       
       // Determine item type
       const itemType = item.item_type || (item.radio_id ? 'broadcast' : 'print');
@@ -583,6 +627,11 @@ export const cartAPI = {
   ): Promise<CartItem | null> {
     try {
       const token = await getAuthToken();
+      
+      if (!token) {
+        throw new Error('Not authenticated. Please log in first.');
+      }
+
       const payload: any = {};
 
       if (updates.ad_format !== undefined) {
@@ -640,6 +689,11 @@ export const cartAPI = {
 
     try {
       const token = await getAuthToken();
+      
+      if (!token) {
+        throw new Error('Not authenticated. Please log in first.');
+      }
+
       console.log('📤 Deleting cart item:', id);
 
       const response = await fetch(API_ENDPOINTS.cart.delete(id), {

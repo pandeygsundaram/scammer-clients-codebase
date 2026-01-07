@@ -1,7 +1,9 @@
-// contexts/CartContext.tsx
+// contexts/CartContext.tsx - COMPLETE FIX WITH useSession
+
 'use client';
 
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
 import { cartAPI, CartItemCreate, CartSummary } from '@/lib/api/cart';
 import toast from 'react-hot-toast';
 
@@ -27,10 +29,18 @@ const EMPTY_CART: CartSummary = {
 };
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { data: session, status } = useSession();
   const [cart, setCart] = useState<CartSummary>(EMPTY_CART);
   const [isLoading, setIsLoading] = useState(false);
 
   const refreshCart = useCallback(async () => {
+    // ✅ Only fetch cart if authenticated
+    if (status !== 'authenticated') {
+      console.log('⏭️ Skipping cart fetch - not authenticated (status:', status, ')');
+      setCart(EMPTY_CART);
+      return;
+    }
+
     try {
       const cartData = await cartAPI.getAll();
       console.log('🔄 Cart refreshed:', cartData);
@@ -38,25 +48,46 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch (error: any) {
       console.error('Error refreshing cart:', error);
       
-      // Handle 500 errors gracefully - don't show error toast on initial load
+      // Handle auth errors silently
+      if (error.message?.includes('401') || error.message?.includes('Session expired')) {
+        console.warn('⚠️ Cart fetch failed - authentication issue');
+        setCart(EMPTY_CART);
+        return;
+      }
+      
+      // Handle 500 errors gracefully
       if (error.message?.includes('500')) {
         console.warn('⚠️ Cart API returned 500 - using empty cart');
       }
       
       setCart(EMPTY_CART);
     }
-  }, []);
+  }, [status]);
 
+  // ✅ Only refresh cart when authenticated
   useEffect(() => {
-    refreshCart();
-  }, [refreshCart]);
+    if (status === 'authenticated') {
+      console.log('✅ User authenticated - fetching cart');
+      refreshCart();
+    } else if (status === 'unauthenticated') {
+      console.log('⏭️ User not authenticated - clearing cart');
+      setCart(EMPTY_CART);
+    } else {
+      console.log('⏳ Auth status loading...');
+    }
+  }, [status, refreshCart]);
 
   const addToCart = useCallback(
     async (item: CartItemCreate) => {
+      // ✅ Check authentication first
+      if (status !== 'authenticated') {
+        toast.error('Please log in to add items to cart');
+        return;
+      }
+
       try {
         setIsLoading(true);
         
-        // Determine if this is a radio or newspaper item
         const itemType = item.item_type || (item.radio_id ? 'broadcast' : 'print');
         const mediaId = String(itemType === 'broadcast' ? item.radio_id : item.newspaper_id);
         
@@ -120,10 +151,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [cart, refreshCart]
+    [cart, refreshCart, status]
   );
 
   const removeFromCart = useCallback(async (id: string | number) => {
+    if (status !== 'authenticated') {
+      toast.error('Please log in to manage cart');
+      return;
+    }
+
     if (!id) {
       console.error('❌ Cannot remove item: ID is undefined');
       toast.error('Cannot remove item: Invalid ID');
@@ -164,10 +200,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [status]);
 
   const updateQuantity = useCallback(
     async (id: string | number, quantity: number) => {
+      if (status !== 'authenticated') {
+        toast.error('Please log in to update cart');
+        return;
+      }
+
       if (quantity < 1) {
         toast.error('Quantity must be at least 1');
         return;
@@ -192,11 +233,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [refreshCart]
+    [refreshCart, status]
   );
 
   const clearCart = useCallback(
     async () => {
+      if (status !== 'authenticated') {
+        toast.error('Please log in to clear cart');
+        return;
+      }
+
       if (!cart?.items || cart.items.length === 0) {
         toast.error('Cart is already empty');
         return;
@@ -221,7 +267,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [cart]
+    [cart, status]
   );
 
   const cartCount = cart?.total_items || 0;

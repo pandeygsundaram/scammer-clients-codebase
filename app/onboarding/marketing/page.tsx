@@ -1,4 +1,5 @@
-// app/onboarding/marketing/page.tsx
+// app/onboarding/marketing/page.tsx - COMPLETE WITH BACKEND SAVE
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
 import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
 import { getWorkspaceRouteForService } from '@/lib/api/accountServices';
+import { userProfileAPI } from '@/lib/api/userProfile';
 
 export default function MarketingServicesPage() {
   const router = useRouter();
@@ -14,6 +16,7 @@ export default function MarketingServicesPage() {
   const [services, setServices] = useState<AccountService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   
   // Selection state
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
@@ -52,32 +55,59 @@ export default function MarketingServicesPage() {
     );
   };
 
-  const handleNext = () => {
-    if (selectedServices.length > 0) {
-      // Get selected service objects
-      const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
+  const handleNext = async () => {
+    if (selectedServices.length === 0) return;
+    
+    setIsSaving(true);
+    const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
+    
+    // Store selected services in sessionStorage
+    sessionStorage.setItem('selectedMarketingServices', JSON.stringify(selectedServiceObjs));
+    
+    try {
+      // Get token
+      const token = localStorage.getItem('cineartery_auth_token');
       
-      // Store selected services in sessionStorage
-      sessionStorage.setItem('selectedMarketingServices', JSON.stringify(selectedServiceObjs));
-      
-      // Mark onboarding as complete
-      sessionStorage.setItem('onboardingCompleted', 'true');
-      sessionStorage.setItem('isNewUser', 'false');
-      
-      // Determine workspace route based on primary selected service
-      const primaryService = selectedServiceObjs[0]; // First selected service
-      const workspaceRoute = getWorkspaceRouteForService(primaryService.name, primaryService.tags);
-      
-      console.log('Selected marketing services:', selectedServiceObjs);
-      console.log('Primary service:', primaryService.name);
-      console.log('Routing to workspace:', workspaceRoute);
-      
-      // Store primary service for later use
-      sessionStorage.setItem('primaryService', JSON.stringify(primaryService));
-      
-      // Use hard redirect to ensure clean navigation
-      window.location.href = workspaceRoute;
+      if (token) {
+        // Get account type ID for Marketing
+        const accountTypeId = ACCOUNT_TYPE_IDS.MARKETING;
+        const serviceIds = selectedServices;
+        
+        console.log('Saving to backend:', { accountTypeId, serviceIds });
+        
+        // Save to backend
+        const response = await userProfileAPI.updateAccountServices(
+          token,
+          [accountTypeId],
+          serviceIds
+        );
+        
+        console.log('Backend response:', response);
+      } else {
+        console.warn('No auth token found, skipping backend save');
+      }
+    } catch (error) {
+      console.error('Error saving to backend:', error);
+      // Continue anyway - data is stored locally
     }
+    
+    // Mark onboarding as complete
+    sessionStorage.setItem('onboardingCompleted', 'true');
+    sessionStorage.setItem('isNewUser', 'false');
+    
+    // Determine workspace route based on primary selected service
+    const primaryService = selectedServiceObjs[0];
+    const workspaceRoute = getWorkspaceRouteForService(primaryService.name, primaryService.tags);
+    
+    console.log('Selected marketing services:', selectedServiceObjs);
+    console.log('Primary service:', primaryService.name);
+    console.log('Routing to workspace:', workspaceRoute);
+    
+    // Store primary service for later use
+    sessionStorage.setItem('primaryService', JSON.stringify(primaryService));
+    
+    // Use hard redirect to ensure clean navigation
+    window.location.href = workspaceRoute;
   };
 
   return (
@@ -138,11 +168,12 @@ export default function MarketingServicesPage() {
                   <button
                     key={service.id}
                     onClick={() => toggleService(service.id)}
+                    disabled={isSaving}
                     className={`relative flex flex-col items-start p-5 rounded-2xl border-2 transition-all duration-200 text-left min-h-[120px] ${
                       isSelected
                         ? 'bg-white border-white shadow-xl'
                         : 'bg-white/95 border-white/50 hover:border-white hover:shadow-lg'
-                    }`}
+                    } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
                     <div className="flex items-start justify-between w-full mb-3">
                       <div className="flex-1">
@@ -183,18 +214,28 @@ export default function MarketingServicesPage() {
             <div className="flex items-center justify-between">
               <button
                 onClick={() => router.back()}
-                className="px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors flex items-center gap-2"
+                disabled={isSaving}
+                className="px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors flex items-center gap-2 disabled:opacity-50"
               >
                 <ChevronLeft className="w-4 h-4" />
                 Previous
               </button>
               <button
                 onClick={handleNext}
-                disabled={selectedServices.length === 0}
+                disabled={selectedServices.length === 0 || isSaving}
                 className="px-6 py-2.5 bg-white hover:bg-gray-100 disabled:bg-white/50 disabled:cursor-not-allowed text-blue-600 rounded-xl font-medium transition-colors flex items-center gap-2"
               >
-                Complete Profile
-                <ChevronRight className="w-4 h-4" />
+                {isSaving ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    Complete Profile
+                    <ChevronRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
             </div>
           </>

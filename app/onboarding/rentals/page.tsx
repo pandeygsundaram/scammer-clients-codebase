@@ -1,23 +1,22 @@
-// app/onboarding/rentals/page.tsx
+// app/onboarding/rentals/page.tsx - ADD BACKEND SAVE
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
 import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
+import { userProfileAPI } from '@/lib/api/userProfile';
 
 export default function RentalServicesPage() {
   const router = useRouter();
   
-  // Data states
   const [services, setServices] = useState<AccountService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  // Selection state
+  const [isSaving, setIsSaving] = useState(false);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
 
-  // Fetch rental services from API
   useEffect(() => {
     const fetchRentalServices = async () => {
       try {
@@ -27,7 +26,6 @@ export default function RentalServicesPage() {
         const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.RENTALS);
 
         if (response.status_code === 200 && response.data) {
-          // Filter only active services
           const activeServices = response.data.filter((service) => service.is_active);
           setServices(activeServices);
         } else {
@@ -52,20 +50,42 @@ export default function RentalServicesPage() {
     );
   };
 
-  const handleNext = () => {
-    if (selectedServices.length > 0) {
-      // Store selected services in sessionStorage
-      const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
-      sessionStorage.setItem('selectedRentalServices', JSON.stringify(selectedServiceObjs));
+  const handleNext = async () => {
+    if (selectedServices.length === 0) return;
+    
+    setIsSaving(true);
+    const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
+    
+    sessionStorage.setItem('selectedRentalServices', JSON.stringify(selectedServiceObjs));
+    
+    try {
+      const token = localStorage.getItem('cineartery_auth_token');
       
-      // Mark onboarding as complete
-      sessionStorage.setItem('onboardingCompleted', 'true');
-      sessionStorage.setItem('isNewUser', 'false'); // User is no longer "new"
-      
-      console.log('Selected rental services:', selectedServiceObjs);
-      console.log('Onboarding complete, redirecting to dashboard');
-      router.push('/');
+      if (token) {
+        const accountTypeId = ACCOUNT_TYPE_IDS.RENTALS;
+        const serviceIds = selectedServices;
+        
+        console.log('Saving to backend:', { accountTypeId, serviceIds });
+        
+        const response = await userProfileAPI.updateAccountServices(
+          token,
+          [accountTypeId],
+          serviceIds
+        );
+        
+        console.log('Backend response:', response);
+      }
+    } catch (error) {
+      console.error('Error saving to backend:', error);
     }
+    
+    sessionStorage.setItem('onboardingCompleted', 'true');
+    sessionStorage.setItem('isNewUser', 'false');
+    
+    console.log('Selected rental services:', selectedServiceObjs);
+    console.log('Onboarding complete, redirecting to dashboard');
+    
+    window.location.href = '/';
   };
 
   return (
@@ -74,7 +94,6 @@ export default function RentalServicesPage() {
       style={{ backgroundImage: 'url(/after-login/bg.png)' }}
     >
       <div className="w-full max-w-3xl">
-        {/* Header */}
         <div className="mb-8">
           <h1 className="text-white text-2xl font-semibold mb-2">
             Choose your Rental services
@@ -87,7 +106,6 @@ export default function RentalServicesPage() {
           </p>
         </div>
 
-        {/* Loading State */}
         {isLoading && (
           <div className="bg-white rounded-3xl p-12 shadow-2xl">
             <div className="flex flex-col items-center justify-center">
@@ -97,7 +115,6 @@ export default function RentalServicesPage() {
           </div>
         )}
 
-        {/* Error State */}
         {error && !isLoading && (
           <div className="bg-white rounded-3xl p-8 shadow-2xl">
             <div className="flex flex-col items-center justify-center text-center">
@@ -116,7 +133,6 @@ export default function RentalServicesPage() {
           </div>
         )}
 
-        {/* Services Grid */}
         {!isLoading && !error && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
@@ -126,11 +142,12 @@ export default function RentalServicesPage() {
                   <button
                     key={service.id}
                     onClick={() => toggleService(service.id)}
+                    disabled={isSaving}
                     className={`relative flex items-start justify-between p-5 rounded-2xl border-2 transition-all duration-200 text-left ${
                       isSelected
                         ? 'bg-white border-white shadow-xl'
                         : 'bg-white/95 border-white/50 hover:border-white hover:shadow-lg'
-                    }`}
+                    } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
                     <div className="flex-1 pr-3">
                       <h3 className="font-semibold text-gray-900 mb-1">
@@ -154,29 +171,37 @@ export default function RentalServicesPage() {
               })}
             </div>
 
-            {/* Empty State */}
             {services.length === 0 && (
               <div className="bg-white rounded-3xl p-12 shadow-2xl text-center">
                 <p className="text-gray-600">No rental services available</p>
               </div>
             )}
 
-            {/* Navigation Buttons */}
             <div className="flex items-center justify-between">
               <button
                 onClick={() => router.back()}
-                className="px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors flex items-center gap-2"
+                disabled={isSaving}
+                className="px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors flex items-center gap-2 disabled:opacity-50"
               >
                 <ChevronLeft className="w-4 h-4" />
                 Previous
               </button>
               <button
                 onClick={handleNext}
-                disabled={selectedServices.length === 0}
+                disabled={selectedServices.length === 0 || isSaving}
                 className="px-6 py-2.5 bg-white hover:bg-gray-100 disabled:bg-white/50 disabled:cursor-not-allowed text-blue-600 rounded-xl font-medium transition-colors flex items-center gap-2"
               >
-                Complete Profile
-                <ChevronRight className="w-4 h-4" />
+                {isSaving ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    Complete Profile
+                    <ChevronRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
             </div>
           </>
