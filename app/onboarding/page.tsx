@@ -1,4 +1,5 @@
-// app/onboarding/page.tsx
+// app/onboarding/page.tsx - COMPLETE FIX
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -18,35 +19,35 @@ export default function OnboardingPage() {
   // Redirect if not authenticated
   useEffect(() => {
     if (status === "unauthenticated") {
-      console.log('User not authenticated, redirecting to login');
+      console.log('❌ User not authenticated, redirecting to login');
       router.replace('/auth/login');
     }
   }, [status, router]);
 
-  // Check if user should be here
+  // FIXED: Only redirect if onboarding is COMPLETED
   useEffect(() => {
     if (status === "authenticated") {
-      const isNewUser = sessionStorage.getItem('isNewUser');
       const onboardingCompleted = sessionStorage.getItem('onboardingCompleted');
+      const isNewUser = sessionStorage.getItem('isNewUser');
       
-      console.log('Onboarding check:', { isNewUser, onboardingCompleted });
+      console.log('🔍 Onboarding page check:', { isNewUser, onboardingCompleted });
       
-      // If onboarding is already completed, redirect to home
+      // ONLY redirect if onboarding is COMPLETED
       if (onboardingCompleted === 'true') {
-        console.log('Onboarding already completed, redirecting to home');
-        router.replace('/');
+        console.log('✅ Onboarding already completed, redirecting to workspace');
+        router.replace('/workspace');
         return;
       }
       
-      // If this is an existing user (not new), redirect to home
+      // If new user flag is explicitly false, redirect to workspace
       if (isNewUser === 'false') {
-        console.log('Existing user, redirecting to home');
-        router.replace('/');
+        console.log('✅ Not a new user, redirecting to workspace');
+        router.replace('/workspace');
         return;
       }
       
-      // If we're here, it's a new user who hasn't completed onboarding yet
-      console.log('New user in onboarding flow');
+      // Otherwise, stay on onboarding page
+      console.log('👤 New user in onboarding flow - staying on page');
     }
   }, [status, router]);
 
@@ -62,17 +63,17 @@ export default function OnboardingPage() {
         const response = await accountTypeAPI.getAccountTypes();
 
         if (response.status_code === 200 && response.data) {
-          // Filter only active account types and sort by group
           const activeTypes = response.data
             .filter((type) => type.is_active)
             .sort((a, b) => a.group - b.group);
           
           setAccountTypes(activeTypes);
+          console.log('✅ Account types loaded:', activeTypes.length);
         } else {
           throw new Error(response.message || 'Failed to fetch account types');
         }
       } catch (err) {
-        console.error('Error fetching account types:', err);
+        console.error('❌ Error fetching account types:', err);
         setError(err instanceof Error ? err.message : 'Failed to load account types');
       } finally {
         setIsLoading(false);
@@ -83,20 +84,17 @@ export default function OnboardingPage() {
   }, [status]);
 
   const handleRoleSelect = (accountType: AccountType) => {
-    // Get the onboarding route based on account type
     const route = getOnboardingRouteForAccountType(accountType.name);
     
-    // Store account type info in sessionStorage for later use
     sessionStorage.setItem('selectedAccountType', JSON.stringify({
       id: accountType.id,
       name: accountType.name,
       description: accountType.description,
     }));
     
-    // Mark onboarding as started
     sessionStorage.setItem('onboardingInProgress', 'true');
     
-    console.log('Selected account type:', accountType.name, 'routing to:', route);
+    console.log('✅ Selected account type:', accountType.name, 'routing to:', route);
     router.push(route);
   };
 
@@ -126,12 +124,10 @@ export default function OnboardingPage() {
       style={{ backgroundImage: 'url(/after-login/bg.png)' }}
     >
       <div className="w-full max-w-2xl">
-        {/* Header */}
         <h1 className="text-white text-2xl font-semibold text-center mb-8">
           Who are you signing up as?
         </h1>
 
-        {/* Loading State */}
         {isLoading && (
           <div className="bg-white rounded-3xl p-12 shadow-2xl">
             <div className="flex flex-col items-center justify-center">
@@ -141,7 +137,6 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Error State */}
         {error && !isLoading && (
           <div className="bg-white rounded-3xl p-8 shadow-2xl">
             <div className="flex flex-col items-center justify-center text-center">
@@ -160,7 +155,6 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Cards Container */}
         {!isLoading && !error && (
           <div className="bg-white rounded-3xl p-8 shadow-2xl">
             {accountTypes.length > 0 ? (

@@ -1,6 +1,7 @@
 // lib/api/accountServices.ts
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-backend-to6oqnny4a-el.a.run.app';
+import { userProfileAPI } from './userProfile';
 
 export interface AccountService {
   id: string;
@@ -168,3 +169,4 @@ export const getWorkspaceRouteByTags = (tags: string[]): string => {
   // Default
   return '/workspace';
 };
+export { userProfileAPI };

@@ -1,4 +1,5 @@
-// app/auth/login/page.tsx (or app/login/page.tsx)
+// app/auth/login/page.tsx - COMPLETE FIX WITH CORRECT ROUTING
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -16,7 +17,7 @@ export default function LoginPage() {
   const [isNewUser, setIsNewUser] = useState<boolean | null>(null);
   const router = useRouter();
   const { data: session, status } = useSession();
-  const [redirecting, setRedirecting] = useState(false);
+  const [hasRedirected, setHasRedirected] = useState(false);
 
   // Store token in localStorage when session is authenticated
   useEffect(() => {
@@ -44,30 +45,26 @@ export default function LoginPage() {
     }
   }, [status, session]);
 
-  // Simple redirect logic based only on isNewUser flag
+  // Redirect logic - only runs once
   useEffect(() => {
-    if (status === "authenticated" && !redirecting) {
-      setRedirecting(true);
+    if (status === "authenticated" && !hasRedirected) {
+      setHasRedirected(true);
       
       const storedIsNewUser = sessionStorage.getItem('isNewUser');
       
-      console.log('Authenticated, checking redirect:', { 
-        storedIsNewUser
-      });
+      console.log('🔄 Authenticated, checking redirect:', { storedIsNewUser });
       
-      // Simple logic:
-      // - New user (is_new_user = true) → /onboarding
-      // - Existing user (is_new_user = false) → / (home)
-      
+      // ✅ New user → /onboarding (to set up their account)
+      // ✅ Existing user → / (homepage - shows their respective dashboard based on account type)
       if (storedIsNewUser === 'true') {
-        console.log('New user - redirecting to onboarding');
+        console.log('✅ New user detected - redirecting to onboarding');
         window.location.href = '/onboarding';
       } else {
-        console.log('Existing user - redirecting to home');
+        console.log('✅ Existing user - redirecting to homepage (their respective dashboard)');
         window.location.href = '/';
       }
     }
-  }, [status, redirecting]);
+  }, [status, hasRedirected]);
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,6 +78,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     setMessage("");
+    
     fetch('/api/otp/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -92,11 +90,18 @@ export default function LoginPage() {
           setError(json.message || 'Failed to send OTP');
         } else {
           if (json.data) {
-            // Store the is_new_user flag from backend
-            setIsNewUser(json.data.is_new_user);
-            sessionStorage.setItem('isNewUser', json.data.is_new_user.toString());
+            // ✅ Store the is_new_user flag from backend
+            const newUserFlag = json.data.is_new_user;
+            setIsNewUser(newUserFlag);
+            sessionStorage.setItem('isNewUser', newUserFlag.toString());
             
-            console.log('OTP sent, is_new_user:', json.data.is_new_user);
+            // ✅ CRITICAL FIX: Clear onboarding completion flag for new users
+            if (newUserFlag === true) {
+              sessionStorage.removeItem('onboardingCompleted');
+              console.log('🆕 New user - cleared onboarding completion flag');
+            }
+            
+            console.log('📱 OTP sent, is_new_user:', newUserFlag);
           }
           setStep('otp');
           setMessage('OTP sent');
@@ -124,6 +129,7 @@ export default function LoginPage() {
       
       if (!verifyRes.ok || !verifyData.success) {
         setError(verifyData.message || 'Invalid OTP');
+        setLoading(false);
         return;
       }
       
@@ -140,26 +146,28 @@ export default function LoginPage() {
             mobile: phone,
           }));
           
-          // Store full profile
           localStorage.setItem('cineartery_user_profile', JSON.stringify(profile));
           
-          console.log('Profile data stored');
+          console.log('✅ Profile data stored');
         }
       }
+      
+      console.log('🔐 Signing in with NextAuth...');
       
       const res: any = await signIn('credentials', { redirect: false, mobile: phone, otp });
       
       if (res?.ok) {
         setMessage('Login successful');
         sessionStorage.setItem('userAuthenticated', 'true');
-        // Redirect will happen via useEffect based on isNewUser flag
+        console.log('✅ Login successful, redirect will happen via useEffect');
+        // Keep loading true - redirect will happen via useEffect
       } else {
         setError(res?.error || 'Session creation failed');
+        setLoading(false);
       }
     } catch (err) {
       setError('Sign in failed');
-      console.error('Login error:', err);
-    } finally {
+      console.error('❌ Login error:', err);
       setLoading(false);
     }
   };
@@ -169,6 +177,7 @@ export default function LoginPage() {
     setError("");
     setMessage("");
     setLoading(true);
+    
     fetch('/api/otp/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -194,10 +203,18 @@ export default function LoginPage() {
   }, [resendCooldown]);
 
   // Show loading while checking or redirecting
-  if (status === "loading" || (status === "authenticated" && redirecting)) {
+  if (status === "loading" || (status === "authenticated" && hasRedirected)) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div 
+        className="min-h-screen flex items-center justify-center bg-cover bg-center"
+        style={{ backgroundImage: "url('/loginbg.png')" }}
+      >
+        <div className="bg-white/95 rounded-2xl shadow-lg p-8 w-full max-w-sm backdrop-blur-sm">
+          <div className="flex flex-col items-center justify-center py-8">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+            <p className="text-gray-600">Redirecting...</p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -227,6 +244,7 @@ export default function LoginPage() {
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                 placeholder="Enter your number"
                 className="w-full bg-transparent outline-none text-gray-700"
+                disabled={loading}
               />
             </div>
 
@@ -243,7 +261,8 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => signIn("google", { callbackUrl: "/onboarding" })}
-              className="cursor-pointer mt-3 w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 py-2 rounded-lg font-medium transition"
+              disabled={loading}
+              className="cursor-pointer mt-3 w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 py-2 rounded-lg font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <img src="/google.png" alt="Google" className="w-5 h-5" />
               Continue with Google
@@ -275,6 +294,7 @@ export default function LoginPage() {
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               placeholder="••••••"
               className="w-full border rounded-lg px-3 py-2 bg-gray-50 outline-none tracking-widest text-left text-gray-700 text-2xl"
+              disabled={loading}
             />
 
             {error && (
@@ -282,9 +302,9 @@ export default function LoginPage() {
                 {error}{" "}
                 <button
                   type="button"
-                  className="text-blue-600 hover:underline ml-1 cursor-pointer"
+                  className="text-blue-600 hover:underline ml-1 cursor-pointer disabled:opacity-50"
                   onClick={handleResend}
-                  disabled={resendCooldown > 0}
+                  disabled={resendCooldown > 0 || loading}
                 >
                   {resendCooldown > 0 ? `Wait ${resendCooldown}s` : "Request again"}
                 </button>
@@ -296,9 +316,16 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
             >
-              {loading ? "Verifying..." : "Verify"}
+              {loading ? (
+                <>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                  Verifying...
+                </>
+              ) : (
+                "Verify"
+              )}
             </button>
           </form>
         )}
