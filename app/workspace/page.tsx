@@ -19,14 +19,14 @@ import { getUserInfo } from "@/lib/utils/getUserInfo";
 import toast from "react-hot-toast";
 import Image from 'next/image';
 
-type TabType = "Normal Ads" | "Packages" | "Bundles" | "Offers";
+// type TabType = "Normal Ads";
 type SubTabType = "Ad Formats" | "Positions" | "Pricing Rules" | "GST Settings" | "Publication Profile";
-type ViewType = "Manage Settings" | "List of Ads" | "Live Preview";
+type ViewType = "List of Ads" | "Manage Settings" | "Live Preview";
 
 export default function WorkspacePage() {
-  const [activeTab, setActiveTab] = useState<TabType>("Normal Ads");
+  // const [activeTab, setActiveTab] = useState<TabType>("Normal Ads");
   const [activeSubTab, setActiveSubTab] = useState<SubTabType>("Ad Formats");
-  const [activeView, setActiveView] = useState<ViewType>("Manage Settings");
+const [activeView, setActiveView] = useState<ViewType>("List of Ads");
   const [refreshKey, setRefreshKey] = useState(0);
   const [customAdPricing, setCustomAdPricing] = useState("26");
   const [userInfo, setUserInfo] = useState({
@@ -48,7 +48,7 @@ export default function WorkspacePage() {
     logo: '',
   });
 
-  const tabs: TabType[] = ["Normal Ads", "Packages", "Bundles", "Offers"];
+  // const tabs: TabType[] = ["Normal Ads"];
   const subTabs: SubTabType[] = [
     "Ad Formats", 
     "Positions", 
@@ -56,11 +56,12 @@ export default function WorkspacePage() {
     "GST Settings", 
     "Publication Profile"
   ];
-  const views: { name: ViewType; icon: any }[] = [
-    { name: "Manage Settings", icon: Settings },
-    { name: "List of Ads", icon: List },
-    { name: "Live Preview", icon: Eye },
-  ];
+const views: { name: ViewType; icon: any }[] = [
+  { name: "List of Ads", icon: List },
+  { name: "Manage Settings", icon: Settings },
+  { name: "Live Preview", icon: Eye },
+];
+
 
   useEffect(() => {
     loadSettings();
@@ -209,7 +210,7 @@ export default function WorkspacePage() {
         {activeView === "Manage Settings" && (
           <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-800 p-4 md:p-6 mb-6">
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 mb-4">
+            {/* <div className="flex flex-wrap gap-2 mb-4">
               {tabs.map((tab) => (
                 <button
                   key={tab}
@@ -223,7 +224,7 @@ export default function WorkspacePage() {
                   {tab}
                 </button>
               ))}
-            </div>
+            </div> */}
 
             {/* Views */}
             <div className="flex flex-wrap gap-3 mb-6">
@@ -290,7 +291,7 @@ export default function WorkspacePage() {
 
         {(activeView === "List of Ads" || activeView === "Live Preview") && (
           <div className="mb-6">
-            <div className="flex flex-wrap gap-2 mb-4">
+            {/* <div className="flex flex-wrap gap-2 mb-4">
               {tabs.map((tab) => (
                 <button
                   key={tab}
@@ -304,7 +305,7 @@ export default function WorkspacePage() {
                   {tab}
                 </button>
               ))}
-            </div>
+            </div> */}
 
             <div className="flex flex-wrap gap-3">
               {views.map((view) => (
