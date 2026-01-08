@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { Star, MapPin } from 'lucide-react';
+import Image from 'next/image';
 import { Hoarding } from '@/types';
 
 interface HoardingCardProps {
@@ -8,6 +9,11 @@ interface HoardingCardProps {
 }
 
 export function HoardingCard({ hoarding, onClick }: HoardingCardProps) {
+  // Handle both string URLs and StaticImageData
+  const imageSrc = typeof hoarding.image === 'string' 
+    ? hoarding.image 
+    : hoarding.image.src;
+
   return (
     <motion.div
       whileHover={{ y: -4 }}
@@ -16,12 +22,14 @@ export function HoardingCard({ hoarding, onClick }: HoardingCardProps) {
     >
       {/* Image */}
       <div className="relative aspect-[4/3]">
-        <img
-          src={hoarding.image}
+        <Image
+          src={imageSrc}
           alt={hoarding.name}
-          className="w-full h-full object-cover"
+          fill
+          className="object-cover"
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
-        <span className="absolute top-3 left-3 px-2.5 py-1 bg-primary text-primary-foreground text-xs font-medium rounded">
+        <span className="absolute top-3 left-3 px-2.5 py-1 bg-primary text-primary-foreground text-xs font-medium rounded z-10">
           AR View
         </span>
       </div>
