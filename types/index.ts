@@ -3,6 +3,7 @@
 // ============================================================================
 // INFLUENCER & PROFILE TYPES
 // ============================================================================
+import { StaticImageData } from 'next/image';
 
 export interface SocialMediaInfluencer {
   id: string;
@@ -436,3 +437,31 @@ export type PlatformType = 'youtube' | 'meta' | 'twitter' | 'linkedin';
 export type PackageStatus = 'active' | 'paused' | 'draft';
 export type EventCategory = 'pre-release' | 'release-day' | 'post-release';
 export type InfluencerType = 'creator' | 'business' | 'brand' | 'news-channel';
+
+
+// ============================================================================
+// UTILITY TYPES
+// ============================================================================
+export interface Category {
+  id: string;
+  name: string;
+  image: string | StaticImageData;
+}
+export interface Hoarding {
+  id: string;
+  type: string;
+  litType: string;
+  name: string;
+  location: string;
+  company: string;
+  companyShort: string;
+  verified: boolean;
+  size: string;
+  impressions: string;
+  price: number;
+  rating: number;
+  available: boolean;
+  image: string | StaticImageData;
+  directOwner?: boolean;
+  category: string;
+}
