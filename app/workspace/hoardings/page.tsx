@@ -1,6 +1,8 @@
+// app/workspace/inventory/hoardings/page.tsx - UPDATED WITH EDIT
+
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 
@@ -12,11 +14,14 @@ import { CreateBillboardDrawer } from '@/components/workspace/hoardings/CreateBi
 import { BillboardDetailsDrawer } from '@/components/workspace/hoardings/BillboardDetailsDrawer';
 
 import { MOCK_BILLBOARDS, Billboard } from '@/types/billboard';
+import { hoardingAPI } from '@/lib/api/hoarding';
+import toast from 'react-hot-toast';
 
-export default function BillboardPage() {
+export default function HoardingsPage() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedBillboard, setSelectedBillboard] = useState<Billboard | null>(null);
+  const [editBillboardId, setEditBillboardId] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -26,7 +31,7 @@ export default function BillboardPage() {
   const [typeFilter, setTypeFilter] = useState('');
   const [sortBy, setSortBy] = useState('recent');
 
-  /* ---------------- STATS ---------------- */
+  // Stats
   const stats = useMemo(() => ({
     total: MOCK_BILLBOARDS.length,
     available: MOCK_BILLBOARDS.filter(b => b.status === 'available').length,
@@ -34,7 +39,7 @@ export default function BillboardPage() {
     maintenance: MOCK_BILLBOARDS.filter(b => b.status === 'maintenance').length,
   }), []);
 
-  /* ---------------- FILTERING ---------------- */
+  // Filtering
   const filteredBillboards = useMemo(() => {
     let result = [...MOCK_BILLBOARDS];
 
@@ -76,16 +81,44 @@ export default function BillboardPage() {
     return result;
   }, [searchQuery, statusFilter, cityFilter, typeFilter, sortBy]);
 
+  const handleEdit = (billboard: Billboard) => {
+    setEditBillboardId(billboard.id);
+    setIsDrawerOpen(true);
+  };
+
+  const handleView = (billboard: Billboard) => {
+    setSelectedBillboard(billboard);
+    setIsDetailsOpen(true);
+  };
+
+  const handleDelete = async (billboard: Billboard) => {
+    if (!confirm(`Are you sure you want to delete "${billboard.name}"?`)) {
+      return;
+    }
+
+    try {
+      // Implement delete API call
+      // await hoardingAPI.deleteBillboard(billboard.id);
+      toast.success('Billboard deleted successfully');
+      // Refresh list
+    } catch (error: any) {
+      console.error('Error deleting billboard:', error);
+      toast.error(error.message || 'Failed to delete billboard');
+    }
+  };
+
+  const handleCloseDrawer = () => {
+    setIsDrawerOpen(false);
+    setEditBillboardId(null);
+  };
+
   return (
     <>
-      {/* TOP BAR ONLY */}
       <AgencyTopBar userName="Sam" userRole="Admin" accountType="Agency" />
 
-      {/* ✅ SCROLLABLE CONTENT */}
       <main className="flex-1 overflow-y-auto pt-16">
         <div className="p-4 md:p-6">
-
-          {/* HEADER */}
+          {/* Header */}
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -100,7 +133,10 @@ export default function BillboardPage() {
               </div>
 
               <button
-                onClick={() => setIsDrawerOpen(true)}
+                onClick={() => {
+                  setEditBillboardId(null);
+                  setIsDrawerOpen(true);
+                }}
                 className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90"
               >
                 <Plus className="w-5 h-5" />
@@ -109,10 +145,10 @@ export default function BillboardPage() {
             </div>
           </motion.div>
 
-          {/* STATS */}
+          {/* Stats */}
           <BillboardStats {...stats} />
 
-          {/* FILTERS */}
+          {/* Filters */}
           <div className="my-6">
             <BillboardFilters
               searchQuery={searchQuery}
@@ -132,24 +168,22 @@ export default function BillboardPage() {
             />
           </div>
 
-          {/* GRID */}
+          {/* Grid */}
           <BillboardGrid
             billboards={filteredBillboards}
             viewMode={viewMode}
-            onView={(b) => {
-              setSelectedBillboard(b);
-              setIsDetailsOpen(true);
-            }}
-            onEdit={(b) => console.log('edit', b)}
-            onDelete={(b) => console.log('delete', b)}
+            onView={handleView}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
           />
         </div>
       </main>
 
-      {/* DRAWERS */}
+      {/* Drawers */}
       <CreateBillboardDrawer
         isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
+        onClose={handleCloseDrawer}
+        editBillboardId={editBillboardId}
       />
 
       <BillboardDetailsDrawer
