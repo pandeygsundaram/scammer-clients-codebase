@@ -1,10 +1,8 @@
-// lib/api/hoarding.ts
 'use client';
 
 import { API_BASE_URL, getAuthToken } from './config';
 
 export const HOARDING_API_ENDPOINTS = {
-  // Field endpoints
   fields: {
     category: `${API_BASE_URL}/api/hoarding/fields/category/`,
     specialFeatures: `${API_BASE_URL}/api/hoarding/fields/special-features/`,
@@ -17,13 +15,11 @@ export const HOARDING_API_ENDPOINTS = {
     railwayAdFormat: `${API_BASE_URL}/api/hoarding/fields/railway-ad-format/`,
   },
   
-  // Location endpoints
   location: {
     cities: `${API_BASE_URL}/api/hoarding/city-list/`,
     states: `${API_BASE_URL}/api/hoarding/state-list/`,
   },
   
-  // Billboard CRUD
   billboard: {
     create: `${API_BASE_URL}/api/hoarding/bill-board/`,
     list: `${API_BASE_URL}/api/hoarding/bill-board/`,
@@ -34,7 +30,6 @@ export const HOARDING_API_ENDPOINTS = {
     updatePricing: (id: string) => `${API_BASE_URL}/api/hoarding/bill-board/${id}/pricing/`,
     updateMedia: (id: string) => `${API_BASE_URL}/api/hoarding/bill-board/${id}/media/`,
     
-    // Fetch endpoints
     fetchBasicDetails: (id: string) => `${API_BASE_URL}/api/hoarding/bill-board/${id}/fetch/basic-details/`,
     fetchPhysicalSpecs: (id: string) => `${API_BASE_URL}/api/hoarding/bill-board/${id}/fetch/physical-specs/`,
     fetchLocation: (id: string) => `${API_BASE_URL}/api/hoarding/bill-board/${id}/fetch/location/`,
@@ -42,14 +37,12 @@ export const HOARDING_API_ENDPOINTS = {
     fetchMedia: (id: string) => `${API_BASE_URL}/api/hoarding/bill-board/${id}/fetch/media/`,
     fetchReview: (id: string) => `${API_BASE_URL}/api/hoarding/bill-board/${id}/fetch/review/`,
     
-    // Delete endpoints
     removePricing: (pricingId: string) => `${API_BASE_URL}/api/hoarding/remove-pricing/${pricingId}/`,
     removeMedia: (mediaId: string) => `${API_BASE_URL}/api/hoarding/remove-media/${mediaId}/`,
     delete: (id: string) => `${API_BASE_URL}/api/hoarding/bill-board/${id}/`,
   },
 };
 
-// Types
 export interface HoardingFieldOption {
   id: string;
   name: string;
@@ -72,8 +65,8 @@ export interface PhysicalSpecsPayload {
   width: number;
   height: number;
   media_type: string;
-  material_type: string;
-  frame_type: string;
+  material_type?: string;
+  frame_type?: string;
   hoarding_details: {
     lighting_type?: string;
     hoarding_type?: string;
@@ -86,6 +79,7 @@ export interface PhysicalSpecsPayload {
     height_from_ground?: string;
     viewing_distance?: string;
     viewing_angle?: string;
+    [key: string]: any;
   };
 }
 
@@ -126,9 +120,7 @@ export interface PricingPayload {
   };
 }
 
-// API Functions
 export const hoardingAPI = {
-  // Fetch field options
   async getCategories(): Promise<HoardingFieldOption[]> {
     const token = await getAuthToken();
     const response = await fetch(HOARDING_API_ENDPOINTS.fields.category, {
@@ -183,6 +175,33 @@ export const hoardingAPI = {
     return data.data.results;
   },
 
+  async getShelterTypes(): Promise<HoardingFieldOption[]> {
+    const token = await getAuthToken();
+    const response = await fetch(HOARDING_API_ENDPOINTS.fields.shelterType, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+    return data.data.results;
+  },
+
+  async getMetroAdFormats(): Promise<HoardingFieldOption[]> {
+    const token = await getAuthToken();
+    const response = await fetch(HOARDING_API_ENDPOINTS.fields.metroAdFormat, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+    return data.data.results;
+  },
+
+  async getRailwayAdFormats(): Promise<HoardingFieldOption[]> {
+    const token = await getAuthToken();
+    const response = await fetch(HOARDING_API_ENDPOINTS.fields.railwayAdFormat, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+    return data.data.results;
+  },
+
   async getCities(): Promise<HoardingFieldOption[]> {
     const token = await getAuthToken();
     const response = await fetch(HOARDING_API_ENDPOINTS.location.cities, {
@@ -201,7 +220,6 @@ export const hoardingAPI = {
     return data.data.results;
   },
 
-  // Billboard CRUD operations
   async createBillboard(payload: CreateBillboardPayload) {
     const token = await getAuthToken();
     const response = await fetch(HOARDING_API_ENDPOINTS.billboard.create, {
@@ -214,32 +232,31 @@ export const hoardingAPI = {
     });
     
     if (!response.ok) {
-        let errorMessage = 'Failed to create billboard';
-        try {
-                  const error = await response.json();
-                  console.error('API Error Response:', error); // Log the full error
-            if(error.message){
-                 errorMessage = error.message;
-            }
-            else if (error.error) {
-        errorMessage = error.error;
-      } else if (error.detail) {
-        errorMessage = error.detail;
-      } else if (error.errors) {
-        // Handle validation errors
-        errorMessage = JSON.stringify(error.errors);
-      }
-        } catch (error) {
-                  errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+      let errorMessage = 'Failed to create billboard';
+      try {
+        const error = await response.json();
+        console.error('API Error Response:', error);
+        
+        if (error.message) {
+          errorMessage = error.message;
+        } else if (error.error) {
+          errorMessage = error.error;
+        } else if (error.detail) {
+          errorMessage = error.detail;
+        } else if (error.errors) {
+          errorMessage = JSON.stringify(error.errors);
         }
-
-         throw new Error(errorMessage);
+      } catch (e) {
+        errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+      }
+      
+      throw new Error(errorMessage);
     }
     
     return await response.json();
   },
 
-  async updateBasicDetails(id: string, payload: Partial<CreateBillboardPayload>) {
+  async updateBasicDetails(id: string, payload: Partial<CreateBillboardPayload> | any) {
     const token = await getAuthToken();
     const response = await fetch(HOARDING_API_ENDPOINTS.billboard.updateBasicDetails(id), {
       method: 'PATCH',
@@ -385,6 +402,21 @@ export const hoardingAPI = {
     const response = await fetch(HOARDING_API_ENDPOINTS.billboard.fetchReview(id), {
       headers: { Authorization: `Bearer ${token}` },
     });
+    return await response.json();
+  },
+
+  async deleteBillboard(id: string) {
+    const token = await getAuthToken();
+    const response = await fetch(HOARDING_API_ENDPOINTS.billboard.delete(id), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Failed to delete billboard');
+    }
+    
     return await response.json();
   },
 };
