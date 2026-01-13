@@ -9,7 +9,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Package } from '@/types/package';
 import { PackageCard } from '@/components/workspace/social-media/PackageCard';
 import { PackageDrawer } from '@/components/workspace/social-media/PackageDrawer';
-import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMediaSidebar';
 // import { SocialMediaTopbar } from '@/components/workspace/social-media/SocialMediaTopbar';
 
 import { EditProfile } from '@/components/workspace/social-media/EditProfile';
