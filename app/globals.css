@@ -53,6 +53,14 @@
   --color-info-muted: var(--info-muted);
   --color-primary-hover: var(--primary-hover);
 
+  /* Additional custom colors */
+  --color-orange: var(--orange);
+  --color-orange-foreground: var(--orange-foreground);
+  --color-teal: var(--teal);
+  --color-teal-foreground: var(--teal-foreground);
+  --color-icon-blue: var(--icon-blue);
+  --color-icon-blue-foreground: var(--icon-blue-foreground);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -122,6 +130,16 @@
   --info-foreground: oklch(1 0 0);
   --info-muted: oklch(0.95 0.05 235);
 
+  /* Additional custom colors */
+  --orange: oklch(0.65 0.2 45);
+  --orange-foreground: oklch(1 0 0);
+
+  --teal: oklch(0.5 0.15 180);
+  --teal-foreground: oklch(1 0 0);
+
+  --icon-blue: oklch(0.95 0.05 250);
+  --icon-blue-foreground: oklch(0.6 0.2 250);
+
   /* Step indicator colors */
   --step-active: oklch(0.6 0.2 250);
   --step-completed: oklch(0.6 0.2 250);
@@ -185,6 +203,16 @@
   --info: oklch(0.6 0.15 235);
   --info-foreground: oklch(1 0 0);
   --info-muted: oklch(0.25 0.08 235);
+
+  /* Additional custom colors - Dark Mode */
+  --orange: oklch(0.65 0.2 45);
+  --orange-foreground: oklch(1 0 0);
+
+  --teal: oklch(0.5 0.15 180);
+  --teal-foreground: oklch(1 0 0);
+
+  --icon-blue: oklch(0.25 0.05 250);
+  --icon-blue-foreground: oklch(0.6 0.2 250);
 
   --step-active: oklch(0.6 0.2 250);
   --step-completed: oklch(0.6 0.2 250);
@@ -334,6 +362,15 @@
   }
 }
 
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* =========================
    TRANSIT MEDIA COMPONENTS
 ========================= */
@@ -396,7 +433,7 @@
   }
 
   .form-label {
-    @apply text-sm font-medium text-foreground;
+    @apply text-sm font-medium text-foreground mb-2 block;
   }
 
   .form-label-required::after {
@@ -406,6 +443,11 @@
 
   .form-hint {
     @apply text-sm text-muted-foreground mt-1;
+  }
+
+  /* Form input styles */
+  .form-input {
+    @apply w-full px-4 py-3 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all;
   }
 
   /* ============================================ */
@@ -495,6 +537,29 @@
     @apply hover:shadow-lg hover:border-primary/50 transition-all duration-200;
   }
 
+  /* Card section styles */
+  .section-card {
+    @apply bg-card border border-border rounded-xl p-6;
+  }
+
+  .section-header {
+    @apply flex items-center gap-3 mb-6;
+  }
+
+  .section-icon {
+    @apply w-10 h-10 rounded-lg flex items-center justify-center;
+    background: var(--icon-blue);
+    color: var(--icon-blue-foreground);
+  }
+
+  .section-title {
+    @apply text-lg font-semibold text-foreground;
+  }
+
+  .section-subtitle {
+    @apply text-sm text-muted-foreground;
+  }
+
   /* ============================================ */
   /* GRADIENT BACKGROUNDS */
   /* ============================================ */
@@ -542,6 +607,7 @@
   /* Scrollbar utilities */
   .scrollbar-hide {
     scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   .scrollbar-hide::-webkit-scrollbar {
@@ -664,4 +730,39 @@ button:disabled,
 input:disabled,
 select:disabled {
   @apply opacity-50 cursor-not-allowed;
+}
+
+/* =========================
+   ADDITIONAL CUSTOM STYLES
+========================= */
+#root {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.read-the-docs {
+  color: #888;
 }
