@@ -6,17 +6,9 @@
     "dev": "next dev --turbopack --experimental-https",
     "build": "next build",
     "start": "next start",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:ui": "vitest --ui",
-    "test:coverage": "vitest run --coverage",
-    "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "lint": "eslint"
   },
-  "engines": {
-    "node": ">=24.0.0"
-  },
-  "dependencies": {
+"dependencies": {
     "@auth/core": "^0.34.0",
     "@auth/drizzle-adapter": "^1.11.0",
     "@headlessui/react": "^2.2.9",
