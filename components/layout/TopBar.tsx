@@ -257,7 +257,7 @@ export function TopBar({
 
   return (
     <>
-      {/* Fixed Top Row */}
+      {/* Top Row */}
       <div className="fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-30">
         <div className="h-full px-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
