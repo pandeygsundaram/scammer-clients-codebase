@@ -116,7 +116,7 @@ export function AdFormatCard({ adFormat, onDelete, onEdit }: AdFormatCardProps) 
             </div>
           </div>
 
-          {/* Fixed Prices (if available) */}
+          {/* Prices (if available) */}
           {adFormat.adformat_fixed_price && adFormat.adformat_fixed_price.length > 0 && (
             <div className="mt-2 pt-2 border-t border-gray-100">
               <div className="flex flex-wrap gap-2">

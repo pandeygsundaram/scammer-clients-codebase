@@ -62,7 +62,7 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
         payload.min_duration = formData.min_duration;
         payload.max_duration = formData.max_duration;
       } else {
-        // Fixed durations mode - send the fixed prices
+        // durations mode - send the fixed prices
         payload.adformat_fixed_price = durationPrices;
       }
 

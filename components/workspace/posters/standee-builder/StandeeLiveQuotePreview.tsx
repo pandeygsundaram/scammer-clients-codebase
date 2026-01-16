@@ -113,7 +113,9 @@ export function StandeeLiveQuotePreview({
                 </div>
                 <div className="font-medium text-sm text-foreground">{variant.name}</div>
                 <div className="text-xs text-muted-foreground">{variant.subtitle}</div>
-                <button className="text-xs text-primary hover:underline mt-1">View Sizes</button>
+                <span className="text-xs text-primary hover:underline mt-1 inline-block cursor-pointer">
+                  View Sizes
+                </span>
               </button>
             ))}
           </div>
@@ -343,4 +345,4 @@ export function StandeeLiveQuotePreview({
       </div>
     </div>
   );
-}
+} 
