@@ -27,7 +27,7 @@ export default function WebPortalWorkspace() {
 
   return (
     <>
-      {/* Fixed Topbar */}
+      {/* Topbar */}
       <AgencyTopBar
         userName={userInfo.name}
         userEmail={userInfo.email}

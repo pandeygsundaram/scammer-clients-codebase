@@ -7,7 +7,8 @@ import { CompareProvider } from "@/contexts/CompareContext";
 import { CartProvider } from "@/contexts/CartContext"; 
 import { SavedProvider } from "@/contexts/SavedContext";
 import SessionProvider from "@/components/SessionProvider";
-import { Toaster } from "react-hot-toast";
+import { Toaster } from "react-hot-toast"; 
+
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {

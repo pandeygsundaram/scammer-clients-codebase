@@ -18,7 +18,7 @@ export interface RadioAdFormat {
   max_duration?: number;
   is_active: boolean;
   
-  // Fixed pricing option
+  // pricing option
   adformat_fixed_price?: Array<{
     duration: number;
     price: number;

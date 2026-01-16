@@ -1,4 +1,4 @@
-// lib/api/cart.ts - COMPLETE FIXED VERSION
+// lib/api/cart.ts
 
 import { API_ENDPOINTS, getAuthToken } from './config';
 
@@ -747,7 +747,7 @@ export const cartAPI = {
         console.warn('⚠️ Some items failed to delete');
       }
       
-      return allDeleted;
+      return allDeleted; 
     } catch (error) {
       console.error('❌ Error clearing cart:', error);
       return false;
