@@ -18,6 +18,7 @@ function escapeHtml(str: string) {
     .replace(/'/g, '&#39;');
 }
 import { getScreenplayById, saveScreenplay, getScreenplayRevisions, renameRevision, duplicateRevision, removeRevision, updateRevision, parseFountain, createRevision } from '@/lib/screenplay/screenplay';
+import { line } from 'drizzle-orm/pg-core';
 
 type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'general';
 
@@ -63,9 +64,39 @@ const TRANSITIONS = [
   'FADE TO BLACK.'
 ];
 
+// State for tracking which scene label is being edited (by element id)
+const EditingSceneLabelContext = React.createContext<{
+  editingId: string | null;
+  setEditingId: (id: string | null) => void;
+}>({ editingId: null, setEditingId: () => {} });
+
 const BlockRenderer = ({ attributes, children, element }: RenderElementProps) => {
   const editor = useSlateStatic();
-  const baseStyle = { fontFamily: SCRIPT_FONT };
+  const { editingId, setEditingId } = React.useContext(EditingSceneLabelContext);
+  const baseStyle = { fontFamily: SCRIPT_FONT, color: '#000', lineHeight: '1' };
+  
+  // Scene label editing state - moved to top level to comply with rules of hooks
+  const sceneLabel = element.type === 'scene' ? ((element as any).sceneLabel || '') : '';
+  const isEditingSceneLabel = element.type === 'scene' && editingId === element.id;
+  const [editValue, setEditValue] = React.useState(sceneLabel);
+  const wasEditingSceneLabelRef = React.useRef(false);
+  
+  // Keep editValue in sync when sceneLabel changes externally
+  React.useEffect(() => {
+    if (!isEditingSceneLabel && element.type === 'scene') {
+      setEditValue(sceneLabel);
+    }
+  }, [sceneLabel, isEditingSceneLabel, element.type]);
+
+  // When entering edit mode, initialize the input from current label
+  React.useEffect(() => {
+    if (element.type !== 'scene') return;
+    if (isEditingSceneLabel && !wasEditingSceneLabelRef.current) {
+      setEditValue(sceneLabel);
+    }
+    wasEditingSceneLabelRef.current = isEditingSceneLabel;
+  }, [isEditingSceneLabel, sceneLabel, element.type]);
+
   // helper to convert 1 -> A, 26 -> Z, 27 -> AA, etc.
   function toLetters(num: number) {
     let s = '';
@@ -84,7 +115,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       // in which case they get letter suffixes based on the previous integer (2A, 2B, 2C...)
       const { children: nodes } = editor as any;
       const sceneNodes: any[] = [];
-
+      
       // Collect all scene nodes
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
@@ -96,13 +127,13 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       // Assign labels to any unlabeled scenes
       for (let idx = 0; idx < sceneNodes.length; idx++) {
         const { node } = sceneNodes[idx];
-
+        
         if (!node.sceneLabel) {
           // This scene needs a label
           // Check if it's between two labeled scenes
           let prevLabel: string | null = null;
           let nextLabel: string | null = null;
-
+          
           // Find previous labeled scene
           for (let j = idx - 1; j >= 0; j--) {
             if (sceneNodes[j].node.sceneLabel) {
@@ -110,7 +141,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
               break;
             }
           }
-
+          
           // Find next labeled scene
           for (let j = idx + 1; j < sceneNodes.length; j++) {
             if (sceneNodes[j].node.sceneLabel) {
@@ -118,9 +149,9 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
               break;
             }
           }
-
+          
           let newLabel: string;
-
+          
           if (prevLabel && nextLabel) {
             // Between two labeled scenes - assign letter suffix
             const baseNum = parseInt(prevLabel.match(/^\d+/)?.[0] || '0');
@@ -133,38 +164,94 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
               }
             }
             newLabel = `${baseNum}${toLetters(letterCount + 1)}`;
+          } else if (prevLabel) {
+            // Has a previous scene - increment from that scene's number
+            const prevNum = parseInt(prevLabel.match(/^\d+/)?.[0] || '0');
+            newLabel = `${prevNum + 1}`;
           } else {
-            // Not between two scenes - assign next integer
-            const maxInteger = sceneNodes.reduce((max, sn) => {
-              const label = sn.node.sceneLabel || '';
-              const num = parseInt(label.match(/^\d+/)?.[0] || '0');
-              return Math.max(max, num);
-            }, 0);
-            newLabel = `${maxInteger + 1}`;
+            // First scene or no previous label - start from 1
+            newLabel = '1';
           }
-
+          
           // Persist the label
           const path = ReactEditor.findPath(editor, node);
           Transforms.setNodes(editor, { sceneLabel: newLabel } as any, { at: path });
         }
       }
 
-      // Get the label for this element
-      const sceneLabel = (element as any).sceneLabel || '';
+      const handleLabelMouseDown = (e: React.MouseEvent) => {
+        // Use mousedown instead of click to capture the event before Slate processes it
+        e.preventDefault();
+        e.stopPropagation();
+        setEditingId(element.id);
+        // editValue is initialized on entering edit mode via effect
+      };
+
+      const handleLabelChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setEditValue(e.target.value);
+      };
+
+      const handleLabelBlur = () => {
+        // Update the scene label in Slate
+        const newLabel = editValue.trim();
+        if (newLabel !== sceneLabel) {
+          const path = ReactEditor.findPath(editor, element);
+          Transforms.setNodes(editor, { sceneLabel: newLabel } as any, { at: path });
+        }
+        setEditingId(null);
+      };
+
+      const handleLabelKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleLabelBlur();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          setEditValue(sceneLabel);
+          setEditingId(null);
+        }
+      };
 
       return (
         <div {...attributes} className="relative flex items-start mt-8 mb-4 tracking-wider" style={{ minHeight: 32, ...baseStyle }}>
-          {/* Left scene number */}
-          <span className="absolute left-[-48px] top-0 text-black w-12 text-right select-none font-bold" contentEditable={false} aria-hidden tabIndex={-1} role="presentation" style={{ ...baseStyle, fontWeight: 700, pointerEvents: 'none' }}>
-            {sceneLabel}
-          </span>
+          {/* Left scene number - clickable to edit */}
+          {isEditingSceneLabel ? (
+            <input
+              type="text"
+              value={editValue}
+              onChange={handleLabelChange}
+              onBlur={handleLabelBlur}
+              onKeyDown={handleLabelKeyDown}
+              autoFocus
+              className="absolute left-[-48px] top-0 w-12 text-right font-bold bg-blue-50 border border-blue-300 rounded px-1 outline-none"
+              contentEditable={false}
+              style={{ ...baseStyle, fontWeight: 700 }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+            />
+          ) : (
+            <span 
+              className="absolute left-[-48px] top-0 text-black w-12 text-right select-none font-bold cursor-pointer hover:bg-blue-50 hover:rounded px-1 transition-colors"
+              contentEditable={false}
+              aria-hidden
+              tabIndex={-1}
+              role="button"
+              style={{ ...baseStyle, fontWeight: 700 }}
+              data-scene-label-id={element.id}
+              onPointerDownCapture={handleLabelMouseDown}
+              onMouseDownCapture={handleLabelMouseDown}
+            >
+              {sceneLabel}
+            </span>
+          )}
           {/* Scene text */}
           <div className="flex-1 uppercase font-bold text-black px-2" style={{ minHeight: 32 }}>
             {children}
           </div>
-          {/* Right scene number */}
+          {/* Right scene number - displays the same label */}
           <span className="absolute right-[-48px] top-0 text-black w-12 text-left select-none font-bold" contentEditable={false} aria-hidden tabIndex={-1} role="presentation" style={{ ...baseStyle, fontWeight: 700, pointerEvents: 'none' }}>
-            {sceneLabel}
+            {isEditingSceneLabel ? editValue : sceneLabel}
           </span>
         </div>
       );
@@ -173,13 +260,13 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       return (
         <div
           {...attributes}
-          className="mb-4 px-6 sm:px-16 flex items-start"
+          className="mb-4 flex items-start"
           style={{ ...baseStyle }}
         >
-          <span contentEditable={false} className="select-none mr-1 mt-1 flex-shrink-0">
-            <ChevronsRight size={16} className="text-gray-500" />
+          <span contentEditable={false} className="select-none mr-1 -ml-4 mt-0 flex-shrink-0 relative">
+            <ChevronsRight size={15} className="text-black" />
           </span>
-          <span className="flex-1">{children}</span>
+          <span className="flex-1 px-1">{children}</span>
         </div>
       );
     case 'character':
@@ -196,7 +283,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       return (
         <div
           {...attributes}
-          className="text-sm text-center mb-1 italic relative mx-auto max-w-md"
+          className="text-sm text-center mb-1 relative mx-auto max-w-md"
           style={{ ...baseStyle }}
         >
           {/* Opening paren (non-editable) */}
@@ -211,7 +298,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       return (
         <div
           {...attributes}
-          className="text-left mb-4 px-6 sm:px-24"
+          className="text-left mb-4 px-8 sm:px-28"
           style={{ ...baseStyle }}
         >
           {children}
@@ -232,7 +319,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       return (
         <div
           {...attributes}
-          className="mb-4 px-6 sm:px-16"
+          className="mb-4 px-2"
           style={{ ...baseStyle }}
         >
           {children}
@@ -242,6 +329,141 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
 };
 
 const SCENE_HEADINGS = ['INT.', 'EXT.', 'INT/EXT.', 'EXT.INT'];
+const TIME_OF_DAY = ['DAY', 'NIGHT', 'DAY/NIGHT', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER'];
+const CHARACTER_EXTENSIONS = ['(V.O.)', '(O.S.)', '(O.C.)', "(CONT'D)", '(PRE-LAP)', '(FILTER)'];
+
+// SceneJumper component - shows scene numbers on the right side for quick navigation
+function SceneJumper({ scenes, onJumpToScene, visible }: { scenes: { id: string; label: string; index: number }[]; onJumpToScene: (sceneId: string) => void; visible: boolean }) {
+  const PAGE_SIZE = 5;
+  const totalPages = Math.max(1, Math.ceil(scenes.length / PAGE_SIZE));
+  const [activeIndex, setActiveIndex] = React.useState(0);
+
+  // Keep activeIndex in range when scenes change
+  React.useEffect(() => {
+    setActiveIndex(i => {
+      if (scenes.length === 0) return 0;
+      return Math.min(Math.max(0, i), scenes.length - 1);
+    });
+  }, [scenes.length]);
+
+  const page = Math.floor(activeIndex / PAGE_SIZE);
+  const pageStart = page * PAGE_SIZE;
+  const pageScenes = scenes.slice(pageStart, pageStart + PAGE_SIZE);
+
+  const buildPageItems = (current: number, total: number) => {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i);
+    const items: Array<number | 'ellipsis'> = [];
+    const push = (v: number | 'ellipsis') => {
+      if (items.length && items[items.length - 1] === v) return;
+      items.push(v);
+    };
+
+    push(0);
+
+    const left = Math.max(1, current - 1);
+    const right = Math.min(total - 2, current + 1);
+
+    if (left > 1) push('ellipsis');
+    for (let i = left; i <= right; i++) push(i);
+    if (right < total - 2) push('ellipsis');
+
+    push(total - 1);
+    return items;
+  };
+
+  const pageItems = buildPageItems(page, totalPages);
+
+  if (!visible || scenes.length === 0) return null;
+  
+  return (
+    <div className="fixed right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col bg-white/90 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 p-2 max-h-[70vh]">
+
+      <div className="text-xs text-gray-500 px-2 py-1 border-b border-gray-100">
+        Scenes: {scenes.length}
+      </div>
+
+      <div className="flex flex-col gap-1 py-1 overflow-y-auto">
+      {pageScenes.map((scene, localIdx) => {
+        const absoluteIdx = pageStart + localIdx;
+        const isActive = absoluteIdx === activeIndex;
+        return (
+        <button
+          key={scene.id}
+          onClick={() => {
+            setActiveIndex(absoluteIdx);
+            onJumpToScene(scene.id);
+          }}
+          className={`px-3 py-1.5 text-sm font-mono rounded transition-colors duration-150 text-center min-w-[40px] cursor-pointer ${isActive ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'}`}
+          title={`Jump to Scene ${scene.label}`}
+        >
+          {scene.label}
+        </button>
+        );
+      })}
+      </div>
+
+      {scenes.length > 1 ? (
+        <div className="pt-1 border-t border-gray-100">
+          {totalPages > 1 ? (
+            <div className="px-1 pb-1 flex items-center justify-center gap-1 flex-wrap">
+              {pageItems.map((it, idx) =>
+                it === 'ellipsis' ? (
+                  <span key={`e-${idx}`} className="text-xs text-gray-400 px-1 select-none">…</span>
+                ) : (
+                  <button
+                    key={it}
+                    onClick={() => {
+                      // Move the window to that page (does not jump until a scene is selected)
+                      const nextIndex = Math.min(Math.max(0, it * PAGE_SIZE), Math.max(0, scenes.length - 1));
+                      setActiveIndex(nextIndex);
+                    }}
+                    className={`px-2 py-0.5 text-xs rounded cursor-pointer ${page === it ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-600 hover:bg-gray-100'}`}
+                    title={`Page ${it + 1}`}
+                  >
+                    {it + 1}
+                  </button>
+                )
+              )}
+            </div>
+          ) : null}
+
+          <div className="flex items-center justify-between gap-2">
+          <button
+            onClick={() => {
+              setActiveIndex(i => {
+                const next = Math.max(0, i - 1);
+                const s = scenes[next];
+                if (s) onJumpToScene(s.id);
+                return next;
+              });
+            }}
+            disabled={activeIndex === 0}
+            className={`flex-1 px-2 py-1 text-xs rounded cursor-pointer ${activeIndex === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}`}
+            title="Previous scene"
+          >
+            ↑
+          </button>
+          <button
+            onClick={() => {
+              setActiveIndex(i => {
+                const next = Math.min(scenes.length - 1, i + 1);
+                const s = scenes[next];
+                if (s) onJumpToScene(s.id);
+                return next;
+              });
+            }}
+            disabled={activeIndex >= scenes.length - 1}
+            className={`flex-1 px-2 py-1 text-xs rounded cursor-pointer ${activeIndex >= scenes.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}`}
+            title="Next scene"
+          >
+            ↓
+          </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 // Helper: build complete HTML string for export
 function buildExportHtml(nodes: any[], opts: { includeHeader?: boolean; includeFooter?: boolean; includeWatermark?: boolean; includeTitlePage?: boolean }, screenName?: string) {
@@ -389,6 +611,84 @@ function SceneHeadingDropdown({
   );
 }
 
+function TimeOfDayDropdown({
+  position,
+  onSelect,
+  visible,
+  onClose,
+  filteredList = TIME_OF_DAY
+}: {
+  position: { top: number; left: number } | null;
+  onSelect: (time: string) => void;
+  visible: boolean;
+  onClose?: () => void;
+  filteredList?: string[];
+}) {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  
+  // outside click -> close
+  React.useEffect(() => {
+    if (!visible) return;
+    function onDocDown(e: MouseEvent) {
+      const el = ref.current;
+      if (!el) return;
+      if (!el.contains(e.target as Node)) {
+        onClose?.();
+      }
+    }
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [visible, onClose]);
+
+  if (!visible || !position || filteredList.length === 0) return null;
+  return (
+    <div ref={ref} style={{ position: 'fixed', top: position.top, left: position.left, zIndex: 1000 }}
+      className="bg-white border border-gray-200 rounded shadow-md px-2 py-1 flex flex-wrap gap-1 max-w-xs animate-fade-in">
+      {filteredList.map(t => (
+        <button key={t} className="px-2 py-1 hover:bg-blue-50 rounded text-xs font-mono" onMouseDown={e => { e.preventDefault(); onSelect(t); }}>{t}</button>
+      ))}
+    </div>
+  );
+}
+
+function CharacterExtensionDropdown({
+  position,
+  onSelect,
+  visible,
+  onClose
+}: {
+  position: { top: number; left: number } | null;
+  onSelect: (ext: string) => void;
+  visible: boolean;
+  onClose?: () => void;
+}) {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  
+  // outside click -> close
+  React.useEffect(() => {
+    if (!visible) return;
+    function onDocDown(e: MouseEvent) {
+      const el = ref.current;
+      if (!el) return;
+      if (!el.contains(e.target as Node)) {
+        onClose?.();
+      }
+    }
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [visible, onClose]);
+
+  if (!visible || !position) return null;
+  return (
+    <div ref={ref} style={{ position: 'fixed', top: position.top, left: position.left, zIndex: 1000 }}
+      className="bg-white border border-gray-200 rounded shadow-md px-2 py-1 flex flex-wrap gap-1 max-w-xs animate-fade-in">
+      {CHARACTER_EXTENSIONS.map(ext => (
+        <button key={ext} className="px-2 py-1 hover:bg-blue-50 rounded text-xs font-mono" onMouseDown={e => { e.preventDefault(); onSelect(ext); }}>{ext}</button>
+      ))}
+    </div>
+  );
+}
+
 function TransitionDropdown({ position, visible, onSelect, highlightedIndex, onHover, onClose, filteredList = TRANSITIONS }: { position: { top: number; left: number } | null; visible: boolean; onSelect: (t: string) => void; highlightedIndex?: number; onHover?: (i: number) => void; onClose?: () => void; filteredList?: string[] }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
   const [top, setTop] = React.useState<number | null>(position ? position.top : null);
@@ -436,8 +736,9 @@ function TransitionDropdown({ position, visible, onSelect, highlightedIndex, onH
             key={t}
             onMouseDown={(e) => { e.preventDefault(); onSelect(t); }}
             onMouseEnter={() => onHover?.(idx)}
-            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer ${highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
-              }`}
+            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer ${
+              highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
+            }`}
           >
             {t}
           </button>
@@ -495,8 +796,9 @@ function CharacterDropdown({ position, visible, onSelect, highlightedIndex, onHo
             key={name}
             onMouseDown={(e) => { e.preventDefault(); onSelect(name); }}
             onMouseEnter={() => onHover?.(idx)}
-            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer font-mono ${highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
-              }`}
+            className={`block w-full text-left px-2 py-1 rounded text-sm cursor-pointer font-mono ${
+              highlighted ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-50'
+            }`}
           >
             {name}
           </button>
@@ -548,7 +850,7 @@ function AutoSaveEffect({ lastEditAt, lastSavedAt, onAutoSave, enabled = true, d
 function filterTransitions(input: string): string[] {
   const trimmed = input.trim().toLowerCase();
   if (!trimmed) return TRANSITIONS;
-
+  
   const scored = TRANSITIONS.map(t => {
     const lower = t.toLowerCase();
     // Exact start match scores highest
@@ -557,14 +859,37 @@ function filterTransitions(input: string): string[] {
     if (lower.includes(trimmed)) return { transition: t, score: 1 };
     return { transition: t, score: 0 };
   }).filter(item => item.score > 0);
-
+  
   // Sort by score (descending), then alphabetically
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     return a.transition.localeCompare(b.transition);
   });
-
+  
   return scored.map(item => item.transition);
+}
+
+// Helper: filter time of day options by input text, with best matches first
+function filterTimeOfDay(input: string): string[] {
+  const trimmed = input.trim().toUpperCase();
+  if (!trimmed || trimmed.length < 2) return [];
+  
+  const scored = TIME_OF_DAY.map(t => {
+    const upper = t.toUpperCase();
+    // Exact start match scores highest
+    if (upper.startsWith(trimmed)) return { time: t, score: 2 };
+    // Contains anywhere scores lower
+    if (upper.includes(trimmed)) return { time: t, score: 1 };
+    return { time: t, score: 0 };
+  }).filter(item => item.score > 0);
+  
+  // Sort by score (descending), then alphabetically
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.time.localeCompare(b.time);
+  });
+  
+  return scored.map(item => item.time);
 }
 
 // Helper: extract unique character names from the script
@@ -587,7 +912,7 @@ function extractCharacterNames(nodes: Descendant[]): string[] {
 function filterCharacterNames(input: string, allNames: string[]): string[] {
   const trimmed = input.trim().toUpperCase();
   if (!trimmed) return allNames;
-
+  
   const scored = allNames.map(name => {
     // Exact start match scores highest
     if (name.startsWith(trimmed)) return { name, score: 2 };
@@ -595,13 +920,13 @@ function filterCharacterNames(input: string, allNames: string[]): string[] {
     if (name.includes(trimmed)) return { name, score: 1 };
     return { name, score: 0 };
   }).filter(item => item.score > 0);
-
+  
   // Sort by score (descending), then alphabetically
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     return a.name.localeCompare(b.name);
   });
-
+  
   return scored.map(item => item.name);
 }
 
@@ -612,6 +937,10 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   // Dropdown state
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number } | null>(null);
   const [dropdownVisible, setDropdownVisible] = useState(false);
+  // Time of day dropdown state
+  const [timeDropdownPos, setTimeDropdownPos] = useState<{ top: number; left: number } | null>(null);
+  const [timeDropdownVisible, setTimeDropdownVisible] = useState(false);
+  const [timeFilteredList, setTimeFilteredList] = useState<string[]>(TIME_OF_DAY);
   // Block type dropdown state
   const [blockDropdownPos, setBlockDropdownPos] = useState<{ top: number; left: number } | null>(null);
   const [blockDropdownVisible, setBlockDropdownVisible] = useState(false);
@@ -629,6 +958,13 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   const [characterDropdownIndex, setCharacterDropdownIndex] = useState(0);
   const [characterFilteredList, setCharacterFilteredList] = useState<string[]>([]);
   const [allCharacterNames, setAllCharacterNames] = useState<string[]>([]);
+  // Character extension dropdown state (V.O., O.S., etc.)
+  const [charExtDropdownPos, setCharExtDropdownPos] = useState<{ top: number; left: number } | null>(null);
+  const [charExtDropdownVisible, setCharExtDropdownVisible] = useState(false);
+  // Scene list for scene jumper
+  const [sceneList, setSceneList] = useState<{ id: string; label: string; index: number }[]>([]);
+  // Scene label editing state
+  const [editingSceneLabelId, setEditingSceneLabelId] = useState<string | null>(null);
   // Revisions sidebar
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [revisions, setRevisions] = useState<any[] | null>(null);
@@ -644,6 +980,40 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
 
   // keep a ref in sync so long-running effects can check current without becoming dependent
   useEffect(() => { currentRevisionRef.current = currentRevisionId; }, [currentRevisionId]);
+
+  // Make scene-number clicks work even when the Slate editor is focused.
+  // We listen at the window capture phase so Slate handlers can't swallow it.
+  useEffect(() => {
+    function onWindowPointerDownCapture(e: PointerEvent) {
+      const target = e.target as HTMLElement | null;
+      const labelEl = target?.closest?.('[data-scene-label-id]') as HTMLElement | null;
+      if (!labelEl) return;
+
+      const id = labelEl.getAttribute('data-scene-label-id');
+      if (!id) return;
+
+      // Prevent Slate from changing selection/focus first
+      e.preventDefault();
+      e.stopPropagation();
+
+      try {
+        // Explicitly blur the editor so the input can reliably take focus
+        // (ReactEditor.blur exists in slate-react)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (ReactEditor as any).blur?.(editor);
+      } catch {
+        // ignore
+      }
+
+      // Defer state update to the next frame to avoid fighting Slate's internal handlers
+      requestAnimationFrame(() => {
+        setEditingSceneLabelId(id);
+      });
+    }
+
+    window.addEventListener('pointerdown', onWindowPointerDownCapture, true);
+    return () => window.removeEventListener('pointerdown', onWindowPointerDownCapture, true);
+  }, [editor]);
 
   const renderElement = useCallback((props: RenderElementProps) => {
     return <BlockRenderer {...props} />;
@@ -711,7 +1081,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       if (t.startsWith('(') && t.endsWith(')')) { types.push('parenthetical'); continue; }
       if (isTransition(t)) { types.push('transition'); continue; }
       if (isAllCaps(t) && t.length <= 60) { types.push('character'); continue; }
-      if (i > 0 && (types[i - 1] === 'character' || types[i - 1] === 'parenthetical')) { types.push('dialogue'); continue; }
+      if (i > 0 && (types[i-1] === 'character' || types[i-1] === 'parenthetical')) { types.push('dialogue'); continue; }
       types.push('action');
     }
 
@@ -727,7 +1097,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         <div className="mt-3 text-sm text-gray-800">
           {expanded && (
             <div>
-              {lines.map((ln, i) => renderLine(ln, i, types[i - 1]))}
+              {lines.map((ln, i) => renderLine(ln, i, types[i-1]))}
             </div>
           )}
         </div>
@@ -853,7 +1223,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     return () => { mounted = false; };
   }, [screenplayId, editor]);
 
-
+  
 
   // Toggle revisions sidebar and fetch revisions lazily
   const toggleRevisions = useCallback(async () => {
@@ -884,8 +1254,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         Transforms.removeNodes(editor, { at: [0] });
       }
       Transforms.insertNodes(editor, nodes as any, { at: [0] });
-      const end = Editor.end(editor, [0]);
-      Transforms.select(editor, { anchor: end, focus: end });
+  const end = Editor.end(editor, [0]);
+  Transforms.select(editor, { anchor: end, focus: end });
       ReactEditor.focus(editor);
       // update last-saved content snapshot
       try { lastSavedContentRef.current = JSON.stringify(nodes); setLastSavedAt(Date.now()); } catch (e) { /* ignore */ }
@@ -963,7 +1333,10 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   const [importParsedScenes, setImportParsedScenes] = useState<any[] | null>(null);
   // sync UI state
   const [syncConfirmOpen, setSyncConfirmOpen] = useState(false);
+  const [syncNameOpen, setSyncNameOpen] = useState(false);
   const [syncDiffOpen, setSyncDiffOpen] = useState(false);
+  const [duplicateScenesOpen, setDuplicateScenesOpen] = useState(false);
+  const [duplicateSceneLabels, setDuplicateSceneLabels] = useState<string[]>([]);
   const [previousSyncedContent, setPreviousSyncedContent] = useState<any[] | null>(null);
   // project row content for unsynced detection
   const [projectContentRow, setProjectContentRow] = useState<any[] | null>(null);
@@ -1021,8 +1394,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     const norm = (s: string) => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
     // Build matching keys: prefer label, otherwise normalized heading, otherwise a unique placeholder
-    const prevKeys = prev.map((p: any, i: number) => (p && p.label) ? `L:${p.label}` : (p && p.heading ? `H:${norm(p.heading)}` : `__P${i}`));
-    const newKeys = next.map((n: any, i: number) => (n && n.label) ? `L:${n.label}` : (n && n.heading ? `H:${norm(n.heading)}` : `__N${i}`));
+  const prevKeys = prev.map((p: any, i: number) => (p && p.label) ? `L:${p.label}` : (p && p.heading ? `H:${norm(p.heading)}` : `__P${i}`));
+  const newKeys = next.map((n: any, i: number) => (n && n.label) ? `L:${n.label}` : (n && n.heading ? `H:${norm(n.heading)}` : `__N${i}`));
 
     const m = prevKeys.length, n = newKeys.length;
     if (m === 0 || n === 0) return new Array(n).fill(null);
@@ -1031,8 +1404,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
     for (let i = m - 1; i >= 0; i--) {
       for (let j = n - 1; j >= 0; j--) {
-        if (prevKeys[i] === newKeys[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
-        else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        if (prevKeys[i] === newKeys[j]) dp[i][j] = dp[i+1][j+1] + 1;
+        else dp[i][j] = Math.max(dp[i+1][j], dp[i][j+1]);
       }
     }
 
@@ -1041,7 +1414,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     let i = 0, j = 0;
     while (i < m && j < n) {
       if (prevKeys[i] === newKeys[j]) { pairs.push({ prevIndex: i, newIndex: j }); i++; j++; }
-      else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+      else if (dp[i+1][j] >= dp[i][j+1]) i++; else j++;
     }
 
     // Build map newIndex -> prevIndex
@@ -1083,8 +1456,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
     for (let i = m - 1; i >= 0; i--) {
       for (let j = n - 1; j >= 0; j--) {
-        if (a[i] === b[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
-        else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        if (a[i] === b[j]) dp[i][j] = dp[i+1][j+1] + 1;
+        else dp[i][j] = Math.max(dp[i+1][j], dp[i][j+1]);
       }
     }
     const resA: any[] = [];
@@ -1095,7 +1468,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         resA.push({ text: a[i], type: 'equal' });
         resB.push({ text: b[j], type: 'equal' });
         i++; j++;
-      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      } else if (dp[i+1][j] >= dp[i][j+1]) {
         resA.push({ text: a[i], type: 'removed' });
         i++;
       } else {
@@ -1186,27 +1559,27 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         if (event.key === 'Enter') {
           const selectedTransition = transitionFilteredList[transitionDropdownIndex];
           if (!selectedTransition) return;
-
+          
           // Get current block fresh
           const { selection } = editor;
           if (!selection) return;
-
+          
           const [blockNode, blockPath] = Editor.above(editor, {
             match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
           }) || [];
-
+          
           if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
             // Replace the text content of the transition block
             const start = Editor.start(editor, blockPath);
             const end = Editor.end(editor, blockPath);
             Transforms.select(editor, { anchor: start, focus: end });
             Transforms.insertText(editor, selectedTransition);
-
+            
             // Check if there's already a scene block after this transition
             const nextPath = Path.next(blockPath);
             const nextNode = editor.children[nextPath[0]] as any;
             const hasSceneAfter = nextNode && SlateElement.isElement(nextNode) && nextNode.type === 'scene';
-
+            
             if (hasSceneAfter) {
               // Just focus the existing scene block
               const sceneStart = Editor.start(editor, nextPath);
@@ -1216,14 +1589,14 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               // Insert a new scene block after the transition
               const newScene: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
               Transforms.insertNodes(editor, newScene, { at: nextPath });
-
+              
               // Focus the new scene block
               const sceneStart = Editor.start(editor, nextPath);
               Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
               ReactEditor.focus(editor);
             }
           }
-
+          
           setTransitionDropdownVisible(false);
           setTransitionInputText('');
           setCurrentTransitionBlockPath(null);
@@ -1251,28 +1624,28 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         if (event.key === 'Tab' || event.key === 'Enter') {
           const selectedCharacter = characterFilteredList[characterDropdownIndex];
           if (!selectedCharacter) return;
-
+          
           // Get current block fresh
           const { selection } = editor;
           if (!selection) return;
-
+          
           const [blockNode, blockPath] = Editor.above(editor, {
             match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
           }) || [];
-
+          
           if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
             // Replace the text content of the character block
             const start = Editor.start(editor, blockPath);
             const end = Editor.end(editor, blockPath);
             Transforms.select(editor, { anchor: start, focus: end });
             Transforms.insertText(editor, selectedCharacter);
-
+            
             // Move cursor to end
             const newEnd = Editor.end(editor, blockPath);
             Transforms.select(editor, { anchor: newEnd, focus: newEnd });
             ReactEditor.focus(editor);
           }
-
+          
           setCharacterDropdownVisible(false);
           return;
         }
@@ -1507,7 +1880,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       // use the current editor children as the structured content
       const content_json = editor.children as Descendant[];
       let res: any = null;
-
+      
       // If no revision exists, create an initial one
       if (!currentRevisionId) {
         try {
@@ -1528,7 +1901,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         res = await updateRevision(currentRevisionId, '', content_json);
         setToast({ type: 'success', message: 'Screenplay saved' });
       }
-
+      
       // mark saved time and snapshot for autosave gating
       try { setLastSavedAt(Date.now()); lastSavedContentRef.current = JSON.stringify(content_json); } catch (e) { /* ignore */ }
       return res;
@@ -1634,7 +2007,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           ? (scenes as any[]).map((s: any) => (s.heading || '') + '\n' + ((s.lines || []).join('\n'))).join('\n\n')
           : text;
 
-        // Build content_json using same heuristics as server-side builder
+  // Build content_json using same heuristics as server-side builder
         const buildContentJsonFromText = (raw: string) => {
           const lines = (raw || '').replace(/\r/g, '').split('\n');
           const headingRe = /^\s*(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.|INT|EXT)\b/i;
@@ -1803,60 +2176,115 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     }
   }, [importPreviewContent, importPreviewJson, importRevisionName, importRevisionColor, screenplayId, loadRevision]);
 
-  // Start sync flow: duplicate current revision and sync that to project
+  // Start sync flow: show confirmation dialog first
   const beginSync = useCallback(async () => {
     if (!currentRevisionId || !screenplayId) {
       setToast({ type: 'error', message: 'Open a revision before syncing the project' });
       setTimeout(() => setToast(null), 2600);
       return;
     }
-
+    
+    // Check for duplicate scene numbers
+    const sceneLabels: string[] = [];
+    for (const node of editor.children) {
+      if (SlateElement.isElement(node) && node.type === 'scene') {
+        const label = (node as any).sceneLabel || '';
+        if (label) {
+          sceneLabels.push(label);
+        }
+      }
+    }
+    
+    // Find duplicates
+    const labelCounts = new Map<string, number>();
+    for (const label of sceneLabels) {
+      labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
+    }
+    const duplicates = Array.from(labelCounts.entries())
+      .filter(([_, count]) => count > 1)
+      .map(([label]) => label)
+      .sort((a, b) => {
+        // Sort numerically, then alphabetically for letter suffixes
+        const numA = parseInt(a.match(/^\d+/)?.[0] || '0');
+        const numB = parseInt(b.match(/^\d+/)?.[0] || '0');
+        if (numA !== numB) return numA - numB;
+        return a.localeCompare(b);
+      });
+    
+    if (duplicates.length > 0) {
+      setDuplicateSceneLabels(duplicates);
+      setDuplicateScenesOpen(true);
+      return;
+    }
+    
+    // Load screenplay content for diff comparison
     setIsSaving(true);
+    try {
+      const sp: any = await getScreenplayById(screenplayId);
+      setPreviousSyncedContent(sp && sp.content_json ? sp.content_json : null);
+    } catch (e) {
+      setPreviousSyncedContent(null);
+    } finally {
+      setIsSaving(false);
+    }
+    
+    setSyncConfirmOpen(true);
+  }, [currentRevisionId, screenplayId, editor.children]);
+
+  // when user confirms initial sync, show name/color modal
+  const openSyncNameModal = useCallback(() => {
+    setSyncConfirmOpen(false);
+    setSyncNameOpen(true);
+  }, []);
+
+  // when user provides name/color and clicks continue, create revision and show diff
+  const handleSyncNameConfirm = useCallback(async (name: string, color: string | null) => {
+    if (!currentRevisionId || !screenplayId) {
+      setToast({ type: 'error', message: 'Open a revision before syncing the project' });
+      setTimeout(() => setToast(null), 2600);
+      return;
+    }
+    
+    setSyncNameOpen(false);
+    setIsSaving(true);
+    
     try {
       // First, save the current revision with latest content
       const newContent = editor.children as any[];
       await updateRevision(currentRevisionId, '', newContent);
-
-      // Then duplicate the revision
-      const duplicatedRev: any = await duplicateRevision(currentRevisionId);
-      if (!duplicatedRev || !duplicatedRev.id) {
-        throw new Error('Failed to duplicate revision');
+      
+      // Create a new revision with content (note is set via renameRevision)
+      const createdRev: any = await createRevision(screenplayId, '', newContent);
+      if (!createdRev || !createdRev.id) {
+        throw new Error('Failed to create revision');
       }
-
+      
+      // Set the name and color via renameRevision
+      try {
+        await renameRevision(createdRev.id, name || 'Sync Revision', color ?? undefined);
+      } catch (e) {
+        // non-fatal, revision is created
+      }
+      
       // Load the new revision
       const revRows: any = await getScreenplayRevisions(screenplayId);
       setRevisions(revRows || []);
-      const newRev = (revRows || []).find((r: any) => r.id === duplicatedRev.id);
+      const newRev = (revRows || []).find((r: any) => r.id === createdRev.id);
       if (newRev) {
         await loadRevision(newRev);
       }
-
-      // Now load screenplay content for diff
-      try {
-        const sp: any = await getScreenplayById(screenplayId);
-        setPreviousSyncedContent(sp && sp.content_json ? sp.content_json : null);
-      } catch (e) {
-        setPreviousSyncedContent(null);
-      }
-
-      setSyncConfirmOpen(true);
+      
+      // Set content for diff and open diff overlay
+      setImportPreviewJson(newContent);
+      setSyncDiffOpen(true);
     } catch (e) {
-      console.error('Failed to duplicate revision before sync', e);
-      setToast({ type: 'error', message: 'Failed to duplicate revision for sync' });
+      console.error('Failed to create revision for sync', e);
+      setToast({ type: 'error', message: 'Failed to create revision for sync' });
       setTimeout(() => setToast(null), 2600);
     } finally {
       setIsSaving(false);
     }
-  }, [currentRevisionId, screenplayId, editor, loadRevision]);
-
-  // when user confirms initial sync, open diff overlay showing previous vs current editor content
-  const openSyncDiff = useCallback(() => {
-    // use editor children as new content
-    const newContent = editor.children as any[];
-    setImportPreviewJson(newContent);
-    setSyncConfirmOpen(false);
-    setSyncDiffOpen(true);
-  }, [editor]);
+  }, [currentRevisionId, screenplayId, editor, loadRevision, createRevision, updateRevision]);
 
   // finalize sync: persist screenplay (saveScreenplay) with new content_json and close overlays
   const finalizeSync = useCallback(async () => {
@@ -1885,9 +2313,9 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
 
       await saveScreenplay({ id: screenplayId, content_json: newContent });
       setSyncDiffOpen(false);
-      // mark banner dismissed and update project snapshot so banner disappears
-      setUnsyncedBannerDismissed(true);
-      setProjectContentRow(newContent);
+  // mark banner dismissed and update project snapshot so banner disappears
+  setUnsyncedBannerDismissed(true);
+  setProjectContentRow(newContent);
       setToast({ type: 'success', message: 'Script synced to project' });
       setTimeout(() => setToast(null), 2600);
     } catch (e) {
@@ -1925,87 +2353,218 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     if (!foundScene) setDropdownVisible(false);
   }, [editor]);
 
-  // Insert heading at cursor
+  // Insert heading at cursor, then show time of day dropdown
   const handleDropdownSelect = (heading: string) => {
     editor.insertText(heading + ' ');
     setDropdownVisible(false);
+    // Show time of day dropdown with full list after a brief delay to allow cursor position update
+    setTimeFilteredList(TIME_OF_DAY);
+    setTimeout(() => {
+      const { selection } = editor;
+      if (selection) {
+        try {
+          const domRange = ReactEditor.toDOMRange(editor, selection);
+          const rect = domRange.getBoundingClientRect();
+          setTimeDropdownPos({ top: rect.bottom + 4, left: rect.left });
+          setTimeDropdownVisible(true);
+        } catch (e) {
+          // ignore
+        }
+      }
+    }, 10);
   };
+
+  // Insert time of day at cursor, replacing any partial text typed after "- "
+  const handleTimeOfDaySelect = (time: string) => {
+    const { selection } = editor;
+    if (selection) {
+      // Get current block to find how much text to replace
+      const [blockNode] = Editor.above(editor, {
+        match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+      }) || [];
+      
+      if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'scene') {
+        const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
+        // Find text after "- " to know how many characters to delete
+        const dashMatch = blockText.match(/-\s+(\w*)$/);
+        if (dashMatch && dashMatch[1]) {
+          // Delete the partial text and insert the full time
+          for (let i = 0; i < dashMatch[1].length; i++) {
+            editor.deleteBackward('character');
+          }
+          editor.insertText(time);
+        } else {
+          // No partial text, just insert with "- " prefix
+          editor.insertText('- ' + time);
+        }
+      } else {
+        // Fallback: insert with "- " prefix
+        editor.insertText('- ' + time);
+      }
+    } else {
+      editor.insertText('- ' + time);
+    }
+    setTimeDropdownVisible(false);
+    ReactEditor.focus(editor);
+  };
+
+  // Insert character extension at cursor (V.O., O.S., etc.)
+  const handleCharExtSelect = (ext: string) => {
+    editor.insertText(ext);
+    setCharExtDropdownVisible(false);
+    ReactEditor.focus(editor);
+  };
+
+  // Jump to a scene by its ID - scroll the scene element into view
+  const handleJumpToScene = useCallback((sceneId: string) => {
+    // Find the scene node in the editor
+    const nodes = editor.children as any[];
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (SlateElement.isElement(node) && node.type === 'scene' && node.id === sceneId) {
+        try {
+          // Get the DOM node for this path
+          const domNode = ReactEditor.toDOMNode(editor, node);
+          if (domNode) {
+            domNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Also select the end of the scene block
+            const path = [i];
+            const end = Editor.end(editor, path);
+            Transforms.select(editor, { anchor: end, focus: end });
+            ReactEditor.focus(editor);
+          }
+        } catch (e) {
+          // Fallback: just select the node at the end
+          const path = [i];
+          const end = Editor.end(editor, path);
+          Transforms.select(editor, { anchor: end, focus: end });
+          ReactEditor.focus(editor);
+        }
+        break;
+      }
+    }
+  }, [editor]);
+
+  // Update scene list when editor content changes
+  const updateSceneList = useCallback(() => {
+    const nodes = editor.children as any[];
+    const scenes: { id: string; label: string; index: number }[] = [];
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (SlateElement.isElement(node) && node.type === 'scene') {
+        scenes.push({
+          id: node.id,
+          label: node.sceneLabel || String(scenes.length + 1),
+          index: i
+        });
+      }
+    }
+    setSceneList(scenes);
+  }, [editor]);
 
   return (
     <>
-      {/* compute unsynced banner element and pass into EditorShell as topBanner */}
-      {/** build banner element */}
-      {/** (we pass it below as topBanner) */}
-      {null}
+    {/* compute unsynced banner element and pass into EditorShell as topBanner */}
+    {/** build banner element */}
+    {/** (we pass it below as topBanner) */}
+    {null}
 
-      <EditorShell
-        topBanner={(!unsyncedBannerDismissed && currentRevisionId && projectContentRow) ? (() => {
-          const currentRev = (revisions || []).find((r: any) => r.id === currentRevisionId);
-          const currentContent = currentRev && currentRev.content_json ? currentRev.content_json : (editor.children as any[]);
-          const revJsonStr = JSON.stringify(currentContent || []);
-          const projectJsonStr = JSON.stringify(projectContentRow || []);
-          if (revJsonStr !== projectJsonStr) {
-            return (
-              <div className="px-4 max-w-3xl m-auto relative flex items-center justify-center gap-2">
-
-                <img src="/script/alert.svg" alt="Unsynced Changes" className="w-5 h-5" />
-                <div className="font-semibold">Unsynced Changes:</div>
+    <EditorShell
+      topBanner={(!unsyncedBannerDismissed && currentRevisionId && projectContentRow) ? (() => {
+        const currentRev = (revisions || []).find((r: any) => r.id === currentRevisionId);
+        const currentContent = currentRev && currentRev.content_json ? currentRev.content_json : (editor.children as any[]);
+        const revJsonStr = JSON.stringify(currentContent || []);
+        const projectJsonStr = JSON.stringify(projectContentRow || []);
+        if (revJsonStr !== projectJsonStr) {
+          return (
+            <div className="px-4 max-w-3xl m-auto relative flex items-center justify-center gap-2">
+              
+              <img src="/script/alert.svg" alt="Unsynced Changes" className="w-5 h-5" />
+              <div className="font-semibold">Unsynced Changes:</div>
                 <div className="text-black">This revision has not been synced to the project yet.</div>
-              </div>
-            );
-          }
-          return null;
-        })() : undefined}
-        activeBlockType={activeBlockType}
-        onBlockTypeChange={handleBlockTypeChange}
-        screenName={screenName}
-        onSave={handleSave}
-        isSaving={isSaving}
-        onToggleRevisions={toggleRevisions}
-        revisionsOpen={revisionsOpen}
-        revisions={revisions}
-        loadingRevisions={loadingRevisions}
-        onLoadRevision={loadRevision}
-        currentRevisionId={currentRevisionId}
-        onRequestDownload={async (opts) => {
-          try {
-            const nodes = editor.children as any[];
-            const finalHtml = buildExportHtml(nodes, opts || {}, screenName);
-            openAndPrintHtml(finalHtml);
-          } catch (e) {
-            console.error('Download failed', e);
-          }
-        }}
-        onRenumber={() => setRenumberModalOpen(true)}
-        onAutosaveSettings={() => setAutosaveSettingsOpen(true)}
-        onImportScreenplay={() => importScreenplay()}
-        onRevisionAction={handleRevisionAction}
-        locked={locked}
-        onToggleLock={() => setLockModalOpen(true)}
-        onSync={() => beginSync()}
-      >
+            </div>
+          );
+        }
+        return null;
+      })() : undefined}
+      activeBlockType={activeBlockType}
+      onBlockTypeChange={handleBlockTypeChange}
+      screenName={screenName}
+      onSave={handleSave}
+      isSaving={isSaving}
+      onToggleRevisions={toggleRevisions}
+      revisionsOpen={revisionsOpen}
+      revisions={revisions}
+      loadingRevisions={loadingRevisions}
+      onLoadRevision={loadRevision}
+      currentRevisionId={currentRevisionId}
+      onRequestDownload={async (opts) => {
+        try {
+          const nodes = editor.children as any[];
+          const finalHtml = buildExportHtml(nodes, opts || {}, screenName);
+          openAndPrintHtml(finalHtml);
+        } catch (e) {
+          console.error('Download failed', e);
+        }
+      }}
+      onRenumber={() => setRenumberModalOpen(true)}
+      onAutosaveSettings={() => setAutosaveSettingsOpen(true)}
+      onImportScreenplay={() => importScreenplay()}
+      onRevisionAction={handleRevisionAction}
+      locked={locked}
+      onToggleLock={() => setLockModalOpen(true)}
+      onSync={() => beginSync()}
+      syncNameOpen={syncNameOpen}
+      onSyncNameClose={() => setSyncNameOpen(false)}
+      onSyncNameConfirm={handleSyncNameConfirm}
+    >
 
-        <Slate
-          editor={editor}
-          initialValue={initialValue}
-          onChange={(value) => {
-            // Extract all character names from the script for autocomplete
-            const names = extractCharacterNames(editor.children);
-            setAllCharacterNames(names);
-
-            // Check if we're in a transition block and show/filter dropdown
-            const { selection } = editor;
-            if (selection && Range.isCollapsed(selection)) {
-              const [blockNode, blockPath] = Editor.above(editor, {
-                match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
-              }) || [];
-
-              if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
-                // Get current text in character block
-                const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
-                const currentBlockId = blockNode.id;
-
-                // Only show dropdown if there are existing character names (from OTHER blocks) and user is typing
+      <EditingSceneLabelContext.Provider value={{ editingId: editingSceneLabelId, setEditingId: setEditingSceneLabelId }}>
+      <Slate
+        editor={editor}
+        initialValue={initialValue}
+        onChange={(value) => {
+          // Update scene list for the scene jumper
+          updateSceneList();
+          
+          // Extract all character names from the script for autocomplete
+          const names = extractCharacterNames(editor.children);
+          setAllCharacterNames(names);
+          
+          // Check if we're in a transition block and show/filter dropdown
+          const { selection } = editor;
+          if (selection && Range.isCollapsed(selection)) {
+            const [blockNode, blockPath] = Editor.above(editor, {
+              match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+            }) || [];
+            
+            if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
+              // Get current text in character block
+              const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
+              const currentBlockId = blockNode.id;
+              
+              // Check if text ends with space (for character extension dropdown)
+              // But only if there's a name before the space and no extension already
+              const hasExtension = /\([^)]+\)\s*$/.test(blockText);
+              const endsWithSpace = /\S+\s+$/.test(blockText) && !hasExtension;
+              
+              if (endsWithSpace) {
+                // Show character extension dropdown
+                setCharacterDropdownVisible(false);
+                setTimeout(() => {
+                  try {
+                    const domRange = ReactEditor.toDOMRange(editor, selection);
+                    const rect = domRange.getBoundingClientRect();
+                    setCharExtDropdownPos({ top: rect.bottom + 4, left: rect.left });
+                    setCharExtDropdownVisible(true);
+                  } catch (e) {
+                    // ignore
+                  }
+                }, 0);
+              } else {
+                setCharExtDropdownVisible(false);
+                
+                // Only show name dropdown if there are existing character names (from OTHER blocks) and user is typing
                 // Filter out names that come from the current block we're typing in
                 const otherNames = names.filter(name => {
                   // Check if this name exists in any OTHER character block
@@ -2018,7 +2577,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
                   }
                   return false;
                 });
-
+                
                 if (otherNames.length > 0 && blockText.length > 0) {
                   // Filter character names
                   const filtered = filterCharacterNames(blockText, otherNames);
@@ -2044,552 +2603,642 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
                 } else {
                   setCharacterDropdownVisible(false);
                 }
-                // Don't show transition dropdown for character blocks
-                setTransitionDropdownVisible(false);
-              } else if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
-                // Hide character dropdown
-                setCharacterDropdownVisible(false);
-
-                // Get current text in transition block
-                const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
-                setTransitionInputText(blockText);
-                setCurrentTransitionBlockPath(blockPath);
-
-                if (blockText.length > 0) {
-                  // Filter and show dropdown
-                  const filtered = filterTransitions(blockText);
-                  setTransitionFilteredList(filtered);
-                  setTransitionDropdownIndex(0);
-                  // Position dropdown at cursor
-                  setTimeout(() => {
-                    try {
-                      const domRange = ReactEditor.toDOMRange(editor, selection);
-                      const rect = domRange.getBoundingClientRect();
-                      setTransitionDropdownPos({ top: rect.bottom + 4, left: rect.left });
-                      setTransitionDropdownVisible(true);
-                    } catch (e) {
-                      // ignore
-                    }
-                  }, 0);
+              }
+              // Don't show transition dropdown for character blocks
+              setTransitionDropdownVisible(false);
+              setTimeDropdownVisible(false);
+            } else if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'scene') {
+              // Hide other dropdowns
+              setCharacterDropdownVisible(false);
+              setTransitionDropdownVisible(false);
+              
+              // Get current text in scene block
+              const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
+              
+              // Check if there's a scene heading (INT., EXT., etc.) followed by text
+              // We look for text being typed after "- " (hyphen space)
+              const sceneHeadingMatch = blockText.match(/^(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.?)\s+/i);
+              if (sceneHeadingMatch) {
+                // Get text after the scene heading
+                const afterHeading = blockText.substring(sceneHeadingMatch[0].length);
+                // Look for text after "- " that could be time of day
+                const dashMatch = afterHeading.match(/-\s+(\w*)$/);
+                
+                if (dashMatch && dashMatch[1] && dashMatch[1].length >= 2) {
+                  const inputToMatch = dashMatch[1];
+                  const filtered = filterTimeOfDay(inputToMatch);
+                  // Don't show if exact match already
+                  const exactMatch = TIME_OF_DAY.some(t => t.toUpperCase() === inputToMatch.toUpperCase());
+                  if (filtered.length > 0 && !exactMatch) {
+                    setTimeFilteredList(filtered);
+                    setTimeout(() => {
+                      try {
+                        const domRange = ReactEditor.toDOMRange(editor, selection);
+                        const rect = domRange.getBoundingClientRect();
+                        setTimeDropdownPos({ top: rect.bottom + 4, left: rect.left });
+                        setTimeDropdownVisible(true);
+                      } catch (e) {
+                        // ignore
+                      }
+                    }, 0);
+                  } else {
+                    setTimeDropdownVisible(false);
+                  }
                 } else {
-                  // If text is empty, show full list
-                  setTransitionFilteredList(TRANSITIONS);
-                  setTransitionDropdownIndex(0);
-                  setTimeout(() => {
-                    try {
-                      const domRange = ReactEditor.toDOMRange(editor, selection);
-                      const rect = domRange.getBoundingClientRect();
-                      setTransitionDropdownPos({ top: rect.bottom + 4, left: rect.left });
-                      setTransitionDropdownVisible(true);
-                    } catch (e) {
-                      // ignore
-                    }
-                  }, 0);
+                  // Don't auto-close if timeDropdownVisible is true (user just selected heading)
+                  // Only close if there's no match
+                  if (!timeDropdownVisible) {
+                    setTimeDropdownVisible(false);
+                  }
                 }
               } else {
-                setTransitionDropdownVisible(false);
-                setCharacterDropdownVisible(false);
+                setTimeDropdownVisible(false);
               }
+            } else if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
+              // Hide character dropdowns
+              setCharacterDropdownVisible(false);
+              setCharExtDropdownVisible(false);
+              
+              // Get current text in transition block
+              const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
+              setTransitionInputText(blockText);
+              setCurrentTransitionBlockPath(blockPath);
+              
+              if (blockText.length > 0) {
+                // Filter and show dropdown
+                const filtered = filterTransitions(blockText);
+                setTransitionFilteredList(filtered);
+                setTransitionDropdownIndex(0);
+                // Position dropdown at cursor
+                setTimeout(() => {
+                  try {
+                    const domRange = ReactEditor.toDOMRange(editor, selection);
+                    const rect = domRange.getBoundingClientRect();
+                    setTransitionDropdownPos({ top: rect.bottom + 4, left: rect.left });
+                    setTransitionDropdownVisible(true);
+                  } catch (e) {
+                    // ignore
+                  }
+                }, 0);
+              } else {
+                // If text is empty, show full list
+                setTransitionFilteredList(TRANSITIONS);
+                setTransitionDropdownIndex(0);
+                setTimeout(() => {
+                  try {
+                    const domRange = ReactEditor.toDOMRange(editor, selection);
+                    const rect = domRange.getBoundingClientRect();
+                    setTransitionDropdownPos({ top: rect.bottom + 4, left: rect.left });
+                    setTransitionDropdownVisible(true);
+                  } catch (e) {
+                    // ignore
+                  }
+                }, 0);
+              }
+            } else {
+              setTransitionDropdownVisible(false);
+              setCharacterDropdownVisible(false);
+              setCharExtDropdownVisible(false);
+              setTimeDropdownVisible(false);
             }
-
-            // selection-related updates
-            handleSelectionChange();
-            // update last edit timestamp for autosave only if content differs from last saved snapshot
-            try {
-              const cur = JSON.stringify(editor.children);
-              if (lastSavedContentRef.current !== cur) {
-                setLastEditAt(Date.now());
-              }
-            } catch (e) {
+          }
+          
+          // selection-related updates
+          handleSelectionChange();
+          // update last edit timestamp for autosave only if content differs from last saved snapshot
+          try {
+            const cur = JSON.stringify(editor.children);
+            if (lastSavedContentRef.current !== cur) {
               setLastEditAt(Date.now());
             }
-          }}
-        >
-          <div className="mx-auto w-full max-w-3xl px-4 sm:px-8 lg:px-20 ">
-            <Editable
-              renderElement={renderElement}
-              onKeyDown={handleKeyDown}
-              className="outline-none"
-            />
-            <SceneHeadingDropdown position={dropdownPos} visible={dropdownVisible} onSelect={handleDropdownSelect} />
-            <BlockTypeDropdown position={blockDropdownPos} visible={blockDropdownVisible} highlightedIndex={blockDropdownIndex} onHover={(i) => setBlockDropdownIndex(i)} onClose={() => setBlockDropdownVisible(false)} onSelect={(t) => {
-              // Convert current empty block to selected type and focus
-              const { selection } = editor;
-              if (!selection) return;
-              const [node, path] = Editor.above(editor, { match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n) }) || [];
-              if (node && path && SlateElement.isElement(node)) {
-                Transforms.setNodes(editor, { type: t }, { at: path });
-                const start = Editor.start(editor, path);
-                Transforms.select(editor, { anchor: start, focus: start });
+          } catch (e) {
+            setLastEditAt(Date.now());
+          }
+        }}
+      >
+        <div className="mx-auto w-full max-w-3xl px-4 sm:px-8 lg:px-20 ">
+          <Editable
+            renderElement={renderElement}
+            onKeyDown={handleKeyDown}
+            className="outline-none"
+          />
+          <SceneHeadingDropdown position={dropdownPos} visible={dropdownVisible} onSelect={handleDropdownSelect} />
+          <TimeOfDayDropdown position={timeDropdownPos} visible={timeDropdownVisible} onSelect={handleTimeOfDaySelect} onClose={() => setTimeDropdownVisible(false)} filteredList={timeFilteredList} />
+          <CharacterExtensionDropdown position={charExtDropdownPos} visible={charExtDropdownVisible} onSelect={handleCharExtSelect} onClose={() => setCharExtDropdownVisible(false)} />
+          <BlockTypeDropdown position={blockDropdownPos} visible={blockDropdownVisible} highlightedIndex={blockDropdownIndex} onHover={(i) => setBlockDropdownIndex(i)} onClose={() => setBlockDropdownVisible(false)} onSelect={(t) => {
+            // Convert current empty block to selected type and focus
+            const { selection } = editor;
+            if (!selection) return;
+            const [node, path] = Editor.above(editor, { match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n) }) || [];
+            if (node && path && SlateElement.isElement(node)) {
+              Transforms.setNodes(editor, { type: t }, { at: path });
+              const start = Editor.start(editor, path);
+              Transforms.select(editor, { anchor: start, focus: start });
+              ReactEditor.focus(editor);
+            } else {
+              // insert at end
+              const newNode: CustomElement = { type: t, id: uuidv4(), children: [{ text: '' }] };
+              Transforms.insertNodes(editor, newNode);
+              const newPath = [editor.children.length - 1];
+              const start = Editor.start(editor, newPath);
+              Transforms.select(editor, { anchor: start, focus: start });
+              ReactEditor.focus(editor);
+            }
+            setBlockDropdownVisible(false);
+          }} />
+          <TransitionDropdown position={transitionDropdownPos} visible={transitionDropdownVisible} highlightedIndex={transitionDropdownIndex} filteredList={transitionFilteredList} onHover={(i) => setTransitionDropdownIndex(i)} onClose={() => setTransitionDropdownVisible(false)} onSelect={(t) => {
+            // Get current block fresh at selection time
+            const { selection } = editor;
+            if (!selection) {
+              setTransitionDropdownVisible(false);
+              return;
+            }
+            
+            const [blockNode, blockPath] = Editor.above(editor, {
+              match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+            }) || [];
+            
+            if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
+              // Replace the text content of the transition block
+              const start = Editor.start(editor, blockPath);
+              const end = Editor.end(editor, blockPath);
+              Transforms.select(editor, { anchor: start, focus: end });
+              Transforms.insertText(editor, t);
+              
+              // Check if there's already a scene block after this transition
+              const nextPath = Path.next(blockPath);
+              const nextNode = editor.children[nextPath[0]] as any;
+              const hasSceneAfter = nextNode && SlateElement.isElement(nextNode) && nextNode.type === 'scene';
+              
+              if (hasSceneAfter) {
+                // Just focus the existing scene block
+                const sceneStart = Editor.start(editor, nextPath);
+                Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
                 ReactEditor.focus(editor);
               } else {
-                // insert at end
-                const newNode: CustomElement = { type: t, id: uuidv4(), children: [{ text: '' }] };
-                Transforms.insertNodes(editor, newNode);
-                const newPath = [editor.children.length - 1];
-                const start = Editor.start(editor, newPath);
-                Transforms.select(editor, { anchor: start, focus: start });
+                // Insert a new scene block after the transition
+                const newScene: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
+                Transforms.insertNodes(editor, newScene, { at: nextPath });
+                
+                // Focus the new scene block
+                const sceneStart = Editor.start(editor, nextPath);
+                Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
                 ReactEditor.focus(editor);
               }
-              setBlockDropdownVisible(false);
-            }} />
-            <TransitionDropdown position={transitionDropdownPos} visible={transitionDropdownVisible} highlightedIndex={transitionDropdownIndex} filteredList={transitionFilteredList} onHover={(i) => setTransitionDropdownIndex(i)} onClose={() => setTransitionDropdownVisible(false)} onSelect={(t) => {
+            }
+            
+            setTransitionDropdownVisible(false);
+            setTransitionInputText('');
+            setCurrentTransitionBlockPath(null);
+          }} />
+          <CharacterDropdown 
+            position={characterDropdownPos} 
+            visible={characterDropdownVisible} 
+            highlightedIndex={characterDropdownIndex} 
+            filteredList={characterFilteredList} 
+            onHover={(i) => setCharacterDropdownIndex(i)} 
+            onClose={() => setCharacterDropdownVisible(false)} 
+            onSelect={(name) => {
               // Get current block fresh at selection time
               const { selection } = editor;
               if (!selection) {
-                setTransitionDropdownVisible(false);
+                setCharacterDropdownVisible(false);
                 return;
               }
-
+              
               const [blockNode, blockPath] = Editor.above(editor, {
                 match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
               }) || [];
-
-              if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'transition') {
-                // Replace the text content of the transition block
+              
+              if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
+                // Replace the text content of the character block
                 const start = Editor.start(editor, blockPath);
                 const end = Editor.end(editor, blockPath);
                 Transforms.select(editor, { anchor: start, focus: end });
-                Transforms.insertText(editor, t);
-
-                // Check if there's already a scene block after this transition
-                const nextPath = Path.next(blockPath);
-                const nextNode = editor.children[nextPath[0]] as any;
-                const hasSceneAfter = nextNode && SlateElement.isElement(nextNode) && nextNode.type === 'scene';
-
-                if (hasSceneAfter) {
-                  // Just focus the existing scene block
-                  const sceneStart = Editor.start(editor, nextPath);
-                  Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
-                  ReactEditor.focus(editor);
-                } else {
-                  // Insert a new scene block after the transition
-                  const newScene: CustomElement = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
-                  Transforms.insertNodes(editor, newScene, { at: nextPath });
-
-                  // Focus the new scene block
-                  const sceneStart = Editor.start(editor, nextPath);
-                  Transforms.select(editor, { anchor: sceneStart, focus: sceneStart });
-                  ReactEditor.focus(editor);
-                }
+                Transforms.insertText(editor, name);
+                
+                // Move cursor to end
+                const newEnd = Editor.end(editor, blockPath);
+                Transforms.select(editor, { anchor: newEnd, focus: newEnd });
+                ReactEditor.focus(editor);
               }
+              
+              setCharacterDropdownVisible(false);
+            }} 
+          />
+        </div>
+      </Slate>
+      </EditingSceneLabelContext.Provider>
 
-              setTransitionDropdownVisible(false);
-              setTransitionInputText('');
-              setCurrentTransitionBlockPath(null);
-            }} />
-            <CharacterDropdown
-              position={characterDropdownPos}
-              visible={characterDropdownVisible}
-              highlightedIndex={characterDropdownIndex}
-              filteredList={characterFilteredList}
-              onHover={(i) => setCharacterDropdownIndex(i)}
-              onClose={() => setCharacterDropdownVisible(false)}
-              onSelect={(name) => {
-                // Get current block fresh at selection time
-                const { selection } = editor;
-                if (!selection) {
-                  setCharacterDropdownVisible(false);
-                  return;
-                }
-
-                const [blockNode, blockPath] = Editor.above(editor, {
-                  match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
-                }) || [];
-
-                if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'character') {
-                  // Replace the text content of the character block
-                  const start = Editor.start(editor, blockPath);
-                  const end = Editor.end(editor, blockPath);
-                  Transforms.select(editor, { anchor: start, focus: end });
-                  Transforms.insertText(editor, name);
-
-                  // Move cursor to end
-                  const newEnd = Editor.end(editor, blockPath);
-                  Transforms.select(editor, { anchor: newEnd, focus: newEnd });
-                  ReactEditor.focus(editor);
-                }
-
-                setCharacterDropdownVisible(false);
-              }}
-            />
-          </div>
-        </Slate>
-
-        {/* Autosave: when edits stop for 10s, trigger save */}
-        {/**
+      {/* Autosave: when edits stop for 10s, trigger save */}
+      {/**
        * We use a timer ref and watch lastEditAt. If lastEditAt changes, reset timer.
        * When timer fires, call handleSave if there's a current revision and there are unsaved edits.
        */}
-        <AutoSaveEffect
-          lastEditAt={lastEditAt}
-          lastSavedAt={lastSavedAt}
-          onAutoSave={async () => {
-            try {
-              await handleSave();
-            } catch (e) {
-              // errors are handled inside handleSave
-            }
-          }}
-          enabled={autosaveEnabled}
-          delayMs={autosaveDelayMs}
-        />
-      </EditorShell>
-      {/* Rename Modal */}
-      {renameModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <h2 className="text-lg font-semibold flex items-center gap-3">
-              <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
-              Rename Revision
-            </h2>
-            <label className="block text-sm text-gray-700 mt-4">Revision name</label>
-            <input value={renameModal.name} onChange={(e) => setRenameModal(v => ({ ...v, name: e.target.value }))} placeholder="Enter revision name" className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 placeholder:text-gray-300 outline-none" />
-            <label className="block text-sm text-gray-700 mt-4">Color</label>
-            <div className="mt-2 flex items-center gap-3">
-              {/* palette: define a compact set of colors matching layout (can expand later) */}
-              {[
-                '#3B82F6', // blue
-                '#34D399', // green
-                '#F97316', // orange
-                '#F43F5E', // red/pink
-                '#A78BFA', // purple
-                '#FBBF24', // yellow
-                '#9CA3AF', // gray
-              ].map(c => (
-                <button key={c} onClick={() => setRenameColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${renameColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
+      <AutoSaveEffect
+        lastEditAt={lastEditAt}
+        lastSavedAt={lastSavedAt}
+        onAutoSave={async () => {
+          try {
+            await handleSave();
+          } catch (e) {
+            // errors are handled inside handleSave
+          }
+        }}
+        enabled={autosaveEnabled}
+        delayMs={autosaveDelayMs}
+      />
+    </EditorShell>
+    {/* Rename Modal */}
+    {renameModal.open && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <h2 className="text-lg font-semibold flex items-center gap-3">
+            <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
+            Rename Revision
+          </h2>
+          <label className="block text-sm text-gray-700 mt-4">Revision name</label>
+          <input value={renameModal.name} onChange={(e) => setRenameModal(v => ({ ...v, name: e.target.value }))} placeholder="Enter revision name" className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 placeholder:text-gray-300 outline-none" />
+          <label className="block text-sm text-gray-700 mt-4">Color</label>
+          <div className="mt-2 flex items-center gap-3">
+            {/* palette: define a compact set of colors matching layout (can expand later) */}
+            {[
+              '#3B82F6', // blue
+              '#34D399', // green
+              '#F97316', // orange
+              '#F43F5E', // red/pink
+              '#A78BFA', // purple
+              '#FBBF24', // yellow
+              '#9CA3AF', // gray
+            ].map(c => (
+              <button key={c} onClick={() => setRenameColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${renameColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
+            ))}
+            <button onClick={() => setRenameColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${renameColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
+          </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+            <button onClick={confirmRename} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Save</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {/** Lock modal state (opens when EditorShell's lock button is clicked) */}
+    {lockModalOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setLockModalOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <div className="flex flex-col items-center text-center">
+            <Image src={locked ? '/script/unlock.svg' : '/script/l.svg'} alt="lock-icon" width={56} height={56} />
+            <h2 className="text-xl font-semibold mt-4">{locked ? 'Unlock your screenplay?' : 'Lock your screenplay?'}</h2>
+            <p className="text-sm text-gray-600 mt-3">
+              {locked
+                ? 'Unlocking a script enables edits without triggering automatic scene renumbering or marking deleted scenes as \u201comitted\u201d.'
+                : "Once your screenplay is finalised and you're ready to begin production planning, it's time to lock it. Locking a screenplay assigns scene numbers to each heading, ensuring that everyone on the production team works with the same clear point of reference."}
+            </p>
+            <div className="mt-6 w-full">
+              <button onClick={() => { setLocked(!locked); setLockModalOpen(false); setToast({ type: 'success', message: locked ? 'Screenplay unlocked' : 'Screenplay locked' }); setTimeout(() => setToast(null), 2600); }} className="w-full px-6 py-3 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Apply Now</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* Renumber Confirmation Modal */}
+    {renumberModalOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setRenumberModalOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <h2 className="text-lg font-semibold">Scene Numbers</h2>
+          <p className="text-sm text-gray-600 mt-3">Are you sure? This will overwrite existing scene numbers and renumber based on numbers.</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => setRenumberModalOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
+            <button onClick={confirmRenumber} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Confirm</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* Delete Confirmation Modal */}
+    {deleteModal.open && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setDeleteModal({ open: false, revisionId: undefined })} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <h2 className="text-lg font-semibold">Delete Revision</h2>
+          <p className="text-sm text-gray-600 mt-3">Are you sure you want to delete this revision? This action cannot be undone.</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => setDeleteModal({ open: false, revisionId: undefined })} className="px-4 py-2 border rounded">Cancel</button>
+            <button onClick={confirmDelete} className="px-6 py-2 bg-red-500 text-white rounded hover:bg-red-600">Delete</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {/* Autosave Settings Modal */}
+    {autosaveSettingsOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setAutosaveSettingsOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <h2 className="text-lg font-semibold">Autosave Settings</h2>
+          <p className="text-sm text-gray-600 mt-2">Choose how often the editor auto-saves your changes.</p>
+          <div className="mt-4 space-y-3">
+            <label className="flex items-center gap-3">
+              <input type="radio" name="autosave" value="10" checked={autosaveTempMode === '10'} onChange={() => setAutosaveTempMode('10')} />
+              <div>
+                <div className="font-medium">Every 10 seconds</div>
+                <div className="text-xs text-gray-500">Auto-save after 10s of inactivity</div>
+              </div>
+            </label>
+            <label className="flex items-center gap-3">
+              <input type="radio" name="autosave" value="20" checked={autosaveTempMode === '20'} onChange={() => setAutosaveTempMode('20')} />
+              <div>
+                <div className="font-medium">Every 20 seconds</div>
+                <div className="text-xs text-gray-500">Auto-save after 20s of inactivity</div>
+              </div>
+            </label>
+            <label className="flex items-center gap-3">
+              <input type="radio" name="autosave" value="30" checked={autosaveTempMode === '30'} onChange={() => setAutosaveTempMode('30')} />
+              <div>
+                <div className="font-medium">Every 30 seconds</div>
+                <div className="text-xs text-gray-500">Auto-save after 30s of inactivity</div>
+              </div>
+            </label>
+            <label className="flex items-center gap-3">
+              <input type="radio" name="autosave" value="manual" checked={autosaveTempMode === 'manual'} onChange={() => setAutosaveTempMode('manual')} />
+              <div>
+                <div className="font-medium">Manual</div>
+                <div className="text-xs text-gray-500">Disable auto-save; save manually</div>
+              </div>
+            </label>
+          </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => setAutosaveSettingsOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
+            <button onClick={() => {
+              // apply temp mode
+              if (autosaveTempMode === 'manual') {
+                setAutosaveEnabled(false);
+              } else if (autosaveTempMode === '10') {
+                setAutosaveEnabled(true); setAutosaveDelayMs(10000);
+              } else if (autosaveTempMode === '20') {
+                setAutosaveEnabled(true); setAutosaveDelayMs(20000);
+              } else if (autosaveTempMode === '30') {
+                setAutosaveEnabled(true); setAutosaveDelayMs(30000);
+              }
+              setAutosaveSettingsOpen(false);
+              setToast({ type: 'success', message: 'Autosave settings saved' });
+              setTimeout(() => setToast(null), 2200);
+            }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {/* Import Name/Color Modal (Step 1) */}
+    {importNameOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setImportNameOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <h2 className="text-lg font-semibold flex items-center gap-3">
+            <Image src="/s1.svg" alt="import" width={18} height={18} />
+            Import — Name & Color
+          </h2>
+          <label className="block text-sm text-gray-700 mt-4">Revision name</label>
+          <input value={importRevisionName} onChange={(e) => setImportRevisionName(e.target.value)} className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
+          <label className="block text-sm text-gray-700 mt-4">Color</label>
+          <div className="mt-2 flex items-center gap-3">
+            {['#3B82F6','#34D399','#F97316','#F43F5E','#A78BFA','#FBBF24','#9CA3AF'].map(c => (
+              <button key={c} onClick={() => setImportRevisionColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${importRevisionColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
+            ))}
+            <button onClick={() => setImportRevisionColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${importRevisionColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
+          </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => { setImportNameOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+            <button onClick={() => { setImportNameOpen(false); setImportPreviewOpen(true); }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Continue to Preview</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* Import Preview Modal (Step 2) */}
+    {importPreviewOpen && (
+      <div className="fixed inset-0 z-50 flex items-start justify-center pt-12">
+        <div className="absolute inset-0 bg-black/30" onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} />
+        <div className={`relative bg-white rounded-lg max-w-5xl w-full mx-6 overflow-hidden transition-all duration-300`}>
+          <div className="p-6 border-b flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold">Scenes to Import</h3>
+              <p className="text-sm text-gray-500">Review scenes and click Import Script when ready.</p>
+            </div>
+            <div>
+              <button onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="text-sm text-gray-500 cursor-pointer">Close</button>
+            </div>
+          </div>
+          <div className="p-6 max-h-[60vh] overflow-auto">
+            <ul className="space-y-3">
+              {(importParsedScenes && importParsedScenes.length) ? (
+                importParsedScenes.map((s: any, idx: number) => (
+                  <ScenePreview scene={s} index={idx} key={idx} />
+                ))
+              ) : (
+                // fallback: show raw text preview
+                <li className="bg-white border rounded p-3">
+                  <div className="font-mono text-sm whitespace-pre-wrap">{importPreviewContent ? importPreviewContent.split('\n').slice(0, 200).join('\n') : 'No preview available'}</div>
+                </li>
+              )}
+            </ul>
+          </div>
+          <div className="p-6 border-t flex justify-end gap-3">
+            <button onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+            <button onClick={() => confirmImportAsRevision()} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Import Script</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {/* Sync Confirmation Modal */}
+    {syncConfirmOpen && (
+      <div className="fixed inset-0 z-[1100] flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setSyncConfirmOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <div className="flex flex-col items-center text-center">
+            <Image src="/script/sy.svg" alt="sync" width={48} height={48} />
+            <h2 className="text-xl font-semibold mt-4">Ready to Sync?</h2>
+            <p className="text-sm text-gray-600 mt-3">If you’re done with a screenplay and ready to start production planning, it’s time to sync it to your project. Syncing a script turns it into a “shooting script,” and updates your project on various pages.</p>
+            <div className="mt-6 w-full flex justify-end gap-3">
+              <button onClick={() => setSyncConfirmOpen(false)} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+              <button onClick={() => openSyncNameModal()} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Continue</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* Duplicate Scene Numbers Error Modal */}
+    {duplicateScenesOpen && (
+      <div className="fixed inset-0 z-[1100] flex items-center justify-center">
+        <div className="absolute inset-0 bg-black/40" onClick={() => setDuplicateScenesOpen(false)} />
+        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+          <div className="flex flex-col items-center text-center">
+            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+              <svg className="w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <h2 className="text-xl font-semibold mt-4">Duplicate Scene Numbers</h2>
+            <p className="text-sm text-gray-600 mt-3">
+              Each scene must have a unique number before syncing. The following scene numbers are duplicated:
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2 justify-center">
+              {duplicateSceneLabels.map((label, idx) => (
+                <span key={idx} className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm font-medium">
+                  {label}
+                </span>
               ))}
-              <button onClick={() => setRenameColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${renameColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
             </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-              <button onClick={confirmRename} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Save</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/** Lock modal state (opens when EditorShell's lock button is clicked) */}
-      {lockModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setLockModalOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <div className="flex flex-col items-center text-center">
-              <Image src={locked ? '/script/unlock.svg' : '/script/l.svg'} alt="lock-icon" width={56} height={56} />
-              <h2 className="text-xl font-semibold mt-4">{locked ? 'Unlock your screenplay?' : 'Lock your screenplay?'}</h2>
-              <p className="text-sm text-gray-600 mt-3">
-                {locked
-                  ? 'Unlocking a script enables edits without triggering automatic scene renumbering or marking deleted scenes as \u201comitted\u201d.'
-                  : "Once your screenplay is finalised and you're ready to begin production planning, it's time to lock it. Locking a screenplay assigns scene numbers to each heading, ensuring that everyone on the production team works with the same clear point of reference."}
-              </p>
-              <div className="mt-6 w-full">
-                <button onClick={() => { setLocked(!locked); setLockModalOpen(false); setToast({ type: 'success', message: locked ? 'Screenplay unlocked' : 'Screenplay locked' }); setTimeout(() => setToast(null), 2600); }} className="w-full px-6 py-3 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Apply Now</button>
-              </div>
+            <p className="text-sm text-gray-500 mt-4">
+              Please edit the scene numbers to make them unique, then try syncing again.
+            </p>
+            <div className="mt-6 w-full flex justify-center">
+              <button onClick={() => setDuplicateScenesOpen(false)} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Got it</button>
             </div>
           </div>
         </div>
-      )}
+      </div>
+    )}
 
-      {/* Renumber Confirmation Modal */}
-      {renumberModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setRenumberModalOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
-            <h2 className="text-lg font-semibold">Scene Numbers</h2>
-            <p className="text-sm text-gray-600 mt-3">Are you sure? This will overwrite existing scene numbers and renumber based on numbers.</p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setRenumberModalOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
-              <button onClick={confirmRenumber} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Confirm</button>
+    {/* Sync Diff Modal (previous vs new) */}
+    {syncDiffOpen && (
+      <div className="fixed inset-0 z-[1100] flex items-start justify-center pt-8">
+        {/* backdrop (non-dismissable) */}
+        <div className="absolute inset-0 bg-black/30" />
+        <div className="relative bg-white rounded-lg max-w-6xl w-full mx-6 overflow-hidden transition-all duration-300" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+          <div className="p-6 border-b flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold">Sync Script</h3>
+              <p className="text-sm text-gray-500">Review scenes — click a scene to expand and compare contents.</p>
+            </div>
+            <div>
+              <button onClick={() => setSyncDiffOpen(false)} className="text-sm text-gray-500 cursor-pointer">Close</button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {deleteModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setDeleteModal({ open: false, revisionId: undefined })} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <h2 className="text-lg font-semibold">Delete Revision</h2>
-            <p className="text-sm text-gray-600 mt-3">Are you sure you want to delete this revision? This action cannot be undone.</p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setDeleteModal({ open: false, revisionId: undefined })} className="px-4 py-2 border rounded">Cancel</button>
-              <button onClick={confirmDelete} className="px-6 py-2 bg-red-500 text-white rounded hover:bg-red-600">Delete</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Autosave Settings Modal */}
-      {autosaveSettingsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setAutosaveSettingsOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
-            <h2 className="text-lg font-semibold">Autosave Settings</h2>
-            <p className="text-sm text-gray-600 mt-2">Choose how often the editor auto-saves your changes.</p>
-            <div className="mt-4 space-y-3">
-              <label className="flex items-center gap-3">
-                <input type="radio" name="autosave" value="10" checked={autosaveTempMode === '10'} onChange={() => setAutosaveTempMode('10')} />
-                <div>
-                  <div className="font-medium">Every 10 seconds</div>
-                  <div className="text-xs text-gray-500">Auto-save after 10s of inactivity</div>
-                </div>
-              </label>
-              <label className="flex items-center gap-3">
-                <input type="radio" name="autosave" value="20" checked={autosaveTempMode === '20'} onChange={() => setAutosaveTempMode('20')} />
-                <div>
-                  <div className="font-medium">Every 20 seconds</div>
-                  <div className="text-xs text-gray-500">Auto-save after 20s of inactivity</div>
-                </div>
-              </label>
-              <label className="flex items-center gap-3">
-                <input type="radio" name="autosave" value="30" checked={autosaveTempMode === '30'} onChange={() => setAutosaveTempMode('30')} />
-                <div>
-                  <div className="font-medium">Every 30 seconds</div>
-                  <div className="text-xs text-gray-500">Auto-save after 30s of inactivity</div>
-                </div>
-              </label>
-              <label className="flex items-center gap-3">
-                <input type="radio" name="autosave" value="manual" checked={autosaveTempMode === 'manual'} onChange={() => setAutosaveTempMode('manual')} />
-                <div>
-                  <div className="font-medium">Manual</div>
-                  <div className="text-xs text-gray-500">Disable auto-save; save manually</div>
-                </div>
-              </label>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setAutosaveSettingsOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
-              <button onClick={() => {
-                // apply temp mode
-                if (autosaveTempMode === 'manual') {
-                  setAutosaveEnabled(false);
-                } else if (autosaveTempMode === '10') {
-                  setAutosaveEnabled(true); setAutosaveDelayMs(10000);
-                } else if (autosaveTempMode === '20') {
-                  setAutosaveEnabled(true); setAutosaveDelayMs(20000);
-                } else if (autosaveTempMode === '30') {
-                  setAutosaveEnabled(true); setAutosaveDelayMs(30000);
-                }
-                setAutosaveSettingsOpen(false);
-                setToast({ type: 'success', message: 'Autosave settings saved' });
-                setTimeout(() => setToast(null), 2200);
-              }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Import Name/Color Modal (Step 1) */}
-      {importNameOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setImportNameOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <h2 className="text-lg font-semibold flex items-center gap-3">
-              <Image src="/s1.svg" alt="import" width={18} height={18} />
-              Import — Name & Color
-            </h2>
-            <label className="block text-sm text-gray-700 mt-4">Revision name</label>
-            <input value={importRevisionName} onChange={(e) => setImportRevisionName(e.target.value)} className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
-            <label className="block text-sm text-gray-700 mt-4">Color</label>
-            <div className="mt-2 flex items-center gap-3">
-              {['#3B82F6', '#34D399', '#F97316', '#F43F5E', '#A78BFA', '#FBBF24', '#9CA3AF'].map(c => (
-                <button key={c} onClick={() => setImportRevisionColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${importRevisionColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
-              ))}
-              <button onClick={() => setImportRevisionColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${importRevisionColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => { setImportNameOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-              <button onClick={() => { setImportNameOpen(false); setImportPreviewOpen(true); }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Continue to Preview</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Import Preview Modal (Step 2) */}
-      {importPreviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-12">
-          <div className="absolute inset-0 bg-black/30" onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} />
-          <div className={`relative bg-white rounded-lg max-w-5xl w-full mx-6 overflow-hidden transition-all duration-300`}>
-            <div className="p-6 border-b flex items-center justify-between">
+          <div className="p-6 h-[calc(100vh-220px)] overflow-auto">
+            {/* Build scene lists */}
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <h3 className="text-lg font-semibold">Scenes to Import</h3>
-                <p className="text-sm text-gray-500">Review scenes and click Import Script when ready.</p>
-              </div>
-              <div>
-                <button onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="text-sm text-gray-500 cursor-pointer">Close</button>
-              </div>
-            </div>
-            <div className="p-6 max-h-[60vh] overflow-auto">
-              <ul className="space-y-3">
-                {(importParsedScenes && importParsedScenes.length) ? (
-                  importParsedScenes.map((s: any, idx: number) => (
-                    <ScenePreview scene={s} index={idx} key={idx} />
-                  ))
-                ) : (
-                  // fallback: show raw text preview
-                  <li className="bg-white border rounded p-3">
-                    <div className="font-mono text-sm whitespace-pre-wrap">{importPreviewContent ? importPreviewContent.split('\n').slice(0, 200).join('\n') : 'No preview available'}</div>
-                  </li>
-                )}
-              </ul>
-            </div>
-            <div className="p-6 border-t flex justify-end gap-3">
-              <button onClick={() => { setImportPreviewOpen(false); setImportPreviewContent(null); setImportPreviewJson(null); }} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-              <button onClick={() => confirmImportAsRevision()} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Import Script</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Sync Confirmation Modal */}
-      {syncConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setSyncConfirmOpen(false)} />
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <div className="flex flex-col items-center text-center">
-              <Image src="/script/sy.svg" alt="sync" width={48} height={48} />
-              <h2 className="text-xl font-semibold mt-4">Ready to Sync?</h2>
-              <p className="text-sm text-gray-600 mt-3">If you’re done with a screenplay and ready to start production planning, it’s time to sync it to your project. Syncing a script turns it into a “shooting script,” and updates your project on various pages.</p>
-              <div className="mt-6 w-full flex justify-end gap-3">
-                <button onClick={() => setSyncConfirmOpen(false)} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-                <button onClick={() => openSyncDiff()} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Continue</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Sync Diff Modal (previous vs new) */}
-      {syncDiffOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-8">
-          {/* backdrop (non-dismissable) */}
-          <div className="absolute inset-0 bg-black/30" />
-          <div className="relative bg-white rounded-lg max-w-6xl w-full mx-6 overflow-hidden transition-all duration-300" style={{ maxHeight: 'calc(100vh - 64px)' }}>
-            <div className="p-6 border-b flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold">Sync Script</h3>
-                <p className="text-sm text-gray-500">Review scenes — click a scene to expand and compare contents.</p>
-              </div>
-              <div>
-                <button onClick={() => setSyncDiffOpen(false)} className="text-sm text-gray-500 cursor-pointer">Close</button>
-              </div>
-            </div>
-            <div className="p-6 h-[calc(100vh-220px)] overflow-auto">
-              {/* Build scene lists */}
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <div className="text-sm font-medium mb-3">Previously Synced</div>
-                  <div className="space-y-2">
-                    {prevScenes.map((sc: any, idx: number) => {
-                      const key = sc.key || `prev-${idx}`;
-                      const isExpanded = !!expandedScenes[key];
-                      const text = sceneTextFromBlocks(sc.blocks || []);
-                      const hasOmitted = /\bomitted\b/i.test(text);
-                      return (
-                        <div key={key} className={`border rounded ${hasOmitted ? 'bg-red-50' : 'bg-white'}`}>
-                          <div
-                            className={`p-3 flex items-center justify-between cursor-pointer ${hasOmitted ? 'border-l-4 border-red-400' : ''}`}
-                            onClick={() => setExpandedScenes(es => ({ ...es, [key]: !es[key] }))}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`font-mono text-sm ${hasOmitted ? 'text-red-600' : 'text-gray-500'}`}>{sc.label || idx + 1}</div>
-                              <div className={`font-medium ${hasOmitted ? 'text-red-600' : ''}`}>{sc.heading || 'Scene'}</div>
-                            </div>
-                            <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
+                <div className="text-sm font-medium mb-3">Previously Synced</div>
+                <div className="space-y-2">
+                  {prevScenes.map((sc: any, idx: number) => {
+                    const key = sc.key || `prev-${idx}`;
+                    const isExpanded = !!expandedScenes[key];
+                    const text = sceneTextFromBlocks(sc.blocks || []);
+                    const hasOmitted = /\bomitted\b/i.test(text);
+                    return (
+                      <div key={key} className={`border rounded ${hasOmitted ? 'bg-red-50' : 'bg-white'}`}>
+                        <div
+                          className={`p-3 flex items-center justify-between cursor-pointer ${hasOmitted ? 'border-l-4 border-red-400' : ''}`}
+                          onClick={() => setExpandedScenes(es => ({ ...es, [key]: !es[key] }))}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`font-mono text-sm ${hasOmitted ? 'text-red-600' : 'text-gray-500'}`}>{sc.label || idx + 1}</div>
+                            <div className={`font-medium ${hasOmitted ? 'text-red-600' : ''}`}>{sc.heading || 'Scene'}</div>
                           </div>
-                          {isExpanded && (
+                          <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
+                        </div>
+                        {isExpanded && (
                             <div className="p-3 text-sm text-gray-800">
                               {/* render formatted scene blocks using PreviewRenderer to preserve layout; hide labels because parent shows them */}
                               <PreviewRenderer nodes={(sc.blocks || [])} hideSceneLabel />
                             </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
+              </div>
 
-                <div>
-                  <div className="text-sm font-medium mb-3">New Script</div>
-                  <div className="space-y-2">
-                    {newScenes.map((sc: any, idx: number) => {
-                      const key = sc.key || `new-${idx}`;
-                      const matchedIdx = matchedPrevIndexForNew[idx];
-                      const isNew = matchedIdx === null;
-                      const isExpanded = !!expandedScenes[key];
-                      const text = sceneTextFromBlocks(sc.blocks || []);
-                      const hasOmitted = /\bomitted\b/i.test(text);
-                      // determine if changed: matched previous scene exists and text differs
-                      const prev = (matchedIdx !== null && matchedIdx !== undefined) ? prevScenes[matchedIdx] : null;
-                      const prevText = prev ? sceneTextFromBlocks(prev.blocks || []) : null;
-                      // Helper to pull block text
-                      const blockText = (b: any) => (b && b.children ? (b.children || []).map((c: any) => c.text).join('\n') : '');
+              <div>
+                <div className="text-sm font-medium mb-3">New Script</div>
+                <div className="space-y-2">
+                  {newScenes.map((sc: any, idx: number) => {
+                    const key = sc.key || `new-${idx}`;
+                    const matchedIdx = matchedPrevIndexForNew[idx];
+                    const isNew = matchedIdx === null;
+                    const isExpanded = !!expandedScenes[key];
+                    const text = sceneTextFromBlocks(sc.blocks || []);
+                    const hasOmitted = /\bomitted\b/i.test(text);
+                    // determine if changed: matched previous scene exists and text differs
+                    const prev = (matchedIdx !== null && matchedIdx !== undefined) ? prevScenes[matchedIdx] : null;
+                    const prevText = prev ? sceneTextFromBlocks(prev.blocks || []) : null;
+                    // Helper to pull block text
+                    const blockText = (b: any) => (b && b.children ? (b.children || []).map((c: any) => c.text).join('\n') : '');
 
-                      // Determine if the only difference is the scene heading containing 'omitted'
-                      let isOnlyOmittedHeadingChange = false;
-                      if (prev && prev.blocks && sc.blocks) {
-                        const pb = prev.blocks || [];
-                        const nb = sc.blocks || [];
-                        if (pb.length === nb.length && pb.length > 0) {
-                          // Check all non-heading blocks are identical
-                          let othersEqual = true;
-                          for (let k = 1; k < pb.length; k++) {
-                            const a = blockText(pb[k]);
-                            const b = blockText(nb[k]);
-                            if (a !== b) { othersEqual = false; break; }
-                          }
-                          if (othersEqual) {
-                            const headingA = blockText(pb[0]);
-                            const headingB = blockText(nb[0]);
-                            const stripOmitted = (s: string) => (s || '').replace(/\bomitted\b/gi, '').replace(/\s+/g, ' ').trim();
-                            if (stripOmitted(headingA) === stripOmitted(headingB) && headingA !== headingB) {
-                              isOnlyOmittedHeadingChange = true;
-                            }
+                    // Determine if the only difference is the scene heading containing 'omitted'
+                    let isOnlyOmittedHeadingChange = false;
+                    if (prev && prev.blocks && sc.blocks) {
+                      const pb = prev.blocks || [];
+                      const nb = sc.blocks || [];
+                      if (pb.length === nb.length && pb.length > 0) {
+                        // Check all non-heading blocks are identical
+                        let othersEqual = true;
+                        for (let k = 1; k < pb.length; k++) {
+                          const a = blockText(pb[k]);
+                          const b = blockText(nb[k]);
+                          if (a !== b) { othersEqual = false; break; }
+                        }
+                        if (othersEqual) {
+                          const headingA = blockText(pb[0]);
+                          const headingB = blockText(nb[0]);
+                          const stripOmitted = (s: string) => (s || '').replace(/\bomitted\b/gi, '').replace(/\s+/g, ' ').trim();
+                          if (stripOmitted(headingA) === stripOmitted(headingB) && headingA !== headingB) {
+                            isOnlyOmittedHeadingChange = true;
                           }
                         }
                       }
+                    }
 
-                      // Determine hasChanged: only true when there is a meaningful difference beyond omitted-heading-only
-                      const hasChanged = prevText !== null && prevText !== undefined && !isOnlyOmittedHeadingChange && (sceneTextFromBlocks(prev?.blocks || []) !== text);
-                      // left border precedence: omitted (red) > new (green)
-                      const leftBorderClass = hasOmitted ? 'border-l-4 border-red-400' : (isNew ? 'border-l-4 border-green-400' : '');
-                      return (
-                        <div key={key} className={`border rounded ${isNew ? 'bg-green-50' : 'bg-white'}`}>
-                          <div
-                            className={`p-3 flex items-center justify-between cursor-pointer ${leftBorderClass}`}
-                            onClick={() => setExpandedScenes(es => ({ ...es, [key]: !es[key] }))}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`font-mono text-sm ${hasOmitted ? 'text-red-600' : isNew ? 'text-green-700' : 'text-gray-500'}`}>{sc.label || idx + 1}</div>
-                              <div className={`font-medium ${hasOmitted ? 'text-red-600' : isNew ? 'text-green-700' : ''}`}>{sc.heading || 'Scene'}</div>
-                              {hasChanged && (
-                                <span className="ml-2 inline-block w-2 h-2 rounded-full bg-blue-500" aria-hidden title="Changed" />
-                              )}
-                            </div>
-                            <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
+                    // Determine hasChanged: only true when there is a meaningful difference beyond omitted-heading-only
+                    const hasChanged = prevText !== null && prevText !== undefined && !isOnlyOmittedHeadingChange && (sceneTextFromBlocks(prev?.blocks || []) !== text);
+                    // left border precedence: omitted (red) > new (green)
+                    const leftBorderClass = hasOmitted ? 'border-l-4 border-red-400' : (isNew ? 'border-l-4 border-green-400' : '');
+                    return (
+                      <div key={key} className={`border rounded ${isNew ? 'bg-green-50' : 'bg-white'}`}>
+                        <div
+                          className={`p-3 flex items-center justify-between cursor-pointer ${leftBorderClass}`}
+                          onClick={() => setExpandedScenes(es => ({ ...es, [key]: !es[key] }))}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`font-mono text-sm ${hasOmitted ? 'text-red-600' : isNew ? 'text-green-700' : 'text-gray-500'}`}>{sc.label || idx + 1}</div>
+                            <div className={`font-medium ${hasOmitted ? 'text-red-600' : isNew ? 'text-green-700' : ''}`}>{sc.heading || 'Scene'}</div>
+                            {hasChanged && (
+                              <span className="ml-2 inline-block w-2 h-2 rounded-full bg-blue-500" aria-hidden title="Changed" />
+                            )}
                           </div>
-                          {isExpanded && (
-                            <div className="p-3 text-sm text-gray-800">
-                              <PreviewRenderer nodes={(sc.blocks || [])} hideSceneLabel />
-                            </div>
-                          )}
+                          <div className="text-sm text-gray-500">{isExpanded ? 'Hide' : 'Show'}</div>
                         </div>
-                      );
-                    })}
-                  </div>
+                        {isExpanded && (
+                          <div className="p-3 text-sm text-gray-800">
+                            <PreviewRenderer nodes={(sc.blocks || [])} hideSceneLabel />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-            <div className="p-2 border-t flex justify-end gap-3">
-              <button onClick={() => setSyncDiffOpen(false)} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-              <button onClick={() => finalizeSync()} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Sync Script</button>
-            </div>
+          </div>
+          <div className="p-2 border-t flex justify-end gap-3">
+            <button onClick={() => setSyncDiffOpen(false)} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
+            <button onClick={() => finalizeSync()} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Sync Script</button>
           </div>
         </div>
-      )}
-      {toast ? (
-        <div className={`fixed right-6 top-46 z-50 px-6 py-2 rounded shadow-md ${toast.type === 'success' ? 'bg-blue-500 text-white' : 'bg-red-600 text-white'}`}>
-          <Image src={toast.type === 'success' ? '/s5.svg' : '/script/sync.svg'} alt={toast.type} width={16} height={16} className="inline mr-2 mb-1" />
-          {toast.message}
-        </div>
-      ) : null}
+      </div>
+    )}
+    {toast ? (
+      <div className={`fixed right-6 top-46 z-50 px-6 py-2 rounded shadow-md ${toast.type === 'success' ? 'bg-blue-500 text-white' : 'bg-red-600 text-white'}`}>
+        <Image src={toast.type === 'success' ? '/s5.svg' : '/script/sync.svg'} alt={toast.type} width={16} height={16} className="inline mr-2 mb-1" /> 
+        {toast.message}
+      </div>
+    ) : null}
+    {/* Scene Jumper - hidden when revisions sidebar is open */}
+    <SceneJumper scenes={sceneList} onJumpToScene={handleJumpToScene} visible={!revisionsOpen} />
     </>
   );
 };
