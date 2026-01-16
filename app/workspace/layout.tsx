@@ -6,7 +6,7 @@ import { SocialMediaSidebar } from '@/components/workspace/social-media/SocialMe
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-screen bg-background overflow-hidden">
-      {/* Fixed Sidebar - Shared across all workspace pages */}
+      {/* Shared across all workspace pages */}
       <SocialMediaSidebar />
       
       {/* Main Content Area - ✅ ADD ml-64 to offset sidebar */}
