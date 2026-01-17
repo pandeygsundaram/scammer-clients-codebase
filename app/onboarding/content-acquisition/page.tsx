@@ -1,0 +1,214 @@
+// app/onboarding/content-acquisition/page.tsx - ADD BACKEND SAVE
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
+import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
+import { userProfileAPI } from '@/lib/api/userProfile';
+
+export default function ContentAcquisitionPage() {
+  const router = useRouter();
+  
+  const [services, setServices] = useState<AccountService[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+
+  useEffect(() => {
+    const fetchContentServices = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION);
+
+        if (response.status_code === 200 && response.data) {
+          const activeServices = response.data.filter((service) => service.is_active);
+          setServices(activeServices);
+        } else {
+          throw new Error(response.message || 'Failed to fetch content acquisition services');
+        }
+      } catch (err) {
+        console.error('Error fetching content acquisition services:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load content acquisition services');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchContentServices();
+  }, []);
+
+  const toggleService = (serviceId: string) => {
+    setSelectedServices((prev) =>
+      prev.includes(serviceId)
+        ? prev.filter((id) => id !== serviceId)
+        : [...prev, serviceId]
+    );
+  };
+
+  const handleNext = async () => {
+    if (selectedServices.length === 0) return;
+    
+    setIsSaving(true);
+    const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
+    
+    sessionStorage.setItem('selectedContentServices', JSON.stringify(selectedServiceObjs));
+    
+    try {
+      const token = localStorage.getItem('cineartery_auth_token');
+      
+      if (token) {
+        const accountTypeId = ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION;
+        const serviceIds = selectedServices;
+        
+        console.log('Saving to backend:', { accountTypeId, serviceIds });
+        
+        const response = await userProfileAPI.updateAccountServices(
+          token,
+          [accountTypeId],
+          serviceIds
+        );
+        
+        console.log('Backend response:', response);
+      }
+    } catch (error) {
+      console.error('Error saving to backend:', error);
+    }
+    
+    sessionStorage.setItem('onboardingCompleted', 'true');
+    sessionStorage.setItem('isNewUser', 'false');
+    
+    console.log('Selected content acquisition services:', selectedServiceObjs);
+    console.log('Onboarding complete, redirecting to dashboard');
+    
+    window.location.href = '/';
+  };
+
+  return (
+    <div 
+      className="min-h-screen flex items-center justify-center p-6 bg-cover bg-center bg-no-repeat"
+      style={{ backgroundImage: 'url(/after-login/bg.png)' }}
+    >
+      <div className="w-full max-w-3xl">
+        <div className="mb-8">
+          <h1 className="text-white text-2xl font-semibold mb-2">
+            Set up your Content Acquisition profile
+          </h1>
+          <p className="text-blue-100 text-sm flex items-start gap-2">
+            Tell us what you offer so producers can reach you easily. You may update or add more platforms anytime.
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">
+              ?
+            </span>
+          </p>
+        </div>
+
+        {isLoading && (
+          <div className="bg-white rounded-3xl p-12 shadow-2xl">
+            <div className="flex flex-col items-center justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+              <p className="text-gray-600">Loading content acquisition services...</p>
+            </div>
+          </div>
+        )}
+
+        {error && !isLoading && (
+          <div className="bg-white rounded-3xl p-8 shadow-2xl">
+            <div className="flex flex-col items-center justify-center text-center">
+              <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                Failed to Load Content Services
+              </h3>
+              <p className="text-gray-600 mb-6">{error}</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!isLoading && !error && (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+              {services.map((service) => {
+                const isSelected = selectedServices.includes(service.id);
+                return (
+                  <button
+                    key={service.id}
+                    onClick={() => toggleService(service.id)}
+                    disabled={isSaving}
+                    className={`relative flex items-start justify-between p-5 rounded-2xl border-2 transition-all duration-200 text-left ${
+                      isSelected
+                        ? 'bg-white border-white shadow-xl'
+                        : 'bg-white/95 border-white/50 hover:border-white hover:shadow-lg'
+                    } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    <div className="flex-1 pr-3">
+                      <h3 className="font-semibold text-gray-900 mb-1">
+                        {service.name}
+                      </h3>
+                      <p className="text-xs text-gray-600 leading-relaxed">
+                        {service.tags.length > 0 
+                          ? formatServiceTags(service.tags)
+                          : 'No additional details'}
+                      </p>
+                    </div>
+                    <div
+                      className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
+                        isSelected
+                          ? 'bg-blue-500 border-blue-500'
+                          : 'bg-white border-gray-300'
+                      }`}
+                    >
+                      {isSelected && <Check className="w-4 h-4 text-white" />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {services.length === 0 && (
+              <div className="bg-white rounded-3xl p-12 shadow-2xl text-center">
+                <p className="text-gray-600">No content acquisition services available</p>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => router.back()}
+                disabled={isSaving}
+                className="px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors flex items-center gap-2 disabled:opacity-50"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </button>
+              <button
+                onClick={handleNext}
+                disabled={selectedServices.length === 0 || isSaving}
+                className="px-6 py-2.5 bg-white hover:bg-gray-100 disabled:bg-white/50 disabled:cursor-not-allowed text-blue-600 rounded-xl font-medium transition-colors flex items-center gap-2"
+              >
+                {isSaving ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    Complete Profile
+                    <ChevronRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

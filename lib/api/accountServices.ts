@@ -1,0 +1,172 @@
+// lib/api/accountServices.ts
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-backend-to6oqnny4a-el.a.run.app';
+import { userProfileAPI } from './userProfile';
+
+export interface AccountService {
+  id: string;
+  is_active: boolean;
+  name: string;
+  tags: string[];
+  description: string | null;
+  created_by: string | null;
+  modified_by: string | null;
+  account_type: string;
+}
+
+export interface AccountServicesResponse {
+  status_code: number;
+  data: AccountService[];
+  message: string;
+  pagination_data: {
+    total_count: number;
+    current_page_number: number;
+    next_page: string | null;
+    previous_page: string | null;
+  };
+}
+
+export const accountServicesAPI = {
+  // Get account services by account type ID
+  getAccountServices: async (accountTypeId: string): Promise<AccountServicesResponse> => {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/account-services?account_type=${accountTypeId}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store', // Disable caching for fresh data
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data: AccountServicesResponse = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error fetching account services:', error);
+      throw error;
+    }
+  },
+};
+
+// Helper function to format tags as subtitle
+export const formatServiceTags = (tags: string[]): string => {
+  return tags.join(' | ');
+};
+
+// Account Type IDs mapping
+export const ACCOUNT_TYPE_IDS = {
+  MARKETING: 'dc212b09-755d-4143-ad9f-4672ec56076d',
+  RENTALS: '0c6d9596-ae54-48cf-9f31-611af738fa75',
+  CONTENT_ACQUISITION: '6abda683-9acf-4fb5-825d-3538da389397',
+  PRODUCTION: '3bc096b3-ec41-4057-937d-d137a64656cf',
+  MOVIE_NETWORK: 'd3a60cfe-70cf-4792-b25a-5ad018952be1',
+};
+
+/**
+ * Map service names/tags to their corresponding workspace routes
+ * This determines where users go after completing onboarding based on what service they selected
+ */
+export const getWorkspaceRouteForService = (serviceName: string, tags: string[] = []): string => {
+  const normalizedName = serviceName.toLowerCase().trim();
+  const normalizedTags = tags.map(tag => tag.toLowerCase().trim());
+  
+  console.log('Getting workspace route for service:', serviceName);
+  console.log('Normalized name:', normalizedName);
+  console.log('Tags:', tags);
+  
+  // Check tags first for specific identifiers
+  // PRO = Web Portal workspace
+  if (normalizedTags.includes('pro')) {
+    console.log('Service has PRO tag → routing to web-portal workspace');
+    return '/workspace/web-portal';
+  }
+  
+  // AD = Agency workspace (if you have one)
+  if (normalizedTags.includes('ad') || normalizedTags.includes('agency')) {
+    console.log('Service has AD/Agency tag → routing to agency workspace');
+    return '/workspace/agency';
+  }
+  
+  // Check service name patterns
+  const serviceRouteMap: { [key: string]: string } = {
+    // Web Portal / PRO services
+    'pro ad agency': '/workspace/web-portal',
+    'pro ad': '/workspace/web-portal',
+    'web portal': '/workspace/web-portal',
+    'webportal': '/workspace/web-portal',
+    'digital marketing': '/workspace/web-portal',
+    
+    // Agency services
+    'ad agency': '/workspace/agency',
+    'advertising agency': '/workspace/agency',
+    'marketing agency': '/workspace/agency',
+    
+    // Traditional marketing (default workspace)
+    'print marketing': '/workspace',
+    'broadcast marketing': '/workspace',
+    'outdoor marketing': '/workspace',
+    'transit media': '/workspace',
+    
+    // Social media
+    'social media': '/workspace/social-media',
+    'influencer': '/workspace',
+    
+    // Default for marketing
+    'marketing': '/workspace',
+  };
+  
+  // Try exact match first
+  if (serviceRouteMap[normalizedName]) {
+    console.log('Exact match found → routing to:', serviceRouteMap[normalizedName]);
+    return serviceRouteMap[normalizedName];
+  }
+  
+  // Try partial match
+  for (const [key, route] of Object.entries(serviceRouteMap)) {
+    if (normalizedName.includes(key)) {
+      console.log(`Partial match found (${key}) → routing to:`, route);
+      return route;
+    }
+  }
+  
+  // Default route
+  console.log('No specific match → routing to default workspace');
+  return '/workspace';
+};
+
+/**
+ * Get workspace route based on service tags
+ * Alternative function that focuses primarily on tags
+ */
+export const getWorkspaceRouteByTags = (tags: string[]): string => {
+  const normalizedTags = tags.map(tag => tag.toLowerCase().trim());
+  
+  console.log('Getting workspace route by tags:', tags);
+  
+  // Priority order matters!
+  if (normalizedTags.includes('pro')) {
+    return '/workspace/web-portal';
+  }
+  
+  if (normalizedTags.includes('ad') || normalizedTags.includes('agency')) {
+    return '/workspace/agency';
+  }
+  
+  if (normalizedTags.includes('digital') || normalizedTags.includes('webportal')) {
+    return '/workspace/web-portal';
+  }
+  
+  if (normalizedTags.includes('print') || normalizedTags.includes('broadcast')) {
+    return '/workspace';
+  }
+  
+  // Default
+  return '/workspace';
+};
+export { userProfileAPI };
