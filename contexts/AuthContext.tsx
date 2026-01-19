@@ -1,8 +1,14 @@
-'use client';
+"use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 interface User {
   id: string;
@@ -24,16 +30,16 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const AUTH_TOKEN_KEY = 'cineartery_auth_token';
-const USER_DATA_KEY = 'cineartery_user_data';
+const AUTH_TOKEN_KEY = "cineartery_auth_token";
+const USER_DATA_KEY = "cineartery_user_data";
 
-const IS_AUTH_DISABLED = process.env.NEXT_PUBLIC_DISABLE_AUTH === 'true';
+const IS_AUTH_DISABLED = process.env.NEXT_PUBLIC_DISABLE_AUTH === "true";
 
 const MOCK_USER: User = {
-  id: 'test-user',
-  email: 'test@cineartery.com',
-  name: 'Test User',
-  token: 'mock-token-for-testing',
+  id: "test-user",
+  email: "test@cineartery.com",
+  name: "Test User",
+  token: "mock-token-for-testing",
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -45,7 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const loadUser = () => {
       try {
         if (IS_AUTH_DISABLED) {
-          console.log('🔓 Authentication is DISABLED - Using mock user for testing');
+          console.log(
+            "🔓 Authentication is DISABLED - Using mock user for testing",
+          );
           setUser(MOCK_USER);
           setIsLoading(false);
           return;
@@ -57,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (token) {
           const parsedUser = userData ? JSON.parse(userData) : {};
           setUser({
-            id: parsedUser.id || 'user',
+            id: parsedUser.id || "user",
             mobile: parsedUser.mobile,
             email: parsedUser.email,
             name: parsedUser.name,
@@ -65,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
         }
       } catch (error) {
-        console.error('Error loading user:', error);
+        console.error("Error loading user:", error);
         if (!IS_AUTH_DISABLED) {
           localStorage.removeItem(AUTH_TOKEN_KEY);
           localStorage.removeItem(USER_DATA_KEY);
@@ -80,13 +88,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = (token: string, userData?: Partial<User>) => {
     if (IS_AUTH_DISABLED) {
-      console.warn('🔓 Login called but auth is disabled');
+      console.warn("🔓 Login called but auth is disabled");
       return;
     }
 
     try {
       const newUser: User = {
-        id: userData?.id || 'user',
+        id: userData?.id || "user",
         mobile: userData?.mobile,
         email: userData?.email,
         name: userData?.name,
@@ -97,18 +105,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(USER_DATA_KEY, JSON.stringify(newUser));
       setUser(newUser);
 
-      toast.success('Successfully logged in!');
-      router.push('/');
+      toast.success("Successfully logged in!");
+      router.push("/");
     } catch (error) {
-      console.error('Error during login:', error);
-      toast.error('Login failed');
+      console.error("Error during login:", error);
+      toast.error("Login failed");
     }
   };
 
   const logout = () => {
     if (IS_AUTH_DISABLED) {
-      console.warn('🔓 Logout called but auth is disabled');
-      toast('Authentication is disabled for testing');
+      console.warn("🔓 Logout called but auth is disabled");
+      toast("Authentication is disabled for testing");
       return;
     }
 
@@ -117,10 +125,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(USER_DATA_KEY);
       setUser(null);
 
-      toast.success('Successfully logged out');
-      router.push('/auth/login');
+      toast.success("Successfully logged out");
+      router.push("/auth/login");
     } catch (error) {
-      console.error('Error during logout:', error);
+      console.error("Error during logout:", error);
     }
   };
 
@@ -153,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 }

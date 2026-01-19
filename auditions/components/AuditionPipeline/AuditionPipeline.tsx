@@ -1,4 +1,6 @@
-import { useState } from "react";
+"use client";
+
+import { useEffect, useState } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import {
@@ -23,8 +25,7 @@ import { Label } from "../ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Textarea } from "../ui/textarea";
 import { Checkbox } from "../ui/checkbox";
-import { mockApplications, mockAuditions } from "../mockData";
-import { Application, ApplicationStatus } from "../type";
+import { ApplicationStatus, AuditionRoleExtended } from "../../lib/utils/types";
 import {
   Mail,
   Phone,
@@ -59,10 +60,13 @@ import {
   BarChart3,
   Maximize2,
   GripVertical,
+  Loader,
 } from "lucide-react";
 import { ScrollArea } from "../ui/scroll-area";
 import { Separator } from "../ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { useAppSelector, useAppDispatch } from "@/shared/store/hooks";
+import { fetchAuditions } from "../../redux/auditionSlice";
 
 const PIPELINE_STAGES: ApplicationStatus[] = [
   "New",
@@ -71,7 +75,9 @@ const PIPELINE_STAGES: ApplicationStatus[] = [
   "Callback",
   "Selected",
   "Rejected",
-];
+  "Hold",
+  "Withdrawn",
+] as const;
 
 const STAGE_COLORS: Record<ApplicationStatus, string> = {
   New: "bg-gray-100 border-gray-300",
@@ -80,6 +86,8 @@ const STAGE_COLORS: Record<ApplicationStatus, string> = {
   Callback: "bg-yellow-50 border-yellow-300",
   Selected: "bg-green-50 border-green-300",
   Rejected: "bg-red-50 border-red-300",
+  Hold: "bg-orange-50 border-orange-300",
+  Withdrawn: "bg-slate-50 border-slate-300",
 };
 
 // Drag and Drop Types
@@ -90,6 +98,28 @@ const ItemTypes = {
 interface DragItem {
   id: string;
   status: ApplicationStatus;
+}
+
+interface Application {
+  id: string;
+  applicantName: string;
+  applicantEmail: string;
+  applicantPhone: string;
+  applicantPhoto?: string;
+  age: number;
+  gender: string;
+  location: string;
+  experience: string;
+  status: ApplicationStatus;
+  rating?: number;
+  roleName: string;
+  projectTitle: string;
+  appliedDate: string;
+  lastUpdated: string;
+  coverLetter: string;
+  portfolioLink?: string;
+  videoLink?: string;
+  resume?: string;
 }
 
 // Draggable Application Card Component
@@ -187,7 +217,7 @@ function DraggableApplicationCard({
                     {
                       month: "short",
                       day: "numeric",
-                    }
+                    },
                   )}
                 </span>
               </div>
@@ -356,7 +386,7 @@ function CompactApplicationCard({
                     {
                       month: "short",
                       day: "numeric",
-                    }
+                    },
                   )}
                 </span>
               </div>
@@ -446,10 +476,9 @@ function DroppableColumn({
   onSelect,
   onMove,
 }: DroppableColumnProps) {
-  // Column-specific state
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "rating" | "name" | "age">(
-    "date"
+    "date",
   );
   const [viewMode, setViewMode] = useState<"compact" | "detailed">("detailed");
   const [quickFilter, setQuickFilter] = useState<
@@ -473,15 +502,13 @@ function DroppableColumn({
     }),
   }));
 
-  // Filter applications by search
   const searchFilteredApps = applications.filter(
     (app) =>
       app.applicantName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       app.roleName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.location.toLowerCase().includes(searchTerm.toLowerCase())
+      app.location.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
-  // Apply quick filters
   const quickFilteredApps = searchFilteredApps.filter((app) => {
     switch (quickFilter) {
       case "rated":
@@ -498,7 +525,6 @@ function DroppableColumn({
     }
   });
 
-  // Sort applications
   const sortedApps = [...quickFilteredApps].sort((a, b) => {
     switch (sortBy) {
       case "date":
@@ -516,16 +542,14 @@ function DroppableColumn({
     }
   });
 
-  // Paginated applications
   const displayedApps = sortedApps.slice(0, itemsToShow);
   const hasMore = sortedApps.length > itemsToShow;
 
-  // Bulk actions
   const toggleCardSelection = (appId: string) => {
     setSelectedCards((prev) =>
       prev.includes(appId)
         ? prev.filter((id) => id !== appId)
-        : [...prev, appId]
+        : [...prev, appId],
     );
   };
 
@@ -813,7 +837,7 @@ function DroppableColumn({
                     isSelected={selectedCards.includes(application.id)}
                     onToggleSelect={toggleCardSelection}
                   />
-                )
+                ),
               )}
 
               {displayedApps.length === 0 && applications.length > 0 && (
@@ -896,10 +920,14 @@ function AuditionPipelineContent({
 }: {
   selectedAuditionId?: string | null;
 }) {
-  const [applications, setApplications] =
-    useState<Application[]>(mockApplications);
+  const dispatch = useAppDispatch();
+  const { auditions, loading, error } = useAppSelector(
+    (state) => state.audition,
+  );
+
+  const [applications, setApplications] = useState<Application[]>([]);
   const [selectedRole, setSelectedRole] = useState<string>(
-    selectedAuditionId || "all"
+    selectedAuditionId || "all",
   );
   const [selectedApplication, setSelectedApplication] =
     useState<Application | null>(null);
@@ -918,11 +946,31 @@ function AuditionPipelineContent({
   const [experienceFilter, setExperienceFilter] = useState("");
   const [ratingFilter, setRatingFilter] = useState("");
 
-  const roles = mockAuditions.map((a) => ({
+  // Load auditions on mount
+  useEffect(() => {
+    dispatch(fetchAuditions());
+  }, [dispatch]);
+
+  // Get available roles from auditions
+  const roles = auditions.map((a) => ({
     id: a.id,
     name: a.roleName,
     project: a.projectTitle,
   }));
+
+  // TODO: Fetch real applications from API based on selected role
+  // For now, applications is empty until API integration
+  useEffect(() => {
+    if (selectedRole && selectedRole !== "all") {
+      // Fetch applications for this role
+      // const result = await ApplicationActionHandler.fetchApplications(selectedRole);
+      // setApplications(result.data || []);
+    } else {
+      // Fetch all applications
+      // const result = await ApplicationActionHandler.fetchApplications();
+      // setApplications(result.data || []);
+    }
+  }, [selectedRole]);
 
   // Apply all filters
   const applyFilters = (apps: Application[]) => {
@@ -930,7 +978,7 @@ function AuditionPipelineContent({
 
     // Role filter
     if (selectedRole !== "all") {
-      filtered = filtered.filter((app) => app.auditionRoleId === selectedRole);
+      filtered = filtered.filter((app) => app.roleName === selectedRole);
     }
 
     // Active custom filters
@@ -938,27 +986,27 @@ function AuditionPipelineContent({
       switch (filter.type) {
         case "location":
           filtered = filtered.filter((app) =>
-            app.location.toLowerCase().includes(filter.value.toLowerCase())
+            app.location.toLowerCase().includes(filter.value.toLowerCase()),
           );
           break;
         case "ageRange":
           filtered = filtered.filter(
-            (app) => app.age >= filter.value.min && app.age <= filter.value.max
+            (app) => app.age >= filter.value.min && app.age <= filter.value.max,
           );
           break;
         case "gender":
           filtered = filtered.filter(
-            (app) => app.gender.toLowerCase() === filter.value.toLowerCase()
+            (app) => app.gender.toLowerCase() === filter.value.toLowerCase(),
           );
           break;
         case "experience":
           filtered = filtered.filter((app) =>
-            app.experience.toLowerCase().includes(filter.value.toLowerCase())
+            app.experience.toLowerCase().includes(filter.value.toLowerCase()),
           );
           break;
         case "rating":
           filtered = filtered.filter(
-            (app) => app.rating && app.rating >= parseFloat(filter.value)
+            (app) => app.rating && app.rating >= parseFloat(filter.value),
           );
           break;
       }
@@ -975,7 +1023,7 @@ function AuditionPipelineContent({
 
   const moveApplication = (
     applicationId: string,
-    newStatus: ApplicationStatus
+    newStatus: ApplicationStatus,
   ) => {
     setApplications((prev) =>
       prev.map((app) =>
@@ -985,9 +1033,11 @@ function AuditionPipelineContent({
               status: newStatus,
               lastUpdated: new Date().toISOString().split("T")[0],
             }
-          : app
-      )
+          : app,
+      ),
     );
+    // TODO: Call API to update application status
+    // await ApplicationActionHandler.updateApplicationStatus(applicationId, newStatus);
   };
 
   // Filter Management Functions
@@ -1080,12 +1130,23 @@ function AuditionPipelineContent({
     setFilterPresets(filterPresets.filter((p) => p.id !== presetId));
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <Loader className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading auditions...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2>Audition Pipeline</h2>
+          <h2 className="text-2xl font-bold">Audition Pipeline</h2>
           <p className="text-muted-foreground mt-1">
             Drag and drop applications to move between stages
           </p>
@@ -1119,6 +1180,23 @@ function AuditionPipelineContent({
           );
         })}
       </div>
+
+      {/* Error State */}
+      {error && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-red-600" />
+              <div>
+                <p className="font-medium text-red-900">
+                  Error loading auditions
+                </p>
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Advanced Filter System */}
       <Card className="border-2 border-blue-100 bg-gradient-to-r from-blue-50/50 to-indigo-50/50">
@@ -1433,7 +1511,7 @@ function AuditionPipelineContent({
             <CardContent className="space-y-6">
               {/* Personal Info */}
               <div>
-                <h4 className="mb-3">Personal Information</h4>
+                <h4 className="font-semibold mb-3">Personal Information</h4>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div className="flex items-center gap-2">
                     <Mail className="w-4 h-4 text-muted-foreground" />
@@ -1464,7 +1542,7 @@ function AuditionPipelineContent({
 
               {/* Cover Letter */}
               <div>
-                <h4 className="mb-3">Cover Letter</h4>
+                <h4 className="font-semibold mb-3">Cover Letter</h4>
                 <p className="text-sm text-muted-foreground">
                   {selectedApplication.coverLetter}
                 </p>
@@ -1472,7 +1550,7 @@ function AuditionPipelineContent({
 
               {/* Links */}
               <div>
-                <h4 className="mb-3">Portfolio & Materials</h4>
+                <h4 className="font-semibold mb-3">Portfolio & Materials</h4>
                 <div className="space-y-2">
                   {selectedApplication.portfolioLink && (
                     <a
@@ -1512,13 +1590,13 @@ function AuditionPipelineContent({
 
               {/* Application Timeline */}
               <div>
-                <h4 className="mb-3">Timeline</h4>
+                <h4 className="font-semibold mb-3">Timeline</h4>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Applied:</span>
                     <span>
                       {new Date(
-                        selectedApplication.appliedDate
+                        selectedApplication.appliedDate,
                       ).toLocaleDateString()}
                     </span>
                   </div>
@@ -1526,7 +1604,7 @@ function AuditionPipelineContent({
                     <span className="text-muted-foreground">Last Updated:</span>
                     <span>
                       {new Date(
-                        selectedApplication.lastUpdated
+                        selectedApplication.lastUpdated,
                       ).toLocaleDateString()}
                     </span>
                   </div>
@@ -1540,12 +1618,12 @@ function AuditionPipelineContent({
                   onValueChange={(value) => {
                     moveApplication(
                       selectedApplication.id,
-                      value as ApplicationStatus
+                      value as ApplicationStatus,
                     );
                     setSelectedApplication((prev) =>
                       prev
                         ? { ...prev, status: value as ApplicationStatus }
-                        : null
+                        : null,
                     );
                   }}
                 >

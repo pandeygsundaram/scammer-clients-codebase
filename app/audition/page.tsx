@@ -1,4 +1,4 @@
-import AuditionsPage from "@/auditions/Auditions";
+import AuditionsPage from "@/Auditions/Auditions";
 import ScriptSidebar from "@/components/home/script_sidebar";
 import ScriptTopbar from "@/components/home/script_topbar";
 import ScriptIntro from "@/components/scriptwriting/ScriptIntro";

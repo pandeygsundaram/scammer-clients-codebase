@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import auditionReducer from '@/auditions/redux/auditionSlice'
+import auditionReducer from '@/Auditions/redux/auditionSlice'
 
 export const store = () => {
   return configureStore({

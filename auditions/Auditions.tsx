@@ -4,11 +4,11 @@ import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 import { AuditionPipeline } from "./components/AuditionPipeline/AuditionPipeline";
-import TalentDatabase from "./components/TalentDatabase";
-import Collaboration from "./components/Collaboration";
-import CreateAudition from "./components/CreateAudition";
-import AuditionDashboard from "./components/AuditionDashboard";
-import AllAudition from "./components/AllAudition";
+import TalentDatabase from "./components/TalentDB/TalentDatabase";
+import Collaboration from "./components/Collaboration/Collaboration";
+import CreateAudition from "./components/CreateAudition/CreateAudition";
+import AuditionDashboard from "./components/Dashboard/AuditionDashboard";
+import AllAudition from "./components/AllAudition/AllAudition";
 import { ProjectSetup } from "./components/ProjectSetup/ProjectSetup";
 
 type AuditionTab =

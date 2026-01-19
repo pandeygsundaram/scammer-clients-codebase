@@ -42,7 +42,7 @@ export default function LoginPage() {
             id: session.user.id,
             email: session.user.email,
             name: session.user.name,
-          })
+          }),
         );
       }
     }
@@ -64,7 +64,7 @@ export default function LoginPage() {
         window.location.href = "/onboarding";
       } else {
         console.log(
-          "✅ Existing user - redirecting to homepage (their respective dashboard)"
+          "✅ Existing user - redirecting to homepage (their respective dashboard)",
         );
         window.location.href = "/";
       }
@@ -151,12 +151,12 @@ export default function LoginPage() {
               email: profile.email,
               name: profile.full_name || profile.username,
               mobile: phone,
-            })
+            }),
           );
 
           localStorage.setItem(
             "cineartery_user_profile",
-            JSON.stringify(profile)
+            JSON.stringify(profile),
           );
 
           console.log("✅ Profile data stored");

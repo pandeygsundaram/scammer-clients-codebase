@@ -522,6 +522,7 @@ const LANGUAGES = [
   "Sindhi",
   "Others",
 ];
+
 const INDUSTRIES = [
   "Kannada (Sandalwood)",
   "Hindi (Bollywood)",
@@ -653,7 +654,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     setExpandedSections((prev) =>
       prev.includes(sectionId)
         ? prev.filter((id) => id !== sectionId)
-        : [...prev, sectionId]
+        : [...prev, sectionId],
     );
   };
 
@@ -688,7 +689,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     localStorage.setItem("projectData", JSON.stringify(projectData));
     setIsSaved(true);
     if (onProjectSaved) {
-      onProjectSaved();
+      onProjectSaved(projectData);
     }
   };
 

@@ -1,132 +1,250 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { auditionService, AuditionResponse, AuditionFilters, StatisticsResponse } from '../lib/api/audition';
+import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
+import {
+  AuditionRole,
+  AuditionStatistics,
+  AuditionStatus,
+  AuditionFilterOptions,
+  SortOptions,
+  PaginationOptions,
+  PaginatedResponse,
+  CreateAuditionFormData,
+} from "../lib/utils/types";
+import { AuditionActionHandler, StatisticsActionHandler } from "../lib/actions/index";
 
+/**
+ * Redux state for Audition Management
+ * Handles auditions, filters, sorting, pagination, and UI state
+ */
 export interface AuditionState {
-  auditions: AuditionResponse[];
-  selectedAudition: AuditionResponse | null;
-  statistics: StatisticsResponse | null;
-  filters: {
-    status: string;
-    search: string;
-    sort: string;
-  };
+  // Data
+  auditions: AuditionRole[];
+  selectedAudition: AuditionRole | null;
+  statistics: AuditionStatistics | null;
+
+  // Filters & Sorting
+  filters: AuditionFilterOptions;
+  sort: SortOptions;
+  pagination: PaginationOptions;
+
+  // UI State
   loading: boolean;
   error: string | null;
   selectedIds: string[];
+  isCreating: boolean;
+  isUpdating: boolean;
+  isDeleting: boolean;
 }
 
 const initialState: AuditionState = {
   auditions: [],
   selectedAudition: null,
   statistics: null,
-  filters: {
-    status: 'all',
-    search: '',
-    sort: '-created_at',
-  },
+  filters: {},
+  sort: { sortBy: "createdAt", order: "desc" },
+  pagination: { page: 1, limit: 20 },
   loading: false,
   error: null,
   selectedIds: [],
+  isCreating: false,
+  isUpdating: false,
+  isDeleting: false,
 };
 
+// ============================================================================
+// ASYNC THUNKS
+// ============================================================================
+
 export const fetchAuditions = createAsyncThunk(
-  'audition/fetchAuditions',
-  async (filters: AuditionFilters | undefined, { rejectWithValue }) => {
+  "audition/fetchAuditions",
+  async (
+    params: {
+      filters?: AuditionFilterOptions;
+      sort?: SortOptions;
+      pagination?: PaginationOptions;
+    },
+    { rejectWithValue },
+  ) => {
     try {
-      console.log('🔄 Fetching auditions...');
-      // Since backend not attached, return empty data
-      return { results: [], count: 0 };
+      const result = await AuditionActionHandler.fetchAuditions(
+        params.filters,
+        params.sort,
+        params.pagination,
+      );
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
+      return result.data;
     } catch (error: any) {
-      console.error('❌ Error fetching auditions:', error);
-      return rejectWithValue(error.message || 'Failed to fetch auditions');
+      return rejectWithValue(error.message || "Failed to fetch auditions");
     }
-  }
+  },
 );
 
 export const fetchAuditionById = createAsyncThunk(
-  'audition/fetchById',
+  "audition/fetchById",
   async (id: string, { rejectWithValue }) => {
     try {
-      console.log('🔄 Fetching audition:', id);
-      return await auditionService.getAuditionById(id);
+      const result = await AuditionActionHandler.fetchAudition(id);
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
+      return result.data;
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || "Failed to fetch audition");
     }
-  }
+  },
 );
 
 export const fetchStatistics = createAsyncThunk(
-  'audition/fetchStatistics',
+  "audition/fetchStatistics",
   async (_, { rejectWithValue }) => {
     try {
-      console.log('🔄 Fetching statistics...');
-      // Mock empty statistics
-      return {
-        total: 0,
-        active: 0,
-        draft: 0,
-        paused: 0,
-        closed: 0,
-        total_applications: 0,
-        avg_conversion: 0,
-      };
+      const result = await StatisticsActionHandler.fetchAuditionStatistics();
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
+      return result.data;
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || "Failed to fetch statistics");
     }
-  }
+  },
 );
 
 export const createAudition = createAsyncThunk(
-  'audition/create',
-  async (data: any, { rejectWithValue }) => {
+  "audition/create",
+  async (data: CreateAuditionFormData, { rejectWithValue }) => {
     try {
-      console.log('🔄 Creating audition...');
-      return await auditionService.createAudition(data);
+      const result = await AuditionActionHandler.createAudition(data);
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
+      return result.data;
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || "Failed to create audition");
     }
-  }
+  },
 );
 
 export const updateAudition = createAsyncThunk(
-  'audition/update',
-  async ({ id, data }: { id: string; data: any }, { rejectWithValue }) => {
+  "audition/update",
+  async (
+    params: { id: string; data: Partial<CreateAuditionFormData> },
+    { rejectWithValue },
+  ) => {
     try {
-      console.log('🔄 Updating audition:', id);
-      return await auditionService.updateAudition(id, data);
+      const result = await AuditionActionHandler.updateAudition(
+        params.id,
+        params.data,
+      );
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
+      return result.data;
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || "Failed to update audition");
     }
-  }
+  },
 );
 
 export const deleteAudition = createAsyncThunk(
-  'audition/delete',
+  "audition/delete",
   async (id: string, { rejectWithValue }) => {
     try {
-      console.log('🔄 Deleting audition:', id);
-      await auditionService.deleteAudition(id);
+      const result = await AuditionActionHandler.deleteAudition(id);
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
       return id;
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || "Failed to delete audition");
     }
-  }
+  },
+);
+
+export const updateAuditionStatus = createAsyncThunk(
+  "audition/updateStatus",
+  async (
+    params: { id: string; status: AuditionStatus },
+    { rejectWithValue },
+  ) => {
+    try {
+      const result = await AuditionActionHandler.updateAuditionStatus(
+        params.id,
+        params.status,
+      );
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
+      return result.data;
+    } catch (error: any) {
+      return rejectWithValue(error.message || "Failed to update status");
+    }
+  },
+);
+
+export const duplicateAudition = createAsyncThunk(
+  "audition/duplicate",
+  async (id: string, { rejectWithValue }) => {
+    try {
+      const result = await AuditionActionHandler.duplicateAudition(id);
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
+      return result.data;
+    } catch (error: any) {
+      return rejectWithValue(error.message || "Failed to duplicate audition");
+    }
+  },
 );
 
 const auditionSlice = createSlice({
-  name: 'audition',
+  name: "audition",
   initialState,
   reducers: {
-    setFilters: (state, action: PayloadAction<any>) => {
+    // Filter Management
+    setFilters: (
+      state,
+      action: PayloadAction<Partial<AuditionFilterOptions>>,
+    ) => {
       state.filters = { ...state.filters, ...action.payload };
+      state.pagination.page = 1; // Reset to first page on filter change
     },
     clearFilters: (state) => {
-      state.filters = {
-        status: 'all',
-        search: '',
-        sort: '-created_at',
-      };
+      state.filters = {};
+      state.pagination.page = 1;
     },
+
+    // Sort Management
+    setSort: (state, action: PayloadAction<SortOptions>) => {
+      state.sort = action.payload;
+      state.pagination.page = 1; // Reset to first page on sort change
+    },
+
+    // Pagination Management
+    setPagination: (
+      state,
+      action: PayloadAction<Partial<PaginationOptions>>,
+    ) => {
+      state.pagination = { ...state.pagination, ...action.payload };
+    },
+
+    // Selection Management
     selectAudition: (state, action: PayloadAction<string>) => {
       const audition = state.auditions.find((a) => a.id === action.payload);
       state.selectedAudition = audition || null;
@@ -142,12 +260,20 @@ const auditionSlice = createSlice({
         state.selectedIds.push(action.payload);
       }
     },
+    selectMultipleAuditions: (state, action: PayloadAction<string[]>) => {
+      state.selectedIds = action.payload;
+    },
     clearSelection: (state) => {
       state.selectedIds = [];
     },
+
+    // Error Management
+    clearError: (state) => {
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
-    // Fetch Auditions
+    // ====== FETCH AUDITIONS ======
     builder
       .addCase(fetchAuditions.pending, (state) => {
         state.loading = true;
@@ -156,16 +282,35 @@ const auditionSlice = createSlice({
       .addCase(fetchAuditions.fulfilled, (state, action) => {
         state.loading = false;
         state.auditions = action.payload.results;
+        state.pagination = {
+          page: action.payload.currentPage,
+          limit: action.payload.pageSize,
+        };
       })
       .addCase(fetchAuditions.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       });
 
-    // Fetch Statistics
+    // ====== FETCH SINGLE AUDITION ======
+    builder
+      .addCase(fetchAuditionById.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchAuditionById.fulfilled, (state, action) => {
+        state.loading = false;
+        state.selectedAudition = action.payload;
+      })
+      .addCase(fetchAuditionById.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      });
+
+    // ====== FETCH STATISTICS ======
     builder
       .addCase(fetchStatistics.pending, (state) => {
-        // Don't set loading for stats
+        // Don't block UI for stats
       })
       .addCase(fetchStatistics.fulfilled, (state, action) => {
         state.statistics = action.payload;
@@ -174,39 +319,100 @@ const auditionSlice = createSlice({
         state.error = action.payload as string;
       });
 
-    // Fetch Single
+    // ====== CREATE AUDITION ======
     builder
-      .addCase(fetchAuditionById.fulfilled, (state, action) => {
-        state.selectedAudition = action.payload;
-      });
-
-    // Create
-    builder
+      .addCase(createAudition.pending, (state) => {
+        state.isCreating = true;
+        state.error = null;
+      })
       .addCase(createAudition.fulfilled, (state, action) => {
+        state.isCreating = false;
         state.auditions.unshift(action.payload);
+      })
+      .addCase(createAudition.rejected, (state, action) => {
+        state.isCreating = false;
+        state.error = action.payload as string;
       });
 
-    // Update
+    // ====== UPDATE AUDITION ======
     builder
+      .addCase(updateAudition.pending, (state) => {
+        state.isUpdating = true;
+        state.error = null;
+      })
       .addCase(updateAudition.fulfilled, (state, action) => {
+        state.isUpdating = false;
         const index = state.auditions.findIndex(
-          (a) => a.id === action.payload.id
+          (a) => a.id === action.payload.id,
         );
         if (index > -1) {
           state.auditions[index] = action.payload;
         }
-        state.selectedAudition = action.payload;
+        if (state.selectedAudition?.id === action.payload.id) {
+          state.selectedAudition = action.payload;
+        }
+      })
+      .addCase(updateAudition.rejected, (state, action) => {
+        state.isUpdating = false;
+        state.error = action.payload as string;
       });
 
-    // Delete
+    // ====== UPDATE AUDITION STATUS ======
     builder
+      .addCase(updateAuditionStatus.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(updateAuditionStatus.fulfilled, (state, action) => {
+        const index = state.auditions.findIndex(
+          (a) => a.id === action.payload.id,
+        );
+        if (index > -1) {
+          state.auditions[index] = action.payload;
+        }
+        if (state.selectedAudition?.id === action.payload.id) {
+          state.selectedAudition = action.payload;
+        }
+      })
+      .addCase(updateAuditionStatus.rejected, (state, action) => {
+        state.error = action.payload as string;
+      });
+
+    // ====== DELETE AUDITION ======
+    builder
+      .addCase(deleteAudition.pending, (state) => {
+        state.isDeleting = true;
+        state.error = null;
+      })
       .addCase(deleteAudition.fulfilled, (state, action) => {
+        state.isDeleting = false;
         state.auditions = state.auditions.filter(
-          (a) => a.id !== action.payload
+          (a) => a.id !== action.payload,
         );
         state.selectedIds = state.selectedIds.filter(
-          (id) => id !== action.payload
+          (id) => id !== action.payload,
         );
+        if (state.selectedAudition?.id === action.payload) {
+          state.selectedAudition = null;
+        }
+      })
+      .addCase(deleteAudition.rejected, (state, action) => {
+        state.isDeleting = false;
+        state.error = action.payload as string;
+      });
+
+    // ====== DUPLICATE AUDITION ======
+    builder
+      .addCase(duplicateAudition.pending, (state) => {
+        state.isCreating = true;
+        state.error = null;
+      })
+      .addCase(duplicateAudition.fulfilled, (state, action) => {
+        state.isCreating = false;
+        state.auditions.unshift(action.payload);
+      })
+      .addCase(duplicateAudition.rejected, (state, action) => {
+        state.isCreating = false;
+        state.error = action.payload as string;
       });
   },
 });
@@ -214,10 +420,14 @@ const auditionSlice = createSlice({
 export const {
   setFilters,
   clearFilters,
+  setSort,
+  setPagination,
   selectAudition,
   clearSelectedAudition,
   toggleSelectAudition,
+  selectMultipleAuditions,
   clearSelection,
+  clearError,
 } = auditionSlice.actions;
 
 export default auditionSlice.reducer;
