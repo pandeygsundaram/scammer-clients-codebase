@@ -37,7 +37,7 @@ export default async function BreakdownPage({ params }: { params: Promise<{ id: 
         <div className="flex min-h-screen bg-gray-50 text-gray-800">
             <ScriptSidebar active='Breakdown' movieId={movie.id}/>
 
-        <div className="flex-1 flex flex-col md:ml-64">
+        <div className="flex-1 flex flex-col md:ml-[216px]">
                 <BreakdownTopbar name={user.name!} projectName={movie.projectName} pageName="Breakdown" movieId={movies[0].id} />
                 {Array.isArray(screenplays) && screenplays.length > 0 ? (
                     <BreakdownTable rows={breakdownRows} movieId={id} />
