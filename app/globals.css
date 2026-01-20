@@ -161,6 +161,9 @@
   /* Card selected state */
   --card-selected-border: oklch(0.6 0.2 250);
   --card-selected-bg: oklch(0.98 0.02 250);
+
+  /* Drawer width */
+  --drawer-width: 900px;
 }
 
 /* =========================
@@ -388,6 +391,117 @@
    TRANSIT MEDIA COMPONENTS
 ========================= */
 @layer components {
+  /* ============================================ */
+  /* PUBLIC PRESENCE - CATEGORY TABS */
+  /* ============================================ */
+  .category-btn {
+    @apply flex flex-col items-center gap-2 transition-all duration-200;
+  }
+
+  .category-btn-image {
+    @apply w-16 h-16 rounded-full object-cover border-2 border-transparent transition-all duration-200;
+  }
+
+  .category-btn-image.active {
+    @apply border-primary ring-2 ring-primary/20;
+  }
+
+  .category-btn-label {
+    @apply text-sm font-medium text-muted-foreground transition-colors;
+  }
+
+  .category-btn-label.active {
+    @apply text-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - SERVICE CARDS */
+  /* ============================================ */
+  .service-card {
+    @apply bg-card border border-border rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg hover:border-primary/20;
+  }
+
+  .service-card-image {
+    @apply w-full h-48 object-cover;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - FILTER BAR */
+  /* ============================================ */
+  .filter-btn {
+    @apply flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg text-sm font-medium transition-colors hover:border-primary/50;
+  }
+
+  .filter-btn.active {
+    @apply border-primary text-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - BADGES */
+  /* ============================================ */
+  .badge-tag {
+    @apply inline-flex items-center px-3 py-1 text-xs font-medium rounded-full bg-primary/10 text-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - PRICE DISPLAY */
+  /* ============================================ */
+  .price-display {
+    @apply text-2xl font-bold text-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - DRAWER */
+  /* ============================================ */
+  .drawer-overlay {
+    @apply fixed inset-0 bg-black/50 z-40;
+  }
+
+  .drawer-panel {
+    @apply fixed top-0 right-0 h-full bg-background border-l border-border z-50 overflow-hidden;
+    width: min(var(--drawer-width), 95vw);
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - TABS */
+  /* ============================================ */
+  .tab-btn {
+    @apply flex items-center gap-2 px-4 py-3 text-sm font-medium text-muted-foreground border-b-2 border-transparent transition-colors;
+  }
+
+  .tab-btn.active {
+    @apply text-primary border-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - ADD-ON CARD */
+  /* ============================================ */
+  .addon-card {
+    @apply p-4 border border-border rounded-lg transition-all duration-200;
+  }
+
+  .addon-card.selected {
+    @apply border-primary bg-primary/5;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - QUANTITY BUTTONS */
+  /* ============================================ */
+  .qty-btn {
+    @apply w-8 h-8 flex items-center justify-center rounded-md border border-border text-foreground transition-colors hover:bg-muted;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - PHASE ITEM */
+  /* ============================================ */
+  .phase-item {
+    @apply flex items-start gap-4 p-4 bg-card border border-border rounded-lg;
+  }
+
+  .phase-number {
+    @apply w-8 h-8 flex items-center justify-center rounded-md bg-primary/10 text-primary text-sm font-semibold;
+  }
+
   /* ============================================ */
   /* STEP INDICATOR STYLES */
   /* ============================================ */
