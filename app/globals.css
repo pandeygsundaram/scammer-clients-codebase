@@ -22,6 +22,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -61,6 +62,16 @@
   --color-icon-blue: var(--icon-blue);
   --color-icon-blue-foreground: var(--icon-blue-foreground);
 
+  /* Step indicator colors */
+  --color-step-active: var(--step-active);
+  --color-step-completed: var(--step-completed);
+  --color-step-pending: var(--step-pending);
+  --color-step-line: var(--step-line);
+
+  /* Card selected state */
+  --color-card-selected-border: var(--card-selected-border);
+  --color-card-selected-bg: var(--card-selected-bg);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -95,6 +106,7 @@
   --accent-foreground: oklch(0.205 0 0);
 
   --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(1 0 0);
 
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
@@ -174,6 +186,7 @@
   --accent-foreground: oklch(0.985 0 0);
 
   --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(1 0 0);
 
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
@@ -733,7 +746,7 @@ select:disabled {
 }
 
 /* =========================
-   ADDITIONAL CUSTOM STYLES
+   LEGACY STYLES
 ========================= */
 #root {
   max-width: 1280px;
