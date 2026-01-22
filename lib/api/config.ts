@@ -1,4 +1,4 @@
-// lib/api/config.ts - COMPLETE UPDATED VERSION WITH TRANSIT MEDIA
+// lib/api/config.ts - COMPLETE UPDATED VERSION WITH AGENCY PROFILE
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
 
@@ -109,6 +109,12 @@ export const API_ENDPOINTS = {
     create: `${API_BASE_URL}/api/newspaper/ad-special-day/`,
     update: (id: string) => `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
     delete: (id: string) => `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
+  },
+
+  // Agency Profile endpoints (for GST configuration)
+  agencyProfile: {
+    get: `${API_BASE_URL}/api/newspaper/agency-profile/`,
+    update: `${API_BASE_URL}/api/newspaper/agency-profile/`,
   },
 
   // Cart endpoints
@@ -227,6 +233,7 @@ export const API_ENDPOINTS = {
   locations: {
     cities: `${API_BASE_URL}/api/hoarding/city-list/`,
     states: `${API_BASE_URL}/api/hoarding/state-list/`,
+    languages: `${API_BASE_URL}/api/hoarding/language-list/`,
   },
 };
 
@@ -321,7 +328,9 @@ export function getRefreshToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('cineartery_refresh_token');
 }
-
+export function getAuthHeaderValue(token: string): string {
+  return `Token ${token}`; // <-- switch here if needed
+}
 /**
  * Set refresh token (legacy - not needed with NextAuth)
  * @deprecated Use NextAuth session instead
