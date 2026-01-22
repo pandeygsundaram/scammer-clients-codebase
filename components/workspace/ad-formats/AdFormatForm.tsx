@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {  Plus, X } from "lucide-react";
+import { Plus, X, Upload } from "lucide-react";
 import { adFormatsAPI } from "@/lib/api/adFormats";
 import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
@@ -150,7 +150,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           area_sq_cm:
             parseFloat(formData.length_cm) * parseFloat(formData.width_cm),
           price: parseFloat(formData.base_price),
-          media_type: "newspaper",
+          // media_type: "newspaper",
         });
 
         await adFormatsAPI.create({
@@ -161,7 +161,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           area_sq_cm:
             parseFloat(formData.length_cm) * parseFloat(formData.width_cm),
           price: parseFloat(formData.base_price),
-          media_type: "newspaper",
+          // media_type: "newspaper",
           image: formData.image,
         });
 
@@ -202,7 +202,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           format_type: "custom",
           category: formData.category,
           price: parseFloat(customPrice),
-          media_type: "newspaper",
+          // media_type: "newspaper",
           custom_dimensions: customDimensions.map((d) => ({
             length: parseFloat(d.length),
             width: parseFloat(d.width),
@@ -227,11 +227,10 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
   };
 
   return (
-    <div className="border-2 border-gray-100 dark:border-gray-700 rounded-lg overflow-hidden bg-transparent">
-      <div className="bg-linear-to-r from-pink-50 to-pink-100 dark:bg-pink-800/20 px-6 py-6 border-b-2 border-gray-200 dark:border-gray-700">
-        <h3 className="text-[14px] tracking-wider text-gray-900 dark:text-white">
-          Add New Format
-        </h3>
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+      {/* Header */}
+      <div className="px-6 py-5 border-b border-gray-200">
+        <h3 className="text-xl font-semibold text-gray-900">Add New Format</h3>
       </div>
 
       <motion.form
@@ -240,8 +239,23 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
         onSubmit={handleSubmit}
         className="p-6 space-y-5"
       >
+        {/* Calculation Note */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
+          <div className="flex-shrink-0">
+            <svg className="w-5 h-5 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <div>
+            <p className="text-sm text-blue-800">
+              <span className="font-semibold">Calculation Note:</span> This sets the <span className="font-semibold">Base Price</span>. The Final Cost is calculated as: Base Price × Position Multiplier × Day Multiplier.
+            </p>
+          </div>
+        </div>
+
+        {/* Format Type */}
         <div>
-          <label className="block text-[13px] font-semibold text-gray-500 dark:text-gray-300 mb-1">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
             Format Type
           </label>
           <select
@@ -249,7 +263,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
             onChange={(e) =>
               setFormData({ ...formData, format_type: e.target.value as any })
             }
-            className="w-full px-4 py-1 bg-white dark:bg-gray-800 text-black dark:text-white border-2 border-gray-300 dark:border-white rounded-lg focus:outline-none focus:ring-0 focus:border-gray-300 font-medium"
+            className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
           >
             <option value="standard">Standard Format</option>
             <option value="custom">Custom Dimensions</option>
@@ -263,89 +277,89 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
-              className="space-y-4"
+              className="space-y-5"
             >
+              {/* Format Name */}
               <div>
-                <label className="block text-[13px] font-semibold text-gray-500 dark:text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Format Name
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., Double Spread, Full Page"
+                  placeholder="e.g., Double Spread"
                   value={formData.name}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="w-full px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 "
+                  className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
                   required
                 />
               </div>
 
+              {/* Dimensions Grid */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[13px] font-semibold text-gray-500 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Length (cm)
                   </label>
                   <input
                     type="number"
                     step="0.01"
-                    placeholder="e.g., 72"
+                    placeholder="72"
                     value={formData.length_cm}
                     onChange={(e) =>
                       setFormData({ ...formData, length_cm: e.target.value })
                     }
-                    className="w-full px-3 py-1 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[13px] font-semibold text-gray-500 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Width (cm)
                   </label>
                   <input
                     type="number"
                     step="0.01"
-                    placeholder="e.g., 50"
+                    placeholder="50"
                     value={formData.width_cm}
                     onChange={(e) =>
                       setFormData({ ...formData, width_cm: e.target.value })
                     }
-                    className="w-full px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
                     required
                   />
                 </div>
               </div>
 
+              {/* Area and Price Grid */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[13px] font-semibold text-gray-500 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Area (sq cm)
                   </label>
                   <input
                     type="text"
-                    value={area.toFixed(2)}
+                    value={area > 0 ? area.toFixed(2) : "Auto-calculated"}
                     disabled
-                    className="w-full px-2 py-1 bg-gray-100 dark:bg-gray-800 border-2 border-gray-300= dark:border-gray-700 rounded-lg text-gray-500 dark:text-gray-400 font-medium"
+                    className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-gray-400"
                   />
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Auto-calculated
-                  </p>
                 </div>
 
                 <div>
-                  <label className="block text-[13px] font-semibold text-gray-500 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Base Price (₹)
                   </label>
                   <input
                     type="number"
                     step="0.01"
-                    placeholder="e.g., 950000"
+                    placeholder="950000"
                     value={formData.base_price}
                     onChange={(e) =>
                       setFormData({ ...formData, base_price: e.target.value })
                     }
-                    className="w-full px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
                     required
                   />
                 </div>
@@ -359,11 +373,11 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
               exit={{ opacity: 0, x: -20 }}
               className="space-y-4"
             >
-              <div className="flex items-center justify-between bg-white dark:bg-gray-800 rounded-lg p-3 border-2 border-purple-200 dark:border-purple-700">
-                <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+              <div className="flex items-center justify-between bg-purple-50 rounded-lg p-3 border border-purple-200">
+                <span className="text-sm font-semibold text-gray-700">
                   Price/sq cm: ₹{customPrice}
                 </span>
-                <span className="text-xs text-purple-600 dark:text-purple-400">
+                <span className="text-xs text-purple-600">
                   Add Dimensions
                 </span>
               </div>
@@ -375,16 +389,16 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="bg-white dark:bg-gray-800 rounded-lg p-4 border-2 border-gray-200 dark:border-gray-700"
+                    className="bg-white rounded-lg p-4 border-2 border-gray-200"
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                      <span className="text-sm font-semibold text-gray-700">
                         Dimension {index + 1}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleRemoveCustomDimension(index)}
-                        className="p-1 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 rounded transition-colors"
+                        className="p-1 hover:bg-red-100 text-red-600 rounded transition-colors"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -403,7 +417,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
                             e.target.value
                           )
                         }
-                        className="px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
                         required
                       />
                       <input
@@ -418,7 +432,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
                             e.target.value
                           )
                         }
-                        className="px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
                         required
                       />
                     </div>
@@ -429,7 +443,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
               <button
                 type="button"
                 onClick={handleAddCustomDimension}
-                className="w-full py-3 border-2 border-dashed border-purple-300 dark:border-purple-700 rounded-lg text-purple-600 dark:text-purple-400 font-semibold hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors flex items-center justify-center gap-2"
+                className="w-full py-3 border-2 border-dashed border-purple-300 rounded-lg text-purple-600 font-semibold hover:bg-purple-50 transition-colors flex items-center justify-center gap-2"
               >
                 <Plus className="w-5 h-5" />
                 Add Dimension
@@ -438,16 +452,17 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           )}
         </AnimatePresence>
 
+        {/* Category */}
         <div>
-          <label className="block text-[13px] font-semibold text-gray-500 dark:text-gray-300 mb-1">
-            Category *
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Category
           </label>
           <select
             value={formData.category}
             onChange={(e) =>
               setFormData({ ...formData, category: e.target.value })
             }
-            className="w-full px-2 py-1 bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none font-medium"
+            className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
             required
             disabled={categoriesLoading}
           >
@@ -465,23 +480,19 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
                 </option>
               ))}
           </select>
-          {formData.format_type === "custom" && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Custom dimension ads are always in the Standard category
-            </p>
-          )}
           {!categoriesLoading && categories.length === 0 && (
-            <p className="text-xs text-red-500 dark:text-red-400 mt-1">
+            <p className="text-xs text-red-500 mt-1">
               ⚠️ Failed to load categories. Please refresh the page.
             </p>
           )}
         </div>
 
+        {/* Format Image */}
         <div>
-          <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
             Format Image (Optional)
           </label>
-          <div className="border-2 border-gray-100 dark:border-gray-700 rounded-lg p-1 text-center transition-colors cursor-pointer bg-white dark:bg-gray-800">
+          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors cursor-pointer bg-gray-50">
             <input
               type="file"
               accept="image/*"
@@ -492,34 +503,31 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
               id="format-image"
             />
             <label htmlFor="format-image" className="cursor-pointer">
-              <span className="text-sm font-bold text-gray-600 dark:text-gray-400">
-                Choose File
-              </span>
-              <span className="text-sm text-gray-400 dark:text-gray-500 ml-2">
-                {formData.image ? formData.image.name : "No file chosen"}
-              </span>
+              <Upload className="w-8 h-8 text-blue-500 mx-auto mb-2" />
+              <p className="text-sm font-medium text-gray-700 mb-1">
+                Click to upload image
+              </p>
+              <p className="text-xs text-gray-500">
+                {formData.image ? formData.image.name : "SVG, PNG, JPG or GIF"}
+              </p>
             </label>
           </div>
-          {formData.format_type === "custom" && (
-            <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
-              This image will be displayed in the Live Preview above the
-              position section
-            </p>
-          )}
         </div>
 
+        {/* Submit Button */}
         <motion.button
           type="submit"
           disabled={loading || categoriesLoading || categories.length === 0}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="w-full bg-purple-300 text-white font-bold py-2 rounded-lg hover:bg-purple-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-500/50"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          className="w-full bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center justify-center gap-2"
         >
+          <Plus className="w-5 h-5" />
           {loading
             ? "Adding..."
             : formData.format_type === "custom"
-            ? `+ Add ${customDimensions.length} Formats`
-            : "+ Add Format"}
+            ? `Add ${customDimensions.length} Format${customDimensions.length !== 1 ? 's' : ''}`
+            : "Add Format"}
         </motion.button>
       </motion.form>
     </div>
