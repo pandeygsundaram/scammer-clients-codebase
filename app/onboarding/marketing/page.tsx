@@ -1,4 +1,4 @@
-// app/onboarding/marketing/page.tsx - FIXED WITH SESSION UPDATE
+// app/onboarding/marketing/page.tsx - UPDATED WITH PROFILE SETTINGS FLOW
 
 'use client';
 
@@ -6,13 +6,12 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react'; 
 import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
-import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
-import { getWorkspaceRouteForService } from '@/lib/api/accountServices';
+import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags, getWorkspaceRouteForService } from '@/lib/api/accountServices';
 import { userProfileAPI } from '@/lib/api/userProfile';
 
 export default function MarketingServicesPage() {
   const router = useRouter();
-  const { data: session, update: updateSession } = useSession(); //
+  const { data: session, update: updateSession } = useSession();
 
   const [services, setServices] = useState<AccountService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -71,9 +70,9 @@ export default function MarketingServicesPage() {
       const accountTypeId = ACCOUNT_TYPE_IDS.MARKETING;
       const serviceIds = selectedServices;
       
-      console.log('💾 Saving to backend:', { accountTypeId, serviceIds });
+      console.log('💾 Saving services to backend:', { accountTypeId, serviceIds });
       
-      // 1. Save to backend
+      // 1. Save services to backend
       const response = await userProfileAPI.updateAccountServices(
         token,
         [accountTypeId],
@@ -82,12 +81,12 @@ export default function MarketingServicesPage() {
       
       console.log('✅ Backend response:', response);
 
-      // 2. ✅ FETCH UPDATED PROFILE
+      // 2. Fetch updated profile
       console.log('🔄 Fetching updated profile...');
       const updatedProfile = await userProfileAPI.getProfile(token);
       console.log('✅ Updated profile:', updatedProfile.data);
 
-      // 3. ✅ UPDATE SESSION
+      // 3. Update session
       if (updateSession) {
         console.log('🔄 Updating session...');
         await updateSession({
@@ -104,14 +103,13 @@ export default function MarketingServicesPage() {
       sessionStorage.setItem('onboardingCompleted', 'true');
       sessionStorage.setItem('isNewUser', 'false');
       
-      // 5. Determine workspace route
-      const primaryService = selectedServiceObjs[0];
-      const workspaceRoute = getWorkspaceRouteForService(primaryService.name, primaryService.tags);
+      // 5. ✅ REDIRECT TO WORKSPACE (not specific service workspace)
+      // The workspace page will handle checking profile settings and publication profile
+      // If needed in the future, you can use getWorkspaceRouteForService() to route to specific workspaces
+      console.log('✅ Onboarding complete, redirecting to workspace...');
       
-      console.log('✅ Onboarding complete, redirecting to:', workspaceRoute);
-      
-      // 6. Redirect
-      window.location.href = workspaceRoute;
+      // Use window.location to ensure clean navigation
+      window.location.href = '/workspace';
       
     } catch (error) {
       console.error('❌ Error during onboarding:', error);
@@ -235,7 +233,7 @@ export default function MarketingServicesPage() {
                   </>
                 ) : (
                   <>
-                    Complete Profile
+                    Complete Setup
                     <ChevronRight className="w-4 h-4" />
                   </>
                 )}

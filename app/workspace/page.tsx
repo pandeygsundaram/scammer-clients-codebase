@@ -1,4 +1,4 @@
-// app/workspace/page.tsx - WITH NEW USER SETUP FLOW
+// app/workspace/page.tsx - WITH PROFILE SETTINGS FLOW
 
 "use client";
 
@@ -15,13 +15,17 @@ import ListOfAdsSection from "@/components/workspace/list-of-ads/ListOfAdsSectio
 import LivePreviewSection from "@/components/workspace/live-preview/LivePreviewSection";
 import { GSTConfiguration } from '@/components/workspace/newspaper/GSTConfiguration';
 import { PublicationDetails, PublicationDetailsData } from '@/components/workspace/newspaper/PublicationDetails';
+import ProfileSettings from '@/components/workspace/settings/ProfileSettings';
 import { getUserInfo } from "@/lib/utils/getUserInfo";
-import { agencyProfileAPI } from "@/lib/api/agencyProfile";
+import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
+import { userAccountAPI } from "@/lib/api/userAccountAPI";
 import toast from "react-hot-toast";
 
 type MainTabType = "List of Ads" | "Profile Setting";
 type SubTabType = "Ad Formats" | "Positions" | "Pricing Rules" | "GST Slab";
 type ListOfAdsSubTab = "List of Ads" | "Manage Settings" | "Live Preview";
+
+type SetupStep = "profile_settings" | "publication_profile" | "complete";
 
 export default function WorkspacePage() {
   const [activeMainTab, setActiveMainTab] = useState<MainTabType>("List of Ads");
@@ -36,6 +40,10 @@ export default function WorkspacePage() {
     accountType: 'Agency',
   });
 
+  // Setup flow state
+  const [currentStep, setCurrentStep] = useState<SetupStep>("complete");
+  const [isLoadingSetup, setIsLoadingSetup] = useState(true);
+
   // Publication profile data
   const [publicationData, setPublicationData] = useState<PublicationDetailsData>({
     newspaperName: '',
@@ -49,44 +57,68 @@ export default function WorkspacePage() {
     logo: '',
   });
 
-  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
-  const [isNewUser, setIsNewUser] = useState(false);
-  const [showSetupForm, setShowSetupForm] = useState(false);
-
   useEffect(() => {
-    loadSettings();
-    loadPublicationProfile();
+    initializeWorkspace();
     const info = getUserInfo();
     setUserInfo(info);
   }, []);
 
-  // Load publication profile from backend API
-  const loadPublicationProfile = async () => {
+  const initializeWorkspace = async () => {
     try {
-      setIsLoadingProfile(true);
-      console.log('🔍 Loading publication profile from API...');
+      setIsLoadingSetup(true);
       
-      const profile = await agencyProfileAPI.getProfile();
+      // Check profile settings completion
+      const profileSettings = await userAccountAPI.getProfile();
+      const isProfileComplete = userAccountAPI.isProfileComplete(profileSettings);
       
-      // Handle new users with no profile
-      if (!profile || !profile.id) {
-        console.log('ℹ️ New user - no profile exists yet');
-        setIsNewUser(true);
-        setIsLoadingProfile(false);
+      if (!isProfileComplete) {
+        console.log('ℹ️ Profile settings incomplete - showing profile settings');
+        setCurrentStep("profile_settings");
+        setIsLoadingSetup(false);
         return;
       }
 
-      // Check if profile has required fields filled
-      const hasRequiredFields = profile.name && profile.name.trim() !== '';
+      // Check publication profile completion
+      const publicationProfile = await agencyProfileAPI.getProfile();
+      
+      if (!publicationProfile || !publicationProfile.id) {
+        console.log('ℹ️ No publication profile - showing publication setup');
+        setCurrentStep("publication_profile");
+        setIsLoadingSetup(false);
+        return;
+      }
+
+      const hasRequiredFields = publicationProfile.name && publicationProfile.name.trim() !== '';
       
       if (!hasRequiredFields) {
-        console.log('ℹ️ Profile exists but incomplete - showing setup');
-        setIsNewUser(true);
-        setIsLoadingProfile(false);
+        console.log('ℹ️ Publication profile incomplete - showing publication setup');
+        setCurrentStep("publication_profile");
+        setIsLoadingSetup(false);
+        return;
+      }
+
+      // Both complete - load workspace
+      await loadPublicationProfile();
+      await loadSettings();
+      setCurrentStep("complete");
+
+    } catch (error) {
+      console.error('Error initializing workspace:', error);
+      // On error, start from profile settings
+      setCurrentStep("profile_settings");
+    } finally {
+      setIsLoadingSetup(false);
+    }
+  };
+
+  const loadPublicationProfile = async () => {
+    try {
+      const profile = await agencyProfileAPI.getProfile();
+      
+      if (!profile || !profile.id) {
         return;
       }
       
-      // Profile exists and is complete
       const languageName = profile.languages && profile.languages.length > 0 
         ? profile.languages[0].name 
         : '';
@@ -108,13 +140,9 @@ export default function WorkspacePage() {
       };
 
       setPublicationData(loadedData);
-      setIsNewUser(false);
       console.log('✅ Publication profile loaded:', loadedData);
     } catch (error) {
-      console.log('ℹ️ No existing profile found or error loading:', error);
-      setIsNewUser(true);
-    } finally {
-      setIsLoadingProfile(false);
+      console.error('Error loading publication profile:', error);
     }
   };
 
@@ -157,24 +185,22 @@ export default function WorkspacePage() {
     console.log('✅ Publication details saved, updating state:', details);
     setPublicationData(details);
     
-    // If this was initial setup, mark as complete
-    if (isNewUser || showSetupForm) {
-      setIsNewUser(false);
-      setShowSetupForm(false);
-      toast.success('Publication profile created! You can now manage your ads.');
-    }
+    // Move to complete step
+    setCurrentStep("complete");
+    toast.success('Publication profile created! Your workspace is ready.');
   };
 
   const handlePublicationUpdate = (details: PublicationDetailsData) => {
     setPublicationData(details);
   };
 
-  const handleStartSetup = () => {
-    setShowSetupForm(true);
+  const handleProfileSettingsComplete = () => {
+    console.log('✅ Profile settings complete, moving to publication profile');
+    setCurrentStep("publication_profile");
   };
 
   // Show loading state
-  if (isLoadingProfile) {
+  if (isLoadingSetup) {
     return (
       <>
         <AgencyTopBar 
@@ -195,8 +221,8 @@ export default function WorkspacePage() {
     );
   }
 
-  // NEW USER SETUP SCREEN
-  if (isNewUser && !showSetupForm) {
+  // PROFILE SETTINGS STEP
+  if (currentStep === "profile_settings") {
     return (
       <>
         <AgencyTopBar 
@@ -206,74 +232,19 @@ export default function WorkspacePage() {
           accountType={userInfo.accountType}
         />
         <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
-          <div className="p-4 md:p-6 max-w-5xl mx-auto">
-            {/* Welcome Card */}
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 mb-6 shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
-                    <Newspaper className="w-8 h-8 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                      Welcome to your Workspace
-                    </h1>
-                    <p className="text-gray-600 dark:text-gray-400 mt-1">
-                      Your digital newsroom is ready. To get started, please set up your publication profile, including circulation metrics and regional settings.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={handleStartSetup}
-                  className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-colors flex items-center gap-2 whitespace-nowrap"
-                >
-                  <Settings className="w-5 h-5" />
-                  Setup Publication
-                </button>
-              </div>
-            </motion.div>
-
-            {/* Publication Setup Required Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-12 shadow-sm"
-            >
-              <div className="flex flex-col items-center justify-center text-center max-w-md mx-auto">
-                <div className="w-24 h-24 bg-blue-50 dark:bg-blue-900/20 rounded-full flex items-center justify-center mb-6">
-                  <Newspaper className="w-12 h-12 text-blue-500 dark:text-blue-400" />
-                </div>
-                
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">
-                  Publication Setup Required
-                </h2>
-                
-                <p className="text-gray-600 dark:text-gray-400 mb-8 leading-relaxed">
-                  To begin managing your inventory and ads, please configure your publication details first. It only takes a moment to get started.
-                </p>
-                
-                <button
-                  onClick={handleStartSetup}
-                  className="px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all transform hover:scale-105 flex items-center gap-3 shadow-lg shadow-blue-600/25"
-                >
-                  <Settings className="w-5 h-5" />
-                  Start Configuration
-                </button>
-              </div>
-            </motion.div>
+          <div className="p-4 md:p-6">
+            <ProfileSettings 
+              onComplete={handleProfileSettingsComplete}
+              isInitialSetup={true}
+            />
           </div>
         </main>
       </>
     );
   }
 
-  // INITIAL SETUP FORM (for new users who clicked "Start Configuration")
-  if (showSetupForm) {
+  // PUBLICATION PROFILE STEP
+  if (currentStep === "publication_profile") {
     return (
       <>
         <AgencyTopBar 
@@ -296,10 +267,10 @@ export default function WorkspacePage() {
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    Welcome to your Workspace
+                    Setup Your Publication
                   </h1>
                   <p className="text-gray-600 dark:text-gray-400 mt-1">
-                    Your digital newsroom is ready. To get started, please set up your publication profile, including circulation metrics and regional settings.
+                    Configure your publication details to start managing your newspaper inventory.
                   </p>
                 </div>
               </div>
@@ -324,7 +295,7 @@ export default function WorkspacePage() {
     );
   }
 
-  // MAIN WORKSPACE INTERFACE (for users with completed profile)
+  // MAIN WORKSPACE INTERFACE (when setup complete)
   return (
     <>
       <AgencyTopBar 

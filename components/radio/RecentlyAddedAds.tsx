@@ -1,4 +1,5 @@
-// components/radio/RecentlyAddedAds.tsx - FIXED WITH MEDIA FILTER
+// components/radio/RecentlyAddedAds.tsx - ALREADY CORRECT WITH MEDIA FILTER
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,7 +9,7 @@ import { Edit2, Trash2, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface RecentlyAddedAdsProps {
-  mediaId: string; // Filter by radio station
+  mediaId: string;
   refreshKey: number;
 }
 
@@ -36,7 +37,7 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
         items = data.ad_formats;
       }
 
-      // ✅ FILTER by mediaId
+      // Filter by mediaId
       const filteredItems = items.filter(item => item.media === mediaId);
 
       // Sort by creation date
@@ -88,8 +89,12 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
       <p className="text-sm text-gray-500 mb-5">Your latest ad format additions with pricing</p>
 
       {formats.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
-          <p>No ad formats yet for this station</p>
+        <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
+          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Clock className="w-8 h-8 text-gray-400" />
+          </div>
+          <p className="text-gray-600 font-medium mb-1">No ad formats yet</p>
+          <p className="text-sm text-gray-500">Create your first ad format to get started</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -142,27 +147,39 @@ function FormatCard({ format, onDelete }: { format: AdFormat; onDelete: () => vo
   const chips = getDurationChips();
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
+    <div className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
       {/* Header */}
-      <div className="flex items-start justify-between mb-2.5">
+      <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
             <h4 className="text-sm font-semibold text-gray-900">{format.name}</h4>
-            <span className={`px-2 py-0.5 text-xs font-medium rounded ${
-              format.is_active ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'
-            }`}>
-              {format.is_active ? 'Active' : 'Inactive'}
-            </span>
+            {format.is_active ? (
+              <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded">
+                Active
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded">
+                Inactive
+              </span>
+            )}
           </div>
           {format.description && (
-            <p className="text-xs text-gray-600">{format.description}</p>
+            <p className="text-xs text-gray-600 line-clamp-2">{format.description}</p>
           )}
         </div>
+
         <div className="flex items-center gap-1 ml-3">
-          <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
+          <button 
+            className="p-1.5 hover:bg-gray-100 rounded transition-colors"
+            title="Edit"
+          >
             <Edit2 className="w-3.5 h-3.5 text-gray-600" />
           </button>
-          <button onClick={onDelete} className="p-1.5 hover:bg-red-50 rounded transition-colors">
+          <button 
+            onClick={onDelete} 
+            className="p-1.5 hover:bg-red-50 rounded transition-colors"
+            title="Delete"
+          >
             <Trash2 className="w-3.5 h-3.5 text-red-600" />
           </button>
         </div>
@@ -170,40 +187,58 @@ function FormatCard({ format, onDelete }: { format: AdFormat; onDelete: () => vo
 
       {/* Duration Range */}
       {durationRange && (
-        <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-2.5">
+        <div className="flex items-center gap-2 text-xs text-gray-600 mb-3">
           <Clock className="w-3.5 h-3.5" />
+          <span className="font-medium">Duration:</span>
           <span>{durationRange}</span>
         </div>
       )}
 
-      {/* Duration Chips */}
+      {/* Duration Chips for Fixed Mode */}
       {chips.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-2.5">
+        <div className="flex flex-wrap gap-2 mb-3">
           {chips.map((chip, idx) => (
-            <span key={idx} className="px-2 py-0.5 bg-gray-100 border border-gray-200 text-gray-700 text-xs font-medium rounded">
+            <span 
+              key={idx} 
+              className="px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded"
+            >
               {chip.duration}{unit}
             </span>
           ))}
         </div>
       )}
 
-      {/* Base Rate */}
-      <div className="text-xs text-gray-600 mb-2.5">
-        <span className="text-gray-500">Base:</span>{' '}
-        <span className="font-semibold text-gray-900">{baseRate.rate}</span>{' '}
-        <span className="text-gray-500">{baseRate.total}</span>
-      </div>
+      {/* Base Rate for Range Mode */}
+      {format.duration_option === 'range' && format.price && (
+        <div className="bg-gray-50 rounded px-3 py-2 mb-3">
+          <p className="text-xs text-gray-600 mb-0.5">Base Rate</p>
+          <p className="text-sm font-semibold text-gray-900">
+            {baseRate.rate}
+          </p>
+          <p className="text-xs text-gray-500">{baseRate.total}</p>
+        </div>
+      )}
 
-      {/* Price Boxes */}
+      {/* Price Breakdown for Fixed Mode */}
       {chips.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-2 pt-3 border-t border-gray-100">
+          <p className="text-xs font-medium text-gray-700">Pricing Options:</p>
           {chips.map((chip, idx) => {
             const perUnit = (chip.price / chip.duration).toFixed(2);
             return (
-              <div key={idx} className="text-xs bg-gray-50 border border-gray-200 rounded px-2.5 py-1.5">
-                <span className="font-semibold text-gray-900">{chip.duration}{unit}:</span>{' '}
-                <span className="text-blue-600">₹{chip.price.toLocaleString('en-IN')}</span>{' '}
-                <span className="text-gray-500">(₹{perUnit}/{unitFull})</span>
+              <div 
+                key={idx} 
+                className="flex items-center justify-between text-xs bg-gray-50 rounded px-3 py-2"
+              >
+                <span className="font-medium text-gray-900">
+                  {chip.duration}{unit}
+                </span>
+                <div className="text-right">
+                  <p className="font-semibold text-blue-600">
+                    ₹{chip.price.toLocaleString('en-IN')}
+                  </p>
+                  <p className="text-gray-500">₹{perUnit}/{unitFull}</p>
+                </div>
               </div>
             );
           })}
