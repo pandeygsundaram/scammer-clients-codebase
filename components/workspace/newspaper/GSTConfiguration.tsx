@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
-import { agencyProfileAPI } from "@/lib/api/agencyProfile";
+import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
 
 interface GSTConfigurationProps {
   onSave?: (gstRate: number) => void;

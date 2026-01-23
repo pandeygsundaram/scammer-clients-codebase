@@ -553,14 +553,14 @@
   }
 
   /* ============================================ */
-  /* FORM SECTION STYLES */
+  /* FORM SECTION STYLES - UPDATED */
   /* ============================================ */
   .form-section {
     @apply bg-card border border-border rounded-xl p-6 shadow-sm;
   }
 
   .form-label {
-    @apply text-sm font-medium text-foreground mb-2 block;
+    @apply block text-sm font-medium text-foreground mb-2;
   }
 
   .form-label-required::after {
@@ -572,9 +572,22 @@
     @apply text-sm text-muted-foreground mt-1;
   }
 
-  /* Form input styles */
+  /* Form input styles - ENHANCED */
   .form-input {
-    @apply w-full px-4 py-3 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all;
+    @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all;
+  }
+
+  .form-input:disabled {
+    @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
+  }
+
+  /* Form textarea - NEW */
+  .form-textarea {
+    @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none;
+  }
+
+  .form-textarea:disabled {
+    @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
   }
 
   /* ============================================ */
