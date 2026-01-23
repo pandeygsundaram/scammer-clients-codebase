@@ -53,45 +53,65 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
 
       console.log('🔍 Fetching categories from:', API_ENDPOINTS.adCategory.getAll);
 
-      const response = await fetch(API_ENDPOINTS.adCategory.getAll, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      // Try multiple URLs with different parameters
+      const urls = [
+        `${API_ENDPOINTS.adCategory.getAll}?media_type=newsagency&page_size=100`,
+        `${API_ENDPOINTS.adCategory.getAll}?page_size=100`,
+        API_ENDPOINTS.adCategory.getAll,
+      ];
 
-      console.log('📡 Categories API status:', response.status);
+      for (const url of urls) {
+        try {
+          const response = await fetch(url, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          });
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          console.log('📡 Categories API status:', response.status, 'for URL:', url);
+
+          if (!response.ok) {
+            console.warn(`⚠️ HTTP ${response.status} - Trying next URL...`);
+            continue;
+          }
+
+          const data = await response.json();
+          console.log("Categories API Response:", data);
+
+          let cats: Category[] = [];
+
+          // Handle the response structure from your API
+          if (data?.data?.results && Array.isArray(data.data.results)) {
+            cats = data.data.results;
+          } else if (data?.results && Array.isArray(data.results)) {
+            cats = data.results;
+          } else if (data?.data && Array.isArray(data.data)) {
+            cats = data.data;
+          } else if (Array.isArray(data)) {
+            cats = data;
+          }
+
+          console.log("Parsed Categories:", cats);
+
+          if (cats.length > 0) {
+            setCategories(cats);
+            setFormData((prev) => ({ ...prev, category: cats[0].id }));
+            console.log(`✅ Loaded ${cats.length} categories successfully`);
+            return; // Success - exit loop
+          }
+        } catch (error) {
+          console.error(`Error fetching from ${url}:`, error);
+          continue;
+        }
       }
 
-      const data = await response.json();
-      console.log("Categories API Response:", data);
+      // If no categories found anywhere
+      console.error('❌ No categories found in any endpoint');
+      toast.error("No categories available. Please contact support.");
+      setCategories([]);
 
-      let cats: Category[] = [];
-
-      // Handle the response structure from your API
-      if (data?.data?.results && Array.isArray(data.data.results)) {
-        cats = data.data.results;
-      } else if (data?.results && Array.isArray(data.results)) {
-        cats = data.results;
-      } else if (data?.data && Array.isArray(data.data)) {
-        cats = data.data;
-      } else if (Array.isArray(data)) {
-        cats = data;
-      }
-
-      console.log("Parsed Categories:", cats);
-
-      setCategories(cats);
-
-      if (cats.length > 0) {
-        setFormData((prev) => ({ ...prev, category: cats[0].id }));
-      } else {
-        toast.error("No categories found");
-      }
     } catch (error: any) {
       console.error("Failed to load categories:", error);
       toast.error(`Failed to load categories: ${error.message}`);
@@ -150,7 +170,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           area_sq_cm:
             parseFloat(formData.length_cm) * parseFloat(formData.width_cm),
           price: parseFloat(formData.base_price),
-          // media_type: "newspaper",
+          media_type: "newsagency",
         });
 
         await adFormatsAPI.create({
@@ -161,11 +181,15 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           area_sq_cm:
             parseFloat(formData.length_cm) * parseFloat(formData.width_cm),
           price: parseFloat(formData.base_price),
-          // media_type: "newspaper",
           image: formData.image,
         });
 
         toast.success("Format added successfully!");
+
+        // Force refresh with delay to ensure backend has processed
+        setTimeout(() => {
+          onSuccess?.();
+        }, 500);
 
         setFormData({
           format_type: "standard",
@@ -194,7 +218,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           format_type: "custom",
           category: formData.category,
           price: parseFloat(customPrice),
-          media_type: "newspaper",
+          media_type: "newsagency",
           custom_dimensions: customDimensions,
         });
 
@@ -202,7 +226,6 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           format_type: "custom",
           category: formData.category,
           price: parseFloat(customPrice),
-          // media_type: "newspaper",
           custom_dimensions: customDimensions.map((d) => ({
             length: parseFloat(d.length),
             width: parseFloat(d.width),
@@ -212,12 +235,16 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
 
         toast.success("Custom format added successfully!");
 
+        // Force refresh with delay
+        setTimeout(() => {
+          onSuccess?.();
+        }, 500);
+
         setCustomDimensions([]);
         setCustomPrice("25");
         setFormData((prev) => ({ ...prev, category: categories[0]?.id || "" }));
       }
 
-      onSuccess?.();
     } catch (err: any) {
       console.error("Error creating format:", err);
       toast.error(err.message || "Failed to create format");

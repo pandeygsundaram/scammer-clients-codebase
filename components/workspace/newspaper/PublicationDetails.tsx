@@ -1,23 +1,29 @@
-// components/workspace/newspaper/PublicationDetails.tsx - WITH LANGUAGE UUID
+// components/workspace/newspaper/PublicationDetails.tsx - WITH LANGUAGE API
 
 "use client";
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, X, Loader2 } from "lucide-react";
-import { agencyProfileAPI } from "@/lib/api/agencyProfile";
+import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
+import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
 
 export interface PublicationDetailsData {
   newspaperName: string;
   establishedYear: string;
   language: string;
-  languageId: string; // Store the UUID
+  languageId: string;
   schedule: string;
   readership: string;
   circulation: string;
   description: string;
   logo: string;
+}
+
+interface Language {
+  id: string;
+  name: string;
 }
 
 interface PublicationDetailsProps {
@@ -47,24 +53,74 @@ export function PublicationDetails({
     }
   );
 
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const [languagesLoading, setLanguagesLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
-  // Language options with IDs (we'll need to get these from backend eventually)
-  // For now, hardcode common ones - the backend will validate
-  const languageOptions = [
-    { id: '', name: 'Select Language' },
-    { id: 'english', name: 'English' },
-    { id: 'hindi', name: 'Hindi' },
-    { id: 'tamil', name: 'Tamil' },
-    { id: 'telugu', name: 'Telugu' },
-    { id: 'kannada', name: 'Kannada' },
-    { id: 'malayalam', name: 'Malayalam' },
-    { id: 'bengali', name: 'Bengali' },
-    { id: 'marathi', name: 'Marathi' },
-    { id: 'gujarati', name: 'Gujarati' },
-    { id: 'punjabi', name: 'Punjabi' },
-  ];
+  // Load languages from API
+  useEffect(() => {
+    loadLanguages();
+  }, []);
+
+  const loadLanguages = async () => {
+    try {
+      setLanguagesLoading(true);
+      const token = await getAuthToken();
+
+      console.log('🔍 Fetching languages from:', API_ENDPOINTS.locations.languages);
+
+      const response = await fetch(API_ENDPOINTS.locations.languages, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      console.log("Languages API Response:", data);
+
+      let langs: Language[] = [];
+
+      // Handle response structure
+      if (data?.data?.results && Array.isArray(data.data.results)) {
+        langs = data.data.results;
+      } else if (data?.results && Array.isArray(data.results)) {
+        langs = data.results;
+      } else if (Array.isArray(data?.data)) {
+        langs = data.data;
+      } else if (Array.isArray(data)) {
+        langs = data;
+      }
+
+      console.log(`✅ Loaded ${langs.length} languages:`, langs);
+      setLanguages(langs);
+
+      // If initialData has a languageId, find and set the language name
+      if (initialData?.languageId && langs.length > 0) {
+        const matchedLang = langs.find(l => l.id === initialData.languageId);
+        if (matchedLang && !initialData.language) {
+          setFormData(prev => ({
+            ...prev,
+            language: matchedLang.name,
+            languageId: matchedLang.id
+          }));
+        }
+      }
+
+    } catch (error: any) {
+      console.error("Failed to load languages:", error);
+      toast.error(`Failed to load languages: ${error.message}`);
+      setLanguages([]);
+    } finally {
+      setLanguagesLoading(false);
+    }
+  };
 
   // Update formData when initialData changes (from parent)
   useEffect(() => {
@@ -98,15 +154,24 @@ export function PublicationDetails({
     }));
   };
 
-  const handleLanguageChange = (languageName: string) => {
-    // Find the language ID from the options
-    const selectedLang = languageOptions.find(lang => lang.name === languageName);
+  const handleLanguageChange = (languageId: string) => {
+    // Find the language by ID
+    const selectedLang = languages.find(lang => lang.id === languageId);
     
-    setFormData(prev => ({
-      ...prev,
-      language: languageName,
-      languageId: selectedLang?.id || '',
-    }));
+    if (selectedLang) {
+      setFormData(prev => ({
+        ...prev,
+        language: selectedLang.name,
+        languageId: selectedLang.id,
+      }));
+      console.log(`Selected language: ${selectedLang.name} (${selectedLang.id})`);
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        language: '',
+        languageId: '',
+      }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -121,10 +186,10 @@ export function PublicationDetails({
         readership: formData.readership,
         schedule: formData.schedule,
         estd_year: formData.establishedYear,
-        languageId: formData.languageId || undefined, // Send UUID, not name
+        languageId: formData.languageId, // Send language UUID
       };
 
-      console.log('📤 Submitting publication details (with language UUID):', apiPayload);
+      console.log('📤 Submitting publication details:', apiPayload);
 
       const updatedProfile = await agencyProfileAPI.updatePublicationDetails(apiPayload);
       
@@ -230,16 +295,25 @@ export function PublicationDetails({
               Language
             </label>
             <select
-              value={formData.language}
+              value={formData.languageId}
               onChange={(e) => handleLanguageChange(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white appearance-none cursor-pointer"
+              disabled={languagesLoading}
+              className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white appearance-none cursor-pointer disabled:opacity-50"
             >
-              {languageOptions.map(lang => (
-                <option key={lang.id || 'empty'} value={lang.name}>
+              <option value="">
+                {languagesLoading ? 'Loading languages...' : 'Select Language'}
+              </option>
+              {!languagesLoading && languages.map(lang => (
+                <option key={lang.id} value={lang.id}>
                   {lang.name}
                 </option>
               ))}
             </select>
+            {!languagesLoading && languages.length === 0 && (
+              <p className="text-xs text-red-500 mt-1">
+                ⚠️ Failed to load languages. Please refresh the page.
+              </p>
+            )}
           </div>
 
           <div>
@@ -324,7 +398,7 @@ export function PublicationDetails({
           
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || languagesLoading}
             className="px-6 py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-semibold hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 min-w-[160px] justify-center"
           >
             {isSaving ? (
