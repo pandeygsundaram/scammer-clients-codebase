@@ -139,7 +139,11 @@ export const API_ENDPOINTS = {
 
     // Fields List
     fieldsList: `${API_BASE_URL}/api/broadcast-media/producer/fields/`,
-
+    // Radio Profile endpoints (for station setup)
+       profile: {
+        get: `${API_BASE_URL}/api/broadcast-media/agency-profile/`,
+        update: `${API_BASE_URL}/api/broadcast-media/agency-profile/`,
+      },
     // Ad Format endpoints
     adFormat: {
       getAll: `${API_BASE_URL}/api/broadcast-media/ad-format/`,

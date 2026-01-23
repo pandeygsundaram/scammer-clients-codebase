@@ -160,8 +160,8 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
 }> => {
   const serviceRouteMap: { [key: string]: { id: string; label: string; href: string } } = {
     // Print Media
-    'Print Media': { id: 'news-paper', label: 'News Paper', href: '/workspace/newspaper' },
-    'Newspapers': { id: 'news-paper', label: 'News Paper', href: '/workspace/newspaper' },
+    'Print Media': { id: 'news-paper', label: 'News Paper', href: '/workspace' },
+    'Newspapers': { id: 'news-paper', label: 'News Paper', href: '/workspace' },
     'Magazines': { id: 'magazine', label: 'Magazine', href: '/workspace/magazine' },
     
     // Web Portal

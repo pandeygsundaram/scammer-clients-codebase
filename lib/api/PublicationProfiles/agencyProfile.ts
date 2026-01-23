@@ -1,6 +1,6 @@
-// lib/api/agencyProfile.ts - FIXED: Remove media_type param from GET
+// lib/api/agencyProfile.ts - FIXED: Handle "No agency found" error properly
 
-import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
+import { API_ENDPOINTS, apiRequest, getAuthToken } from "../config";
 
 export interface Language {
   id: string;
@@ -54,8 +54,8 @@ export const agencyProfileAPI = {
 
       console.log("🔍 Fetching agency profile from API...");
 
-      // FIXED: Remove media_type param - use base endpoint only
-      const url = API_ENDPOINTS.agencyProfile.get;
+      // ✅ FIXED: Add media_type parameter like in Postman
+      const url = `${API_ENDPOINTS.agencyProfile.get}?media_type=newsagency`;
       console.log(`📍 URL: ${url}`);
 
       const response = await fetch(url, {
@@ -73,17 +73,33 @@ export const agencyProfileAPI = {
         throw new Error("Authentication failed. Please log in again.");
       }
 
-      if (response.status === 400) {
-        console.log('ℹ️ No profile exists yet (400) - new user');
-        return null;
-      }
-
+      // ✅ FIXED: Handle all non-2xx responses
       if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.log('📍 Agency Profile error response:', errorData);
+        
+        // ✅ Check if error is "No agency found"
+        if (errorData.errors?.agency?.[0] === "No agency found for this user") {
+          console.log('ℹ️ No agency profile exists yet - new user');
+          return null;
+        }
+        
+        if (response.status === 400) {
+          console.log('ℹ️ No profile exists yet (400) - new user');
+          return null;
+        }
+        
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
       const result: AgencyProfileResponse = await response.json();
       console.log("📍 Agency Profile response:", result);
+
+      // ✅ FIXED: Check status field in response
+      if (!result.status) {
+        console.log('ℹ️ API returned status: false - no profile exists');
+        return null;
+      }
 
       if (result.data) {
         console.log(`✅ Agency profile loaded - Name: ${result.data.name}, GST: ${result.data.campaign_tax}%`);
@@ -93,7 +109,18 @@ export const agencyProfileAPI = {
       return null;
     } catch (error) {
       console.error("❌ Error fetching agency profile:", error);
-      throw error;
+      
+      // ✅ FIXED: Don't throw - return null for "no profile" scenario
+      if (error instanceof Error) {
+        if (error.message.includes('Authentication')) {
+          throw error; // Re-throw auth errors
+        }
+        // For other errors, assume no profile exists
+        console.log('ℹ️ Treating error as "no profile exists"');
+        return null;
+      }
+      
+      return null;
     }
   },
 
@@ -101,22 +128,42 @@ export const agencyProfileAPI = {
     try {
       console.log(`📤 Updating agency profile:`, payload);
 
-      // Keep media_type param for POST/update if needed by backend
-      const response: AgencyProfileResponse = await apiRequest(
-        API_ENDPOINTS.agencyProfile.update,
-        {
-          method: "POST",
-          body: JSON.stringify(payload),
-        }
-      );
+      const token = await getAuthToken();
+      
+      // ✅ FIXED: Add media_type to URL parameter
+      const url = `${API_ENDPOINTS.agencyProfile.update}?media_type=newsagency`;
 
-      console.log("✅ Agency profile updated:", response);
+      // ✅ CRITICAL FIX: Add media_type to request body
+      const bodyPayload = {
+        ...payload,
+        media_type: "newsagency"  // ← ADD THIS!
+      };
 
-      if (response.data) {
-        return response.data;
+      console.log(`📤 Request body with media_type:`, bodyPayload);
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(bodyPayload),  // ← Use bodyPayload instead of payload
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ message: "Request failed" }));
+        console.error('❌ Profile update failed:', error);
+        throw new Error(error.message || `HTTP ${response.status}`);
       }
 
-      throw new Error("Failed to update profile");
+      const result: AgencyProfileResponse = await response.json();
+      console.log("✅ Agency profile updated:", result);
+
+      if (result.data) {
+        return result.data;
+      }
+
+      throw new Error("Failed to update profile - no data returned");
     } catch (error) {
       console.error("❌ Error updating agency profile:", error);
       throw error;
@@ -143,7 +190,7 @@ export const agencyProfileAPI = {
     readership: string;
     schedule: string;
     estd_year: string;
-    language?: string;
+    languageId?: string;
   }): Promise<AgencyProfile> {
     try {
       console.log(`📤 Updating publication details:`, details);
@@ -157,9 +204,9 @@ export const agencyProfileAPI = {
         estd_year: details.estd_year || null,
       };
 
-      if (details.language) {
-        payload.languages = [details.language];
-        console.log(`📝 Including language: ${details.language}`);
+      if (details.languageId) {
+        payload.languages = [details.languageId];
+        console.log(`📝 Including language ID: ${details.languageId}`);
       }
 
       console.log(`📤 Final payload:`, payload);

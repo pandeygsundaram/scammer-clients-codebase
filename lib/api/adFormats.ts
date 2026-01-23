@@ -68,60 +68,90 @@ export const adFormatsAPI = {
 
       console.log('🔍 Fetching ad formats...');
 
-      // FIXED: Use base endpoint without media_type param
-      const url = API_ENDPOINTS.adFormat.getAll;
-      console.log(`📋 Fetching from: ${url}`);
+      // ✅ FIX: Remove media_type filter - it's preventing formats from showing
+      const urls = [
+        `${API_ENDPOINTS.adFormat.getAll}?page_size=100`,
+        API_ENDPOINTS.adFormat.getAll,
+      ];
 
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-      });
+      for (const url of urls) {
+        try {
+          console.log(`📋 Trying: ${url}`);
 
-      console.log(`📡 Format API status: ${response.status}`);
+          const response = await fetch(url, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`,
+            },
+          });
 
-      if (response.status === 401) {
-        console.error(`❌ HTTP 401 - Unauthorized`);
-        throw new Error('Authentication failed. Please log in again.');
-      }
+          console.log(`📡 Format API status: ${response.status}`);
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      console.log('📋 Format response:', data);
-
-      let formats: AdFormat[] = [];
-
-      // Handle different response structures
-      if (data?.data?.results && Array.isArray(data.data.results)) {
-        formats = data.data.results;
-      } else if (data?.results && Array.isArray(data.results)) {
-        formats = data.results;
-      } else if (Array.isArray(data?.data)) {
-        formats = data.data;
-      } else if (Array.isArray(data)) {
-        formats = data;
-      }
-
-      console.log(`✅ Found ${formats.length} formats from API`);
-
-      // Process dimensions
-      const processedFormats = formats.map((format) => {
-        if (format.dimensions && !format.length_cm && !format.width_cm) {
-          const parts = format.dimensions.split("*");
-          if (parts.length === 2) {
-            const [length, width] = parts.map((v) => parseFloat(v.trim()));
-            return { ...format, length_cm: length, width_cm: width };
+          if (response.status === 401) {
+            console.error(`❌ HTTP 401 - Unauthorized`);
+            throw new Error('Authentication failed. Please log in again.');
           }
-        }
-        return format;
-      });
 
-      return processedFormats;
+          if (!response.ok) {
+            console.warn(`⚠️ HTTP ${response.status} - Trying next URL...`);
+            continue;
+          }
+
+          const data = await response.json();
+          console.log('📋 Format response:', data);
+
+          let formats: AdFormat[] = [];
+
+          // Handle different response structures
+          if (data?.data?.results && Array.isArray(data.data.results)) {
+            formats = data.data.results;
+            console.log('✅ Found formats in data.data.results:', formats.length);
+          } else if (data?.results && Array.isArray(data.results)) {
+            formats = data.results;
+            console.log('✅ Found formats in data.results:', formats.length);
+          } else if (Array.isArray(data?.data)) {
+            formats = data.data;
+            console.log('✅ Found formats in data array:', formats.length);
+          } else if (Array.isArray(data)) {
+            formats = data;
+            console.log('✅ Found formats in root array:', formats.length);
+          }
+
+          // Log each format's details
+          if (formats.length > 0) {
+            console.log('📦 Format details:');
+            formats.forEach((f, i) => {
+              console.log(`  ${i + 1}. ${f.name || 'Unnamed'} - media_type: ${f.media_type || 'none'}, newspaper_id: ${f.newspaper_id || 'none'}`);
+            });
+          }
+
+          // Process dimensions
+          const processedFormats = formats.map((format) => {
+            if (format.dimensions && !format.length_cm && !format.width_cm) {
+              const parts = format.dimensions.split("*");
+              if (parts.length === 2) {
+                const [length, width] = parts.map((v) => parseFloat(v.trim()));
+                return { ...format, length_cm: length, width_cm: width };
+              }
+            }
+            return format;
+          });
+
+          console.log(`✅ Returning ${processedFormats.length} processed formats`);
+          return processedFormats;
+
+        } catch (error) {
+          console.error(`❌ Error with URL ${url}:`, error);
+          if (error instanceof Error && error.message.includes('Authentication')) {
+            throw error;
+          }
+          continue;
+        }
+      }
+
+      console.log('ℹ️ No formats found in any endpoint');
+      return [];
 
     } catch (error) {
       console.error("❌ Error fetching formats:", error);
@@ -156,16 +186,24 @@ export const adFormatsAPI = {
       formData.append("area_sq_cm", format.area_sq_cm.toString());
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
-      // REMOVED: media_type param
 
       if (format.image) {
         formData.append("image", format.image);
       }
+
+      console.log('📤 Creating standard format:', {
+        name: format.name,
+        category: format.category,
+        dimensions: format.dimensions,
+        area_sq_cm: format.area_sq_cm,
+        price: format.price,
+        format_type: format.format_type,
+        has_image: !!format.image,
+      });
     } else {
       formData.append("category", format.category);
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
-      // REMOVED: media_type param
 
       format.custom_dimensions.forEach((dim, index) => {
         formData.append(
@@ -180,6 +218,13 @@ export const adFormatsAPI = {
           formData.append(`custom_dimensions[${index}][image]`, dim.image);
         }
       });
+
+      console.log('📤 Creating custom format:', {
+        category: format.category,
+        price: format.price,
+        format_type: format.format_type,
+        custom_dimensions_count: format.custom_dimensions.length,
+      });
     }
 
     const response = await fetch(API_ENDPOINTS.adFormat.create, {
@@ -192,11 +237,25 @@ export const adFormatsAPI = {
       const error = await response
         .json()
         .catch(() => ({ message: "Request failed" }));
+      console.error('❌ Format creation failed:', error);
       throw new Error(error.message || `HTTP ${response.status}`);
     }
 
     const result = await response.json();
-    console.log("✅ Format created successfully!");
+    console.log("✅ Format created successfully!", result);
+    
+    // Log the created format details (if available)
+    if (result?.data && typeof result.data === 'object' && Object.keys(result.data).length > 0) {
+      console.log("📦 Created format details:", {
+        id: result.data.id,
+        name: result.data.name,
+        media_type: result.data.media_type,
+        newspaper_id: result.data.newspaper_id,
+        category: result.data.category,
+      });
+    } else {
+      console.warn("⚠️ Backend returned empty data object - format created but details not returned");
+    }
 
     const createdFormat = result?.data || result;
     return createdFormat;
@@ -225,4 +284,3 @@ export const adFormatsAPI = {
     return sorted.slice(0, limit);
   },
 };
-  
