@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
-import auditionReducer from "@/Auditions/redux/auditionSlice";
-import castCrewReducer from "@/CastCrew/redux/castCrewSlice";
+import auditionReducer from "@/features/auditions/redux/auditionSlice";
+import castCrewReducer from "@/features/castCrew/redux/castCrewSlice";
 
 import storage from "redux-persist/lib/storage";
 import { persistReducer, persistStore } from "redux-persist";
@@ -8,7 +8,7 @@ import { persistReducer, persistStore } from "redux-persist";
 const auditionPersistConfig = {
   key: "audition",
   storage,
-  whitelist: ["selectedMovie"], // ONLY persist this
+  whitelist: ["selectedMovie"],
 };
 
 const persistedAuditionReducer = persistReducer(

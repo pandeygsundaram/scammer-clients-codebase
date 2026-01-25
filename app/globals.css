@@ -117,7 +117,7 @@
 
   /* Transit Media Extended Colors */
   --primary-hover: oklch(0.185 0 0);
-  
+
   --success: oklch(0.55 0.15 145);
   --success-foreground: oklch(1 0 0);
   --success-muted: oklch(0.95 0.05 145);
@@ -237,12 +237,24 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      Inter,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-semibold tracking-tight;
   }
 }
@@ -288,6 +300,44 @@
 
 .dark * {
   scrollbar-color: oklch(0.4 0 0) oklch(0.205 0 0);
+}
+
+/* =========================
+   SIMPLE THIN SCROLLBAR (NO ARROWS)
+========================= */
+.simple-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.simple-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.simple-scrollbar::-webkit-scrollbar-thumb {
+  background-color: oklch(0.75 0 0 / 0.5);
+  border-radius: 999px;
+}
+
+/* ❌ REMOVE SCROLLBAR ARROWS */
+.simple-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Firefox */
+.simple-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.75 0 0 / 0.5) transparent;
+}
+
+/* Dark mode */
+.dark .simple-scrollbar::-webkit-scrollbar-thumb {
+  background-color: oklch(0.5 0 0 / 0.6);
+}
+
+.dark .simple-scrollbar {
+  scrollbar-color: oklch(0.5 0 0 / 0.6) transparent;
 }
 
 /* =========================
@@ -437,7 +487,7 @@
   }
 
   .form-label-required::after {
-    content: ' *';
+    content: " *";
     color: var(--destructive);
   }
 

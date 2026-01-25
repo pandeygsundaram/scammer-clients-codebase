@@ -1,6 +1,6 @@
 "use server";
 
-import Sidebar from "@/CastCrew/Sidebar";
+import Sidebar from "@/features/castCrew/Sidebar";
 import Topbar from "@/components/home/topbar";
 import { auth } from "@/lib/auth/authConfig";
 

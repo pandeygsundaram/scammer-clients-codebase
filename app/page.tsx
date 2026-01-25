@@ -1,7 +1,7 @@
 // app/page.tsx - ALTERNATIVE (Use this as main dashboard)
 
 import AdminPage from "@/Admin/AdminPage";
-import CastCrew from "@/CastCrew/CastCrew";
+import CastCrew from "@/features/castCrew/CastCrew";
 import { auth } from "@/lib/auth/authConfig";
 import { redirect } from "next/navigation";
 
@@ -21,7 +21,7 @@ export default async function Dashboard() {
     redirect("/auth/login");
   }
   //  else if (user.role === "ADMIN") {
-  // redirect("/cast&crew");
+  redirect("/cast&crew");
   // }
 
   // ✅ This is now your main authenticated landing page
