@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { AuditionPipeline } from "./components/AuditionPipeline/AuditionPipeline";
 import TalentDatabase from "./components/TalentDB/TalentDatabase";
@@ -10,6 +10,8 @@ import CreateAudition from "./components/CreateAudition/CreateAudition";
 import AuditionDashboard from "./components/Dashboard/AuditionDashboard";
 import AllAudition from "./components/AllAudition/AllAudition";
 import { ProjectSetup } from "./components/ProjectSetup/ProjectSetup";
+import { api } from "@/shared/lib/api/client";
+import { useAppSelector } from "@/shared/store/hooks";
 
 type AuditionTab =
   | "dashboard"
@@ -22,8 +24,7 @@ type AuditionTab =
 
 export default function AuditionsPage(user: any) {
   const searchParams = useSearchParams();
-  console.log("USER IS: ", user);
-
+  const { selectedMovie } = useAppSelector((state) => state.audition);
   const activeTab: AuditionTab = useMemo(() => {
     return (searchParams.get("tab") as AuditionTab) ?? "dashboard";
   }, [searchParams]);

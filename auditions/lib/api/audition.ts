@@ -120,6 +120,56 @@ export interface CommentResponse extends CommentPayload {
   created_at: string;
 }
 
+// ============ PROJECT SETUP API FUNCTIONS ============
+
+export interface ProjectSetupPayload {
+  movie: string;
+  project_name: string;
+  project_type: string;
+  description: string;
+  status: string;
+  category?: string[];
+  film_industry?: string[];
+  language?: string[];
+  image?: File;
+}
+
+export const projectSetupService = {
+  // Load project types
+  loadProjectTypes: async () => {
+    return api.get("/audition-projects/project-type/");
+  },
+
+  // Load genres/categories based on project type
+  loadGenres: async (projectType: string, paginate: boolean = false) => {
+    return api.getWithParams("/audition-projects/audition-category/", {
+      project_type: projectType,
+      paginate,
+    });
+  },
+
+  // Load industries
+  loadIndustries: async (paginate: boolean = false) => {
+    return api.getWithParams("/audition-projects/film-industry/", {
+      paginate,
+    });
+  },
+
+  // Load languages
+  loadLanguages: async (paginate: boolean = false) => {
+    return api.getWithParams("/hoarding/language-list/", {
+      paginate,
+    });
+  },
+
+  // Save project setup
+  saveProject: async (formData: FormData) => {
+    return api.uploadFile("/audition-projects/project-setup/", formData);
+  },
+};
+
+// ============ AUDITION SERVICE ============
+
 export const auditionService = {
   // Get all auditions with filters
   getAuditions: async (filters?: AuditionFilters) => {

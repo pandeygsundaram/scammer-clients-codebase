@@ -117,23 +117,6 @@ export default function ScriptTopbar({
               />
             </>
           )}
-
-          {/* ================= AUDITION MODE ================= */}
-          {/* {mode === "audition" && (
-            <>
-              <Tab label="Create Audition" active={auditionTab === "create"} />
-              <Tab label="All Auditions" active={auditionTab === "all"} />
-              <Tab
-                label="Audition Pipeline"
-                active={auditionTab === "pipeline"}
-              />
-              <Tab label="Talent Database" active={auditionTab === "talent"} />
-              <Tab
-                label="Collaboration"
-                active={auditionTab === "collaboration"}
-              />
-            </>
-          )} */}
           {mode === "audition" && (
             <>
               <Tab
@@ -249,13 +232,26 @@ function Tab({
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-1 rounded-md cursor-pointer transition
-        ${
-          active ? "text-blue-600 bg-blue-50" : "text-gray-700 hover:bg-gray-50"
-        }`}
+      className={`relative group flex items-center gap-2 px-3 py-1 rounded-md cursor-pointer
+             text-gray-700 hover:bg-gray-50 transition ${
+               active
+                 ? "text-blue-600 bg-blue-100"
+                 : "text-gray-700 hover:bg-gray-50"
+             }`}
     >
       {icon && <img src={icon} alt={label} className="w-4 h-4" />}
-      <span className="text-sm font-medium">{label}</span>
+
+      <span className="relative text-sm font-medium">
+        {label}
+
+        {/* Hover underline */}
+        <span
+          className="pointer-events-none absolute left-0 -bottom-0.5 h-[2px] w-full
+                 origin-left scale-x-0 rounded-full bg-blue-500
+                 transition-transform duration-300 ease-out
+                 group-hover:scale-x-100"
+        />
+      </span>
     </button>
   );
 }

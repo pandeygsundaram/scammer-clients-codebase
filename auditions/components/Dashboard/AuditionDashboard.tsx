@@ -38,14 +38,15 @@ import {
 import {
   fetchAuditions,
   fetchStatistics,
+  selectMovie,
 } from "@/Auditions/redux/auditionSlice";
 import { ApplicationStatus } from "../../lib/utils/types";
+import { api } from "@/shared/lib/api/client";
 
 export default function AuditionDashboard() {
   const dispatch = useAppDispatch();
-  const { auditions, statistics, loading, error } = useAppSelector(
-    (state) => state.audition,
-  );
+  const { auditions, statistics, selectedMovie, loading, error } =
+    useAppSelector((state) => state.audition);
 
   // TODO: Integrate applications data from Redux once applicationsSlice is created
   // const { applications } = useAppSelector((state) => state.applications);

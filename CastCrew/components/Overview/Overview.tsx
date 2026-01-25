@@ -18,8 +18,13 @@ import {
   IndianRupee,
 } from "lucide-react";
 import { Progress } from "../ui/progress";
+import { setActiveTab } from "@/CastCrew/redux/castCrewSlice";
+import { useRouter } from "next/navigation";
+import { useAppDispatch } from "@/shared/store/hooks";
 
 export default function Overview() {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const stats = [
     {
       title: "Active Projects",
@@ -136,9 +141,9 @@ export default function Overview() {
   };
 
   return (
-    <div className="space-y-8 font-sans text-zinc-900 pb-10 px-6">
+    <div className="space-y-6 font-sans text-zinc-900 pb-10 px-6">
       {/* Header */}
-      <div className="flex items-center justify-between bg-white p-6 border border-zinc-200 rounded-[24px] shadow-sm">
+      <div className="flex items-center justify-between bg-white p-6 border border-zinc-200 rounded-md shadow-sm">
         <div>
           <h1 className="text-3xl font-bold text-zinc-900 tracking-tight mb-1">
             Namaste, Priya!
@@ -147,10 +152,10 @@ export default function Overview() {
             Here's what's happening in your career today.
           </p>
         </div>
-        <Button className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl px-5 h-11 shadow-md transition-all">
+        {/* <Button className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl px-5 h-11 shadow-md transition-all">
           <Bell className="w-5 h-5 mr-2" />
           <span className="font-semibold text-[15px]">Notifications</span>
-        </Button>
+        </Button> */}
       </div>
 
       {/* Stats Grid */}
@@ -160,7 +165,7 @@ export default function Overview() {
           return (
             <Card
               key={stat.title}
-              className="p-4 border border-zinc-200 rounded-[24px] shadow-sm hover:shadow-md transition-all group bg-white relative overflow-hidden"
+              className="p-4 border gap-0 border-zinc-200 rounded-lg shadow-sm hover:shadow-md transition-all group bg-white relative overflow-hidden"
             >
               <div className="flex justify-between items-start z-10 relative">
                 <div>
@@ -201,7 +206,7 @@ export default function Overview() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Recent Auditions */}
         <div className="lg:col-span-2">
-          <Card className="border border-zinc-200 rounded-[24px] shadow-sm h-full bg-white overflow-hidden">
+          <Card className="border gap-0 border-zinc-200 rounded-[24px] shadow-sm h-full bg-white overflow-hidden">
             <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between bg-white sticky top-0 z-10">
               <div>
                 <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
@@ -213,6 +218,10 @@ export default function Overview() {
               </div>
               <Button
                 variant="outline"
+                onClick={() => {
+                  dispatch(setActiveTab("applications"));
+                  router.push("/cast&crew/audition&jobs");
+                }}
                 className="text-zinc-600 border-zinc-200 hover:bg-zinc-50 h-8 px-3 text-xs font-bold uppercase tracking-wide rounded-xl"
               >
                 View All

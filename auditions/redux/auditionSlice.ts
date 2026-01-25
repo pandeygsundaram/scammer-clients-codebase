@@ -9,7 +9,10 @@ import {
   PaginatedResponse,
   CreateAuditionFormData,
 } from "../lib/utils/types";
-import { AuditionActionHandler, StatisticsActionHandler } from "../lib/actions/index";
+import {
+  AuditionActionHandler,
+  StatisticsActionHandler,
+} from "../lib/actions/index";
 
 /**
  * Redux state for Audition Management
@@ -20,6 +23,7 @@ export interface AuditionState {
   auditions: AuditionRole[];
   selectedAudition: AuditionRole | null;
   statistics: AuditionStatistics | null;
+  selectedMovie: unknown;
 
   // Filters & Sorting
   filters: AuditionFilterOptions;
@@ -38,6 +42,7 @@ export interface AuditionState {
 const initialState: AuditionState = {
   auditions: [],
   selectedAudition: null,
+  selectedMovie: null,
   statistics: null,
   filters: {},
   sort: { sortBy: "createdAt", order: "desc" },
@@ -244,6 +249,19 @@ const auditionSlice = createSlice({
       state.pagination = { ...state.pagination, ...action.payload };
     },
 
+    // Movie
+    selectMovie: (state, action) => {
+      state.selectedMovie = action.payload;
+    },
+    clearSelectedMovie: (state) => {
+      state.selectedMovie = null;
+    },
+
+    // Error Management
+    clearError: (state) => {
+      state.error = null;
+    },
+
     // Selection Management
     selectAudition: (state, action: PayloadAction<string>) => {
       const audition = state.auditions.find((a) => a.id === action.payload);
@@ -290,10 +308,7 @@ const auditionSlice = createSlice({
       .addCase(fetchAuditions.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
-      });
-
-    // ====== FETCH SINGLE AUDITION ======
-    builder
+      })
       .addCase(fetchAuditionById.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -305,10 +320,7 @@ const auditionSlice = createSlice({
       .addCase(fetchAuditionById.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
-      });
-
-    // ====== FETCH STATISTICS ======
-    builder
+      })
       .addCase(fetchStatistics.pending, (state) => {
         // Don't block UI for stats
       })
@@ -317,10 +329,7 @@ const auditionSlice = createSlice({
       })
       .addCase(fetchStatistics.rejected, (state, action) => {
         state.error = action.payload as string;
-      });
-
-    // ====== CREATE AUDITION ======
-    builder
+      })
       .addCase(createAudition.pending, (state) => {
         state.isCreating = true;
         state.error = null;
@@ -332,10 +341,7 @@ const auditionSlice = createSlice({
       .addCase(createAudition.rejected, (state, action) => {
         state.isCreating = false;
         state.error = action.payload as string;
-      });
-
-    // ====== UPDATE AUDITION ======
-    builder
+      })
       .addCase(updateAudition.pending, (state) => {
         state.isUpdating = true;
         state.error = null;
@@ -355,10 +361,7 @@ const auditionSlice = createSlice({
       .addCase(updateAudition.rejected, (state, action) => {
         state.isUpdating = false;
         state.error = action.payload as string;
-      });
-
-    // ====== UPDATE AUDITION STATUS ======
-    builder
+      })
       .addCase(updateAuditionStatus.pending, (state) => {
         state.error = null;
       })
@@ -375,10 +378,7 @@ const auditionSlice = createSlice({
       })
       .addCase(updateAuditionStatus.rejected, (state, action) => {
         state.error = action.payload as string;
-      });
-
-    // ====== DELETE AUDITION ======
-    builder
+      })
       .addCase(deleteAudition.pending, (state) => {
         state.isDeleting = true;
         state.error = null;
@@ -398,10 +398,7 @@ const auditionSlice = createSlice({
       .addCase(deleteAudition.rejected, (state, action) => {
         state.isDeleting = false;
         state.error = action.payload as string;
-      });
-
-    // ====== DUPLICATE AUDITION ======
-    builder
+      })
       .addCase(duplicateAudition.pending, (state) => {
         state.isCreating = true;
         state.error = null;
@@ -423,6 +420,7 @@ export const {
   setSort,
   setPagination,
   selectAudition,
+  selectMovie,
   clearSelectedAudition,
   toggleSelectAudition,
   selectMultipleAuditions,
