@@ -1,4 +1,3 @@
-// lib/api/adFormats.ts
 import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface AdFormat {
@@ -33,7 +32,6 @@ export interface AdFormatCreateNormal {
   price: number;
   format_type: "standard";
   image?: File | null;
-  media_type?: string;
 }
 
 export interface AdFormatCreateCustom {
@@ -45,7 +43,6 @@ export interface AdFormatCreateCustom {
     width: number;
     image?: File | null;
   }>;
-  media_type?: string;
 }
 
 export type AdFormatCreate = AdFormatCreateNormal | AdFormatCreateCustom;
@@ -58,49 +55,23 @@ export interface AdFormatUpdate {
   price?: number;
   format_type?: "standard" | "custom";
   image?: File | null;
-  media_type?: string;
 }
 
 export const adFormatsAPI = {
   async getAll(): Promise<AdFormat[]> {
     try {
       const token = await getAuthToken();
-
       if (!token) {
-        console.error("❌ No authentication token found");
-        throw new Error("Authentication required. Please log in again.");
+        console.error('❌ No authentication token found');
+        throw new Error('Authentication required. Please log in again.');
       }
 
-      // Get the user's account type to determine media_type
-      const selectedAccountType = sessionStorage.getItem("selectedAccountType");
-      let mediaType = "newsagency"; // default
+      console.log('🔍 Fetching ad formats...');
 
-      if (selectedAccountType) {
-        try {
-          const accountTypeData = JSON.parse(selectedAccountType);
-          // Map account types to media types
-          const accountName = accountTypeData.name?.toLowerCase() || "";
-
-          if (accountName.includes("web") || accountName.includes("portal")) {
-            mediaType = "webportal";
-          } else if (
-            accountName.includes("marketing") ||
-            accountName.includes("promotion")
-          ) {
-            mediaType = "newsagency";
-          }
-          // Add more mappings as needed
-        } catch (e) {
-          console.error("Error parsing account type:", e);
-        }
-      }
-
-      console.log("🔍 Fetching ad formats with media_type:", mediaType);
-
-      // Try different URL combinations
+      // ✅ FIX: Remove media_type filter - it's preventing formats from showing
       const urls = [
-        `${API_ENDPOINTS.adFormat.getAll}?media_type=${mediaType}`,
-        `${API_ENDPOINTS.adFormat.getAll}`,
+        `${API_ENDPOINTS.adFormat.getAll}?page_size=100`,
+        API_ENDPOINTS.adFormat.getAll,
       ];
 
       for (const url of urls) {
@@ -111,7 +82,7 @@ export const adFormatsAPI = {
             method: "GET",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
+              "Authorization": `Bearer ${token}`,
             },
           });
 
@@ -119,81 +90,72 @@ export const adFormatsAPI = {
 
           if (response.status === 401) {
             console.error(`❌ HTTP 401 - Unauthorized`);
-            throw new Error("Authentication failed. Please log in again.");
+            throw new Error('Authentication failed. Please log in again.');
           }
 
-          if (response.status === 404 || response.status === 500) {
+          if (!response.ok) {
             console.warn(`⚠️ HTTP ${response.status} - Trying next URL...`);
             continue;
           }
 
-          if (response.ok) {
-            const data = await response.json();
-            console.log("📋 Format response structure:", Object.keys(data));
+          const data = await response.json();
+          console.log('📋 Format response:', data);
 
-            let formats: AdFormat[] = [];
+          let formats: AdFormat[] = [];
 
-            // Handle different response structures
-            if (data?.data?.results && Array.isArray(data.data.results)) {
-              formats = data.data.results;
-            } else if (data?.results && Array.isArray(data.results)) {
-              formats = data.results;
-            } else if (Array.isArray(data?.data)) {
-              formats = data.data;
-            } else if (Array.isArray(data)) {
-              formats = data;
-            }
-
-            console.log(`✅ Found ${formats.length} formats from API`);
-
-            if (formats.length > 0) {
-              // Process dimensions
-              const processedFormats = formats.map((format) => {
-                if (
-                  format.dimensions &&
-                  !format.length_cm &&
-                  !format.width_cm
-                ) {
-                  const parts = format.dimensions.split("*");
-                  if (parts.length === 2) {
-                    const [length, width] = parts.map((v) =>
-                      parseFloat(v.trim())
-                    );
-                    return { ...format, length_cm: length, width_cm: width };
-                  }
-                }
-                return format;
-              });
-
-              return processedFormats;
-            }
-
-            // If we got a successful response but no formats, return empty array
-            console.log("✅ API call successful but no formats found");
-            return [];
+          // Handle different response structures
+          if (data?.data?.results && Array.isArray(data.data.results)) {
+            formats = data.data.results;
+            console.log('✅ Found formats in data.data.results:', formats.length);
+          } else if (data?.results && Array.isArray(data.results)) {
+            formats = data.results;
+            console.log('✅ Found formats in data.results:', formats.length);
+          } else if (Array.isArray(data?.data)) {
+            formats = data.data;
+            console.log('✅ Found formats in data array:', formats.length);
+          } else if (Array.isArray(data)) {
+            formats = data;
+            console.log('✅ Found formats in root array:', formats.length);
           }
+
+          // Log each format's details
+          if (formats.length > 0) {
+            console.log('📦 Format details:');
+            formats.forEach((f, i) => {
+              console.log(`  ${i + 1}. ${f.name || 'Unnamed'} - media_type: ${f.media_type || 'none'}, newspaper_id: ${f.newspaper_id || 'none'}`);
+            });
+          }
+
+          // Process dimensions
+          const processedFormats = formats.map((format) => {
+            if (format.dimensions && !format.length_cm && !format.width_cm) {
+              const parts = format.dimensions.split("*");
+              if (parts.length === 2) {
+                const [length, width] = parts.map((v) => parseFloat(v.trim()));
+                return { ...format, length_cm: length, width_cm: width };
+              }
+            }
+            return format;
+          });
+
+          console.log(`✅ Returning ${processedFormats.length} processed formats`);
+          return processedFormats;
+
         } catch (error) {
           console.error(`❌ Error with URL ${url}:`, error);
-          if (
-            error instanceof Error &&
-            error.message.includes("Authentication")
-          ) {
+          if (error instanceof Error && error.message.includes('Authentication')) {
             throw error;
           }
-          // Continue to next URL
           continue;
         }
       }
 
-      // If all URLs failed, return empty array instead of throwing
-      console.warn(
-        "⚠️ All format API endpoints returned no data, returning empty array"
-      );
+      console.log('ℹ️ No formats found in any endpoint');
       return [];
+
     } catch (error) {
       console.error("❌ Error fetching formats:", error);
-      // Return empty array instead of throwing to prevent UI from breaking
-      if (error instanceof Error && error.message.includes("Authentication")) {
+      if (error instanceof Error && error.message.includes('Authentication')) {
         throw error;
       }
       return [];
@@ -217,28 +179,6 @@ export const adFormatsAPI = {
     const token = await getAuthToken();
     const formData = new FormData();
 
-    // Get media type from account type
-    const selectedAccountType = sessionStorage.getItem("selectedAccountType");
-    let mediaType = "newsagency"; // default
-
-    if (selectedAccountType) {
-      try {
-        const accountTypeData = JSON.parse(selectedAccountType);
-        const accountName = accountTypeData.name?.toLowerCase() || "";
-
-        if (accountName.includes("web") || accountName.includes("portal")) {
-          mediaType = "webportal";
-        } else if (
-          accountName.includes("marketing") ||
-          accountName.includes("promotion")
-        ) {
-          mediaType = "newsagency";
-        }
-      } catch (e) {
-        console.error("Error parsing account type:", e);
-      }
-    }
-
     if (format.format_type === "standard") {
       formData.append("name", format.name);
       formData.append("category", format.category);
@@ -246,16 +186,24 @@ export const adFormatsAPI = {
       formData.append("area_sq_cm", format.area_sq_cm.toString());
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
-      formData.append("media_type", mediaType);
 
       if (format.image) {
         formData.append("image", format.image);
       }
+
+      console.log('📤 Creating standard format:', {
+        name: format.name,
+        category: format.category,
+        dimensions: format.dimensions,
+        area_sq_cm: format.area_sq_cm,
+        price: format.price,
+        format_type: format.format_type,
+        has_image: !!format.image,
+      });
     } else {
       formData.append("category", format.category);
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
-      formData.append("media_type", mediaType);
 
       format.custom_dimensions.forEach((dim, index) => {
         formData.append(
@@ -270,6 +218,13 @@ export const adFormatsAPI = {
           formData.append(`custom_dimensions[${index}][image]`, dim.image);
         }
       });
+
+      console.log('📤 Creating custom format:', {
+        category: format.category,
+        price: format.price,
+        format_type: format.format_type,
+        custom_dimensions_count: format.custom_dimensions.length,
+      });
     }
 
     const response = await fetch(API_ENDPOINTS.adFormat.create, {
@@ -282,11 +237,25 @@ export const adFormatsAPI = {
       const error = await response
         .json()
         .catch(() => ({ message: "Request failed" }));
+      console.error('❌ Format creation failed:', error);
       throw new Error(error.message || `HTTP ${response.status}`);
     }
 
     const result = await response.json();
-    console.log("✅ Format created successfully!");
+    console.log("✅ Format created successfully!", result);
+
+    // Log the created format details (if available)
+    if (result?.data && typeof result.data === 'object' && Object.keys(result.data).length > 0) {
+      console.log("📦 Created format details:", {
+        id: result.data.id,
+        name: result.data.name,
+        media_type: result.data.media_type,
+        newspaper_id: result.data.newspaper_id,
+        category: result.data.category,
+      });
+    } else {
+      console.warn("⚠️ Backend returned empty data object - format created but details not returned");
+    }
 
     const createdFormat = result?.data || result;
     return createdFormat;

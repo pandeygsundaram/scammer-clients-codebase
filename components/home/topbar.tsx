@@ -9,10 +9,9 @@ import { useRouter } from "next/navigation";
 
 interface TopbarProps {
   name?: string;
-  user: any;
 }
 
-export default function Topbar({ name = "Sam", user }: TopbarProps) {
+export default function Topbar({ name = "Sam" }: TopbarProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
@@ -59,8 +58,8 @@ export default function Topbar({ name = "Sam", user }: TopbarProps) {
           >
             <FaUserCircle className="text-2xl text-gray-700" />
             <div className="text-left">
-              <p className="font-medium text-sm">{user?.name}</p>
-              <p className="text-xs text-gray-500">{user?.role}</p>
+              <p className="font-medium text-sm">{name}</p>
+              <p className="text-xs text-gray-500">Admin</p>
             </div>
           </button>
 

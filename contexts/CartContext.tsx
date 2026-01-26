@@ -45,7 +45,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       console.log(
         "⏭️ Skipping cart fetch - not authenticated (status:",
         status,
-        ")"
+        ")",
       );
       setCart(EMPTY_CART);
       return;
@@ -104,7 +104,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const itemType =
           item.item_type || (item.radio_id ? "broadcast" : "print");
         const mediaId = String(
-          itemType === "broadcast" ? item.radio_id : item.newspaper_id
+          itemType === "broadcast" ? item.radio_id : item.newspaper_id,
         );
 
         // Validate UUID format
@@ -115,7 +115,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           const mediaType =
             itemType === "broadcast" ? "radio station" : "newspaper";
           toast.error(
-            `Invalid ${mediaType} ID. Please ensure you are using real ${mediaType}s from the API.`
+            `Invalid ${mediaType} ID. Please ensure you are using real ${mediaType}s from the API.`,
           );
           console.error("❌ Invalid UUID:", mediaId);
           return;
@@ -163,7 +163,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         ) {
           toast.error(
             error.message ||
-              "Invalid media ID format. Please use real media from the API."
+              "Invalid media ID format. Please use real media from the API.",
           );
         } else if (error.message?.includes("401")) {
           toast.error("Authentication failed. Please log in again.");
@@ -178,7 +178,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [cart, refreshCart, status]
+    [cart, refreshCart, status],
   );
 
   const removeFromCart = useCallback(
@@ -206,15 +206,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             const newItems = prevCart.items.filter((item) => item.id !== id);
             const subtotal = newItems.reduce(
               (sum, item) => sum + (item.subtotal || 0),
-              0
+              0,
             );
             const gst = newItems.reduce(
               (sum, item) => sum + (item.gst || 0),
-              0
+              0,
             );
             const total = newItems.reduce(
               (sum, item) => sum + (item.total || 0),
-              0
+              0,
             );
 
             return {
@@ -237,7 +237,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [status]
+    [status],
   );
 
   const updateQuantity = useCallback(
@@ -270,7 +270,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [refreshCart, status]
+    [refreshCart, status],
   );
 
   const clearCart = useCallback(async () => {
