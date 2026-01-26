@@ -201,56 +201,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     loadGenres();
   }, [projectData.projectType]);
 
-  // 3. Load statuses based on project type change
-  // useEffect(() => {
-  //   const loadStatuses = async () => {
-  //     if (!projectData.projectType) return;
-
-  //     try {
-  //       setLoadingState((prev) => ({ ...prev, statuses: true }));
-  //       setErrorState((prev) => ({ ...prev, statuses: null }));
-
-  //       const projectTypeParam = projectData.projectType;
-
-  //       const res = await api.getWithParams(
-  //         "/audition-projects/audition-status/",
-  //         {
-  //           project_type: projectTypeParam,
-  //         },
-  //       );
-
-  //       const statuses = Array.isArray(res) ? res : res.data || [];
-  //       setApiData((prev) => ({
-  //         ...prev,
-  //         statuses: statuses,
-  //         statusLabel: res.statusLabel || "Project Status",
-  //       }));
-
-  //       // Set default status to first option
-  //       if (statuses.length > 0) {
-  //         setProjectData((prev) => ({
-  //           ...prev,
-  //           filmStatus: statuses[0],
-  //         }));
-  //       }
-  //     } catch (error: any) {
-  //       const errorMessage = error?.message || "Failed to load statuses";
-  //       setErrorState((prev) => ({ ...prev, statuses: errorMessage }));
-  //       setApiData((prev) => ({
-  //         ...prev,
-  //         statuses: [],
-  //       }));
-  //       console.error("Failed to load statuses:", error);
-  //     } finally {
-  //       setLoadingState((prev) => ({ ...prev, statuses: false }));
-  //     }
-  //   };
-
-  //   loadStatuses();
-  // }, [projectData.projectType]);
-
-  // 4. Load industries
-
   useEffect(() => {
     const loadIndustries = async () => {
       try {
@@ -394,104 +344,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     }
   };
 
-  // const handleSaveProject = async () => {
-  //   try {
-  //     setLoadingState((prev) => ({ ...prev, saving: true }));
-  //     setErrorState((prev) => ({ ...prev, save: null }));
-
-  //     const response = await api.post(
-  //       "/audition-projects/project-setup/",
-  //       projectData,
-  //     );
-  //     console.log(response, "Save project response:");
-  //     localStorage.setItem("projectData", JSON.stringify(projectData));
-  //     setOriginalData(projectData);
-  //     setIsSaved(true);
-
-  //     if (onProjectSaved) {
-  //       onProjectSaved();
-  //     }
-
-  //     console.log("Project saved successfully:", response);
-  //   } catch (error: any) {
-  //     const errorMessage =
-  //       error?.message || "Failed to save project. Please try again.";
-  //     setErrorState((prev) => ({ ...prev, save: errorMessage }));
-  //     console.error("Failed to save project:", error);
-  //   } finally {
-  //     setLoadingState((prev) => ({ ...prev, saving: false }));
-  //   }
-  // };
-
-  // function buildProjectSetupForm(data: ProjectData, movieId: string) {
-  //   const formData = new FormData();
-
-  //   // 🔹 Single value fields
-  //   formData.append("movie", movieId);
-  //   formData.append("project_name", data.filmTitle);
-  //   formData.append("project_type", data.projectType);
-  //   formData.append("description", data.projectDescription);
-  //   formData.append("status", data.filmStatus);
-
-  //   // 🔹 Multi-value fields (repeat SAME key)
-  //   data.genre.forEach((id) => {
-  //     formData.append("category", id);
-  //   });
-
-  //   data.industry.forEach((id) => {
-  //     formData.append("film_industry", id);
-  //   });
-
-  //   data.language.forEach((id) => {
-  //     formData.append("language", id);
-  //   });
-
-  //   // 🔹 File
-  //   if (data.posterImage) {
-  //     formData.append("image", data.posterImage);
-  //   }
-
-  //   return formData;
-  // }
-
-  // const handleSaveProject = async () => {
-  //   try {
-  //     setLoadingState((prev) => ({ ...prev, saving: true }));
-  //     setErrorState((prev) => ({ ...prev, save: null }));
-
-  //     const payload = buildProjectSetupForm(
-  //       projectDataCodes,
-  //       selectedMovie?.id,
-  //     );
-  //     console.log("Payload to be sent:");
-  //     for (const pair of payload.entries()) {
-  //       console.log(pair[0], pair[1]);
-  //     }
-
-  //     const response = await api.uploadFile(
-  //       "/audition-projects/project-setup/",
-  //       payload,
-  //     );
-  //     console.log(response, "Save project response:");
-  //     localStorage.setItem("projectData", JSON.stringify(projectData));
-  //     localStorage.setItem("projectDataCode", JSON.stringify(projectDataCodes));
-  //     setOriginalData(projectData);
-  //     setIsSaved(true);
-  //     if (onProjectSaved) {
-  //       onProjectSaved();
-  //     }
-
-  //     console.log("Project saved successfully:", response);
-  //   } catch (error: any) {
-  //     const errorMessage =
-  //       error?.message || "Failed to save project. Please try again.";
-  //     setErrorState((prev) => ({ ...prev, save: errorMessage }));
-  //     console.error("Failed to save project:", error);
-  //   } finally {
-  //     setLoadingState((prev) => ({ ...prev, saving: false }));
-  //   }
-  // };
-
   function buildProjectSetupForm(data: ProjectData, movieId: string) {
     const formData = new FormData();
 
@@ -551,18 +403,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         projectData, // Use the main state
         selectedMovie.id,
       );
-
-      // Log FormData for debugging
-      // console.log("FormData contents:");
-      // for (const [key, value] of payload.entries()) {
-      //   if (value instanceof File) {
-      //     console.log(
-      //       `${key}: [File] ${value.name} (${value.size} bytes, ${value.type})`,
-      //     );
-      //   } else {
-      //     console.log(`${key}: ${value}`);
-      //   }
-      // }
 
       const response = await projectSetupService.saveProject(payload);
 

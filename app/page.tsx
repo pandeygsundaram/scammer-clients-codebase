@@ -13,7 +13,7 @@ export default async function Dashboard() {
     redirect("/auth/login");
   }
   //  else if (user.role === "ADMIN") {
-  redirect("/cast&crew");
+  // redirect("/cast&crew");
   // }
 
   // ✅ This is now your main authenticated landing page

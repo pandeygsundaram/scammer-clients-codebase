@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAppDispatch, useAppSelector } from "@/shared/store/hooks"; // Adjust path as needed
+import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import {
   Card,
   CardContent,
@@ -59,9 +59,6 @@ export default function AuditionDashboard() {
   useEffect(() => {
     dispatch(fetchAuditions());
     dispatch(fetchStatistics());
-
-    // TODO: Dispatch fetchApplications() once ApplicationActionHandler is created
-    // TODO: Dispatch fetchTalents() once TalentActionHandler is created
   }, [dispatch]);
 
   // TODO: Replace with API call to fetch applications:

@@ -63,11 +63,12 @@ export default function CompensationDetails({
   updateField,
   toggleArrayField,
   roleFor,
+  paymentTypes,
+  setPaymentTypes,
 }: any) {
   const isCast = roleFor === "Cast";
   const isCrew = roleFor === "Crew";
   const [paymentMaster, setPaymentMaster] = useState<any[]>([]);
-  const [paymentTypes, setPaymentTypes] = useState<any[]>([]);
   const [paymentOptions, setPaymentOptions] = useState<
     Partial<Record<PaymentCategory, any[]>>
   >({});
@@ -113,6 +114,7 @@ export default function CompensationDetails({
   }, []);
 
   useEffect(() => {
+    if (paymentTypes.length) return;
     const fetchPaymentTypes = async () => {
       try {
         const res = await api.get(
@@ -128,23 +130,16 @@ export default function CompensationDetails({
     fetchPaymentTypes();
   }, []);
 
-  useEffect(() => {
-    const fetchPaymentMaster = async () => {
-      try {
-        const res = await api.get(
-          "/audition-projects/payment-master/?paginate=False",
-        );
-        setPaymentMaster(res.results || []);
-      } catch (err) {
-        console.error("Failed to load payment master", err);
-      }
-    };
-
-    fetchPaymentMaster();
-  }, []);
-
   const getOptionsByCategory = (category: PaymentCategory) =>
     paymentOptions[category] || [];
+
+  const paymentBasisOption = getOptionsByCategory("payment_basis").find(
+    (item) => item.id === formData.paymentBasis,
+  );
+
+  const perDiemOption = getOptionsByCategory("daily_allowances").find(
+    (item) => item.id === formData.perDiem,
+  );
 
   return (
     <div className="space-y-6">
@@ -171,20 +166,21 @@ export default function CompensationDetails({
           <div
             className={`grid ${isCrew ? "grid-cols-3" : "grid-cols-4"} gap-3`}
           >
-            {paymentTypes.map((type) => (
-              <button
-                key={type.id}
-                onClick={() => updateField("compensationType", type)}
-                className={`p-3 rounded-lg border-2 text-sm font-medium transition-all
+            {paymentTypes &&
+              paymentTypes?.map((type) => (
+                <button
+                  key={type.id}
+                  onClick={() => updateField("compensationType", type)}
+                  className={`p-3 rounded-lg border-2 text-sm font-medium transition-all
         ${
           formData.compensationType?.id === type.id
             ? "border-blue-600 bg-white shadow-sm text-blue-700"
             : "border-gray-200 bg-white hover:border-blue-300"
         }`}
-              >
-                {type.name}
-              </button>
-            ))}
+                >
+                  {type.name}
+                </button>
+              ))}
           </div>
         </div>
       </div>
@@ -202,22 +198,21 @@ export default function CompensationDetails({
                 <Label htmlFor="ratePer" className="font-semibold">
                   Payment Basis
                 </Label>
+
                 <Select
-                  value={formData.payment_basis?.id}
-                  onValueChange={(v) => updateField("paymentBasis", v)}
+                  value={formData.paymentBasis}
+                  onValueChange={(id) => updateField("paymentBasis", id)}
                 >
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select" />
                   </SelectTrigger>
 
                   <SelectContent>
-                    {getOptionsByCategory("payment_basis").map((item) => {
-                      return (
-                        <SelectItem key={item.id} value={item}>
-                          {item.name}
-                        </SelectItem>
-                      );
-                    })}
+                    {getOptionsByCategory("payment_basis").map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -406,7 +401,17 @@ export default function CompensationDetails({
                 </Label>
                 <Select
                   value={formData.perDiem}
-                  onValueChange={(v) => updateField("perDiem", v)}
+                  onValueChange={(v) => {
+                    updateField("perDiem", v);
+
+                    const selected = getOptionsByCategory(
+                      "daily_allowances",
+                    ).find((i) => i.id === v);
+
+                    if (selected?.code === "not_provided") {
+                      updateField("perDiemAmount", "");
+                    }
+                  }}
                 >
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select per diem" />
@@ -414,7 +419,7 @@ export default function CompensationDetails({
 
                   <SelectContent>
                     {getOptionsByCategory("daily_allowances").map((item) => (
-                      <SelectItem key={item.id} value={item}>
+                      <SelectItem key={item.id} value={item.id}>
                         {item.name}
                       </SelectItem>
                     ))}
@@ -422,7 +427,7 @@ export default function CompensationDetails({
                 </Select>
               </div>
 
-              {formData.perDiem && (
+              {perDiemOption?.code !== "not_provided" && (
                 <div>
                   <Label htmlFor="perDiemAmount" className="font-semibold">
                     Daily Allowance Amount

@@ -73,14 +73,14 @@ export default function CastBasicInfo({
   useEffect(() => {
     const fetchCharacterTypes = async () => {
       try {
-        const response = await api.get("/auditions/character-types/");
+        const response = await api.get("/audition-projects/role-category/");
         setCharacterTypes(response.results);
       } catch (error) {
         console.error("Error fetching character types:", error);
       }
     };
     fetchCharacterTypes();
-  });
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -112,19 +112,19 @@ export default function CastBasicInfo({
         </div>
 
         <div>
-          <Label htmlFor="roleType" className="font-semibold">
+          <Label htmlFor="role_category" className="font-semibold">
             Role Category <span className="text-red-500">*</span>
           </Label>
           <Select
-            value={formData.roleType}
-            onValueChange={(v) => updateField("roleType", v)}
+            value={formData.role_category}
+            onValueChange={(v) => updateField("role_category", v)}
           >
             <SelectTrigger id="roleType" className="mt-2">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {characterTypes.map((cat) => (
-                <SelectItem key={cat.id} value={cat}>
+                <SelectItem key={cat.id} value={cat.id}>
                   {cat.name}
                 </SelectItem>
               ))}

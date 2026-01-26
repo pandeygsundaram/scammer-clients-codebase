@@ -1,8 +1,3 @@
-/**
- * Shared components for Audition Management
- * Reusable, single-responsibility components
- */
-
 import React, { FC } from "react";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -20,10 +15,6 @@ import {
   PriorityLevel,
 } from "@/features/auditions/lib/utils/types";
 import { AlertCircle, ChevronDown, Search, X } from "lucide-react";
-
-// ============================================================================
-// STATUS BADGE COMPONENT
-// ============================================================================
 
 interface StatusBadgeProps {
   status: AuditionStatus;
@@ -46,10 +37,6 @@ export const StatusBadge: FC<StatusBadgeProps> = ({
   return <Badge className={statusColors[status]}>{status}</Badge>;
 };
 
-// ============================================================================
-// PRIORITY BADGE COMPONENT
-// ============================================================================
-
 interface PriorityBadgeProps {
   priority: PriorityLevel;
 }
@@ -66,11 +53,6 @@ export const PriorityBadge: FC<PriorityBadgeProps> = ({ priority }) => {
     <Badge className={`border ${priorityColors[priority]}`}>{priority}</Badge>
   );
 };
-
-// ============================================================================
-// SEARCH BAR COMPONENT
-// ============================================================================
-
 interface SearchBarProps {
   value: string;
   onChange: (value: string) => void;
