@@ -8,7 +8,6 @@ export default function AuditionPipeline() {
     const fetchData = async () => {
       try {
         const res = await api.get("/audition-projects/project-setup/");
-        console.log("TAKE DATA:", res.data);
       } catch (error) {
         console.error("Failed to fetch audition pipeline", error);
       }

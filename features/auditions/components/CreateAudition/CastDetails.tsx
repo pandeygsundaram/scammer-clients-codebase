@@ -170,8 +170,8 @@ export default function CastDetails({
               >
                 <Checkbox
                   id={`build-${item.name}`}
-                  checked={formData.build.name?.includes(item)}
-                  onCheckedChange={() => toggleArrayField("build", item)}
+                  checked={formData.build?.includes(item.id)}
+                  onCheckedChange={() => toggleArrayField("build", item.id)}
                 />
                 <label
                   htmlFor={`build-${item.name}`}
@@ -195,8 +195,8 @@ export default function CastDetails({
               >
                 <Checkbox
                   id={`tone-${item.name}`}
-                  checked={formData.skinTone?.includes(item)}
-                  onCheckedChange={() => toggleArrayField("skinTone", item)}
+                  checked={formData.skinTone?.includes(item.id)}
+                  onCheckedChange={() => toggleArrayField("skinTone", item.id)}
                 />
                 <label
                   htmlFor={`tone-${item.name}`}
@@ -212,25 +212,35 @@ export default function CastDetails({
         {/* Ethnicity / Look */}
         <div className="mb-4">
           <Label className="text-sm mb-2 block">Ethnicity / Look</Label>
+
           <div className="grid grid-cols-3 gap-2">
-            {(attr["Ethnicity / Origin"] || []).map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-              >
-                <Checkbox
-                  id={`eth-${item.name}`}
-                  checked={formData.ethnicity?.includes(item.name)}
-                  onCheckedChange={() => toggleArrayField("ethnicity", item)}
-                />
-                <label
-                  htmlFor={`eth-${item.name}`}
-                  className="text-sm cursor-pointer"
+            {(attr["Ethnicity / Origin"] || []).map((option) => {
+              const isChecked =
+                formData.ethnicity?.some(
+                  (selected) => selected.id === option.id,
+                ) ?? false;
+
+              return (
+                <div
+                  key={option.id}
+                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
                 >
-                  {item.name}
-                </label>
-              </div>
-            ))}
+                  <Checkbox
+                    id={`eth-${option.id}`}
+                    checked={isChecked}
+                    onCheckedChange={() =>
+                      toggleArrayField("ethnicity", option)
+                    }
+                  />
+                  <label
+                    htmlFor={`eth-${option.id}`}
+                    className="text-sm cursor-pointer"
+                  >
+                    {option.name}
+                  </label>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -247,7 +257,7 @@ export default function CastDetails({
               </SelectTrigger>
               <SelectContent>
                 {(attr["Hair Type"] || []).map((item) => (
-                  <SelectItem key={item.id} value={item}>
+                  <SelectItem key={item.id} value={item.id}>
                     {item.name}
                   </SelectItem>
                 ))}
@@ -267,7 +277,7 @@ export default function CastDetails({
               </SelectTrigger>
               <SelectContent>
                 {(attr["Facial Hair"] || []).map((item) => (
-                  <SelectItem key={item.id} value={item.name}>
+                  <SelectItem key={item.id} value={item.id}>
                     {item.name}
                   </SelectItem>
                 ))}
@@ -380,9 +390,9 @@ export default function CastDetails({
             >
               <Checkbox
                 id={`physical-${skill.name}`}
-                checked={formData.physicalSkills?.includes(skill.name)}
+                checked={formData.physicalSkills?.includes(skill.id)}
                 onCheckedChange={() =>
-                  toggleArrayField("physicalSkills", skill.name)
+                  toggleArrayField("physicalSkills", skill.id)
                 }
               />
               <label
@@ -456,7 +466,7 @@ export default function CastDetails({
               </SelectTrigger>
               <SelectContent>
                 {(experience["Experience Level"] || []).map((level) => (
-                  <SelectItem key={level.id} value={level}>
+                  <SelectItem key={level.id} value={level.id}>
                     {level.name}
                   </SelectItem>
                 ))}
@@ -488,9 +498,9 @@ export default function CastDetails({
               >
                 <Checkbox
                   id={`prev-${type.name}`}
-                  checked={formData.previousWorkType?.includes(type)}
+                  checked={formData.previousWorkType?.includes(type.id)}
                   onCheckedChange={() =>
-                    toggleArrayField("previousWorkType", type)
+                    toggleArrayField("previousWorkType", type.id)
                   }
                 />
                 <label

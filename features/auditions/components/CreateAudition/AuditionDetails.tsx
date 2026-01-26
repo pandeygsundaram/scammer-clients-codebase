@@ -283,7 +283,7 @@ export default function AuditionDetails({
           <Separator />
           <div>
             <Label htmlFor="auditionSides" className="font-semibold">
-              Sides / Script Excerpt (if available)
+              Slides / Script Excerpt (if available)
             </Label>
             <Textarea
               id="auditionSides"

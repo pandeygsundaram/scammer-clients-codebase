@@ -53,8 +53,6 @@ import {
   Heart,
   Zap,
 } from "lucide-react";
-// import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
-import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
 
 // Component: Crew Basic Info
@@ -64,7 +62,6 @@ export default function CrewBasicInfo({
   toggleArrayField,
 }: any) {
   const [softwareMap, setSoftwareMap] = useState<Record<string, any[]>>({});
-  // const [experienceMap, setExperienceMap] = useState<Record<string, any[]>>({});
   const [departments, setDepartments] = useState<string[]>([]);
 
   const EXPERIENCE_LEVEL = {
@@ -77,34 +74,13 @@ export default function CrewBasicInfo({
     expert_master_level: "Expert / Master Level",
   } as const;
 
-  // useEffect(() => {
-  //   const fetchExperience = async () => {
-  //     try {
-  //       const res = await api.get("/audition-projects/list-experience/");
-
-  //       const map: Record<string, any[]> = {};
-  //       res.forEach((item: any) => {
-  //         map[item.category] = item.experience;
-  //       });
-
-  //       setExperienceMap(map);
-  //     } catch (err) {
-  //       console.error("Failed to load experience list", err);
-  //     }
-  //   };
-
-  //   fetchExperience();
-  // }, []);
-
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
         const res = await api.get("/subdepartment");
 
         const map = new Map<string, string>();
-        console.log("Fetched departments:", res);
         res.forEach((item: any) => {
-          // We assume department name is consistent across positions
           if (!map.has(item.id)) {
             map.set(item.id, item.name || item.id);
           }
@@ -112,7 +88,7 @@ export default function CrewBasicInfo({
 
         const list = Array.from(map.entries()).map(([id, name]) => ({
           id,
-          name, // fallback to ID if name not provided
+          name,
         }));
 
         setDepartments(list);
@@ -131,15 +107,12 @@ export default function CrewBasicInfo({
         const res = await api.get(
           "/audition-projects/software-requirements/?paginate=False",
         );
-        console.log("Fetching software requirements ", res);
-
         const map: Record<string, any[]> = {};
         res.results.forEach((item: any) => {
           map[item.code] = item.software_list;
         });
 
         setSoftwareMap(map);
-        console.log("Loaded software requirements:", map);
       } catch (err) {
         console.error("Failed to load software requirements", err);
       }

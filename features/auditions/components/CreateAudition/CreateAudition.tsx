@@ -113,6 +113,7 @@ interface RoleData {
   roleType?: string;
   gender?: string;
   ageRangeMin?: number;
+  role_category: any;
   ageRangeMax?: number;
   tdsApplicable?: string;
   gstBillRequired?: string;
@@ -275,7 +276,7 @@ interface RoleData {
   transportation?: string;
   transportationDetails?: string;
   travelExpenses?: boolean;
-  perDiem?: string;
+  perDiem?: unknown;
   perDiemAmount?: string;
   perdDiemCities?: string;
   parkingProvided?: boolean;
@@ -319,6 +320,8 @@ export default function CreateAuditionExpert() {
   const [projectData, setProjectData] = useState(null);
   const [roles, setRoles] = useState<RoleData[]>([]);
   const [currentRole, setCurrentRole] = useState<RoleData | null>(null);
+  const [paymentTypes, setPaymentTypes] = useState<any[]>([]);
+
   const [activeTab, setActiveTab] = useState("basic");
   const { selectedMovie } = useAppSelector((state) => state.audition);
 
@@ -332,6 +335,7 @@ export default function CreateAuditionExpert() {
     roleFor: "Cast",
     characterName: "",
     roleType: "",
+    role_category: null,
     paymentBasis: null,
     gstBillRequired: "",
     gender: "",
@@ -341,7 +345,7 @@ export default function CreateAuditionExpert() {
     characterType: "0",
     dialogueType: "0",
     ratePer: {},
-    experienceLevel: "0",
+    experienceLevel: null,
     auditionFormat: "0",
     unionAffiliation: "0",
     compensationType: "0",
@@ -359,6 +363,7 @@ export default function CreateAuditionExpert() {
     actingSkills: [],
     physicalSkills: [],
     musicalSkills: [],
+    perDiem: null,
     otherSoftwares: [],
     certifications: [],
     previousWorkType: [],
@@ -510,7 +515,8 @@ export default function CreateAuditionExpert() {
       appendPaymentData(formData, role, "crew_technician");
     } else {
       // ===== CAST SPECIFIC FIELDS =====
-      if (role.roleType) formData.append("role_category", role.roleType);
+      if (role.role_category)
+        formData.append("role_category", role.role_category);
       if (role.characterName) formData.append("title", role.characterName);
       if (role.gender) formData.append("gender", role.gender.toLowerCase());
       if (role.ageRangeMin)
@@ -549,14 +555,14 @@ export default function CreateAuditionExpert() {
       // Body type array
       if (role.build && role.build.length > 0) {
         role.build.forEach((item, index) => {
-          formData.append(`physical_attributes[body_type][${index}]`, item.id);
+          formData.append(`physical_attributes[body_type][${index}]`, item);
         });
       }
 
       // Skin tone array
       if (role.skinTone && role.skinTone.length > 0) {
         role.skinTone.forEach((item, index) => {
-          formData.append(`physical_attributes[skin_tone][${index}]`, item.id);
+          formData.append(`physical_attributes[skin_tone][${index}]`, item);
         });
       }
 
@@ -568,9 +574,9 @@ export default function CreateAuditionExpert() {
       }
 
       if (role.hairType)
-        formData.append("physical_attributes[hair_type]", role.hairType.id);
+        formData.append("physical_attributes[hair_type]", role.hairType);
       if (role.facialHair)
-        formData.append("physical_attributes[hair_facial]", role.facialHair.id);
+        formData.append("physical_attributes[hair_facial]", role.facialHair);
       if (role.distinctiveFeatures)
         formData.append(
           "physical_attributes[distinctive_feature]",
@@ -618,7 +624,7 @@ export default function CreateAuditionExpert() {
       if (role.experienceLevel)
         formData.append(
           "experience_requirements[experience_level]",
-          role.experienceLevel.id,
+          role.experienceLevel,
         );
       if (role.trainingRequired)
         formData.append(
@@ -628,10 +634,7 @@ export default function CreateAuditionExpert() {
 
       if (role.previousWorkType && role.previousWorkType.length > 0) {
         role.previousWorkType.forEach((type, index) => {
-          formData.append(
-            `experience_requirements[work_type][${index}]`,
-            type.id,
-          );
+          formData.append(`experience_requirements[work_type][${index}]`, type);
         });
       }
 
@@ -710,8 +713,8 @@ export default function CreateAuditionExpert() {
     role: RoleData,
     roleType: "cast_actor" | "crew_technician",
   ): void {
-    if (role.paymentBasis?.id)
-      formData.append("payment[payment_basis]", role.paymentBasis.id);
+    if (role.paymentBasis)
+      formData.append("payment[payment_basis]", role.paymentBasis);
     if (role.compensationType)
       formData.append("payment[payment_type]", role.compensationType.id);
     if (role.rateAmount)
@@ -736,8 +739,8 @@ export default function CreateAuditionExpert() {
     if (role.paymentNotes)
       formData.append("payment[payment_description]", role.paymentNotes);
 
-    if (role.perDiem?.id) {
-      formData.append("payment[travel_allowances]", role.perDiem.id);
+    if (role.perDiem) {
+      formData.append("payment[travel_allowances]", role.perDiem);
       if (role.perDiemAmount)
         formData.append(
           "payment[travel_allowances_amount]",
@@ -1205,6 +1208,8 @@ export default function CreateAuditionExpert() {
                   {/* COMPENSATION TAB */}
                   <TabsContent value="compensation" className="space-y-6 mt-0">
                     <CompensationDetails
+                      setPaymentTypes={setPaymentTypes}
+                      paymentTypes={paymentTypes}
                       formData={formData}
                       updateField={updateField}
                       toggleArrayField={toggleArrayField}

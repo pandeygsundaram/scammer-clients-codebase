@@ -14,10 +14,6 @@ import {
   StatisticsActionHandler,
 } from "../lib/actions/index";
 
-/**
- * Redux state for Audition Management
- * Handles auditions, filters, sorting, pagination, and UI state
- */
 export interface AuditionState {
   // Data
   auditions: AuditionRole[];
@@ -54,10 +50,6 @@ const initialState: AuditionState = {
   isUpdating: false,
   isDeleting: false,
 };
-
-// ============================================================================
-// ASYNC THUNKS
-// ============================================================================
 
 export const fetchAuditions = createAsyncThunk(
   "audition/fetchAuditions",

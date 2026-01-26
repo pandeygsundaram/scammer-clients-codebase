@@ -56,8 +56,11 @@ import {
 import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
 
-
-export default function LegalDetails({ formData, updateField, toggleArrayField }: any) {
+export default function LegalDetails({
+  formData,
+  updateField,
+  toggleArrayField,
+}: any) {
   return (
     <div className="space-y-6">
       <div className="p-4 bg-red-50 border-l-4 border-l-red-600 rounded">
@@ -133,7 +136,7 @@ export default function LegalDetails({ formData, updateField, toggleArrayField }
         </div>
       </div>
 
-      <Separator />
+      {/* <Separator />
 
       <div>
         <h4 className="font-semibold mb-3">Contract & Employment</h4>
@@ -520,7 +523,7 @@ export default function LegalDetails({ formData, updateField, toggleArrayField }
             className="mt-2"
           />
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

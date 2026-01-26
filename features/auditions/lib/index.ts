@@ -7,7 +7,6 @@
 export * from "./utils/types";
 
 // Utilities
-export * from "./utils/schema";
 export * from "./utils/tabs";
 
 // Hooks
