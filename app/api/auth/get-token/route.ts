@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 export async function GET() {
   try {
     const session = await auth();
-
+    
     if (!session) {
       return NextResponse.json(
         { error: "Not authenticated" },

@@ -1,16 +1,23 @@
-// app/onboarding/content-acquisition/page.tsx - ADD BACKEND SAVE
+// app/onboarding/content-acquisition/page.tsx - COMPLETE WITH SESSION UPDATE
 
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
-import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
-import { userProfileAPI } from '@/lib/api/userProfile';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { ChevronLeft, ChevronRight, Check, AlertCircle } from "lucide-react";
+import {
+  accountServicesAPI,
+  AccountService,
+  ACCOUNT_TYPE_IDS,
+  formatServiceTags,
+} from "@/lib/api/accountServices";
+import { userProfileAPI } from "@/lib/api/userProfile";
 
 export default function ContentAcquisitionPage() {
   const router = useRouter();
-  
+  const { data: session, update: updateSession } = useSession();
+
   const [services, setServices] = useState<AccountService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,17 +30,27 @@ export default function ContentAcquisitionPage() {
         setIsLoading(true);
         setError(null);
 
-        const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION);
+        const response = await accountServicesAPI.getAccountServices(
+          ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION,
+        );
 
         if (response.status_code === 200 && response.data) {
-          const activeServices = response.data.filter((service) => service.is_active);
+          const activeServices = response.data.filter(
+            (service) => service.is_active,
+          );
           setServices(activeServices);
         } else {
-          throw new Error(response.message || 'Failed to fetch content acquisition services');
+          throw new Error(
+            response.message || "Failed to fetch content acquisition services",
+          );
         }
       } catch (err) {
-        console.error('Error fetching content acquisition services:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load content acquisition services');
+        console.error("Error fetching content acquisition services:", err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load content acquisition services",
+        );
       } finally {
         setIsLoading(false);
       }
@@ -46,52 +63,85 @@ export default function ContentAcquisitionPage() {
     setSelectedServices((prev) =>
       prev.includes(serviceId)
         ? prev.filter((id) => id !== serviceId)
-        : [...prev, serviceId]
+        : [...prev, serviceId],
     );
   };
 
   const handleNext = async () => {
     if (selectedServices.length === 0) return;
-    
+
     setIsSaving(true);
-    const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
-    
-    sessionStorage.setItem('selectedContentServices', JSON.stringify(selectedServiceObjs));
-    
+    const selectedServiceObjs = services.filter((s) =>
+      selectedServices.includes(s.id),
+    );
+
+    sessionStorage.setItem(
+      "selectedContentServices",
+      JSON.stringify(selectedServiceObjs),
+    );
+
     try {
-      const token = localStorage.getItem('cineartery_auth_token');
-      
-      if (token) {
-        const accountTypeId = ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION;
-        const serviceIds = selectedServices;
-        
-        console.log('Saving to backend:', { accountTypeId, serviceIds });
-        
-        const response = await userProfileAPI.updateAccountServices(
-          token,
-          [accountTypeId],
-          serviceIds
-        );
-        
-        console.log('Backend response:', response);
+      const token = localStorage.getItem("cineartery_auth_token");
+
+      if (!token) {
+        throw new Error("No authentication token found");
       }
+
+      const accountTypeId = ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION;
+      const serviceIds = selectedServices;
+
+      console.log("💾 Saving to backend:", { accountTypeId, serviceIds });
+
+      // 1. Save to backend
+      await userProfileAPI.updateAccountServices(
+        token,
+        [accountTypeId],
+        serviceIds,
+      );
+
+      console.log("✅ Backend save successful");
+
+      // 2. Fetch updated profile
+      console.log("🔄 Fetching updated profile...");
+      const updatedProfile = await userProfileAPI.getProfile(token);
+      console.log("✅ Updated profile received:", updatedProfile.data);
+
+      // 3. Update session
+      if (updateSession) {
+        console.log("🔄 Updating session...");
+        await updateSession({
+          ...session,
+          userProfile: updatedProfile.data,
+        });
+        console.log("✅ Session updated");
+
+        // Wait for session to persist
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+
+      // 4. Mark complete
+      sessionStorage.setItem("onboardingCompleted", "true");
+      sessionStorage.setItem("isNewUser", "false");
+
+      console.log("✅ Onboarding complete, redirecting to dashboard");
+
+      // 5. Redirect
+      window.location.href = "/";
     } catch (error) {
-      console.error('Error saving to backend:', error);
+      console.error("❌ Error during onboarding:", error);
+      setIsSaving(false);
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to complete onboarding. Please try again.",
+      );
     }
-    
-    sessionStorage.setItem('onboardingCompleted', 'true');
-    sessionStorage.setItem('isNewUser', 'false');
-    
-    console.log('Selected content acquisition services:', selectedServiceObjs);
-    console.log('Onboarding complete, redirecting to dashboard');
-    
-    window.location.href = '/';
   };
 
   return (
-    <div 
+    <div
       className="min-h-screen flex items-center justify-center p-6 bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: 'url(/after-login/bg.png)' }}
+      style={{ backgroundImage: "url(/after-login/bg.png)" }}
     >
       <div className="w-full max-w-3xl">
         <div className="mb-8">
@@ -99,41 +149,43 @@ export default function ContentAcquisitionPage() {
             Set up your Content Acquisition profile
           </h1>
           <p className="text-blue-100 text-sm flex items-start gap-2">
-            Tell us what you offer so producers can reach you easily. You may update or add more platforms anytime.
+            Tell us what you offer so producers can reach you easily. You may
+            update or add more platforms anytime.
             <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">
               ?
             </span>
           </p>
         </div>
 
+        {/* Error Alert */}
+        {error && !isLoading && (
+          <div className="mb-6 bg-red-50 border-2 border-red-200 rounded-2xl p-4 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <h4 className="font-semibold text-red-900 mb-1">Error</h4>
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
+            <button
+              onClick={() => setError(null)}
+              className="text-red-400 hover:text-red-600 transition-colors"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {isLoading && (
           <div className="bg-white rounded-3xl p-12 shadow-2xl">
             <div className="flex flex-col items-center justify-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-              <p className="text-gray-600">Loading content acquisition services...</p>
+              <p className="text-gray-600">
+                Loading content acquisition services...
+              </p>
             </div>
           </div>
         )}
 
-        {error && !isLoading && (
-          <div className="bg-white rounded-3xl p-8 shadow-2xl">
-            <div className="flex flex-col items-center justify-center text-center">
-              <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Failed to Load Content Services
-              </h3>
-              <p className="text-gray-600 mb-6">{error}</p>
-              <button
-                onClick={() => window.location.reload()}
-                className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
-              >
-                Try Again
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!isLoading && !error && (
+        {!isLoading && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
               {services.map((service) => {
@@ -145,25 +197,25 @@ export default function ContentAcquisitionPage() {
                     disabled={isSaving}
                     className={`relative flex items-start justify-between p-5 rounded-2xl border-2 transition-all duration-200 text-left ${
                       isSelected
-                        ? 'bg-white border-white shadow-xl'
-                        : 'bg-white/95 border-white/50 hover:border-white hover:shadow-lg'
-                    } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        ? "bg-white border-white shadow-xl"
+                        : "bg-white/95 border-white/50 hover:border-white hover:shadow-lg"
+                    } ${isSaving ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     <div className="flex-1 pr-3">
                       <h3 className="font-semibold text-gray-900 mb-1">
                         {service.name}
                       </h3>
                       <p className="text-xs text-gray-600 leading-relaxed">
-                        {service.tags.length > 0 
+                        {service.tags.length > 0
                           ? formatServiceTags(service.tags)
-                          : 'No additional details'}
+                          : "No additional details"}
                       </p>
                     </div>
                     <div
                       className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
                         isSelected
-                          ? 'bg-blue-500 border-blue-500'
-                          : 'bg-white border-gray-300'
+                          ? "bg-blue-500 border-blue-500"
+                          : "bg-white border-gray-300"
                       }`}
                     >
                       {isSelected && <Check className="w-4 h-4 text-white" />}
@@ -175,7 +227,9 @@ export default function ContentAcquisitionPage() {
 
             {services.length === 0 && (
               <div className="bg-white rounded-3xl p-12 shadow-2xl text-center">
-                <p className="text-gray-600">No content acquisition services available</p>
+                <p className="text-gray-600">
+                  No content acquisition services available
+                </p>
               </div>
             )}
 

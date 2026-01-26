@@ -1,11 +1,11 @@
 // components/radio/AddNewAdFormat.tsx - UPDATED WITH MEDIA ID
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { radioAdFormatAPI } from '@/lib/api/radioAdFormat';
-import { CreateAdFormatPayload } from '@/types/radio';
-import toast from 'react-hot-toast';
-import { InfoIcon, Plus, Trash2, TrendingUp } from 'lucide-react';
+import { useState } from "react";
+import { radioAdFormatAPI } from "@/lib/api/radioAdFormat";
+import { CreateAdFormatPayload } from "@/types/radio";
+import toast from "react-hot-toast";
+import { InfoIcon, Plus, Trash2, TrendingUp } from "lucide-react";
 
 interface AddNewAdFormatProps {
   mediaId: string; // ✅ Added mediaId prop
@@ -17,14 +17,17 @@ interface DurationPrice {
   price: number;
 }
 
-export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatProps) {
+export function AddNewAdFormat({
+  mediaId,
+  onAdFormatCreated,
+}: AddNewAdFormatProps) {
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    duration_option: 'range' as 'range' | 'fixed',
-    duration_unit: 'second' as 'second' | 'minute',
+    name: "",
+    description: "",
+    duration_option: "range" as "range" | "fixed",
+    duration_unit: "second" as "second" | "minute",
     min_duration: 10,
     max_duration: 60,
     base_duration: 30,
@@ -33,14 +36,14 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
   });
 
   const [durationPrices, setDurationPrices] = useState<DurationPrice[]>([
-    { duration: 10, price: 5000 }
+    { duration: 10, price: 5000 },
   ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.name.trim()) {
-      toast.error('Please enter format name');
+      toast.error("Please enter format name");
       return;
     }
 
@@ -58,47 +61,47 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
         enable_immediately: formData.enable_immediately,
       };
 
-      if (formData.duration_option === 'range') {
+      if (formData.duration_option === "range") {
         payload.min_duration = formData.min_duration;
         payload.max_duration = formData.max_duration;
       } else {
-        // Fixed durations mode - send the fixed prices
+        // durations mode - send the fixed prices
         payload.adformat_fixed_price = durationPrices;
       }
 
-      console.log('🚀 Creating ad format with payload:', payload);
+      console.log("🚀 Creating ad format with payload:", payload);
 
       const response = await radioAdFormatAPI.create(payload);
-      
+
       if (response.status) {
-        toast.success('Ad Format created successfully!');
-        
+        toast.success("Ad Format created successfully!");
+
         setFormData({
-          name: '',
-          description: '',
-          duration_option: 'range',
-          duration_unit: 'second',
+          name: "",
+          description: "",
+          duration_option: "range",
+          duration_unit: "second",
           min_duration: 10,
           max_duration: 60,
           base_duration: 30,
           price: 5000,
           enable_immediately: false,
         });
-        
+
         setDurationPrices([{ duration: 10, price: 5000 }]);
-        
+
         onAdFormatCreated();
       }
     } catch (error: any) {
-      console.error('Error creating ad format:', error);
-      toast.error(error.message || 'Failed to create ad format');
+      console.error("Error creating ad format:", error);
+      toast.error(error.message || "Failed to create ad format");
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleInputChange = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const addDurationPrice = () => {
@@ -111,7 +114,11 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
     }
   };
 
-  const updateDurationPrice = (index: number, field: 'duration' | 'price', value: number) => {
+  const updateDurationPrice = (
+    index: number,
+    field: "duration" | "price",
+    value: number,
+  ) => {
     const updated = [...durationPrices];
     updated[index][field] = value;
     setDurationPrices(updated);
@@ -122,7 +129,10 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Format Name */}
         <div>
-          <label htmlFor="name" className="block text-sm font-medium text-gray-900 mb-2">
+          <label
+            htmlFor="name"
+            className="block text-sm font-medium text-gray-900 mb-2"
+          >
             Format Name
           </label>
           <input
@@ -130,21 +140,24 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             type="text"
             placeholder="e.g., Traffic Sponsorship"
             value={formData.name}
-            onChange={(e) => handleInputChange('name', e.target.value)}
+            onChange={(e) => handleInputChange("name", e.target.value)}
             className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
 
         {/* Description */}
         <div>
-          <label htmlFor="description" className="block text-sm font-medium text-gray-900 mb-2">
+          <label
+            htmlFor="description"
+            className="block text-sm font-medium text-gray-900 mb-2"
+          >
             Description
           </label>
           <textarea
             id="description"
             placeholder="Describe what this ad format offers to advertisers..."
             value={formData.description}
-            onChange={(e) => handleInputChange('description', e.target.value)}
+            onChange={(e) => handleInputChange("description", e.target.value)}
             rows={3}
             className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
           />
@@ -159,8 +172,8 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             <label className="flex items-center gap-2.5 cursor-pointer">
               <input
                 type="radio"
-                checked={formData.duration_option === 'range'}
-                onChange={() => handleInputChange('duration_option', 'range')}
+                checked={formData.duration_option === "range"}
+                onChange={() => handleInputChange("duration_option", "range")}
                 className="w-4 h-4 text-gray-900 border-gray-300 focus:ring-gray-900"
               />
               <span className="text-sm text-gray-700">Duration Range</span>
@@ -168,8 +181,8 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             <label className="flex items-center gap-2.5 cursor-pointer">
               <input
                 type="radio"
-                checked={formData.duration_option === 'fixed'}
-                onChange={() => handleInputChange('duration_option', 'fixed')}
+                checked={formData.duration_option === "fixed"}
+                onChange={() => handleInputChange("duration_option", "fixed")}
                 className="w-4 h-4 text-gray-900 border-gray-300 focus:ring-gray-900"
               />
               <span className="text-sm text-gray-700">Fixed Durations</span>
@@ -186,8 +199,8 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             <label className="flex items-center gap-2.5 cursor-pointer">
               <input
                 type="radio"
-                checked={formData.duration_unit === 'second'}
-                onChange={() => handleInputChange('duration_unit', 'second')}
+                checked={formData.duration_unit === "second"}
+                onChange={() => handleInputChange("duration_unit", "second")}
                 className="w-4 h-4 text-gray-900 border-gray-300 focus:ring-gray-900"
               />
               <span className="text-sm text-gray-700">Seconds</span>
@@ -195,8 +208,8 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             <label className="flex items-center gap-2.5 cursor-pointer">
               <input
                 type="radio"
-                checked={formData.duration_unit === 'minute'}
-                onChange={() => handleInputChange('duration_unit', 'minute')}
+                checked={formData.duration_unit === "minute"}
+                onChange={() => handleInputChange("duration_unit", "minute")}
                 className="w-4 h-4 text-gray-900 border-gray-300 focus:ring-gray-900"
               />
               <span className="text-sm text-gray-700">Minutes</span>
@@ -205,31 +218,43 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
         </div>
 
         {/* Duration Range/Fixed Section */}
-        {formData.duration_option === 'range' ? (
+        {formData.duration_option === "range" ? (
           /* Duration Range Mode */
           <>
             {/* Min and Max Duration - Side by Side */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-900 mb-2">
-                  Min Duration ({formData.duration_unit === 'second' ? 'sec' : 'min'})
+                  Min Duration (
+                  {formData.duration_unit === "second" ? "sec" : "min"})
                 </label>
                 <input
                   type="number"
                   value={formData.min_duration}
-                  onChange={(e) => handleInputChange('min_duration', parseInt(e.target.value) || 0)}
+                  onChange={(e) =>
+                    handleInputChange(
+                      "min_duration",
+                      parseInt(e.target.value) || 0,
+                    )
+                  }
                   className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-900 mb-2">
-                  Max Duration ({formData.duration_unit === 'second' ? 'sec' : 'min'})
+                  Max Duration (
+                  {formData.duration_unit === "second" ? "sec" : "min"})
                 </label>
                 <input
                   type="number"
                   value={formData.max_duration}
-                  onChange={(e) => handleInputChange('max_duration', parseInt(e.target.value) || 0)}
+                  onChange={(e) =>
+                    handleInputChange(
+                      "max_duration",
+                      parseInt(e.target.value) || 0,
+                    )
+                  }
                   className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
@@ -239,24 +264,34 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-5">
               <div className="flex items-center gap-2 mb-4">
                 <TrendingUp className="w-4 h-4 text-blue-600" />
-                <h5 className="text-sm font-semibold text-gray-900">Pricing Configuration</h5>
+                <h5 className="text-sm font-semibold text-gray-900">
+                  Pricing Configuration
+                </h5>
               </div>
-              
+
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-900 mb-2">
-                    Base Duration ({formData.duration_unit === 'second' ? 'sec' : 'min'})
+                    Base Duration (
+                    {formData.duration_unit === "second" ? "sec" : "min"})
                   </label>
                   <input
                     type="number"
                     placeholder="30"
                     value={formData.base_duration}
-                    onChange={(e) => handleInputChange('base_duration', parseInt(e.target.value) || 0)}
+                    onChange={(e) =>
+                      handleInputChange(
+                        "base_duration",
+                        parseInt(e.target.value) || 0,
+                      )
+                    }
                     className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
-                  <p className="text-xs text-gray-500 mt-1.5">Reference duration for pricing</p>
+                  <p className="text-xs text-gray-500 mt-1.5">
+                    Reference duration for pricing
+                  </p>
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-900 mb-2">
                     Base Price (₹)
@@ -265,10 +300,14 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
                     type="number"
                     placeholder="5000"
                     value={formData.price}
-                    onChange={(e) => handleInputChange('price', parseInt(e.target.value) || 0)}
+                    onChange={(e) =>
+                      handleInputChange("price", parseInt(e.target.value) || 0)
+                    }
                     className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
-                  <p className="text-xs text-gray-500 mt-1.5">Price for base duration</p>
+                  <p className="text-xs text-gray-500 mt-1.5">
+                    Price for base duration
+                  </p>
                 </div>
               </div>
 
@@ -303,17 +342,31 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
                     type="number"
                     placeholder="e.g., 10"
                     value={dp.duration}
-                    onChange={(e) => updateDurationPrice(index, 'duration', parseInt(e.target.value) || 0)}
+                    onChange={(e) =>
+                      updateDurationPrice(
+                        index,
+                        "duration",
+                        parseInt(e.target.value) || 0,
+                      )
+                    }
                     className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
-                  <p className="text-xs text-gray-500 mt-1">{formData.duration_unit === 'second' ? 'sec' : 'min'}</p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {formData.duration_unit === "second" ? "sec" : "min"}
+                  </p>
                 </div>
                 <div className="flex-1">
                   <input
                     type="number"
                     placeholder="e.g., 5000"
                     value={dp.price}
-                    onChange={(e) => updateDurationPrice(index, 'price', parseInt(e.target.value) || 0)}
+                    onChange={(e) =>
+                      updateDurationPrice(
+                        index,
+                        "price",
+                        parseInt(e.target.value) || 0,
+                      )
+                    }
                     className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                   <p className="text-xs text-gray-500 mt-1">₹ Price</p>
@@ -333,7 +386,8 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex gap-2 mt-3">
               <InfoIcon className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
               <p className="text-xs text-blue-900">
-                Add multiple duration options with individual pricing. Each option will be available to advertisers.
+                Add multiple duration options with individual pricing. Each
+                option will be available to advertisers.
               </p>
             </div>
           </div>
@@ -342,14 +396,20 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
         {/* Enable Immediately */}
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-gray-900">Enable Immediately</p>
-            <p className="text-xs text-gray-500 mt-0.5">Make available to producers</p>
+            <p className="text-sm font-medium text-gray-900">
+              Enable Immediately
+            </p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Make available to producers
+            </p>
           </div>
           <label className="relative inline-block w-11 h-6 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.enable_immediately}
-              onChange={(e) => handleInputChange('enable_immediately', e.target.checked)}
+              onChange={(e) =>
+                handleInputChange("enable_immediately", e.target.checked)
+              }
               className="sr-only peer"
             />
             <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gray-900"></div>
@@ -376,10 +436,10 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             type="button"
             onClick={() => {
               setFormData({
-                name: '',
-                description: '',
-                duration_option: 'range',
-                duration_unit: 'second',
+                name: "",
+                description: "",
+                duration_option: "range",
+                duration_unit: "second",
                 min_duration: 10,
                 max_duration: 60,
                 base_duration: 30,
@@ -397,7 +457,7 @@ export function AddNewAdFormat({ mediaId, onAdFormatCreated }: AddNewAdFormatPro
             disabled={isLoading}
             className="flex-1 px-6 py-2.5 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-300 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors"
           >
-            {isLoading ? 'Creating...' : 'Add Format'}
+            {isLoading ? "Creating..." : "Add Format"}
           </button>
         </div>
       </form>

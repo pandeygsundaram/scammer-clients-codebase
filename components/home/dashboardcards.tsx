@@ -1,5 +1,3 @@
-"use client";
-
 type Props = {
   name?: string;
   date?: string | Date;
@@ -30,7 +28,7 @@ export default function DashboardCards({
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
-  const formatted = d.toLocaleDateString("en-US", {
+  const formatted = d.toLocaleDateString(undefined, {
     weekday: "short",
     month: "short",
     day: "numeric",

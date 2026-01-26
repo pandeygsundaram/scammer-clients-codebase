@@ -1,14 +1,18 @@
+// components/ui/DateRangePicker.tsx
 "use client";
 
-import { useState } from "react";
-import { DayPicker, DateRange } from "react-day-picker";
-import { format } from "date-fns";
-import { Calendar } from "lucide-react";
-import "react-day-picker/dist/style.css";
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+
+interface DateRange {
+  start: string;
+  end: string;
+}
 
 interface DateRangePickerProps {
-  value: { start: string; end: string };
-  onChange: (range: { start: string; end: string }) => void;
+  value: DateRange;
+  onChange: (range: DateRange) => void;
   minDate?: string;
 }
 
@@ -18,148 +22,336 @@ export default function DateRangePicker({
   minDate,
 }: DateRangePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedRange, setSelectedRange] = useState<DateRange | undefined>({
-    from: value.start ? new Date(value.start) : undefined,
-    to: value.end ? new Date(value.end) : undefined,
-  });
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
 
-  const handleSelect = (range: DateRange | undefined) => {
-    setSelectedRange(range);
-    if (range?.from && range?.to) {
-      onChange({
-        start: format(range.from, "yyyy-MM-dd"),
-        end: format(range.to, "yyyy-MM-dd"),
-      });
-      setIsOpen(false);
+  const today = minDate || new Date().toISOString().split("T")[0];
+
+  // Get month names
+  const getMonthName = (date: Date) => {
+    return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  };
+
+  // Get days in month
+  const getDaysInMonth = (date: Date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+
+    const days: (Date | null)[] = [];
+
+    // Add empty cells for days before month starts
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      days.push(null);
+    }
+
+    // Add days of the month
+    for (let day = 1; day <= daysInMonth; day++) {
+      days.push(new Date(year, month, day));
+    }
+
+    return days;
+  };
+
+  // Navigate months
+  const nextMonth = () => {
+    setCurrentMonth(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1),
+    );
+  };
+
+  const prevMonth = () => {
+    setCurrentMonth(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1),
+    );
+  };
+
+  // Format date to YYYY-MM-DD
+  const formatDate = (date: Date): string => {
+    return date.toISOString().split("T")[0];
+  };
+
+  // Check if date is disabled
+  const isDateDisabled = (date: Date): boolean => {
+    const dateStr = formatDate(date);
+    return dateStr < today;
+  };
+
+  // Check if date is in range
+  const isDateInRange = (date: Date): boolean => {
+    if (!value.start || !value.end) return false;
+    const dateStr = formatDate(date);
+    return dateStr >= value.start && dateStr <= value.end;
+  };
+
+  // Check if date is start or end
+  const isStartDate = (date: Date): boolean => {
+    if (!value.start) return false;
+    return formatDate(date) === value.start;
+  };
+
+  const isEndDate = (date: Date): boolean => {
+    if (!value.end) return false;
+    return formatDate(date) === value.end;
+  };
+
+  // Check if date is in hover range
+  const isDateInHoverRange = (date: Date): boolean => {
+    if (!value.start || !hoveredDate || value.end) return false;
+    const dateStr = formatDate(date);
+    return dateStr > value.start && dateStr <= hoveredDate;
+  };
+
+  // Handle date click
+  const handleDateClick = (date: Date) => {
+    if (isDateDisabled(date)) return;
+
+    const dateStr = formatDate(date);
+
+    if (!value.start || (value.start && value.end)) {
+      // Start new selection
+      onChange({ start: dateStr, end: "" });
+    } else {
+      // Complete selection
+      if (dateStr < value.start) {
+        // If clicked date is before start, swap them
+        onChange({ start: dateStr, end: value.start });
+      } else {
+        onChange({ start: value.start, end: dateStr });
+      }
+      // Don't close automatically - wait for Apply button
     }
   };
 
-  const displayText =
-    selectedRange?.from && selectedRange?.to
-      ? `${format(selectedRange.from, "MMM dd, yyyy")} - ${format(
-        selectedRange.to,
-        "MMM dd, yyyy"
-      )}`
-      : "Select date range";
+  // Format display value
+  const getDisplayValue = (): string => {
+    if (!value.start) return "Select date range";
+    if (!value.end)
+      return new Date(value.start).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+
+    const startDate = new Date(value.start);
+    const endDate = new Date(value.end);
+
+    return `${startDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} - ${endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+  };
+
+  // Get next month
+  const getNextMonth = () => {
+    return new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1);
+  };
+
+  const weekDays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
   return (
     <div className="relative">
+      {/* Input Field */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center gap-3 px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-lg text-left focus:outline-none focus:ring-2 focus:ring-purple-500"
+        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 flex items-center gap-3"
       >
         <Calendar className="w-5 h-5 text-gray-400" />
-        <span className="font-medium text-gray-900 dark:text-white">
-          {displayText}
+        <span className={value.start ? "text-gray-900" : "text-gray-400"}>
+          {getDisplayValue()}
         </span>
       </button>
 
-      {isOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-40"
-            onClick={() => setIsOpen(false)}
-          />
-          <div className="absolute top-full left-0 mt-2 z-50 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border-2 border-purple-300 dark:border-purple-700 p-4">
-            <DayPicker
-              mode="range"
-              selected={selectedRange}
-              onSelect={handleSelect}
-              numberOfMonths={2}
-              className="rdp-custom"
-              fromDate={minDate ? new Date(minDate) : undefined}
-            />
-          </div>
-        </>
-      )}
+      {/* Calendar Dropdown */}
+      <AnimatePresence>
+        {isOpen && (
+          <>
+            {/* Backdrop - allows scrolling */}
+            <div
+              className="fixed inset-0 z-10"
+              onClick={() => setIsOpen(false)}
+              style={{ pointerEvents: "none" }}
+            >
+              <div
+                className="absolute inset-0"
+                style={{ pointerEvents: "auto" }}
+                onClick={() => setIsOpen(false)}
+              />
+            </div>
 
-      <style jsx global>{`
-        .rdp-custom {
-          --rdp-cell-size: 40px;
-          --rdp-accent-color: #8b5cf6;
-          --rdp-background-color: #f3e8ff;
-        }
+            {/* Calendar */}
+            <motion.div
+              initial={{ opacity: 0, y: -10, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 z-20 p-4"
+              style={{ pointerEvents: "auto" }}
+            >
+              {/* Two Month View */}
+              <div className="flex gap-3">
+                {/* First Month */}
+                <div className="w-72">
+                  <div className="flex items-center justify-between mb-3">
+                    <button
+                      type="button"
+                      onClick={prevMonth}
+                      className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4 text-gray-600" />
+                    </button>
+                    <h3 className="text-sm font-semibold text-gray-900">
+                      {getMonthName(currentMonth)}
+                    </h3>
+                    <div className="w-7" /> {/* Spacer */}
+                  </div>
 
-        .rdp-custom .rdp-months {
-          display: flex;
-          gap: 1.5rem;
-        }
+                  <div className="grid grid-cols-7 gap-0.5 mb-1">
+                    {weekDays.map((day) => (
+                      <div
+                        key={day}
+                        className="text-center text-xs font-medium text-gray-500 py-1.5"
+                      >
+                        {day}
+                      </div>
+                    ))}
+                  </div>
 
-        .rdp-custom .rdp-caption {
-          display: flex;
-          justify-content: center;
-          padding: 0.5rem;
-          font-weight: 700;
-          font-size: 0.95rem;
-        }
+                  <div className="grid grid-cols-7 gap-0.5">
+                    {getDaysInMonth(currentMonth).map((date, index) => {
+                      if (!date) {
+                        return <div key={`empty-${index}`} />;
+                      }
 
-        .rdp-custom .rdp-head_cell {
-          font-weight: 700;
-          font-size: 0.8rem;
-          color: #6b7280;
-          padding: 0.5rem;
-        }
+                      const disabled = isDateDisabled(date);
+                      const inRange = isDateInRange(date);
+                      const inHoverRange = isDateInHoverRange(date);
+                      const isStart = isStartDate(date);
+                      const isEnd = isEndDate(date);
 
-        .rdp-custom .rdp-cell {
-          padding: 0.25rem;
-        }
+                      return (
+                        <button
+                          key={index}
+                          type="button"
+                          onClick={() => handleDateClick(date)}
+                          onMouseEnter={() =>
+                            !disabled && setHoveredDate(formatDate(date))
+                          }
+                          onMouseLeave={() => setHoveredDate(null)}
+                          disabled={disabled}
+                          className={`
+                            relative h-9 text-xs font-medium rounded-md transition-all
+                            ${disabled ? "text-gray-300 cursor-not-allowed" : "text-gray-900 cursor-pointer"}
+                            ${isStart || isEnd ? "bg-gray-900 text-white hover:bg-gray-800" : ""}
+                            ${inRange && !isStart && !isEnd ? "bg-gray-200" : ""}
+                            ${inHoverRange && !isStart ? "bg-gray-100" : ""}
+                            ${!disabled && !inRange && !inHoverRange && !isStart && !isEnd ? "hover:bg-gray-100" : ""}
+                          `}
+                        >
+                          {date.getDate()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-        .rdp-custom .rdp-day {
-          border-radius: 0.5rem;
-          font-weight: 500;
-          transition: all 0.2s;
-        }
+                {/* Second Month */}
+                <div className="w-72">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="w-7" /> {/* Spacer */}
+                    <h3 className="text-sm font-semibold text-gray-900">
+                      {getMonthName(getNextMonth())}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={nextMonth}
+                      className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                      <ChevronRight className="w-4 h-4 text-gray-600" />
+                    </button>
+                  </div>
 
-        .rdp-custom .rdp-day:hover {
-          background-color: #f3e8ff !important;
-          transform: scale(1.05);
-        }
+                  <div className="grid grid-cols-7 gap-0.5 mb-1">
+                    {weekDays.map((day) => (
+                      <div
+                        key={day}
+                        className="text-center text-xs font-medium text-gray-500 py-1.5"
+                      >
+                        {day}
+                      </div>
+                    ))}
+                  </div>
 
-        .rdp-custom .rdp-day_selected {
-          background-color: #8b5cf6 !important;
-          color: white !important;
-          font-weight: bold;
-        }
+                  <div className="grid grid-cols-7 gap-0.5">
+                    {getDaysInMonth(getNextMonth()).map((date, index) => {
+                      if (!date) {
+                        return <div key={`empty-${index}`} />;
+                      }
 
-        .rdp-custom .rdp-day_range_start,
-        .rdp-custom .rdp-day_range_end {
-          background-color: #7c3aed !important;
-        }
+                      const disabled = isDateDisabled(date);
+                      const inRange = isDateInRange(date);
+                      const inHoverRange = isDateInHoverRange(date);
+                      const isStart = isStartDate(date);
+                      const isEnd = isEndDate(date);
 
-        .rdp-custom .rdp-day_range_middle {
-          background-color: #f3e8ff !important;
-          color: #6b21a8 !important;
-        }
+                      return (
+                        <button
+                          key={index}
+                          type="button"
+                          onClick={() => handleDateClick(date)}
+                          onMouseEnter={() =>
+                            !disabled && setHoveredDate(formatDate(date))
+                          }
+                          onMouseLeave={() => setHoveredDate(null)}
+                          disabled={disabled}
+                          className={`
+                            relative h-9 text-xs font-medium rounded-md transition-all
+                            ${disabled ? "text-gray-300 cursor-not-allowed" : "text-gray-900 cursor-pointer"}
+                            ${isStart || isEnd ? "bg-gray-900 text-white hover:bg-gray-800" : ""}
+                            ${inRange && !isStart && !isEnd ? "bg-gray-200" : ""}
+                            ${inHoverRange && !isStart ? "bg-gray-100" : ""}
+                            ${!disabled && !inRange && !inHoverRange && !isStart && !isEnd ? "hover:bg-gray-100" : ""}
+                          `}
+                        >
+                          {date.getDate()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
 
-        .dark .rdp-custom {
-          --rdp-background-color: rgba(139, 92, 246, 0.2);
-        }
-
-        .dark .rdp-custom .rdp-day_range_middle {
-          background-color: rgba(139, 92, 246, 0.2) !important;
-          color: #c4b5fd !important;
-        }
-
-        .dark .rdp-custom .rdp-head_cell {
-          color: #9ca3af;
-        }
-
-        .rdp-custom .rdp-nav_button {
-          width: 2rem;
-          height: 2rem;
-          border-radius: 0.5rem;
-          transition: all 0.2s;
-        }
-
-        .rdp-custom .rdp-nav_button:hover {
-          background-color: #f3e8ff;
-        }
-
-        .dark .rdp-custom .rdp-nav_button:hover {
-          background-color: rgba(139, 92, 246, 0.2);
-        }
-      `}</style>
+              {/* Apply Button */}
+              <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (value.start && value.end) {
+                      setIsOpen(false);
+                    }
+                  }}
+                  disabled={!value.start || !value.end}
+                  className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    value.start && value.end
+                      ? "bg-blue-600 text-white hover:bg-blue-700"
+                      : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  }`}
+                >
+                  Apply
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

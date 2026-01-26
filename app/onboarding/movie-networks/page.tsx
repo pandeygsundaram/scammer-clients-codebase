@@ -1,16 +1,20 @@
-// app/onboarding/movie-networks/page.tsx - ADD BACKEND SAVE
+"use client";
 
-'use client';
-
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronRight, ChevronLeft, AlertCircle } from 'lucide-react';
-import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS } from '@/lib/api/accountServices';
-import { userProfileAPI } from '@/lib/api/userProfile';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { ChevronRight, ChevronLeft, AlertCircle } from "lucide-react";
+import {
+  accountServicesAPI,
+  AccountService,
+  ACCOUNT_TYPE_IDS,
+} from "@/lib/api/accountServices";
+import { userProfileAPI } from "@/lib/api/userProfile";
 
 export default function MovieNetworksPage() {
   const router = useRouter();
-  
+  const { data: session, update: updateSession } = useSession();
+
   const [services, setServices] = useState<AccountService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,17 +27,27 @@ export default function MovieNetworksPage() {
         setIsLoading(true);
         setError(null);
 
-        const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.MOVIE_NETWORK);
+        const response = await accountServicesAPI.getAccountServices(
+          ACCOUNT_TYPE_IDS.MOVIE_NETWORK,
+        );
 
         if (response.status_code === 200 && response.data) {
-          const activeServices = response.data.filter((service) => service.is_active);
+          const activeServices = response.data.filter(
+            (service) => service.is_active,
+          );
           setServices(activeServices);
         } else {
-          throw new Error(response.message || 'Failed to fetch movie network services');
+          throw new Error(
+            response.message || "Failed to fetch movie network services",
+          );
         }
       } catch (err) {
-        console.error('Error fetching movie network services:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load movie network services');
+        console.error("Error fetching movie network services:", err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load movie network services",
+        );
       } finally {
         setIsLoading(false);
       }
@@ -44,43 +58,69 @@ export default function MovieNetworksPage() {
 
   const handleServiceSelect = async (service: AccountService) => {
     setIsSaving(true);
-    
-    sessionStorage.setItem('selectedMovieNetwork', JSON.stringify(service));
-    
+
+    sessionStorage.setItem("selectedMovieNetwork", JSON.stringify(service));
+
     try {
-      const token = localStorage.getItem('cineartery_auth_token');
-      
-      if (token) {
-        const accountTypeId = ACCOUNT_TYPE_IDS.MOVIE_NETWORK;
-        const serviceIds = [service.id];
-        
-        console.log('Saving to backend:', { accountTypeId, serviceIds });
-        
-        const response = await userProfileAPI.updateAccountServices(
-          token,
-          [accountTypeId],
-          serviceIds
-        );
-        
-        console.log('Backend response:', response);
+      const token = localStorage.getItem("cineartery_auth_token");
+
+      if (!token) {
+        throw new Error("No authentication token found");
       }
+
+      const accountTypeId = ACCOUNT_TYPE_IDS.MOVIE_NETWORK;
+      const serviceIds = [service.id];
+
+      console.log("💾 Saving to backend:", { accountTypeId, serviceIds });
+
+      // 1. Save to backend
+      await userProfileAPI.updateAccountServices(
+        token,
+        [accountTypeId],
+        serviceIds,
+      );
+
+      console.log("✅ Backend save successful");
+
+      // 2. Fetch updated profile
+      console.log("🔄 Fetching updated profile...");
+      const updatedProfile = await userProfileAPI.getProfile(token);
+      console.log("✅ Updated profile:", updatedProfile.data);
+
+      // 3. Update session
+      if (updateSession) {
+        console.log("🔄 Updating session...");
+        await updateSession({
+          ...session,
+          userProfile: updatedProfile.data,
+        });
+        console.log("✅ Session updated");
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+
+      // 4. Mark complete
+      sessionStorage.setItem("onboardingCompleted", "true");
+      sessionStorage.setItem("isNewUser", "false");
+
+      console.log("✅ Onboarding complete, redirecting");
+
+      // 5. Redirect
+      window.location.href = "/";
     } catch (error) {
-      console.error('Error saving to backend:', error);
+      console.error("❌ Error during onboarding:", error);
+      setIsSaving(false);
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to complete onboarding",
+      );
     }
-    
-    sessionStorage.setItem('onboardingCompleted', 'true');
-    sessionStorage.setItem('isNewUser', 'false');
-    
-    console.log('Selected movie network:', service);
-    console.log('Onboarding complete, redirecting to dashboard');
-    
-    window.location.href = '/';
   };
 
   return (
-    <div 
+    <div
       className="min-h-screen flex items-center justify-center p-6 bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: 'url(/after-login/bg.png)' }}
+      style={{ backgroundImage: "url(/after-login/bg.png)" }}
     >
       <div className="w-full max-w-xl">
         <div className="mb-8">
@@ -95,6 +135,22 @@ export default function MovieNetworksPage() {
           </p>
         </div>
 
+        {error && !isLoading && (
+          <div className="mb-6 bg-red-50 border-2 border-red-200 rounded-2xl p-4 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <h4 className="font-semibold text-red-900 mb-1">Error</h4>
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
+            <button
+              onClick={() => setError(null)}
+              className="text-red-400 hover:text-red-600"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {isLoading && (
           <div className="bg-white rounded-3xl p-12 shadow-2xl">
             <div className="flex flex-col items-center justify-center">
@@ -104,25 +160,7 @@ export default function MovieNetworksPage() {
           </div>
         )}
 
-        {error && !isLoading && (
-          <div className="bg-white rounded-3xl p-8 shadow-2xl">
-            <div className="flex flex-col items-center justify-center text-center">
-              <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Failed to Load Network Options
-              </h3>
-              <p className="text-gray-600 mb-6">{error}</p>
-              <button
-                onClick={() => window.location.reload()}
-                className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
-              >
-                Try Again
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!isLoading && !error && (
+        {!isLoading && (
           <>
             <div className="space-y-4 mb-8">
               {services.map((service) => (
@@ -134,25 +172,25 @@ export default function MovieNetworksPage() {
                   disabled={isSaving}
                   className={`w-full flex items-center justify-between p-5 rounded-2xl border-2 transition-all duration-200 ${
                     hoveredType === service.id
-                      ? 'bg-white border-white shadow-xl scale-[1.02]'
-                      : 'bg-white/95 border-white/50 hover:border-white'
-                  } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      ? "bg-white border-white shadow-xl scale-[1.02]"
+                      : "bg-white/95 border-white/50 hover:border-white"
+                  } ${isSaving ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
-                  <span className="text-gray-900 font-medium">{service.name}</span>
+                  <span className="text-gray-900 font-medium">
+                    {service.name}
+                  </span>
                   <div
                     className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                      hoveredType === service.id 
-                        ? 'bg-blue-500' 
-                        : 'bg-blue-50 border border-blue-200'
+                      hoveredType === service.id
+                        ? "bg-blue-500"
+                        : "bg-blue-50 border border-blue-200"
                     }`}
                   >
                     {isSaving ? (
                       <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
                     ) : (
                       <ChevronRight
-                        className={`w-5 h-5 transition-colors ${
-                          hoveredType === service.id ? 'text-white' : 'text-blue-500'
-                        }`}
+                        className={`w-5 h-5 ${hoveredType === service.id ? "text-white" : "text-blue-500"}`}
                       />
                     )}
                   </div>

@@ -70,9 +70,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                       alt={item.label}
                       width={20}
                       height={20}
-                      className={`${
-                        isActive ? "opacity-100" : "opacity-70"
-                      } transition-transform`}
+                      className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
                     />
                   </div>
                   <span className="truncate">{item.label}</span>
@@ -110,9 +108,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                           alt={item.label}
                           width={20}
                           height={20}
-                          className={`${
-                            isActive ? "opacity-100" : "opacity-70"
-                          } transition-transform`}
+                          className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
                         />
                       </div>
                       <span className="truncate">{item.label}</span>
@@ -136,9 +132,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                         alt={item.label}
                         width={20}
                         height={20}
-                        className={`${
-                          isActive ? "opacity-100" : "opacity-70"
-                        } transition-transform`}
+                        className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
                       />
                     </div>
                     <span className="truncate">{item.label}</span>

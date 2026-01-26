@@ -22,6 +22,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -61,6 +62,16 @@
   --color-icon-blue: var(--icon-blue);
   --color-icon-blue-foreground: var(--icon-blue-foreground);
 
+  /* Step indicator colors */
+  --color-step-active: var(--step-active);
+  --color-step-completed: var(--step-completed);
+  --color-step-pending: var(--step-pending);
+  --color-step-line: var(--step-line);
+
+  /* Card selected state */
+  --color-card-selected-border: var(--card-selected-border);
+  --color-card-selected-bg: var(--card-selected-bg);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -95,6 +106,7 @@
   --accent-foreground: oklch(0.205 0 0);
 
   --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(1 0 0);
 
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
@@ -117,7 +129,7 @@
 
   /* Transit Media Extended Colors */
   --primary-hover: oklch(0.185 0 0);
-  
+
   --success: oklch(0.55 0.15 145);
   --success-foreground: oklch(1 0 0);
   --success-muted: oklch(0.95 0.05 145);
@@ -149,6 +161,9 @@
   /* Card selected state */
   --card-selected-border: oklch(0.6 0.2 250);
   --card-selected-bg: oklch(0.98 0.02 250);
+
+  /* Drawer width */
+  --drawer-width: 900px;
 }
 
 /* =========================
@@ -174,6 +189,7 @@
   --accent-foreground: oklch(0.985 0 0);
 
   --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(1 0 0);
 
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
@@ -237,12 +253,24 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      Inter,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-semibold tracking-tight;
   }
 }
@@ -376,6 +404,117 @@
 ========================= */
 @layer components {
   /* ============================================ */
+  /* PUBLIC PRESENCE - CATEGORY TABS */
+  /* ============================================ */
+  .category-btn {
+    @apply flex flex-col items-center gap-2 transition-all duration-200;
+  }
+
+  .category-btn-image {
+    @apply w-16 h-16 rounded-full object-cover border-2 border-transparent transition-all duration-200;
+  }
+
+  .category-btn-image.active {
+    @apply border-primary ring-2 ring-primary/20;
+  }
+
+  .category-btn-label {
+    @apply text-sm font-medium text-muted-foreground transition-colors;
+  }
+
+  .category-btn-label.active {
+    @apply text-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - SERVICE CARDS */
+  /* ============================================ */
+  .service-card {
+    @apply bg-card border border-border rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg hover:border-primary/20;
+  }
+
+  .service-card-image {
+    @apply w-full h-48 object-cover;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - FILTER BAR */
+  /* ============================================ */
+  .filter-btn {
+    @apply flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-lg text-sm font-medium transition-colors hover:border-primary/50;
+  }
+
+  .filter-btn.active {
+    @apply border-primary text-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - BADGES */
+  /* ============================================ */
+  .badge-tag {
+    @apply inline-flex items-center px-3 py-1 text-xs font-medium rounded-full bg-primary/10 text-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - PRICE DISPLAY */
+  /* ============================================ */
+  .price-display {
+    @apply text-2xl font-bold text-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - DRAWER */
+  /* ============================================ */
+  .drawer-overlay {
+    @apply fixed inset-0 bg-black/50 z-40;
+  }
+
+  .drawer-panel {
+    @apply fixed top-0 right-0 h-full bg-background border-l border-border z-50 overflow-hidden;
+    width: min(var(--drawer-width), 95vw);
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - TABS */
+  /* ============================================ */
+  .tab-btn {
+    @apply flex items-center gap-2 px-4 py-3 text-sm font-medium text-muted-foreground border-b-2 border-transparent transition-colors;
+  }
+
+  .tab-btn.active {
+    @apply text-primary border-primary;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - ADD-ON CARD */
+  /* ============================================ */
+  .addon-card {
+    @apply p-4 border border-border rounded-lg transition-all duration-200;
+  }
+
+  .addon-card.selected {
+    @apply border-primary bg-primary/5;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - QUANTITY BUTTONS */
+  /* ============================================ */
+  .qty-btn {
+    @apply w-8 h-8 flex items-center justify-center rounded-md border border-border text-foreground transition-colors hover:bg-muted;
+  }
+
+  /* ============================================ */
+  /* PUBLIC PRESENCE - PHASE ITEM */
+  /* ============================================ */
+  .phase-item {
+    @apply flex items-start gap-4 p-4 bg-card border border-border rounded-lg;
+  }
+
+  .phase-number {
+    @apply w-8 h-8 flex items-center justify-center rounded-md bg-primary/10 text-primary text-sm font-semibold;
+  }
+
+  /* ============================================ */
   /* STEP INDICATOR STYLES */
   /* ============================================ */
   .step-indicator {
@@ -426,18 +565,18 @@
   }
 
   /* ============================================ */
-  /* FORM SECTION STYLES */
+  /* FORM SECTION STYLES - UPDATED */
   /* ============================================ */
   .form-section {
     @apply bg-card border border-border rounded-xl p-6 shadow-sm;
   }
 
   .form-label {
-    @apply text-sm font-medium text-foreground mb-2 block;
+    @apply block text-sm font-medium text-foreground mb-2;
   }
 
   .form-label-required::after {
-    content: ' *';
+    content: " *";
     color: var(--destructive);
   }
 
@@ -448,155 +587,172 @@
   /* Form input styles */
   .form-input {
     @apply w-full px-4 py-3 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all;
-  }
+    /* Form input styles - ENHANCED */
+    .form-input {
+      @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all;
+    }
 
-  /* ============================================ */
-  /* BADGE STYLES */
-  /* ============================================ */
-  .badge-added {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-    background: var(--success-muted);
-    color: var(--success);
-  }
+    .form-input:disabled {
+      @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
+    }
 
-  .badge-active {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-    background: var(--success-muted);
-    color: var(--success);
-  }
+    /* Form textarea - NEW */
+    .form-textarea {
+      @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none;
+    }
 
-  .badge-pending {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-    background: var(--warning-muted);
-    color: var(--warning-foreground);
-  }
+    .form-textarea:disabled {
+      @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
+    }
 
-  .badge-type {
-    @apply inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground border border-border;
-  }
+    /* ============================================ */
+    /* BADGE STYLES */
+    /* ============================================ */
+    .badge-added {
+      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+      background: var(--success-muted);
+      color: var(--success);
+    }
 
-  /* ============================================ */
-  /* INFO TIP STYLES */
-  /* ============================================ */
-  .info-tip {
-    @apply rounded-lg p-4;
-    background: var(--info-muted);
-    border: 1px solid var(--info) / 0.2;
-  }
+    .badge-active {
+      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+      background: var(--success-muted);
+      color: var(--success);
+    }
 
-  .info-tip-success {
-    @apply rounded-lg p-4;
-    background: var(--success-muted);
-    border: 1px solid var(--success) / 0.2;
-  }
+    .badge-pending {
+      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+      background: var(--warning-muted);
+      color: var(--warning-foreground);
+    }
 
-  /* ============================================ */
-  /* SECTION TOGGLE STYLES */
-  /* ============================================ */
-  .section-toggle {
-    @apply flex items-center justify-between p-4 bg-card rounded-xl border border-border;
-  }
+    .badge-type {
+      @apply inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground border border-border;
+    }
 
-  /* ============================================ */
-  /* NAV ITEM STYLES */
-  /* ============================================ */
-  .nav-item {
-    @apply flex items-center px-4 py-3 text-sm font-medium transition-colors rounded-lg;
-  }
+    /* ============================================ */
+    /* INFO TIP STYLES */
+    /* ============================================ */
+    .info-tip {
+      @apply rounded-lg p-4;
+      background: var(--info-muted);
+      border: 1px solid var(--info) / 0.2;
+    }
 
-  .nav-item-active {
-    @apply bg-sidebar-accent text-primary border-r-2 border-primary;
-  }
+    .info-tip-success {
+      @apply rounded-lg p-4;
+      background: var(--success-muted);
+      border: 1px solid var(--success) / 0.2;
+    }
 
-  .nav-item-inactive {
-    @apply text-muted-foreground hover:bg-muted hover:text-foreground;
-  }
+    /* ============================================ */
+    /* SECTION TOGGLE STYLES */
+    /* ============================================ */
+    .section-toggle {
+      @apply flex items-center justify-between p-4 bg-card rounded-xl border border-border;
+    }
 
-  /* ============================================ */
-  /* INVENTORY CARD STYLES */
-  /* ============================================ */
-  .inventory-card {
-    @apply bg-card border border-border rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg;
-  }
+    /* ============================================ */
+    /* NAV ITEM STYLES */
+    /* ============================================ */
+    .nav-item {
+      @apply flex items-center px-4 py-3 text-sm font-medium transition-colors rounded-lg;
+    }
 
-  /* ============================================ */
-  /* ICON BUTTON STYLES */
-  /* ============================================ */
-  .icon-button {
-    @apply p-2 rounded-lg hover:bg-muted transition-colors;
-  }
+    .nav-item-active {
+      @apply bg-sidebar-accent text-primary border-r-2 border-primary;
+    }
 
-  /* ============================================ */
-  /* CUSTOM CARD STYLES */
-  /* ============================================ */
-  .card {
-    @apply bg-card border border-border rounded-xl p-6 shadow-sm;
-  }
+    .nav-item-inactive {
+      @apply text-muted-foreground hover:bg-muted hover:text-foreground;
+    }
 
-  .card-hover {
-    @apply hover:shadow-lg hover:border-primary/50 transition-all duration-200;
-  }
+    /* ============================================ */
+    /* INVENTORY CARD STYLES */
+    /* ============================================ */
+    .inventory-card {
+      @apply bg-card border border-border rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg;
+    }
 
-  /* Card section styles */
-  .section-card {
-    @apply bg-card border border-border rounded-xl p-6;
-  }
+    /* ============================================ */
+    /* ICON BUTTON STYLES */
+    /* ============================================ */
+    .icon-button {
+      @apply p-2 rounded-lg hover:bg-muted transition-colors;
+    }
 
-  .section-header {
-    @apply flex items-center gap-3 mb-6;
-  }
+    /* ============================================ */
+    /* CUSTOM CARD STYLES */
+    /* ============================================ */
+    .card {
+      @apply bg-card border border-border rounded-xl p-6 shadow-sm;
+    }
 
-  .section-icon {
-    @apply w-10 h-10 rounded-lg flex items-center justify-center;
-    background: var(--icon-blue);
-    color: var(--icon-blue-foreground);
-  }
+    .card-hover {
+      @apply hover:shadow-lg hover:border-primary/50 transition-all duration-200;
+    }
 
-  .section-title {
-    @apply text-lg font-semibold text-foreground;
-  }
+    /* Card section styles */
+    .section-card {
+      @apply bg-card border border-border rounded-xl p-6;
+    }
 
-  .section-subtitle {
-    @apply text-sm text-muted-foreground;
-  }
+    .section-header {
+      @apply flex items-center gap-3 mb-6;
+    }
 
-  /* ============================================ */
-  /* GRADIENT BACKGROUNDS */
-  /* ============================================ */
-  .gradient-primary {
-    @apply bg-gradient-to-br;
-    background-image: linear-gradient(
-      to bottom right,
-      var(--primary) / 0.1,
-      var(--primary) / 0.05
-    );
-  }
+    .section-icon {
+      @apply w-10 h-10 rounded-lg flex items-center justify-center;
+      background: var(--icon-blue);
+      color: var(--icon-blue-foreground);
+    }
 
-  .gradient-success {
-    @apply bg-gradient-to-br;
-    background-image: linear-gradient(
-      to bottom right,
-      var(--success) / 0.1,
-      var(--success) / 0.05
-    );
-  }
+    .section-title {
+      @apply text-lg font-semibold text-foreground;
+    }
 
-  .gradient-warning {
-    @apply bg-gradient-to-br;
-    background-image: linear-gradient(
-      to bottom right,
-      var(--warning) / 0.1,
-      var(--warning) / 0.05
-    );
-  }
+    .section-subtitle {
+      @apply text-sm text-muted-foreground;
+    }
 
-  .gradient-info {
-    @apply bg-gradient-to-br;
-    background-image: linear-gradient(
-      to bottom right,
-      var(--info) / 0.1,
-      var(--info) / 0.05
-    );
+    /* ============================================ */
+    /* GRADIENT BACKGROUNDS */
+    /* ============================================ */
+    .gradient-primary {
+      @apply bg-gradient-to-br;
+      background-image: linear-gradient(
+        to bottom right,
+        var(--primary) / 0.1,
+        var(--primary) / 0.05
+      );
+    }
+
+    .gradient-success {
+      @apply bg-gradient-to-br;
+      background-image: linear-gradient(
+        to bottom right,
+        var(--success) / 0.1,
+        var(--success) / 0.05
+      );
+    }
+
+    .gradient-warning {
+      @apply bg-gradient-to-br;
+      background-image: linear-gradient(
+        to bottom right,
+        var(--warning) / 0.1,
+        var(--warning) / 0.05
+      );
+    }
+
+    .gradient-info {
+      @apply bg-gradient-to-br;
+      background-image: linear-gradient(
+        to bottom right,
+        var(--info) / 0.1,
+        var(--info) / 0.05
+      );
+    }
   }
 }
 
@@ -733,7 +889,7 @@ select:disabled {
 }
 
 /* =========================
-   ADDITIONAL CUSTOM STYLES
+   LEGACY STYLES
 ========================= */
 #root {
   max-width: 1280px;

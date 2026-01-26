@@ -1,6 +1,7 @@
-"use server";
 import { auth } from "@/lib/auth/authConfig";
 import { redirect } from "next/navigation";
+import Sidebar from "@/components/home/sidebar";
+import Topbar from "@/components/home/topbar";
 import Pricing from "@/components/pricing/Pricing";
 
 export default async function PricingPage() {
@@ -13,7 +14,7 @@ export default async function PricingPage() {
 
   return (
     <div
-      className="flex min-h-screen text-gray-800 relative overflow-hidden"
+      className="flex min-h-screen text-gray-800"
       style={{
         backgroundImage: "url('/bg.svg')",
         backgroundPosition: "center",
@@ -22,11 +23,12 @@ export default async function PricingPage() {
         backgroundAttachment: "fixed",
       }}
     >
-      {/* Full viewport centering container */}
-      <div className="absolute inset-0 flex items-center justify-center p-4">
-        <div className="w-full max-w-6xl mx-auto">
-          <Pricing />
-        </div>
+      <Sidebar active="Pricing" />
+
+      <div className="flex-1 flex flex-col md:ml-[216px]">
+        <Topbar name={user.name!} />
+
+        <Pricing />
       </div>
     </div>
   );

@@ -43,7 +43,7 @@ export default function OnboardingPage() {
       // ONLY redirect if onboarding is COMPLETED
       if (onboardingCompleted === "true") {
         console.log(
-          "✅ Onboarding already completed, redirecting to workspace"
+          "✅ Onboarding already completed, redirecting to workspace",
         );
         router.replace("/workspace");
         return;
@@ -85,7 +85,7 @@ export default function OnboardingPage() {
       } catch (err) {
         console.error("❌ Error fetching account types:", err);
         setError(
-          err instanceof Error ? err.message : "Failed to load account types"
+          err instanceof Error ? err.message : "Failed to load account types",
         );
       } finally {
         setIsLoading(false);
@@ -104,7 +104,7 @@ export default function OnboardingPage() {
         id: accountType.id,
         name: accountType.name,
         description: accountType.description,
-      })
+      }),
     );
 
     sessionStorage.setItem("onboardingInProgress", "true");
@@ -113,7 +113,7 @@ export default function OnboardingPage() {
       "✅ Selected account type:",
       accountType.name,
       "routing to:",
-      route
+      route,
     );
     router.push(route);
   };

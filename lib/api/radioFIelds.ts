@@ -17,8 +17,8 @@ export interface RadioAdFormat {
   min_duration?: number;
   max_duration?: number;
   is_active: boolean;
-  
-  // Fixed pricing option
+
+  // pricing option
   adformat_fixed_price?: Array<{
     duration: number;
     price: number;
@@ -50,12 +50,12 @@ export interface RadioStationFields {
   media_name: string;
   media_type: 'radio' | 'tv';
   base_rate: number;
-  
+
   // Available options
   ad_formats: RadioAdFormat[];
   time_slots: RadioTimeSlot[];
   days: RadioDay[];
-  
+
   // Additional metadata
   total_slots?: number;
   available_days?: string[];
@@ -140,13 +140,13 @@ export async function fetchMultipleRadioFields(
     const results = await Promise.allSettled(promises);
 
     const successful = results
-      .filter((result): result is PromiseFulfilledResult<RadioFieldsResponse> => 
+      .filter((result): result is PromiseFulfilledResult<RadioFieldsResponse> =>
         result.status === 'fulfilled'
       )
       .map(result => result.value);
 
     const failed = results.filter(result => result.status === 'rejected');
-    
+
     if (failed.length > 0) {
       console.warn(`⚠️ ${failed.length} field fetch(es) failed`);
     }
@@ -258,11 +258,11 @@ export function formatTimeSlot(timeSlot: RadioTimeSlot): string {
   if (timeSlot.time_range) {
     return timeSlot.time_range;
   }
-  
+
   if (timeSlot.start_time && timeSlot.end_time) {
     return `${timeSlot.start_time} - ${timeSlot.end_time}`;
   }
-  
+
   return timeSlot.name;
 }
 

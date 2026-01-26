@@ -12,8 +12,19 @@ import { Button } from "@/components/ui/button";
 import { Gift } from "lucide-react";
 
 const productFormats = [
-  { id: "single", name: "Single Side", subtitle: "Standard Size", printingInfo: "Standard single-side printing with 1X pricing for all components (material, printing, and accessories)." },
-  { id: "both", name: "Both Side (Front & Back)", subtitle: "Standard Size", printingInfo: "Double-side printing with 2X pricing for printing." },
+  {
+    id: "single",
+    name: "Single Side",
+    subtitle: "Standard Size",
+    printingInfo:
+      "Standard single-side printing with 1X pricing for all components (material, printing, and accessories).",
+  },
+  {
+    id: "both",
+    name: "Both Side (Front & Back)",
+    subtitle: "Standard Size",
+    printingInfo: "Double-side printing with 2X pricing for printing.",
+  },
 ];
 
 const materials = [
@@ -30,7 +41,12 @@ const finishes = [
 ];
 
 const deliveryOptions = [
-  { id: "standard", name: "Standard Delivery", time: "3-4 Business Days", extra: "Free" },
+  {
+    id: "standard",
+    name: "Standard Delivery",
+    time: "3-4 Business Days",
+    extra: "Free",
+  },
   { id: "rush", name: "Rush (24 Hours)", time: "24 Hours", extra: "+25%" },
 ];
 
@@ -49,15 +65,15 @@ export function IDCardLiveQuotePreview() {
   const [selectedDelivery, setSelectedDelivery] = useState("standard");
   const [quantity, setQuantity] = useState(50);
 
-  const formatData = productFormats.find(f => f.id === selectedFormat);
-  const materialData = materials.find(m => m.id === selectedMaterial);
-  const finishData = finishes.find(f => f.id === selectedFinish);
-  const deliveryData = deliveryOptions.find(d => d.id === selectedDelivery);
+  const formatData = productFormats.find((f) => f.id === selectedFormat);
+  const materialData = materials.find((m) => m.id === selectedMaterial);
+  const finishData = finishes.find((f) => f.id === selectedFinish);
+  const deliveryData = deliveryOptions.find((d) => d.id === selectedDelivery);
 
   const baseMaterial = materialData?.price || 10;
   const productionCost = 15; // Fixed production cost
   const finishing = finishData?.price || 10;
-  
+
   // Calculate bulk discount
   let discountPercent = 0;
   if (quantity >= 500) discountPercent = 15;
@@ -69,11 +85,11 @@ export function IDCardLiveQuotePreview() {
   const afterDiscount = subtotal - bulkDiscount;
   const gst = Math.round(afterDiscount * 0.18);
   const unitPrice = afterDiscount + gst;
-  
+
   // Apply rush delivery surcharge if selected
   const rushMultiplier = selectedDelivery === "rush" ? 1.25 : 1;
   const finalUnitPrice = Math.round(unitPrice * rushMultiplier);
-  
+
   const total = finalUnitPrice * quantity;
   const totalSavings = bulkDiscount * quantity;
   const perPiece = (total / quantity).toFixed(2);
@@ -98,7 +114,7 @@ export function IDCardLiveQuotePreview() {
           Product Format
         </label>
         <div className="grid grid-cols-2 gap-2 mb-4">
-          {productFormats.map(format => (
+          {productFormats.map((format) => (
             <button
               key={format.id}
               onClick={() => setSelectedFormat(format.id)}
@@ -106,30 +122,60 @@ export function IDCardLiveQuotePreview() {
                 "p-3 rounded-lg border text-left transition-all relative",
                 selectedFormat === format.id
                   ? "border-primary bg-primary/5"
-                  : "border-border hover:border-muted-foreground"
+                  : "border-border hover:border-muted-foreground",
               )}
             >
               {selectedFormat === format.id && (
                 <div className="absolute top-2 right-2 w-5 h-5 bg-primary rounded-full flex items-center justify-center">
-                  <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  <svg
+                    className="w-3 h-3 text-white"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={3}
+                      d="M5 13l4 4L19 7"
+                    />
                   </svg>
                 </div>
               )}
-              <div className="font-medium text-sm text-foreground">{format.name}</div>
-              <div className="text-xs text-muted-foreground mt-1">{format.subtitle}</div>
+              <div className="font-medium text-sm text-foreground">
+                {format.name}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {format.subtitle}
+              </div>
             </button>
           ))}
         </div>
 
         {formatData && (
           <div className="p-3 bg-secondary/30 border border-border rounded-lg flex items-start gap-2">
-            <svg className="w-4 h-4 text-muted-foreground mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg
+              className="w-4 h-4 text-muted-foreground mt-0.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
             <div>
-              <div className="text-sm font-medium text-foreground">{formatData.name === "Single Side" ? "Single Side Pricing" : "Both Sides Pricing"}</div>
-              <div className="text-xs text-muted-foreground mt-1">{formatData.printingInfo}</div>
+              <div className="text-sm font-medium text-foreground">
+                {formatData.name === "Single Side"
+                  ? "Single Side Pricing"
+                  : "Both Sides Pricing"}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {formatData.printingInfo}
+              </div>
             </div>
           </div>
         )}
@@ -145,7 +191,7 @@ export function IDCardLiveQuotePreview() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {materials.map(material => (
+            {materials.map((material) => (
               <SelectItem key={material.id} value={material.id}>
                 {material.name} (₹{material.price}/unit)
               </SelectItem>
@@ -164,7 +210,7 @@ export function IDCardLiveQuotePreview() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {finishes.map(finish => (
+            {finishes.map((finish) => (
               <SelectItem key={finish.id} value={finish.id}>
                 {finish.name} (+₹{finish.price})
               </SelectItem>
@@ -179,7 +225,7 @@ export function IDCardLiveQuotePreview() {
           Delivery Speed
         </label>
         <div className="space-y-2">
-          {deliveryOptions.map(option => (
+          {deliveryOptions.map((option) => (
             <button
               key={option.id}
               onClick={() => setSelectedDelivery(option.id)}
@@ -187,30 +233,46 @@ export function IDCardLiveQuotePreview() {
                 "w-full p-3 rounded-lg border text-left flex items-center justify-between transition-all",
                 selectedDelivery === option.id
                   ? "bg-foreground text-card border-foreground"
-                  : "border-border hover:border-muted-foreground"
+                  : "border-border hover:border-muted-foreground",
               )}
             >
               <div className="flex items-center gap-3">
-                <div className={cn(
-                  "w-4 h-4 rounded-full border-2 flex items-center justify-center",
-                  selectedDelivery === option.id ? "border-card" : "border-muted-foreground"
-                )}>
+                <div
+                  className={cn(
+                    "w-4 h-4 rounded-full border-2 flex items-center justify-center",
+                    selectedDelivery === option.id
+                      ? "border-card"
+                      : "border-muted-foreground",
+                  )}
+                >
                   {selectedDelivery === option.id && (
                     <div className="w-2 h-2 rounded-full bg-card" />
                   )}
                 </div>
                 <div>
                   <div className="font-medium text-sm">{option.name}</div>
-                  <div className={cn(
-                    "text-xs",
-                    selectedDelivery === option.id ? "text-card/70" : "text-muted-foreground"
-                  )}>{option.time}</div>
+                  <div
+                    className={cn(
+                      "text-xs",
+                      selectedDelivery === option.id
+                        ? "text-card/70"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {option.time}
+                  </div>
                 </div>
               </div>
-              <span className={cn(
-                "text-sm font-medium",
-                selectedDelivery === option.id ? "text-card" : "text-muted-foreground"
-              )}>{option.extra}</span>
+              <span
+                className={cn(
+                  "text-sm font-medium",
+                  selectedDelivery === option.id
+                    ? "text-card"
+                    : "text-muted-foreground",
+                )}
+              >
+                {option.extra}
+              </span>
             </button>
           ))}
         </div>
@@ -220,7 +282,9 @@ export function IDCardLiveQuotePreview() {
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-2">
           <span className="text-teal font-bold">%</span>
-          <span className="text-sm font-medium text-teal">Bulk Order Discounts</span>
+          <span className="text-sm font-medium text-teal">
+            Bulk Order Discounts
+          </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {bulkDiscounts.map((discount, index) => (
@@ -228,22 +292,36 @@ export function IDCardLiveQuotePreview() {
               key={index}
               className={cn(
                 "p-3 rounded-lg border",
-                (quantity >= 50 && quantity < 100 && discount.range === "50-99 pcs") ||
-                (quantity >= 100 && quantity < 500 && discount.range === "100-499 pcs") ||
-                (quantity >= 500 && discount.range === "500+ pcs")
+                (quantity >= 50 &&
+                  quantity < 100 &&
+                  discount.range === "50-99 pcs") ||
+                  (quantity >= 100 &&
+                    quantity < 500 &&
+                    discount.range === "100-499 pcs") ||
+                  (quantity >= 500 && discount.range === "500+ pcs")
                   ? "border-teal bg-teal/5"
-                  : "border-border"
+                  : "border-border",
               )}
             >
-              <div className="text-sm text-muted-foreground">{discount.range}</div>
-              <div className={cn(
-                "text-sm font-medium",
-                (quantity >= 50 && quantity < 100 && discount.range === "50-99 pcs") ||
-                (quantity >= 100 && quantity < 500 && discount.range === "100-499 pcs") ||
-                (quantity >= 500 && discount.range === "500+ pcs")
-                  ? "text-teal"
-                  : "text-muted-foreground"
-              )}>{discount.discount}</div>
+              <div className="text-sm text-muted-foreground">
+                {discount.range}
+              </div>
+              <div
+                className={cn(
+                  "text-sm font-medium",
+                  (quantity >= 50 &&
+                    quantity < 100 &&
+                    discount.range === "50-99 pcs") ||
+                    (quantity >= 100 &&
+                      quantity < 500 &&
+                      discount.range === "100-499 pcs") ||
+                    (quantity >= 500 && discount.range === "500+ pcs")
+                    ? "text-teal"
+                    : "text-muted-foreground",
+                )}
+              >
+                {discount.discount}
+              </div>
             </div>
           ))}
         </div>
@@ -257,11 +335,11 @@ export function IDCardLiveQuotePreview() {
         <Input
           type="number"
           value={quantity}
-          onChange={e => setQuantity(Number(e.target.value) || 1)}
+          onChange={(e) => setQuantity(Number(e.target.value) || 1)}
           className="mb-3"
         />
         <div className="grid grid-cols-4 gap-2">
-          {quantityPresets.map(preset => (
+          {quantityPresets.map((preset) => (
             <button
               key={preset}
               onClick={() => setQuantity(preset)}
@@ -269,7 +347,7 @@ export function IDCardLiveQuotePreview() {
                 "py-2 rounded-lg border text-sm font-medium transition-all",
                 quantity === preset
                   ? "bg-foreground text-card border-foreground"
-                  : "border-border text-muted-foreground hover:border-muted-foreground"
+                  : "border-border text-muted-foreground hover:border-muted-foreground",
               )}
             >
               {preset}
@@ -315,8 +393,12 @@ export function IDCardLiveQuotePreview() {
           )}
         </div>
         <div className="text-right">
-          <div className="text-3xl font-bold text-foreground">₹{total.toLocaleString()}</div>
-          <div className="text-sm text-muted-foreground">₹{perPiece} / piece</div>
+          <div className="text-3xl font-bold text-foreground">
+            ₹{total.toLocaleString()}
+          </div>
+          <div className="text-sm text-muted-foreground">
+            ₹{perPiece} / piece
+          </div>
         </div>
       </div>
 
