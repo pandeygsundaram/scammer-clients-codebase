@@ -1,4 +1,4 @@
-// types/transitMedia.ts - COMPLETE VERSION WITH FIXES
+// types/transitMedia.ts 
 
 // ============================================
 // BACKEND-SPECIFIC AD FORMAT TYPES

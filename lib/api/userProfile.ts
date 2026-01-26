@@ -1,12 +1,23 @@
-// lib/api/userProfile.ts - NEW FILE
+// lib/api/userProfile.ts - COMPLETE WITH DYNAMIC CAST & CREW SUPPORT
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
+const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-backend-to6oqnny4a-el.a.run.app';
+
 export interface UserAccountService {
   id: string;
   name: string;
 }
 
 export interface UserAccountType {
+  id: string;
+  name: string;
+}
+
+export interface UserDepartment {
+  id: string;
+  name: string;
+}
+
+export interface UserSubDepartment {
   id: string;
   name: string;
 }
@@ -19,6 +30,8 @@ export interface UserProfileData {
   mobile: string;
   account_type: UserAccountType[];
   account_service: UserAccountService[];
+  department?: UserDepartment;
+  sub_department?: UserSubDepartment;
   production_house: any;
   user_type: string;
   is_active: boolean;
@@ -57,7 +70,7 @@ export const userProfileAPI = {
     }
   },
 
-  // Update user's account type and services (PATCH)
+  // Update user's account services (for Marketing, Production, Content Acquisition, etc.)
   updateAccountServices: async (
     token: string,
     accountTypeIds: string[],
@@ -80,13 +93,60 @@ export const userProfileAPI = {
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
       }
 
       const data: UserProfileResponse = await response.json();
       return data;
     } catch (error) {
       console.error('Error updating account services:', error);
+      throw error;
+    }
+  },
+
+  // Update Cast & Crew user profile (account_type + department + subdepartment)
+  // DYNAMIC - No hardcoded account type ID
+  updateCastCrewProfile: async (
+    token: string,
+    accountTypeId: string,  // DYNAMIC - passed from the frontend
+    departmentId: string,
+    subDepartmentId: string
+  ): Promise<UserProfileResponse> => {
+    try {
+      console.log('📤 Sending Cast & Crew update:', {
+        account_type: [accountTypeId],
+        department: departmentId,
+        sub_department: subDepartmentId,
+      });
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/users/partial_update/`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            account_type: [accountTypeId],  // DYNAMIC - from parameter
+            department: departmentId,
+            sub_department: subDepartmentId,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('❌ Backend error response:', errorData);
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      }
+
+      const data: UserProfileResponse = await response.json();
+      console.log('✅ Cast & Crew profile updated successfully:', data);
+      return data;
+    } catch (error) {
+      console.error('❌ Error updating Cast & Crew profile:', error);
       throw error;
     }
   },
@@ -100,33 +160,33 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
 }> => {
   const serviceRouteMap: { [key: string]: { id: string; label: string; href: string } } = {
     // Print Media
-    'Print Media': { id: 'news-paper', label: 'News Paper', href: '/workspace/newspaper' },
-    'Newspapers': { id: 'news-paper', label: 'News Paper', href: '/workspace/newspaper' },
+    'Print Media': { id: 'news-paper', label: 'News Paper', href: '/workspace' },
+    'Newspapers': { id: 'news-paper', label: 'News Paper', href: '/workspace' },
     'Magazines': { id: 'magazine', label: 'Magazine', href: '/workspace/magazine' },
-    
+
     // Web Portal
     'Web Portal News': { id: 'web-portal', label: 'Web Portal', href: '/workspace/web-portal' },
-    
+
     // Broadcast
     'Broadcast Media': { id: 'radio', label: 'Radio', href: '/workspace/radio' },
     'Radio': { id: 'radio', label: 'Radio', href: '/workspace/radio' },
     'Television': { id: 'tv', label: 'TV', href: '/workspace/tv' },
-    
+
     // Transit Media
     'Transit Media': { id: 'transit-media', label: 'Transit Media', href: '/workspace/transit-media' },
-    
+
     // Social Media
     'Social Media & Influencer': { id: 'social-media', label: 'Social Media', href: '/workspace/social-media' },
-    
+
     // OTT Streaming
     'OTT Streaming': { id: 'ott', label: 'OTT Streaming', href: '/workspace/ott' },
-    
+
     // Digital Services
     'Digital Paid Service': { id: 'digital', label: 'Digital Ads', href: '/workspace/digital' },
-    
+
     // Cinema Hall
     'Cinema Hall': { id: 'cinema', label: 'Cinema Hall', href: '/workspace/cinema' },
-    
+
     // Hoardings
     'Hoardings': { id: 'hoardings', label: 'Hoardings', href: '/workspace/hoardings' },
   };

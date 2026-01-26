@@ -204,7 +204,7 @@ export default function CompensationDetails({
                 </Label>
                 <Select
                   value={formData.payment_basis?.id}
-                  onValueChange={(v) => updateField("payment_basis", v)}
+                  onValueChange={(v) => updateField("paymentBasis", v)}
                 >
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select" />
@@ -213,7 +213,7 @@ export default function CompensationDetails({
                   <SelectContent>
                     {getOptionsByCategory("payment_basis").map((item) => {
                       return (
-                        <SelectItem key={item.id} value={item.id}>
+                        <SelectItem key={item.id} value={item}>
                           {item.name}
                         </SelectItem>
                       );
@@ -414,7 +414,7 @@ export default function CompensationDetails({
 
                   <SelectContent>
                     {getOptionsByCategory("daily_allowances").map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
+                      <SelectItem key={item.id} value={item}>
                         {item.name}
                       </SelectItem>
                     ))}

@@ -13,7 +13,7 @@ interface NewspaperContextType {
 }
 
 const NewspaperContext = createContext<NewspaperContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export function NewspaperProvider({ children }: { children: ReactNode }) {

@@ -1,11 +1,11 @@
-// lib/api/config.ts - COMPLETE UPDATED VERSION WITH TRANSIT MEDIA
+// lib/api/config.ts - COMPLETE UPDATED VERSION WITH AGENCY PROFILE
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
 
 // Validate that the API URL is configured
 if (!API_BASE_URL) {
   throw new Error(
-    "NEXT_PUBLIC_DJANGO_BASE_URL is not configured. Please set it in your .env file."
+    'NEXT_PUBLIC_DJANGO_BASE_URL is not configured. Please set it in your .env file.'
   );
 }
 
@@ -20,7 +20,7 @@ export const API_ENDPOINTS = {
   auth: {
     sendOTP: `${API_BASE_URL}/api/users/login/`,
     verifyOTP: `${API_BASE_URL}/api/users/verify_login_otp/`,
-    getToken: "/api/auth/get-token", // NextAuth token endpoint
+    getToken: '/api/auth/get-token', // NextAuth token endpoint
     getProfile: `${API_BASE_URL}/api/users/profile/`, // User profile with agency
   },
 
@@ -30,8 +30,7 @@ export const API_ENDPOINTS = {
   socialMedia: {
     platformList: `${API_BASE_URL}/api/social-media/platform-list/`,
     socialMediaAd: `${API_BASE_URL}/api/social-media/social-media-ad/`,
-    packageDetail: (id: string) =>
-      `${API_BASE_URL}/api/social-media/social-media-ad/${id}/`,
+    packageDetail: (id: string) => `${API_BASE_URL}/api/social-media/social-media-ad/${id}/`,
   },
 
   // ============================================
@@ -53,8 +52,7 @@ export const API_ENDPOINTS = {
   // ============================================
   newsAgency: {
     getListing: `${API_BASE_URL}/api/newspaper/newsagency-listing/`,
-    getDetails: (id: string | number) =>
-      `${API_BASE_URL}/api/newspaper/newsagency-details/${id}/`,
+    getDetails: (id: string | number) => `${API_BASE_URL}/api/newspaper/newsagency-details/${id}/`,
   },
 
   // Compare Media endpoints
@@ -71,13 +69,10 @@ export const API_ENDPOINTS = {
   // Ad Format endpoints
   adFormat: {
     getAll: `${API_BASE_URL}/api/newspaper/ad-format/`,
-    getById: (id: string | number) =>
-      `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
+    getById: (id: string | number) => `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
     create: `${API_BASE_URL}/api/newspaper/ad-format/`,
-    update: (id: string | number) =>
-      `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
-    delete: (id: string | number) =>
-      `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
+    update: (id: string | number) => `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
+    delete: (id: string | number) => `${API_BASE_URL}/api/newspaper/ad-format/${id}/`,
   },
 
   // Ad Position endpoints
@@ -110,25 +105,25 @@ export const API_ENDPOINTS = {
   // Ad Special Day endpoints
   adSpecialDay: {
     getAll: `${API_BASE_URL}/api/newspaper/ad-special-day/`,
-    getById: (id: string) =>
-      `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
+    getById: (id: string) => `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
     create: `${API_BASE_URL}/api/newspaper/ad-special-day/`,
-    update: (id: string) =>
-      `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
-    delete: (id: string) =>
-      `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
+    update: (id: string) => `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
+    delete: (id: string) => `${API_BASE_URL}/api/newspaper/ad-special-day/${id}/`,
+  },
+
+  // Agency Profile endpoints (for GST configuration)
+  agencyProfile: {
+    get: `${API_BASE_URL}/api/newspaper/agency-profile/`,
+    update: `${API_BASE_URL}/api/newspaper/agency-profile/`,
   },
 
   // Cart endpoints
   cart: {
     getAll: `${API_BASE_URL}/api/cart/producer/cart/`,
-    getById: (id: string | number) =>
-      `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
+    getById: (id: string | number) => `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
     create: `${API_BASE_URL}/api/cart/producer/cart/`,
-    update: (id: string | number) =>
-      `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
-    delete: (id: string | number) =>
-      `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
+    update: (id: string | number) => `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
+    delete: (id: string | number) => `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
   },
 
   // ============================================
@@ -137,61 +132,52 @@ export const API_ENDPOINTS = {
   radio: {
     // Radio Listing & Details
     listing: `${API_BASE_URL}/api/broadcast-media/producer/listing/`,
-    details: (id: string) =>
-      `${API_BASE_URL}/api/broadcast-media/producer/details/${id}/`,
+    details: (id: string) => `${API_BASE_URL}/api/broadcast-media/producer/details/${id}/`,
 
     // Radio Compare
     compare: `${API_BASE_URL}/api/broadcast-media/producer/compare/`,
 
     // Fields List
     fieldsList: `${API_BASE_URL}/api/broadcast-media/producer/fields/`,
-
+    // Radio Profile endpoints (for station setup)
+    profile: {
+      get: `${API_BASE_URL}/api/broadcast-media/agency-profile/`,
+      update: `${API_BASE_URL}/api/broadcast-media/agency-profile/`,
+    },
     // Ad Format endpoints
     adFormat: {
       getAll: `${API_BASE_URL}/api/broadcast-media/ad-format/`,
-      getById: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
+      getById: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
       create: `${API_BASE_URL}/api/broadcast-media/ad-format/`,
-      update: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
-      delete: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
+      update: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-format/${id}/`,
     },
 
     // Time Slots endpoints
     timeSlots: {
       getAll: `${API_BASE_URL}/api/broadcast-media/ad-time-slot/`,
-      getById: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
+      getById: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
       create: `${API_BASE_URL}/api/broadcast-media/ad-time-slot/`,
-      update: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
-      delete: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
+      update: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-time-slot/${id}/`,
     },
 
     // Day Wise Rates endpoints
     dayWiseRates: {
       getAll: `${API_BASE_URL}/api/broadcast-media/day-wise-rate/`,
-      getById: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
+      getById: (id: string) => `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
       create: `${API_BASE_URL}/api/broadcast-media/day-wise-rate/`,
-      update: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
-      delete: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
+      update: (id: string) => `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/broadcast-media/day-wise-rate/${id}/`,
     },
 
     // Days endpoints
     days: {
       getAll: `${API_BASE_URL}/api/broadcast-media/ad-day/`,
-      getById: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
+      getById: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
       create: `${API_BASE_URL}/api/broadcast-media/ad-day/`,
-      update: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
-      delete: (id: string) =>
-        `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
+      update: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/broadcast-media/ad-day/${id}/`,
     },
 
     // Live Preview endpoints
@@ -212,53 +198,37 @@ export const API_ENDPOINTS = {
     management: {
       list: `${API_BASE_URL}/api/transit-mode/transit-management/`,
       create: `${API_BASE_URL}/api/transit-mode/transit-management/`,
-      getById: (id: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
-      update: (id: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
-      delete: (id: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
-      publish: (id: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${id}/publish/`,
+      getById: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
+      update: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
+      delete: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
+      publish: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/publish/`,
     },
 
     // Ad Formats
     adFormats: {
-      create: (managementId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/`,
-      list: (managementId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/ad-formats/`,
-      update: (managementId: string, formatId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/${formatId}/`,
-      delete: (managementId: string, formatId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/${formatId}/`,
+      create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/`,
+      list: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/ad-formats/`,
+      update: (managementId: string, formatId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/${formatId}/`,
+      delete: (managementId: string, formatId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/${formatId}/`,
     },
 
     // Routes
     routes: {
-      create: (managementId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/`,
-      list: (managementId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/`,
-      update: (managementId: string, routeId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/${routeId}/`,
-      delete: (managementId: string, routeId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/${routeId}/`,
+      create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/`,
+      list: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/`,
+      update: (managementId: string, routeId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/${routeId}/`,
+      delete: (managementId: string, routeId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/${routeId}/`,
     },
 
     // Operating Schedule
     schedule: {
-      create: (managementId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/operating-schedule/`,
-      get: (managementId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/operating-schedule/`,
-      update: (managementId: string) =>
-        `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/operating-schedule/`,
+      create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/operating-schedule/`,
+      get: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/operating-schedule/`,
+      update: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/operating-schedule/`,
     },
 
     // Preview
-    preview: (managementId: string) =>
-      `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/preview/`,
+    preview: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/preview/`,
   },
 
   // ============================================
@@ -267,6 +237,7 @@ export const API_ENDPOINTS = {
   locations: {
     cities: `${API_BASE_URL}/api/hoarding/city-list/`,
     states: `${API_BASE_URL}/api/hoarding/state-list/`,
+    languages: `${API_BASE_URL}/api/hoarding/language-list/`,
   },
 };
 
@@ -279,28 +250,27 @@ export const API_ENDPOINTS = {
  * This fetches the token from the server-side session via API endpoint
  */
 export async function getAuthToken(): Promise<string | null> {
-  if (typeof window === "undefined") {
+  if (typeof window === 'undefined') {
     return null;
   }
 
   try {
     // Fetch token from NextAuth API endpoint
-    const response = await fetch("/api/auth/get-token", {
-      method: "GET",
-      credentials: "include", // Include session cookie
-      cache: "no-store", // Don't cache token requests
+    const response = await fetch('/api/auth/get-token', {
+      method: 'GET',
+      credentials: 'include', // Include session cookie
+      cache: 'no-store', // Don't cache token requests
     });
 
     if (!response.ok) {
       if (response.status === 401) {
-        console.warn("⚠️ Not authenticated. Redirecting to login...");
+        console.warn('⚠️ Not authenticated. Redirecting to login...');
         // Check if already on auth page to prevent redirect loop
         const currentPath = window.location.pathname;
-        const isAuthPage =
-          currentPath.startsWith("/auth/") || currentPath === "/auth";
+        const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
 
         if (!isAuthPage) {
-          window.location.href = "/auth/login";
+          window.location.href = '/auth/login';
         }
       }
       return null;
@@ -309,13 +279,13 @@ export async function getAuthToken(): Promise<string | null> {
     const data = await response.json();
 
     if (data.token) {
-      console.log("✅ Auth token retrieved from session");
+      console.log('✅ Auth token retrieved from session');
       return data.token;
     }
 
     return null;
   } catch (error) {
-    console.error("❌ Error fetching auth token:", error);
+    console.error('❌ Error fetching auth token:', error);
     return null;
   }
 }
@@ -325,13 +295,13 @@ export async function getAuthToken(): Promise<string | null> {
  * Useful for checking auth status without forcing redirect
  */
 export async function getAuthTokenSilent(): Promise<string | null> {
-  if (typeof window === "undefined") return null;
+  if (typeof window === 'undefined') return null;
 
   try {
-    const response = await fetch("/api/auth/get-token", {
-      method: "GET",
-      credentials: "include",
-      cache: "no-store",
+    const response = await fetch('/api/auth/get-token', {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
     });
 
     if (!response.ok) return null;
@@ -349,9 +319,9 @@ export async function getAuthTokenSilent(): Promise<string | null> {
  * @deprecated Use NextAuth session instead
  */
 export function setAuthToken(token: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem("cineartery_auth_token", token);
-  console.log("✅ Auth token set successfully (legacy method)");
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('cineartery_auth_token', token);
+  console.log('✅ Auth token set successfully (legacy method)');
 }
 
 /**
@@ -359,17 +329,19 @@ export function setAuthToken(token: string): void {
  * @deprecated Use NextAuth session instead
  */
 export function getRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("cineartery_refresh_token");
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('cineartery_refresh_token');
 }
-
+export function getAuthHeaderValue(token: string): string {
+  return `Token ${token}`; // <-- switch here if needed
+}
 /**
  * Set refresh token (legacy - not needed with NextAuth)
  * @deprecated Use NextAuth session instead
  */
 export function setRefreshToken(token: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem("cineartery_refresh_token", token);
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('cineartery_refresh_token', token);
 }
 
 /**
@@ -377,8 +349,8 @@ export function setRefreshToken(token: string): void {
  * @deprecated Use NextAuth session instead
  */
 export function setUserProfile(profile: Record<string, unknown>): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem("cineartery_user_profile", JSON.stringify(profile));
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('cineartery_user_profile', JSON.stringify(profile));
 }
 
 /**
@@ -386,9 +358,9 @@ export function setUserProfile(profile: Record<string, unknown>): void {
  * @deprecated Use NextAuth session instead
  */
 export function getUserProfile(): Record<string, unknown> | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === 'undefined') return null;
 
-  const profile = localStorage.getItem("cineartery_user_profile");
+  const profile = localStorage.getItem('cineartery_user_profile');
   if (!profile) return null;
 
   try {
@@ -403,22 +375,22 @@ export function getUserProfile(): Record<string, unknown> | null {
  * This will redirect to NextAuth signOut
  */
 export function clearAuthData(): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === 'undefined') return;
 
   // Clear legacy localStorage items
-  localStorage.removeItem("cineartery_auth_token");
-  localStorage.removeItem("cineartery_refresh_token");
-  localStorage.removeItem("cineartery_user_profile");
-  localStorage.removeItem("cineartery_user_data");
+  localStorage.removeItem('cineartery_auth_token');
+  localStorage.removeItem('cineartery_refresh_token');
+  localStorage.removeItem('cineartery_user_profile');
+  localStorage.removeItem('cineartery_user_data');
 
   // Clear sessionStorage items
-  sessionStorage.removeItem("userAuthenticated");
-  sessionStorage.removeItem("isNewUser");
+  sessionStorage.removeItem('userAuthenticated');
+  sessionStorage.removeItem('isNewUser');
 
   // Redirect to NextAuth signout
-  window.location.href = "/api/auth/signout";
+  window.location.href = '/api/auth/signout';
 
-  console.log("🔒 Logging out via NextAuth...");
+  console.log('🔒 Logging out via NextAuth...');
 }
 
 /**
@@ -443,26 +415,21 @@ export async function apiRequest<T>(
   const token = await getAuthToken();
 
   if (!token) {
-    throw new Error("Not authenticated. Please login first.");
+    throw new Error('Not authenticated. Please login first.');
   }
 
   const headers: HeadersInit = {
-    "Content-Type": "application/json",
+    'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`,
     ...options.headers,
   };
 
   try {
-    console.log("📡 API Request:", options.method || "GET", url);
+    console.log('📡 API Request:', options.method || 'GET', url);
 
     // Log request body for POST/PATCH/PUT
-    if (
-      options.body &&
-      (options.method === "POST" ||
-        options.method === "PATCH" ||
-        options.method === "PUT")
-    ) {
-      console.log("📤 Request Body:", options.body);
+    if (options.body && (options.method === 'POST' || options.method === 'PATCH' || options.method === 'PUT')) {
+      console.log('📤 Request Body:', options.body);
     }
 
     const response = await fetch(url, {
@@ -472,17 +439,17 @@ export async function apiRequest<T>(
 
     if (!response.ok) {
       let errorData;
-      const contentType = response.headers.get("content-type");
+      const contentType = response.headers.get('content-type');
 
-      if (contentType && contentType.includes("application/json")) {
+      if (contentType && contentType.includes('application/json')) {
         errorData = await response.json();
       } else {
         const textError = await response.text();
-        errorData = { message: textError || "Request failed" };
+        errorData = { message: textError || 'Request failed' };
       }
 
       // LOG THE FULL ERROR RESPONSE
-      console.error("❌ API Error Response:", {
+      console.error('❌ API Error Response:', {
         status: response.status,
         statusText: response.statusText,
         errorData: errorData,
@@ -491,9 +458,9 @@ export async function apiRequest<T>(
 
       // Handle 401 Unauthorized
       if (response.status === 401) {
-        console.error("🔒 Unauthorized - session expired");
+        console.error('🔒 Unauthorized - session expired');
         clearAuthData();
-        throw new Error("Session expired. Please login again.");
+        throw new Error('Session expired. Please login again.');
       }
 
       // For 400 errors, parse and format validation errors
@@ -501,26 +468,22 @@ export async function apiRequest<T>(
         const validationErrors: string[] = [];
 
         // Handle different error formats
-        if (errorData.errors && typeof errorData.errors === "object") {
+        if (errorData.errors && typeof errorData.errors === 'object') {
           // Django REST Framework style: { "errors": { "field": ["error1", "error2"] } }
           for (const [field, errors] of Object.entries(errorData.errors)) {
             if (Array.isArray(errors)) {
-              validationErrors.push(`${field}: ${errors.join(", ")}`);
-            } else if (typeof errors === "string") {
+              validationErrors.push(`${field}: ${errors.join(', ')}`);
+            } else if (typeof errors === 'string') {
               validationErrors.push(`${field}: ${errors}`);
             }
           }
-        } else if (
-          typeof errorData === "object" &&
-          !errorData.message &&
-          !errorData.detail
-        ) {
+        } else if (typeof errorData === 'object' && !errorData.message && !errorData.detail) {
           // Direct field errors: { "field": ["error1"] }
           for (const [field, errors] of Object.entries(errorData)) {
-            if (field !== "status" && field !== "status_code") {
+            if (field !== 'status' && field !== 'status_code') {
               if (Array.isArray(errors)) {
-                validationErrors.push(`${field}: ${errors.join(", ")}`);
-              } else if (typeof errors === "string") {
+                validationErrors.push(`${field}: ${errors.join(', ')}`);
+              } else if (typeof errors === 'string') {
                 validationErrors.push(`${field}: ${errors}`);
               }
             }
@@ -528,38 +491,36 @@ export async function apiRequest<T>(
         }
 
         if (validationErrors.length > 0) {
-          const errorMessage = `Validation Error: ${validationErrors.join(
-            "; "
-          )}`;
-          console.error("❌ Formatted Error:", errorMessage);
+          const errorMessage = `Validation Error: ${validationErrors.join('; ')}`;
+          console.error('❌ Formatted Error:', errorMessage);
           throw new Error(errorMessage);
         }
       }
 
-      const errorMessage =
-        errorData.message ||
-        errorData.error ||
-        errorData.detail ||
-        (typeof errorData === "string" ? errorData : null) ||
-        `HTTP ${response.status}: ${response.statusText}`;
+      const errorMessage = errorData.message
+        || errorData.error
+        || errorData.detail
+        || (typeof errorData === 'string' ? errorData : null)
+        || `HTTP ${response.status}: ${response.statusText}`;
 
-      console.error("❌ API Error:", errorMessage);
+      console.error('❌ API Error:', errorMessage);
       throw new Error(errorMessage);
     }
 
     // Handle 204 No Content
     if (response.status === 204) {
-      console.log("✅ API Success (No Content)");
+      console.log('✅ API Success (No Content)');
       return null as T;
     }
 
     const data = await response.json();
-    console.log("✅ API Success:", data);
+    console.log('✅ API Success:', data);
     return data;
+
   } catch (error) {
-    console.error("💥 API Request Failed:", {
+    console.error('💥 API Request Failed:', {
       url,
-      error: error instanceof Error ? error.message : error,
+      error: error instanceof Error ? error.message : error
     });
     throw error;
   }
@@ -616,52 +577,49 @@ export interface CompareMediaResponse {
   };
 }
 
-export async function compareMedia(
-  params: CompareMediaParams
-): Promise<CompareMediaResponse> {
+export async function compareMedia(params: CompareMediaParams): Promise<CompareMediaResponse> {
   try {
     const token = await getAuthToken();
 
     if (!token) {
-      throw new Error("Not authenticated. Please login first.");
+      throw new Error('Not authenticated. Please login first.');
     }
 
     if (!params.print_media || params.print_media.length < 2) {
-      throw new Error("At least 2 newspapers are required for comparison");
+      throw new Error('At least 2 newspapers are required for comparison');
     }
 
     const queryParams = new URLSearchParams();
 
-    params.print_media.forEach((id) => {
-      queryParams.append("print_media", id);
+    params.print_media.forEach(id => {
+      queryParams.append('print_media', id);
     });
 
     if (params.ad_format) {
-      queryParams.append("ad_format", params.ad_format);
+      queryParams.append('ad_format', params.ad_format);
     }
 
     if (params.position) {
-      queryParams.append("position", params.position);
+      queryParams.append('position', params.position);
     }
 
     if (params.days) {
-      queryParams.append("days", params.days);
+      queryParams.append('days', params.days);
     }
 
-    const url = `${API_ENDPOINTS.compareMedia.compare
-      }?${queryParams.toString()}`;
+    const url = `${API_ENDPOINTS.compareMedia.compare}?${queryParams.toString()}`;
 
     const response = await fetch(url, {
-      method: "GET",
+      method: 'GET',
       headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
       },
     });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      console.error("❌ Compare media error:", errorData);
+      console.error('❌ Compare media error:', errorData);
       throw new Error(
         errorData.message || `Compare media failed: HTTP ${response.status}`
       );
@@ -670,8 +628,9 @@ export async function compareMedia(
     const data: CompareMediaResponse = await response.json();
 
     return data;
+
   } catch (error) {
-    console.error("❌ Error comparing media:", error);
+    console.error('❌ Error comparing media:', error);
     throw error;
   }
 }

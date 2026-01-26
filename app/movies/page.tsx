@@ -37,7 +37,7 @@ export default async function SettingsPage() {
       <Sidebar active="Movies" />
 
       <div className="flex-1 flex flex-col md:ml-[216px]">
-        <Topbar user={user} name={user.name!} />
+        <Topbar name={user.name!} />
 
         <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
           <ViewMovies movies={displayMovies} />

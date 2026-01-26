@@ -1,4 +1,4 @@
-// lib/api/cart.ts - COMPLETE FIXED VERSION
+// lib/api/cart.ts
 
 import { API_ENDPOINTS, getAuthToken } from './config';
 
@@ -158,22 +158,22 @@ export function calculateRadioCartItemPrice(
 async function verifyMediaExists(mediaId: string, itemType: 'print' | 'broadcast'): Promise<boolean> {
   try {
     const token = await getAuthToken();
-    
+
     if (!token) {
       console.log('⏭️ No token for media verification');
       return false;
     }
-    
+
     let endpoint: string;
-    
+
     if (itemType === 'broadcast') {
       endpoint = API_ENDPOINTS.radio.details(mediaId);
     } else {
       endpoint = API_ENDPOINTS.newsAgency.getDetails(mediaId);
     }
-    
+
     console.log(`🔍 Verifying ${itemType} media exists:`, endpoint);
-    
+
     const response = await fetch(endpoint, {
       method: 'GET',
       headers: {
@@ -181,12 +181,12 @@ async function verifyMediaExists(mediaId: string, itemType: 'print' | 'broadcast
         'Content-Type': 'application/json',
       },
     });
-    
+
     if (response.ok) {
       console.log(`✅ ${itemType} media verified:`, mediaId);
       return true;
     }
-    
+
     console.error(`❌ ${itemType} media not found:`, mediaId, response.status);
     return false;
   } catch (error) {
@@ -199,7 +199,7 @@ export const cartAPI = {
   async getAll(): Promise<CartSummary> {
     try {
       const token = await getAuthToken();
-      
+
       // ✅ If no token, return empty cart silently (don't log error)
       if (!token) {
         console.log('⏭️ No auth token - returning empty cart');
@@ -231,7 +231,7 @@ export const cartAPI = {
             total: 0,
           };
         }
-        
+
         // Log other errors
         console.error('❌ Cart API getAll failed with status:', response.status);
         return {
@@ -260,7 +260,7 @@ export const cartAPI = {
 
         const id = raw.cart?.id ?? raw.id ?? null;
         const item_type = raw.cart?.item_type ?? 'print';
-        
+
         console.log('🆔 Extracted cart item ID:', id);
         console.log('📻 Item type:', item_type);
 
@@ -308,9 +308,9 @@ export const cartAPI = {
         } else {
           const formatData = raw.cart?.item?.ad_format ?? {};
           const format_id = formatData.id;
-          const format_display = 
-            formatData.name ?? 
-            formatData.category?.name ?? 
+          const format_display =
+            formatData.name ??
+            formatData.category?.name ??
             'Half Page';
 
           const positionData = raw.cart?.item?.ad_position ?? {};
@@ -384,7 +384,7 @@ export const cartAPI = {
   async getById(id: string | number): Promise<CartItem | null> {
     try {
       const token = await getAuthToken();
-      
+
       if (!token) {
         console.log('⏭️ No token for getById');
         return null;
@@ -412,28 +412,28 @@ export const cartAPI = {
   async create(item: CartItemCreate): Promise<CartItem | null> {
     try {
       const token = await getAuthToken();
-      
+
       if (!token) {
         throw new Error('Not authenticated. Please log in first.');
       }
-      
+
       // Determine item type
       const itemType = item.item_type || (item.radio_id ? 'broadcast' : 'print');
       const mediaId = String(itemType === 'broadcast' ? item.radio_id : item.newspaper_id).trim();
-      
+
       console.log('📤 Creating cart with media ID:', mediaId, 'type:', itemType);
-      
+
       // Validate UUID format
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       if (!uuidRegex.test(mediaId)) {
         console.error('❌ Invalid UUID format for media ID:', mediaId);
         throw new Error(`${itemType === 'broadcast' ? 'Radio' : 'Newspaper'} ID must be a valid UUID. Please ensure you are using actual IDs from the API, not mock IDs.`);
       }
-      
+
       // CRITICAL: Verify media exists before attempting to create cart item
       console.log('🔍 Verifying media exists before creating cart item...');
       const mediaExists = await verifyMediaExists(mediaId, itemType);
-      
+
       if (!mediaExists) {
         const mediaTypeName = itemType === 'broadcast' ? 'radio station' : 'newspaper';
         throw new Error(
@@ -442,7 +442,7 @@ export const cartAPI = {
           `This may be a mock/test ID that hasn't been created yet.`
         );
       }
-      
+
       // Step 1: Create cart item
       const createPayload = {
         item_type: itemType,
@@ -471,7 +471,7 @@ export const cartAPI = {
           errorData = { message: createResponseText };
         }
         console.error('❌ Failed to create cart item:', createResponse.status, errorData);
-        
+
         // Parse error details
         if (errorData.media && Array.isArray(errorData.media)) {
           const errorMsg = errorData.media[0];
@@ -480,7 +480,7 @@ export const cartAPI = {
             `The ${itemType === 'broadcast' ? 'radio station' : 'newspaper'} ID "${mediaId}" was not found in the database.`
           );
         }
-        
+
         throw new Error(errorData.message || `Failed to create cart item: ${createResponse.status}`);
       }
 
@@ -488,14 +488,14 @@ export const cartAPI = {
       console.log('✅ Cart item created successfully:', createData);
 
       // Extract cart item ID from response
-      const cartItemId = 
+      const cartItemId =
         createData?.data?.cart_item_id ||
         createData?.data?.['cart item id'] ||
         createData?.data?.id ||
         createData?.cart_item_id ||
         createData?.['cart item id'] ||
         createData?.id;
-      
+
       if (!cartItemId) {
         console.error('❌ No cart item ID found in response:', createData);
         console.error('Response structure:', JSON.stringify(createData, null, 2));
@@ -627,7 +627,7 @@ export const cartAPI = {
   ): Promise<CartItem | null> {
     try {
       const token = await getAuthToken();
-      
+
       if (!token) {
         throw new Error('Not authenticated. Please log in first.');
       }
@@ -640,14 +640,14 @@ export const cartAPI = {
       if (updates.ad_position !== undefined) {
         payload.ad_position = String(updates.ad_position).trim();
       }
-      
+
       if (updates.ad_time_slot !== undefined) {
         payload.ad_time_slot = String(updates.ad_time_slot).trim();
       }
       if (updates.duration !== undefined) {
         payload.duration = updates.duration;
       }
-      
+
       if (updates.ad_days !== undefined) {
         payload.ad_days = updates.ad_days;
       }
@@ -689,7 +689,7 @@ export const cartAPI = {
 
     try {
       const token = await getAuthToken();
-      
+
       if (!token) {
         throw new Error('Not authenticated. Please log in first.');
       }
@@ -725,28 +725,28 @@ export const cartAPI = {
   async clear(): Promise<boolean> {
     try {
       const cart = await this.getAll();
-      
+
       if (cart.items.length === 0) {
         console.log('Cart is already empty');
         return true;
       }
 
       console.log(`🗑️ Clearing ${cart.items.length} items from cart`);
-      
+
       const deletePromises = cart.items.map((item) => {
         console.log('Deleting item:', item.id);
         return this.delete(item.id);
       });
-      
+
       const results = await Promise.all(deletePromises);
       const allDeleted = results.every((result) => result === true);
-      
+
       if (allDeleted) {
         console.log('✅ All items cleared successfully');
       } else {
         console.warn('⚠️ Some items failed to delete');
       }
-      
+
       return allDeleted;
     } catch (error) {
       console.error('❌ Error clearing cart:', error);

@@ -13,7 +13,7 @@ export interface TVCompareContextType {
 }
 
 const TVCompareContext = createContext<TVCompareContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export function TVCompareProvider({ children }: { children: ReactNode }) {
