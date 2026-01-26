@@ -3,7 +3,7 @@
 import { auth } from "@/lib/auth/authConfig";
 import { redirect } from "next/navigation";
 import { getMovies } from "@/lib/movies/getMovies";
-import WebPortalPageClient from "./WebPortalPageClient";
+import WebPortalPageClient from "../web-portals/WebPortalPageClient";
 
 interface PageProps {
   params: Promise<{

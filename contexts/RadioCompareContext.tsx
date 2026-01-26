@@ -13,7 +13,7 @@ export interface RadioCompareContextType {
 }
 
 const RadioCompareContext = createContext<RadioCompareContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export function RadioCompareProvider({ children }: { children: ReactNode }) {
@@ -64,7 +64,7 @@ export function useRadioCompare() {
   const context = useContext(RadioCompareContext);
   if (context === undefined) {
     throw new Error(
-      "useRadioCompare must be used within a RadioCompareProvider"
+      "useRadioCompare must be used within a RadioCompareProvider",
     );
   }
   return context;

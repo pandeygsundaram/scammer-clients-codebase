@@ -332,7 +332,7 @@ export default function CreateAuditionExpert() {
     roleFor: "Cast",
     characterName: "",
     roleType: "",
-    paymentBasis: {},
+    paymentBasis: null,
     gstBillRequired: "",
     gender: "",
     ageRangeMin: 0,
@@ -443,6 +443,7 @@ export default function CreateAuditionExpert() {
     projectId: string,
   ): FormData {
     const formData = new FormData();
+    console.log("Preparing form data for role:", projectId);
 
     // Common fields for both Cast and Crew
     formData.append("project_setup", projectId);
@@ -736,7 +737,7 @@ export default function CreateAuditionExpert() {
     if (role.paymentNotes)
       formData.append("payment[payment_description]", role.paymentNotes);
 
-    if (role.perDiem.id) {
+    if (role.perDiem?.id) {
       formData.append("payment[travel_allowances]", role.perDiem.id);
       if (role.perDiemAmount)
         formData.append(
@@ -795,6 +796,7 @@ export default function CreateAuditionExpert() {
         alert("Project ID not found!");
         return;
       }
+      console.log(projectId, "projectId");
 
       // Publish each role
       for (let i = 0; i < roles.length; i++) {
@@ -944,7 +946,10 @@ export default function CreateAuditionExpert() {
                     </Badge>
                   ))}
                   {projectData.language?.map((lang) => (
-                    <Badge key={lang.id} className="bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0 px-2 py-0.5 text-[10px] font-semibold">
+                    <Badge
+                      key={lang.id}
+                      className="bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0 px-2 py-0.5 text-[10px] font-semibold"
+                    >
                       {lang.name}
                     </Badge>
                   ))}

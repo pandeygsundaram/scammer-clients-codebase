@@ -58,7 +58,7 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
     (id: string | number) => {
       return compareList.some((item) => item.id === id);
     },
-    [compareList]
+    [compareList],
   );
 
   return (

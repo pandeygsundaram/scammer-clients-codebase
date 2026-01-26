@@ -7,8 +7,7 @@ import { AuthError } from "next-auth";
 // Sanitize redirect URL to prevent open redirect attacks (CVE-2025-48370 mitigation)
 const sanitizeRedirectUrl = (url: string | null | undefined): string => {
   if (!url) return "/";
-  const isSafeUrl =
-    url.startsWith("/") && !url.includes("://") && !url.includes("..");
+  const isSafeUrl = url.startsWith("/") && !url.includes("://") && !url.includes("..");
   return isSafeUrl ? url : "/";
 };
 
@@ -29,9 +28,7 @@ export async function googleSignIn(returnUrl?: string | null) {
     if (error instanceof AuthError) {
       switch (error.type) {
         case "OAuthSignInError":
-          throw new Error(
-            "Failed to authenticate with Google. Please try again."
-          );
+          throw new Error("Failed to authenticate with Google. Please try again.");
         case "CallbackRouteError":
           throw new Error("Authentication callback failed. Please try again.");
         default:

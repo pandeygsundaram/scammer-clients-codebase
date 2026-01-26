@@ -24,7 +24,10 @@ export const setName = async (name: string) => {
   name = name.trim();
 
   // Update the user's name in the database using Drizzle
-  await db.update(users).set({ name }).where(eq(users.id, uuid));
+  await db
+    .update(users)
+    .set({ name })
+    .where(eq(users.id, uuid));
 
   return true;
 };

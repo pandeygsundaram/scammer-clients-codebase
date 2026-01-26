@@ -3,12 +3,12 @@
 // ============================================================================
 // INFLUENCER & PROFILE TYPES
 // ============================================================================
-import { StaticImageData } from "next/image";
+import { StaticImageData } from 'next/image';
 
 export interface SocialMediaInfluencer {
   id: string;
   name: string;
-  type: "creator" | "business" | "brand" | "news-channel";
+  type: 'creator' | 'business' | 'brand' | 'news-channel';
   description: string;
   image: string;
   city: string;
@@ -34,7 +34,7 @@ export interface SocialMediaInfluencer {
 export interface InfluencerProfile {
   id: string;
   name: string;
-  type: "brand" | "news-channel" | "creator" | "business";
+  type: 'brand' | 'news-channel' | 'creator' | 'business';
   description: string;
   location: string;
   response: string;
@@ -50,7 +50,7 @@ export interface InfluencerProfile {
 // ============================================================================
 
 export interface Platform {
-  id: "youtube" | "meta" | "twitter" | "linkedin";
+  id: 'youtube' | 'meta' | 'twitter' | 'linkedin';
   name: string;
   icon: string;
   enabled: boolean;
@@ -226,11 +226,11 @@ export interface PackageEvent {
   id: string;
   name: string;
   enabled: boolean;
-  category: "pre-release" | "release-day" | "post-release";
+  category: 'pre-release' | 'release-day' | 'post-release';
 }
 
 export interface ContentTimeline {
-  category: "pre-release" | "release-day" | "post-release";
+  category: 'pre-release' | 'release-day' | 'post-release';
   items: {
     id: string;
     title: string;
@@ -344,7 +344,7 @@ export interface PackageDeliverable {
 }
 
 export interface PlatformContent {
-  platform: "youtube" | "meta" | "twitter" | "linkedin";
+  platform: 'youtube' | 'meta' | 'twitter' | 'linkedin';
   deliverables: PackageDeliverable[];
   events: PackageEvent[];
   configuration: Record<string, unknown>;
@@ -375,7 +375,7 @@ export interface Package {
   id: string;
   name: string;
   price: number;
-  status: "active" | "paused";
+  status: 'active' | 'paused';
   description: string;
   platforms: string[];
   contents: PlatformContent[];
@@ -433,10 +433,11 @@ export interface ComponentProps {
 // UTILITY TYPES
 // ============================================================================
 
-export type PlatformType = "youtube" | "meta" | "twitter" | "linkedin";
-export type PackageStatus = "active" | "paused" | "draft";
-export type EventCategory = "pre-release" | "release-day" | "post-release";
-export type InfluencerType = "creator" | "business" | "brand" | "news-channel";
+export type PlatformType = 'youtube' | 'meta' | 'twitter' | 'linkedin';
+export type PackageStatus = 'active' | 'paused' | 'draft';
+export type EventCategory = 'pre-release' | 'release-day' | 'post-release';
+export type InfluencerType = 'creator' | 'business' | 'brand' | 'news-channel';
+
 
 // ============================================================================
 // UTILITY TYPES

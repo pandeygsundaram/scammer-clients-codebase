@@ -50,13 +50,12 @@ export default function RecentProjects() {
           `/audition-projects/project-setup-details/${project.id}/`,
         );
         console.log("Project_Setup_Data", data);
-        if (data.is_completed === false) {
+        if (data?.is_completed === false) {
           dispatch(selectMovie(project));
           router.push(`/audition?tab=projectsetup`);
         } else {
           dispatch(selectMovie(data));
           router.push(`/audition?tab=create`);
-          // router.push(`/audition?tab=projectsetup`);
         }
       } catch (error) {
         console.error("Failed to fetch project setup details:", error);
