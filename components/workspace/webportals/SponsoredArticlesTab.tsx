@@ -1,120 +1,396 @@
-// components/workspace/webportals/SponsoredArticlesTab.tsx
+// components/workspace/webportals/SponsoredArticlesTab.tsx - COMPLETE WITH BACKEND INTEGRATION
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ArticleReviewCard } from './ArticleReviewCard';
+import { 
+  adTypeAPI, 
+  adPriceAPI, 
+  contentPriorityAPI,
+  contentRequirementsAPI 
+} from '@/lib/api/webPortal';
+import { AdType, AdPrice, ContentPriority, ContentRequirement } from '@/types/webPortal';
+import toast from 'react-hot-toast';
 
 export function SponsoredArticlesTab() {
   const [activeTab, setActiveTab] = useState<'details' | 'pricing' | 'review'>('details');
   const [showAddArticleForm, setShowAddArticleForm] = useState(false);
   const [showAddTimingForm, setShowAddTimingForm] = useState(false);
   const [showAddPriorityForm, setShowAddPriorityForm] = useState(false);
-  const [contentRequirements, setContentRequirements] = useState<string[]>(['Trailer embed']);
+  const [editingItem, setEditingItem] = useState<string | null>(null);
 
-  // Mock data
-  const articleTypes = [
-    {
-      id: 1,
-      name: 'Trailer Launch Article',
-      price: '₹45,000',
-      impressions: '24 hours',
-      wordCount: '400-1000 words'
-    },
-    {
-      id: 2,
-      name: 'Teaser Release Article',
-      price: '₹22,000',
-      impressions: '24 hours',
-      wordCount: '201-500 words'
-    },
-    {
-      id: 3,
-      name: 'Poster Reveal Article',
-      price: '₹18,000',
-      impressions: '24 hours',
-      wordCount: '201-500 words'
-    },
-    {
-      id: 4,
-      name: 'Song Release Article',
-      price: '₹22,000',
-      impressions: '24 hours',
-      wordCount: '201-500 words'
-    },
-    {
-      id: 5,
-      name: 'Press Meet Coverage',
-      price: '₹35,000',
-      impressions: '48 hours',
-      wordCount: '600-1000 words'
-    },
-    {
-      id: 6,
-      name: 'Interview Feature',
-      price: '₹45,000',
-      impressions: '48 hours',
-      wordCount: '601-1000 words'
-    },
-    {
-      id: 7,
-      name: 'Behind-the-scenes Article',
-      price: '₹40,000',
-      impressions: '48 hours',
-      wordCount: '601-1000 words'
-    },
-    {
-      id: 8,
-      name: 'Movie Release Announcement',
-      price: '₹50,000',
-      impressions: '24 hours',
-      wordCount: '1000-1500 words'
+  // Data states
+  const [articleTypes, setArticleTypes] = useState<AdType[]>([]);
+  const [publicationTimingOptions, setPublicationTimingOptions] = useState<AdPrice[]>([]);
+  const [contentPriorityOptions, setContentPriorityOptions] = useState<ContentPriority[]>([]);
+  const [contentRequirements, setContentRequirements] = useState<ContentRequirement[]>([]);
+
+  // Loading states
+  const [isLoadingArticles, setIsLoadingArticles] = useState(true);
+  const [isLoadingTiming, setIsLoadingTiming] = useState(true);
+  const [isLoadingPriority, setIsLoadingPriority] = useState(true);
+  const [isLoadingRequirements, setIsLoadingRequirements] = useState(true);
+
+  // Form states for Ad Type
+  const [articleForm, setArticleForm] = useState({
+    name: '',
+    description: '',
+    word_count: '',
+    duration: '',
+    estimate_reach: '',
+    base_price: '',
+    content_requirement: [] as string[],
+  });
+
+  // Form states for Ad Price (Timing)
+  const [timingForm, setTimingForm] = useState({
+    name: '',
+    description: '',
+    price_multiplier: '',
+  });
+
+  // Form states for Content Priority
+  const [priorityForm, setPriorityForm] = useState({
+    name: '',
+    description: '',
+    price_multiplier: '',
+  });
+
+  // Form states for Content Requirement
+  const [requirementForm, setRequirementForm] = useState({
+    name: '',
+    description: '',
+  });
+  const [showAddRequirementForm, setShowAddRequirementForm] = useState(false);
+
+  // Load all data on mount
+  useEffect(() => {
+    loadArticleTypes();
+    loadPublicationTiming();
+    loadContentPriority();
+    loadContentRequirements();
+  }, []);
+
+  // ============================================
+  // LOAD FUNCTIONS
+  // ============================================
+
+  const loadArticleTypes = async () => {
+    try {
+      setIsLoadingArticles(true);
+      const response = await adTypeAPI.getAll('sponsored_article');
+      setArticleTypes(response.data.results || []);
+    } catch (error) {
+      console.error('Error loading article types:', error);
+      toast.error('Failed to load article types');
+    } finally {
+      setIsLoadingArticles(false);
     }
-  ];
-
-  const publicationTimingOptions = [
-    {
-      id: 1,
-      name: 'Standard (78-72 hours)',
-      description: 'Regular publication schedule',
-      multiplier: '+0%'
-    },
-    {
-      id: 2,
-      name: 'Scheduled (+10%)',
-      description: 'Choose specific date & time',
-      multiplier: '+10%'
-    },
-    {
-      id: 3,
-      name: 'Express 24 hours (+30%)',
-      description: 'Publish within 24 hours',
-      multiplier: '+30%'
-    }
-  ];
-
-  const contentPriorityOptions = [
-    {
-      id: 1,
-      name: 'Normal Priority',
-      description: 'Standard section placement',
-      multiplier: '+0%'
-    },
-    {
-      id: 2,
-      name: 'Featured Priority (+25%)',
-      description: 'Highlighted in section',
-      multiplier: '+25%'
-    }
-  ];
-
-  const addRequirement = () => {
-    setContentRequirements([...contentRequirements, '']);
   };
 
-  const removeRequirement = (index: number) => {
-    setContentRequirements(contentRequirements.filter((_, i) => i !== index));
+  const loadPublicationTiming = async () => {
+    try {
+      setIsLoadingTiming(true);
+      const response = await adPriceAPI.getAll('sponsored_article');
+      setPublicationTimingOptions(response.data.results || []);
+    } catch (error) {
+      console.error('Error loading publication timing:', error);
+      toast.error('Failed to load publication timing options');
+    } finally {
+      setIsLoadingTiming(false);
+    }
+  };
+
+  const loadContentPriority = async () => {
+    try {
+      setIsLoadingPriority(true);
+      const response = await contentPriorityAPI.getAll('sponsored_article');
+      const data = response.data;
+      const items = Array.isArray(data) ? data : (data.results || []);
+      setContentPriorityOptions(items);
+    } catch (error) {
+      console.error('Error loading content priority:', error);
+      toast.error('Failed to load content priority options');
+    } finally {
+      setIsLoadingPriority(false);
+    }
+  };
+
+  const loadContentRequirements = async () => {
+    try {
+      setIsLoadingRequirements(true);
+      const response = await contentRequirementsAPI.getAll();
+      const data = response.data;
+      const items = Array.isArray(data) ? data : (data.results || []);
+      setContentRequirements(items);
+    } catch (error) {
+      console.error('Error loading content requirements:', error);
+      toast.error('Failed to load content requirements');
+    } finally {
+      setIsLoadingRequirements(false);
+    }
+  };
+
+  // ============================================
+  // ARTICLE TYPE (AD TYPE) CRUD
+  // ============================================
+
+  const handleCreateArticleType = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!articleForm.name.trim() || !articleForm.base_price) {
+      toast.error('Please fill in required fields');
+      return;
+    }
+
+    try {
+      await adTypeAPI.create({
+        name: articleForm.name,
+        category: 'sponsored_article',
+        description: articleForm.description,
+        word_count: articleForm.word_count,
+        duration: articleForm.duration,
+        estimate_reach: articleForm.estimate_reach,
+        base_price: articleForm.base_price,
+        content_requirement: articleForm.content_requirement,
+      });
+
+      toast.success('Article type created successfully');
+      setShowAddArticleForm(false);
+      resetArticleForm();
+      loadArticleTypes();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create article type';
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleUpdateArticleType = async (id: string) => {
+    if (!articleForm.name.trim() || !articleForm.base_price) {
+      toast.error('Please fill in required fields');
+      return;
+    }
+
+    try {
+      await adTypeAPI.update(id, {
+        name: articleForm.name,
+        description: articleForm.description,
+        word_count: articleForm.word_count,
+        duration: articleForm.duration,
+        estimate_reach: articleForm.estimate_reach,
+        base_price: articleForm.base_price,
+        content_requirement: articleForm.content_requirement,
+      });
+
+      toast.success('Article type updated successfully');
+      setEditingItem(null);
+      resetArticleForm();
+      loadArticleTypes();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update article type';
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleDeleteArticleType = async (id: string, name: string) => {
+    if (!confirm(`Delete "${name}"?`)) return;
+
+    try {
+      await adTypeAPI.delete(id);
+      toast.success('Article type deleted successfully');
+      loadArticleTypes();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete article type';
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleEditArticleType = (article: AdType) => {
+    setEditingItem(article.id);
+    setArticleForm({
+      name: article.name,
+      description: article.description,
+      word_count: article.word_count || '',
+      duration: article.duration || '',
+      estimate_reach: article.estimate_reach || '',
+      base_price: article.base_price,
+      content_requirement: article.content_requirement?.map(cr => cr.id.toString()) || [],
+    });
+    setShowAddArticleForm(true);
+  };
+
+  const resetArticleForm = () => {
+    setArticleForm({
+      name: '',
+      description: '',
+      word_count: '',
+      duration: '',
+      estimate_reach: '',
+      base_price: '',
+      content_requirement: [],
+    });
+  };
+
+  // ============================================
+  // PUBLICATION TIMING (AD PRICE) CRUD
+  // ============================================
+
+  const handleCreateTiming = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!timingForm.name.trim() || !timingForm.price_multiplier) {
+      toast.error('Please fill in required fields');
+      return;
+    }
+
+    try {
+      await adPriceAPI.create({
+        name: timingForm.name,
+        category: 'sponsored_article',
+        description: timingForm.description,
+        price_multiplier: timingForm.price_multiplier,
+      });
+
+      toast.success('Publication timing option created successfully');
+      setShowAddTimingForm(false);
+      resetTimingForm();
+      loadPublicationTiming();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create timing option';
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleDeleteTiming = async (id: string, name: string) => {
+    if (!confirm(`Delete "${name}"?`)) return;
+
+    try {
+      await adPriceAPI.delete(id);
+      toast.success('Timing option deleted successfully');
+      loadPublicationTiming();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete timing option';
+      toast.error(errorMessage);
+    }
+  };
+
+  const resetTimingForm = () => {
+    setTimingForm({
+      name: '',
+      description: '',
+      price_multiplier: '',
+    });
+  };
+
+  // ============================================
+  // CONTENT PRIORITY CRUD
+  // ============================================
+
+  const handleCreatePriority = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!priorityForm.name.trim() || !priorityForm.price_multiplier) {
+      toast.error('Please fill in required fields');
+      return;
+    }
+
+    try {
+      await contentPriorityAPI.create({
+        name: priorityForm.name,
+        category: 'sponsored_article',
+        description: priorityForm.description,
+        price_multiplier: priorityForm.price_multiplier,
+      });
+
+      toast.success('Content priority option created successfully');
+      setShowAddPriorityForm(false);
+      resetPriorityForm();
+      loadContentPriority();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create priority option';
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleDeletePriority = async (id: string, name: string) => {
+    if (!confirm(`Delete "${name}"?`)) return;
+
+    try {
+      await contentPriorityAPI.delete(id);
+      toast.success('Priority option deleted successfully');
+      loadContentPriority();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete priority option';
+      toast.error(errorMessage);
+    }
+  };
+
+  const resetPriorityForm = () => {
+    setPriorityForm({
+      name: '',
+      description: '',
+      price_multiplier: '',
+    });
+  };
+
+  // ============================================
+  // CONTENT REQUIREMENTS CRUD
+  // ============================================
+
+  const handleCreateRequirement = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!requirementForm.name.trim()) {
+      toast.error('Please enter requirement name');
+      return;
+    }
+
+    try {
+      await contentRequirementsAPI.create({
+        name: requirementForm.name,
+        description: requirementForm.description,
+      });
+
+      toast.success('Content requirement created successfully');
+      setShowAddRequirementForm(false);
+      resetRequirementForm();
+      loadContentRequirements();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create requirement';
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleDeleteRequirement = async (id: string, name: string) => {
+    if (!confirm(`Delete "${name}"?`)) return;
+
+    try {
+      await contentRequirementsAPI.delete(id);
+      toast.success('Requirement deleted successfully');
+      loadContentRequirements();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete requirement';
+      toast.error(errorMessage);
+    }
+  };
+
+  const resetRequirementForm = () => {
+    setRequirementForm({
+      name: '',
+      description: '',
+    });
+  };
+
+  const toggleRequirementSelection = (reqId: string) => {
+    setArticleForm(prev => ({
+      ...prev,
+      content_requirement: prev.content_requirement.includes(reqId)
+        ? prev.content_requirement.filter(id => id !== reqId)
+        : [...prev.content_requirement, reqId]
+    }));
   };
 
   return (
@@ -165,11 +441,15 @@ export function SponsoredArticlesTab() {
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Manage Ad ArticleTypes</h3>
+                <h3 className="text-lg font-semibold text-gray-900">Manage Ad Article Types</h3>
                 <p className="text-sm text-gray-600 mt-1">Add, edit, or delete sub-types for this category</p>
               </div>
               <button
-                onClick={() => setShowAddArticleForm(!showAddArticleForm)}
+                onClick={() => {
+                  setShowAddArticleForm(!showAddArticleForm);
+                  setEditingItem(null);
+                  resetArticleForm();
+                }}
                 className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
               >
                 <Plus className="w-4 h-4" />
@@ -177,10 +457,12 @@ export function SponsoredArticlesTab() {
               </button>
             </div>
 
-            {/* Add Article Form */}
+            {/* Add/Edit Article Form */}
             {showAddArticleForm && (
-              <div className="mb-6 bg-gray-50 rounded-lg p-6 border border-gray-200">
-                <h4 className="text-base font-semibold text-gray-900 mb-4">Add New Sub-Type</h4>
+              <form onSubmit={editingItem ? (e) => { e.preventDefault(); handleUpdateArticleType(editingItem); } : handleCreateArticleType} className="mb-6 bg-gray-50 rounded-lg p-6 border border-gray-200">
+                <h4 className="text-base font-semibold text-gray-900 mb-4">
+                  {editingItem ? 'Edit Article Type' : 'Add New Article Type'}
+                </h4>
                 
                 <div className="space-y-4">
                   {/* Article Name & Base Price */}
@@ -191,8 +473,11 @@ export function SponsoredArticlesTab() {
                       </label>
                       <input
                         type="text"
+                        value={articleForm.name}
+                        onChange={(e) => setArticleForm({ ...articleForm, name: e.target.value })}
                         placeholder="eg., Trailer Launch Article"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        required
                       />
                     </div>
                     <div>
@@ -200,9 +485,12 @@ export function SponsoredArticlesTab() {
                         Base Price (₹)*
                       </label>
                       <input
-                        type="text"
+                        type="number"
+                        value={articleForm.base_price}
+                        onChange={(e) => setArticleForm({ ...articleForm, base_price: e.target.value })}
                         placeholder="eg., 45000"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        required
                       />
                     </div>
                   </div>
@@ -214,7 +502,9 @@ export function SponsoredArticlesTab() {
                     </label>
                     <input
                       type="text"
-                      placeholder="eg., 45000"
+                      value={articleForm.word_count}
+                      onChange={(e) => setArticleForm({ ...articleForm, word_count: e.target.value })}
+                      placeholder="eg., 400-1000 words"
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                     />
                   </div>
@@ -227,6 +517,8 @@ export function SponsoredArticlesTab() {
                       </label>
                       <input
                         type="text"
+                        value={articleForm.duration}
+                        onChange={(e) => setArticleForm({ ...articleForm, duration: e.target.value })}
                         placeholder="eg., 72 hours"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                       />
@@ -237,6 +529,8 @@ export function SponsoredArticlesTab() {
                       </label>
                       <input
                         type="text"
+                        value={articleForm.estimate_reach}
+                        onChange={(e) => setArticleForm({ ...articleForm, estimate_reach: e.target.value })}
                         placeholder="eg., 1,25,000 impressions"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                       />
@@ -250,104 +544,171 @@ export function SponsoredArticlesTab() {
                     </label>
                     <textarea
                       rows={3}
-                      placeholder="Describe this sub-type..."
+                      value={articleForm.description}
+                      onChange={(e) => setArticleForm({ ...articleForm, description: e.target.value })}
+                      placeholder="Describe this article type..."
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-sm"
                     />
                   </div>
 
                   {/* Content Requirements */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Content Requirements
-                    </label>
-                    <div className="space-y-2">
-                      {contentRequirements.map((req, index) => (
-                        <div key={index} className="flex gap-2">
-                          <input
-                            type="text"
-                            value={req}
-                            onChange={(e) => {
-                              const newReqs = [...contentRequirements];
-                              newReqs[index] = e.target.value;
-                              setContentRequirements(newReqs);
-                            }}
-                            placeholder="eg., Trailer embed, Cast quotes, Story teaser, 3-5 images"
-                            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                          />
-                          {index === 0 && (
-                            <button
-                              onClick={addRequirement}
-                              className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
-                            >
-                              Add
-                            </button>
-                          )}
-                          {index > 0 && (
-                            <button
-                              onClick={() => removeRequirement(index)}
-                              className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                      {contentRequirements[0] && (
-                        <div className="flex gap-2">
-                          <span className="px-3 py-1 bg-gray-200 text-gray-700 rounded text-sm">
-                            {contentRequirements[0]}
-                            <button
-                              onClick={() => setContentRequirements(contentRequirements.filter((_, i) => i !== 0))}
-                              className="ml-2 text-gray-500 hover:text-gray-700"
-                            >
-                              <X className="w-3 h-3 inline" />
-                            </button>
-                          </span>
-                        </div>
-                      )}
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block text-sm font-medium text-gray-700">
+                        Content Requirements
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddRequirementForm(true)}
+                        className="text-xs text-blue-600 hover:text-blue-700"
+                      >
+                        + Add New
+                      </button>
                     </div>
+                    
+                    {isLoadingRequirements ? (
+                      <p className="text-sm text-gray-500">Loading requirements...</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {contentRequirements.map((req) => (
+                          <button
+                            key={req.id}
+                            type="button"
+                            onClick={() => toggleRequirementSelection(req.id)}
+                            className={cn(
+                              "px-3 py-1 text-xs rounded-full border transition-colors",
+                              articleForm.content_requirement.includes(req.id)
+                                ? "bg-blue-100 text-blue-700 border-blue-200"
+                                : "bg-gray-100 text-gray-700 border-gray-200 hover:border-blue-300"
+                            )}
+                          >
+                            {req.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Action Buttons */}
                   <div className="flex items-center gap-3 pt-2">
-                    <button className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium">
-                      + Add Sub-Type
+                    <button 
+                      type="submit"
+                      className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
+                    >
+                      {editingItem ? 'Update Article Type' : '+ Add Article Type'}
                     </button>
                     <button
-                      onClick={() => setShowAddArticleForm(false)}
+                      type="button"
+                      onClick={() => {
+                        setShowAddArticleForm(false);
+                        setEditingItem(null);
+                        resetArticleForm();
+                      }}
                       className="px-6 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
                     >
                       Cancel
                     </button>
                   </div>
                 </div>
+              </form>
+            )}
+
+            {/* Add Requirement Modal */}
+            {showAddRequirementForm && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-4">Add Content Requirement</h4>
+                  <form onSubmit={handleCreateRequirement} className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Requirement Name*
+                      </label>
+                      <input
+                        type="text"
+                        value={requirementForm.name}
+                        onChange={(e) => setRequirementForm({ ...requirementForm, name: e.target.value })}
+                        placeholder="eg., Trailer embed"
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Description
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={requirementForm.description}
+                        onChange={(e) => setRequirementForm({ ...requirementForm, description: e.target.value })}
+                        placeholder="Describe this requirement..."
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-sm"
+                      />
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="submit"
+                        className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                      >
+                        Add Requirement
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddRequirementForm(false);
+                          resetRequirementForm();
+                        }}
+                        className="flex-1 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
             )}
 
             {/* Article Types List */}
-            <div className="space-y-3">
-              {articleTypes.map((article) => (
-                <div
-                  key={article.id}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-                >
-                  <div className="flex-1">
-                    <h4 className="font-medium text-gray-900 mb-1">{article.name}</h4>
-                    <p className="text-sm text-gray-600">
-                      {article.price} · {article.impressions} · {article.wordCount}
-                    </p>
+            {isLoadingArticles ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="h-20 bg-gray-100 rounded-lg animate-pulse"></div>
+                ))}
+              </div>
+            ) : articleTypes.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No article types yet. Create your first one!
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {articleTypes.map((article) => (
+                  <div
+                    key={article.id}
+                    className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                  >
+                    <div className="flex-1">
+                      <h4 className="font-medium text-gray-900 mb-1">{article.name}</h4>
+                      <p className="text-sm text-gray-600">
+                        ₹{article.base_price} · {article.duration} · {article.word_count}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button 
+                        onClick={() => handleEditArticleType(article)}
+                        className="p-2 text-gray-400 hover:text-blue-600 transition-colors"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteArticleType(article.id, article.name)}
+                        className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button className="p-2 text-gray-400 hover:text-red-600 transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -373,7 +734,7 @@ export function SponsoredArticlesTab() {
 
             {/* Add Timing Form */}
             {showAddTimingForm && (
-              <div className="mb-6 bg-gray-50 rounded-lg p-6 border border-gray-200">
+              <form onSubmit={handleCreateTiming} className="mb-6 bg-gray-50 rounded-lg p-6 border border-gray-200">
                 <h4 className="text-base font-semibold text-gray-900 mb-4">Add New Timing Option</h4>
                 
                 <div className="space-y-4">
@@ -384,8 +745,11 @@ export function SponsoredArticlesTab() {
                       </label>
                       <input
                         type="text"
-                        placeholder="eg., Express 24 hours (+30%)"
+                        value={timingForm.name}
+                        onChange={(e) => setTimingForm({ ...timingForm, name: e.target.value })}
+                        placeholder="eg., Express 24 hours"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        required
                       />
                     </div>
                     <div>
@@ -393,9 +757,13 @@ export function SponsoredArticlesTab() {
                         Price Multiplier (%)*
                       </label>
                       <input
-                        type="text"
-                        placeholder="eg., 0"
+                        type="number"
+                        step="0.01"
+                        value={timingForm.price_multiplier}
+                        onChange={(e) => setTimingForm({ ...timingForm, price_multiplier: e.target.value })}
+                        placeholder="eg., 30"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        required
                       />
                     </div>
                   </div>
@@ -406,51 +774,75 @@ export function SponsoredArticlesTab() {
                     </label>
                     <input
                       type="text"
+                      value={timingForm.description}
+                      onChange={(e) => setTimingForm({ ...timingForm, description: e.target.value })}
                       placeholder="eg., publish within 24 hours"
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                     />
                   </div>
 
                   <div className="flex items-center gap-3 pt-2">
-                    <button className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium">
-                      + Add Sub-Type
+                    <button 
+                      type="submit"
+                      className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
+                    >
+                      + Add Option
                     </button>
                     <button
-                      onClick={() => setShowAddTimingForm(false)}
+                      type="button"
+                      onClick={() => {
+                        setShowAddTimingForm(false);
+                        resetTimingForm();
+                      }}
                       className="px-6 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
                     >
                       Cancel
                     </button>
                   </div>
                 </div>
-              </div>
+              </form>
             )}
 
             {/* Timing Options List */}
-            <div className="space-y-3">
-              {publicationTimingOptions.map((option) => (
-                <div
-                  key={option.id}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
-                >
-                  <div className="flex-1">
-                    <h4 className="font-medium text-gray-900 mb-1">{option.name}</h4>
-                    <p className="text-sm text-gray-600">{option.description}</p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm font-semibold text-gray-900">{option.multiplier}</span>
-                    <div className="flex items-center gap-2">
-                      <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button className="p-2 text-gray-400 hover:text-red-600 transition-colors">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+            {isLoadingTiming ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="h-16 bg-gray-100 rounded-lg animate-pulse"></div>
+                ))}
+              </div>
+            ) : publicationTimingOptions.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No timing options yet. Create your first one!
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {publicationTimingOptions.map((option) => (
+                  <div
+                    key={option.id}
+                    className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+                  >
+                    <div className="flex-1">
+                      <h4 className="font-medium text-gray-900 mb-1">{option.name}</h4>
+                      <p className="text-sm text-gray-600">{option.description}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-sm font-semibold text-gray-900">+{option.price_multiplier}%</span>
+                      <div className="flex items-center gap-2">
+                        <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button 
+                          onClick={() => handleDeleteTiming(option.id, option.name)}
+                          className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Content Priority Options */}
@@ -471,7 +863,7 @@ export function SponsoredArticlesTab() {
 
             {/* Add Priority Form */}
             {showAddPriorityForm && (
-              <div className="mb-6 bg-gray-50 rounded-lg p-6 border border-gray-200">
+              <form onSubmit={handleCreatePriority} className="mb-6 bg-gray-50 rounded-lg p-6 border border-gray-200">
                 <h4 className="text-base font-semibold text-gray-900 mb-4">Add New Content Priority Option</h4>
                 
                 <div className="space-y-4">
@@ -482,8 +874,11 @@ export function SponsoredArticlesTab() {
                       </label>
                       <input
                         type="text"
+                        value={priorityForm.name}
+                        onChange={(e) => setPriorityForm({ ...priorityForm, name: e.target.value })}
                         placeholder="eg., Featured Priority"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        required
                       />
                     </div>
                     <div>
@@ -491,9 +886,13 @@ export function SponsoredArticlesTab() {
                         Price Multiplier (%)*
                       </label>
                       <input
-                        type="text"
-                        placeholder="eg., 0"
+                        type="number"
+                        step="0.01"
+                        value={priorityForm.price_multiplier}
+                        onChange={(e) => setPriorityForm({ ...priorityForm, price_multiplier: e.target.value })}
+                        placeholder="eg., 25"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        required
                       />
                     </div>
                   </div>
@@ -504,51 +903,75 @@ export function SponsoredArticlesTab() {
                     </label>
                     <input
                       type="text"
+                      value={priorityForm.description}
+                      onChange={(e) => setPriorityForm({ ...priorityForm, description: e.target.value })}
                       placeholder="eg., Highlighted in section"
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                     />
                   </div>
 
                   <div className="flex items-center gap-3 pt-2">
-                    <button className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium">
-                      + Add Sub-Type
+                    <button 
+                      type="submit"
+                      className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
+                    >
+                      + Add Option
                     </button>
                     <button
-                      onClick={() => setShowAddPriorityForm(false)}
+                      type="button"
+                      onClick={() => {
+                        setShowAddPriorityForm(false);
+                        resetPriorityForm();
+                      }}
                       className="px-6 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
                     >
                       Cancel
                     </button>
                   </div>
                 </div>
-              </div>
+              </form>
             )}
 
             {/* Priority Options List */}
-            <div className="space-y-3">
-              {contentPriorityOptions.map((option) => (
-                <div
-                  key={option.id}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
-                >
-                  <div className="flex-1">
-                    <h4 className="font-medium text-gray-900 mb-1">{option.name}</h4>
-                    <p className="text-sm text-gray-600">{option.description}</p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm font-semibold text-gray-900">{option.multiplier}</span>
-                    <div className="flex items-center gap-2">
-                      <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button className="p-2 text-gray-400 hover:text-red-600 transition-colors">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+            {isLoadingPriority ? (
+              <div className="space-y-3">
+                {[1, 2].map(i => (
+                  <div key={i} className="h-16 bg-gray-100 rounded-lg animate-pulse"></div>
+                ))}
+              </div>
+            ) : contentPriorityOptions.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No priority options yet. Create your first one!
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {contentPriorityOptions.map((option) => (
+                  <div
+                    key={option.id}
+                    className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+                  >
+                    <div className="flex-1">
+                      <h4 className="font-medium text-gray-900 mb-1">{option.name}</h4>
+                      <p className="text-sm text-gray-600">{option.description}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-sm font-semibold text-gray-900">+{option.price_multiplier}%</span>
+                      <div className="flex items-center gap-2">
+                        <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button 
+                          onClick={() => handleDeletePriority(option.id, option.name)}
+                          className="p-2 text-gray-400 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
-// lib/api/radioProfile.ts
+// lib/api/radioProfile.ts - COMPLETE WITH DETAILED LOGGING
 
-import { API_ENDPOINTS, apiRequest, getAuthToken } from "../config";
+import { API_ENDPOINTS, getAuthToken } from "../config";
 
 export interface City {
   id: string;
@@ -24,7 +24,7 @@ export interface RadioProfile {
   total_listeners: string;
   description: string;
   image: string | null;
-  campaign_tax: number;
+  campaign_tax: number | null;
   min_duration: number;
 }
 
@@ -82,7 +82,6 @@ export const radioProfileAPI = {
         const errorData = await response.json().catch(() => ({}));
         console.log('📍 Radio Profile error response:', errorData);
         
-        // Check if error is "No agency found"
         if (errorData.errors?.agency?.[0] === "No agency found for this user") {
           console.log('ℹ️ No radio profile exists yet - new user');
           return null;
@@ -97,7 +96,20 @@ export const radioProfileAPI = {
       }
 
       const result: RadioProfileResponse = await response.json();
-      console.log("📍 Radio Profile response:", result);
+      
+      // ✅ Detailed logging
+      console.log("📍 ========== RADIO PROFILE RESPONSE ==========");
+      console.log("📍 Status Code:", result.status_code);
+      console.log("📍 Status:", result.status);
+      console.log("📍 Message:", result.message);
+      console.log("📍 Profile ID:", result.data?.id);
+      console.log("📍 Profile Name:", result.data?.name);
+      console.log("📍 Media Type:", result.data?.media_type);
+      console.log("📍 Is Active:", result.data?.is_active);
+      console.log("📍 Frequency:", result.data?.frequency);
+      console.log("📍 City:", result.data?.city?.name);
+      console.log("📍 Language:", result.data?.primary_language?.name);
+      console.log("📍 ==============================================");
 
       if (!result.status) {
         console.log('ℹ️ API returned status: false - no profile exists');
@@ -105,7 +117,8 @@ export const radioProfileAPI = {
       }
 
       if (result.data) {
-        console.log(`✅ Radio profile loaded - Name: ${result.data.name}, Frequency: ${result.data.frequency}`);
+        console.log(`✅ Radio profile loaded successfully`);
+        console.log(`✅ Using media ID: ${result.data.id} for ad format operations`);
         return result.data;
       }
 
