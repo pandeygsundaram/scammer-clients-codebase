@@ -20,7 +20,7 @@ export default function PositionsSection({
     price_multiplier: "1.0",
   });
   const [editingPosition, setEditingPosition] = useState<AdPosition | null>(
-    null
+    null,
   );
   const [editFormData, setEditFormData] = useState({
     name: "",
@@ -45,11 +45,11 @@ export default function PositionsSection({
   // Helper function to generate label from multiplier
   const generateLabel = (multiplier: number): string => {
     const increase = ((multiplier - 1) * 100).toFixed(0);
-    
+
     if (increase === "0") {
       return "Std";
     }
-    
+
     return `${Number(increase) >= 0 ? "+" : ""}${increase}%`;
   };
 
@@ -162,13 +162,25 @@ export default function PositionsSection({
               {/* Calculation Note */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
                 <div className="flex-shrink-0">
-                  <svg className="w-5 h-5 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                  <svg
+                    className="w-5 h-5 text-blue-600 mt-0.5"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                      clipRule="evenodd"
+                    />
                   </svg>
                 </div>
                 <div>
                   <p className="text-sm text-blue-800">
-                    <span className="font-semibold">Calculation Note:</span> This multiplier applies to the <span className="font-semibold">Format Base Price</span>. Final Cost = Format Price × Position Multiplier × Day Multiplier.
+                    <span className="font-semibold">Calculation Note:</span>{" "}
+                    This multiplier applies to the{" "}
+                    <span className="font-semibold">Format Base Price</span>.
+                    Final Cost = Format Price × Position Multiplier × Day
+                    Multiplier.
                   </p>
                 </div>
               </div>
@@ -260,13 +272,25 @@ export default function PositionsSection({
               {/* Calculation Note */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
                 <div className="flex-shrink-0">
-                  <svg className="w-5 h-5 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                  <svg
+                    className="w-5 h-5 text-blue-600 mt-0.5"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                      clipRule="evenodd"
+                    />
                   </svg>
                 </div>
                 <div>
                   <p className="text-sm text-blue-800">
-                    <span className="font-semibold">Calculation Note:</span> This multiplier applies to the <span className="font-semibold">Format Base Price</span>. Final Cost = Format Price × Position Multiplier × Day Multiplier.
+                    <span className="font-semibold">Calculation Note:</span>{" "}
+                    This multiplier applies to the{" "}
+                    <span className="font-semibold">Format Base Price</span>.
+                    Final Cost = Format Price × Position Multiplier × Day
+                    Multiplier.
                   </p>
                 </div>
               </div>
@@ -375,7 +399,9 @@ export default function PositionsSection({
                 // Always generate label from multiplier
                 const displayLabel = generateLabel(position.price_multiplier);
 
-                const examplePrice = (100000 * position.price_multiplier).toLocaleString();
+                const examplePrice = (
+                  100000 * position.price_multiplier
+                ).toLocaleString();
 
                 return (
                   <motion.div
@@ -391,7 +417,10 @@ export default function PositionsSection({
                           {position.name}
                         </h4>
                         <p className="text-sm text-gray-600">
-                          Multiplier: <span className="font-medium">{position.price_multiplier}x</span>
+                          Multiplier:{" "}
+                          <span className="font-medium">
+                            {position.price_multiplier}x
+                          </span>
                         </p>
                       </div>
                       <div className="flex items-center gap-2">

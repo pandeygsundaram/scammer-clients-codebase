@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { NewsAgency } from '@/lib/api/newsAgency';
+import React, { createContext, useContext, useState, ReactNode } from "react";
+import { NewsAgency } from "@/lib/api/newsAgency";
 
 interface NewspaperContextType {
   compareList: NewsAgency[];
@@ -12,7 +12,9 @@ interface NewspaperContextType {
   isComparing: (id: string | number) => boolean;
 }
 
-const NewspaperContext = createContext<NewspaperContextType | undefined>(undefined);
+const NewspaperContext = createContext<NewspaperContextType | undefined>(
+  undefined,
+);
 
 export function NewspaperProvider({ children }: { children: ReactNode }) {
   const [compareList, setCompareList] = useState<NewsAgency[]>([]);
@@ -77,7 +79,7 @@ export function NewspaperProvider({ children }: { children: ReactNode }) {
 export function useNewspaper() {
   const context = useContext(NewspaperContext);
   if (context === undefined) {
-    throw new Error('useNewspaper must be used within a NewspaperProvider');
+    throw new Error("useNewspaper must be used within a NewspaperProvider");
   }
   return context;
 }

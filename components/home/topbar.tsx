@@ -4,8 +4,8 @@ import { IoSearchOutline, IoNotificationsOutline } from "react-icons/io5";
 import { FaUserCircle } from "react-icons/fa";
 import { useState, useRef, useEffect } from "react";
 // using standard <img> for small icons to simplify vertical alignment
-import { handleSignOut } from '@/lib/auth/signOutServerAction';
-import { useRouter } from 'next/navigation';
+import { handleSignOut } from "@/lib/auth/signOutServerAction";
+import { useRouter } from "next/navigation";
 
 interface TopbarProps {
   name?: string;
@@ -17,7 +17,6 @@ export default function Topbar({ name = "Sam" }: TopbarProps) {
   const router = useRouter();
 
   useEffect(() => {
-
     function onDoc(e: MouseEvent) {
       if (!wrapperRef.current) return;
       if (!wrapperRef.current.contains(e.target as Node)) {
@@ -25,30 +24,26 @@ export default function Topbar({ name = "Sam" }: TopbarProps) {
       }
     }
 
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
   return (
     <header className="flex justify-between items-center px-6 h-[70px] bg-white">
       {/* Search */}
       <div className="flex items-center gap-3 w-1/3 px-3 h-10 rounded-lg">
-        {/* <IoSearchOutline className="text-gray-500 text-lg" />
+        <IoSearchOutline className="text-gray-500 text-lg" />
         <input
           type="text"
           placeholder="Search"
           className="bg-transparent outline-none w-full text-sm"
-        /> */}
+        />
       </div>
 
       {/* Right Controls */}
       <div className="flex items-center gap-6">
         <button className="cursor-pointer bg-blue-100 p-3 rounded-full hover:bg-gray-100 transition relative">
-          <img
-            src="/chat.svg"
-            alt="chat"
-            className="h-4 w-4"
-          />
+          <img src="/chat.svg" alt="chat" className="h-4 w-4" />
         </button>
         <button className="relative cursor-pointer hover:bg-gray-200 p-2 rounded-full transition bg-gray-100">
           <IoNotificationsOutline className="text-2xl text-gray-600" />
@@ -73,25 +68,35 @@ export default function Topbar({ name = "Sam" }: TopbarProps) {
               <button
                 className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-3"
                 onClick={() => {
-                  router.push('/settings');
+                  router.push("/settings");
                   setOpen(false);
                 }}
               >
-                <img src="/icons/settings.svg" alt="Settings" className="inline-block align-middle h-5 w-5 flex-shrink-0" />
-                <span className="align-middle leading-none text-gray-800">Settings</span>
+                <img
+                  src="/icons/settings.svg"
+                  alt="Settings"
+                  className="inline-block align-middle h-5 w-5 flex-shrink-0"
+                />
+                <span className="align-middle leading-none text-gray-800">
+                  Settings
+                </span>
               </button>
               <button
                 className="w-full text-left px-4 py-3 text-red-600 hover:bg-gray-50 flex items-center gap-3"
                 onClick={async () => {
                   try {
                     await handleSignOut();
-                    router.push('/auth/login');
+                    router.push("/auth/login");
                   } catch (err) {
-                    console.error('Sign out failed', err);
+                    console.error("Sign out failed", err);
                   }
                 }}
               >
-                <img src="/icons/logout.svg" alt="Log out" className="inline-block align-middle h-5 w-5 flex-shrink-0" />
+                <img
+                  src="/icons/logout.svg"
+                  alt="Log out"
+                  className="inline-block align-middle h-5 w-5 flex-shrink-0"
+                />
                 <span className="align-middle leading-none">Log out</span>
               </button>
             </div>

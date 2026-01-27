@@ -20,23 +20,56 @@ import { MinimumConstraints } from "@/components/workspace/posters/product-build
 import { DeliveryOptions } from "@/components/workspace/posters/product-builder/DeliveryOptions";
 import { StandeeLiveQuotePreview } from "@/components/workspace/posters/standee-builder/StandeeLiveQuotePreview";
 
-import { usePosterManagement, useDeliveryOptions } from "@/lib/api/usePrintMaster";
+import {
+  usePosterManagement,
+  useDeliveryOptions,
+} from "@/lib/api/usePrintMaster";
 import { transformStandeeUIToAPI } from "@/lib/utils/printMasterTransformers";
 import { toast } from "sonner";
 
 export default function StandeeBuilder() {
-  const { createPoster, fetchPoster, updatePoster, loading: apiLoading } = usePosterManagement();
-  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } = useDeliveryOptions();
+  const {
+    createPoster,
+    fetchPoster,
+    updatePoster,
+    loading: apiLoading,
+  } = usePosterManagement();
+  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } =
+    useDeliveryOptions();
 
   const [productType, setProductType] = useState("Standee");
   const [productTitle, setProductTitle] = useState("");
   const [productDescription, setProductDescription] = useState("");
 
   const [variants, setVariants] = useState([
-    { id: "1", name: "Roll Up Standee", subtitle: "Premium Aluminum Base", baseCost: 850, enabled: true },
-    { id: "2", name: "Sunboard", subtitle: "Rigid Foam Board", baseCost: 0, enabled: true },
-    { id: "3", name: "Iron Frame", subtitle: "Heavy Duty Frame", baseCost: 600, enabled: true },
-    { id: "4", name: "Life-size Die-Cut", subtitle: "Custom Shape Cutout", baseCost: 1500, enabled: true },
+    {
+      id: "1",
+      name: "Roll Up Standee",
+      subtitle: "Premium Aluminum Base",
+      baseCost: 850,
+      enabled: true,
+    },
+    {
+      id: "2",
+      name: "Sunboard",
+      subtitle: "Rigid Foam Board",
+      baseCost: 0,
+      enabled: true,
+    },
+    {
+      id: "3",
+      name: "Iron Frame",
+      subtitle: "Heavy Duty Frame",
+      baseCost: 600,
+      enabled: true,
+    },
+    {
+      id: "4",
+      name: "Life-size Die-Cut",
+      subtitle: "Custom Shape Cutout",
+      baseCost: 1500,
+      enabled: true,
+    },
   ]);
 
   const [dimensions, setDimensions] = useState([
@@ -71,7 +104,12 @@ export default function StandeeBuilder() {
   // ✅ FIXED: Start with default options
   const [deliveryOptions, setDeliveryOptions] = useState([
     { id: "default-1", name: "Rush (24 Hours)", surcharge: 25, enabled: true },
-    { id: "default-2", name: "Super Rush (12 Hours)", surcharge: 50, enabled: false },
+    {
+      id: "default-2",
+      name: "Super Rush (12 Hours)",
+      surcharge: 50,
+      enabled: false,
+    },
   ]);
 
   // Live Preview State
@@ -86,22 +124,24 @@ export default function StandeeBuilder() {
 
   // ✅ FIXED: Replace instead of append
   useEffect(() => {
-    fetchDeliveryOptions().then((options) => {
-      if (options && options.length > 0) {
-        const mappedOptions = options
-          .filter(opt => opt.code && opt.name)
-          .map((opt) => ({
-            id: opt.id || `api-${Date.now()}-${Math.random()}`,
-            name: opt.name || '',
-            surcharge: 25,
-            enabled: false,
-          }));
-        
-        setDeliveryOptions(mappedOptions);
-      }
-    }).catch(error => {
-      console.error('Error fetching delivery options:', error);
-    });
+    fetchDeliveryOptions()
+      .then((options) => {
+        if (options && options.length > 0) {
+          const mappedOptions = options
+            .filter((opt) => opt.code && opt.name)
+            .map((opt) => ({
+              id: opt.id || `api-${Date.now()}-${Math.random()}`,
+              name: opt.name || "",
+              surcharge: 25,
+              enabled: false,
+            }));
+
+          setDeliveryOptions(mappedOptions);
+        }
+      })
+      .catch((error) => {
+        console.error("Error fetching delivery options:", error);
+      });
   }, [fetchDeliveryOptions]);
 
   // Calculate Preview Data
@@ -137,24 +177,42 @@ export default function StandeeBuilder() {
       .filter((d) => d.enabled)
       .map((d) => ({
         name: d.name,
-        time: d.name.includes("24") ? "24 Hours" : d.name.includes("12") ? "12 Hours" : "1 Hour",
+        time: d.name.includes("24")
+          ? "24 Hours"
+          : d.name.includes("12")
+            ? "12 Hours"
+            : "1 Hour",
         price: `+${d.surcharge}%`,
       })),
   ];
 
   const discountTiers = [
-    { range: "50-99 pcs", discount: "5% OFF", active: quantity >= 50 && quantity <= 99 },
-    { range: "100-499 pcs", discount: "10% OFF", active: quantity >= 100 && quantity <= 499 },
+    {
+      range: "50-99 pcs",
+      discount: "5% OFF",
+      active: quantity >= 50 && quantity <= 99,
+    },
+    {
+      range: "100-499 pcs",
+      discount: "10% OFF",
+      active: quantity >= 100 && quantity <= 499,
+    },
     { range: "500+ pcs", discount: "15% OFF", active: quantity >= 500 },
   ];
 
   // Calculate pricing
-  const selectedDimensionData = dimensions.find((d) => d.id === selectedDimension);
+  const selectedDimensionData = dimensions.find(
+    (d) => d.id === selectedDimension,
+  );
   const selectedVariantData = variants.find((v) => v.id === selectedVariant);
-  const selectedMaterialData = materials.find((m) => m.name === selectedMaterial);
+  const selectedMaterialData = materials.find(
+    (m) => m.name === selectedMaterial,
+  );
   const selectedFinishData = finishes.find((f) => f.name === selectedFinish);
 
-  const sqft = selectedDimensionData ? selectedDimensionData.width * selectedDimensionData.height : 0;
+  const sqft = selectedDimensionData
+    ? selectedDimensionData.width * selectedDimensionData.height
+    : 0;
   const baseMaterialCost = (selectedMaterialData?.price || 0) * sqft;
   const standCost = selectedVariantData?.baseCost || 0;
   const finishingCost = (selectedFinishData?.extraCost || 0) * sqft;
@@ -177,7 +235,11 @@ export default function StandeeBuilder() {
     { label: "Base Material", value: `₹${Math.round(baseMaterialCost)}` },
     { label: "Finishing", value: `₹${Math.round(finishingCost)}` },
     { label: "Stand/Structure", value: `₹${standCost}` },
-    { label: "Bulk Discount", value: `-₹${Math.round(discountAmount / quantity)}`, isDiscount: true },
+    {
+      label: "Bulk Discount",
+      value: `-₹${Math.round(discountAmount / quantity)}`,
+      isDiscount: true,
+    },
     { label: "GST (18%)", value: `₹${Math.round(gst / quantity)}` },
   ];
 
@@ -210,7 +272,11 @@ export default function StandeeBuilder() {
   };
 
   const handleCancel = () => {
-    if (window.confirm("Are you sure you want to cancel? All unsaved changes will be lost.")) {
+    if (
+      window.confirm(
+        "Are you sure you want to cancel? All unsaved changes will be lost.",
+      )
+    ) {
       window.location.reload();
     }
   };
@@ -228,7 +294,9 @@ export default function StandeeBuilder() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
           <div className="bg-card p-6 rounded-lg shadow-lg">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-foreground">{standeeId ? 'Updating' : 'Publishing'} standee...</p>
+            <p className="mt-4 text-foreground">
+              {standeeId ? "Updating" : "Publishing"} standee...
+            </p>
           </div>
         </div>
       )}
@@ -243,7 +311,10 @@ export default function StandeeBuilder() {
         <div className="max-w-[1400px] mx-auto px-6 py-6">
           <div className="flex flex-col lg:flex-row gap-6">
             <div className="flex-1 space-y-6 min-w-0">
-              <WorkflowConfiguration selectedType={productType} onTypeChange={setProductType} />
+              <WorkflowConfiguration
+                selectedType={productType}
+                onTypeChange={setProductType}
+              />
 
               <ProductInformation
                 title={productTitle}
@@ -254,15 +325,30 @@ export default function StandeeBuilder() {
 
               <StandeePricingLogic productType={productType} />
 
-              <StandeeProductVariants variants={variants} onVariantsChange={setVariants} />
+              <StandeeProductVariants
+                variants={variants}
+                onVariantsChange={setVariants}
+              />
 
-              <StandeeDimensions dimensions={dimensions} onDimensionsChange={setDimensions} />
+              <StandeeDimensions
+                dimensions={dimensions}
+                onDimensionsChange={setDimensions}
+              />
 
-              <FabricMaterial materials={materials} onMaterialsChange={setMaterials} />
+              <FabricMaterial
+                materials={materials}
+                onMaterialsChange={setMaterials}
+              />
 
-              <FinishesAddons finishes={finishes} onFinishesChange={setFinishes} />
+              <FinishesAddons
+                finishes={finishes}
+                onFinishesChange={setFinishes}
+              />
 
-              <QuantityDiscounts discounts={discounts} onDiscountsChange={setDiscounts} />
+              <QuantityDiscounts
+                discounts={discounts}
+                onDiscountsChange={setDiscounts}
+              />
 
               <GstSettings
                 selectedRate={gstRate}
@@ -278,7 +364,10 @@ export default function StandeeBuilder() {
                 onMinQuantityChange={setMinQuantity}
               />
 
-              <DeliveryOptions options={deliveryOptions} onOptionsChange={setDeliveryOptions} />
+              <DeliveryOptions
+                options={deliveryOptions}
+                onOptionsChange={setDeliveryOptions}
+              />
             </div>
 
             <div className="w-full lg:w-[400px] xl:w-[440px] flex-shrink-0">

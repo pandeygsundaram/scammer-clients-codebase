@@ -1,8 +1,8 @@
 // contexts/TVCompareContext.tsx
-'use client';
+"use client";
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import type { TransformedTVStation } from '@/lib/api/tv';
+import React, { createContext, useContext, useState, ReactNode } from "react";
+import type { TransformedTVStation } from "@/lib/api/tv";
 
 export interface TVCompareContextType {
   compareList: TransformedTVStation[];
@@ -12,7 +12,9 @@ export interface TVCompareContextType {
   clearCompare: () => void;
 }
 
-const TVCompareContext = createContext<TVCompareContextType | undefined>(undefined);
+const TVCompareContext = createContext<TVCompareContextType | undefined>(
+  undefined,
+);
 
 export function TVCompareProvider({ children }: { children: ReactNode }) {
   const [compareList, setCompareList] = useState<TransformedTVStation[]>([]);
@@ -61,7 +63,7 @@ export function TVCompareProvider({ children }: { children: ReactNode }) {
 export function useTVCompare() {
   const context = useContext(TVCompareContext);
   if (context === undefined) {
-    throw new Error('useTVCompare must be used within a TVCompareProvider');
+    throw new Error("useTVCompare must be used within a TVCompareProvider");
   }
   return context;
 }

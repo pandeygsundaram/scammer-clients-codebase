@@ -1,12 +1,17 @@
 // app/onboarding/page.tsx - COMPLETE FIX
 
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
-import { ChevronRight, AlertCircle } from 'lucide-react';
-import { accountTypeAPI, AccountType, getOnboardingRouteForAccountType, formatTags } from '@/lib/api/accountType';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { ChevronRight, AlertCircle } from "lucide-react";
+import {
+  accountTypeAPI,
+  AccountType,
+  getOnboardingRouteForAccountType,
+  formatTags,
+} from "@/lib/api/accountType";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -19,35 +24,40 @@ export default function OnboardingPage() {
   // Redirect if not authenticated
   useEffect(() => {
     if (status === "unauthenticated") {
-      console.log('❌ User not authenticated, redirecting to login');
-      router.replace('/auth/login');
+      console.log("❌ User not authenticated, redirecting to login");
+      router.replace("/auth/login");
     }
   }, [status, router]);
 
   // FIXED: Only redirect if onboarding is COMPLETED
   useEffect(() => {
     if (status === "authenticated") {
-      const onboardingCompleted = sessionStorage.getItem('onboardingCompleted');
-      const isNewUser = sessionStorage.getItem('isNewUser');
-      
-      console.log('🔍 Onboarding page check:', { isNewUser, onboardingCompleted });
-      
+      const onboardingCompleted = sessionStorage.getItem("onboardingCompleted");
+      const isNewUser = sessionStorage.getItem("isNewUser");
+
+      console.log("🔍 Onboarding page check:", {
+        isNewUser,
+        onboardingCompleted,
+      });
+
       // ONLY redirect if onboarding is COMPLETED
-      if (onboardingCompleted === 'true') {
-        console.log('✅ Onboarding already completed, redirecting to workspace');
-        router.replace('/workspace');
+      if (onboardingCompleted === "true") {
+        console.log(
+          "✅ Onboarding already completed, redirecting to workspace",
+        );
+        router.replace("/workspace");
         return;
       }
-      
+
       // If new user flag is explicitly false, redirect to workspace
-      if (isNewUser === 'false') {
-        console.log('✅ Not a new user, redirecting to workspace');
-        router.replace('/workspace');
+      if (isNewUser === "false") {
+        console.log("✅ Not a new user, redirecting to workspace");
+        router.replace("/workspace");
         return;
       }
-      
+
       // Otherwise, stay on onboarding page
-      console.log('👤 New user in onboarding flow - staying on page');
+      console.log("👤 New user in onboarding flow - staying on page");
     }
   }, [status, router]);
 
@@ -66,15 +76,17 @@ export default function OnboardingPage() {
           const activeTypes = response.data
             .filter((type) => type.is_active)
             .sort((a, b) => a.group - b.group);
-          
+
           setAccountTypes(activeTypes);
-          console.log('✅ Account types loaded:', activeTypes.length);
+          console.log("✅ Account types loaded:", activeTypes.length);
         } else {
-          throw new Error(response.message || 'Failed to fetch account types');
+          throw new Error(response.message || "Failed to fetch account types");
         }
       } catch (err) {
-        console.error('❌ Error fetching account types:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load account types');
+        console.error("❌ Error fetching account types:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to load account types",
+        );
       } finally {
         setIsLoading(false);
       }
@@ -85,24 +97,34 @@ export default function OnboardingPage() {
 
   const handleRoleSelect = (accountType: AccountType) => {
     const route = getOnboardingRouteForAccountType(accountType.name);
-    
-    sessionStorage.setItem('selectedAccountType', JSON.stringify({
-      id: accountType.id,
-      name: accountType.name,
-      description: accountType.description,
-    }));
-    
-    sessionStorage.setItem('onboardingInProgress', 'true');
-    
-    console.log('✅ Selected account type:', accountType.name, 'routing to:', route);
+
+    sessionStorage.setItem(
+      "selectedAccountType",
+      JSON.stringify({
+        id: accountType.id,
+        name: accountType.name,
+        description: accountType.description,
+      }),
+    );
+
+    sessionStorage.setItem("onboardingInProgress", "true");
+
+    console.log(
+      "✅ Selected account type:",
+      accountType.name,
+      "routing to:",
+      route,
+    );
     router.push(route);
   };
 
   // Show loading while checking authentication
   if (status === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: 'url(/after-login/bg.png)' }}>
+      <div
+        className="min-h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url(/after-login/bg.png)" }}
+      >
         <div className="bg-white rounded-3xl p-12 shadow-2xl">
           <div className="flex flex-col items-center justify-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
@@ -119,9 +141,9 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div 
+    <div
       className="min-h-screen flex items-center justify-center p-6 bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: 'url(/after-login/bg.png)' }}
+      style={{ backgroundImage: "url(/after-login/bg.png)" }}
     >
       <div className="w-full max-w-2xl">
         <h1 className="text-white text-2xl font-semibold text-center mb-8">
@@ -167,21 +189,25 @@ export default function OnboardingPage() {
                     onMouseLeave={() => setHoveredRole(null)}
                     className={`relative flex items-center justify-between p-5 rounded-2xl border-2 transition-all duration-200 text-left group ${
                       hoveredRole === accountType.id
-                        ? 'bg-blue-500 border-blue-500 shadow-lg scale-[1.02]'
-                        : 'bg-white border-gray-200 hover:border-blue-300 hover:shadow-md'
+                        ? "bg-blue-500 border-blue-500 shadow-lg scale-[1.02]"
+                        : "bg-white border-gray-200 hover:border-blue-300 hover:shadow-md"
                     }`}
                   >
                     <div className="flex-1 pr-3">
                       <h3
                         className={`font-semibold mb-1 transition-colors ${
-                          hoveredRole === accountType.id ? 'text-white' : 'text-blue-600'
+                          hoveredRole === accountType.id
+                            ? "text-white"
+                            : "text-blue-600"
                         }`}
                       >
                         {accountType.name}
                       </h3>
                       <p
                         className={`text-xs leading-relaxed transition-colors ${
-                          hoveredRole === accountType.id ? 'text-blue-100' : 'text-blue-600'
+                          hoveredRole === accountType.id
+                            ? "text-blue-100"
+                            : "text-blue-600"
                         }`}
                       >
                         {formatTags(accountType.tags)}
@@ -190,13 +216,15 @@ export default function OnboardingPage() {
                     <div
                       className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-all ${
                         hoveredRole === accountType.id
-                          ? 'bg-white/20'
-                          : 'bg-blue-50 border border-blue-200'
+                          ? "bg-white/20"
+                          : "bg-blue-50 border border-blue-200"
                       }`}
                     >
                       <ChevronRight
                         className={`w-5 h-5 transition-colors ${
-                          hoveredRole === accountType.id ? 'text-white' : 'text-blue-500'
+                          hoveredRole === accountType.id
+                            ? "text-white"
+                            : "text-blue-500"
                         }`}
                       />
                     </div>
