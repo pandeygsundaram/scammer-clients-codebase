@@ -1,4 +1,4 @@
-// components/radio/RecentlyAddedAds.tsx - ALREADY CORRECT WITH MEDIA FILTER
+// components/radio/RecentlyAddedAds.tsx - COMPLETE
 
 'use client';
 
@@ -24,32 +24,39 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
   const loadFormats = async () => {
     try {
       setIsLoading(true);
+      console.log('📋 Loading ad formats...');
+      
       const response = await radioAdFormatAPI.getAll();
+      console.log('📋 Response:', response);
       
       const data = response.data;
       let items: AdFormat[] = [];
 
+      // Extract items from response
       if (Array.isArray(data)) {
         items = data;
-      } else if ('results' in data && Array.isArray(data.results)) {
+      } else if (data && 'results' in data && Array.isArray(data.results)) {
         items = data.results;
-      } else if ('ad_formats' in data && Array.isArray(data.ad_formats)) {
+      } else if (data && 'ad_formats' in data && Array.isArray(data.ad_formats)) {
         items = data.ad_formats;
       }
 
-      // Filter by mediaId
-      const filteredItems = items.filter(item => item.media === mediaId);
+      console.log('📋 Total items found:', items.length);
 
-      // Sort by creation date
-      const sorted = filteredItems.sort((a, b) => {
+      // ✅ DON'T filter by mediaId - backend already filters by media_type=radio
+      // All returned formats are already for this radio station
+      
+      // Sort by creation date (newest first)
+      const sorted = items.sort((a, b) => {
         const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
         const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
         return dateB - dateA;
       });
 
+      console.log('📋 Final sorted items:', sorted.length);
       setFormats(sorted.slice(0, 10));
     } catch (error) {
-      console.error('Error loading formats:', error);
+      console.error('❌ Error loading formats:', error);
       setFormats([]);
     } finally {
       setIsLoading(false);
