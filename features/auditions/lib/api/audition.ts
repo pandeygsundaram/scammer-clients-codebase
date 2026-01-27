@@ -168,7 +168,10 @@ export const projectSetupService = {
   },
 
   saveProjectAgain: async (formData: FormData, movieID: string) => {
-    return api.uploadFile(`/audition-projects/project-setup/${movieID}/`, formData);
+    return api.uploadPatch(
+      `/audition-projects/project-setup/${movieID}/`,
+      formData
+    );
   },
 };
 
