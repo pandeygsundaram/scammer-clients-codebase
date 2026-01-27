@@ -63,7 +63,6 @@ import LegalDetails from "./LegalDetails";
 import RolesSidebar from "./RolesSidebar";
 import CastBasicInfo from "./CastBasicInfo";
 import CrewBasicInfo from "./CrewBasicInfo";
-import { RoleType } from "../../lib";
 
 // ======================== ENUM CONSTANTS ========================
 // These keys will be sent to the backend
@@ -107,7 +106,7 @@ export const AUDITION_FORMAT_CHOICES = {
 interface RoleData {
   id: string;
   roleFor: "Cast" | "Crew";
-  paymentBasis: any;
+  paymentBasis: unknown;
 
   // BASIC INFORMATION
   characterName?: string;
@@ -258,7 +257,7 @@ interface RoleData {
   insuranceProvided?: boolean;
 
   // COMPENSATION PACKAGE
-  compensationType?: any;
+  compensationType?: string;
   rateAmount?: string;
   ratePer?: unknown;
   rateNegotiable?: boolean;
@@ -277,7 +276,7 @@ interface RoleData {
   transportation?: string;
   transportationDetails?: string;
   travelExpenses?: boolean;
-  perDiem?: any;
+  perDiem?: unknown;
   perDiemAmount?: string;
   perdDiemCities?: string;
   parkingProvided?: boolean;
@@ -318,13 +317,13 @@ interface RoleData {
 }
 
 export default function CreateAuditionExpert() {
-  const [projectData, setProjectData] = useState<any>(null);
+  const [projectData, setProjectData] = useState(null);
   const [roles, setRoles] = useState<RoleData[]>([]);
   const [currentRole, setCurrentRole] = useState<RoleData | null>(null);
   const [paymentTypes, setPaymentTypes] = useState<any[]>([]);
 
   const [activeTab, setActiveTab] = useState("basic");
-  const { selectedMovie } = useAppSelector((state: any) => state.audition);
+  const { selectedMovie } = useAppSelector((state) => state.audition);
 
   useEffect(() => {
     setProjectData(selectedMovie);
@@ -335,7 +334,7 @@ export default function CreateAuditionExpert() {
     id: "",
     roleFor: "Cast",
     characterName: "",
-    roleType: "cast_actor",
+    roleType: "",
     role_category: null,
     paymentBasis: null,
     gstBillRequired: "",
@@ -345,15 +344,11 @@ export default function CreateAuditionExpert() {
     characterDescription: "",
     characterType: "0",
     dialogueType: "0",
-    overtimeRate: "",
-    holidayRate: "",
     ratePer: {},
-    experienceLevel: "",
+    experienceLevel: null,
     auditionFormat: "0",
-    auditionLocation: "",
-    paymentSchedule: "0",
     unionAffiliation: "0",
-    compensationType: null,
+    compensationType: "0",
     rateNegotiable: true,
     wardrobeProvided: true,
     makeupHairProvided: true,
@@ -368,7 +363,7 @@ export default function CreateAuditionExpert() {
     actingSkills: [],
     physicalSkills: [],
     musicalSkills: [],
-    perDiem: "",
+    perDiem: null,
     otherSoftwares: [],
     certifications: [],
     previousWorkType: [],
@@ -453,7 +448,7 @@ export default function CreateAuditionExpert() {
     projectId: string,
   ): FormData {
     const formData = new FormData();
-    // const ID = selectedMovie?.movie?.id;
+
     // Common fields for both Cast and Crew
     formData.append("project_setup", projectId);
     formData.append("type", role.roleType || "cast_actor");
@@ -573,7 +568,7 @@ export default function CreateAuditionExpert() {
 
       // Ethnicity array
       if (role.ethnicity && role.ethnicity.length > 0) {
-        role.ethnicity.forEach((item: any, index) => {
+        role.ethnicity.forEach((item, index) => {
           formData.append(`physical_attributes[ethnicity][${index}]`, item.id);
         });
       }
@@ -654,10 +649,13 @@ export default function CreateAuditionExpert() {
       if (role.intimacyLevel)
         formData.append(
           "content_requirements[intimacy_level]",
-          role.intimacyLevel,
+          role.intimacyLevel.id,
         );
       if (role.nudityLevel)
-        formData.append("content_requirements[nudity_level]", role.nudityLevel);
+        formData.append(
+          "content_requirements[nudity_level]",
+          role.nudityLevel.id,
+        );
       if (role.intimacyCoordinator)
         formData.append("content_requirements[intimacy_coordination]", "true");
       if (role.specialEffects)
@@ -701,7 +699,7 @@ export default function CreateAuditionExpert() {
         formData.append("location_info", role.shootingLocation);
 
       // Payment Details
-      appendPaymentData(formData, role, "cast_actor");
+      appendPaymentData(formData, role, "cast");
     }
 
     return formData;
@@ -886,7 +884,7 @@ export default function CreateAuditionExpert() {
                 <img
                   src={projectData?.image}
                   alt={projectData?.movie?.title}
-                  loading="lazy"
+                  loading="Loading"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10"></div>
@@ -939,7 +937,7 @@ export default function CreateAuditionExpert() {
                     <Clapperboard className="w-2.5 h-2.5 mr-1" />
                     {projectData?.status}
                   </Badge>
-                  {projectData.category?.map((industry: any) => (
+                  {projectData.category?.map((industry) => (
                     <Badge
                       key={industry.id}
                       className="bg-gradient-to-r from-emerald-500 to-emerald-600 text-white border-0 px-2 py-0.5 text-[10px] font-semibold"
@@ -948,7 +946,7 @@ export default function CreateAuditionExpert() {
                       {industry.name}
                     </Badge>
                   ))}
-                  {projectData.language?.map((lang: any) => (
+                  {projectData.language?.map((lang) => (
                     <Badge
                       key={lang.id}
                       className="bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0 px-2 py-0.5 text-[10px] font-semibold"
@@ -1008,16 +1006,14 @@ export default function CreateAuditionExpert() {
                     Genres
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {projectData.genre
-                      .slice(0, 6)
-                      .map((genre: any, idx: number) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-1 bg-white border border-slate-200 rounded-md text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 transition-colors"
-                        >
-                          {genre}
-                        </span>
-                      ))}
+                    {projectData.genre.slice(0, 6).map((genre, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-1 bg-white border border-slate-200 rounded-md text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 transition-colors"
+                      >
+                        {genre}
+                      </span>
+                    ))}
                     {projectData.genre.length > 6 && (
                       <span className="px-2 py-1 bg-slate-100 border border-slate-200 rounded-md text-[11px] font-medium text-slate-500">
                         +{projectData.genre.length - 6}

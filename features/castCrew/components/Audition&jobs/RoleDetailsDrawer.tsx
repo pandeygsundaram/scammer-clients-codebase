@@ -29,21 +29,6 @@ import { Separator } from "../ui/seperator";
 import { getLocation } from "@/features/castCrew/lib/hooks";
 import { ActionButton } from "@/shared/components/ActionButton";
 
-type RoleDetailsDrawerProps = {
-  job: any;
-  role: any;
-  toggleRole: (roleId: string) => void;
-  applicationStep: any;
-  setApplicationStep: React.Dispatch<React.SetStateAction<any>>;
-  bgSelection: any;
-  setBgSelection: React.Dispatch<React.SetStateAction<any>>;
-
-  handleBgApply: () => void;
-  handleShare: () => void;
-
-  isBackground?: boolean;
-};
-
 function RoleDetailsDrawer({
   job,
   role,
@@ -55,7 +40,7 @@ function RoleDetailsDrawer({
   handleBgApply,
   handleShare,
   isBackground = false,
-}: RoleDetailsDrawerProps) {
+}) {
   return (
     <div className="fixed inset-y-0 right-0 z-50 w-full md:w-[750px] lg:w-[900px] bg-white shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
       {/* Drawer Header */}
@@ -497,7 +482,7 @@ function RoleDetailsDrawer({
                             variant="outline"
                             size="icon"
                             onClick={() =>
-                              setBgSelection((p: any) => ({
+                              setBgSelection((p) => ({
                                 ...p,
                                 male: Math.max(0, p.male - 1),
                               }))
@@ -512,7 +497,7 @@ function RoleDetailsDrawer({
                             variant="outline"
                             size="icon"
                             onClick={() =>
-                              setBgSelection((p: any) => ({
+                              setBgSelection((p) => ({
                                 ...p,
                                 male: p.male + 1,
                               }))
@@ -531,7 +516,7 @@ function RoleDetailsDrawer({
                             variant="outline"
                             size="icon"
                             onClick={() =>
-                              setBgSelection((p: any) => ({
+                              setBgSelection((p) => ({
                                 ...p,
                                 female: Math.max(0, p.female - 1),
                               }))
@@ -546,7 +531,7 @@ function RoleDetailsDrawer({
                             variant="outline"
                             size="icon"
                             onClick={() =>
-                              setBgSelection((p: any) => ({
+                              setBgSelection((p) => ({
                                 ...p,
                                 female: p.female + 1,
                               }))
@@ -565,7 +550,7 @@ function RoleDetailsDrawer({
                             variant="outline"
                             size="icon"
                             onClick={() =>
-                              setBgSelection((p: any) => ({
+                              setBgSelection((p) => ({
                                 ...p,
                                 child: Math.max(0, p.child - 1),
                               }))
@@ -580,7 +565,7 @@ function RoleDetailsDrawer({
                             variant="outline"
                             size="icon"
                             onClick={() =>
-                              setBgSelection((p: any) => ({
+                              setBgSelection((p) => ({
                                 ...p,
                                 child: p.child + 1,
                               }))

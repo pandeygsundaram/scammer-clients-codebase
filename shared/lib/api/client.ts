@@ -53,8 +53,8 @@ export class ApiClient {
 
     try {
       // Build headers
-      const headers: Record<string, string> = {
-        ...(customHeaders as Record<string, string>),
+      const headers: HeadersInit = {
+        ...customHeaders,
       };
 
       // Add content type if not skipped and body exists

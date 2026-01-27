@@ -62,7 +62,11 @@ export const fetchAuditions = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
-      const result: any = await AuditionActionHandler.fetchAudition("params.sort");
+      const result = await AuditionActionHandler.fetchAuditions(
+        params.filters,
+        params.sort,
+        params.pagination,
+      );
 
       if (!result.success) {
         throw new Error(result.error);
@@ -274,29 +278,29 @@ const auditionSlice = createSlice({
     },
 
     // Error Management
-    // clearError: (state) => {
-    //   state.error = null;
-    // },
+    clearError: (state) => {
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     // ====== FETCH AUDITIONS ======
     builder
-      // .addCase(fetchAuditions.pending, (state) => {
-      //   state.loading = true;
-      //   state.error = null;
-      // })
-      // .addCase(fetchAuditions.fulfilled, (state, action) => {
-      //   state.loading = false;
-      //   state.auditions = action.payload.results;
-      //   state.pagination = {
-      //     page: action.payload.currentPage,
-      //     limit: action.payload.pageSize,
-      //   };
-      // })
-      // .addCase(fetchAuditions.rejected, (state, action) => {
-      //   state.loading = false;
-      //   state.error = action.payload as string;
-      // })
+      .addCase(fetchAuditions.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchAuditions.fulfilled, (state, action) => {
+        state.loading = false;
+        state.auditions = action.payload.results;
+        state.pagination = {
+          page: action.payload.currentPage,
+          limit: action.payload.pageSize,
+        };
+      })
+      .addCase(fetchAuditions.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
       .addCase(fetchAuditionById.pending, (state) => {
         state.loading = true;
         state.error = null;

@@ -62,7 +62,7 @@ export default function CrewBasicInfo({
   toggleArrayField,
 }: any) {
   const [softwareMap, setSoftwareMap] = useState<Record<string, any[]>>({});
-  const [departments, setDepartments] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
 
   const EXPERIENCE_LEVEL = {
     entry_level: "Entry Level / Fresher",
@@ -77,7 +77,7 @@ export default function CrewBasicInfo({
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
-        const res: any = await api.get("/subdepartment");
+        const res = await api.get("/subdepartment");
 
         const map = new Map<string, string>();
         res.forEach((item: any) => {
@@ -86,9 +86,7 @@ export default function CrewBasicInfo({
           }
         });
 
-        const list: { id: string; name: string }[] = Array.from(
-          map.entries(),
-        ).map(([id, name]) => ({
+        const list = Array.from(map.entries()).map(([id, name]) => ({
           id,
           name,
         }));
@@ -106,7 +104,7 @@ export default function CrewBasicInfo({
     console.log("Fetching software requirements for crew positions...");
     const fetchSoftware = async () => {
       try {
-        const res: any = await api.get(
+        const res = await api.get(
           "/audition-projects/software-requirements/?paginate=False",
         );
         const map: Record<string, any[]> = {};
@@ -283,7 +281,7 @@ export default function CrewBasicInfo({
               </Button>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {formData.softwareTools?.map((tool: any) => (
+              {formData.softwareTools?.map((tool) => (
                 <Badge
                   key={`software-${tool}`}
                   variant="secondary"
@@ -300,7 +298,7 @@ export default function CrewBasicInfo({
                 </Badge>
               ))}
 
-              {formData.otherSoftwares?.map((software: any) => (
+              {formData.otherSoftwares?.map((software) => (
                 <Badge
                   key={`other-${software}`}
                   variant="secondary"

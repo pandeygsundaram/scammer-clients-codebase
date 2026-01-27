@@ -17,9 +17,9 @@ import { unknown } from "zod";
 // Prefill form data from selectedMovie (Redux)
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
-  console.log("film", data);
+
   return {
-    filmTitle: data.movie.title || "",
+    filmTitle: data.project_name || "",
     projectType: data.project_type || { id: "", code: "", name: "" },
     genre: data.category || [],
     projectDescription: data.description || "",
@@ -38,7 +38,7 @@ export interface ProjectData {
   projectDescription: string;
   industry: Array<{ id: string; code: string; name: string }>; // Store full objects
   language: Array<{ id: string; name: string }>; // Store full objects
-  filmStatus: any; // Store full object
+  filmStatus: unknown; // Store full object
 }
 
 interface ProjectSetupProps {
@@ -67,12 +67,12 @@ interface LoadingState {
 }
 
 interface ErrorState {
-  projectTypes: string | any;
-  genres: string | any;
-  statuses: string | any;
-  industries: string | any;
-  languages: string | any;
-  save: string | any;
+  projectTypes: string | null;
+  genres: string | null;
+  statuses: string | null;
+  industries: string | null;
+  languages: string | null;
+  save: string | null;
 }
 
 export const FILM_STATUS = [
@@ -94,17 +94,15 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     projectDescription: "",
     industry: [],
     language: [],
-    filmStatus: "",
+    filmStatus: null,
   });
 
   const [originalData, setOriginalData] = useState<ProjectData | null>(null);
-  const [apiData, setApiData] = useState<any>([]);
+  const [apiData, setApiData] = useState([]);
   // const fileInputRef = useRef<HTMLInputElement>(null);
   // const [imagePreview, setImagePreview] = useState<string>("");
   // const [uploadingImage, setUploadingImage] = useState(false);
-  const selectedMovie = useAppSelector(
-    (state: any) => state.audition.selectedMovie,
-  );
+  const selectedMovie = useAppSelector((state) => state.audition.selectedMovie);
   const [characterCount, setCharacterCount] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
   const [expandedSections, setExpandedSections] = useState<string[]>([
@@ -141,10 +139,10 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         // setLoadingState((prev) => ({ ...prev, projectTypes: true }));
         // setErrorState((prev) => ({ ...prev, projectTypes: null }));
 
-        const res: any = await projectSetupService.loadProjectTypes();
+        const res = await projectSetupService.loadProjectTypes();
         const types = res.results || [];
         console.log(types, "Loaded project types:");
-        setApiData((prev: any) => ({
+        setApiData((prev) => ({
           ...prev,
           projectTypes: types,
         }));
@@ -171,26 +169,26 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
 
         // const projectTypeParam = projectData.projectType;
 
-        const res: any = await projectSetupService.loadGenres(
+        const res = await projectSetupService.loadGenres(
           projectData.projectType.code,
           false,
         );
 
         const genres = res.results || [];
-        setApiData((prev: any) => ({
+        setApiData((prev) => ({
           ...prev,
           genres: genres,
         }));
 
         // Reset genre selection when project type changes
-        // setProjectData((prev) => ({
-        //   ...prev,
-        //   genre: [],
-        // }));
+        setProjectData((prev) => ({
+          ...prev,
+          genre: [],
+        }));
       } catch (error: any) {
         const errorMessage = error?.message || "Failed to load genres";
         setErrorState((prev) => ({ ...prev, genres: errorMessage }));
-        setApiData((prev: any) => ({
+        setApiData((prev) => ({
           ...prev,
           genres: [],
         }));
@@ -209,17 +207,17 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         setLoadingState((prev) => ({ ...prev, industries: true }));
         setErrorState((prev) => ({ ...prev, industries: null }));
 
-        const res: any = await projectSetupService.loadIndustries(false);
+        const res = await projectSetupService.loadIndustries(false);
 
         const industries = res.results || [];
-        setApiData((prev: any) => ({
+        setApiData((prev) => ({
           ...prev,
           industries: industries,
         }));
       } catch (error: any) {
         const errorMessage = error?.message || "Failed to load industries";
         setErrorState((prev) => ({ ...prev, industries: errorMessage }));
-        setApiData((prev: any) => ({
+        setApiData((prev) => ({
           ...prev,
           industries: [],
         }));
@@ -239,17 +237,17 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         setLoadingState((prev) => ({ ...prev, languages: true }));
         setErrorState((prev) => ({ ...prev, languages: null }));
 
-        const res: any = await projectSetupService.loadLanguages(false);
+        const res = await projectSetupService.loadLanguages(false);
         const languages = res.results || [];
         console.log(languages, "Loaded languages:");
-        setApiData((prev: any) => ({
+        setApiData((prev) => ({
           ...prev,
           languages: languages,
         }));
       } catch (error: any) {
         const errorMessage = error?.message || "Failed to load languages";
         setErrorState((prev) => ({ ...prev, languages: errorMessage }));
-        setApiData((prev: any) => ({
+        setApiData((prev) => ({
           ...prev,
           languages: [],
         }));
@@ -271,7 +269,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         ...prefillData,
       };
       setProjectData((pre) => ({ ...pre, ...newProjectData }));
-      // setOriginalData((pre) => ({ ...pre, ...newProjectData }));
+      setOriginalData((pre) => ({ ...pre, ...newProjectData }));
       setCharacterCount(prefillData.projectDescription?.length || 0);
       setIsSaved(true);
     }
@@ -286,7 +284,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
       // Reset dependent fields when project type changes
       if (field === "projectType") {
         updated.genre = [];
-        updated.filmStatus = "";
+        updated.filmStatus = { id: "", name: "" };
       }
 
       return updated;
@@ -354,7 +352,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     if (data.projectType) formData.append("project_type", data.projectType.id); // Extract ID
     if (data.projectDescription)
       formData.append("description", data.projectDescription);
-    if (data.filmStatus) formData.append("status", data.filmStatus); // Extract ID
+    if (data.filmStatus) formData.append("status", data.filmStatus.id); // Extract ID
 
     // Multi-value fields - extract IDs
     if (data.genre && data.genre.length > 0) {
@@ -396,25 +394,17 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         return;
       }
 
-      if (!selectedMovie?.movie?.id) {
+      if (!selectedMovie?.id) {
         setErrorState((prev) => ({ ...prev, save: "No movie selected" }));
         return;
       }
-      console.log("Saving project for movie ID:", selectedMovie);
 
-      const payload: any = buildProjectSetupForm(
+      const payload = buildProjectSetupForm(
         projectData, // Use the main state
-        selectedMovie.movie.id,
+        selectedMovie.id,
       );
-      let response = null;
-      if (selectedMovie.is_completed) {
-        response = await projectSetupService.saveProjectAgain(
-          payload,
-          selectedMovie.movie.id,
-        );
-      } else {
-        response = await projectSetupService.saveProject(payload);
-      }
+
+      const response = await projectSetupService.saveProject(payload);
 
       setOriginalData(projectData);
       setIsSaved(true);
@@ -433,8 +423,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
       setLoadingState((prev) => ({ ...prev, saving: false }));
     }
   };
-
-  console.log("Project Data State:", projectData);
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -518,7 +506,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           isLoading={loadingState.genres}
           genres={apiData?.genres}
           error={errorState.genres}
-          genreLabel={"Categories"}
           projectType={projectData.projectType}
         />
 

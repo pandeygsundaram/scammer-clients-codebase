@@ -8,24 +8,14 @@ import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
 
-interface RecentProject {
-  id: string;
-  title: string;
-  image: string;
-}
-
-interface ProjectSetupResponse {
-  id: string;
-  is_completed: boolean;
-  [key: string]: unknown; // backend may send more
-}
-
 export default function RecentProjects() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { selectedMovie } = useAppSelector((state) => state.audition);
-  const [projects, setProjects] = useState<RecentProject[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [projects, setProjects] = useState<
+    { id: string; title: string; image: string }[]
+  >([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -49,23 +39,23 @@ export default function RecentProjects() {
     fetchProjects();
   }, []);
 
-  const handleProjectClick = (project: RecentProject): void => {
+  const handleProjectClick = (project: {
+    id: string;
+    title: string;
+    image: string;
+  }) => {
     const fetchData = async () => {
       try {
-        const data = (await api.get(
+        const data = await api.get(
           `/audition-projects/project-setup-details/${project.id}/`,
-        )) as ProjectSetupResponse;
-
-        if (!data || typeof data.is_completed !== "boolean") {
-          throw new Error("Invalid project setup response");
-        }
-
-        if (data.is_completed === false) {
+        );
+        console.log("Project_Setup_Data", data);
+        if (data?.is_completed === false) {
           dispatch(selectMovie(project));
-          router.push("/audition?tab=projectsetup");
+          router.push(`/audition?tab=projectsetup`);
         } else {
           dispatch(selectMovie(data));
-          router.push("/audition?tab=create");
+          router.push(`/audition?tab=create`);
         }
       } catch (error) {
         console.error("Failed to fetch project setup details:", error);

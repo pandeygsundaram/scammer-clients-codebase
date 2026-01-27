@@ -80,7 +80,6 @@ export default function CompensationDetails({
     travel_allowances: "Travel Allowances",
     food_on_set: "Food On Set",
     holiday_rate: "Holiday Rate",
-    over_time_rate: "Over Time Rate",
     transport: "Transport",
     accommodation: "Accommodation",
     payment_type: "Payment Type",
@@ -97,7 +96,7 @@ export default function CompensationDetails({
         const entries = await Promise.all(
           (Object.keys(CATEGORY_CHOICES) as PaymentCategory[]).map(
             async (category) => {
-              const res: any = await api.get(
+              const res = await api.get(
                 `/audition-projects/payment-master/?category=${category}`,
               );
               return [category, res.results || []] as const;
@@ -118,7 +117,7 @@ export default function CompensationDetails({
     if (paymentTypes.length) return;
     const fetchPaymentTypes = async () => {
       try {
-        const res: any = await api.get(
+        const res = await api.get(
           "/audition-projects/payment-master/?category=payment_type",
         );
 
@@ -138,10 +137,8 @@ export default function CompensationDetails({
     (item) => item.id === formData.paymentBasis,
   );
 
-  const perDiemOption = getOptionsByCategory("travel_allowances").find(
-    (item) => {
-      return item.id === formData.perDiem;
-    },
+  const perDiemOption = getOptionsByCategory("daily_allowances").find(
+    (item) => item.id === formData.perDiem,
   );
 
   return (
@@ -170,7 +167,7 @@ export default function CompensationDetails({
             className={`grid ${isCrew ? "grid-cols-3" : "grid-cols-4"} gap-3`}
           >
             {paymentTypes &&
-              paymentTypes?.map((type: any) => (
+              paymentTypes?.map((type) => (
                 <button
                   key={type.id}
                   onClick={() => updateField("compensationType", type)}
@@ -188,7 +185,7 @@ export default function CompensationDetails({
         </div>
       </div>
 
-      {formData.compensationType?.code === "paid" && (
+      {formData.compensationType.code === "paid" && (
         <>
           {/* UNIFIED PAYMENT STRUCTURE FOR CAST & CREW */}
           <div className="border-2 border-slate-300 p-5 rounded-lg bg-white">
@@ -294,11 +291,13 @@ export default function CompensationDetails({
                   </SelectTrigger>
 
                   <SelectContent>
-                    {getOptionsByCategory("over_time_rate").map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {item.name}
-                      </SelectItem>
-                    ))}
+                    {getOptionsByCategory("additional_compensation").map(
+                      (item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ),
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -419,7 +418,7 @@ export default function CompensationDetails({
                   </SelectTrigger>
 
                   <SelectContent>
-                    {getOptionsByCategory("travel_allowances").map((item) => (
+                    {getOptionsByCategory("daily_allowances").map((item) => (
                       <SelectItem key={item.id} value={item.id}>
                         {item.name}
                       </SelectItem>
@@ -450,7 +449,7 @@ export default function CompensationDetails({
       )}
 
       {/* / Internship / Learning Opportunity Details */}
-      {formData.compensationType?.code === "internship" && (
+      {formData.compensationType === "internship" && (
         <div className="p-4 border-2 border-slate-300 bg-white rounded-lg">
           <h4 className="font-semibold mb-3 flex items-center gap-2">
             <Heart className="w-4 h-4 text-slate-600" />
@@ -539,7 +538,7 @@ export default function CompensationDetails({
         </div>
       )}
 
-      {formData.compensationType?.code === "non_monetary" && (
+      {formData.compensationType.code === "non_monetary" && (
         <div className="p-4 border rounded bg-amber-50">
           <div className="flex items-center space-x-2 mb-3">
             <Checkbox

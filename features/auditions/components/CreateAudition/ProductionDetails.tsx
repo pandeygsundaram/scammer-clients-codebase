@@ -72,15 +72,11 @@ export default function ProductionDetails({
     const fetchData = async () => {
       try {
         // Fetch travel options
-        const travelRes: any = await api.get(
-          "/audition-projects/travel-option/",
-        );
+        const travelRes = await api.get("/audition-projects/travel-option/");
         setTravelOptions(travelRes.results || []);
 
         // Fetch content data
-        const contentRes: any = await api.get(
-          "/audition-projects/list-content/",
-        );
+        const contentRes = await api.get("/audition-projects/list-content/");
         console.log("API response (content):", contentRes);
         const groupedContent: Record<string, any[]> = {};
         contentRes.forEach((item: any) => {
@@ -356,7 +352,7 @@ export default function ProductionDetails({
                 </SelectTrigger>
                 <SelectContent>
                   {(content["Intimacy Level"] || []).map((level) => (
-                    <SelectItem key={level.id} value={level.id}>
+                    <SelectItem key={level.id} value={level}>
                       {level.name}
                     </SelectItem>
                   ))}
@@ -372,7 +368,7 @@ export default function ProductionDetails({
                 </SelectTrigger>
                 <SelectContent>
                   {(content["Nudity Level"] || []).map((level) => (
-                    <SelectItem key={level.id} value={level.id}>
+                    <SelectItem key={level.id} value={level}>
                       {level.name}
                     </SelectItem>
                   ))}

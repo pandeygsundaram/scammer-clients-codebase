@@ -8,7 +8,7 @@ import { ProjectData } from "../ProjectSetup";
 
 interface GenreSectionProps {
   data: ProjectData;
-  // onFieldChange: (field: keyof ProjectData, value: any) => void;
+  onFieldChange: (field: keyof ProjectData, value: any) => void;
   onToggleItem: (field: keyof ProjectData, value: any) => void;
   isExpanded: boolean;
   onToggle: () => void;

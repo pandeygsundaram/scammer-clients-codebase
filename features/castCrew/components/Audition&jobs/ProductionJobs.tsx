@@ -143,7 +143,7 @@ export default function ProductionJobs({
                       {/* Metadata Badges */}
                       <div className="mb-1">
                         <div className="flex items-center gap-2 mb-2 mt-1">
-                          {production.category?.map((category: any) => (
+                          {production.category?.map((category) => (
                             <Badge
                               key={category.id}
                               className="bg-zinc-900 rounded-sm text-white px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider"
@@ -202,7 +202,7 @@ export default function ProductionJobs({
                             {/* <Mic className="w-3 h-3" /> */}
                           </h4>
                           {production.language.map(
-                            (lang: any, index: number) => (
+                            (lang: string, index: number) => (
                               <p
                                 key={index}
                                 className="flex items-center text-[14px] font-bold text-zinc-900 leading-tight"

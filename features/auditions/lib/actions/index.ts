@@ -37,7 +37,7 @@ export class ProjectActionHandler {
     data: CreateProjectFormData,
   ): Promise<ActionResult<Project>> {
     try {
-      const response: any = await auditionService.createProject(data);
+      const response = await auditionService.createProject(data);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -50,7 +50,7 @@ export class ProjectActionHandler {
 
   static async fetchProject(id: string): Promise<ActionResult<Project>> {
     try {
-      const response: any = await auditionService.getProjectById(id);
+      const response = await auditionService.getProjectById(id);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -65,7 +65,7 @@ export class ProjectActionHandler {
     pagination?: PaginationOptions,
   ): Promise<ActionResult<PaginatedResponse<Project>>> {
     try {
-      const response: any = await auditionService.getProjects(pagination);
+      const response = await auditionService.getProjects(pagination);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -81,7 +81,7 @@ export class ProjectActionHandler {
     data: Partial<CreateProjectFormData>,
   ): Promise<ActionResult<Project>> {
     try {
-      const response: any = await auditionService.updateProject(id, data);
+      const response = await auditionService.updateProject(id, data);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -112,7 +112,7 @@ export class ProjectActionHandler {
 
 export class AuditionActionHandler {
   static async createAudition(
-    data: any,
+    data: CreateAuditionFormData,
   ): Promise<ActionResult<AuditionRole>> {
     try {
       // Validate required fields
@@ -120,7 +120,7 @@ export class AuditionActionHandler {
         throw new Error("Project ID and Role Name are required");
       }
 
-      const response: any = await auditionService.createAudition(data);
+      const response = await auditionService.createAudition(data);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -133,7 +133,7 @@ export class AuditionActionHandler {
 
   static async fetchAudition(id: string): Promise<ActionResult<AuditionRole>> {
     try {
-      const response: any = await auditionService.getAuditionById(id);
+      const response = await auditionService.getAuditionById(id);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -144,33 +144,33 @@ export class AuditionActionHandler {
     }
   }
 
-  // static async fetchAuditions(
-  //   filters?: AuditionFilterOptions,
-  //   sort?: any,
-  //   pagination?: any,
-  // ): Promise<ActionResult<PaginatedResponse<AuditionRole>>> {
-  //   try {
-  //     const response: any = await auditionService.getAuditions(
-  //       filters,
-  //       sort,
-  //       pagination,
-  //     );
-  //     return { success: true, data: response };
-  //   } catch (error: any) {
-  //     return {
-  //       success: false,
-  //       error: "Failed to fetch auditions",
-  //       details: error,
-  //     };
-  //   }
-  // }
+  static async fetchAuditions(
+    filters?: AuditionFilterOptions,
+    sort?: SortOptions,
+    pagination?: PaginationOptions,
+  ): Promise<ActionResult<PaginatedResponse<AuditionRole>>> {
+    try {
+      const response = await auditionService.getAuditions(
+        filters,
+        sort,
+        pagination,
+      );
+      return { success: true, data: response };
+    } catch (error: any) {
+      return {
+        success: false,
+        error: "Failed to fetch auditions",
+        details: error,
+      };
+    }
+  }
 
   static async updateAudition(
     id: string,
-    data: Partial<any>,
+    data: Partial<CreateAuditionFormData>,
   ): Promise<ActionResult<AuditionRole>> {
     try {
-      const response: any = await auditionService.updateAudition(id, data);
+      const response = await auditionService.updateAudition(id, data);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -186,7 +186,7 @@ export class AuditionActionHandler {
     status: AuditionStatus,
   ): Promise<ActionResult<AuditionRole>> {
     try {
-      const response: any = await auditionService.updateAuditionStatus(id, status);
+      const response = await auditionService.updateAuditionStatus(id, status);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -214,7 +214,7 @@ export class AuditionActionHandler {
     id: string,
   ): Promise<ActionResult<AuditionRole>> {
     try {
-      const response: any = await auditionService.duplicateAudition(id);
+      const response = await auditionService.duplicateAudition(id);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -244,126 +244,126 @@ export class AuditionActionHandler {
 // APPLICATION ACTION HANDLERS
 // ============================================================================
 
-// export class ApplicationActionHandler {
-//   static async fetchApplications(
-//     roleId: string,
-//     filters?: ApplicationFilterOptions,
-//     sort?: SortOptions,
-//     pagination?: PaginationOptions,
-//   ): Promise<ActionResult<PaginatedResponse<Application>>> {
-//     try {
-//       const response: any = await auditionService.getApplications(
-//         roleId,
-//         filters,
-//         sort,
-//         pagination,
-//       );
-//       return { success: true, data: response };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to fetch applications",
-//         details: error,
-//       };
-//     }
-//   }
+export class ApplicationActionHandler {
+  static async fetchApplications(
+    roleId: string,
+    filters?: ApplicationFilterOptions,
+    sort?: SortOptions,
+    pagination?: PaginationOptions,
+  ): Promise<ActionResult<PaginatedResponse<Application>>> {
+    try {
+      const response = await auditionService.getApplications(
+        roleId,
+        filters,
+        sort,
+        pagination,
+      );
+      return { success: true, data: response };
+    } catch (error: any) {
+      return {
+        success: false,
+        error: "Failed to fetch applications",
+        details: error,
+      };
+    }
+  }
 
-//   static async fetchApplicationById(
-//     applicationId: string,
-//   ): Promise<ActionResult<Application>> {
-//     try {
-//       const response: any = await auditionService.getApplicationById(applicationId);
-//       return { success: true, data: response };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to fetch application",
-//         details: error,
-//       };
-//     }
-//   }
+  static async fetchApplicationById(
+    applicationId: string,
+  ): Promise<ActionResult<Application>> {
+    try {
+      const response = await auditionService.getApplicationById(applicationId);
+      return { success: true, data: response };
+    } catch (error: any) {
+      return {
+        success: false,
+        error: "Failed to fetch application",
+        details: error,
+      };
+    }
+  }
 
-//   static async updateApplicationStatus(
-//     applicationId: string,
-//     status: ApplicationStatus,
-//     notes?: string,
-//   ): Promise<ActionResult<Application>> {
-//     try {
-//       const response: any = await auditionService.updateApplicationStatus(
-//         applicationId,
-//         status,
-//         notes,
-//       );
-//       return { success: true, data: response };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to update application status",
-//         details: error,
-//       };
-//     }
-//   }
+  static async updateApplicationStatus(
+    applicationId: string,
+    status: ApplicationStatus,
+    notes?: string,
+  ): Promise<ActionResult<Application>> {
+    try {
+      const response = await auditionService.updateApplicationStatus(
+        applicationId,
+        status,
+        notes,
+      );
+      return { success: true, data: response };
+    } catch (error: any) {
+      return {
+        success: false,
+        error: "Failed to update application status",
+        details: error,
+      };
+    }
+  }
 
-//   static async shortlistApplication(
-//     applicationId: string,
-//   ): Promise<ActionResult<Application>> {
-//     return this.updateApplicationStatus(
-//       applicationId,
-//       ApplicationStatus.SHORTLISTED,
-//     );
-//   }
+  static async shortlistApplication(
+    applicationId: string,
+  ): Promise<ActionResult<Application>> {
+    return this.updateApplicationStatus(
+      applicationId,
+      ApplicationStatus.SHORTLISTED,
+    );
+  }
 
-//   static async rejectApplication(
-//     applicationId: string,
-//     notes?: string,
-//   ): Promise<ActionResult<Application>> {
-//     return this.updateApplicationStatus(
-//       applicationId,
-//       ApplicationStatus.REJECTED,
-//       notes,
-//     );
-//   }
+  static async rejectApplication(
+    applicationId: string,
+    notes?: string,
+  ): Promise<ActionResult<Application>> {
+    return this.updateApplicationStatus(
+      applicationId,
+      ApplicationStatus.REJECTED,
+      notes,
+    );
+  }
 
-//   static async scheduleInterview(
-//     applicationId: string,
-//     interviewData: any,
-//   ): Promise<ActionResult<Application>> {
-//     try {
-//       const response: any = await auditionService.scheduleInterview(
-//         applicationId,
-//         interviewData,
-//       );
-//       return { success: true, data: response };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to schedule interview",
-//         details: error,
-//       };
-//     }
-//   }
+  static async scheduleInterview(
+    applicationId: string,
+    interviewData: any,
+  ): Promise<ActionResult<Application>> {
+    try {
+      const response = await auditionService.scheduleInterview(
+        applicationId,
+        interviewData,
+      );
+      return { success: true, data: response };
+    } catch (error: any) {
+      return {
+        success: false,
+        error: "Failed to schedule interview",
+        details: error,
+      };
+    }
+  }
 
-//   static async bulkUpdateApplications(
-//     applicationIds: string[],
-//     status: ApplicationStatus,
-//     notes?: string,
-//   ): Promise<ActionResult<void>> {
-//     try {
-//       await auditionService.bulkUpdateApplications(
-//         applicationIds,
-//         status,
-//         notes,
-//       );
-//       return { success: true, data: undefined };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to bulk update applications",
-//         details: error,
-//       };
-//     }
-//   }
-// }
+  static async bulkUpdateApplications(
+    applicationIds: string[],
+    status: ApplicationStatus,
+    notes?: string,
+  ): Promise<ActionResult<void>> {
+    try {
+      await auditionService.bulkUpdateApplications(
+        applicationIds,
+        status,
+        notes,
+      );
+      return { success: true, data: undefined };
+    } catch (error: any) {
+      return {
+        success: false,
+        error: "Failed to bulk update applications",
+        details: error,
+      };
+    }
+  }
+}
 
 // ============================================================================
 // STATISTICS ACTION HANDLERS
@@ -374,7 +374,7 @@ export class StatisticsActionHandler {
     ActionResult<AuditionStatistics>
   > {
     try {
-      const response: any = await auditionService.getStatistics();
+      const response = await auditionService.getStatistics();
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -389,7 +389,7 @@ export class StatisticsActionHandler {
     projectId: string,
   ): Promise<ActionResult<any>> {
     try {
-      const response: any = await auditionService.getProjectMetrics(projectId);
+      const response = await auditionService.getProjectMetrics(projectId);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -402,7 +402,7 @@ export class StatisticsActionHandler {
 
   static async fetchRoleMetrics(roleId: string): Promise<ActionResult<any>> {
     try {
-      const response: any = await auditionService.getRoleMetrics(roleId);
+      const response = await auditionService.getRoleMetrics(roleId);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -424,7 +424,7 @@ export class CollaborationActionHandler {
     content: string,
   ): Promise<ActionResult<any>> {
     try {
-      const response: any = await auditionService.addComment(roleId, content);
+      const response = await auditionService.addComment(roleId, content);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -437,7 +437,7 @@ export class CollaborationActionHandler {
 
   static async fetchComments(roleId: string): Promise<ActionResult<any[]>> {
     try {
-      const response: any = await auditionService.getComments(roleId);
+      const response = await auditionService.getComments(roleId);
       return { success: true, data: response };
     } catch (error: any) {
       return {
@@ -450,7 +450,7 @@ export class CollaborationActionHandler {
 
   static async shareAudition(
     roleId: string,
-    recipientEmails: any,
+    recipientEmails: string[],
   ): Promise<ActionResult<void>> {
     try {
       await auditionService.shareAudition(roleId, recipientEmails);
@@ -466,10 +466,10 @@ export class CollaborationActionHandler {
 
   static async exportAuditionData(
     roleId: string,
-    format: "pdf" | "csv",
+    format: "pdf" | "csv" | "excel",
   ): Promise<ActionResult<Blob>> {
     try {
-      const response: any = await auditionService.exportAuditionData(roleId, format);
+      const response = await auditionService.exportAuditionData(roleId, format);
       return { success: true, data: response };
     } catch (error: any) {
       return {

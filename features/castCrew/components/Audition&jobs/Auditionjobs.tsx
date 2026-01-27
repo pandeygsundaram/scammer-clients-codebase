@@ -72,7 +72,6 @@ import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setActiveTab } from "@/features/castCrew/redux/castCrewSlice";
 import ProductionJobs from "./ProductionJobs";
 import { api } from "@/shared/lib/api/client";
-import { any } from "zod";
 
 export default function Auditionjobs() {
   const [viewMode, setViewMode] = useState<"productions" | "roles">(
@@ -89,7 +88,7 @@ export default function Auditionjobs() {
   const [selectedRoleFromProduction, setSelectedRoleFromProduction] = useState<
     string | null
   >(null);
-  const [productions, setProductions] = useState<any>({});
+  const [productions, setProductions] = useState({});
 
   useEffect(() => {
     async function fetchProductions() {
@@ -102,9 +101,9 @@ export default function Auditionjobs() {
             ? "/audition-projects/audition-role-listing/"
             : "/audition-projects/audition-listing/";
 
-        const data: any = await api.get(url);
+        const data = await api.get(url);
 
-        setProductions((prev: any) => ({
+        setProductions((prev) => ({
           ...prev,
           [viewMode]: data?.results ?? [],
         }));
@@ -338,7 +337,7 @@ export default function Auditionjobs() {
           <div className="flex p-1 bg-zinc-100 rounded-md border border-zinc-200">
             <button
               onClick={() => {
-                setProductions((prev: any) => {
+                setProductions((prev) => {
                   const updated = { ...prev };
                   delete updated[viewMode];
                   return updated;

@@ -1,4 +1,4 @@
-import { api, ApiRequestOptions } from "@/shared/lib/api/client";
+import { api } from "@/shared/lib/api/client";
 
 export interface CreateAuditionPayload {
   title: string;
@@ -166,10 +166,6 @@ export const projectSetupService = {
   saveProject: async (formData: FormData) => {
     return api.uploadFile("/audition-projects/project-setup/", formData);
   },
-
-  saveProjectAgain: async (formData: FormData, movieID: string) => {
-    return api.uploadFile(`/audition-projects/project-setup/${movieID}/`, formData);
-  },
 };
 
 // ============ AUDITION SERVICE ============
@@ -189,54 +185,54 @@ export const auditionService = {
     }
 
     const url = `/auditions/${params.toString() ? "?" + params.toString() : ""}`;
-    return api.get(url);
+    return api.get<{ results: AuditionResponse[]; count: number }>(url);
   },
 
   // Get single audition
   getAuditionById: async (id: string) => {
-    return api.get(`/auditions/${id}/`);
+    return api.get<AuditionResponse>(`/auditions/${id}/`);
   },
 
   // Create audition
   createAudition: async (data: CreateAuditionPayload) => {
-    return api.post("/auditions/", data);
+    return api.post<AuditionResponse>("/auditions/", data);
   },
 
   // Update audition
   updateAudition: async (id: string, data: Partial<CreateAuditionPayload>) => {
-    return api.put(`/auditions/${id}/`, data);
+    return api.put<AuditionResponse>(`/auditions/${id}/`, data);
   },
 
   // Delete audition
   deleteAudition: async (id: string) => {
-    return api.delete(`/auditions/${id}/`);
+    return api.delete<void>(`/auditions/${id}/`);
   },
 
   // Update audition status
   updateAuditionStatus: async (id: string, status: string) => {
-    return api.patch(`/auditions/${id}/`, {
+    return api.patch<AuditionResponse>(`/auditions/${id}/`, {
       status,
     });
   },
 
   // Duplicate audition
   duplicateAudition: async (id: string) => {
-    return api.post(`/auditions/${id}/duplicate/`, {});
+    return api.post<AuditionResponse>(`/auditions/${id}/duplicate/`, {});
   },
 
   // Get statistics
   getStatistics: async () => {
-    return api.get("/auditions/statistics/");
+    return api.get<StatisticsResponse>("/auditions/statistics/");
   },
 
   // Create project
   createProject: async (data: CreateProjectPayload) => {
-    return api.post("/projects/", data);
+    return api.post<ProjectResponse>("/projects/", data);
   },
 
   // Get project by ID
   getProjectById: async (id: string) => {
-    return api.get(`/projects/${id}/`);
+    return api.get<ProjectResponse>(`/projects/${id}/`);
   },
 
   // Get all projects
@@ -247,17 +243,17 @@ export const auditionService = {
       params.append("offset", pagination.offset.toString());
 
     const url = `/projects/${params.toString() ? "?" + params.toString() : ""}`;
-    return api.get(url);
+    return api.get<{ results: ProjectResponse[]; count: number }>(url);
   },
 
   // Update project
   updateProject: async (id: string, data: Partial<CreateProjectPayload>) => {
-    return api.put(`/projects/${id}/`, data);
+    return api.put<ProjectResponse>(`/projects/${id}/`, data);
   },
 
   // Delete project
   deleteProject: async (id: string) => {
-    return api.delete(`/projects/${id}/`);
+    return api.delete<void>(`/projects/${id}/`);
   },
 
   // Get applications for audition
@@ -271,38 +267,38 @@ export const auditionService = {
       params.append("offset", pagination.offset.toString());
 
     const url = `/auditions/${auditionId}/applications/${params.toString() ? "?" + params.toString() : ""}`;
-    return api.get(url);
+    return api.get<{ results: ApplicationResponse[]; count: number }>(url);
   },
 
   // Get application by ID
   getApplicationById: async (applicationId: string) => {
-    return api.get(`/applications/${applicationId}/`);
+    return api.get<ApplicationResponse>(`/applications/${applicationId}/`);
   },
 
   // Update application status
   updateApplicationStatus: async (applicationId: string, status: string) => {
-    return api.patch(`/applications/${applicationId}/`, {
+    return api.patch<ApplicationResponse>(`/applications/${applicationId}/`, {
       status,
     });
   },
 
   // Shortlist application
   shortlistApplication: async (applicationId: string) => {
-    return api.patch(`/applications/${applicationId}/`, {
+    return api.patch<ApplicationResponse>(`/applications/${applicationId}/`, {
       status: "shortlisted",
     });
   },
 
   // Reject application
   rejectApplication: async (applicationId: string) => {
-    return api.patch(`/applications/${applicationId}/`, {
+    return api.patch<ApplicationResponse>(`/applications/${applicationId}/`, {
       status: "rejected",
     });
   },
 
   // Bulk update applications
   bulkUpdateApplications: async (applicationIds: string[], status: string) => {
-    return api.post("/applications/bulk-update/", {
+    return api.post<{ updated_count: number }>("/applications/bulk-update/", {
       ids: applicationIds,
       status,
     });
@@ -310,34 +306,34 @@ export const auditionService = {
 
   // Schedule interview
   scheduleInterview: async (data: InterviewPayload) => {
-    return api.post("/interviews/", data);
+    return api.post<InterviewResponse>("/interviews/", data);
   },
 
   // Get project metrics
   getProjectMetrics: async (projectId: string) => {
-    return api.get(`/projects/${projectId}/metrics/`);
+    return api.get<ProjectMetricsResponse>(`/projects/${projectId}/metrics/`);
   },
 
   // Get role metrics
   getRoleMetrics: async (roleId: string) => {
-    return api.get(`/roles/${roleId}/metrics/`);
+    return api.get<RoleMetricsResponse>(`/roles/${roleId}/metrics/`);
   },
 
   // Add comment to audition
   addComment: async (auditionId: string, content: string) => {
-    return api.post(`/auditions/${auditionId}/comments/`, {
+    return api.post<CommentResponse>(`/auditions/${auditionId}/comments/`, {
       content,
     });
   },
 
   // Get comments for audition
   getComments: async (auditionId: string) => {
-    return api.get(`/auditions/${auditionId}/comments/`);
+    return api.get<CommentResponse[]>(`/auditions/${auditionId}/comments/`);
   },
 
   // Share audition
   shareAudition: async (auditionId: string, email: string) => {
-    return api.post(`/auditions/${auditionId}/share/`, {
+    return api.post<{ status: string }>(`/auditions/${auditionId}/share/`, {
       email,
     });
   },
@@ -347,8 +343,8 @@ export const auditionService = {
     auditionId: string,
     format: "csv" | "pdf" = "csv",
   ) => {
-    return api.get(`/auditions/${auditionId}/export/?format=${format}`, {
+    return api.get<Blob>(`/auditions/${auditionId}/export/?format=${format}`, {
       responseType: "blob",
-    } as ApiRequestOptions);
+    });
   },
 };
