@@ -243,7 +243,7 @@ export const adFormatsAPI = {
 
     const result = await response.json();
     console.log("✅ Format created successfully!", result);
-    
+
     // Log the created format details (if available)
     if (result?.data && typeof result.data === 'object' && Object.keys(result.data).length > 0) {
       console.log("📦 Created format details:", {

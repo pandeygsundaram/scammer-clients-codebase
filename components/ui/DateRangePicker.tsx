@@ -59,13 +59,13 @@ export default function DateRangePicker({
   // Navigate months
   const nextMonth = () => {
     setCurrentMonth(
-      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1)
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1),
     );
   };
 
   const prevMonth = () => {
     setCurrentMonth(
-      new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1)
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1),
     );
   };
 
@@ -129,11 +129,16 @@ export default function DateRangePicker({
   // Format display value
   const getDisplayValue = (): string => {
     if (!value.start) return "Select date range";
-    if (!value.end) return new Date(value.start).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    
+    if (!value.end)
+      return new Date(value.start).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+
     const startDate = new Date(value.start);
     const endDate = new Date(value.end);
-    
+
     return `${startDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} - ${endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
   };
 
@@ -166,11 +171,11 @@ export default function DateRangePicker({
             <div
               className="fixed inset-0 z-10"
               onClick={() => setIsOpen(false)}
-              style={{ pointerEvents: 'none' }}
+              style={{ pointerEvents: "none" }}
             >
-              <div 
-                className="absolute inset-0" 
-                style={{ pointerEvents: 'auto' }}
+              <div
+                className="absolute inset-0"
+                style={{ pointerEvents: "auto" }}
                 onClick={() => setIsOpen(false)}
               />
             </div>
@@ -182,7 +187,7 @@ export default function DateRangePicker({
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 z-20 p-4"
-              style={{ pointerEvents: 'auto' }}
+              style={{ pointerEvents: "auto" }}
             >
               {/* Two Month View */}
               <div className="flex gap-3">
@@ -230,7 +235,9 @@ export default function DateRangePicker({
                           key={index}
                           type="button"
                           onClick={() => handleDateClick(date)}
-                          onMouseEnter={() => !disabled && setHoveredDate(formatDate(date))}
+                          onMouseEnter={() =>
+                            !disabled && setHoveredDate(formatDate(date))
+                          }
                           onMouseLeave={() => setHoveredDate(null)}
                           disabled={disabled}
                           className={`
@@ -293,7 +300,9 @@ export default function DateRangePicker({
                           key={index}
                           type="button"
                           onClick={() => handleDateClick(date)}
-                          onMouseEnter={() => !disabled && setHoveredDate(formatDate(date))}
+                          onMouseEnter={() =>
+                            !disabled && setHoveredDate(formatDate(date))
+                          }
                           onMouseLeave={() => setHoveredDate(null)}
                           disabled={disabled}
                           className={`

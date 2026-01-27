@@ -1,16 +1,21 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
-import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
-import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags } from '@/lib/api/accountServices';
-import { userProfileAPI } from '@/lib/api/userProfile';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { ChevronLeft, ChevronRight, Check, AlertCircle } from "lucide-react";
+import {
+  accountServicesAPI,
+  AccountService,
+  ACCOUNT_TYPE_IDS,
+  formatServiceTags,
+} from "@/lib/api/accountServices";
+import { userProfileAPI } from "@/lib/api/userProfile";
 
 export default function RentalServicesPage() {
   const router = useRouter();
   const { data: session, update: updateSession } = useSession();
-  
+
   const [services, setServices] = useState<AccountService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,17 +28,25 @@ export default function RentalServicesPage() {
         setIsLoading(true);
         setError(null);
 
-        const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.RENTALS);
+        const response = await accountServicesAPI.getAccountServices(
+          ACCOUNT_TYPE_IDS.RENTALS,
+        );
 
         if (response.status_code === 200 && response.data) {
-          const activeServices = response.data.filter((service) => service.is_active);
+          const activeServices = response.data.filter(
+            (service) => service.is_active,
+          );
           setServices(activeServices);
         } else {
-          throw new Error(response.message || 'Failed to fetch rental services');
+          throw new Error(
+            response.message || "Failed to fetch rental services",
+          );
         }
       } catch (err) {
-        console.error('Error fetching rental services:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load rental services');
+        console.error("Error fetching rental services:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to load rental services",
+        );
       } finally {
         setIsLoading(false);
       }
@@ -46,75 +59,83 @@ export default function RentalServicesPage() {
     setSelectedServices((prev) =>
       prev.includes(serviceId)
         ? prev.filter((id) => id !== serviceId)
-        : [...prev, serviceId]
+        : [...prev, serviceId],
     );
   };
 
   const handleNext = async () => {
     if (selectedServices.length === 0) return;
-    
+
     setIsSaving(true);
-    const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
-    
-    sessionStorage.setItem('selectedRentalServices', JSON.stringify(selectedServiceObjs));
-    
+    const selectedServiceObjs = services.filter((s) =>
+      selectedServices.includes(s.id),
+    );
+
+    sessionStorage.setItem(
+      "selectedRentalServices",
+      JSON.stringify(selectedServiceObjs),
+    );
+
     try {
-      const token = localStorage.getItem('cineartery_auth_token');
-      
+      const token = localStorage.getItem("cineartery_auth_token");
+
       if (!token) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
 
       const accountTypeId = ACCOUNT_TYPE_IDS.RENTALS;
       const serviceIds = selectedServices;
-      
-      console.log('💾 Saving to backend:', { accountTypeId, serviceIds });
-      
+
+      console.log("💾 Saving to backend:", { accountTypeId, serviceIds });
+
       // 1. Save to backend
       await userProfileAPI.updateAccountServices(
         token,
         [accountTypeId],
-        serviceIds
+        serviceIds,
       );
-      
-      console.log('✅ Backend save successful');
+
+      console.log("✅ Backend save successful");
 
       // 2. Fetch updated profile
-      console.log('🔄 Fetching updated profile...');
+      console.log("🔄 Fetching updated profile...");
       const updatedProfile = await userProfileAPI.getProfile(token);
-      console.log('✅ Updated profile:', updatedProfile.data);
+      console.log("✅ Updated profile:", updatedProfile.data);
 
       // 3. Update session
       if (updateSession) {
-        console.log('🔄 Updating session...');
+        console.log("🔄 Updating session...");
         await updateSession({
           ...session,
           userProfile: updatedProfile.data,
         });
-        console.log('✅ Session updated');
-        await new Promise(resolve => setTimeout(resolve, 500));
+        console.log("✅ Session updated");
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
 
       // 4. Mark complete
-      sessionStorage.setItem('onboardingCompleted', 'true');
-      sessionStorage.setItem('isNewUser', 'false');
-      
-      console.log('✅ Onboarding complete, redirecting');
-      
+      sessionStorage.setItem("onboardingCompleted", "true");
+      sessionStorage.setItem("isNewUser", "false");
+
+      console.log("✅ Onboarding complete, redirecting");
+
       // 5. Redirect
-      window.location.href = '/';
-      
+      window.location.href = "/";
     } catch (error) {
-      console.error('❌ Error during onboarding:', error);
+      console.error("❌ Error during onboarding:", error);
       setIsSaving(false);
-      setError(error instanceof Error ? error.message : 'Failed to complete onboarding');
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to complete onboarding",
+      );
     }
   };
 
   return (
-    <div 
+    <div
       className="min-h-screen flex items-center justify-center p-6 bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: 'url(/after-login/bg.png)' }}
+      style={{ backgroundImage: "url(/after-login/bg.png)" }}
     >
       <div className="w-full max-w-3xl">
         <div className="mb-8">
@@ -122,7 +143,8 @@ export default function RentalServicesPage() {
             Choose your Rental services
           </h1>
           <p className="text-blue-100 text-sm flex items-start gap-2">
-            Tell us what you offer so producers can reach you easily. You may update or add more platforms anytime.
+            Tell us what you offer so producers can reach you easily. You may
+            update or add more platforms anytime.
             <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">
               ?
             </span>
@@ -136,7 +158,12 @@ export default function RentalServicesPage() {
               <h4 className="font-semibold text-red-900 mb-1">Error</h4>
               <p className="text-sm text-red-700">{error}</p>
             </div>
-            <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600">✕</button>
+            <button
+              onClick={() => setError(null)}
+              className="text-red-400 hover:text-red-600"
+            >
+              ✕
+            </button>
           </div>
         )}
 
@@ -161,9 +188,9 @@ export default function RentalServicesPage() {
                     disabled={isSaving}
                     className={`relative flex items-start justify-between p-5 rounded-2xl border-2 transition-all duration-200 text-left ${
                       isSelected
-                        ? 'bg-white border-white shadow-xl'
-                        : 'bg-white/95 border-white/50 hover:border-white hover:shadow-lg'
-                    } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        ? "bg-white border-white shadow-xl"
+                        : "bg-white/95 border-white/50 hover:border-white hover:shadow-lg"
+                    } ${isSaving ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     <div className="flex-1 pr-3">
                       <h3 className="font-semibold text-gray-900 mb-1">
@@ -173,9 +200,13 @@ export default function RentalServicesPage() {
                         {formatServiceTags(service.tags)}
                       </p>
                     </div>
-                    <div className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
-                        isSelected ? 'bg-blue-500 border-blue-500' : 'bg-white border-gray-300'
-                      }`}>
+                    <div
+                      className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
+                        isSelected
+                          ? "bg-blue-500 border-blue-500"
+                          : "bg-white border-gray-300"
+                      }`}
+                    >
                       {isSelected && <Check className="w-4 h-4 text-white" />}
                     </div>
                   </button>

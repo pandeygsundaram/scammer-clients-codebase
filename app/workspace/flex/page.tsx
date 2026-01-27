@@ -20,14 +20,23 @@ import { DeliveryOptions } from "@/components/workspace/posters/product-builder/
 import { FlexLiveQuotePreview } from "@/components/workspace/posters/flex-builder/FlexLiveQuotePreview";
 
 // ✅ FIXED: Correct import path
-import { usePosterManagement, useDeliveryOptions } from "@/lib/api/usePrintMaster";
+import {
+  usePosterManagement,
+  useDeliveryOptions,
+} from "@/lib/api/usePrintMaster";
 import { transformPosterUIToAPI } from "@/lib/utils/printMasterTransformers";
 import { toast } from "sonner";
 
 export default function FlexBuilder() {
   // API hooks
-  const { createPoster, fetchPoster, updatePoster, loading: apiLoading } = usePosterManagement();
-  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } = useDeliveryOptions();
+  const {
+    createPoster,
+    fetchPoster,
+    updatePoster,
+    loading: apiLoading,
+  } = usePosterManagement();
+  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } =
+    useDeliveryOptions();
 
   const [productType, setProductType] = useState("Flex");
   const [productTitle, setProductTitle] = useState("");
@@ -74,7 +83,12 @@ export default function FlexBuilder() {
   // ✅ FIXED: Start with empty array to avoid duplicates
   const [deliveryOptions, setDeliveryOptions] = useState([
     { id: "default-1", name: "Rush (24 Hours)", surcharge: 25, enabled: true },
-    { id: "default-2", name: "Super Rush (12 Hours)", surcharge: 50, enabled: false },
+    {
+      id: "default-2",
+      name: "Super Rush (12 Hours)",
+      surcharge: 50,
+      enabled: false,
+    },
   ]);
 
   // Live Preview State
@@ -88,23 +102,25 @@ export default function FlexBuilder() {
 
   // ✅ FIXED: Replace delivery options instead of append
   useEffect(() => {
-    fetchDeliveryOptions().then((options) => {
-      if (options && options.length > 0) {
-        const mappedOptions = options
-          .filter(opt => opt.code && opt.name)
-          .map((opt) => ({
-            id: opt.id || `api-${Date.now()}-${Math.random()}`,
-            name: opt.name || '',
-            surcharge: 25,
-            enabled: false,
-          }));
-        
-        // Replace instead of append
-        setDeliveryOptions(mappedOptions);
-      }
-    }).catch(error => {
-      console.error('Error fetching delivery options:', error);
-    });
+    fetchDeliveryOptions()
+      .then((options) => {
+        if (options && options.length > 0) {
+          const mappedOptions = options
+            .filter((opt) => opt.code && opt.name)
+            .map((opt) => ({
+              id: opt.id || `api-${Date.now()}-${Math.random()}`,
+              name: opt.name || "",
+              surcharge: 25,
+              enabled: false,
+            }));
+
+          // Replace instead of append
+          setDeliveryOptions(mappedOptions);
+        }
+      })
+      .catch((error) => {
+        console.error("Error fetching delivery options:", error);
+      });
   }, [fetchDeliveryOptions]);
 
   // Calculate Preview Data
@@ -131,23 +147,39 @@ export default function FlexBuilder() {
       .filter((d) => d.enabled)
       .map((d) => ({
         name: d.name,
-        time: d.name.includes("24") ? "24 Hours" : d.name.includes("12") ? "12 Hours" : "1 Hour",
+        time: d.name.includes("24")
+          ? "24 Hours"
+          : d.name.includes("12")
+            ? "12 Hours"
+            : "1 Hour",
         price: `+${d.surcharge}%`,
       })),
   ];
 
   const discountTiers = [
-    { range: "50-99 pcs", discount: "5% OFF", active: quantity >= 50 && quantity <= 99 },
-    { range: "100-499 pcs", discount: "10% OFF", active: quantity >= 100 && quantity <= 499 },
+    {
+      range: "50-99 pcs",
+      discount: "5% OFF",
+      active: quantity >= 50 && quantity <= 99,
+    },
+    {
+      range: "100-499 pcs",
+      discount: "10% OFF",
+      active: quantity >= 100 && quantity <= 499,
+    },
     { range: "500+ pcs", discount: "15% OFF", active: quantity >= 500 },
   ];
 
   // Calculate pricing
   const selectedFormatData = formats.find((f) => f.id === selectedFormat);
-  const selectedMaterialData = materials.find((m) => m.name === selectedMaterial);
+  const selectedMaterialData = materials.find(
+    (m) => m.name === selectedMaterial,
+  );
   const selectedFinishData = finishes.find((f) => f.name === selectedFinish);
 
-  const sqft = selectedFormatData ? selectedFormatData.width * selectedFormatData.height : 0;
+  const sqft = selectedFormatData
+    ? selectedFormatData.width * selectedFormatData.height
+    : 0;
   const baseMaterialCost = (selectedMaterialData?.price || 0) * sqft;
   const productionCost = 180;
   const finishingCost = (selectedFinishData?.extraCost || 0) * sqft;
@@ -170,13 +202,17 @@ export default function FlexBuilder() {
     { label: "Base Material", value: `₹${Math.round(baseMaterialCost)}` },
     { label: "Production Cost (Inks)", value: `₹${productionCost}` },
     { label: "Finishing", value: `₹${Math.round(finishingCost)}` },
-    { label: "Bulk Discount", value: `-₹${Math.round(discountAmount / quantity)}`, isDiscount: true },
+    {
+      label: "Bulk Discount",
+      value: `-₹${Math.round(discountAmount / quantity)}`,
+      isDiscount: true,
+    },
     { label: "GST (18%)", value: `₹${Math.round(gst / quantity)}` },
   ];
 
   const handlePublish = async () => {
     try {
-      const transformedFormats = formats.map(f => ({
+      const transformedFormats = formats.map((f) => ({
         id: f.id,
         name: f.name,
         widthFt: f.width,
@@ -195,7 +231,7 @@ export default function FlexBuilder() {
         minQuantity,
       };
 
-      const apiData = transformPosterUIToAPI(uiState, 'flex');
+      const apiData = transformPosterUIToAPI(uiState, "flex");
 
       if (flexId) {
         await updatePoster(flexId, apiData);
@@ -212,7 +248,11 @@ export default function FlexBuilder() {
   };
 
   const handleCancel = () => {
-    if (window.confirm("Are you sure you want to cancel? All unsaved changes will be lost.")) {
+    if (
+      window.confirm(
+        "Are you sure you want to cancel? All unsaved changes will be lost.",
+      )
+    ) {
       window.location.reload();
     }
   };
@@ -230,7 +270,9 @@ export default function FlexBuilder() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
           <div className="bg-card p-6 rounded-lg shadow-lg">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-foreground">{flexId ? 'Updating' : 'Publishing'} flex...</p>
+            <p className="mt-4 text-foreground">
+              {flexId ? "Updating" : "Publishing"} flex...
+            </p>
           </div>
         </div>
       )}
@@ -245,7 +287,10 @@ export default function FlexBuilder() {
         <div className="max-w-[1400px] mx-auto px-6 py-6">
           <div className="flex flex-col lg:flex-row gap-6">
             <div className="flex-1 space-y-6 min-w-0">
-              <WorkflowConfiguration selectedType={productType} onTypeChange={setProductType} />
+              <WorkflowConfiguration
+                selectedType={productType}
+                onTypeChange={setProductType}
+              />
 
               <ProductInformation
                 title={productTitle}
@@ -256,7 +301,10 @@ export default function FlexBuilder() {
 
               <FlexPricingLogic productType={productType} />
 
-              <FlexProductFormat formats={formats} onFormatsChange={setFormats} />
+              <FlexProductFormat
+                formats={formats}
+                onFormatsChange={setFormats}
+              />
 
               <FlexPrintingInk
                 enabled={printingEnabled}
@@ -265,9 +313,15 @@ export default function FlexBuilder() {
                 onPrintTypesChange={setPrintTypes}
               />
 
-              <FinishesAddons finishes={finishes} onFinishesChange={setFinishes} />
+              <FinishesAddons
+                finishes={finishes}
+                onFinishesChange={setFinishes}
+              />
 
-              <QuantityDiscounts discounts={discounts} onDiscountsChange={setDiscounts} />
+              <QuantityDiscounts
+                discounts={discounts}
+                onDiscountsChange={setDiscounts}
+              />
 
               <GstSettings
                 selectedRate={gstRate}
@@ -283,7 +337,10 @@ export default function FlexBuilder() {
                 onMinQuantityChange={setMinQuantity}
               />
 
-              <DeliveryOptions options={deliveryOptions} onOptionsChange={setDeliveryOptions} />
+              <DeliveryOptions
+                options={deliveryOptions}
+                onOptionsChange={setDeliveryOptions}
+              />
             </div>
 
             <div className="w-full lg:w-[400px] xl:w-[440px] flex-shrink-0">

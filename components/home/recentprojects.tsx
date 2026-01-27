@@ -1,24 +1,104 @@
+"use client";
+
 import Image from "next/image";
+import { useState, useEffect } from "react";
 import { getMovies } from "@/lib/movies/getMovies";
+import { selectMovie } from "@/features/auditions/redux/auditionSlice";
+import { useRouter } from "next/navigation";
+import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
+import { api } from "@/shared/lib/api/client";
 
-export default async function RecentProjects() {
-  let projects: { id: string; title: string; image: string }[] = [];
+interface RecentProject {
+  id: string;
+  title: string;
+  image: string;
+}
 
-  try {
-    const movies = await getMovies();
+interface ProjectSetupResponse {
+  id: string;
+  is_completed: boolean;
+  [key: string]: unknown; // backend may send more
+}
 
-    if (Array.isArray(movies) && movies.length > 0) {
-      projects = movies.slice(0, 3).map((m) => ({
-        id: m.id,
-        title: m.projectName,
-        image: m.image,
-      }));
-    }
-  } catch (e) {
-    console.error('Failed to fetch recent projects:', e);
-  }
+export default function RecentProjects() {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const { selectedMovie } = useAppSelector((state) => state.audition);
+  const [projects, setProjects] = useState<RecentProject[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  if (projects.length === 0) {
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const movies = await getMovies();
+        if (Array.isArray(movies) && movies.length > 0) {
+          const mapped = movies.slice(0, 3).map((m) => ({
+            id: m.id,
+            title: m.projectName,
+            image: m.image,
+          }));
+          setProjects(mapped);
+        }
+      } catch (e) {
+        console.error("Failed to fetch recent projects:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProjects();
+  }, []);
+
+  const handleProjectClick = (project: RecentProject): void => {
+    const fetchData = async () => {
+      try {
+        const data = (await api.get(
+          `/audition-projects/project-setup-details/${project.id}/`,
+        )) as ProjectSetupResponse;
+
+        if (!data || typeof data.is_completed !== "boolean") {
+          throw new Error("Invalid project setup response");
+        }
+
+        if (data.is_completed === false) {
+          dispatch(selectMovie(project));
+          router.push("/audition?tab=projectsetup");
+        } else {
+          dispatch(selectMovie(data));
+          router.push("/audition?tab=create");
+        }
+      } catch (error) {
+        console.error("Failed to fetch project setup details:", error);
+      }
+    };
+
+    fetchData();
+  };
+
+  // useEffect(() => {
+  //   if (!selectedMovie?.id) return;
+
+  //   const fetchData = async () => {
+  //     try {
+  //       const data = await api.get(
+  //         `/audition-projects/project-setup-details/${selectedMovie.id}/`,
+  //       );
+  //       if (data.is_completed === false)
+  //         router.push(`/audition?tab=projectsetup`);
+  //       else {
+  //         dispatch(selectMovie(data));
+  //         router.push(`/audition?tab=create`);
+  //         // router.push(`/audition?tab=projectsetup`);
+  //       }
+  //     } catch (error) {
+  //       console.error("Failed to fetch project setup details:", error);
+  //     }
+  //   };
+
+  //   fetchData();
+  // }, [selectedMovie?.id, router]);
+
+  if (loading || projects.length === 0) {
     return null;
   }
 
@@ -27,20 +107,25 @@ export default async function RecentProjects() {
       <h3 className="text-base font-semibold mb-4">Recent Projects</h3>
       <div className="flex items-start gap-4">
         {projects.map((p) => (
-          <a
+          <button
             key={p.id}
-            href={`/script/${p.id}`}
+            onClick={() => handleProjectClick(p)}
             title={p.title}
             aria-label={`Open project ${p.title}`}
-            className="w-28 flex flex-col items-center px-2 py-2 rounded-lg overflow-hidden bg-white shadow-sm group hover:shadow-lg transition-transform duration-150 ease-out hover:-translate-y-1"
+            className="w-28 flex flex-col items-center px-2 py-2 rounded-lg overflow-hidden bg-white shadow-sm group hover:shadow-lg transition-transform duration-150 ease-out hover:-translate-y-1 border-0 cursor-pointer"
           >
             <div className="w-24 h-24 rounded-lg overflow-hidden relative bg-gray-100">
-              <Image src={p.image} alt={p.title} fill className="object-cover" />
+              <Image
+                src={p.image}
+                alt={p.title}
+                fill
+                className="object-cover"
+              />
             </div>
             <div className="mt-3 text-sm text-center text-gray-800 font-medium truncate w-full px-1">
               {p.title}
             </div>
-          </a>
+          </button>
         ))}
       </div>
     </div>
