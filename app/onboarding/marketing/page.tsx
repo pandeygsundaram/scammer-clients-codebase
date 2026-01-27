@@ -1,13 +1,19 @@
 // app/onboarding/marketing/page.tsx - UPDATED WITH PROFILE SETTINGS FLOW
 
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react'; 
-import { ChevronLeft, ChevronRight, Check, AlertCircle } from 'lucide-react';
-import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS, formatServiceTags, getWorkspaceRouteForService } from '@/lib/api/accountServices';
-import { userProfileAPI } from '@/lib/api/userProfile';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { ChevronLeft, ChevronRight, Check, AlertCircle } from "lucide-react";
+import {
+  accountServicesAPI,
+  AccountService,
+  ACCOUNT_TYPE_IDS,
+  formatServiceTags,
+  getWorkspaceRouteForService,
+} from "@/lib/api/accountServices";
+import { userProfileAPI } from "@/lib/api/userProfile";
 
 export default function MarketingServicesPage() {
   const router = useRouter();
@@ -25,17 +31,27 @@ export default function MarketingServicesPage() {
         setIsLoading(true);
         setError(null);
 
-        const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.MARKETING);
+        const response = await accountServicesAPI.getAccountServices(
+          ACCOUNT_TYPE_IDS.MARKETING,
+        );
 
         if (response.status_code === 200 && response.data) {
-          const activeServices = response.data.filter((service) => service.is_active);
+          const activeServices = response.data.filter(
+            (service) => service.is_active,
+          );
           setServices(activeServices);
         } else {
-          throw new Error(response.message || 'Failed to fetch marketing services');
+          throw new Error(
+            response.message || "Failed to fetch marketing services",
+          );
         }
       } catch (err) {
-        console.error('Error fetching marketing services:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load marketing services');
+        console.error("Error fetching marketing services:", err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load marketing services",
+        );
       } finally {
         setIsLoading(false);
       }
@@ -48,80 +64,91 @@ export default function MarketingServicesPage() {
     setSelectedServices((prev) =>
       prev.includes(serviceId)
         ? prev.filter((id) => id !== serviceId)
-        : [...prev, serviceId]
+        : [...prev, serviceId],
     );
   };
 
   const handleNext = async () => {
     if (selectedServices.length === 0) return;
-    
+
     setIsSaving(true);
-    const selectedServiceObjs = services.filter((s) => selectedServices.includes(s.id));
-    
-    sessionStorage.setItem('selectedMarketingServices', JSON.stringify(selectedServiceObjs));
-    
+    const selectedServiceObjs = services.filter((s) =>
+      selectedServices.includes(s.id),
+    );
+
+    sessionStorage.setItem(
+      "selectedMarketingServices",
+      JSON.stringify(selectedServiceObjs),
+    );
+
     try {
-      const token = localStorage.getItem('cineartery_auth_token');
-      
+      const token = localStorage.getItem("cineartery_auth_token");
+
       if (!token) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
 
       const accountTypeId = ACCOUNT_TYPE_IDS.MARKETING;
       const serviceIds = selectedServices;
-      
-      console.log('💾 Saving services to backend:', { accountTypeId, serviceIds });
-      
+
+      console.log("💾 Saving services to backend:", {
+        accountTypeId,
+        serviceIds,
+      });
+
       // 1. Save services to backend
       const response = await userProfileAPI.updateAccountServices(
         token,
         [accountTypeId],
-        serviceIds
+        serviceIds,
       );
-      
-      console.log('✅ Backend response:', response);
+
+      console.log("✅ Backend response:", response);
 
       // 2. Fetch updated profile
-      console.log('🔄 Fetching updated profile...');
+      console.log("🔄 Fetching updated profile...");
       const updatedProfile = await userProfileAPI.getProfile(token);
-      console.log('✅ Updated profile:', updatedProfile.data);
+      console.log("✅ Updated profile:", updatedProfile.data);
 
       // 3. Update session
       if (updateSession) {
-        console.log('🔄 Updating session...');
+        console.log("🔄 Updating session...");
         await updateSession({
           ...session,
           userProfile: updatedProfile.data,
         });
-        console.log('✅ Session updated');
-        
+        console.log("✅ Session updated");
+
         // Wait for session to persist
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
 
       // 4. Mark onboarding as complete
-      sessionStorage.setItem('onboardingCompleted', 'true');
-      sessionStorage.setItem('isNewUser', 'false');
-      
+      sessionStorage.setItem("onboardingCompleted", "true");
+      sessionStorage.setItem("isNewUser", "false");
+
       // 5. ✅ REDIRECT TO WORKSPACE (not specific service workspace)
       // The workspace page will handle checking profile settings and publication profile
       // If needed in the future, you can use getWorkspaceRouteForService() to route to specific workspaces
-      console.log('✅ Onboarding complete, redirecting to workspace...');
-      
+      console.log("✅ Onboarding complete, redirecting to workspace...");
+
       // Use window.location to ensure clean navigation
-      window.location.href = '/workspace';
-      
+      window.location.href = "/workspace";
     } catch (error) {
-      console.error('❌ Error during onboarding:', error);
+      console.error("❌ Error during onboarding:", error);
       setIsSaving(false);
-      setError(error instanceof Error ? error.message : 'Failed to complete onboarding');
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to complete onboarding",
+      );
     }
   };
 
   return (
-    <div 
+    <div
       className="min-h-screen flex items-center justify-center p-6 bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: 'url(/after-login/bg.png)' }}
+      style={{ backgroundImage: "url(/after-login/bg.png)" }}
     >
       <div className="w-full max-w-4xl">
         <div className="mb-8">
@@ -129,7 +156,8 @@ export default function MarketingServicesPage() {
             Choose your Marketing services
           </h1>
           <p className="text-blue-100 text-sm flex items-start gap-2">
-            Tell us what you offer so producers can reach you easily. You may update or add more platforms anytime.
+            Tell us what you offer so producers can reach you easily. You may
+            update or add more platforms anytime.
             <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">
               ?
             </span>
@@ -174,9 +202,9 @@ export default function MarketingServicesPage() {
                     disabled={isSaving}
                     className={`relative flex flex-col items-start p-5 rounded-2xl border-2 transition-all duration-200 text-left min-h-[120px] ${
                       isSelected
-                        ? 'bg-white border-white shadow-xl'
-                        : 'bg-white/95 border-white/50 hover:border-white hover:shadow-lg'
-                    } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        ? "bg-white border-white shadow-xl"
+                        : "bg-white/95 border-white/50 hover:border-white hover:shadow-lg"
+                    } ${isSaving ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     <div className="flex items-start justify-between w-full mb-3">
                       <div className="flex-1">
@@ -187,8 +215,8 @@ export default function MarketingServicesPage() {
                       <div
                         className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ml-2 ${
                           isSelected
-                            ? 'bg-blue-500 border-blue-500'
-                            : 'bg-white border-gray-300'
+                            ? "bg-blue-500 border-blue-500"
+                            : "bg-white border-gray-300"
                         }`}
                       >
                         {isSelected && <Check className="w-4 h-4 text-white" />}
@@ -196,9 +224,9 @@ export default function MarketingServicesPage() {
                     </div>
                     <div>
                       <p className="text-xs text-gray-600 leading-relaxed">
-                        {service.tags.length > 0 
+                        {service.tags.length > 0
                           ? formatServiceTags(service.tags)
-                          : 'No additional details'}
+                          : "No additional details"}
                       </p>
                     </div>
                   </button>

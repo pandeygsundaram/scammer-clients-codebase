@@ -163,30 +163,30 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
     'Print Media': { id: 'news-paper', label: 'News Paper', href: '/workspace' },
     'Newspapers': { id: 'news-paper', label: 'News Paper', href: '/workspace' },
     'Magazines': { id: 'magazine', label: 'Magazine', href: '/workspace/magazine' },
-    
+
     // Web Portal
     'Web Portal News': { id: 'web-portal', label: 'Web Portal', href: '/workspace/web-portal' },
-    
+
     // Broadcast
     'Broadcast Media': { id: 'radio', label: 'Radio', href: '/workspace/radio' },
     'Radio': { id: 'radio', label: 'Radio', href: '/workspace/radio' },
     'Television': { id: 'tv', label: 'TV', href: '/workspace/tv' },
-    
+
     // Transit Media
     'Transit Media': { id: 'transit-media', label: 'Transit Media', href: '/workspace/transit-media' },
-    
+
     // Social Media
     'Social Media & Influencer': { id: 'social-media', label: 'Social Media', href: '/workspace/social-media' },
-    
+
     // OTT Streaming
     'OTT Streaming': { id: 'ott', label: 'OTT Streaming', href: '/workspace/ott' },
-    
+
     // Digital Services
     'Digital Paid Service': { id: 'digital', label: 'Digital Ads', href: '/workspace/digital' },
-    
+
     // Cinema Hall
     'Cinema Hall': { id: 'cinema', label: 'Cinema Hall', href: '/workspace/cinema' },
-    
+
     // Hoardings
     'Hoardings': { id: 'hoardings', label: 'Hoardings', href: '/workspace/hoardings' },
   };

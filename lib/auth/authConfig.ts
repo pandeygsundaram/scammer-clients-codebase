@@ -27,7 +27,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   secret: AUTH_SECRET,
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, 
+    maxAge: 30 * 24 * 60 * 60,
     updateAge: 24 * 60 * 60,
   },
   cookies: {
@@ -91,7 +91,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           const profile = payload.data.profile_data || {};
           const userId = profile.id || crypto.randomUUID();
-          
+
           try {
             const existingUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
             if (existingUser.length === 0) {
@@ -128,10 +128,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       // ✅ NEW: Handle session updates (triggered from frontend via update())
       if (trigger === "update" && session?.userProfile) {
         console.log('🔄 JWT callback triggered by session update:', session.userProfile);
-        
+
         // Update token with new profile data
         token.user = session.userProfile;
-        
+
         // Update role based on new profile
         const prof = session.userProfile;
         if (prof.is_superuser) {
@@ -145,7 +145,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         } else {
           token.role = 'USER';
         }
-        
+
         console.log('✅ Token updated with new profile:', {
           userId: token.id,
           newRole: token.role,
@@ -153,7 +153,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           department: prof.department?.name,
           subDepartment: prof.sub_department?.name,
         });
-        
+
         return token;
       }
 
@@ -167,14 +167,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (parts.length === 3) {
             const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
             if (payload && payload.exp) {
-              token.accessTokenExpires = payload.exp * 1000; 
+              token.accessTokenExpires = payload.exp * 1000;
             }
           }
         } catch (e) {
-          token.accessTokenExpires = Date.now() + 60 * 60 * 1000; 
+          token.accessTokenExpires = Date.now() + 60 * 60 * 1000;
         }
         token.user = (user as any).profile || null;
-        
+
         // ✅ FIX: Better role handling for initial login
         try {
           const prof = (user as any).profile || {};
@@ -193,17 +193,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         } catch (e) {
           token.role = 'USER';
         }
-        
+
         try {
           const profile = (user as any).profile || {};
           const userId = (user as any).id || profile.id || crypto.randomUUID();
           let localUser = null;
-          
+
           if (userId) {
             const found = await db.select().from(users).where(eq(users.id, userId)).limit(1);
             if (found.length > 0) localUser = found[0];
           }
-          
+
           if (!localUser && profile.email) {
             const found = await db.select().from(users).where(eq(users.email, profile.email)).limit(1);
             if (found.length > 0) localUser = found[0];
@@ -432,10 +432,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async signIn({ user, account, profile }) {
       if (account?.provider === "google") {
         console.log("signIn callback (google) invoked", { email: user.email });
-        if (profile && (profile as {email_verified?: boolean}).email_verified) {
+        if (profile && (profile as { email_verified?: boolean }).email_verified) {
           return true;
         }
-        
+
         const existingUser = await db
           .select()
           .from(users)
