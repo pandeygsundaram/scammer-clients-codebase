@@ -216,6 +216,19 @@ export class ApiClient {
     });
   }
 
+  async uploadPatch<T>(
+    endpoint: string,
+    formData: FormData,
+    options?: ApiRequestOptions,
+  ): Promise<T> {
+    return this.request<T>(endpoint, {
+      ...options,
+      method: "PATCH",
+      body: formData,
+      skipContentType: true, // VERY IMPORTANT
+    });
+  }
+
   /**
    * GET request with query parameters
    */
@@ -270,6 +283,11 @@ export const api = {
     formData: FormData,
     options?: ApiRequestOptions,
   ) => apiClient.uploadFile(endpoint, formData, options),
+  uploadPatch: (
+    endpoint: string,
+    formData: FormData,
+    options?: ApiRequestOptions,
+  ) => apiClient.uploadPatch(endpoint, formData, options),
   getWithParams: (
     endpoint: string,
     params?: Record<string, any>,
