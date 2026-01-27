@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import {
@@ -68,16 +68,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { useAppSelector, useAppDispatch } from "@/shared/store/hooks";
 import { fetchAuditions } from "../../redux/auditionSlice";
 
-const PIPELINE_STAGES: ApplicationStatus[] = [
-  "New",
-  "Shortlisted",
-  "Audition Scheduled",
-  "Callback",
-  "Selected",
-  "Rejected",
-  "Hold",
-  "Withdrawn",
-] as const;
+const PIPELINE_STAGES = Object.values(ApplicationStatus);
 
 const STAGE_COLORS: Record<ApplicationStatus, string> = {
   New: "bg-gray-100 border-gray-300",
@@ -138,6 +129,7 @@ function DraggableApplicationCard({
   isSelected,
   onToggleSelect,
 }: DraggableCardProps) {
+  const ref = useRef<HTMLDivElement | null>(null);
   const [{ isDragging }, drag, preview] = useDrag(() => ({
     type: ItemTypes.APPLICATION_CARD,
     item: { id: application.id, status: application.status },
@@ -146,8 +138,10 @@ function DraggableApplicationCard({
     }),
   }));
 
+  drag(ref);
+
   return (
-    <div ref={drag} style={{ opacity: isDragging ? 0.5 : 1 }}>
+    <div ref={ref} style={{ opacity: isDragging ? 0.5 : 1 }}>
       <Card
         className="cursor-move hover:shadow-md transition-all hover:scale-[1.01] bg-white group"
         onClick={() => onSelect(application)}
@@ -307,6 +301,7 @@ function CompactApplicationCard({
   isSelected,
   onToggleSelect,
 }: CompactCardProps) {
+  const ref = useRef<HTMLDivElement | null>(null);
   const [{ isDragging }, drag, preview] = useDrag(() => ({
     type: ItemTypes.APPLICATION_CARD,
     item: { id: application.id, status: application.status },
@@ -315,8 +310,10 @@ function CompactApplicationCard({
     }),
   }));
 
+  drag(ref);
+
   return (
-    <div ref={drag} style={{ opacity: isDragging ? 0.5 : 1 }}>
+    <div ref={ref} style={{ opacity: isDragging ? 0.5 : 1 }}>
       <Card
         className="cursor-move hover:shadow-md transition-all hover:scale-[1.01] bg-white group"
         onClick={() => onSelect(application)}
@@ -476,6 +473,7 @@ function DroppableColumn({
   onSelect,
   onMove,
 }: DroppableColumnProps) {
+  const ref = useRef<HTMLDivElement | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "rating" | "name" | "age">(
     "date",
@@ -573,9 +571,9 @@ function DroppableColumn({
     ${canDrop && !isOver ? "border-dashed border-blue-300" : ""}
     transition-all duration-200
   `;
-
+  drop(ref);
   return (
-    <div className="flex-shrink-0 w-[320px]" ref={drop}>
+    <div className="flex-shrink-0 w-[320px]" ref={ref}>
       <Card className={dropZoneClasses}>
         {/* Enhanced Column Header */}
         <CardHeader className="pb-2 pt-3 px-3 space-y-3">
@@ -948,11 +946,11 @@ function AuditionPipelineContent({
 
   // Load auditions on mount
   useEffect(() => {
-    dispatch(fetchAuditions());
+    // dispatch(fetchAuditions());
   }, [dispatch]);
 
   // Get available roles from auditions
-  const roles = auditions.map((a) => ({
+  const roles = auditions.map((a: any) => ({
     id: a.id,
     name: a.roleName,
     project: a.projectTitle,
@@ -1157,7 +1155,7 @@ function AuditionPipelineContent({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Roles</SelectItem>
-            {roles.map((role) => (
+            {roles.map((role: any) => (
               <SelectItem key={role.id} value={role.id}>
                 {role.name} - {role.project}
               </SelectItem>

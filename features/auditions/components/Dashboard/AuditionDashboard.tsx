@@ -36,12 +36,10 @@ import {
   Loader,
 } from "lucide-react";
 import {
-  fetchAuditions,
   fetchStatistics,
   selectMovie,
 } from "@/features/auditions/redux/auditionSlice";
 import { ApplicationStatus } from "../../lib/utils/types";
-import { api } from "@/shared/lib/api/client";
 
 export default function AuditionDashboard() {
   const dispatch = useAppDispatch();
@@ -57,7 +55,7 @@ export default function AuditionDashboard() {
   const [talentCount, setTalentCount] = useState(0);
 
   useEffect(() => {
-    dispatch(fetchAuditions());
+    // dispatch(fetchAuditions());
     dispatch(fetchStatistics());
   }, [dispatch]);
 
@@ -100,8 +98,9 @@ export default function AuditionDashboard() {
   // Analytics Data from Redux
   const totalAuditions = auditions?.length || 0;
   const publishedAuditions =
-    auditions?.filter((a) => a.status === "Published" || a.status === "Active")
-      .length || 0;
+    auditions?.filter(
+      (a: any) => a.status === "Published" || a.status === "Active",
+    ).length || 0;
   const totalApplications = applications?.length || 0;
   const selectedApplications =
     applications?.filter((a) => a.status === ApplicationStatus.SELECTED)
@@ -157,7 +156,7 @@ export default function AuditionDashboard() {
 
   // Applications by Role
   const roleData =
-    auditions?.map((audition) => ({
+    auditions?.map((audition: any) => ({
       name:
         audition.roleName.substring(0, 20) +
         (audition.roleName.length > 20 ? "..." : ""),
@@ -368,10 +367,10 @@ export default function AuditionDashboard() {
             <div className="space-y-4">
               {auditions
                 ?.filter(
-                  (a) => a.status === "Published" || a.status === "Active",
+                  (a: any) => a.status === "Published" || a.status === "Active",
                 )
                 .slice(0, 3)
-                .map((audition) => {
+                .map((audition: any) => {
                   const auditionApplications =
                     applications?.filter((app) => app.roleId === audition.id)
                       .length || 0;
@@ -516,7 +515,7 @@ export default function AuditionDashboard() {
                       id: interview.id,
                       date: interview.scheduledDate,
                       role: app.appliedForRole,
-                      project: auditions?.find((a) => a.id === app.roleId)
+                      project: auditions?.find((a: any) => a.id === app.roleId)
                         ?.projectTitle,
                       location: interview.location || "TBD",
                       type: interview.type || "Offline",

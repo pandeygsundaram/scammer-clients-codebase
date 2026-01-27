@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAppDispatch, useAppSelector } from "@/store"; // Adjust path as needed
 import {
   Card,
   CardContent,

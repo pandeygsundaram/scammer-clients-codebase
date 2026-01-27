@@ -93,7 +93,7 @@ export default function RolesSidebar({
           <>
             <ScrollArea className="h-[500px]">
               <div className="space-y-3">
-                {roles.map((role, index: number) => (
+                {roles.map((role: any, index: number) => (
                   <Card
                     key={role.id}
                     className="border-2 hover:border-blue-400 transition-colors"

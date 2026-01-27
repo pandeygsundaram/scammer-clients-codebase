@@ -73,7 +73,9 @@ export default function CastBasicInfo({
   useEffect(() => {
     const fetchCharacterTypes = async () => {
       try {
-        const response = await api.get("/audition-projects/role-category/");
+        const response = (await api.get(
+          "/audition-projects/role-category/",
+        )) as any;
         setCharacterTypes(response.results);
       } catch (error) {
         console.error("Error fetching character types:", error);
@@ -123,7 +125,7 @@ export default function CastBasicInfo({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {characterTypes.map((cat) => (
+              {characterTypes.map((cat: any) => (
                 <SelectItem key={cat.id} value={cat.id}>
                   {cat.name}
                 </SelectItem>

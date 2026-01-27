@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { JSX, useEffect, useState } from "react";
 import { useAuditions } from "../../lib/hooks";
 import {
   Card,
@@ -136,26 +136,28 @@ export default function AllAuditionsExpert({
   };
 
   // Filter and sort auditions based on UI state
-  const filteredAndSortedAuditions = auditions.slice().sort((a, b) => {
-    switch (sortBy) {
-      case "newest":
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      case "oldest":
-        return (
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        );
-      case "deadline":
-        const deadlineA = new Date(a.auditionDetails?.endDate || 0).getTime();
-        const deadlineB = new Date(b.auditionDetails?.endDate || 0).getTime();
-        return deadlineA - deadlineB;
-      case "applications":
-        return (b.totalApplications || 0) - (a.totalApplications || 0);
-      default:
-        return 0;
-    }
-  });
+  const filteredAndSortedAuditions = auditions
+    .slice()
+    .sort((a: any, b: any) => {
+      switch (sortBy) {
+        case "newest":
+          return (
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        case "oldest":
+          return (
+            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          );
+        case "deadline":
+          const deadlineA = new Date(a.auditionDetails?.endDate || 0).getTime();
+          const deadlineB = new Date(b.auditionDetails?.endDate || 0).getTime();
+          return deadlineA - deadlineB;
+        case "applications":
+          return (b.totalApplications || 0) - (a.totalApplications || 0);
+        default:
+          return 0;
+      }
+    });
 
   const toggleSelectAudition = (id: string) => {
     setSelectedAuditions((prev) =>
@@ -167,7 +169,7 @@ export default function AllAuditionsExpert({
     if (selectedAuditions.length === filteredAndSortedAuditions.length) {
       setSelectedAuditions([]);
     } else {
-      setSelectedAuditions(filteredAndSortedAuditions.map((a) => a.id));
+      setSelectedAuditions(filteredAndSortedAuditions.map((a: any) => a.id));
     }
   };
 
@@ -363,19 +365,22 @@ export default function AllAuditionsExpert({
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-green-500"></div>
                 <span className="text-sm font-medium">
-                  {auditions.filter((a) => a.status === "Active").length} Active
+                  {auditions.filter((a: any) => a.status === "Active").length}{" "}
+                  Active
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-amber-500"></div>
                 <span className="text-sm font-medium">
-                  {auditions.filter((a) => a.status === "Paused").length} Paused
+                  {auditions.filter((a: any) => a.status === "Paused").length}{" "}
+                  Paused
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-red-500"></div>
                 <span className="text-sm font-medium">
-                  {auditions.filter((a) => a.status === "Closed").length} Closed
+                  {auditions.filter((a: any) => a.status === "Closed").length}{" "}
+                  Closed
                 </span>
               </div>
             </div>
@@ -423,7 +428,10 @@ export default function AllAuditionsExpert({
                   <TabsTrigger value="Active">
                     Active
                     <Badge className="ml-1.5 bg-green-100 text-green-700 text-xs px-1.5 py-0">
-                      {auditions.filter((a) => a.status === "Active").length}
+                      {
+                        auditions.filter((a: any) => a.status === "Active")
+                          .length
+                      }
                     </Badge>
                   </TabsTrigger>
                   <TabsTrigger value="Draft">Draft</TabsTrigger>
@@ -691,7 +699,7 @@ export default function AllAuditionsExpert({
         <>
           {viewMode === "grid" && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredAndSortedAuditions.map((audition) => (
+              {filteredAndSortedAuditions.map((audition: any) => (
                 <AuditionCardGrid
                   key={audition.id}
                   audition={audition}
@@ -709,7 +717,7 @@ export default function AllAuditionsExpert({
 
           {viewMode === "list" && (
             <div className="space-y-3">
-              {filteredAndSortedAuditions.map((audition) => (
+              {filteredAndSortedAuditions.map((audition: any) => (
                 <AuditionCardList
                   key={audition.id}
                   audition={audition}
@@ -727,7 +735,7 @@ export default function AllAuditionsExpert({
 
           {viewMode === "detailed" && (
             <div className="space-y-4">
-              {filteredAndSortedAuditions.map((audition) => (
+              {filteredAndSortedAuditions.map((audition: any) => (
                 <AuditionCardDetailed
                   key={audition.id}
                   audition={audition}
