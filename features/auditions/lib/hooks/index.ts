@@ -10,7 +10,7 @@ import { useEffect, useCallback } from "react";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { useToast } from "@/hooks/use-toast";
 import {
-  fetchAuditions,
+  // fetchAuditions,
   fetchAuditionById,
   fetchStatistics,
   createAudition,
@@ -33,7 +33,7 @@ export const useAuditions = () => {
 
   // Load on mount
   useEffect(() => {
-    dispatch(fetchAuditions(state.filters));
+    // dispatch(fetchAuditionById(state.filters));
     dispatch(fetchStatistics());
   }, []);
 
@@ -49,7 +49,7 @@ export const useAuditions = () => {
 
     // Thunks
     loadAuditions: (filters?: any) =>
-      dispatch(fetchAuditions(filters || state.filters)),
+      dispatch(fetchAuditionById(filters || state.filters)),
     loadAuditionById: (id: string) => dispatch(fetchAuditionById(id)),
     loadStatistics: () => dispatch(fetchStatistics()),
     create: (data: any) => dispatch(createAudition(data)),

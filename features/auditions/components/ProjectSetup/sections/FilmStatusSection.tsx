@@ -77,7 +77,7 @@ export function FilmStatusSection({
           </div>
           {data.filmStatus && !isExpanded && (
             <div className="text-[14px] text-slate-600 mt-1.5 font-medium truncate leading-relaxed">
-              {data.filmStatus.name}
+              {data.filmStatus}
             </div>
           )}
         </div>
@@ -111,12 +111,12 @@ export function FilmStatusSection({
             ) : (
               <Select
                 value={data.filmStatus}
-                onValueChange={(status) => {
-                  const selectedStatus = statuses.find(
-                    (s) => s.name === status.name,
+                onValueChange={(status: any) => {
+                  const selectedStatus: any = statuses.find(
+                    (s) => s.id === status,
                   );
                   if (selectedStatus)
-                    onFieldChange("filmStatus", selectedStatus);
+                    onFieldChange("filmStatus", selectedStatus.id);
                 }}
                 disabled={statuses.length === 0}
               >
@@ -125,7 +125,7 @@ export function FilmStatusSection({
                 </SelectTrigger>
                 <SelectContent>
                   {statuses.map((status) => (
-                    <SelectItem key={status.id} value={status}>
+                    <SelectItem key={status.id} value={status.id}>
                       {status.name}
                     </SelectItem>
                   ))}
