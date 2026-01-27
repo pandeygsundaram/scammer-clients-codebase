@@ -16,7 +16,7 @@ export default async function CastCrew({
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
       <Sidebar />
       <div className="flex-1 flex flex-col md:ml-[216px]">
-        <Topbar user={user} name={user?.name} />
+        <Topbar name={user?.name} />
         <main className="flex-1 p-6 grid grid-cols-1 gap-6">{children}</main>
       </div>
     </div>
