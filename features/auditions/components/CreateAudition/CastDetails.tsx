@@ -70,7 +70,9 @@ export default function CastDetails({
     const fetchData = async () => {
       try {
         // Fetch attributes
-        const attrRes = await api.get("/audition-projects/list-attributes/");
+        const attrRes: any = await api.get(
+          "/audition-projects/list-attributes/",
+        );
         console.log("API response (attributes):", attrRes);
         const groupedAttr: Record<string, any[]> = {};
         attrRes.forEach((item: any) => {
@@ -80,7 +82,7 @@ export default function CastDetails({
         setAttr(groupedAttr);
 
         // Fetch skills
-        const skillsRes = await api.get("/audition-projects/list-skills/");
+        const skillsRes: any = await api.get("/audition-projects/list-skills/");
         console.log("API response (skills):", skillsRes);
         const groupedSkills: Record<string, any[]> = {};
         skillsRes.forEach((item: any) => {
@@ -90,7 +92,9 @@ export default function CastDetails({
         setSkills(groupedSkills);
 
         // Fetch experience
-        const expRes = await api.get("/audition-projects/list-experience/");
+        const expRes: any = await api.get(
+          "/audition-projects/list-experience/",
+        );
         console.log("API response (experience):", expRes);
         const groupedExp: Record<string, any[]> = {};
         expRes.forEach((item: any) => {
@@ -217,7 +221,7 @@ export default function CastDetails({
             {(attr["Ethnicity / Origin"] || []).map((option) => {
               const isChecked =
                 formData.ethnicity?.some(
-                  (selected) => selected.id === option.id,
+                  (selected: any) => selected.id === option.id,
                 ) ?? false;
 
               return (
@@ -306,34 +310,41 @@ export default function CastDetails({
       <Separator />
 
       {/* Skills & Abilities */}
-      <div>
-        <h3 className="font-semibold mb-3">Skills & Abilities</h3>
+      {skills && (
+        <div>
+          <h3 className="font-semibold mb-3">Skills & Abilities</h3>
 
-        {/* Language Fluency */}
-        <div className="grid grid-cols-4 gap-2">
-          {(skills["Language Fluency"] || []).map((lang) => (
-            <div
-              key={lang.id}
-              className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-            >
-              <Checkbox
-                id={`lang-${lang.name}`}
-                checked={formData.languageFluency?.includes(lang.name)}
-                onCheckedChange={() =>
-                  toggleArrayField("languageFluency", lang.name)
-                }
-              />
-              <label
-                htmlFor={`lang-${lang.name}`}
-                className="text-sm cursor-pointer"
-              >
-                {lang.name}
-              </label>
+          <div className="mb-4">
+            {/* Language Fluency */}
+            <h1 className="mb-3">Language Fluency</h1>
+            <div className="grid grid-cols-4 gap-2">
+              {(skills["Languages"] || []).map((lang) => (
+                <div
+                  key={lang.id}
+                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                >
+                  <Checkbox
+                    id={`lang-${lang.name}`}
+                    checked={formData.languageFluency?.includes(lang.name)}
+                    onCheckedChange={() =>
+                      toggleArrayField("languageFluency", lang.name)
+                    }
+                  />
+                  <label
+                    htmlFor={`lang-${lang.name}`}
+                    className="text-sm cursor-pointer"
+                  >
+                    {lang.name}
+                  </label>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
 
-        {/* Dialect / Accent */}
+          {/* <Separator className="bg-zinc-100" /> */}
+
+          {/* Dialect / Accent */}
+          {/* <h1>Dialect / Accent</h1>
         <div className="grid grid-cols-3 gap-2">
           {(skills["Dialect / Accent"] || []).map((acc) => (
             <div
@@ -355,95 +366,108 @@ export default function CastDetails({
               </label>
             </div>
           ))}
-        </div>
+        </div> */}
+          {/* <Separator className="bg-zinc-100" /> */}
 
-        {/* Acting Skills */}
-        <div className="grid grid-cols-3 gap-2">
-          {(skills["Acting Skills"] || []).map((skill) => (
-            <div
-              key={skill.id}
-              className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-            >
-              <Checkbox
-                id={`acting-${skill.name}`}
-                checked={formData.actingSkills?.includes(skill.name)}
-                onCheckedChange={() =>
-                  toggleArrayField("actingSkills", skill.name)
-                }
-              />
-              <label
-                htmlFor={`acting-${skill.name}`}
-                className="text-sm cursor-pointer text-xs"
-              >
-                {skill.name}
-              </label>
+          {/* Acting Skills */}
+          <div className="mb-4">
+            <h1 className="mb-3">Acting Skills / Techniques</h1>
+            <div className="grid grid-cols-3 gap-2">
+              {(skills["Acting Skills/Techniques"] || []).map((skill) => (
+                <div
+                  key={skill.id}
+                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                >
+                  <Checkbox
+                    id={`acting-${skill.name}`}
+                    checked={formData.actingSkills?.includes(skill.name)}
+                    onCheckedChange={() =>
+                      toggleArrayField("actingSkills", skill.name)
+                    }
+                  />
+                  <label
+                    htmlFor={`acting-${skill.name}`}
+                    className="text-sm cursor-pointer text-xs"
+                  >
+                    {skill.name}
+                  </label>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+          {/* <Separator className="bg-zinc-100" /> */}
 
-        {/* Physical Skills */}
-        <div className="grid grid-cols-4 gap-2">
-          {(skills["Physical Skills"] || []).map((skill) => (
-            <div
-              key={skill.id}
-              className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-            >
-              <Checkbox
-                id={`physical-${skill.name}`}
-                checked={formData.physicalSkills?.includes(skill.id)}
-                onCheckedChange={() =>
-                  toggleArrayField("physicalSkills", skill.id)
-                }
-              />
-              <label
-                htmlFor={`physical-${skill.name}`}
-                className="text-sm cursor-pointer text-xs"
-              >
-                {skill.name}
-              </label>
+          {/* Physical Skills */}
+          <div className="mb-4">
+            <h1 className="mb-3">Physical Skills</h1>
+            <div className="grid grid-cols-4 gap-2">
+              {(skills["Physical Skills"] || []).map((skill) => (
+                <div
+                  key={skill.id}
+                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                >
+                  <Checkbox
+                    id={`physical-${skill.name}`}
+                    checked={formData.physicalSkills?.includes(skill.id)}
+                    onCheckedChange={() =>
+                      toggleArrayField("physicalSkills", skill.id)
+                    }
+                  />
+                  <label
+                    htmlFor={`physical-${skill.name}`}
+                    className="text-sm cursor-pointer text-xs"
+                  >
+                    {skill.name}
+                  </label>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
 
-        {/* Musical Skills */}
-        <div className="grid grid-cols-4 gap-2">
-          {(skills["Musical Skills"] || []).map((skill) => (
-            <div
-              key={skill.id}
-              className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-            >
-              <Checkbox
-                id={`music-${skill.name}`}
-                checked={formData.musicalSkills?.includes(skill.name)}
-                onCheckedChange={() =>
-                  toggleArrayField("musicalSkills", skill.name)
-                }
-              />
-              <label
-                htmlFor={`music-${skill.name}`}
-                className="text-sm cursor-pointer text-xs"
-              >
-                {skill.name}
-              </label>
+          {/* Musical Skills */}
+          <div className="mb-4">
+            <h1 className="mb-3">Music / Performance</h1>
+            <div className="grid grid-cols-4 gap-2">
+              {(skills["Music / Performance"] || []).map((skill) => (
+                <div
+                  key={skill.id}
+                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                >
+                  <Checkbox
+                    id={`music-${skill.name}`}
+                    checked={formData.musicalSkills?.includes(skill.name)}
+                    onCheckedChange={() =>
+                      toggleArrayField("musicalSkills", skill.name)
+                    }
+                  />
+                  <label
+                    htmlFor={`music-${skill.name}`}
+                    className="text-sm cursor-pointer text-xs"
+                  >
+                    {skill.name}
+                  </label>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+          {/* <Separator className="bg-zinc-100" /> */}
 
-        {/* Other Special Talents / Abilities */}
-        <div>
-          <Label htmlFor="otherTalents" className="text-sm">
-            Other Special Talents / Abilities
-          </Label>
-          <Textarea
-            id="otherTalents"
-            placeholder="Any unique skills or talents that would be valuable for this role..."
-            rows={2}
-            value={formData.otherTalents}
-            onChange={(e) => updateField("otherTalents", e.target.value)}
-            className="mt-2"
-          />
+          {/* Other Special Talents / Abilities */}
+          <div className="mb-4">
+            <Label htmlFor="otherTalents" className="text-sm">
+              Other Special Talents / Abilities
+            </Label>
+            <Textarea
+              id="otherTalents"
+              placeholder="Any unique skills or talents that would be valuable for this role..."
+              rows={2}
+              value={formData.otherTalents}
+              onChange={(e) => updateField("otherTalents", e.target.value)}
+              className="mt-2"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <Separator />
 

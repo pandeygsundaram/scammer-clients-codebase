@@ -116,7 +116,7 @@ interface Production {
 }
 
 interface JobDetailsPageProps {
-  job: Production;
+  job: any;
   onBack: () => void;
   selectedRoleId?: string | null;
 }
@@ -389,7 +389,9 @@ export function JobDetailsPage({
                   </h4>
                   <p className="text-sm font-bold text-zinc-900 truncate text-[14px]">
                     {Array.isArray(job.film_industry)
-                      ? job.film_industry.map((i) => i.name || i).join(", ")
+                      ? job.film_industry
+                          .map((i: any) => i.name || i)
+                          .join(", ")
                       : job.film_industry}
                   </p>
                 </div>
@@ -400,7 +402,7 @@ export function JobDetailsPage({
                       <Mic className="w-3 h-3" /> Language
                     </h4>
                     <p className="font-bold text-zinc-900 leading-tight text-[14px]">
-                      {job.language.map((l) => l.name).join(", ")}
+                      {job.language.map((l: any) => l.name).join(", ")}
                     </p>
                   </div>
                 )}
@@ -476,7 +478,7 @@ export function JobDetailsPage({
 
         {/* Roles List */}
         <div className="space-y-4 font-['Inter']">
-          {job.audition_role?.map((role) => {
+          {job.audition_role?.map((role: any) => {
             const isExpanded = expandedRoles[role.id];
 
             return (
