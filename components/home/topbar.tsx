@@ -8,7 +8,7 @@ import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
 
 interface TopbarProps {
-  name?: string;
+  name?: string | null;
 }
 
 export default function Topbar({ name = "Sam" }: TopbarProps) {
