@@ -20,14 +20,26 @@ import { DeliveryOptions } from "@/components/workspace/posters/product-builder/
 import { LiveQuotePreview } from "@/components/workspace/posters/product-builder/LiveQuotePreview";
 
 // Import API hooks and transformers
-import { usePosterManagement, useDeliveryOptions } from "@/lib/api/usePrintMaster";
-import { transformPosterUIToAPI, transformPosterAPIToUI } from "@/lib/utils/printMasterTransformers";
+import {
+  usePosterManagement,
+  useDeliveryOptions,
+} from "@/lib/api/usePrintMaster";
+import {
+  transformPosterUIToAPI,
+  transformPosterAPIToUI,
+} from "@/lib/utils/printMasterTransformers";
 import { toast } from "sonner";
 
 export default function PosterBuilder() {
   // API hooks
-  const { createPoster, fetchPoster, updatePoster, loading: apiLoading } = usePosterManagement();
-  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } = useDeliveryOptions();
+  const {
+    createPoster,
+    fetchPoster,
+    updatePoster,
+    loading: apiLoading,
+  } = usePosterManagement();
+  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } =
+    useDeliveryOptions();
 
   // Product Type
   const [productType, setProductType] = useState("Poster");
@@ -38,8 +50,22 @@ export default function PosterBuilder() {
 
   // Product Formats
   const [formats, setFormats] = useState([
-    { id: "1", name: "1 Sheet", widthFt: 1.67, widthIn: 20, heightFt: 2.5, heightIn: 30 },
-    { id: "2", name: "2 Sheet", widthFt: 3.33, widthIn: 40, heightFt: 2.5, heightIn: 30 },
+    {
+      id: "1",
+      name: "1 Sheet",
+      widthFt: 1.67,
+      widthIn: 20,
+      heightFt: 2.5,
+      heightIn: 30,
+    },
+    {
+      id: "2",
+      name: "2 Sheet",
+      widthFt: 3.33,
+      widthIn: 40,
+      heightFt: 2.5,
+      heightIn: 30,
+    },
   ]);
 
   // Materials
@@ -78,7 +104,9 @@ export default function PosterBuilder() {
 
   // Live Preview State
   const [selectedFormat, setSelectedFormat] = useState("1");
-  const [selectedMaterial, setSelectedMaterial] = useState("Standard Art (130 GSM)");
+  const [selectedMaterial, setSelectedMaterial] = useState(
+    "Standard Art (130 GSM)",
+  );
   const [selectedFinish, setSelectedFinish] = useState("Gloss Lamination");
   const [selectedDelivery, setSelectedDelivery] = useState("Standard Delivery");
   const [quantity, setQuantity] = useState(50);
@@ -89,23 +117,23 @@ export default function PosterBuilder() {
   // ============================================
   // FETCH DELIVERY OPTIONS ON MOUNT
   // ============================================
-useEffect(() => {
-  fetchDeliveryOptions().then((options) => {
-    if (options && options.length > 0) {
-      const mappedOptions = options
-        .filter(opt => opt.code && opt.name)
-        .map((opt) => ({
-          id: opt.id,
-          name: opt.name || '',
-          surcharge: 25,
-          enabled: false,
-        }));
-      
-      // ✅ Replace instead of append to avoid duplicates
-      setDeliveryOptions(mappedOptions);
-    }
-  });
-}, [fetchDeliveryOptions]);
+  useEffect(() => {
+    fetchDeliveryOptions().then((options) => {
+      if (options && options.length > 0) {
+        const mappedOptions = options
+          .filter((opt) => opt.code && opt.name)
+          .map((opt) => ({
+            id: opt.id,
+            name: opt.name || "",
+            surcharge: 25,
+            enabled: false,
+          }));
+
+        // ✅ Replace instead of append to avoid duplicates
+        setDeliveryOptions(mappedOptions);
+      }
+    });
+  }, [fetchDeliveryOptions]);
 
   // ============================================
   // CALCULATE PREVIEW DATA
@@ -133,23 +161,39 @@ useEffect(() => {
       .filter((d) => d.enabled)
       .map((d) => ({
         name: d.name,
-        time: d.name.includes("24") ? "24 Hours" : d.name.includes("12") ? "12 Hours" : "1 Hour",
+        time: d.name.includes("24")
+          ? "24 Hours"
+          : d.name.includes("12")
+            ? "12 Hours"
+            : "1 Hour",
         price: `+${d.surcharge}%`,
       })),
   ];
 
   const discountTiers = [
-    { range: "50-99 pcs", discount: "5% OFF", active: quantity >= 50 && quantity <= 99 },
-    { range: "100-499 pcs", discount: "10% OFF", active: quantity >= 100 && quantity <= 499 },
+    {
+      range: "50-99 pcs",
+      discount: "5% OFF",
+      active: quantity >= 50 && quantity <= 99,
+    },
+    {
+      range: "100-499 pcs",
+      discount: "10% OFF",
+      active: quantity >= 100 && quantity <= 499,
+    },
     { range: "500+ pcs", discount: "15% OFF", active: quantity >= 500 },
   ];
 
   // Calculate pricing
   const selectedFormatData = formats.find((f) => f.id === selectedFormat);
-  const selectedMaterialData = materials.find((m) => m.name === selectedMaterial);
+  const selectedMaterialData = materials.find(
+    (m) => m.name === selectedMaterial,
+  );
   const selectedFinishData = finishes.find((f) => f.name === selectedFinish);
 
-  const sqft = selectedFormatData ? selectedFormatData.widthFt * selectedFormatData.heightFt : 0;
+  const sqft = selectedFormatData
+    ? selectedFormatData.widthFt * selectedFormatData.heightFt
+    : 0;
   const baseMaterialCost = (selectedMaterialData?.price || 0) * sqft;
   const productionCost = 33;
   const finishingCost = (selectedFinishData?.extraCost || 0) * sqft;
@@ -159,7 +203,8 @@ useEffect(() => {
   else if (quantity >= 100) discountPercent = 10;
   else if (quantity >= 50) discountPercent = 5;
 
-  const subtotal = (baseMaterialCost + productionCost + finishingCost) * quantity;
+  const subtotal =
+    (baseMaterialCost + productionCost + finishingCost) * quantity;
   const discountAmount = (subtotal * discountPercent) / 100;
   const afterDiscount = subtotal - discountAmount;
   const gst = (afterDiscount * 18) / 100;
@@ -171,7 +216,11 @@ useEffect(() => {
     { label: "Base Material", value: `₹${Math.round(baseMaterialCost)}` },
     { label: "Production Cost (Inks)", value: `₹${productionCost}` },
     { label: "Finishing", value: `₹${Math.round(finishingCost)}` },
-    { label: "Bulk Discount", value: `-₹${Math.round(discountAmount / quantity)}`, isDiscount: true },
+    {
+      label: "Bulk Discount",
+      value: `-₹${Math.round(discountAmount / quantity)}`,
+      isDiscount: true,
+    },
     { label: "GST (18%)", value: `₹${Math.round(gst / quantity)}` },
   ];
 
@@ -191,7 +240,7 @@ useEffect(() => {
         minQuantity,
       };
 
-      const apiData = transformPosterUIToAPI(uiState, 'poster');
+      const apiData = transformPosterUIToAPI(uiState, "poster");
 
       if (posterId) {
         // Update existing poster
@@ -211,7 +260,11 @@ useEffect(() => {
 
   const handleCancel = () => {
     // Reset to initial state or navigate away
-    if (window.confirm("Are you sure you want to cancel? All unsaved changes will be lost.")) {
+    if (
+      window.confirm(
+        "Are you sure you want to cancel? All unsaved changes will be lost.",
+      )
+    ) {
       window.location.reload();
     }
   };
@@ -223,7 +276,7 @@ useEffect(() => {
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      
+
       {/* Topbar */}
       <div className="fixed top-0 left-64 right-0 z-50">
         <SocialMediaTopbar />
@@ -250,7 +303,10 @@ useEffect(() => {
           <div className="flex flex-col lg:flex-row gap-6">
             {/* Left Column - Configuration */}
             <div className="flex-1 space-y-6 min-w-0">
-              <WorkflowConfiguration selectedType={productType} onTypeChange={setProductType} />
+              <WorkflowConfiguration
+                selectedType={productType}
+                onTypeChange={setProductType}
+              />
 
               <ProductInformation
                 title={productTitle}
@@ -263,11 +319,20 @@ useEffect(() => {
 
               <ProductFormat formats={formats} onFormatsChange={setFormats} />
 
-              <FabricMaterial materials={materials} onMaterialsChange={setMaterials} />
+              <FabricMaterial
+                materials={materials}
+                onMaterialsChange={setMaterials}
+              />
 
-              <FinishesAddons finishes={finishes} onFinishesChange={setFinishes} />
+              <FinishesAddons
+                finishes={finishes}
+                onFinishesChange={setFinishes}
+              />
 
-              <QuantityDiscounts discounts={discounts} onDiscountsChange={setDiscounts} />
+              <QuantityDiscounts
+                discounts={discounts}
+                onDiscountsChange={setDiscounts}
+              />
 
               <GstSettings
                 selectedRate={gstRate}
@@ -283,7 +348,10 @@ useEffect(() => {
                 onMinQuantityChange={setMinQuantity}
               />
 
-              <DeliveryOptions options={deliveryOptions} onOptionsChange={setDeliveryOptions} />
+              <DeliveryOptions
+                options={deliveryOptions}
+                onOptionsChange={setDeliveryOptions}
+              />
             </div>
 
             {/* Right Column - Live Preview */}

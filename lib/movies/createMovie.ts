@@ -18,7 +18,6 @@ export async function createMovieProject({
 
   if (!user) redirect('/auth/login');
   if (user.role !== 'ADMIN') throw new Error('Unauthorized');
-
   if (!title) throw new Error('Missing required fields');
 
   const sessionObj = session as unknown as Record<string, unknown>;

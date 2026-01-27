@@ -1,19 +1,22 @@
 // components/radio/RecentlyAddedAds.tsx - ALREADY CORRECT WITH MEDIA FILTER
 
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { radioAdFormatAPI } from '@/lib/api/radioAdFormat';
-import { AdFormat } from '@/types/radio';
-import { Edit2, Trash2, Clock } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { useState, useEffect } from "react";
+import { radioAdFormatAPI } from "@/lib/api/radioAdFormat";
+import { AdFormat } from "@/types/radio";
+import { Edit2, Trash2, Clock } from "lucide-react";
+import toast from "react-hot-toast";
 
 interface RecentlyAddedAdsProps {
   mediaId: string;
   refreshKey: number;
 }
 
-export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps) {
+export function RecentlyAddedAds({
+  mediaId,
+  refreshKey,
+}: RecentlyAddedAdsProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -25,20 +28,20 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
     try {
       setIsLoading(true);
       const response = await radioAdFormatAPI.getAll();
-      
+
       const data = response.data;
       let items: AdFormat[] = [];
 
       if (Array.isArray(data)) {
         items = data;
-      } else if ('results' in data && Array.isArray(data.results)) {
+      } else if ("results" in data && Array.isArray(data.results)) {
         items = data.results;
-      } else if ('ad_formats' in data && Array.isArray(data.ad_formats)) {
+      } else if ("ad_formats" in data && Array.isArray(data.ad_formats)) {
         items = data.ad_formats;
       }
 
       // Filter by mediaId
-      const filteredItems = items.filter(item => item.media === mediaId);
+      const filteredItems = items.filter((item) => item.media === mediaId);
 
       // Sort by creation date
       const sorted = filteredItems.sort((a, b) => {
@@ -49,7 +52,7 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
 
       setFormats(sorted.slice(0, 10));
     } catch (error) {
-      console.error('Error loading formats:', error);
+      console.error("Error loading formats:", error);
       setFormats([]);
     } finally {
       setIsLoading(false);
@@ -61,10 +64,11 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
 
     try {
       await radioAdFormatAPI.delete(id);
-      toast.success('Format deleted');
+      toast.success("Format deleted");
       loadFormats();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to delete';
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to delete";
       toast.error(errorMessage);
     }
   };
@@ -72,11 +76,18 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
   if (isLoading) {
     return (
       <div>
-        <h3 className="text-base font-semibold text-gray-900 mb-1">Recently Added Ads</h3>
-        <p className="text-sm text-gray-500 mb-5">Your latest ad format additions with pricing</p>
+        <h3 className="text-base font-semibold text-gray-900 mb-1">
+          Recently Added Ads
+        </h3>
+        <p className="text-sm text-gray-500 mb-5">
+          Your latest ad format additions with pricing
+        </p>
         <div className="space-y-3">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="h-32 bg-gray-100 rounded-lg animate-pulse"></div>
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-32 bg-gray-100 rounded-lg animate-pulse"
+            ></div>
           ))}
         </div>
       </div>
@@ -85,8 +96,12 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
 
   return (
     <div>
-      <h3 className="text-base font-semibold text-gray-900 mb-1">Recently Added Ads</h3>
-      <p className="text-sm text-gray-500 mb-5">Your latest ad format additions with pricing</p>
+      <h3 className="text-base font-semibold text-gray-900 mb-1">
+        Recently Added Ads
+      </h3>
+      <p className="text-sm text-gray-500 mb-5">
+        Your latest ad format additions with pricing
+      </p>
 
       {formats.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
@@ -94,11 +109,13 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
             <Clock className="w-8 h-8 text-gray-400" />
           </div>
           <p className="text-gray-600 font-medium mb-1">No ad formats yet</p>
-          <p className="text-sm text-gray-500">Create your first ad format to get started</p>
+          <p className="text-sm text-gray-500">
+            Create your first ad format to get started
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {formats.map(format => (
+          {formats.map((format) => (
             <FormatCard
               key={format.id}
               format={format}
@@ -111,20 +128,29 @@ export function RecentlyAddedAds({ mediaId, refreshKey }: RecentlyAddedAdsProps)
   );
 }
 
-function FormatCard({ format, onDelete }: { format: AdFormat; onDelete: () => void }) {
-  const unit = format.duration_unit === 'second' ? 's' : '';
-  const unitFull = format.duration_unit === 'second' ? 'sec' : 'min';
+function FormatCard({
+  format,
+  onDelete,
+}: {
+  format: AdFormat;
+  onDelete: () => void;
+}) {
+  const unit = format.duration_unit === "second" ? "s" : "";
+  const unitFull = format.duration_unit === "second" ? "sec" : "min";
 
   const getDurationRange = () => {
-    if (format.duration_option === 'range') {
+    if (format.duration_option === "range") {
       return `${format.min_duration || 0}${unit} - ${format.max_duration || 0}${unit}`;
     }
     return null;
   };
 
   const getDurationChips = () => {
-    if (format.duration_option === 'fixed' && format.adformat_fixed_price?.length) {
-      return format.adformat_fixed_price.map(fp => ({
+    if (
+      format.duration_option === "fixed" &&
+      format.adformat_fixed_price?.length
+    ) {
+      return format.adformat_fixed_price.map((fp) => ({
         duration: fp.duration,
         price: fp.price,
       }));
@@ -138,7 +164,7 @@ function FormatCard({ format, onDelete }: { format: AdFormat; onDelete: () => vo
     const rate = (price / baseDuration).toFixed(2);
     return {
       rate: `₹${rate}/${unitFull}`,
-      total: `₹${price.toLocaleString('en-IN')} @ ${baseDuration}${unit}`
+      total: `₹${price.toLocaleString("en-IN")} @ ${baseDuration}${unit}`,
     };
   };
 
@@ -152,7 +178,9 @@ function FormatCard({ format, onDelete }: { format: AdFormat; onDelete: () => vo
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
-            <h4 className="text-sm font-semibold text-gray-900">{format.name}</h4>
+            <h4 className="text-sm font-semibold text-gray-900">
+              {format.name}
+            </h4>
             {format.is_active ? (
               <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded">
                 Active
@@ -164,19 +192,21 @@ function FormatCard({ format, onDelete }: { format: AdFormat; onDelete: () => vo
             )}
           </div>
           {format.description && (
-            <p className="text-xs text-gray-600 line-clamp-2">{format.description}</p>
+            <p className="text-xs text-gray-600 line-clamp-2">
+              {format.description}
+            </p>
           )}
         </div>
 
         <div className="flex items-center gap-1 ml-3">
-          <button 
+          <button
             className="p-1.5 hover:bg-gray-100 rounded transition-colors"
             title="Edit"
           >
             <Edit2 className="w-3.5 h-3.5 text-gray-600" />
           </button>
-          <button 
-            onClick={onDelete} 
+          <button
+            onClick={onDelete}
             className="p-1.5 hover:bg-red-50 rounded transition-colors"
             title="Delete"
           >
@@ -198,23 +228,22 @@ function FormatCard({ format, onDelete }: { format: AdFormat; onDelete: () => vo
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-3">
           {chips.map((chip, idx) => (
-            <span 
-              key={idx} 
+            <span
+              key={idx}
               className="px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded"
             >
-              {chip.duration}{unit}
+              {chip.duration}
+              {unit}
             </span>
           ))}
         </div>
       )}
 
       {/* Base Rate for Range Mode */}
-      {format.duration_option === 'range' && format.price && (
+      {format.duration_option === "range" && format.price && (
         <div className="bg-gray-50 rounded px-3 py-2 mb-3">
           <p className="text-xs text-gray-600 mb-0.5">Base Rate</p>
-          <p className="text-sm font-semibold text-gray-900">
-            {baseRate.rate}
-          </p>
+          <p className="text-sm font-semibold text-gray-900">{baseRate.rate}</p>
           <p className="text-xs text-gray-500">{baseRate.total}</p>
         </div>
       )}
@@ -226,18 +255,21 @@ function FormatCard({ format, onDelete }: { format: AdFormat; onDelete: () => vo
           {chips.map((chip, idx) => {
             const perUnit = (chip.price / chip.duration).toFixed(2);
             return (
-              <div 
-                key={idx} 
+              <div
+                key={idx}
                 className="flex items-center justify-between text-xs bg-gray-50 rounded px-3 py-2"
               >
                 <span className="font-medium text-gray-900">
-                  {chip.duration}{unit}
+                  {chip.duration}
+                  {unit}
                 </span>
                 <div className="text-right">
                   <p className="font-semibold text-blue-600">
-                    ₹{chip.price.toLocaleString('en-IN')}
+                    ₹{chip.price.toLocaleString("en-IN")}
                   </p>
-                  <p className="text-gray-500">₹{perUnit}/{unitFull}</p>
+                  <p className="text-gray-500">
+                    ₹{perUnit}/{unitFull}
+                  </p>
                 </div>
               </div>
             );

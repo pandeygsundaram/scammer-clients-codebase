@@ -10,7 +10,10 @@ interface SidebarProps {
   movieId?: string;
 }
 
-export default function ScriptSidebar({ active = "Dashboard", movieId }: SidebarProps) {
+export default function ScriptSidebar({
+  active = "Dashboard",
+  movieId,
+}: SidebarProps) {
   const router = useRouter();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -18,14 +21,18 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
   const menuItems = [
     { icon: "/icons/home.svg", label: "Overview", href: "/" },
     { icon: "/script/write.svg", label: "Script Writing", href: "/movies" },
-    { icon: "/icons/breakdown.svg", label: "Breakdown", href: `/breakdown/${movieId}` },
+    {
+      icon: "/icons/breakdown.svg",
+      label: "Breakdown",
+      href: `/breakdown/${movieId}`,
+    },
     { icon: "/icons/budget.svg", label: "Budget", href: "/finance" },
     { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
+    { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
   ];
 
   const pages = [
     // { icon: "/icons/price.svg", label: "Pricing" },
-    { icon: "/icons/audition.svg", label: "Audition" },
     { icon: "/icons/cal.svg", label: "Calendar" },
     { icon: "/icons/contact.svg", label: "Contacts" },
     // { icon: "/icons/settings.svg", label: "Settings" },
@@ -38,9 +45,13 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
       <div className="flex flex-col">
         <div className="px-6 pt-6 pb-4">
           <Link href={"/"}>
-             <Image src="/mainlogo.svg" alt="CineArtery Logo" width={140} height={40} />
-            
-            </Link>
+            <Image
+              src="/mainlogo.svg"
+              alt="CineArtery Logo"
+              width={140}
+              height={40}
+            />
+          </Link>
         </div>
 
         {/* === MENU === */}
@@ -52,10 +63,11 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
-                    ? "bg-blue-100 text-blue-600 font-medium"
-                    : "text-gray-700 hover:bg-blue-50"
-                    }`}
+                  className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
+                    isActive
+                      ? "bg-blue-100 text-blue-600 font-medium"
+                      : "text-gray-700 hover:bg-blue-50"
+                  }`}
                 >
                   <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
                     <Image
@@ -63,7 +75,9 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                       alt={item.label}
                       width={20}
                       height={20}
-                      className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
+                      className={`${
+                        isActive ? "opacity-100" : "opacity-70"
+                      } transition-transform`}
                       unoptimized
                     />
                   </div>
@@ -89,10 +103,11 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                     <button
                       key={item.label}
                       onClick={() => setShowLogoutConfirm(true)}
-                      className={`text-sm w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
-                        ? "bg-blue-100 text-blue-600 font-medium"
-                        : "text-gray-700 hover:bg-blue-50"
-                        }`}
+                      className={`text-sm w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
+                        isActive
+                          ? "bg-blue-100 text-blue-600 font-medium"
+                          : "text-gray-700 hover:bg-blue-50"
+                      }`}
                     >
                       <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
                         <Image
@@ -100,7 +115,9 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                           alt={item.label}
                           width={20}
                           height={20}
-                          className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
+                          className={`${
+                            isActive ? "opacity-100" : "opacity-70"
+                          } transition-transform`}
                         />
                       </div>
                       <span className="truncate">{item.label}</span>
@@ -112,10 +129,11 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                   <Link
                     key={item.label}
                     href={`/${item.label.toLowerCase()}`}
-                    className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
-                      ? "bg-blue-100 text-blue-600 font-medium"
-                      : "text-gray-700 hover:bg-blue-50"
-                      }`}
+                    className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
+                      isActive
+                        ? "bg-blue-100 text-blue-600 font-medium"
+                        : "text-gray-700 hover:bg-blue-50"
+                    }`}
                   >
                     <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
                       <Image
@@ -123,7 +141,9 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                         alt={item.label}
                         width={20}
                         height={20}
-                        className={`${isActive ? "opacity-100" : "opacity-70"} transition-transform`}
+                        className={`${
+                          isActive ? "opacity-100" : "opacity-70"
+                        } transition-transform`}
                       />
                     </div>
                     <span className="truncate">{item.label}</span>
@@ -148,7 +168,12 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
           <div className="absolute inset-0 bg-blue-500/20 rounded-2xl" />
           <div className="relative z-10 flex flex-col items-center space-y-1">
             <div className="bg-white/20 rounded-2xl p-3">
-              <Image src="/logo.svg" alt="CineArtery Logo" width={24} height={24} />
+              <Image
+                src="/logo.svg"
+                alt="CineArtery Logo"
+                width={24}
+                height={24}
+              />
             </div>
             <h2 className="text-white  font-semibold">CineArtery</h2>
             <p className="text-blue-100 text-xs leading-tight">
@@ -173,7 +198,9 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
           />
           <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
             <h3 className="text-lg font-semibold">Confirm Logout</h3>
-            <p className="mt-3 text-gray-600">Are you sure you want to logout?</p>
+            <p className="mt-3 text-gray-600">
+              Are you sure you want to logout?
+            </p>
             <div className="mt-6 flex gap-3">
               <button
                 onClick={() => setShowLogoutConfirm(false)}

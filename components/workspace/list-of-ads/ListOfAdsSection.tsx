@@ -15,7 +15,7 @@ interface ListOfAdsSectionProps {
 export default function ListOfAdsSection({
   onEditFormat,
   onSwitchToManageSettings,
-  refreshTrigger = 0
+  refreshTrigger = 0,
 }: ListOfAdsSectionProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [filteredFormats, setFilteredFormats] = useState<AdFormat[]>([]);
@@ -50,23 +50,29 @@ export default function ListOfAdsSection({
 
     // Search filter
     if (searchQuery) {
-      filtered = filtered.filter(format =>
-        format.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        getCategoryName(format.category).toLowerCase().includes(searchQuery.toLowerCase())
+      filtered = filtered.filter(
+        (format) =>
+          format.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          getCategoryName(format.category)
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase()),
       );
     }
 
     // Type filter
     if (selectedType !== "All Types") {
-      filtered = filtered.filter(format => 
-        format.format_type?.toLowerCase() === selectedType.toLowerCase()
+      filtered = filtered.filter(
+        (format) =>
+          format.format_type?.toLowerCase() === selectedType.toLowerCase(),
       );
     }
 
     // Category filter
     if (selectedCategory !== "All Categories") {
-      filtered = filtered.filter(format => 
-        getCategoryName(format.category).toLowerCase() === selectedCategory.toLowerCase()
+      filtered = filtered.filter(
+        (format) =>
+          getCategoryName(format.category).toLowerCase() ===
+          selectedCategory.toLowerCase(),
       );
     }
 
@@ -97,7 +103,7 @@ export default function ListOfAdsSection({
 
   const getCategoryName = (category: any): string => {
     if (!category) return "Standard";
-    if (typeof category === 'object' && category !== null) {
+    if (typeof category === "object" && category !== null) {
       return category.name || "Standard";
     }
     return String(category);
@@ -117,17 +123,25 @@ export default function ListOfAdsSection({
   };
 
   const formatDimensions = (format: AdFormat) => {
-    if (format.name?.toLowerCase().includes("jacket") || format.name?.toLowerCase().includes("wrap")) {
-      return format.name?.includes("Front") ? "Front cover wrap"
-        : format.name?.includes("Back") ? "Back cover wrap"
-        : "Full wrap coverage";
+    if (
+      format.name?.toLowerCase().includes("jacket") ||
+      format.name?.toLowerCase().includes("wrap")
+    ) {
+      return format.name?.includes("Front")
+        ? "Front cover wrap"
+        : format.name?.includes("Back")
+          ? "Back cover wrap"
+          : "Full wrap coverage";
     }
-    
+
     // For custom formats with multiple dimensions
-    if (format.format_type === "custom" || (format.custom_dimensions && format.custom_dimensions.length > 0)) {
+    if (
+      format.format_type === "custom" ||
+      (format.custom_dimensions && format.custom_dimensions.length > 0)
+    ) {
       return "As per requirement";
     }
-    
+
     if (format.area_sq_cm && format.area_sq_cm < 10) {
       return "Flexible";
     }
@@ -135,27 +149,35 @@ export default function ListOfAdsSection({
   };
 
   const formatArea = (format: AdFormat) => {
-    if (format.name?.toLowerCase().includes("jacket") || format.name?.toLowerCase().includes("wrap")) {
+    if (
+      format.name?.toLowerCase().includes("jacket") ||
+      format.name?.toLowerCase().includes("wrap")
+    ) {
       return "";
     }
-    
+
     // For custom formats
-    if (format.format_type === "custom" || (format.custom_dimensions && format.custom_dimensions.length > 0)) {
+    if (
+      format.format_type === "custom" ||
+      (format.custom_dimensions && format.custom_dimensions.length > 0)
+    ) {
       return "Calculated at booking";
     }
-    
+
     return `${format.area_sq_cm || 0} sq cm`;
   };
 
   const formatPrice = (format: AdFormat, perSqCm: boolean = false) => {
     const price = format.base_price || format.price;
-    
+
     // Check if custom format
-    const isCustom = format.format_type === "custom" || (format.custom_dimensions && format.custom_dimensions.length > 0);
-    
+    const isCustom =
+      format.format_type === "custom" ||
+      (format.custom_dimensions && format.custom_dimensions.length > 0);
+
     // Check if price is zero or invalid
     const hasValidPrice = price && price > 0;
-    
+
     // For per sq cm display
     if (perSqCm) {
       // Show "On request" for custom formats or invalid prices
@@ -166,14 +188,14 @@ export default function ListOfAdsSection({
       const pricePerSqCm = Math.round(price / area);
       return `₹${pricePerSqCm} / sq cm`;
     }
-    
+
     // For main price display
     if (isCustom || !hasValidPrice) {
       return "On request";
     }
-    
+
     if (price >= 100000) {
-      return `₹${(price / 100000).toFixed(1).replace('.0', '')}L`;
+      return `₹${(price / 100000).toFixed(1).replace(".0", "")}L`;
     }
     if (price >= 1000) {
       return `₹${(price / 1000).toFixed(0)}k`;
@@ -182,7 +204,7 @@ export default function ListOfAdsSection({
   };
 
   const getUniqueCategories = () => {
-    const categories = new Set(formats.map(f => getCategoryName(f.category)));
+    const categories = new Set(formats.map((f) => getCategoryName(f.category)));
     return ["All Categories", ...Array.from(categories)];
   };
 
@@ -246,7 +268,7 @@ export default function ListOfAdsSection({
               onChange={(e) => setSelectedCategory(e.target.value)}
               className="px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg text-sm text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
             >
-              {getUniqueCategories().map(cat => (
+              {getUniqueCategories().map((cat) => (
                 <option key={cat}>{cat}</option>
               ))}
             </select>
@@ -280,7 +302,9 @@ export default function ListOfAdsSection({
               {/* Format Name */}
               <div className="col-span-3">
                 <div className="font-semibold text-gray-900 dark:text-white">
-                  {format.name || <span className="text-gray-400 italic">Custom Format</span>}
+                  {format.name || (
+                    <span className="text-gray-400 italic">Custom Format</span>
+                  )}
                 </div>
               </div>
 
@@ -293,7 +317,9 @@ export default function ListOfAdsSection({
 
               {/* Category */}
               <div className="col-span-2">
-                <span className={`inline-flex px-3 py-1 rounded-md text-xs font-medium ${getCategoryColor(format.category)}`}>
+                <span
+                  className={`inline-flex px-3 py-1 rounded-md text-xs font-medium ${getCategoryColor(format.category)}`}
+                >
                   {getCategoryName(format.category)}
                 </span>
               </div>
@@ -301,13 +327,27 @@ export default function ListOfAdsSection({
               {/* Dimensions */}
               <div className="col-span-2">
                 <div className="flex items-start gap-1 text-gray-600 dark:text-gray-400">
-                  <svg className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                  <svg
+                    className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                    />
                   </svg>
                   <div className="text-sm">
-                    <div className="font-medium">{formatDimensions(format)}</div>
+                    <div className="font-medium">
+                      {formatDimensions(format)}
+                    </div>
                     {formatArea(format) && (
-                      <div className="text-xs text-gray-500">{formatArea(format)}</div>
+                      <div className="text-xs text-gray-500">
+                        {formatArea(format)}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -329,7 +369,11 @@ export default function ListOfAdsSection({
               <div className="col-span-1 flex items-center justify-end gap-2">
                 {/* Active Toggle */}
                 <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" className="sr-only peer" defaultChecked />
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    defaultChecked
+                  />
                   <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-300 dark:peer-focus:ring-green-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-green-500"></div>
                 </label>
 
@@ -366,7 +410,9 @@ export default function ListOfAdsSection({
             No formats found
           </h3>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            {searchQuery || selectedType !== "All Types" || selectedCategory !== "All Categories"
+            {searchQuery ||
+            selectedType !== "All Types" ||
+            selectedCategory !== "All Categories"
               ? "Try adjusting your filters"
               : "Add formats in the Manage Settings tab"}
           </p>
@@ -377,12 +423,19 @@ export default function ListOfAdsSection({
       <div className="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between">
         <div className="text-sm text-gray-600 dark:text-gray-400">
           <span className="font-medium">Total Formats: </span>
-          <span className="font-bold text-gray-900 dark:text-white">{filteredFormats.length}</span>
+          <span className="font-bold text-gray-900 dark:text-white">
+            {filteredFormats.length}
+          </span>
           {formats.length !== filteredFormats.length && (
             <span className="text-gray-500"> of {formats.length}</span>
           )}
           <span className="mx-3 text-gray-300">|</span>
-          <span>Last updated: <span className="font-medium text-gray-900 dark:text-white">Today</span></span>
+          <span>
+            Last updated:{" "}
+            <span className="font-medium text-gray-900 dark:text-white">
+              Today
+            </span>
+          </span>
         </div>
 
         <div className="flex items-center gap-2">

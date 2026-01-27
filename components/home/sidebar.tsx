@@ -41,7 +41,12 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
             <span className="text-blue-600">Cine</span>
             <span className="text-gray-800">Artery</span>
           </div> */}
-          <Image src="/mainlogo.svg" alt="CineArtery Logo" width={140} height={40} />
+          <Image
+            src="/mainlogo.svg"
+            alt="CineArtery Logo"
+            width={140}
+            height={40}
+          />
         </div>
 
         {/* Menu */}
@@ -152,7 +157,12 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
           <div className="absolute inset-0 bg-blue-500/20 rounded-2xl" />
           <div className="relative z-10 flex flex-col items-center space-y-1">
             <div className="bg-white/20 rounded-2xl p-3">
-              <Image src="/logo.svg" alt="CineArtery Logo" width={24} height={24} />
+              <Image
+                src="/logo.svg"
+                alt="CineArtery Logo"
+                width={24}
+                height={24}
+              />
             </div>
             <h2 className="text-white  font-semibold">CineArtery</h2>
             <p className="text-blue-100 text-xs leading-tight">
@@ -168,7 +178,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
         </div>
       </div>
 
-  {/* === LOGOUT MODAL === */}
+      {/* === LOGOUT MODAL === */}
       {showLogoutConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
