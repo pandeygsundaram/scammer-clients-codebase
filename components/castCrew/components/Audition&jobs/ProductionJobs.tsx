@@ -65,12 +65,13 @@ export default function ProductionJobs({
   setSelectedRoleFromProduction,
   setShowJobDetails,
 }: ProductionJobsProps) {
+  console.log("filteredProductions", filteredProductions);
   return (
     <div className="space-y-6 font-['Inter']">
       {viewMode === "productions" ? (
         filteredProductions?.map((production) => (
           <React.Fragment key={production.id}>
-            {production.image && (
+            {production.no_of_roles > 0 && (
               <Card
                 key={production.id}
                 className="group gap-0 relative flex h-full flex-row items-stretch border border-zinc-200 rounded-2xl shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-zinc-300 transition-all duration-300 bg-white overflow-hidden"
@@ -185,7 +186,7 @@ export default function ProductionJobs({
                           'Seeking talented actors for "Rangoli," a family drama web series for leading OTT platform. Story revolves around three generations of women living in a traditional household in Hyderabad.'}
                       </p>
 
-                      <div className="flex w-full items-center justify-around gap-3 mt-auto border-t border-zinc-100 pt-3">
+                      <div className="flex w-full items-center justify-around mt-auto border-t border-zinc-100 pt-3">
                         <div className="flex flex-col items-center">
                           <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-0 flex items-center gap-1.5">
                             Film Industry
@@ -262,7 +263,7 @@ export default function ProductionJobs({
                                 Budget
                               </p>
                               <p className="text-xs font-bold text-zinc-900 leading-none">
-                                {(() => {
+                                {/* {(() => {
                                   if (
                                     production.roles &&
                                     production.roles.length > 1
@@ -289,7 +290,16 @@ export default function ProductionJobs({
                                     }
                                   }
                                   return production.payRange || "0";
-                                })()}
+                                })()} */}
+                                {Number(
+                                  production?.audition_role[0]?.project_setup
+                                    ?.pay_range?.min,
+                                )}{" "}
+                                -{" "}
+                                {Number(
+                                  production?.audition_role[0]?.project_setup
+                                    ?.pay_range?.max,
+                                )}
                               </p>
                             </div>
                           </div>
@@ -336,22 +346,23 @@ export default function ProductionJobs({
                   <div className="w-full xl:w-[260px] shrink-0 bg-white border-t xl:border-t-0 xl:border-l border-zinc-100 px-4 flex flex-col">
                     <div className="mb-3">
                       <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-                        Roles ({production.no_of_roles})
+                        Roles ({production?.no_of_roles})
                       </h4>
                     </div>
 
                     <div className="space-y-2.5 max-h-60 simple-scrollbar flex-1 overflow-y-scroll">
-                      {production.audition_role?.map((role: any) => (
-                        <div
-                          key={role.id}
-                          className="bg-white border border-zinc-200 rounded-md p-3 hover:border-zinc-300 hover:shadow-sm transition-all cursor-pointer group/role"
-                          onClick={() => {
-                            setSelectedJob(production);
-                            setSelectedRoleFromProduction(role.id);
-                            setShowJobDetails(true);
-                          }}
-                        >
-                          {/* <div className="flex justify-between items-center gap-2 mb-1.5">
+                      {production?.audition_role?.length > 0 &&
+                        production.audition_role?.map((role: any) => (
+                          <div
+                            key={role.id}
+                            className="bg-white border border-zinc-200 rounded-md p-3 hover:border-zinc-300 hover:shadow-sm transition-all cursor-pointer group/role"
+                            onClick={() => {
+                              setSelectedJob(production);
+                              setSelectedRoleFromProduction(role.id);
+                              setShowJobDetails(true);
+                            }}
+                          >
+                            {/* <div className="flex justify-between items-center gap-2 mb-1.5">
                           <h5 className="font-bold text-zinc-900 text-sm leading-tight group-hover/role:text-blue-500 transition-colors">
                             {role.name}
                           </h5>
@@ -360,30 +371,29 @@ export default function ProductionJobs({
                           </span>
                         </div> */}
 
-                          <div className="flex justify-between items-start gap-2 mb-1.5 relative">
-                            <h5 className="font-bold text-zinc-900 text-sm leading-tight group-hover/role:text-blue-500 transition-colors flex-1 pr-2">
-                              {role.subdepartment?.name}
-                            </h5>
-                            <span className="flex flex-col bg-blue-50 text-blue-700 border border-emerald-100/50 font-bold text-[10px] px-1.5 py-0.5 rounded-md shrink-0 self-start sticky top-0">
-                              {role.payment && (
-                                <>
-                                  <span className="text-[12px] font-bold">
-                                    {role.payment.total_amount || "Negotiable"}
-                                  </span>
-                                  <span className="text-[8px] font-semibold text-zinc-400 uppercase tracking-wide">
-                                    Rate / Budget
-                                  </span>
-                                </>
-                              )}
-                            </span>
+                            <div className="flex justify-between items-start gap-2 relative">
+                              <h5 className="font-bold text-zinc-900 text-sm leading-tight group-hover/role:text-blue-500 transition-colors flex-1 pr-2">
+                                {role.subdepartment?.name || role.title}
+                                <div className="text-[12px] mt-1.5 text-zinc-500 font-medium">
+                                  {/* {role.gender} • {role.ageRange} •  */}
+                                  {role.type}
+                                </div>
+                              </h5>
+                              <span className="flex flex-col bg-blue-50 text-blue-700 border border-emerald-100/50 font-bold text-[10px] px-1.5 py-0.5 rounded-md shrink-0 self-start sticky top-0">
+                                {role.payment && (
+                                  <>
+                                    <span className="text-[12px] font-bold">
+                                      {role.payment.total_amount || "0"}
+                                    </span>
+                                    <span className="text-[8px] font-semibold text-zinc-400 uppercase tracking-wide">
+                                      Rate / Budget
+                                    </span>
+                                  </>
+                                )}
+                              </span>
+                            </div>
                           </div>
-
-                          <div className="text-[12px] text-zinc-500 font-medium">
-                            {/* {role.gender} • {role.ageRange} •  */}
-                            {role.type}
-                          </div>
-                        </div>
-                      ))}
+                        ))}
                     </div>
                   </div>
                 </div>

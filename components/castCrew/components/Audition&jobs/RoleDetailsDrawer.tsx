@@ -28,6 +28,9 @@ import { Badge } from "../ui/badge"; // Assume shadcn/ui components
 import { Separator } from "../ui/seperator";
 import { getLocation } from "@/components/castCrew/lib/hooks";
 import { ActionButton } from "@/shared/components/ActionButton";
+import { ApplyJobDialog } from "./ApplyJobDialog";
+import { useState } from "react";
+import { Dialog, DialogTrigger } from "../ui/dialog";
 
 type RoleDetailsDrawerProps = {
   job: any;
@@ -56,6 +59,7 @@ function RoleDetailsDrawer({
   handleShare,
   isBackground = false,
 }: RoleDetailsDrawerProps) {
+  const [apply, setApply] = useState<boolean>(false);
   return (
     <div className="fixed inset-y-0 right-0 z-50 w-full md:w-[750px] lg:w-[900px] bg-white shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
       {/* Drawer Header */}
@@ -65,7 +69,10 @@ function RoleDetailsDrawer({
             Role Details
           </h3>
           <div className="h-4 w-px bg-zinc-200" />
-          <span className="text-sm font-medium text-zinc-500">{role.type}</span>
+          {/* <span className="text-sm font-medium text-zinc-500">{role.type}</span> */}
+          <span className="text-sm font-medium text-zinc-500">
+            {role.role_category?.name || role.type}
+          </span>
         </div>
         <Button
           variant="ghost"
@@ -118,7 +125,7 @@ function RoleDetailsDrawer({
                           Role Name
                         </label>
                         <h2 className="text-2xl font-bold text-zinc-900 leading-tight">
-                          {role.subdepartment.name || role.title}
+                          {role.subdepartment?.name || role.title}
                         </h2>
                       </div>
 
@@ -403,72 +410,77 @@ function RoleDetailsDrawer({
 
                 {/* 3. Logistics & Content */}
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-100">
-                  <div className="p-8">
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="p-2 bg-zinc-100 rounded-full">
-                        <FileText className="w-4 h-4 text-zinc-900" />
+                  {Object.keys(role.legal || {}).length !== 0 && (
+                    <div className="p-8">
+                      <div className="flex items-center gap-3 mb-6">
+                        <div className="p-2 bg-zinc-100 rounded-full">
+                          <FileText className="w-4 h-4 text-zinc-900" />
+                        </div>
+                        <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wide">
+                          Union Details
+                        </h3>
                       </div>
-                      <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wide">
-                        Union Details
-                      </h3>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
-                          Affiliation
-                        </span>
-                        <span className="text-sm font-medium text-zinc-900">
-                          Non-Union
-                        </span>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                            Affiliation
+                          </span>
+                          <span className="text-sm font-medium text-zinc-900">
+                            Non-Union
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                            Jurisdiction
+                          </span>
+                          <span className="text-sm font-medium text-zinc-900">
+                            Mumbai
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
-                          Jurisdiction
-                        </span>
-                        <span className="text-sm font-medium text-zinc-900">
-                          Mumbai
-                        </span>
+                      <div className="mt-4 flex items-center gap-2 text-xs font-medium text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100 w-fit">
+                        <CheckCircle className="w-3.5 h-3.5 text-zinc-400" />{" "}
+                        Open to Non-Union members
                       </div>
                     </div>
-                    <div className="mt-4 flex items-center gap-2 text-xs font-medium text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100 w-fit">
-                      <CheckCircle className="w-3.5 h-3.5 text-zinc-400" /> Open
-                      to Non-Union members
-                    </div>
-                  </div>
+                  )}
 
-                  <div className="p-8 bg-zinc-50/30">
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="p-2 bg-rose-50 text-rose-600 rounded-full border border-rose-100">
-                        <Clapperboard className="w-4 h-4" />
+                  {Object.keys(role.content || {}).length !== 0 && (
+                    <div className="p-8 bg-zinc-50/30">
+                      <div className="flex items-center gap-3 mb-6">
+                        <div className="p-2 bg-rose-50 text-rose-600 rounded-full border border-rose-100">
+                          <Clapperboard className="w-4 h-4" />
+                        </div>
+                        <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wide">
+                          Scene Content
+                        </h3>
                       </div>
-                      <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wide">
-                        Scene Content
-                      </h3>
-                    </div>
-                    <div className="grid grid-cols-2 gap-6 mb-4">
-                      <div>
-                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
-                          Intimacy
-                        </span>
-                        <span className="text-sm font-medium text-zinc-900">
-                          Moderate
-                        </span>
+                      <div className="grid grid-cols-2 gap-6 mb-4">
+                        <div>
+                          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                            Intimacy
+                          </span>
+                          <span className="text-sm font-medium text-zinc-900">
+                            Moderate
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                            Nudity
+                          </span>
+                          <span className="text-sm font-medium text-zinc-900">
+                            None
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
-                          Nudity
-                        </span>
-                        <span className="text-sm font-medium text-zinc-900">
-                          None
-                        </span>
-                      </div>
+                      {role.content?.note && (
+                        <div className="text-xs text-zinc-500 leading-relaxed border-t border-zinc-100 pt-3">
+                          <span className="font-bold text-zinc-700">Note:</span>{" "}
+                          {role.content?.note}
+                        </div>
+                      )}
                     </div>
-                    <div className="text-xs text-zinc-500 leading-relaxed border-t border-zinc-100 pt-3">
-                      <span className="font-bold text-zinc-700">Note:</span>{" "}
-                      Includes emotional trauma scenes. An intimacy coordinator
-                      will be present on set during filming.
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </section>
@@ -765,7 +777,7 @@ function RoleDetailsDrawer({
                             Script PDF
                           </Button>
                           <Button className="flex-1 md:flex-none bg-emerald-50 text-emerald-700 font-bold h-10 text-xs shadow-sm hover:bg-emerald-100 px-6">
-                            Deadline: Oct 18
+                            Deadline: {role.audition_end_date}
                           </Button>
                         </div>
                       </div>
@@ -937,7 +949,7 @@ function RoleDetailsDrawer({
                             {role.payment.total_amount}
                           </span>
                           <span className="text-[12px] text-emerald-600 font-medium">
-                            Per Call Sheet
+                            {/* Per Call Sheet */}
                           </span>
                         </div>
                       </div>
@@ -952,7 +964,7 @@ function RoleDetailsDrawer({
                         </div>
                         <div>
                           <span className="text-2xl font-bold text-zinc-700 block tracking-tight">
-                            ₹500
+                            {role.payment?.travel_allowances_amount}
                           </span>
                           <span className="text-[12px] text-zinc-500 font-medium">
                             Per Day (Travel)
@@ -1004,112 +1016,126 @@ function RoleDetailsDrawer({
                         <Clock className="w-3 h-3 text-zinc-400" /> Rate Cards
                       </h5>
                       <div className="space-y-2">
-                        <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                          <span className="text-zinc-500">Overtime Rate</span>
-                          <span className="font-medium text-zinc-900">
-                            ₹2,000 / hr
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                          <span className="text-zinc-500">
-                            Holiday / Weekend
-                          </span>
-                          <span className="font-medium text-zinc-900">
-                            1.5x Rate
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                          <span className="text-zinc-500">
-                            Night Shoot Premium
-                          </span>
-                          <span className="font-medium text-zinc-900">
-                            +15% Base
-                          </span>
-                        </div>
+                        {role.payment?.over_time_rate && (
+                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
+                            <span className="text-zinc-500">Overtime Rate</span>
+                            <span className="font-medium text-zinc-900">
+                              {role.payment?.over_time_rate?.name}
+                            </span>
+                          </div>
+                        )}
+                        {role.payment?.holiday_rate && (
+                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
+                            <span className="text-zinc-500">
+                              Holiday / Weekend
+                            </span>
+                            <span className="font-medium text-zinc-900">
+                              {role.payment?.holiday_rate?.name}
+                            </span>
+                          </div>
+                        )}
+                        {role.payment?.night_shift && (
+                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
+                            <span className="text-zinc-500">
+                              Night Shoot Premium
+                            </span>
+                            <span className="font-medium text-zinc-900">
+                              {role.payment?.night_shift?.name}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div className="space-y-3">
-                      <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide flex items-center gap-1.5">
-                        <Plus className="w-3 h-3 text-zinc-400" /> Additional
-                        Comp
-                      </h5>
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                          <span className="text-zinc-500">Rehearsal Pay</span>
-                          <span className="font-medium text-zinc-900">
-                            ₹1,000 / day
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                          <span className="text-zinc-500">Fitting Fee</span>
-                          <span className="font-medium text-zinc-900">
-                            ₹500 / session
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                          <span className="text-zinc-500">
-                            Outstation Travel
-                          </span>
-                          <span className="font-medium text-zinc-900">
-                            Expenses Covered
-                          </span>
+                    {role.payment?.additional_compensation.length > 0 && (
+                      <div className="space-y-3">
+                        <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide flex items-center gap-1.5">
+                          <Plus className="w-3 h-3 text-zinc-400" /> Additional
+                          Comp
+                        </h5>
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
+                            <span className="text-zinc-500">Rehearsal Pay</span>
+                            <span className="font-medium text-zinc-900">
+                              ₹1,000 / day
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
+                            <span className="text-zinc-500">Fitting Fee</span>
+                            <span className="font-medium text-zinc-900">
+                              ₹500 / session
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
+                            <span className="text-zinc-500">
+                              Outstation Travel
+                            </span>
+                            <span className="font-medium text-zinc-900">
+                              Expenses Covered
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )}
                   </div>
 
-                  <Separator className="bg-zinc-100" />
+                  {Object.keys(role.payment || {}).length === 0 && (
+                    <Separator className="bg-zinc-100" />
+                  )}
 
                   {/* Benefits & Notes */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-3">
-                      <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
-                        Essential Benefits
-                      </h5>
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
-                          <Utensils className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-[14px]">
-                            <span className="font-semibold text-zinc-900">
-                              Food:
-                            </span>{" "}
-                            Meals Provided (Standard)
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
-                          <Car className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-[14px]">
-                            <span className="font-semibold text-zinc-900">
-                              Transport:
-                            </span>{" "}
-                            Pick-Up / Drop
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
-                          <Home className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-[14px]">
-                            <span className="font-semibold text-zinc-900">
-                              Accommodation:
-                            </span>{" "}
-                            Hotel Arranged
-                          </span>
+                    {role.payment?.additional_compensation.length > 0 && (
+                      <div className="space-y-3">
+                        <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
+                          Essential Benefits
+                        </h5>
+                        <div className="flex flex-col gap-2">
+                          <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
+                            <Utensils className="w-3.5 h-3.5 text-emerald-600" />
+                            <span className="text-[14px]">
+                              <span className="font-semibold text-zinc-900">
+                                Food:
+                              </span>{" "}
+                              Meals Provided (Standard)
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
+                            <Car className="w-3.5 h-3.5 text-emerald-600" />
+                            <span className="text-[14px]">
+                              <span className="font-semibold text-zinc-900">
+                                Transport:
+                              </span>{" "}
+                              Pick-Up / Drop
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
+                            <Home className="w-3.5 h-3.5 text-emerald-600" />
+                            <span className="text-[14px]">
+                              <span className="font-semibold text-zinc-900">
+                                Accommodation:
+                              </span>{" "}
+                              Hotel Arranged
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="space-y-3">
-                      <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
-                        Payment Terms & Notes
-                      </h5>
-                      <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-100">
-                        <p className="text-zinc-500 leading-relaxed text-[14px]">
-                          Payment will be processed via bank transfer within 15
-                          days of shoot completion. Invoice must include GST
-                          number. 20% advance payment will be made upon contract
-                          signing.
-                        </p>
+                    )}
+                    {role.payment?.notes?.length > 0 && (
+                      <div className="space-y-3">
+                        <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
+                          Payment Terms & Notes
+                        </h5>
+                        <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-100">
+                          <p className="text-zinc-500 leading-relaxed text-[14px]">
+                            Payment will be processed via bank transfer within
+                            15 days of shoot completion. Invoice must include
+                            GST number. 20% advance payment will be made upon
+                            contract signing.
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1134,18 +1160,24 @@ function RoleDetailsDrawer({
               />
             </div>
 
-            <ActionButton
-              variantType="primary"
-              label={
-                applicationStep === "selection"
-                  ? "Complete Application"
-                  : "Apply for Role"
-              }
-              onClick={() =>
-                isBackground ? setApplicationStep("selection") : handleBgApply()
-              }
-              className="flex-1 px-8"
-            />
+            <Dialog>
+              <DialogTrigger asChild>
+                <ActionButton
+                  variantType="primary"
+                  label={
+                    applicationStep === "selection"
+                      ? "Complete Application"
+                      : "Apply for Role"
+                  }
+                  onClick={
+                    () => setApply((pre) => !pre)
+                    // isBackground ? setApplicationStep("selection") : handleBgApply()
+                  }
+                  className="flex-1 px-8"
+                />
+              </DialogTrigger>
+              <ApplyJobDialog role={role} job={job} />
+            </Dialog>
           </div>
         </div>
       )}

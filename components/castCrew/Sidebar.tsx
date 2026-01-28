@@ -41,10 +41,10 @@ export default function Sidebar() {
   const isActive = (href: string) => pathname === href;
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-[216px] bg-white flex flex-col justify-center items-center border-r border-gray-100 z-40">
+    <aside className="w-56 bg-white lex flex-col h-screen fixed left-0 top-0 border-r border-gray-100 z-50">
       {/* === TOP SECTION === */}
       <div className="flex flex-col">
-        <div className="px-6 pt-6 pb-4">
+        <div className="px-6 pt-4 pb-4 border-b border-gray-100">
           <Image
             src="/mainlogo.svg"
             alt="CineArtery Logo"
@@ -53,8 +53,8 @@ export default function Sidebar() {
           />
         </div>
 
-        <nav className="flex-1 px-4">
-          <ul className="space-y-1 mb-8">
+        <nav className="flex-1 px-4 overflow-y-auto scrollbar-hide">
+          <ul className="space-y-1 my-4">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -62,19 +62,19 @@ export default function Sidebar() {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`text-md flex items-center gap-3 px-3 py-2.5 rounded-md cursor-pointer transition-colors ${
+                  className={`text-sm flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors ${
                     active
-                      ? "bg-blue-100 text-blue-400 font-medium"
+                      ? "bg-blue-100 text-blue-600 font-medium"
                       : "text-gray-700 hover:bg-blue-50"
                   }`}
                 >
-                  <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
-                    <Icon
-                      className={`w-5 h-5 ${
-                        active ? "opacity-100" : "opacity-70"
-                      } transition-transform`}
-                    />
-                  </div>
+                  {/* <div className="shrink-0 w-6 h-6 flex items-center justify-center"> */}
+                  <Icon
+                    className={`w-5 h-5 ${
+                      active ? "opacity-100" : "opacity-70"
+                    } transition-transform`}
+                  />
+                  {/* </div> */}
                   <span className="truncate">{item.label}</span>
                 </Link>
               );

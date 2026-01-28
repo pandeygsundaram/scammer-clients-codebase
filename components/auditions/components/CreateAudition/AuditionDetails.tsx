@@ -67,6 +67,23 @@ export default function AuditionDetails({
 }: any) {
   const isCast = roleFor === "Cast";
 
+  const [cityList, setCityList] = useState<any[]>([]);
+  const [stateList, setStateList] = useState<any[]>([]);
+
+  useEffect(() => {
+    async function fetchData() {
+      const data1: any = await api.get("/hoarding/state-list/");
+      const data2: any = await api.get("/hoarding/city-list/");
+      setStateList(data1?.results);
+      setCityList(data2?.results);
+    }
+    fetchData();
+  }, []);
+
+  const filteredCities = cityList?.filter(
+    (city) => city.name === formData.auditionCity,
+  );
+
   return (
     <div className="space-y-6">
       <div className="p-4 bg-green-50 border-l-4 border-l-green-600 rounded">
@@ -87,7 +104,7 @@ export default function AuditionDetails({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <div>
           <Label htmlFor="auditionFormat" className="font-semibold">
             Audition Format <span className="text-red-500">*</span>
@@ -110,12 +127,24 @@ export default function AuditionDetails({
         </div>
 
         <div>
+          <Label htmlFor="auditionTime" className="font-semibold">
+            Audition Time
+          </Label>
+          <Input
+            id="auditionTime"
+            placeholder="Audition start time"
+            value={formData.auditionTime}
+            onChange={(e) => updateField("auditionTime", e.target.value)}
+            className="mt-2"
+          />
+        </div>
+        <div>
           <Label htmlFor="auditionLocation" className="font-semibold">
             Audition Location
           </Label>
           <Input
             id="auditionLocation"
-            placeholder="City, Studio address, or Platform name"
+            placeholder="Studio address, or Platform name"
             value={formData.auditionLocation}
             onChange={(e) => updateField("auditionLocation", e.target.value)}
             className="mt-2"
@@ -159,6 +188,70 @@ export default function AuditionDetails({
             onChange={(e) => updateField("callbackDate", e.target.value)}
             className="mt-2"
           />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <div>
+          <Label className="font-semibold">Audition City</Label>
+
+          <Select
+            value={formData.auditionCity}
+            // disabled={!formData.auditionState}
+            onValueChange={(value) => updateField("auditionCity", value)}
+          >
+            <SelectTrigger className="mt-2">
+              <SelectValue
+                placeholder={
+                  formData.auditionState ? "Select city" : "Select state first"
+                }
+              />
+            </SelectTrigger>
+
+            <SelectContent>
+              {cityList?.map((city) => (
+                <SelectItem key={city.name} value={city.name}>
+                  {city.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Label htmlFor="auditionPinCode" className="font-semibold">
+            Audition Pin code
+          </Label>
+          <Input
+            id="auditionPinCode"
+            placeholder="Pin code"
+            value={formData.auditionPinCode}
+            onChange={(e) => updateField("auditionPinCode", e.target.value)}
+            className="mt-2"
+          />
+        </div>
+        <div>
+          <Label className="font-semibold">Audition State</Label>
+
+          <Select
+            value={formData.auditionState}
+            onValueChange={(value) => {
+              updateField("auditionState", value);
+              updateField("auditionCity", ""); // reset city
+            }}
+          >
+            <SelectTrigger className="mt-2">
+              <SelectValue placeholder="Select state" />
+            </SelectTrigger>
+
+            <SelectContent>
+              {stateList.map((state) => (
+                <SelectItem key={state.name} value={state.name}>
+                  {state.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -285,16 +378,20 @@ export default function AuditionDetails({
             <Label htmlFor="auditionSides" className="font-semibold">
               Slides / Script Excerpt (if available)
             </Label>
-            <Textarea
-              id="auditionSides"
-              placeholder="Paste the scene or provide a description of what will be auditioned..."
-              rows={4}
-              value={formData.auditionSides}
-              onChange={(e) => updateField("auditionSides", e.target.value)}
+
+            <Input
+              id="auditionSlides"
+              type="file"
+              accept=".pdf,.doc,.docx,.txt"
               className="mt-2"
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                updateField("auditionSlides", file);
+              }}
             />
+
             <p className="text-xs text-muted-foreground mt-1">
-              Or mention if sides will be sent separately
+              Accepted formats: PDF, DOC, DOCX, TXT
             </p>
           </div>
 

@@ -201,6 +201,8 @@ export function JobDetailsPage({
     setApplicationStep("success");
   };
 
+  console.log("job", job);
+
   // Helper to format pay range
   // const getPayRange = () => {
   //   const amounts = job.audition_role
@@ -416,14 +418,20 @@ export function JobDetailsPage({
                     </p>
                   </div>
                 )} */}
-                {job.project_type && (
+                {job.category.length > 0 && (
                   <div>
                     <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                       <Film className="w-3 h-3" /> Category
                     </h4>
-                    <p className="font-bold text-zinc-900 leading-tight text-[14px]">
-                      {job.project_type?.name}
-                    </p>
+
+                    {job.category
+                      ?.map((c: any) => (
+                        <p className="font-bold text-zinc-900 leading-tight text-[14px]">
+                          {c.name}
+                        </p>
+                      ))
+                      .join(", ")}
+                    {/* </p> */}
                   </div>
                 )}
                 {job.status && (
