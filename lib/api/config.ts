@@ -191,6 +191,10 @@ export const API_ENDPOINTS = {
   // TRANSIT MEDIA ENDPOINTS
   // ============================================
   transitMedia: {
+     profile: {
+      get: `${API_BASE_URL}/api/transit-mode/agency-profile/`,
+      update: `${API_BASE_URL}/api/transit-mode/agency-profile/`,
+    },
     // Transit Modes (Vehicle Types)
     transitModes: `${API_BASE_URL}/api/transit-mode/transit-mode/`,
     

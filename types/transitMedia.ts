@@ -1,4 +1,53 @@
-// types/transitMedia.ts 
+// types/transitMedia.ts - COMPLETE WITH AGENCY PROFILE TYPES
+
+// ============================================
+// TRANSIT AGENCY PROFILE TYPES
+// ============================================
+
+export interface City {
+  id: string;
+  name: string;
+}
+
+export interface State {
+  id: string;
+  name: string;
+}
+
+export interface TransitAgencyProfile {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  image: string | null;
+  campaign_tax: number;
+  city: City[];
+}
+
+export interface TransitAgencyProfileResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: TransitAgencyProfile;
+}
+
+export interface UpdateTransitProfilePayload {
+  name?: string;
+  tagline?: string;
+  description?: string;
+  campaign_tax?: number;
+  city?: string[]; // Array of city IDs
+  image?: string;
+}
+
+export interface TransitAgencyDetailsData {
+  agencyName: string;
+  tagline: string;
+  description: string;
+  gstRate: number;
+  cities: City[];
+  logo: string;
+}
 
 // ============================================
 // BACKEND-SPECIFIC AD FORMAT TYPES
@@ -72,18 +121,8 @@ export interface TransitModesResponse {
 }
 
 // ============================================
-// LOCATION TYPES
+// LOCATION TYPES (Extended for compatibility)
 // ============================================
-
-export interface City {
-  id: string;
-  name: string;
-}
-
-export interface State {
-  id: string;
-  name: string;
-}
 
 export interface CitiesResponse {
   status_code: number;
@@ -529,6 +568,16 @@ export function isTransitRoute(obj: any): obj is TransitRoute {
   );
 }
 
+export function isTransitAgencyProfile(obj: any): obj is TransitAgencyProfile {
+  return (
+    obj &&
+    typeof obj.id === 'string' &&
+    typeof obj.name === 'string' &&
+    typeof obj.campaign_tax === 'number' &&
+    Array.isArray(obj.city)
+  );
+}
+
 // ============================================
 // CONSTANTS - FIXED WITH UNDERSCORES
 // ============================================
@@ -580,3 +629,99 @@ export const DEFAULT_DURATION_DISCOUNT_TIERS: DurationDiscountTier[] = [
   { id: '4', min_days: 90, max_days: 179, discount: 8 },
   { id: '5', min_days: 180, max_days: null, discount: 12 },
 ];
+
+export const DEFAULT_TRANSIT_AGENCY_DATA: TransitAgencyDetailsData = {
+  agencyName: '',
+  tagline: '',
+  description: '',
+  gstRate: 18,
+  cities: [],
+  logo: '',
+};
+
+// ============================================
+// HELPER FUNCTIONS
+// ============================================
+
+/**
+ * Convert TransitAgencyProfile from API to TransitAgencyDetailsData for forms
+ */
+export function convertProfileToDetailsData(profile: TransitAgencyProfile): TransitAgencyDetailsData {
+  return {
+    agencyName: profile.name,
+    tagline: profile.tagline,
+    description: profile.description,
+    gstRate: profile.campaign_tax,
+    cities: profile.city,
+    logo: profile.image || '',
+  };
+}
+
+/**
+ * Convert TransitAgencyDetailsData from form to UpdateTransitProfilePayload for API
+ */
+export function convertDetailsDataToPayload(
+  data: TransitAgencyDetailsData
+): UpdateTransitProfilePayload {
+  return {
+    name: data.agencyName,
+    tagline: data.tagline,
+    description: data.description,
+    campaign_tax: data.gstRate,
+    city: data.cities.map(c => c.id),
+    ...(data.logo && { image: data.logo }),
+  };
+}
+
+/**
+ * Validate agency profile data
+ */
+export function validateAgencyProfile(data: TransitAgencyDetailsData): FormValidationResult {
+  const errors: ValidationError[] = [];
+
+  if (!data.agencyName || data.agencyName.trim() === '') {
+    errors.push({
+      field: 'agencyName',
+      message: 'Agency name is required',
+    });
+  }
+
+  if (data.gstRate < 0 || data.gstRate > 100) {
+    errors.push({
+      field: 'gstRate',
+      message: 'GST rate must be between 0 and 100',
+    });
+  }
+
+  if (data.cities.length === 0) {
+    errors.push({
+      field: 'cities',
+      message: 'At least one city must be selected',
+    });
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+  };
+}
+
+/**
+ * Format city names for display
+ */
+export function formatCityNames(cities: City[]): string {
+  if (cities.length === 0) return 'No cities selected';
+  if (cities.length === 1) return cities[0].name;
+  if (cities.length === 2) return `${cities[0].name} and ${cities[1].name}`;
+  return `${cities[0].name}, ${cities[1].name} and ${cities.length - 2} more`;
+}
+
+/**
+ * Calculate total coverage area from cities
+ */
+export function calculateCoverageArea(cities: City[]): string {
+  const count = cities.length;
+  if (count === 0) return 'No coverage';
+  if (count === 1) return '1 city';
+  return `${count} cities`;
+}
