@@ -1,28 +1,30 @@
 // app/onboarding/cast-crew/page.tsx - PRODUCTION READY
 
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
-import { ChevronDown, AlertCircle } from 'lucide-react';
-import { departmentAPI, Department, SubDepartment } from '@/lib/api/department';
-import { userProfileAPI } from '@/lib/api/userProfile';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { ChevronDown, AlertCircle } from "lucide-react";
+import { departmentAPI, Department, SubDepartment } from "@/lib/api/department";
+import { userProfileAPI } from "@/lib/api/userProfile";
 
 export default function CastCrewPage() {
   const router = useRouter();
   const { data: session, update: updateSession } = useSession();
-  
+
   // Data states
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [castCrewAccountTypeId, setCastCrewAccountTypeId] = useState<string | null>(null);
-  
+  const [castCrewAccountTypeId, setCastCrewAccountTypeId] = useState<
+    string | null
+  >(null);
+
   // Selection states
-  const [selectedDepartment, setSelectedDepartment] = useState('');
-  const [selectedSubDepartment, setSelectedSubDepartment] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState("");
+  const [selectedSubDepartment, setSelectedSubDepartment] = useState("");
   const [isDepartmentOpen, setIsDepartmentOpen] = useState(false);
   const [isSubDepartmentOpen, setIsSubDepartmentOpen] = useState(false);
 
@@ -30,19 +32,21 @@ export default function CastCrewPage() {
   useEffect(() => {
     const fetchCastCrewAccountTypeId = () => {
       try {
-        const selectedAccountType = sessionStorage.getItem('selectedAccountType');
-        
+        const selectedAccountType = sessionStorage.getItem(
+          "selectedAccountType",
+        );
+
         if (selectedAccountType) {
           const accountType = JSON.parse(selectedAccountType);
           setCastCrewAccountTypeId(accountType.id);
-          console.log('✅ Cast & Crew Account Type ID:', accountType.id);
+          console.log("✅ Cast & Crew Account Type ID:", accountType.id);
         } else {
-          console.warn('⚠️ No selectedAccountType in sessionStorage');
-          setError('Account type not found. Please restart onboarding.');
+          console.warn("⚠️ No selectedAccountType in sessionStorage");
+          setError("Account type not found. Please restart onboarding.");
         }
       } catch (err) {
-        console.error('❌ Error getting Cast & Crew Account Type ID:', err);
-        setError('Failed to load account type information');
+        console.error("❌ Error getting Cast & Crew Account Type ID:", err);
+        setError("Failed to load account type information");
       }
     };
 
@@ -58,12 +62,14 @@ export default function CastCrewPage() {
 
         // ✅ Using API abstraction instead of direct fetch
         const activeDepartments = await departmentAPI.getActiveDepartments();
-        
+
         setDepartments(activeDepartments);
-        console.log('✅ Departments loaded:', activeDepartments.length);
+        console.log("✅ Departments loaded:", activeDepartments.length);
       } catch (err) {
-        console.error('❌ Error fetching departments:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load departments');
+        console.error("❌ Error fetching departments:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to load departments",
+        );
       } finally {
         setIsLoading(false);
       }
@@ -80,26 +86,26 @@ export default function CastCrewPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!castCrewAccountTypeId) {
-      setError('Account type ID is missing. Please restart onboarding.');
+      setError("Account type ID is missing. Please restart onboarding.");
       return;
     }
-    
+
     if (!selectedDepartment || !selectedSubDepartment) {
-      setError('Please select both department and role.');
+      setError("Please select both department and role.");
       return;
     }
 
     setIsSaving(true);
-    
+
     const selectedSub = subDepartments.find(
-      (sub) => sub.id === selectedSubDepartment
+      (sub) => sub.id === selectedSubDepartment,
     );
 
     // Prepare onboarding data
     const onboardingData = {
-      role: 'cast-crew',
+      role: "cast-crew",
       account_type_id: castCrewAccountTypeId,
       department_id: selectedDepartment,
       department_name: selectedDeptObj?.name,
@@ -107,81 +113,81 @@ export default function CastCrewPage() {
       sub_department_name: selectedSub?.name,
     };
 
-    console.log('📤 Submitting Cast & Crew onboarding data');
+    console.log("📤 Submitting Cast & Crew onboarding data");
 
     // Store in sessionStorage
-    sessionStorage.setItem('onboardingData', JSON.stringify(onboardingData));
-    
+    sessionStorage.setItem("onboardingData", JSON.stringify(onboardingData));
+
     try {
       // Get authentication token
-      const token = localStorage.getItem('cineartery_auth_token');
-      
+      const token = localStorage.getItem("cineartery_auth_token");
+
       if (!token) {
-        console.error('❌ No auth token found');
-        throw new Error('Authentication required. Please log in again.');
+        console.error("❌ No auth token found");
+        throw new Error("Authentication required. Please log in again.");
       }
 
-      console.log('🔄 Saving Cast & Crew data to backend...');
-      
+      console.log("🔄 Saving Cast & Crew data to backend...");
+
       // 1. Send to backend API using abstraction layer
       await userProfileAPI.updateCastCrewProfile(
         token,
         castCrewAccountTypeId,
         selectedDepartment,
-        selectedSubDepartment
+        selectedSubDepartment,
       );
-      
-      console.log('✅ Backend save successful');
+
+      console.log("✅ Backend save successful");
 
       // 2. Fetch updated profile
-      console.log('🔄 Fetching updated profile...');
+      console.log("🔄 Fetching updated profile...");
       const updatedProfile = await userProfileAPI.getProfile(token);
-      console.log('✅ Updated profile received');
+      console.log("✅ Updated profile received");
 
       // 3. Update NextAuth session
       if (updateSession) {
-        console.log('🔄 Updating session...');
+        console.log("🔄 Updating session...");
         await updateSession({
           ...session,
           userProfile: updatedProfile.data,
         });
-        console.log('✅ Session updated successfully');
-        
+        console.log("✅ Session updated successfully");
+
         // Wait for session to persist
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, 500));
       } else {
-        console.warn('⚠️ updateSession not available');
+        console.warn("⚠️ updateSession not available");
       }
 
       // 4. Mark onboarding as complete
-      sessionStorage.setItem('onboardingCompleted', 'true');
-      sessionStorage.setItem('isNewUser', 'false');
+      sessionStorage.setItem("onboardingCompleted", "true");
+      sessionStorage.setItem("isNewUser", "false");
 
-      console.log('✅ Onboarding complete, redirecting to dashboard');
-      
+      console.log("✅ Onboarding complete, redirecting to dashboard");
+
       // 5. Redirect to dashboard
-      window.location.href = '/';
-      
+      window.location.href = "/";
     } catch (error) {
-      console.error('❌ Error during onboarding:', error);
+      console.error("❌ Error during onboarding:", error);
       setIsSaving(false);
-      
+
       // Show user-friendly error message
-      const errorMessage = error instanceof Error 
-        ? error.message 
-        : 'Failed to save your selection. Please try again.';
-      
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to save your selection. Please try again.";
+
       setError(errorMessage);
-      
+
       // Scroll to top to show error
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   return (
-    <div 
+    <div
       className="min-h-screen flex items-center justify-center p-6 bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: 'url(/after-login/bg.png)' }}
+      style={{ backgroundImage: "url(/after-login/bg.png)" }}
     >
       <div className="w-full max-w-2xl">
         {/* Header - Outside Card */}
@@ -243,14 +249,19 @@ export default function CastCrewPage() {
                     aria-haspopup="listbox"
                     aria-expanded={isDepartmentOpen}
                   >
-                    <span className={selectedDepartment ? 'text-gray-900' : 'text-gray-400'}>
+                    <span
+                      className={
+                        selectedDepartment ? "text-gray-900" : "text-gray-400"
+                      }
+                    >
                       {selectedDepartment
-                        ? departments.find((d) => d.id === selectedDepartment)?.name
-                        : 'All Departments'}
+                        ? departments.find((d) => d.id === selectedDepartment)
+                            ?.name
+                        : "All Departments"}
                     </span>
                     <ChevronDown
                       className={`w-5 h-5 text-gray-400 transition-transform ${
-                        isDepartmentOpen ? 'rotate-180' : ''
+                        isDepartmentOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
@@ -265,7 +276,7 @@ export default function CastCrewPage() {
                             type="button"
                             onClick={() => {
                               setSelectedDepartment(dept.id);
-                              setSelectedSubDepartment('');
+                              setSelectedSubDepartment("");
                               setIsDepartmentOpen(false);
                               setError(null);
                             }}
@@ -275,7 +286,10 @@ export default function CastCrewPage() {
                             {dept.sub_departments.length > 0 && (
                               <div className="text-xs text-gray-500 mt-0.5">
                                 {dept.sub_departments.length} role
-                                {dept.sub_departments.length !== 1 ? 's' : ''} available
+                                {dept.sub_departments.length !== 1
+                                  ? "s"
+                                  : ""}{" "}
+                                available
                               </div>
                             )}
                           </button>
@@ -311,19 +325,22 @@ export default function CastCrewPage() {
                   >
                     <span
                       className={
-                        selectedSubDepartment ? 'text-gray-900' : 'text-gray-400'
+                        selectedSubDepartment
+                          ? "text-gray-900"
+                          : "text-gray-400"
                       }
                     >
                       {selectedSubDepartment
-                        ? subDepartments.find((sub) => sub.id === selectedSubDepartment)
-                            ?.name
+                        ? subDepartments.find(
+                            (sub) => sub.id === selectedSubDepartment,
+                          )?.name
                         : selectedDepartment
-                        ? 'Select your role'
-                        : 'Select department first'}
+                          ? "Select your role"
+                          : "Select department first"}
                     </span>
                     <ChevronDown
                       className={`w-5 h-5 text-gray-400 transition-transform ${
-                        isSubDepartmentOpen ? 'rotate-180' : ''
+                        isSubDepartmentOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
@@ -362,7 +379,7 @@ export default function CastCrewPage() {
                 {selectedDepartment && subDepartments.length > 0 && (
                   <p className="mt-2 text-xs text-gray-500">
                     {subDepartments.length} role
-                    {subDepartments.length !== 1 ? 's' : ''} available in{' '}
+                    {subDepartments.length !== 1 ? "s" : ""} available in{" "}
                     {selectedDeptObj?.name}
                   </p>
                 )}
@@ -372,7 +389,12 @@ export default function CastCrewPage() {
               <div className="flex justify-center pt-2">
                 <button
                   type="submit"
-                  disabled={!selectedDepartment || !selectedSubDepartment || isSaving || !castCrewAccountTypeId}
+                  disabled={
+                    !selectedDepartment ||
+                    !selectedSubDepartment ||
+                    isSaving ||
+                    !castCrewAccountTypeId
+                  }
                   className="w-1/2 px-4 py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-colors shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
                 >
                   {isSaving ? (
@@ -381,7 +403,7 @@ export default function CastCrewPage() {
                       Saving...
                     </>
                   ) : (
-                    'Complete the Profile'
+                    "Complete the Profile"
                   )}
                 </button>
               </div>

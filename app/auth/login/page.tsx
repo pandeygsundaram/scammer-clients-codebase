@@ -22,25 +22,28 @@ export default function LoginPage() {
   // Store token in localStorage when session is authenticated
   useEffect(() => {
     if (status === "authenticated" && session) {
-      fetch('/api/auth/get-token')
+      fetch("/api/auth/get-token")
         .then(async (res) => {
           if (res.ok) {
             const data = await res.json();
             if (data.token) {
-              localStorage.setItem('cineartery_auth_token', data.token);
+              localStorage.setItem("cineartery_auth_token", data.token);
             }
           }
         })
         .catch((err) => {
-          console.error('Error fetching token:', err);
+          console.error("Error fetching token:", err);
         });
-      
+
       if (session?.user) {
-        localStorage.setItem('cineartery_user_data', JSON.stringify({
-          id: session.user.id,
-          email: session.user.email,
-          name: session.user.name,
-        }));
+        localStorage.setItem(
+          "cineartery_user_data",
+          JSON.stringify({
+            id: session.user.id,
+            email: session.user.email,
+            name: session.user.name,
+          }),
+        );
       }
     }
   }, [status, session]);
@@ -49,19 +52,21 @@ export default function LoginPage() {
   useEffect(() => {
     if (status === "authenticated" && !hasRedirected) {
       setHasRedirected(true);
-      
-      const storedIsNewUser = sessionStorage.getItem('isNewUser');
-      
-      console.log('🔄 Authenticated, checking redirect:', { storedIsNewUser });
-      
+
+      const storedIsNewUser = sessionStorage.getItem("isNewUser");
+
+      console.log("🔄 Authenticated, checking redirect:", { storedIsNewUser });
+
       // ✅ New user → /onboarding (to set up their account)
       // ✅ Existing user → / (homepage - shows their respective dashboard based on account type)
-      if (storedIsNewUser === 'true') {
-        console.log('✅ New user detected - redirecting to onboarding');
-        window.location.href = '/onboarding';
+      if (storedIsNewUser === "true") {
+        console.log("✅ New user detected - redirecting to onboarding");
+        window.location.href = "/onboarding";
       } else {
-        console.log('✅ Existing user - redirecting to homepage (their respective dashboard)');
-        window.location.href = '/';
+        console.log(
+          "✅ Existing user - redirecting to homepage (their respective dashboard)",
+        );
+        window.location.href = "/";
       }
     }
   }, [status, hasRedirected]);
@@ -78,37 +83,37 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     setMessage("");
-    
-    fetch('/api/otp/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+
+    fetch("/api/otp/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mobile: phone }),
     })
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.success) {
-          setError(json.message || 'Failed to send OTP');
+          setError(json.message || "Failed to send OTP");
         } else {
           if (json.data) {
             // ✅ Store the is_new_user flag from backend
             const newUserFlag = json.data.is_new_user;
             setIsNewUser(newUserFlag);
-            sessionStorage.setItem('isNewUser', newUserFlag.toString());
-            
+            sessionStorage.setItem("isNewUser", newUserFlag.toString());
+
             // ✅ CRITICAL FIX: Clear onboarding completion flag for new users
             if (newUserFlag === true) {
-              sessionStorage.removeItem('onboardingCompleted');
-              console.log('🆕 New user - cleared onboarding completion flag');
+              sessionStorage.removeItem("onboardingCompleted");
+              console.log("🆕 New user - cleared onboarding completion flag");
             }
-            
-            console.log('📱 OTP sent, is_new_user:', newUserFlag);
+
+            console.log("📱 OTP sent, is_new_user:", newUserFlag);
           }
-          setStep('otp');
-          setMessage('OTP sent');
-          setResendCooldown(30); 
+          setStep("otp");
+          setMessage("OTP sent");
+          setResendCooldown(30);
         }
       })
-      .catch(() => setError('Network error sending OTP'))
+      .catch(() => setError("Network error sending OTP"))
       .finally(() => setLoading(false));
   };
 
@@ -117,57 +122,67 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     setMessage("");
-    
+
     try {
-      const verifyRes = await fetch('/api/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const verifyRes = await fetch("/api/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mobile: phone, otp }),
       });
-      
+
       const verifyData = await verifyRes.json();
-      
+
       if (!verifyRes.ok || !verifyData.success) {
-        setError(verifyData.message || 'Invalid OTP');
+        setError(verifyData.message || "Invalid OTP");
         setLoading(false);
         return;
       }
-      
+
       if (verifyData.data?.token) {
-        localStorage.setItem('cineartery_auth_token', verifyData.data.token);
-        
+        localStorage.setItem("cineartery_auth_token", verifyData.data.token);
+
         if (verifyData.data?.profile_data) {
           const profile = verifyData.data.profile_data;
-          
-          localStorage.setItem('cineartery_user_data', JSON.stringify({
-            id: profile.id,
-            email: profile.email,
-            name: profile.full_name || profile.username,
-            mobile: phone,
-          }));
-          
-          localStorage.setItem('cineartery_user_profile', JSON.stringify(profile));
-          
-          console.log('✅ Profile data stored');
+
+          localStorage.setItem(
+            "cineartery_user_data",
+            JSON.stringify({
+              id: profile.id,
+              email: profile.email,
+              name: profile.full_name || profile.username,
+              mobile: phone,
+            }),
+          );
+
+          localStorage.setItem(
+            "cineartery_user_profile",
+            JSON.stringify(profile),
+          );
+
+          console.log("✅ Profile data stored");
         }
       }
-      
-      console.log('🔐 Signing in with NextAuth...');
-      
-      const res: any = await signIn('credentials', { redirect: false, mobile: phone, otp });
-      
+
+      console.log("🔐 Signing in with NextAuth...");
+
+      const res: any = await signIn("credentials", {
+        redirect: false,
+        mobile: phone,
+        otp,
+      });
+
       if (res?.ok) {
-        setMessage('Login successful');
-        sessionStorage.setItem('userAuthenticated', 'true');
-        console.log('✅ Login successful, redirect will happen via useEffect');
+        setMessage("Login successful");
+        sessionStorage.setItem("userAuthenticated", "true");
+        console.log("✅ Login successful, redirect will happen via useEffect");
         // Keep loading true - redirect will happen via useEffect
       } else {
-        setError(res?.error || 'Session creation failed');
+        setError(res?.error || "Session creation failed");
         setLoading(false);
       }
     } catch (err) {
-      setError('Sign in failed');
-      console.error('❌ Login error:', err);
+      setError("Sign in failed");
+      console.error("❌ Login error:", err);
       setLoading(false);
     }
   };
@@ -177,22 +192,22 @@ export default function LoginPage() {
     setError("");
     setMessage("");
     setLoading(true);
-    
-    fetch('/api/otp/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+
+    fetch("/api/otp/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mobile: phone }),
     })
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.success) {
-          setError(json.message || 'Failed to resend OTP');
+          setError(json.message || "Failed to resend OTP");
         } else {
-          setMessage('OTP resent');
+          setMessage("OTP resent");
           setResendCooldown(30);
         }
       })
-      .catch(() => setError('Network error'))
+      .catch(() => setError("Network error"))
       .finally(() => setLoading(false));
   };
 
@@ -205,7 +220,7 @@ export default function LoginPage() {
   // Show loading while checking or redirecting
   if (status === "loading" || (status === "authenticated" && hasRedirected)) {
     return (
-      <div 
+      <div
         className="min-h-screen flex items-center justify-center bg-cover bg-center"
         style={{ backgroundImage: "url('/loginbg.png')" }}
       >
@@ -306,7 +321,9 @@ export default function LoginPage() {
                   onClick={handleResend}
                   disabled={resendCooldown > 0 || loading}
                 >
-                  {resendCooldown > 0 ? `Wait ${resendCooldown}s` : "Request again"}
+                  {resendCooldown > 0
+                    ? `Wait ${resendCooldown}s`
+                    : "Request again"}
                 </button>
               </p>
             )}

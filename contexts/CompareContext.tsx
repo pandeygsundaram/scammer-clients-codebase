@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { NewsAgency } from '@/lib/api/newsAgency';
-import toast from 'react-hot-toast';
+import React, { createContext, useContext, useState, useCallback } from "react";
+import { NewsAgency } from "@/lib/api/newsAgency";
+import toast from "react-hot-toast";
 
 interface CompareContextType {
   compareList: NewsAgency[];
@@ -27,7 +27,7 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
 
       // Check if limit reached (max 4)
       if (prev.length >= 4) {
-        toast.error('Maximum 4 items can be compared');
+        toast.error("Maximum 4 items can be compared");
         return prev;
       }
 
@@ -50,7 +50,7 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
   const clearCompare = useCallback(() => {
     if (compareList.length > 0) {
       setCompareList([]);
-      toast.success('Comparison cleared');
+      toast.success("Comparison cleared");
     }
   }, [compareList.length]);
 
@@ -58,7 +58,7 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
     (id: string | number) => {
       return compareList.some((item) => item.id === id);
     },
-    [compareList]
+    [compareList],
   );
 
   return (
@@ -79,7 +79,7 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
 export function useCompare() {
   const context = useContext(CompareContext);
   if (context === undefined) {
-    throw new Error('useCompare must be used within a CompareProvider');
+    throw new Error("useCompare must be used within a CompareProvider");
   }
   return context;
 }

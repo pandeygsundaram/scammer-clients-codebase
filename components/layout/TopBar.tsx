@@ -1,11 +1,11 @@
 // components/layout/TopBar.tsx
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { usePathname } from 'next/navigation';
-import { signOut } from 'next-auth/react';
-import Image from 'next/image';
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
+import Image from "next/image";
 import {
   Bell,
   MessageCircle,
@@ -20,41 +20,60 @@ import {
   RotateCcw,
   LogOut,
   User,
-} from 'lucide-react';
-import { useCart } from '@/contexts/CartContext';
-import { CartDrawer } from '@/components/newspaper/CartDrawer';
-import { cn } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
-import { clearAuthData } from '@/lib/api/config';
-import toast from 'react-hot-toast';
+} from "lucide-react";
+import { useCart } from "@/contexts/CartContext";
+import { CartDrawer } from "@/components/newspaper/CartDrawer";
+import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { clearAuthData } from "@/lib/api/config";
+import toast from "react-hot-toast";
 
 // Filter options data
-const locationOptions = ['All Location', 'Mumbai', 'Delhi', 'Bangalore', 'Pune', 'Pan India'];
-const languageOptions = ['All Language', 'English', 'Hindi', 'Multi Language'];
-const formatOptions = ['All Format', 'Full Page', 'Half Page', 'Quarter Page', 'Jacket/Cover'];
-const sortOptions = ['Popular', 'Price: High to Low', 'Price: Low to High', 'Highest Reach', 'Newest'];
+const locationOptions = [
+  "All Location",
+  "Mumbai",
+  "Delhi",
+  "Bangalore",
+  "Pune",
+  "Pan India",
+];
+const languageOptions = ["All Language", "English", "Hindi", "Multi Language"];
+const formatOptions = [
+  "All Format",
+  "Full Page",
+  "Half Page",
+  "Quarter Page",
+  "Jacket/Cover",
+];
+const sortOptions = [
+  "Popular",
+  "Price: High to Low",
+  "Price: Low to High",
+  "Highest Reach",
+  "Newest",
+];
 
 // Page name mapping
 const pageNames: Record<string, string> = {
-  '/overview': 'Overview',
-  '/script-writing': 'Script Writing',
-  '/breakdown': 'Breakdown',
-  '/newspaper': 'Newspaper Advertising',
-  '/magazines': 'Magazine Advertising',
-  '/radio-ad': 'Radio Advertising',
-  '/tv-ad': 'TV Advertising',
-  '/ott-streaming': 'OTT Streaming',
-  '/web-portals': 'Web Portals',
-  '/transit-media': 'Transit Media',
-  '/schedule': 'Schedule',
-  '/seller': 'Seller',
-  '/finance': 'Finance',
-  '/agreement': 'Agreement',
-  '/copyrights': 'Copyrights',
-  '/audition': 'Audition',
-  '/calendar': 'Calendar',
-  '/contacts': 'Contacts',
-  '/settings': 'Settings',
+  "/overview": "Overview",
+  "/script-writing": "Script Writing",
+  "/breakdown": "Breakdown",
+  "/newspaper": "Newspaper Advertising",
+  "/magazines": "Magazine Advertising",
+  "/radio-ad": "Radio Advertising",
+  "/tv-ad": "TV Advertising",
+  "/ott-streaming": "OTT Streaming",
+  "/web-portals": "Web Portals",
+  "/transit-media": "Transit Media",
+  "/schedule": "Schedule",
+  "/seller": "Seller",
+  "/finance": "Finance",
+  "/agreement": "Agreement",
+  "/copyrights": "Copyrights",
+  "/audition": "Audition",
+  "/calendar": "Calendar",
+  "/contacts": "Contacts",
+  "/settings": "Settings",
 };
 
 interface TopBarProps {
@@ -75,13 +94,13 @@ interface TopBarProps {
   onSortChange?: (sort: string) => void;
 }
 
-export function TopBar({ 
+export function TopBar({
   sidebarExpanded = false,
   userName,
   userEmail,
-  movieName = 'Project',
+  movieName = "Project",
   pageName,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder = "Search...",
   showFilters = true,
   showRevisionToggle = false,
   revisionsOpen = false,
@@ -90,66 +109,66 @@ export function TopBar({
   onLocationFilter,
   onLanguageFilter,
   onFormatFilter,
-  onSortChange
+  onSortChange,
 }: TopBarProps) {
   const { cartCount } = useCart();
   const router = useRouter();
   const pathname = usePathname();
-  
+
   const [cartOpen, setCartOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [showUserMenu, setShowUserMenu] = useState(false);
-  
+
   // Dropdown states
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-  const [selectedLocation, setSelectedLocation] = useState('All Location');
-  const [selectedLanguage, setSelectedLanguage] = useState('All Language');
-  const [selectedFormat, setSelectedFormat] = useState('All Format');
-  const [selectedSort, setSelectedSort] = useState('Popular');
+  const [selectedLocation, setSelectedLocation] = useState("All Location");
+  const [selectedLanguage, setSelectedLanguage] = useState("All Language");
+  const [selectedFormat, setSelectedFormat] = useState("All Format");
+  const [selectedSort, setSelectedSort] = useState("Popular");
 
   // Active filters for display
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
 
   // Display name
-  const displayName = userName || 'User';
-  const displayEmail = userEmail || 'user@cineartery.com';
+  const displayName = userName || "User";
+  const displayEmail = userEmail || "user@cineartery.com";
   const userInitial = displayName.charAt(0).toUpperCase();
 
   // Get current page name
-  const displayPageName = pageName || pageNames[pathname] || 'Project';
-  const displayMovieName = movieName || 'Project';
+  const displayPageName = pageName || pageNames[pathname] || "Project";
+  const displayMovieName = movieName || "Project";
 
   // Scroll behavior
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      
+
       if (currentScrollY > lastScrollY && currentScrollY > 100) {
         setIsVisible(false);
       } else {
         setIsVisible(true);
       }
-      
+
       setLastScrollY(currentScrollY);
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, [lastScrollY]);
 
   // Close user menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
-      if (showUserMenu && !target.closest('.user-menu-container')) {
+      if (showUserMenu && !target.closest(".user-menu-container")) {
         setShowUserMenu(false);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showUserMenu]);
 
   const handleDropdownToggle = (dropdown: string) => {
@@ -158,34 +177,34 @@ export function TopBar({
 
   const handleSelect = (dropdown: string, value: string) => {
     switch (dropdown) {
-      case 'location':
+      case "location":
         setSelectedLocation(value);
         onLocationFilter?.(value);
-        if (value !== 'All Location') {
+        if (value !== "All Location") {
           addFilter(`Location: ${value}`);
         } else {
-          removeFilterByType('Location');
+          removeFilterByType("Location");
         }
         break;
-      case 'language':
+      case "language":
         setSelectedLanguage(value);
         onLanguageFilter?.(value);
-        if (value !== 'All Language') {
+        if (value !== "All Language") {
           addFilter(`Language: ${value}`);
         } else {
-          removeFilterByType('Language');
+          removeFilterByType("Language");
         }
         break;
-      case 'format':
+      case "format":
         setSelectedFormat(value);
         onFormatFilter?.(value);
-        if (value !== 'All Format') {
+        if (value !== "All Format") {
           addFilter(`Format: ${value}`);
         } else {
-          removeFilterByType('Format');
+          removeFilterByType("Format");
         }
         break;
-      case 'sort':
+      case "sort":
         setSelectedSort(value);
         onSortChange?.(value);
         break;
@@ -194,44 +213,44 @@ export function TopBar({
   };
 
   const addFilter = (filter: string) => {
-    setActiveFilters(prev => {
-      const filterType = filter.split(':')[0];
-      const filtered = prev.filter(f => !f.startsWith(filterType));
+    setActiveFilters((prev) => {
+      const filterType = filter.split(":")[0];
+      const filtered = prev.filter((f) => !f.startsWith(filterType));
       return [...filtered, filter];
     });
   };
 
   const removeFilterByType = (filterType: string) => {
-    setActiveFilters(prev => prev.filter(f => !f.startsWith(filterType)));
+    setActiveFilters((prev) => prev.filter((f) => !f.startsWith(filterType)));
   };
 
   const removeFilter = (filter: string) => {
-    setActiveFilters(prev => prev.filter(f => f !== filter));
-    
-    if (filter.startsWith('Location:')) {
-      setSelectedLocation('All Location');
-      onLocationFilter?.('All Location');
-    } else if (filter.startsWith('Language:')) {
-      setSelectedLanguage('All Language');
-      onLanguageFilter?.('All Language');
-    } else if (filter.startsWith('Format:')) {
-      setSelectedFormat('All Format');
-      onFormatFilter?.('All Format');
+    setActiveFilters((prev) => prev.filter((f) => f !== filter));
+
+    if (filter.startsWith("Location:")) {
+      setSelectedLocation("All Location");
+      onLocationFilter?.("All Location");
+    } else if (filter.startsWith("Language:")) {
+      setSelectedLanguage("All Language");
+      onLanguageFilter?.("All Language");
+    } else if (filter.startsWith("Format:")) {
+      setSelectedFormat("All Format");
+      onFormatFilter?.("All Format");
     }
   };
 
   const resetFilters = () => {
-    setSelectedLocation('All Location');
-    setSelectedLanguage('All Language');
-    setSelectedFormat('All Format');
-    setSelectedSort('Popular');
+    setSelectedLocation("All Location");
+    setSelectedLanguage("All Language");
+    setSelectedFormat("All Format");
+    setSelectedSort("Popular");
     setActiveFilters([]);
-    setSearchQuery('');
-    onLocationFilter?.('All Location');
-    onLanguageFilter?.('All Language');
-    onFormatFilter?.('All Format');
-    onSortChange?.('Popular');
-    onSearch?.('');
+    setSearchQuery("");
+    onLocationFilter?.("All Location");
+    onLanguageFilter?.("All Language");
+    onFormatFilter?.("All Format");
+    onSortChange?.("Popular");
+    onSearch?.("");
   };
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -244,14 +263,14 @@ export function TopBar({
     try {
       setShowUserMenu(false);
       clearAuthData();
-      console.log('✅ User logged out - localStorage cleared');
+      console.log("✅ User logged out - localStorage cleared");
       await signOut({ redirect: false });
-      console.log('✅ User logged out - NextAuth session cleared');
-      toast.success('Logged out successfully');
-      router.push('/auth/login');
+      console.log("✅ User logged out - NextAuth session cleared");
+      toast.success("Logged out successfully");
+      router.push("/auth/login");
     } catch (error) {
-      console.error('❌ Error during logout:', error);
-      toast.error('Logout failed. Please try again.');
+      console.error("❌ Error during logout:", error);
+      toast.error("Logout failed. Please try again.");
     }
   };
 
@@ -262,8 +281,12 @@ export function TopBar({
         <div className="h-full px-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2.5">
-              <span className="px-2 py-1 bg-blue-100 text-blue-600 text-xs font-bold rounded">V2</span>
-              <span className="text-sm font-semibold text-foreground">{displayMovieName}</span>
+              <span className="px-2 py-1 bg-blue-100 text-blue-600 text-xs font-bold rounded">
+                V2
+              </span>
+              <span className="text-sm font-semibold text-foreground">
+                {displayMovieName}
+              </span>
             </div>
             <div className="h-6 w-px bg-border" />
             <button className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
@@ -275,7 +298,7 @@ export function TopBar({
           </div>
 
           <div className="flex items-center gap-2">
-            <button 
+            <button
               onClick={() => setCartOpen(true)}
               className="relative flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
             >
@@ -301,12 +324,14 @@ export function TopBar({
 
             <button className="flex items-center gap-2 px-3 py-1.5 hover:bg-muted rounded-lg transition-colors">
               <span className="text-lg">🇬🇧</span>
-              <span className="text-sm text-muted-foreground font-medium">Engli sh</span>
+              <span className="text-sm text-muted-foreground font-medium">
+                Engli sh
+              </span>
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
             </button>
 
             <div className="relative user-menu-container">
-              <button 
+              <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
                 className="flex items-center gap-2.5 pl-3 ml-2 border-l border-border hover:bg-muted rounded-lg pr-2 py-1 transition-colors"
               >
@@ -316,13 +341,19 @@ export function TopBar({
                   </div>
                 </div>
                 <div className="text-left">
-                  <div className="text-sm font-semibold text-foreground">{displayName}</div>
-                  <div className="text-xs text-muted-foreground">{displayEmail}</div>
+                  <div className="text-sm font-semibold text-foreground">
+                    {displayName}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {displayEmail}
+                  </div>
                 </div>
-                <ChevronDown className={cn(
-                  "w-4 h-4 text-muted-foreground transition-transform",
-                  showUserMenu && "rotate-180"
-                )} />
+                <ChevronDown
+                  className={cn(
+                    "w-4 h-4 text-muted-foreground transition-transform",
+                    showUserMenu && "rotate-180",
+                  )}
+                />
               </button>
 
               <AnimatePresence>
@@ -335,15 +366,19 @@ export function TopBar({
                     className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-card border border-border rounded-lg shadow-lg py-2 z-50"
                   >
                     <div className="px-4 py-3 border-b border-border">
-                      <div className="text-sm font-semibold text-foreground">{displayName}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{displayEmail}</div>
+                      <div className="text-sm font-semibold text-foreground">
+                        {displayName}
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {displayEmail}
+                      </div>
                     </div>
 
                     <div className="py-1">
                       <button
                         onClick={() => {
                           setShowUserMenu(false);
-                          router.push('/profile');
+                          router.push("/profile");
                         }}
                         className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
                       >
@@ -353,7 +388,7 @@ export function TopBar({
                       <button
                         onClick={() => {
                           setShowUserMenu(false);
-                          router.push('/billing');
+                          router.push("/billing");
                         }}
                         className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
                       >
@@ -382,40 +417,51 @@ export function TopBar({
       {/* Movable Sections */}
       <motion.div
         className="fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-20 shadow-sm"
-        animate={{ 
+        animate={{
           y: isVisible ? 0 : -400,
-          left: sidebarExpanded ? 480 : 220 
+          left: sidebarExpanded ? 480 : 220,
         }}
-        transition={{ 
-          type: 'spring', 
-          stiffness: 300, 
-          damping: 30 
+        transition={{
+          type: "spring",
+          stiffness: 300,
+          damping: 30,
         }}
       >
         {/* Second Row */}
-        <div className={cn(
-          "px-6 py-3 flex items-center justify-between",
-          showFilters ? "border-b border-border" : ""
-        )}>
+        <div
+          className={cn(
+            "px-6 py-3 flex items-center justify-between",
+            showFilters ? "border-b border-border" : "",
+          )}
+        >
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               {/* Revision Toggle Button OR Default Icon */}
               {showRevisionToggle ? (
-                <button 
-                  className="cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100" 
-                  onClick={() => onToggleRevisions?.()} 
+                <button
+                  className="cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100"
+                  onClick={() => onToggleRevisions?.()}
                   aria-pressed={revisionsOpen}
                 >
-                  <Image src="/script/toggle.svg" alt="Toggle Revisions" width={20} height={20} />
+                  <Image
+                    src="/script/toggle.svg"
+                    alt="Toggle Revisions"
+                    width={20}
+                    height={20}
+                  />
                 </button>
               ) : (
                 <div className="w-5 h-5 border-2 border-foreground rounded flex items-center justify-center">
                   <div className="w-2.5 h-2.5 border-2 border-foreground rounded-sm" />
                 </div>
               )}
-              <span className="text-sm font-semibold text-foreground">{displayPageName}</span>
+              <span className="text-sm font-semibold text-foreground">
+                {displayPageName}
+              </span>
             </div>
-            <span className="text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded font-medium">5 Lists</span>
+            <span className="text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded font-medium">
+              5 Lists
+            </span>
             <div className="relative">
               <input
                 type="text"
@@ -428,8 +474,8 @@ export function TopBar({
               {searchQuery && (
                 <button
                   onClick={() => {
-                    setSearchQuery('');
-                    onSearch?.('');
+                    setSearchQuery("");
+                    onSearch?.("");
                   }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 hover:bg-muted-foreground/20 rounded transition-colors"
                 >
@@ -464,40 +510,44 @@ export function TopBar({
                 <FilterDropdown
                   label={selectedLocation}
                   options={locationOptions}
-                  isOpen={openDropdown === 'location'}
-                  onToggle={() => handleDropdownToggle('location')}
-                  onSelect={(value) => handleSelect('location', value)}
+                  isOpen={openDropdown === "location"}
+                  onToggle={() => handleDropdownToggle("location")}
+                  onSelect={(value) => handleSelect("location", value)}
                 />
 
                 <FilterDropdown
                   label={selectedLanguage}
                   options={languageOptions}
-                  isOpen={openDropdown === 'language'}
-                  onToggle={() => handleDropdownToggle('language')}
-                  onSelect={(value) => handleSelect('language', value)}
+                  isOpen={openDropdown === "language"}
+                  onToggle={() => handleDropdownToggle("language")}
+                  onSelect={(value) => handleSelect("language", value)}
                 />
 
                 <FilterDropdown
                   label={selectedFormat}
                   options={formatOptions}
-                  isOpen={openDropdown === 'format'}
-                  onToggle={() => handleDropdownToggle('format')}
-                  onSelect={(value) => handleSelect('format', value)}
+                  isOpen={openDropdown === "format"}
+                  onToggle={() => handleDropdownToggle("format")}
+                  onSelect={(value) => handleSelect("format", value)}
                 />
 
                 <FilterDropdown
                   label={selectedSort}
                   options={sortOptions}
-                  isOpen={openDropdown === 'sort'}
-                  onToggle={() => handleDropdownToggle('sort')}
-                  onSelect={(value) => handleSelect('sort', value)}
+                  isOpen={openDropdown === "sort"}
+                  onToggle={() => handleDropdownToggle("sort")}
+                  onSelect={(value) => handleSelect("sort", value)}
                 />
               </div>
 
-              <button 
+              <button
                 onClick={resetFilters}
                 className="flex items-center gap-1.5 text-sm text-destructive hover:text-destructive/80 font-medium transition-colors disabled:opacity-50"
-                disabled={activeFilters.length === 0 && !searchQuery && selectedSort === 'Popular'}
+                disabled={
+                  activeFilters.length === 0 &&
+                  !searchQuery &&
+                  selectedSort === "Popular"
+                }
               >
                 <RotateCcw className="w-4 h-4" />
                 Reset
@@ -509,7 +559,7 @@ export function TopBar({
               {activeFilters.length > 0 && (
                 <motion.div
                   initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
+                  animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   className="px-6 py-2.5 flex items-center gap-2 bg-muted/30 overflow-hidden"
                 >
@@ -519,7 +569,11 @@ export function TopBar({
                   </span>
                   <div className="flex items-center gap-2 flex-wrap">
                     {activeFilters.map((filter) => (
-                      <FilterTag key={filter} label={filter} onRemove={() => removeFilter(filter)} />
+                      <FilterTag
+                        key={filter}
+                        label={filter}
+                        onRemove={() => removeFilter(filter)}
+                      />
                     ))}
                   </div>
                 </motion.div>
@@ -546,28 +600,38 @@ interface FilterDropdownProps {
   onSelect: (value: string) => void;
 }
 
-function FilterDropdown({ label, options, isOpen, onToggle, onSelect }: FilterDropdownProps) {
+function FilterDropdown({
+  label,
+  options,
+  isOpen,
+  onToggle,
+  onSelect,
+}: FilterDropdownProps) {
   return (
     <div className="relative">
       <button
         onClick={onToggle}
         className={cn(
           "flex items-center gap-2 h-9 px-3 bg-card border border-border rounded-lg text-sm transition-colors whitespace-nowrap",
-          isOpen ? "border-blue-500 text-foreground shadow-sm" : "text-muted-foreground hover:border-muted-foreground hover:text-foreground"
+          isOpen
+            ? "border-blue-500 text-foreground shadow-sm"
+            : "text-muted-foreground hover:border-muted-foreground hover:text-foreground",
         )}
       >
         <span>{label}</span>
-        <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", isOpen && "rotate-180")} />
+        <ChevronDown
+          className={cn(
+            "w-3.5 h-3.5 transition-transform",
+            isOpen && "rotate-180",
+          )}
+        />
       </button>
 
       <AnimatePresence>
         {isOpen && (
           <>
-            <div 
-              className="fixed inset-0 z-40" 
-              onClick={onToggle}
-            />
-            
+            <div className="fixed inset-0 z-40" onClick={onToggle} />
+
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -581,7 +645,9 @@ function FilterDropdown({ label, options, isOpen, onToggle, onSelect }: FilterDr
                   onClick={() => onSelect(option)}
                   className={cn(
                     "w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors",
-                    option === label ? "text-blue-600 font-medium bg-blue-50" : "text-foreground"
+                    option === label
+                      ? "text-blue-600 font-medium bg-blue-50"
+                      : "text-foreground",
                   )}
                 >
                   {option}
@@ -605,15 +671,15 @@ interface FilterTagProps {
 
 function FilterTag({ label, onRemove }: FilterTagProps) {
   return (
-    <motion.span 
+    <motion.span
       initial={{ scale: 0.8, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       exit={{ scale: 0.8, opacity: 0 }}
       className="flex items-center gap-1.5 px-2.5 py-1 bg-blue-100 text-blue-600 text-xs font-medium rounded border border-blue-200"
     >
       {label}
-      <button 
-        onClick={onRemove} 
+      <button
+        onClick={onRemove}
         className="hover:text-blue-800 transition-colors"
         aria-label={`Remove ${label} filter`}
       >

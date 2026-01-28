@@ -1,8 +1,8 @@
 // contexts/RadioCompareContext.tsx
-'use client';
+"use client";
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import type { TransformedRadioStation } from '@/lib/api/radio';
+import React, { createContext, useContext, useState, ReactNode } from "react";
+import type { TransformedRadioStation } from "@/lib/api/radio";
 
 export interface RadioCompareContextType {
   compareList: TransformedRadioStation[];
@@ -12,7 +12,9 @@ export interface RadioCompareContextType {
   clearCompare: () => void;
 }
 
-const RadioCompareContext = createContext<RadioCompareContextType | undefined>(undefined);
+const RadioCompareContext = createContext<RadioCompareContextType | undefined>(
+  undefined,
+);
 
 export function RadioCompareProvider({ children }: { children: ReactNode }) {
   const [compareList, setCompareList] = useState<TransformedRadioStation[]>([]);
@@ -61,7 +63,9 @@ export function RadioCompareProvider({ children }: { children: ReactNode }) {
 export function useRadioCompare() {
   const context = useContext(RadioCompareContext);
   if (context === undefined) {
-    throw new Error('useRadioCompare must be used within a RadioCompareProvider');
+    throw new Error(
+      "useRadioCompare must be used within a RadioCompareProvider",
+    );
   }
   return context;
 }

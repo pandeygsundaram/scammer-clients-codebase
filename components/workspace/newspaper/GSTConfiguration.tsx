@@ -143,7 +143,8 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
               className="sm:max-w-[220px]"
             />
             <div className="text-sm text-muted-foreground">
-              Multiplier: <span className="font-medium">{multiplier.toFixed(2)}x</span>
+              Multiplier:{" "}
+              <span className="font-medium">{multiplier.toFixed(2)}x</span>
             </div>
           </div>
         </div>
@@ -153,15 +154,21 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
           <div className="grid gap-2 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Cost</span>
-              <span className="font-medium">₹{exampleCost.toLocaleString("en-IN")}</span>
+              <span className="font-medium">
+                ₹{exampleCost.toLocaleString("en-IN")}
+              </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">GST ({gstRate}%)</span>
-              <span className="font-medium">+ ₹{gstAmount.toLocaleString("en-IN")}</span>
+              <span className="font-medium">
+                + ₹{gstAmount.toLocaleString("en-IN")}
+              </span>
             </div>
             <div className="flex items-center justify-between border-t border-border pt-2">
               <span className="text-muted-foreground">Total</span>
-              <span className="font-semibold">₹{totalAmount.toLocaleString("en-IN")}</span>
+              <span className="font-semibold">
+                ₹{totalAmount.toLocaleString("en-IN")}
+              </span>
             </div>
           </div>
         </div>

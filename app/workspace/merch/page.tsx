@@ -12,14 +12,29 @@ import { MerchPricingLogic } from "@/components/workspace/posters/merch-builder/
 import { MerchLiveQuotePreview } from "@/components/workspace/posters/merch-builder/MerchLiveQuotePreview";
 import { AwardsLiveQuotePreview } from "@/components/workspace/posters/merch-builder/AwardsLiveQuotePreview";
 import { IDCardLiveQuotePreview } from "@/components/workspace/posters/merch-builder/IDCardLiveQuotePreview";
-import { FileText, Percent, Truck, Info, Package, Plus, Trash2, Palette, Layers, Printer, Settings } from "lucide-react";
+import {
+  FileText,
+  Percent,
+  Truck,
+  Info,
+  Package,
+  Plus,
+  Trash2,
+  Palette,
+  Layers,
+  Printer,
+  Settings,
+} from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // Import API hooks and transformers
-import { usePosterManagement, useDeliveryOptions } from "@/lib/api/usePrintMaster";
+import {
+  usePosterManagement,
+  useDeliveryOptions,
+} from "@/lib/api/usePrintMaster";
 import {
   transformMerchClothingUIToAPI,
   transformMerchAwardsUIToAPI,
@@ -31,8 +46,14 @@ const standardRates = ["0%", "5%", "12%", "18%", "28%"];
 
 export default function MerchBuilder() {
   // API hooks
-  const { createPoster, fetchPoster, updatePoster, loading: apiLoading } = usePosterManagement();
-  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } = useDeliveryOptions();
+  const {
+    createPoster,
+    fetchPoster,
+    updatePoster,
+    loading: apiLoading,
+  } = usePosterManagement();
+  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } =
+    useDeliveryOptions();
 
   const [selectedCategory, setSelectedCategory] = useState("clothing");
   const [productType] = useState("Merch");
@@ -126,7 +147,11 @@ export default function MerchBuilder() {
   // ============================================
   const [idCardFormats, setIdCardFormats] = useState([
     { id: "1", name: "Single Side", printingMultiplier: "1x" as const },
-    { id: "2", name: "Both Side (Front & Back)", printingMultiplier: "2x" as const },
+    {
+      id: "2",
+      name: "Both Side (Front & Back)",
+      printingMultiplier: "2x" as const,
+    },
   ]);
 
   const [idCardMaterials, setIdCardMaterials] = useState([
@@ -148,7 +173,7 @@ export default function MerchBuilder() {
   // ============================================
   useEffect(() => {
     fetchDeliveryOptions().then((options) => {
-      console.log('Fetched delivery options:', options);
+      console.log("Fetched delivery options:", options);
     });
   }, [fetchDeliveryOptions]);
 
@@ -160,9 +185,9 @@ export default function MerchBuilder() {
     try {
       let apiData;
 
-      if (selectedCategory === 'clothing') {
+      if (selectedCategory === "clothing") {
         const uiState = {
-          category: 'clothing' as const,
+          category: "clothing" as const,
           variants: clothingVariants,
           garmentColors,
           printingPositions,
@@ -173,9 +198,9 @@ export default function MerchBuilder() {
           minQuantity,
         };
         apiData = transformMerchClothingUIToAPI(uiState);
-      } else if (selectedCategory === 'awards') {
+      } else if (selectedCategory === "awards") {
         const uiState = {
-          category: 'awards' as const,
+          category: "awards" as const,
           variants: awardsVariants,
           addons: awardsAddons,
           discounts: awardsDiscounts,
@@ -183,9 +208,9 @@ export default function MerchBuilder() {
           minQuantity,
         };
         apiData = transformMerchAwardsUIToAPI(uiState);
-      } else if (selectedCategory === 'id-card') {
+      } else if (selectedCategory === "id-card") {
         const uiState = {
-          category: 'id-card' as const,
+          category: "id-card" as const,
           formats: idCardFormats,
           materials: idCardMaterials,
           addons: idCardAddons,
@@ -210,7 +235,11 @@ export default function MerchBuilder() {
   };
 
   const handleCancel = () => {
-    if (window.confirm("Are you sure you want to cancel? All unsaved changes will be lost.")) {
+    if (
+      window.confirm(
+        "Are you sure you want to cancel? All unsaved changes will be lost.",
+      )
+    ) {
       window.location.reload();
     }
   };
@@ -233,7 +262,9 @@ export default function MerchBuilder() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
           <div className="bg-card p-6 rounded-lg shadow-lg">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-foreground">{merchId ? 'Updating' : 'Publishing'} {selectedCategory}...</p>
+            <p className="mt-4 text-foreground">
+              {merchId ? "Updating" : "Publishing"} {selectedCategory}...
+            </p>
           </div>
         </div>
       )}
@@ -263,7 +294,9 @@ export default function MerchBuilder() {
                   </div>
                   <div>
                     <h2 className="section-title">Product Information</h2>
-                    <p className="section-subtitle">Basic details and key features</p>
+                    <p className="section-subtitle">
+                      Basic details and key features
+                    </p>
                   </div>
                 </div>
                 <div className="space-y-5">
@@ -298,31 +331,31 @@ export default function MerchBuilder() {
               {selectedCategory === "clothing" && (
                 <>
                   {/* Product Variants */}
-                  <ClothingProductVariants 
+                  <ClothingProductVariants
                     variants={clothingVariants}
                     onVariantsChange={setClothingVariants}
                   />
 
                   {/* Garment Colors */}
-                  <ClothingGarmentColors 
+                  <ClothingGarmentColors
                     colors={garmentColors}
                     onColorsChange={setGarmentColors}
                   />
 
                   {/* Printing Positions */}
-                  <ClothingPrintingPositions 
+                  <ClothingPrintingPositions
                     positions={printingPositions}
                     onPositionsChange={setPrintingPositions}
                   />
 
                   {/* Print Colors */}
-                  <ClothingPrintColors 
+                  <ClothingPrintColors
                     printColors={printColors}
                     onPrintColorsChange={setPrintColors}
                   />
 
                   {/* Addons */}
-                  <ClothingAddons 
+                  <ClothingAddons
                     addons={clothingAddons}
                     onAddonsChange={setClothingAddons}
                   />
@@ -335,19 +368,19 @@ export default function MerchBuilder() {
               {selectedCategory === "awards" && (
                 <>
                   {/* Awards Variants */}
-                  <AwardsProductVariants 
+                  <AwardsProductVariants
                     variants={awardsVariants}
                     onVariantsChange={setAwardsVariants}
                   />
 
                   {/* Awards Addons */}
-                  <AwardsAddons 
+                  <AwardsAddons
                     addons={awardsAddons}
                     onAddonsChange={setAwardsAddons}
                   />
 
                   {/* Awards Discounts */}
-                  <AwardsDiscounts 
+                  <AwardsDiscounts
                     discounts={awardsDiscounts}
                     onDiscountsChange={setAwardsDiscounts}
                   />
@@ -360,25 +393,25 @@ export default function MerchBuilder() {
               {selectedCategory === "id-card" && (
                 <>
                   {/* ID Card Formats */}
-                  <IDCardFormats 
+                  <IDCardFormats
                     formats={idCardFormats}
                     onFormatsChange={setIdCardFormats}
                   />
 
                   {/* ID Card Materials */}
-                  <IDCardMaterials 
+                  <IDCardMaterials
                     materials={idCardMaterials}
                     onMaterialsChange={setIdCardMaterials}
                   />
 
                   {/* ID Card Addons */}
-                  <IDCardAddons 
+                  <IDCardAddons
                     addons={idCardAddons}
                     onAddonsChange={setIdCardAddons}
                   />
 
                   {/* ID Card Discounts */}
-                  <IDCardDiscounts 
+                  <IDCardDiscounts
                     discounts={idCardDiscounts}
                     onDiscountsChange={setIdCardDiscounts}
                   />
@@ -393,14 +426,18 @@ export default function MerchBuilder() {
                   </div>
                   <div>
                     <h2 className="section-title">GST Settings</h2>
-                    <p className="section-subtitle">Configure applicable tax rates</p>
+                    <p className="section-subtitle">
+                      Configure applicable tax rates
+                    </p>
                   </div>
                 </div>
 
                 <div className="p-4 bg-secondary/30 border border-border rounded-xl">
                   <div className="flex flex-wrap items-center gap-4">
-                    <span className="text-sm font-medium text-foreground">Standard Rates</span>
-                    
+                    <span className="text-sm font-medium text-foreground">
+                      Standard Rates
+                    </span>
+
                     <div className="flex flex-wrap gap-2">
                       {standardRates.map((rate) => (
                         <button
@@ -410,7 +447,7 @@ export default function MerchBuilder() {
                             "px-4 py-2 rounded-lg text-sm font-medium transition-all",
                             selectedGstRate === rate
                               ? "bg-foreground text-card"
-                              : "bg-card border border-border text-muted-foreground hover:border-muted-foreground hover:text-foreground"
+                              : "bg-card border border-border text-muted-foreground hover:border-muted-foreground hover:text-foreground",
                           )}
                         >
                           {rate}
@@ -419,12 +456,16 @@ export default function MerchBuilder() {
                     </div>
 
                     <div className="flex items-center gap-2 ml-auto">
-                      <span className="text-sm font-medium text-foreground">Custom</span>
+                      <span className="text-sm font-medium text-foreground">
+                        Custom
+                      </span>
                       <div className="flex items-center">
                         <input
                           type="number"
                           value={customGstRate}
-                          onChange={(e) => setCustomGstRate(parseFloat(e.target.value) || 0)}
+                          onChange={(e) =>
+                            setCustomGstRate(parseFloat(e.target.value) || 0)
+                          }
                           className="w-16 px-3 py-2 bg-input border border-border rounded-l-lg text-center text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                         />
                         <span className="px-3 py-2 bg-secondary border border-l-0 border-border rounded-r-lg text-sm text-muted-foreground">
@@ -445,12 +486,19 @@ export default function MerchBuilder() {
                     </div>
                     <div>
                       <h2 className="section-title">Minimum Constraints</h2>
-                      <p className="section-subtitle">Set minimum order quantity limits</p>
+                      <p className="section-subtitle">
+                        Set minimum order quantity limits
+                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-sm text-muted-foreground">Enable Limit</span>
-                    <Switch checked={minConstraintsEnabled} onCheckedChange={setMinConstraintsEnabled} />
+                    <span className="text-sm text-muted-foreground">
+                      Enable Limit
+                    </span>
+                    <Switch
+                      checked={minConstraintsEnabled}
+                      onCheckedChange={setMinConstraintsEnabled}
+                    />
                   </div>
                 </div>
 
@@ -459,7 +507,9 @@ export default function MerchBuilder() {
                   <input
                     type="number"
                     value={minQuantity}
-                    onChange={(e) => setMinQuantity(parseInt(e.target.value) || 1)}
+                    onChange={(e) =>
+                      setMinQuantity(parseInt(e.target.value) || 1)
+                    }
                     disabled={!minConstraintsEnabled}
                     className="form-input max-w-xs disabled:opacity-50 disabled:cursor-not-allowed"
                   />
@@ -477,36 +527,52 @@ export default function MerchBuilder() {
                   </div>
                   <div>
                     <h2 className="section-title">Delivery Options</h2>
-                    <p className="section-subtitle">Configure shipping speeds and surcharges</p>
+                    <p className="section-subtitle">
+                      Configure shipping speeds and surcharges
+                    </p>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className={cn(
-                    "p-4 border border-border rounded-xl transition-all",
-                    rushDeliveryEnabled ? "bg-card" : "bg-secondary/30 opacity-60"
-                  )}>
+                  <div
+                    className={cn(
+                      "p-4 border border-border rounded-xl transition-all",
+                      rushDeliveryEnabled
+                        ? "bg-card"
+                        : "bg-secondary/30 opacity-60",
+                    )}
+                  >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center">
                           <Truck className="w-4 h-4 text-muted-foreground" />
                         </div>
-                        <span className={cn(
-                          "text-sm font-medium",
-                          rushDeliveryEnabled ? "text-foreground" : "text-muted-foreground"
-                        )}>
+                        <span
+                          className={cn(
+                            "text-sm font-medium",
+                            rushDeliveryEnabled
+                              ? "text-foreground"
+                              : "text-muted-foreground",
+                          )}
+                        >
                           Rush Delivery (24 hrs)
                         </span>
                       </div>
 
                       <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">Surcharge</span>
+                          <span className="text-xs text-muted-foreground">
+                            Surcharge
+                          </span>
                           <div className="flex items-center">
                             <input
                               type="number"
                               value={rushDeliverySurcharge}
-                              onChange={(e) => setRushDeliverySurcharge(parseFloat(e.target.value) || 0)}
+                              onChange={(e) =>
+                                setRushDeliverySurcharge(
+                                  parseFloat(e.target.value) || 0,
+                                )
+                              }
                               disabled={!rushDeliveryEnabled}
                               className="w-16 px-3 py-2 bg-input border border-border rounded-l-lg text-center text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                             />
@@ -517,7 +583,9 @@ export default function MerchBuilder() {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">Enable</span>
+                          <span className="text-xs text-muted-foreground">
+                            Enable
+                          </span>
                           <Switch
                             checked={rushDeliveryEnabled}
                             onCheckedChange={setRushDeliveryEnabled}
@@ -553,7 +621,9 @@ function ClothingProductVariants({ variants, onVariantsChange }: any) {
     <div className="section-card">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="section-icon"><Package className="w-5 h-5" /></div>
+          <div className="section-icon">
+            <Package className="w-5 h-5" />
+          </div>
           <div>
             <h2 className="section-title">Product Variants</h2>
             <p className="section-subtitle">Configure garment styles</p>
