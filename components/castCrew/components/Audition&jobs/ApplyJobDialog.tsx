@@ -118,7 +118,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
 
       <div className="space-y-6 mt-4">
         {/* Profile Summary Card */}
-        <div className="bg-gradient-to-r from-slate-50 to-white rounded-lg p-4 border border-slate-200 shadow-sm">
+        <div className="bg-linear-to-r from-slate-50 to-white rounded-lg p-4 border border-slate-200 shadow-sm">
           <div className="flex items-start gap-4">
             <div className="w-16 h-16 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden border-2 border-white shadow-sm">
               <img
@@ -132,7 +132,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
                 <h4 className="font-bold text-slate-900 truncate">
                   Your Cloud Profile
                 </h4>
-                <Badge className="bg-green-100 text-green-700 hover:bg-green-200 border-green-200 text-[10px] px-2 py-0 flex-shrink-0">
+                <Badge className="bg-green-100 text-green-700 hover:bg-green-200 border-green-200 text-[10px] px-2 py-0 shrink-0">
                   VERIFIED
                 </Badge>
               </div>
@@ -182,7 +182,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
           <div className="bg-slate-50/80 border border-slate-200 rounded-lg p-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex items-start gap-3 p-2.5 bg-white border border-slate-100 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
-                <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
                   <Camera className="w-4 h-4 text-[#4880FF]" />
                 </div>
                 <div>
@@ -196,7 +196,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
               </div>
 
               <div className="flex items-start gap-3 p-2.5 bg-white border border-slate-100 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
-                <div className="w-8 h-8 rounded-full bg-purple-50 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-purple-50 flex items-center justify-center shrink-0">
                   <Video className="w-4 h-4 text-purple-600" />
                 </div>
                 <div>
@@ -210,7 +210,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
               </div>
 
               <div className="flex items-start gap-3 p-2.5 bg-white border border-slate-100 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
-                <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
                   <FileText className="w-4 h-4 text-amber-600" />
                 </div>
                 <div>
@@ -224,7 +224,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
               </div>
 
               <div className="flex items-start gap-3 p-2.5 bg-white border border-slate-100 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
-                <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center shrink-0">
                   <CheckCircle className="w-4 h-4 text-green-600" />
                 </div>
                 <div>
@@ -379,7 +379,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
           </Label>
           <Textarea
             placeholder="Tell the casting director why you're perfect for this role..."
-            className="min-h-[100px] text-sm resize-none"
+            className="min-h-25 text-sm resize-none"
           />
         </div>
 

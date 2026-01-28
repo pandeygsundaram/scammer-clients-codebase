@@ -206,7 +206,7 @@ export default function Overview() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Recent Auditions */}
         <div className="lg:col-span-2">
-          <Card className="border gap-0 border-zinc-200 rounded-[24px] shadow-sm h-full bg-white overflow-hidden">
+          <Card className="border gap-0 border-zinc-200 rounded-3xl shadow-sm h-full bg-white overflow-hidden">
             <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between bg-white sticky top-0 z-10">
               <div>
                 <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
@@ -281,7 +281,7 @@ export default function Overview() {
 
         {/* Upcoming Schedules */}
         <div>
-          <Card className="border border-zinc-200 rounded-[24px] shadow-sm h-full flex flex-col bg-white overflow-hidden">
+          <Card className="border border-zinc-200 rounded-3xl shadow-sm h-full flex flex-col bg-white overflow-hidden">
             <div className="px-5 py-4 border-b border-zinc-100 bg-white">
               <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
                 Today's Schedule
@@ -341,8 +341,8 @@ export default function Overview() {
       {/* Quick Actions & Profile Completion */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Profile Completion */}
-        <Card className="border border-zinc-200 rounded-[24px] shadow-sm bg-white overflow-hidden flex flex-col">
-          <div className="p-6 bg-gradient-to-br from-blue-50/80 to-zinc-50/50 border-b border-blue-100/50">
+        <Card className="border border-zinc-200 rounded-3xl shadow-sm bg-white overflow-hidden flex flex-col">
+          <div className="p-6 bg-linear-to-br from-blue-50/80 to-zinc-50/50 border-b border-blue-100/50">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
@@ -410,7 +410,7 @@ export default function Overview() {
         </Card>
 
         {/* Quick Stats */}
-        <Card className="p-5 border border-zinc-200 rounded-[24px] shadow-sm bg-white">
+        <Card className="p-5 border border-zinc-200 rounded-3xl shadow-sm bg-white">
           <h3 className="text-lg font-bold text-zinc-900 tracking-tight mb-4">
             Performance Insights
           </h3>
