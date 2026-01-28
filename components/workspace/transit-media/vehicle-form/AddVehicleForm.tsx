@@ -1,4 +1,4 @@
-// components/workspace/transit-media/vehicle-form/AddVehicleForm.tsx - COMPLETE FINAL
+// components/workspace/transit-media/vehicle-form/AddVehicleForm.tsx - FIXED FOR TRANSIT AGENCY
 
 'use client';
 
@@ -12,8 +12,7 @@ import { Step3RouteDetails } from './Step3RouteDetails';
 import { Step4Review } from './Step4Review';
 import { useToast } from '@/hooks/use-toast';
 import { transitMediaAPI } from '@/lib/api/transitMedia';
-import { userAPI } from '@/lib/api/users';
-import { getUserProfile } from '@/lib/api/config';
+import { transitAgencyProfileAPI } from '@/lib/api/PublicationProfiles/transitAgencyProfile';
 import type {
   CreateAdFormatPayload,
   CreateRoutePayload,
@@ -63,7 +62,7 @@ const defaultFormData: FormData = {
     start_time: '06:00',
     end_time: '23:00',
     daily_trips: 15,
-    operating_days: 'daily', // FIXED: lowercase 'daily'
+    operating_days: 'daily',
     is_active: true,
   },
   confirmed: false,
@@ -73,13 +72,13 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [isLoading, setIsLoading] = useState(false);
-  const [userAgency, setUserAgency] = useState<string | null>(null);
+  const [transitAgencyId, setTransitAgencyId] = useState<string | null>(null);
   const [isLoadingAgency, setIsLoadingAgency] = useState(true);
   const { toast } = useToast();
 
-  // Load user agency on mount
+  // Load transit agency on mount
   useEffect(() => {
-    loadUserAgency();
+    loadTransitAgency();
   }, []);
 
   // Fix operating schedule format when entering Step 3
@@ -116,56 +115,47 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
     }
   }, [currentStep]);
 
-  const loadUserAgency = async () => {
-    console.log('🔄 Loading user agency (production house)...');
+  const loadTransitAgency = async () => {
+    console.log('🔄 Loading transit agency profile...');
     
     try {
       setIsLoadingAgency(true);
       
-      try {
-        console.log('📡 Attempting to fetch user profile from API...');
-        const profile = await userAPI.getProfile();
-        console.log('✅ User Profile from API:', profile);
-        
-        if (profile && profile.production_house) {
-          setUserAgency(profile.production_house.id);
-          console.log('✅ Production House (Agency) loaded from API:', profile.production_house.id);
-          setIsLoadingAgency(false);
-          return;
-        }
-      } catch (apiError: any) {
-        console.warn('⚠️ API profile fetch failed:', apiError.message);
+      // Fetch transit agency profile
+      const profile = await transitAgencyProfileAPI.getProfile();
+      console.log('✅ Transit Agency Profile from API:', profile);
+      
+      if (profile && profile.id) {
+        setTransitAgencyId(profile.id);
+        console.log('✅ Transit Agency ID loaded:', profile.id);
+        setIsLoadingAgency(false);
+        return;
       }
       
-      console.log('📦 Checking localStorage for user profile...');
-      const localProfile = getUserProfile();
-      console.log('📦 localStorage profile:', localProfile);
-      
-      if (localProfile) {
-        const productionHouse = (localProfile as any).production_house;
-        
-        if (productionHouse && productionHouse.id) {
-          setUserAgency(productionHouse.id);
-          console.log('✅ Production House (Agency) loaded from localStorage:', productionHouse.id);
-          setIsLoadingAgency(false);
-          return;
-        }
-      }
-      
-      console.error('❌ No production house found in profile');
+      console.error('❌ No transit agency profile found');
       toast({
-        title: 'Production House Required',
-        description: 'Your account must be assigned to a production house. Please contact support.',
+        title: 'Transit Agency Required',
+        description: 'Please complete your transit agency profile setup first.',
         variant: 'destructive',
       });
+      
+      // Redirect to main page (which will show profile setup)
+      setTimeout(() => {
+        window.location.href = '/workspace/transit-media';
+      }, 2000);
       
     } catch (error) {
-      console.error('❌ Error in loadUserAgency:', error);
+      console.error('❌ Error loading transit agency:', error);
       toast({
         title: 'Error',
-        description: 'Failed to load user profile. Please refresh the page.',
+        description: 'Failed to load transit agency profile. Please try again.',
         variant: 'destructive',
       });
+      
+      // Redirect to main page
+      setTimeout(() => {
+        window.location.href = '/workspace/transit-media';
+      }, 2000);
     } finally {
       setIsLoadingAgency(false);
     }
@@ -181,7 +171,7 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
   const handleStep1Next = async () => {
     console.log('🚀 Step 1: Validating and creating vehicle...');
     console.log('📋 Current Form Data:', formData);
-    console.log('🏢 User Agency (Production House):', userAgency);
+    console.log('🏢 Transit Agency ID:', transitAgencyId);
     
     if (!formData.vehicleType) {
       toast({
@@ -228,10 +218,10 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
       return;
     }
 
-    if (!userAgency) {
+    if (!transitAgencyId) {
       toast({
-        title: 'Production House Required',
-        description: 'Your account must be assigned to a production house. Please contact support.',
+        title: 'Transit Agency Required',
+        description: 'Please complete your transit agency profile setup first.',
         variant: 'destructive',
       });
       return;
@@ -246,7 +236,7 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
         area: formData.operationalLocation.area,
         city: formData.operationalLocation.city,
         state: formData.operationalLocation.state,
-        agency: userAgency,
+        agency: transitAgencyId, // ✅ Use transit agency ID instead of production house
       };
 
       console.log('📤 Sending payload:', payload);
@@ -530,7 +520,7 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
       <div className="flex items-center justify-center py-20">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading user profile...</p>
+          <p className="text-gray-600">Loading transit agency profile...</p>
         </div>
       </div>
     );

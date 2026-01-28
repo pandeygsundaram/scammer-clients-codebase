@@ -75,29 +75,6 @@ export default function RecentProjects() {
     fetchData();
   };
 
-  // useEffect(() => {
-  //   if (!selectedMovie?.id) return;
-
-  //   const fetchData = async () => {
-  //     try {
-  //       const data = await api.get(
-  //         `/audition-projects/project-setup-details/${selectedMovie.id}/`,
-  //       );
-  //       if (data.is_completed === false)
-  //         router.push(`/audition?tab=projectsetup`);
-  //       else {
-  //         dispatch(selectMovie(data));
-  //         router.push(`/audition?tab=create`);
-  //         // router.push(`/audition?tab=projectsetup`);
-  //       }
-  //     } catch (error) {
-  //       console.error("Failed to fetch project setup details:", error);
-  //     }
-  //   };
-
-  //   fetchData();
-  // }, [selectedMovie?.id, router]);
-
   if (loading || projects.length === 0) {
     return null;
   }
