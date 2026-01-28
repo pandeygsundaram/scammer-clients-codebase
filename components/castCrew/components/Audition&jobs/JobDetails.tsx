@@ -46,7 +46,7 @@ import {
 } from "lucide-react";
 import RoleDetailsDrawer from "./RoleDetailsDrawer";
 import Image from "next/image";
-import { getLocation } from "@/features/castCrew/lib/hooks";
+import { getLocation } from "@/components/castCrew/lib/hooks";
 
 interface Payment {
   id: string;

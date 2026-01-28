@@ -48,7 +48,7 @@ import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { api } from "@/shared/lib/api/client";
 import Image from "next/image";
-import { getLocation } from "@/features/castCrew/lib/hooks";
+import { getLocation } from "@/components/castCrew/lib/hooks";
 
 type ProductionJobsProps = {
   viewMode?: "productions" | "roles";

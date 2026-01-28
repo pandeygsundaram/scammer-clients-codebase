@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { getMovies } from "@/lib/movies/getMovies";
-import { selectMovie } from "@/features/auditions/redux/auditionSlice";
+import { selectMovie } from "@/components/auditions/redux/auditionSlice";
 import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
@@ -62,10 +62,10 @@ export default function RecentProjects() {
 
         if (data.is_completed === false) {
           dispatch(selectMovie(project));
-          router.push("/audition?tab=projectsetup");
+          router.push(`/script/${project.id}`);
         } else {
           dispatch(selectMovie(data));
-          router.push("/audition?tab=create");
+          router.push(`/script/${project.id}`);
         }
       } catch (error) {
         console.error("Failed to fetch project setup details:", error);

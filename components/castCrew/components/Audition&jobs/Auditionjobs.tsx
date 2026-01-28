@@ -69,7 +69,7 @@ import { JobDetailsPage } from "./JobDetails";
 // import { MyApplications } from "./MyApplications";
 import Image from "next/image";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
-import { setActiveTab } from "@/features/castCrew/redux/castCrewSlice";
+import { setActiveTab } from "@/components/castCrew/redux/castCrewSlice";
 import ProductionJobs from "./ProductionJobs";
 import { api } from "@/shared/lib/api/client";
 import { any } from "zod";

@@ -1,7 +1,6 @@
 // app/page.tsx - ALTERNATIVE (Use this as main dashboard)
 
 import AdminPage from "@/Admin/AdminPage";
-import CastCrew from "@/features/castCrew/CastCrew";
 import { auth } from "@/lib/auth/authConfig";
 import { redirect } from "next/navigation";
 

@@ -21,7 +21,7 @@ import {
   selectAudition,
   clearSelectedAudition,
   toggleSelectAudition,
-} from "@/features/auditions/redux/auditionSlice";
+} from "@/components/auditions/redux/auditionSlice";
 
 /**
  * Main hook for auditions data and operations

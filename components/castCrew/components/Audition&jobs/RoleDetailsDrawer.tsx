@@ -26,7 +26,7 @@ import {
 import { Button } from "../ui/button"; // Assume shadcn/ui components
 import { Badge } from "../ui/badge"; // Assume shadcn/ui components
 import { Separator } from "../ui/seperator";
-import { getLocation } from "@/features/castCrew/lib/hooks";
+import { getLocation } from "@/components/castCrew/lib/hooks";
 import { ActionButton } from "@/shared/components/ActionButton";
 
 type RoleDetailsDrawerProps = {

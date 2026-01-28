@@ -18,7 +18,7 @@ import {
   IndianRupee,
 } from "lucide-react";
 import { Progress } from "../ui/progress";
-import { setActiveTab } from "@/features/castCrew/redux/castCrewSlice";
+import { setActiveTab } from "@/components/castCrew/redux/castCrewSlice";
 import { useRouter } from "next/navigation";
 import { useAppDispatch } from "@/shared/store/hooks";
 
