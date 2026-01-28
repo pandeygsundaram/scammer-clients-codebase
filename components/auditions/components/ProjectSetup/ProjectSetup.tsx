@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAppSelector } from "@/shared/store/hooks";
 import { Button } from "../ui/button";
 import { Film, Save, Check, AlertCircle } from "lucide-react";
-import { projectSetupService } from "@/features/auditions/lib/api/audition";
+import { projectSetupService } from "@/components/auditions/lib/api/audition";
 import { FilmTitleSection } from "./sections/FilmTitleSection";
 import { ProjectTypeSection } from "./sections/ProjectTypeSection";
 import { GenreSection } from "./sections/GenreSection";

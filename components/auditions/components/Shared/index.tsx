@@ -13,7 +13,7 @@ import { Input } from "../ui/input";
 import {
   AuditionStatus,
   PriorityLevel,
-} from "@/features/auditions/lib/utils/types";
+} from "@/components/auditions/lib/utils/types";
 import { AlertCircle, ChevronDown, Search, X } from "lucide-react";
 
 interface StatusBadgeProps {

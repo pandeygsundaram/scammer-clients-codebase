@@ -1,7 +1,7 @@
 "use client";
 
 import react from "react";
-import Sidebar from "@/features/castCrew/Sidebar";
+import Sidebar from "@/components/castCrew/Sidebar";
 import Topbar from "@/components/home/topbar";
 import Overview from "./components/Overview/Overview";
 

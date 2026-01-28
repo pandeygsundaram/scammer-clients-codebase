@@ -38,7 +38,7 @@ import {
 import {
   fetchStatistics,
   selectMovie,
-} from "@/features/auditions/redux/auditionSlice";
+} from "@/components/auditions/redux/auditionSlice";
 import { ApplicationStatus } from "../../lib/utils/types";
 
 export default function AuditionDashboard() {

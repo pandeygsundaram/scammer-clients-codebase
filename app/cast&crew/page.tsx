@@ -1,5 +1,5 @@
 import React from "react";
-import CastCrew from "@/features/castCrew/CastCrew";
+import CastCrew from "@/components/castCrew/CastCrew";
 import { auth } from "@/lib/auth/authConfig";
 
 export default async function CastCrewPage() {
