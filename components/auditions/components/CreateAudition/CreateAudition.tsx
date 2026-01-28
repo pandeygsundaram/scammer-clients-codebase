@@ -64,6 +64,8 @@ import RolesSidebar from "./RolesSidebar";
 import CastBasicInfo from "./CastBasicInfo";
 import CrewBasicInfo from "./CrewBasicInfo";
 import { RoleType } from "../../lib";
+import { prepareAuditionFormData } from "../../lib/utils/audition";
+import AuditionCreationHeader from "./AuditionCreationHeader";
 
 // ======================== ENUM CONSTANTS ========================
 // These keys will be sent to the backend
@@ -104,7 +106,7 @@ export const AUDITION_FORMAT_CHOICES = {
 // ======================== END ENUM CONSTANTS ========================
 
 // Role Data Interface
-interface RoleData {
+export interface RoleData {
   id: string;
   roleFor: "Cast" | "Crew";
   paymentBasis: any;
@@ -185,6 +187,10 @@ interface RoleData {
   auditionStartDate?: string;
   auditionEndDate?: string;
   callbackDate?: string;
+  auditionTime?: string;
+  auditionState?: string;
+  auditionPinCode?: string;
+  auditionCity?: string;
   selfTapeDeadline?: string;
   advancePayment?: string;
   selfTapeSpecs?: {
@@ -194,7 +200,7 @@ interface RoleData {
     backgroundType?: string;
     uploadPlatform?: string;
   };
-  auditionSides?: string;
+  auditionSlides?: any;
   preparationMaterial?: string;
   whatToWear?: string;
   whatToBring?: string[];
@@ -342,24 +348,40 @@ export default function CreateAuditionExpert() {
     gender: "",
     ageRangeMin: 0,
     ageRangeMax: 0,
+    auditionSlides: null,
+    insuranceProvided: false,
     characterDescription: "",
-    characterType: "0",
-    dialogueType: "0",
+    characterType: "",
+    dialogueType: "",
+    learningObjectives: "",
     overtimeRate: "",
     holidayRate: "",
+    auditionTime: "",
+    auditionState: "",
+    auditionPinCode: "",
+    supervision: "",
+    collegeCredit: false,
+    internshipDuration: "",
+    auditionCity: "",
     ratePer: {},
     experienceLevel: "",
+    shootingCountry: "",
+    relationshipToProtagonist: "",
     auditionFormat: "0",
     auditionLocation: "",
     paymentSchedule: "0",
+    sensitiveContent: "",
     unionAffiliation: "0",
     compensationType: null,
     rateNegotiable: true,
+    certificateProvided: true,
     wardrobeProvided: true,
+    specialEffects: false,
     makeupHairProvided: true,
     whatToBring: [],
     tdsApplicable: "",
     advancePayment: "",
+    intimacyCoordinator: false,
     submissionMethod: [],
     usageRights: [],
     territory: [],
@@ -375,6 +397,7 @@ export default function CreateAuditionExpert() {
     build: [],
     skinTone: [],
     ethnicity: [],
+    shootingLocation: "",
     hairColor: [],
     eyeColor: [],
     languageFluency: [],
@@ -441,343 +464,6 @@ export default function CreateAuditionExpert() {
     };
     setRoles((prev) => [...prev, duplicated]);
   };
-
-  // Add this function before the component definition
-
-  /**
-   * Convert form data to FormData object for API submission
-   * Handles both Cast and Crew roles with their specific field mappings
-   */
-  function prepareAuditionFormData(
-    role: RoleData,
-    projectId: string,
-  ): FormData {
-    const formData = new FormData();
-    // const ID = selectedMovie?.movie?.id;
-    // Common fields for both Cast and Crew
-    formData.append("project_setup", projectId);
-    formData.append("type", role.roleType || "cast_actor");
-
-    if (role.roleFor === "Crew") {
-      // ===== CREW SPECIFIC FIELDS =====
-      if (role.department) formData.append("subdepartment", role.department);
-      if (role.position) formData.append("title", role.position);
-      if (role.yearsExperience)
-        formData.append("experience_level", role.yearsExperience);
-      if (role.numberOfOpenings)
-        formData.append("num_of_opening", role.numberOfOpenings.toString());
-      if (role.technicalRequirements)
-        formData.append("description", role.technicalRequirements);
-
-      // Software requirements (array)
-      if (role.softwareTools && role.softwareTools.length > 0) {
-        role.softwareTools.forEach((tool, index) => {
-          console.log("Appending software tool:", tool);
-          formData.append(`software_requirements[${index}]`, tool);
-        });
-      }
-
-      if (role.otherSoftwares?.some((t) => typeof t === "string"))
-        formData.append("other_softwares", role.otherSoftwares.join(", "));
-      if (role.equipmentAccess)
-        formData.append("equipments", role.equipmentAccess);
-
-      // Audition Details
-      if (role.auditionFormat)
-        formData.append("audition_format", role.auditionFormat);
-      if (role.auditionLocation)
-        formData.append("audition_location", role.auditionLocation);
-      if (role.auditionStartDate)
-        formData.append("audition_start_date", role.auditionStartDate);
-      if (role.auditionEndDate)
-        formData.append("audition_end_date", role.auditionEndDate);
-      if (role.callbackDate)
-        formData.append("callback_date", role.callbackDate);
-
-      // Production Details
-      if (role.shootingCity)
-        formData.append("shooting_city", role.shootingCity);
-      if (role.shootingCountry)
-        formData.append("shooting_country", role.shootingCountry);
-      if (role.shootingLocation)
-        formData.append("location_info", role.shootingLocation);
-
-      // Travel options (array)
-      if (role.travelRequired && role.travelRequired.length > 0) {
-        role.travelRequired.forEach((travel, index) => {
-          formData.append(`travel_option[${index}]`, travel);
-        });
-      }
-
-      if (role.shootingStartDate)
-        formData.append("shooting_start_date", role.shootingStartDate);
-      if (role.shootingEndDate)
-        formData.append("shooting_end_date", role.shootingEndDate);
-      if (role.totalShootDays)
-        formData.append("total_days", role.totalShootDays.toString());
-
-      // Payment Details
-      appendPaymentData(formData, role, "crew_technician");
-    } else {
-      // ===== CAST SPECIFIC FIELDS =====
-      if (role.role_category)
-        formData.append("role_category", role.role_category);
-      if (role.characterName) formData.append("title", role.characterName);
-      if (role.gender) formData.append("gender", role.gender.toLowerCase());
-      if (role.ageRangeMin)
-        formData.append("age_from", role.ageRangeMin.toString());
-      if (role.ageRangeMax)
-        formData.append("age_to", role.ageRangeMax.toString());
-      if (role.characterDescription)
-        formData.append("description", role.characterDescription);
-
-      // Character Info
-      if (role.characterArc)
-        formData.append("character_info[character_arc]", role.characterArc);
-      if (role.sceneCount)
-        formData.append("character_info[scenes]", role.sceneCount);
-      if (role.relationshipToProtagonist)
-        formData.append(
-          "character_info[main_char_relation]",
-          role.relationshipToProtagonist,
-        );
-      if (role.characterType)
-        formData.append("character_info[character_type]", role.characterType);
-      if (role.dialogueType)
-        formData.append("character_info[dialogue_amount]", role.dialogueType);
-
-      // Physical Attributes
-      if (role.heightMin)
-        formData.append("physical_attributes[height_min]", role.heightMin);
-      if (role.heightMax)
-        formData.append("physical_attributes[height_max]", role.heightMax);
-      if (role.weightRequirement)
-        formData.append(
-          "physical_attributes[weight_build_note]",
-          role.weightRequirement,
-        );
-
-      // Body type array
-      if (role.build && role.build.length > 0) {
-        role.build.forEach((item, index) => {
-          formData.append(`physical_attributes[body_type][${index}]`, item);
-        });
-      }
-
-      // Skin tone array
-      if (role.skinTone && role.skinTone.length > 0) {
-        role.skinTone.forEach((item, index) => {
-          formData.append(`physical_attributes[skin_tone][${index}]`, item);
-        });
-      }
-
-      // Ethnicity array
-      if (role.ethnicity && role.ethnicity.length > 0) {
-        role.ethnicity.forEach((item: any, index) => {
-          formData.append(`physical_attributes[ethnicity][${index}]`, item.id);
-        });
-      }
-
-      if (role.hairType)
-        formData.append("physical_attributes[hair_type]", role.hairType);
-      if (role.facialHair)
-        formData.append("physical_attributes[hair_facial]", role.facialHair);
-      if (role.distinctiveFeatures)
-        formData.append(
-          "physical_attributes[distinctive_feature]",
-          role.distinctiveFeatures,
-        );
-
-      // Skill Requirements
-      if (role.languageFluency && role.languageFluency.length > 0) {
-        role.languageFluency.forEach((lang, index) => {
-          formData.append(
-            `skill_requirements[language_skills][${index}]`,
-            lang,
-          );
-        });
-      }
-
-      if (role.actingSkills && role.actingSkills.length > 0) {
-        role.actingSkills.forEach((skill, index) => {
-          formData.append(`skill_requirements[acting_skills][${index}]`, skill);
-        });
-      }
-
-      if (role.physicalSkills && role.physicalSkills.length > 0) {
-        role.physicalSkills.forEach((skill, index) => {
-          formData.append(
-            `skill_requirements[physical_skills][${index}]`,
-            skill,
-          );
-        });
-      }
-
-      if (role.musicalSkills && role.musicalSkills.length > 0) {
-        role.musicalSkills.forEach((skill, index) => {
-          formData.append(
-            `skill_requirements[musical_skills][${index}]`,
-            skill,
-          );
-        });
-      }
-
-      if (role.otherTalents)
-        formData.append("skill_requirements[other_talents]", role.otherTalents);
-
-      // Experience Requirements
-      if (role.experienceLevel)
-        formData.append(
-          "experience_requirements[experience_level]",
-          role.experienceLevel,
-        );
-      if (role.trainingRequired)
-        formData.append(
-          "experience_requirements[training]",
-          role.trainingRequired,
-        );
-
-      if (role.previousWorkType && role.previousWorkType.length > 0) {
-        role.previousWorkType.forEach((type, index) => {
-          formData.append(`experience_requirements[work_type][${index}]`, type);
-        });
-      }
-
-      // Union & Legal
-      if (role.unionAffiliation)
-        formData.append("union_affiliation", role.unionAffiliation);
-      if (role.unionJurisdiction)
-        formData.append("union_jurisdiction", role.unionJurisdiction);
-      if (role.unionWaiver) formData.append("open_to_non_union_member", "true");
-
-      // Content Requirements
-      if (role.intimacyLevel)
-        formData.append(
-          "content_requirements[intimacy_level]",
-          role.intimacyLevel,
-        );
-      if (role.nudityLevel)
-        formData.append("content_requirements[nudity_level]", role.nudityLevel);
-      if (role.intimacyCoordinator)
-        formData.append("content_requirements[intimacy_coordination]", "true");
-      if (role.specialEffects)
-        formData.append("content_requirements[special_effect]", "true");
-      if (role.sensitiveContent)
-        formData.append(
-          "content_requirements[sensitive_content]",
-          role.sensitiveContent,
-        );
-
-      // Audition Details
-      if (role.auditionFormat)
-        formData.append("audition_format", role.auditionFormat);
-      if (role.auditionStartDate)
-        formData.append("audition_start_date", role.auditionStartDate);
-      if (role.auditionEndDate)
-        formData.append("audition_end_date", role.auditionEndDate);
-      if (role.callbackDate)
-        formData.append("callback_date", role.callbackDate);
-      if (role.auditionLocation)
-        formData.append("audition_address", role.auditionLocation);
-
-      // Additional audition fields
-      if (role.shootingCity)
-        formData.append("audition_city", role.shootingCity);
-      if (role.preparationMaterial)
-        formData.append("what_to_prepare", role.preparationMaterial);
-
-      // Production Details
-      if (role.shootingStartDate)
-        formData.append("shooting_start_date", role.shootingStartDate);
-      if (role.shootingEndDate)
-        formData.append("shooting_end_date", role.shootingEndDate);
-      if (role.totalShootDays)
-        formData.append("total_days", role.totalShootDays.toString());
-      if (role.shootingCity)
-        formData.append("shooting_city", role.shootingCity);
-      if (role.shootingCountry)
-        formData.append("shooting_country", role.shootingCountry);
-      if (role.shootingLocation)
-        formData.append("location_info", role.shootingLocation);
-
-      // Payment Details
-      appendPaymentData(formData, role, "cast_actor");
-    }
-
-    return formData;
-  }
-
-  /**
-   * Append payment data to FormData object
-   */
-  function appendPaymentData(
-    formData: FormData,
-    role: RoleData,
-    roleType: "cast_actor" | "crew_technician",
-  ): void {
-    if (role.paymentBasis)
-      formData.append("payment[payment_basis]", role.paymentBasis);
-    if (role.compensationType)
-      formData.append("payment[payment_type]", role.compensationType.id);
-    if (role.rateAmount)
-      formData.append("payment[total_amount]", role.rateAmount);
-    if (role.advancePayment)
-      formData.append("payment[advance_payment]", role.advancePayment);
-    if (role.paymentSchedule)
-      formData.append("payment[balance_payment]", role.paymentSchedule);
-
-    if (roleType === "cast_actor") {
-      if (role.overtimeRate)
-        formData.append("payment[over_time_rate]", role.overtimeRate);
-      if (role.holidayRate)
-        formData.append("payment[holiday_rate]", role.holidayRate);
-    }
-
-    if (role.rateNegotiable)
-      formData.append("payment[rate_negotiable]", "true");
-    if (role.tdsApplicable) formData.append("payment[tds_applicable]", "true");
-    if (role.gstBillRequired)
-      formData.append("payment[gst_bill_required]", "true");
-    if (role.paymentNotes)
-      formData.append("payment[payment_description]", role.paymentNotes);
-
-    if (role.perDiem) {
-      formData.append("payment[travel_allowances]", role.perDiem);
-      if (role.perDiemAmount)
-        formData.append(
-          "payment[travel_allowances_amount]",
-          role.perDiemAmount,
-        );
-    }
-
-    if (role.meals) formData.append("payment[food_on_set]", role.meals);
-    if (role.transportation)
-      formData.append("payment[transport]", role.transportation);
-    if (role.accommodation)
-      formData.append("payment[accommodation]", role.accommodation);
-    if (role.travelExpenses)
-      formData.append("payment[out_station_travel_covered]", "true");
-    if (role.insuranceProvided)
-      formData.append("payment[insurance_provided]", "true");
-
-    if (roleType === "cast_actor") {
-      if (role.internshipDuration)
-        formData.append(
-          "payment[internship_duration]",
-          role.internshipDuration,
-        );
-      if (role.learningObjectives)
-        formData.append("payment[learning_objective]", role.learningObjectives);
-      if (role.supervision)
-        formData.append("payment[mentorship]", role.supervision);
-      if (role.certificateProvided)
-        formData.append("payment[certificate_provided]", "true");
-      if (role.collegeCredit)
-        formData.append("payment[college_credit_available]", "true");
-    }
-  }
-
-  // Update the handlePublishAll function in the main component
 
   const handlePublishAll = async () => {
     if (roles.length === 0) {
@@ -875,161 +561,7 @@ export default function CreateAuditionExpert() {
   return (
     <div className="space-y-6">
       {/* Header Section */}
-      <div className="bg-gradient-to-br from-white via-slate-50/30 to-white rounded-xl shadow-md border border-slate-200/60 overflow-hidden">
-        <div className="grid grid-cols-12 gap-0">
-          {/* LEFT: Film Poster Section */}
-          <div className="col-span-2 bg-gradient-to-br from-slate-900 to-slate-800 relative overflow-hidden min-h-[240px]">
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent z-10"></div>
-
-            {projectData.image ? (
-              <div className="h-full w-full relative">
-                <img
-                  src={projectData?.image}
-                  alt={projectData?.movie?.title}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10"></div>
-              </div>
-            ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center p-4 relative z-20">
-                <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center mb-3 shadow-xl">
-                  <Film className="w-7 h-7 text-white" />
-                </div>
-                <div className="text-center">
-                  <div className="text-white/90 font-medium text-[11px] mb-0.5">
-                    Poster
-                  </div>
-                  <div className="text-white/50 text-[10px]">No image</div>
-                </div>
-              </div>
-            )}
-
-            {/* Roles Counter Badge - Overlay on Poster */}
-            <div className="absolute bottom-3 left-3 right-3 z-20">
-              <div className="bg-white/95 backdrop-blur-md rounded-lg p-2.5 shadow-xl border border-white/20">
-                <div className="text-center">
-                  <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-0.5">
-                    Roles
-                  </div>
-                  <div className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                    {roles.length}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT: Project Details Section */}
-          <div className="col-span-10 p-5">
-            {/* Title & Primary Info */}
-            <div>
-              <div className="mb-3">
-                <h1 className="text-xl font-bold text-slate-900 mb-2 leading-tight">
-                  {projectData?.movie?.title}
-                </h1>
-
-                {/* Metadata Pills */}
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                  <Badge className="bg-gradient-to-r from-blue-500 to-blue-600 text-white border-0 px-2 py-0.5 text-[10px] font-semibold">
-                    <Film className="w-2.5 h-2.5 mr-1" />
-                    {projectData?.project_type?.name}
-                  </Badge>
-                  <Badge className="bg-gradient-to-r from-purple-500 to-purple-600 text-white border-0 px-2 py-0.5 text-[10px] font-semibold">
-                    <Clapperboard className="w-2.5 h-2.5 mr-1" />
-                    {projectData?.status}
-                  </Badge>
-                  {projectData.category?.map((industry: any) => (
-                    <Badge
-                      key={industry.id}
-                      className="bg-gradient-to-r from-emerald-500 to-emerald-600 text-white border-0 px-2 py-0.5 text-[10px] font-semibold"
-                    >
-                      <Star className="w-2.5 h-2.5 mr-1" />
-                      {industry.name}
-                    </Badge>
-                  ))}
-                  {projectData.language?.map((lang: any) => (
-                    <Badge
-                      key={lang.id}
-                      className="bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0 px-2 py-0.5 text-[10px] font-semibold"
-                    >
-                      {lang.name}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-
-              {/* Description */}
-              <p className="text-[13px] text-slate-600 leading-relaxed mb-3">
-                {projectData.description?.substring(0, 180)}
-                {projectData.description &&
-                  projectData.description.length > 180 &&
-                  "..."}
-              </p>
-
-              {/* Production Details Grid */}
-              <div className="grid grid-cols-3 gap-3 mb-3">
-                {projectData.productionHouse && (
-                  <div className="bg-slate-50/80 rounded-lg p-2.5 border border-slate-200/60">
-                    <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-0.5">
-                      Production
-                    </div>
-                    <div className="text-[12px] font-semibold text-slate-900 truncate">
-                      {projectData.productionHouse}
-                    </div>
-                  </div>
-                )}
-                {projectData.directorName && (
-                  <div className="bg-slate-50/80 rounded-lg p-2.5 border border-slate-200/60">
-                    <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-0.5">
-                      Director
-                    </div>
-                    <div className="text-[12px] font-semibold text-slate-900 truncate">
-                      {projectData.directorName}
-                    </div>
-                  </div>
-                )}
-                {projectData.producerName && (
-                  <div className="bg-slate-50/80 rounded-lg p-2.5 border border-slate-200/60">
-                    <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-0.5">
-                      Producer
-                    </div>
-                    <div className="text-[12px] font-semibold text-slate-900 truncate">
-                      {projectData.producerName}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Genres Row */}
-              {projectData.genre && projectData.genre.length > 0 && (
-                <div className="pt-3 border-t border-slate-200/60">
-                  <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide mb-2">
-                    Genres
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {projectData.genre
-                      .slice(0, 6)
-                      .map((genre: any, idx: number) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-1 bg-white border border-slate-200 rounded-md text-[11px] font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 transition-colors"
-                        >
-                          {genre}
-                        </span>
-                      ))}
-                    {projectData.genre.length > 6 && (
-                      <span className="px-2 py-1 bg-slate-100 border border-slate-200 rounded-md text-[11px] font-medium text-slate-500">
-                        +{projectData.genre.length - 6}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <AuditionCreationHeader projectData={projectData} roles={roles} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Form */}

@@ -325,9 +325,9 @@ export default function CastDetails({
                 >
                   <Checkbox
                     id={`lang-${lang.name}`}
-                    checked={formData.languageFluency?.includes(lang.name)}
+                    checked={formData.languageFluency?.includes(lang.id)}
                     onCheckedChange={() =>
-                      toggleArrayField("languageFluency", lang.name)
+                      toggleArrayField("languageFluency", lang.id)
                     }
                   />
                   <label
@@ -380,9 +380,9 @@ export default function CastDetails({
                 >
                   <Checkbox
                     id={`acting-${skill.name}`}
-                    checked={formData.actingSkills?.includes(skill.name)}
+                    checked={formData.actingSkills?.includes(skill.id)}
                     onCheckedChange={() =>
-                      toggleArrayField("actingSkills", skill.name)
+                      toggleArrayField("actingSkills", skill.id)
                     }
                   />
                   <label
@@ -435,9 +435,9 @@ export default function CastDetails({
                 >
                   <Checkbox
                     id={`music-${skill.name}`}
-                    checked={formData.musicalSkills?.includes(skill.name)}
+                    checked={formData.musicalSkills?.includes(skill.id)}
                     onCheckedChange={() =>
-                      toggleArrayField("musicalSkills", skill.name)
+                      toggleArrayField("musicalSkills", skill.id)
                     }
                   />
                   <label

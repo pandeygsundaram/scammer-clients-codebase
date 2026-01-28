@@ -1,5 +1,3 @@
-"use server";
-
 import Sidebar from "@/components/castCrew/Sidebar";
 import Topbar from "@/components/home/topbar";
 import { auth } from "@/lib/auth/authConfig";
@@ -15,7 +13,7 @@ export default async function CastCrew({
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
       <Sidebar />
-      <div className="flex-1 flex flex-col md:ml-[216px]">
+      <div className="flex-1 flex flex-col md:ml-54">
         <Topbar name={user?.name} />
         <main className="flex-1 p-6 grid grid-cols-1 gap-6">{children}</main>
       </div>

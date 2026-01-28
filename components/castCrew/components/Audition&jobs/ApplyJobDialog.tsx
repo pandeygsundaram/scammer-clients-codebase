@@ -1,0 +1,421 @@
+import { useState } from "react";
+import { Button } from "../ui/button";
+import {
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "../ui/dialog";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import {
+  Camera,
+  Video,
+  FileText,
+  CheckCircle,
+  Info,
+  Upload,
+  Link as LinkIcon,
+  User,
+  MapPin,
+  Calendar,
+  DollarSign,
+} from "lucide-react";
+import { Badge } from "../ui/badge";
+import { motion, AnimatePresence } from "motion/react";
+
+interface ApplyJobDialogProps {
+  role: any;
+  job: any;
+  onClose?: () => void;
+}
+
+export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
+  const [step, setStep] = useState<"form" | "submitting" | "success">("form");
+  const [mediaType, setMediaType] = useState<"upload" | "link">("upload");
+
+  const handleSubmit = () => {
+    setStep("submitting");
+    // Simulate API call
+    setTimeout(() => {
+      setStep("success");
+    }, 1500);
+  };
+
+  if (step === "success") {
+    return (
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-center text-xl font-bold text-gray-900">
+            Application Sent!
+          </DialogTitle>
+          <DialogDescription className="text-center text-gray-500">
+            Your application has been successfully submitted.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col items-center text-center py-6">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4"
+          >
+            <CheckCircle className="w-8 h-8 text-green-600" />
+          </motion.div>
+          <p className="text-gray-500 mb-6">
+            Your profile and materials have been sent to the casting director
+            for{" "}
+            <span className="font-semibold text-gray-900">
+              {role.characterName || role.name}
+            </span>
+            .
+          </p>
+          <div className="bg-blue-50 text-blue-700 text-sm px-4 py-3 rounded-lg mb-6 w-full">
+            You'll receive a notification when they view your application.
+          </div>
+          <Button
+            onClick={onClose}
+            className="w-full bg-[#4880FF] hover:bg-[#3D6FE6]"
+          >
+            Done
+          </Button>
+        </div>
+      </DialogContent>
+    );
+  }
+
+  if (step === "submitting") {
+    return (
+      <DialogContent className="max-w-md">
+        <DialogHeader className="sr-only">
+          <DialogTitle>Submitting Application</DialogTitle>
+          <DialogDescription>
+            Please wait while we send your application.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col items-center justify-center py-12">
+          <div className="w-12 h-12 border-4 border-blue-200 border-t-[#4880FF] rounded-full animate-spin mb-4"></div>
+          <p className="text-gray-600 font-medium">
+            Sending your application...
+          </p>
+        </div>
+      </DialogContent>
+    );
+  }
+
+  return (
+    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle className="text-xl">
+          Apply for {role.characterName || role.name}
+        </DialogTitle>
+        <DialogDescription className="text-[#6B7280]">
+          {job.filmTitle || job.title} - {role.roleType || role.type}
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="space-y-6 mt-4">
+        {/* Profile Summary Card */}
+        <div className="bg-gradient-to-r from-slate-50 to-white rounded-lg p-4 border border-slate-200 shadow-sm">
+          <div className="flex items-start gap-4">
+            <div className="w-16 h-16 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden border-2 border-white shadow-sm">
+              <img
+                src="https://images.unsplash.com/photo-1698254989051-5953ce4f87c7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBpbmRpYW4lMjBtYWxlJTIwYWN0b3IlMjBoZWFkc2hvdHxlbnwxfHx8fDE3Njg2MzY4MTZ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral"
+                alt="Profile"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <h4 className="font-bold text-slate-900 truncate">
+                  Your Cloud Profile
+                </h4>
+                <Badge className="bg-green-100 text-green-700 hover:bg-green-200 border-green-200 text-[10px] px-2 py-0 flex-shrink-0">
+                  VERIFIED
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-500 mb-2 truncate">
+                This profile will be shared with the casting team.
+              </p>
+              <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+                <span className="flex items-center gap-1">
+                  <User className="w-3.5 h-3.5 text-slate-400" /> Male, 28
+                </span>
+                <span className="flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400" /> Mumbai
+                </span>
+                <span className="flex items-center gap-1">
+                  <CheckCircle className="w-3.5 h-3.5 text-green-500" /> 100%
+                  Complete
+                </span>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs hover:bg-slate-50 text-slate-600"
+              onClick={() => window.open("/profile", "_blank")}
+              title="Opens your public profile in a new tab"
+            >
+              View Profile
+            </Button>
+          </div>
+        </div>
+
+        {/* Existing Profile Media */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <CheckCircle className="w-4 h-4 text-[#4880FF]" />
+              Smart Profile Included
+            </h4>
+            <Badge
+              variant="outline"
+              className="text-[10px] font-normal text-slate-500 bg-white"
+            >
+              Auto-Synced
+            </Badge>
+          </div>
+
+          <div className="bg-slate-50/80 border border-slate-200 rounded-lg p-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex items-start gap-3 p-2.5 bg-white border border-slate-100 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
+                <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
+                  <Camera className="w-4 h-4 text-[#4880FF]" />
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold text-slate-900">
+                    Primary Headshot
+                  </h5>
+                  <p className="text-[10px] text-slate-500 mt-0.5">
+                    Default: Main_Headshot.jpg
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-2.5 bg-white border border-slate-100 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
+                <div className="w-8 h-8 rounded-full bg-purple-50 flex items-center justify-center flex-shrink-0">
+                  <Video className="w-4 h-4 text-purple-600" />
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold text-slate-900">
+                    Featured Showreel
+                  </h5>
+                  <p className="text-[10px] text-slate-500 mt-0.5">
+                    Default: Acting_Reel_2025
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-2.5 bg-white border border-slate-100 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
+                <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-4 h-4 text-amber-600" />
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold text-slate-900">
+                    Digital Resume
+                  </h5>
+                  <p className="text-[10px] text-slate-500 mt-0.5">
+                    Live Profile Data
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-2.5 bg-white border border-slate-100 rounded-md shadow-sm opacity-80 hover:opacity-100 transition-opacity">
+                <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0">
+                  <CheckCircle className="w-4 h-4 text-green-600" />
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold text-slate-900">
+                    Verified Attributes
+                  </h5>
+                  <p className="text-[10px] text-slate-500 mt-0.5">
+                    Physical Stats & Skills
+                  </p>
+                </div>
+              </div>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-2 text-center">
+              The casting director will receive your full interactive profile
+              automatically.
+            </p>
+          </div>
+        </div>
+
+        {/* Additional Media Section */}
+        <div className="border border-slate-200 rounded-lg p-4 bg-white">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-sm font-bold text-slate-900">
+              Add Project Specific Assets
+            </h4>
+            <Badge
+              variant="secondary"
+              className="text-[10px] font-normal text-slate-500"
+            >
+              Optional
+            </Badge>
+          </div>
+
+          <Tabs
+            value={mediaType}
+            onValueChange={(v: any) => setMediaType(v as any)}
+            className="w-full"
+          >
+            <TabsList className="grid w-full grid-cols-2 mb-4">
+              <TabsTrigger value="upload" className="text-xs">
+                Upload File
+              </TabsTrigger>
+              <TabsTrigger value="link" className="text-xs">
+                External Link
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="upload" className="mt-0">
+              <div className="border-2 border-dashed border-slate-200 rounded-lg p-6 hover:border-[#4880FF] hover:bg-blue-50/10 transition-colors text-center cursor-pointer group">
+                <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-blue-100 transition-colors">
+                  <Upload className="w-5 h-5 text-slate-500 group-hover:text-[#4880FF]" />
+                </div>
+                <p className="text-sm font-medium text-slate-900 mb-1">
+                  Click to upload or drag and drop
+                </p>
+                <p className="text-xs text-slate-500">
+                  Video, Audio, or Images (Max 500MB)
+                </p>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="link" className="mt-0">
+              <div className="space-y-3">
+                <div className="relative">
+                  <LinkIcon className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                  <Input
+                    placeholder="Paste YouTube, Vimeo, or Drive link..."
+                    className="pl-9"
+                  />
+                </div>
+                <p className="text-xs text-slate-500 flex items-center gap-1">
+                  <Info className="w-3 h-3" /> Ensure the link is publicly
+                  accessible or has correct permissions.
+                </p>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Availability & Logistics */}
+        <div>
+          <h4 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-[#4880FF]" />
+            Availability & Logistics
+          </h4>
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-white rounded border border-slate-200 shadow-sm flex-shrink-0">
+                <MapPin className="w-4 h-4 text-slate-700" />
+              </div>
+              <div className="flex-1">
+                <h5 className="text-sm font-semibold text-slate-900">
+                  Location Requirement
+                </h5>
+                <p className="text-xs text-slate-500 mt-1 mb-2">
+                  This role requires physical presence in{" "}
+                  <span className="font-medium text-slate-900">
+                    {job.location}
+                  </span>{" "}
+                  for auditions/shoots.
+                </p>
+                <label className="flex items-start gap-2 cursor-pointer group">
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="mt-0.5 rounded border-slate-300 text-[#4880FF] focus:ring-[#4880FF]"
+                  />
+                  <span className="text-sm text-slate-600 group-hover:text-slate-900 transition-colors">
+                    I can report to this location.
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div className="h-px bg-slate-200 w-full" />
+
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-white rounded border border-slate-200 shadow-sm flex-shrink-0">
+                <Calendar className="w-4 h-4 text-slate-700" />
+              </div>
+              <div className="flex-1">
+                <h5 className="text-sm font-semibold text-slate-900">
+                  Schedule
+                </h5>
+                <p className="text-xs text-slate-500 mt-1 mb-2">
+                  Tentative Dates:{" "}
+                  <span className="font-medium text-slate-900">
+                    {role.shootingStartDate
+                      ? new Date(role.shootingStartDate).toLocaleDateString()
+                      : "To Be Announced"}
+                  </span>
+                </p>
+                <label className="flex items-start gap-2 cursor-pointer group">
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="mt-0.5 rounded border-slate-300 text-[#4880FF] focus:ring-[#4880FF]"
+                  />
+                  <span className="text-sm text-slate-600 group-hover:text-slate-900 transition-colors">
+                    I am available during these dates.
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Cover Note */}
+        <div className="space-y-2">
+          <Label className="text-sm font-semibold text-slate-900">
+            Cover Note
+          </Label>
+          <Textarea
+            placeholder="Tell the casting director why you're perfect for this role..."
+            className="min-h-[100px] text-sm resize-none"
+          />
+        </div>
+
+        {/* Requirements Check */}
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+          <div className="flex items-start gap-2">
+            <Info className="w-4 h-4 text-amber-600 mt-0.5" />
+            <div className="text-xs text-amber-800">
+              <p className="font-semibold mb-1">Role Requirements Match:</p>
+              <ul className="list-disc list-inside space-y-0.5 ml-1 opacity-90">
+                <li>Gender: {role.gender} (Match)</li>
+                <li>
+                  Age:{" "}
+                  {role.ageRange || `${role.ageRangeMin}-${role.ageRangeMax}`}{" "}
+                  (Match)
+                </li>
+                <li>Location: {job.location} (Match)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="pt-2">
+          <Button
+            onClick={handleSubmit}
+            className="w-full bg-[#4880FF] hover:bg-[#3D6FE6] text-white h-11 text-base shadow-md shadow-blue-500/20"
+          >
+            Submit Application
+          </Button>
+          <p className="text-center text-xs text-slate-400 mt-3">
+            By applying, you agree to share your profile and contact info with
+            the production.
+          </p>
+        </div>
+      </div>
+    </DialogContent>
+  );
+}

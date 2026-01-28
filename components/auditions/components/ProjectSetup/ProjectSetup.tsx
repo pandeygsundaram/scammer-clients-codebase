@@ -456,12 +456,12 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         <div className="flex items-start justify-between bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
           <div>
             <h2 className="flex items-center gap-4 text-slate-900 text-[26px] font-bold tracking-tight leading-tight">
-              <div className="flex items-center justify-center w-12 h-12 bg-gradient-to-br from-[#4880FF] to-[#3a66cc] rounded-2xl shadow-lg shadow-[#4880FF]/25 ring-1 ring-white/50">
+              <div className="flex items-center justify-center w-12 h-12 bg-linear-to-br from-[#4880FF] to-[#3a66cc] rounded-2xl shadow-lg shadow-[#4880FF]/25 ring-1 ring-white/50">
                 <Film className="w-6 h-6 text-white" />
               </div>
               Project Setup
             </h2>
-            <p className="text-[15px] text-slate-500 mt-1 ml-[64px] leading-normal font-medium">
+            <p className="text-[15px] text-slate-500 mt-1 ml-16 leading-normal font-medium">
               Complete project information for streamlined audition creation
             </p>
           </div>
@@ -488,7 +488,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
       {/* Error Alert for Save */}
       {errorState.save && (
         <div className="mb-6 p-4 bg-red-50 border border-red-300 rounded-lg flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
+          <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
           <div>
             <h4 className="text-[14px] font-semibold text-red-900">
               Error Saving Project
@@ -601,7 +601,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           className={`h-12 px-8 text-[15px] font-medium shadow-lg transition-all ${
             isSaved && !hasChanges()
               ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25"
-              : "bg-gradient-to-r from-[#4880FF] to-[#4880FF] hover:from-[#3a66cc] hover:to-[#3a66cc] shadow-[#4880FF]/25"
+              : "bg-linear-to-r from-[#4880FF] to-[#4880FF] hover:from-[#3a66cc] hover:to-[#3a66cc] shadow-[#4880FF]/25"
           }`}
         >
           {isSaved && !hasChanges() ? (
