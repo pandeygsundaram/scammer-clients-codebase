@@ -8,10 +8,9 @@ import { IoAdd, IoGrid, IoList, IoSwapVertical } from "react-icons/io5";
 
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
-import Link from "next/link";
 import { api } from "@/shared/lib/api/client";
 import { selectMovie } from "../auditions/redux/auditionSlice";
-import { useDispatch } from "react-redux";
+import { useAppDispatch } from "@/shared/store/hooks";
 
 type Movie = {
   id: string;
@@ -113,7 +112,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
     });
   };
 
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const handleProjectClick = (project: any): void => {
     const fetchData = async () => {
