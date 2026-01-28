@@ -355,7 +355,7 @@ export default function Workspace() {
                       className="text-[12px] text-zinc-400 font-medium flex items-center gap-1.5"
                       style={{ fontFamily: "Poppins, sans-serif" }}
                     >
-                      <Clock className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
+                      <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                       <span>Today 07:19 AM</span>
                     </div>
                     <p
@@ -393,7 +393,7 @@ export default function Workspace() {
                       {/* +15 bubble */}
                       <div
                         className="group relative z-0 hover:z-10 w-8 h-8 rounded-full border-2 border-white
-                 bg-gradient-to-r from-blue-500/10 to-indigo-500/10
+                 bg-linear-to-r from-blue-500/10 to-indigo-500/10
                  flex items-center justify-center text-[10px] font-bold text-blue-600
                  shadow-sm backdrop-blur-sm
                  transition-all duration-300 ease-out
@@ -473,7 +473,7 @@ export default function Workspace() {
 
         {/* Scripts Tab */}
         <TabsContent value="scripts" className="mt-6">
-          <Card className="border border-zinc-200 rounded-[24px] shadow-sm overflow-hidden">
+          <Card className="border border-zinc-200 rounded-3xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
@@ -782,7 +782,7 @@ export default function Workspace() {
 
         {/* Budgets Tab */}
         <TabsContent value="budgets" className="mt-6">
-          <Card className="p-12 flex flex-col items-center justify-center border border-zinc-200 border-dashed rounded-[24px] bg-zinc-50/30">
+          <Card className="p-12 flex flex-col items-center justify-center border border-zinc-200 border-dashed rounded-3xl bg-zinc-50/30">
             <div className="w-12 h-12 rounded-full bg-white border border-zinc-100 flex items-center justify-center mb-3 shadow-sm">
               <FileText className="w-5 h-5 text-zinc-400" />
             </div>
@@ -810,7 +810,7 @@ export default function Workspace() {
 
         {/* Schedule Tab */}
         <TabsContent value="schedule" className="mt-6">
-          <Card className="py-20 px-6 flex flex-col items-center justify-center border-2 border-dashed border-zinc-200 rounded-[24px] bg-zinc-50/30 hover:bg-zinc-50/50 transition-colors group">
+          <Card className="py-20 px-6 flex flex-col items-center justify-center border-2 border-dashed border-zinc-200 rounded-3xl bg-zinc-50/30 hover:bg-zinc-50/50 transition-colors group">
             <div className="relative mb-6">
               <div className="w-16 h-16 rounded-2xl bg-white border border-zinc-200 flex items-center justify-center shadow-sm relative z-10">
                 <Calendar className="w-8 h-8 text-zinc-400 group-hover:text-zinc-600 transition-colors" />

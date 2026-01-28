@@ -285,14 +285,14 @@ export function JobDetailsPage({
       {/* Main Content */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
         {/* Project Header Card */}
-        <div className="bg-white rounded-[24px] border border-zinc-200 p-6 md:p-8 shadow-sm mb-12 relative overflow-hidden font-['Inter']">
+        <div className="bg-white rounded-3xl border border-zinc-200 p-6 md:p-8 shadow-sm mb-12 relative overflow-hidden font-['Inter']">
           {/* Background decoration */}
           <div className="absolute top-0 right-0 w-64 h-64 bg-zinc-50 rounded-full -translate-y-1/2 translate-x-1/2 opacity-50 pointer-events-none" />
 
           <div className="flex flex-col md:flex-row gap-8 relative z-10">
             {/* Poster */}
-            <div className="w-full md:w-[240px] shrink-0">
-              <div className="aspect-[2/3] rounded-xl overflow-hidden shadow-lg border border-zinc-200 relative group">
+            <div className="w-full md:w-60 shrink-0">
+              <div className="aspect-2/3 rounded-xl overflow-hidden shadow-lg border border-zinc-200 relative group">
                 <Image
                   src={job.image}
                   alt="Project Poster"
@@ -492,7 +492,7 @@ export function JobDetailsPage({
             return (
               <div
                 key={role.id}
-                className={`rounded-[24px] transition-all duration-300 bg-white border group overflow-hidden ${isExpanded ? "border-zinc-800 shadow-2xl ring-1 ring-zinc-900/5" : "border-zinc-200 hover:border-zinc-300 hover:shadow-lg"}`}
+                className={`rounded-3xl transition-all duration-300 bg-white border group overflow-hidden ${isExpanded ? "border-zinc-800 shadow-2xl ring-1 ring-zinc-900/5" : "border-zinc-200 hover:border-zinc-300 hover:shadow-lg"}`}
               >
                 <div className="flex flex-col md:flex-row relative overflow-hidden group">
                   {/* Status Strip */}
