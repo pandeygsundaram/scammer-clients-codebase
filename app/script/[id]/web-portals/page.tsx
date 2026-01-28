@@ -1,9 +1,9 @@
 // app/script/[id]/web-portals/page.tsx
 
-import { auth } from '@/lib/auth/authConfig';
-import { redirect } from 'next/navigation';
-import { getMovies } from '@/lib/movies/getMovies';
-import WebPortalPageClient from '../web-portals/WebPortalPageClient';
+import { auth } from "@/lib/auth/authConfig";
+import { redirect } from "next/navigation";
+import { getMovies } from "@/lib/movies/getMovies";
+import WebPortalPageClient from "../web-portals/WebPortalPageClient";
 
 interface PageProps {
   params: Promise<{
@@ -18,19 +18,19 @@ export default async function WebPortalPage({ params }: PageProps) {
   const user = session?.user;
 
   if (!user) {
-    redirect('/auth/login');
+    redirect("/auth/login");
   }
 
   // Fetch the specific movie to get its name
-  let movieName = 'Project';
+  let movieName = "Project";
   try {
     const movies = await getMovies();
-    const currentMovie = movies.find(m => m.id === id);
+    const currentMovie = movies.find((m) => m.id === id);
     if (currentMovie) {
-      movieName = currentMovie.projectName || 'Project';
+      movieName = currentMovie.projectName || "Project";
     }
   } catch (error) {
-    console.error('Error fetching movie:', error);
+    console.error("Error fetching movie:", error);
   }
 
   return (

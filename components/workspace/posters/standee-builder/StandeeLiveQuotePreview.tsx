@@ -1,4 +1,10 @@
-import { ChevronDown, ShoppingCart, Settings, Image as ImageIcon, Check } from "lucide-react";
+import {
+  ChevronDown,
+  ShoppingCart,
+  Settings,
+  Image as ImageIcon,
+  Check,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ProductVariant {
@@ -78,7 +84,9 @@ export function StandeeLiveQuotePreview({
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center gap-2">
           <div className="w-2.5 h-2.5 bg-success rounded-full animate-pulse" />
-          <span className="text-sm font-semibold text-foreground">LIVE QUOTE PREVIEW</span>
+          <span className="text-sm font-semibold text-foreground">
+            LIVE QUOTE PREVIEW
+          </span>
         </div>
         <button className="px-3 py-1.5 border border-border rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
           Client View
@@ -100,7 +108,7 @@ export function StandeeLiveQuotePreview({
                   "p-3 border rounded-xl text-left transition-all relative",
                   selectedVariant === variant.id
                     ? "border-primary bg-primary/5"
-                    : "border-border hover:border-muted-foreground"
+                    : "border-border hover:border-muted-foreground",
                 )}
               >
                 {selectedVariant === variant.id && (
@@ -111,8 +119,12 @@ export function StandeeLiveQuotePreview({
                 <div className="w-full h-16 bg-secondary rounded-lg flex items-center justify-center mb-2">
                   <ImageIcon className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <div className="font-medium text-sm text-foreground">{variant.name}</div>
-                <div className="text-xs text-muted-foreground">{variant.subtitle}</div>
+                <div className="font-medium text-sm text-foreground">
+                  {variant.name}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {variant.subtitle}
+                </div>
                 <span className="text-xs text-primary hover:underline mt-1 inline-block cursor-pointer">
                   View Sizes
                 </span>
@@ -135,12 +147,15 @@ export function StandeeLiveQuotePreview({
                   "p-3 border rounded-lg text-left transition-all",
                   selectedDimension === dim.id
                     ? "border-primary bg-primary/5"
-                    : "border-border hover:border-muted-foreground"
+                    : "border-border hover:border-muted-foreground",
                 )}
               >
-                <div className="font-medium text-sm text-foreground">{dim.displayName}</div>
+                <div className="font-medium text-sm text-foreground">
+                  {dim.displayName}
+                </div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  {dim.width} × {dim.height} ft | {(dim.width * dim.height).toFixed(2)} sqft
+                  {dim.width} × {dim.height} ft |{" "}
+                  {(dim.width * dim.height).toFixed(2)} sqft
                 </div>
               </button>
             ))}
@@ -205,34 +220,44 @@ export function StandeeLiveQuotePreview({
                   "w-full p-3 rounded-lg flex items-center justify-between transition-all",
                   selectedDelivery === option.name
                     ? "bg-foreground text-card"
-                    : "bg-card border border-border hover:border-muted-foreground"
+                    : "bg-card border border-border hover:border-muted-foreground",
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <div className={cn(
-                    "w-4 h-4 rounded-full border-2",
-                    selectedDelivery === option.name
-                      ? "border-card bg-card"
-                      : "border-muted-foreground"
-                  )}>
+                  <div
+                    className={cn(
+                      "w-4 h-4 rounded-full border-2",
+                      selectedDelivery === option.name
+                        ? "border-card bg-card"
+                        : "border-muted-foreground",
+                    )}
+                  >
                     {selectedDelivery === option.name && (
                       <div className="w-full h-full rounded-full bg-foreground scale-50" />
                     )}
                   </div>
                   <div className="text-left">
                     <div className="text-sm font-medium">{option.name}</div>
-                    <div className={cn(
-                      "text-xs",
-                      selectedDelivery === option.name ? "text-card/70" : "text-muted-foreground"
-                    )}>
+                    <div
+                      className={cn(
+                        "text-xs",
+                        selectedDelivery === option.name
+                          ? "text-card/70"
+                          : "text-muted-foreground",
+                      )}
+                    >
                       {option.time}
                     </div>
                   </div>
                 </div>
-                <span className={cn(
-                  "text-sm font-medium",
-                  selectedDelivery === option.name ? "text-card" : "text-foreground"
-                )}>
+                <span
+                  className={cn(
+                    "text-sm font-medium",
+                    selectedDelivery === option.name
+                      ? "text-card"
+                      : "text-foreground",
+                  )}
+                >
                   {option.price}
                 </span>
               </button>
@@ -251,21 +276,23 @@ export function StandeeLiveQuotePreview({
                 key={idx}
                 className={cn(
                   "p-3 border rounded-lg",
-                  tier.active
-                    ? "border-success bg-success/5"
-                    : "border-border"
+                  tier.active ? "border-success bg-success/5" : "border-border",
                 )}
               >
-                <div className={cn(
-                  "text-sm",
-                  tier.active ? "text-foreground" : "text-muted-foreground"
-                )}>
+                <div
+                  className={cn(
+                    "text-sm",
+                    tier.active ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
                   {tier.range}
                 </div>
-                <div className={cn(
-                  "text-sm font-semibold",
-                  tier.active ? "text-success" : "text-muted-foreground"
-                )}>
+                <div
+                  className={cn(
+                    "text-sm font-semibold",
+                    tier.active ? "text-success" : "text-muted-foreground",
+                  )}
+                >
                   {tier.discount}
                 </div>
               </div>
@@ -293,7 +320,7 @@ export function StandeeLiveQuotePreview({
                   "py-2 border rounded-lg text-sm font-medium transition-colors",
                   quantity === q
                     ? "border-primary bg-primary/5 text-primary"
-                    : "border-border text-muted-foreground hover:border-muted-foreground hover:text-foreground"
+                    : "border-border text-muted-foreground hover:border-muted-foreground hover:text-foreground",
                 )}
               >
                 {q}
@@ -305,11 +332,24 @@ export function StandeeLiveQuotePreview({
         {/* Price Breakdown */}
         <div className="space-y-2 pt-2 border-t border-border">
           {breakdown.map((item, idx) => (
-            <div key={idx} className="flex items-center justify-between text-sm">
-              <span className={item.isDiscount ? "text-success" : "text-muted-foreground"}>
+            <div
+              key={idx}
+              className="flex items-center justify-between text-sm"
+            >
+              <span
+                className={
+                  item.isDiscount ? "text-success" : "text-muted-foreground"
+                }
+              >
                 {item.label}
               </span>
-              <span className={item.isDiscount ? "text-success font-medium" : "text-foreground"}>
+              <span
+                className={
+                  item.isDiscount
+                    ? "text-success font-medium"
+                    : "text-foreground"
+                }
+              >
                 {item.value}
               </span>
             </div>
@@ -326,8 +366,12 @@ export function StandeeLiveQuotePreview({
               </div>
             </div>
             <div className="text-right">
-              <div className="text-3xl font-bold text-foreground">₹{totalAmount.toLocaleString()}</div>
-              <div className="text-sm text-muted-foreground">₹{pricePerPiece.toFixed(2)} / piece</div>
+              <div className="text-3xl font-bold text-foreground">
+                ₹{totalAmount.toLocaleString()}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                ₹{pricePerPiece.toFixed(2)} / piece
+              </div>
             </div>
           </div>
         </div>
@@ -345,4 +389,4 @@ export function StandeeLiveQuotePreview({
       </div>
     </div>
   );
-} 
+}

@@ -1,0 +1,33 @@
+import { configureStore } from "@reduxjs/toolkit";
+import auditionReducer from "@/features/auditions/redux/auditionSlice";
+import castCrewReducer from "@/features/castCrew/redux/castCrewSlice";
+
+import storage from "redux-persist/lib/storage";
+import { persistReducer, persistStore } from "redux-persist";
+
+const auditionPersistConfig = {
+  key: "audition",
+  storage,
+  whitelist: ["selectedMovie"],
+};
+
+const persistedAuditionReducer = persistReducer(
+  auditionPersistConfig,
+  auditionReducer,
+);
+export const store = configureStore({
+  reducer: {
+    audition: persistedAuditionReducer,
+    castCrew: castCrewReducer,
+  },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({
+      serializableCheck: false,
+    }),
+});
+
+export const persistor = persistStore(store);
+
+export type AppStore = typeof store;
+export type RootState = ReturnType<AppStore["getState"]>;
+export type AppDispatch = AppStore["dispatch"];

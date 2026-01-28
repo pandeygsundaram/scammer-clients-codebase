@@ -140,10 +140,10 @@ export const API_ENDPOINTS = {
     // Fields List
     fieldsList: `${API_BASE_URL}/api/broadcast-media/producer/fields/`,
     // Radio Profile endpoints (for station setup)
-       profile: {
-        get: `${API_BASE_URL}/api/broadcast-media/agency-profile/`,
-        update: `${API_BASE_URL}/api/broadcast-media/agency-profile/`,
-      },
+    profile: {
+      get: `${API_BASE_URL}/api/broadcast-media/agency-profile/`,
+      update: `${API_BASE_URL}/api/broadcast-media/agency-profile/`,
+    },
     // Ad Format endpoints
     adFormat: {
       getAll: `${API_BASE_URL}/api/broadcast-media/ad-format/`,
@@ -197,7 +197,7 @@ export const API_ENDPOINTS = {
     },
     // Transit Modes (Vehicle Types)
     transitModes: `${API_BASE_URL}/api/transit-mode/transit-mode/`,
-    
+
     // Transit Management (Vehicle CRUD)
     management: {
       list: `${API_BASE_URL}/api/transit-mode/transit-management/`,
@@ -207,7 +207,7 @@ export const API_ENDPOINTS = {
       delete: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/`,
       publish: (id: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${id}/publish/`,
     },
-    
+
     // Ad Formats
     adFormats: {
       create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/`,
@@ -215,7 +215,7 @@ export const API_ENDPOINTS = {
       update: (managementId: string, formatId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/${formatId}/`,
       delete: (managementId: string, formatId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/ad-formats/${formatId}/`,
     },
-    
+
     // Routes
     routes: {
       create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/`,
@@ -223,14 +223,14 @@ export const API_ENDPOINTS = {
       update: (managementId: string, routeId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/${routeId}/`,
       delete: (managementId: string, routeId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/route-details/${routeId}/`,
     },
-    
+
     // Operating Schedule
     schedule: {
       create: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/operating-schedule/`,
       get: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/operating-schedule/`,
       update: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/operating-schedule/`,
     },
-    
+
     // Preview
     preview: (managementId: string) => `${API_BASE_URL}/api/transit-mode/transit-management/${managementId}/fetch/preview/`,
   },
@@ -281,7 +281,7 @@ export async function getAuthToken(): Promise<string | null> {
     }
 
     const data = await response.json();
-    
+
     if (data.token) {
       console.log('✅ Auth token retrieved from session');
       return data.token;
@@ -393,7 +393,7 @@ export function clearAuthData(): void {
 
   // Redirect to NextAuth signout
   window.location.href = '/api/auth/signout';
-  
+
   console.log('🔒 Logging out via NextAuth...');
 }
 
@@ -430,7 +430,7 @@ export async function apiRequest<T>(
 
   try {
     console.log('📡 API Request:', options.method || 'GET', url);
-    
+
     // Log request body for POST/PATCH/PUT
     if (options.body && (options.method === 'POST' || options.method === 'PATCH' || options.method === 'PUT')) {
       console.log('📤 Request Body:', options.body);
@@ -470,7 +470,7 @@ export async function apiRequest<T>(
       // For 400 errors, parse and format validation errors
       if (response.status === 400 && errorData) {
         const validationErrors: string[] = [];
-        
+
         // Handle different error formats
         if (errorData.errors && typeof errorData.errors === 'object') {
           // Django REST Framework style: { "errors": { "field": ["error1", "error2"] } }
@@ -493,7 +493,7 @@ export async function apiRequest<T>(
             }
           }
         }
-        
+
         if (validationErrors.length > 0) {
           const errorMessage = `Validation Error: ${validationErrors.join('; ')}`;
           console.error('❌ Formatted Error:', errorMessage);

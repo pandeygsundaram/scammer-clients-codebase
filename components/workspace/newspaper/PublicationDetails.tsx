@@ -33,24 +33,24 @@ interface PublicationDetailsProps {
   isInitialSetup?: boolean;
 }
 
-export function PublicationDetails({ 
+export function PublicationDetails({
   onSave,
   onUpdate,
   initialData,
-  isInitialSetup = false
+  isInitialSetup = false,
 }: PublicationDetailsProps) {
   const [formData, setFormData] = useState<PublicationDetailsData>(
     initialData || {
-      newspaperName: '',
-      establishedYear: '',
-      language: '',
-      languageId: '',
-      schedule: '',
-      readership: '',
-      circulation: '',
-      description: '',
-      logo: '',
-    }
+      newspaperName: "",
+      establishedYear: "",
+      language: "",
+      languageId: "",
+      schedule: "",
+      readership: "",
+      circulation: "",
+      description: "",
+      logo: "",
+    },
   );
 
   const [languages, setLanguages] = useState<Language[]>([]);
@@ -68,7 +68,10 @@ export function PublicationDetails({
       setLanguagesLoading(true);
       const token = await getAuthToken();
 
-      console.log('🔍 Fetching languages from:', API_ENDPOINTS.locations.languages);
+      console.log(
+        "🔍 Fetching languages from:",
+        API_ENDPOINTS.locations.languages,
+      );
 
       const response = await fetch(API_ENDPOINTS.locations.languages, {
         method: "GET",
@@ -103,16 +106,15 @@ export function PublicationDetails({
 
       // If initialData has a languageId, find and set the language name
       if (initialData?.languageId && langs.length > 0) {
-        const matchedLang = langs.find(l => l.id === initialData.languageId);
+        const matchedLang = langs.find((l) => l.id === initialData.languageId);
         if (matchedLang && !initialData.language) {
-          setFormData(prev => ({
+          setFormData((prev) => ({
             ...prev,
             language: matchedLang.name,
-            languageId: matchedLang.id
+            languageId: matchedLang.id,
           }));
         }
       }
-
     } catch (error: any) {
       console.error("Failed to load languages:", error);
       toast.error(`Failed to load languages: ${error.message}`);
@@ -125,7 +127,10 @@ export function PublicationDetails({
   // Update formData when initialData changes (from parent)
   useEffect(() => {
     if (initialData) {
-      console.log('📥 PublicationDetails received initialData from parent:', initialData);
+      console.log(
+        "📥 PublicationDetails received initialData from parent:",
+        initialData,
+      );
       setFormData(initialData);
     }
   }, [initialData]);
@@ -134,7 +139,9 @@ export function PublicationDetails({
   useEffect(() => {
     if (initialData) {
       const hasAnyChange = Object.keys(formData).some(
-        key => formData[key as keyof PublicationDetailsData] !== initialData[key as keyof PublicationDetailsData]
+        (key) =>
+          formData[key as keyof PublicationDetailsData] !==
+          initialData[key as keyof PublicationDetailsData],
       );
       setHasChanges(hasAnyChange);
     }
@@ -147,29 +154,34 @@ export function PublicationDetails({
     }
   }, [formData, onUpdate, isInitialSetup]);
 
-  const handleInputChange = (field: keyof PublicationDetailsData, value: string) => {
-    setFormData(prev => ({
+  const handleInputChange = (
+    field: keyof PublicationDetailsData,
+    value: string,
+  ) => {
+    setFormData((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
   };
 
   const handleLanguageChange = (languageId: string) => {
     // Find the language by ID
-    const selectedLang = languages.find(lang => lang.id === languageId);
-    
+    const selectedLang = languages.find((lang) => lang.id === languageId);
+
     if (selectedLang) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         language: selectedLang.name,
         languageId: selectedLang.id,
       }));
-      console.log(`Selected language: ${selectedLang.name} (${selectedLang.id})`);
+      console.log(
+        `Selected language: ${selectedLang.name} (${selectedLang.id})`,
+      );
     } else {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
-        language: '',
-        languageId: '',
+        language: "",
+        languageId: "",
       }));
     }
   };
@@ -177,7 +189,7 @@ export function PublicationDetails({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    
+
     try {
       const apiPayload = {
         name: formData.newspaperName,
@@ -189,47 +201,50 @@ export function PublicationDetails({
         languageId: formData.languageId, // Send language UUID
       };
 
-      console.log('📤 Submitting publication details:', apiPayload);
+      console.log("📤 Submitting publication details:", apiPayload);
 
-      const updatedProfile = await agencyProfileAPI.updatePublicationDetails(apiPayload);
-      
-      console.log('✅ Profile updated successfully:', updatedProfile);
-      
+      const updatedProfile =
+        await agencyProfileAPI.updatePublicationDetails(apiPayload);
+
+      console.log("✅ Profile updated successfully:", updatedProfile);
+
       // Extract language name and ID from response
-      const languageName = updatedProfile.languages && updatedProfile.languages.length > 0 
-        ? updatedProfile.languages[0].name 
-        : formData.language;
-      
-      const languageId = updatedProfile.languages && updatedProfile.languages.length > 0 
-        ? updatedProfile.languages[0].id 
-        : formData.languageId;
-      
+      const languageName =
+        updatedProfile.languages && updatedProfile.languages.length > 0
+          ? updatedProfile.languages[0].name
+          : formData.language;
+
+      const languageId =
+        updatedProfile.languages && updatedProfile.languages.length > 0
+          ? updatedProfile.languages[0].id
+          : formData.languageId;
+
       const updatedFormData: PublicationDetailsData = {
-        newspaperName: updatedProfile.name || '',
-        establishedYear: updatedProfile.estd_year || '',
+        newspaperName: updatedProfile.name || "",
+        establishedYear: updatedProfile.estd_year || "",
         language: languageName,
         languageId: languageId,
-        schedule: updatedProfile.schedule || '',
-        readership: updatedProfile.readership || '',
-        circulation: updatedProfile.circulation || '',
-        description: updatedProfile.description || '',
-        logo: updatedProfile.image || '',
+        schedule: updatedProfile.schedule || "",
+        readership: updatedProfile.readership || "",
+        circulation: updatedProfile.circulation || "",
+        description: updatedProfile.description || "",
+        logo: updatedProfile.image || "",
       };
 
-      console.log('📤 Sending updated data to parent:', updatedFormData);
+      console.log("📤 Sending updated data to parent:", updatedFormData);
       setFormData(updatedFormData);
-      
+
       onSave(updatedFormData);
-      
-      toast.success('Publication details saved successfully!');
-      
+
+      toast.success("Publication details saved successfully!");
+
       setHasChanges(false);
     } catch (error) {
-      console.error('❌ Error saving publication details:', error);
+      console.error("❌ Error saving publication details:", error);
       toast.error(
-        error instanceof Error 
-          ? error.message 
-          : 'Failed to save publication details'
+        error instanceof Error
+          ? error.message
+          : "Failed to save publication details",
       );
     } finally {
       setIsSaving(false);
@@ -267,7 +282,9 @@ export function PublicationDetails({
             <input
               type="text"
               value={formData.newspaperName}
-              onChange={(e) => handleInputChange('newspaperName', e.target.value)}
+              onChange={(e) =>
+                handleInputChange("newspaperName", e.target.value)
+              }
               placeholder="Daily Karnataka"
               className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white placeholder:text-gray-400"
             />
@@ -280,7 +297,9 @@ export function PublicationDetails({
             <input
               type="text"
               value={formData.establishedYear}
-              onChange={(e) => handleInputChange('establishedYear', e.target.value)}
+              onChange={(e) =>
+                handleInputChange("establishedYear", e.target.value)
+              }
               placeholder="1984"
               maxLength={4}
               pattern="[0-9]{0,4}"
@@ -301,13 +320,14 @@ export function PublicationDetails({
               className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white appearance-none cursor-pointer disabled:opacity-50"
             >
               <option value="">
-                {languagesLoading ? 'Loading languages...' : 'Select Language'}
+                {languagesLoading ? "Loading languages..." : "Select Language"}
               </option>
-              {!languagesLoading && languages.map(lang => (
-                <option key={lang.id} value={lang.id}>
-                  {lang.name}
-                </option>
-              ))}
+              {!languagesLoading &&
+                languages.map((lang) => (
+                  <option key={lang.id} value={lang.id}>
+                    {lang.name}
+                  </option>
+                ))}
             </select>
             {!languagesLoading && languages.length === 0 && (
               <p className="text-xs text-red-500 mt-1">
@@ -322,7 +342,7 @@ export function PublicationDetails({
             </label>
             <select
               value={formData.schedule}
-              onChange={(e) => handleInputChange('schedule', e.target.value)}
+              onChange={(e) => handleInputChange("schedule", e.target.value)}
               className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white appearance-none cursor-pointer"
             >
               <option value="">Select Schedule</option>
@@ -344,7 +364,7 @@ export function PublicationDetails({
             <input
               type="text"
               value={formData.readership}
-              onChange={(e) => handleInputChange('readership', e.target.value)}
+              onChange={(e) => handleInputChange("readership", e.target.value)}
               placeholder="1.2 Million"
               className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white placeholder:text-gray-400"
             />
@@ -360,7 +380,7 @@ export function PublicationDetails({
             <input
               type="text"
               value={formData.circulation}
-              onChange={(e) => handleInputChange('circulation', e.target.value)}
+              onChange={(e) => handleInputChange("circulation", e.target.value)}
               placeholder="450,000"
               className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white placeholder:text-gray-400"
             />
@@ -376,7 +396,7 @@ export function PublicationDetails({
           </label>
           <textarea
             value={formData.description}
-            onChange={(e) => handleInputChange('description', e.target.value)}
+            onChange={(e) => handleInputChange("description", e.target.value)}
             placeholder="Leading Kannada newspaper with extensive reach across Karnataka."
             rows={4}
             className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white resize-none placeholder:text-gray-400"
@@ -395,7 +415,7 @@ export function PublicationDetails({
               Discard Changes
             </button>
           )}
-          
+
           <button
             type="submit"
             disabled={isSaving || languagesLoading}

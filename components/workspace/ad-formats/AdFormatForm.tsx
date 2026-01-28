@@ -35,7 +35,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
   });
 
   const [customDimensions, setCustomDimensions] = useState<CustomDimension[]>(
-    []
+    [],
   );
   const [customPrice, setCustomPrice] = useState("25");
   const [area, setArea] = useState<number>(0);
@@ -51,7 +51,10 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
       setCategoriesLoading(true);
       const token = await getAuthToken();
 
-      console.log('🔍 Fetching categories from:', API_ENDPOINTS.adCategory.getAll);
+      console.log(
+        "🔍 Fetching categories from:",
+        API_ENDPOINTS.adCategory.getAll,
+      );
 
       // Try multiple URLs with different parameters
       const urls = [
@@ -70,7 +73,12 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
             },
           });
 
-          console.log('📡 Categories API status:', response.status, 'for URL:', url);
+          console.log(
+            "📡 Categories API status:",
+            response.status,
+            "for URL:",
+            url,
+          );
 
           if (!response.ok) {
             console.warn(`⚠️ HTTP ${response.status} - Trying next URL...`);
@@ -108,10 +116,9 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
       }
 
       // If no categories found anywhere
-      console.error('❌ No categories found in any endpoint');
+      console.error("❌ No categories found in any endpoint");
       toast.error("No categories available. Please contact support.");
       setCategories([]);
-
     } catch (error: any) {
       console.error("Failed to load categories:", error);
       toast.error(`Failed to load categories: ${error.message}`);
@@ -143,7 +150,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
   const handleCustomDimensionChange = (
     index: number,
     field: keyof CustomDimension,
-    value: any
+    value: any,
   ) => {
     const updated = [...customDimensions];
     updated[index] = { ...updated[index], [field]: value };
@@ -244,7 +251,6 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
         setCustomPrice("25");
         setFormData((prev) => ({ ...prev, category: categories[0]?.id || "" }));
       }
-
     } catch (err: any) {
       console.error("Error creating format:", err);
       toast.error(err.message || "Failed to create format");
@@ -269,13 +275,24 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
         {/* Calculation Note */}
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
           <div className="flex-shrink-0">
-            <svg className="w-5 h-5 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+            <svg
+              className="w-5 h-5 text-blue-600 mt-0.5"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
+              <path
+                fillRule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                clipRule="evenodd"
+              />
             </svg>
           </div>
           <div>
             <p className="text-sm text-blue-800">
-              <span className="font-semibold">Calculation Note:</span> This sets the <span className="font-semibold">Base Price</span>. The Final Cost is calculated as: Base Price × Position Multiplier × Day Multiplier.
+              <span className="font-semibold">Calculation Note:</span> This sets
+              the <span className="font-semibold">Base Price</span>. The Final
+              Cost is calculated as: Base Price × Position Multiplier × Day
+              Multiplier.
             </p>
           </div>
         </div>
@@ -404,9 +421,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
                 <span className="text-sm font-semibold text-gray-700">
                   Price/sq cm: ₹{customPrice}
                 </span>
-                <span className="text-xs text-purple-600">
-                  Add Dimensions
-                </span>
+                <span className="text-xs text-purple-600">Add Dimensions</span>
               </div>
 
               <div className="space-y-3">
@@ -441,7 +456,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
                           handleCustomDimensionChange(
                             index,
                             "length",
-                            e.target.value
+                            e.target.value,
                           )
                         }
                         className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -456,7 +471,7 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
                           handleCustomDimensionChange(
                             index,
                             "width",
-                            e.target.value
+                            e.target.value,
                           )
                         }
                         className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -553,8 +568,8 @@ export default function AdFormatForm({ onSuccess }: AdFormatFormProps) {
           {loading
             ? "Adding..."
             : formData.format_type === "custom"
-            ? `Add ${customDimensions.length} Format${customDimensions.length !== 1 ? 's' : ''}`
-            : "Add Format"}
+              ? `Add ${customDimensions.length} Format${customDimensions.length !== 1 ? "s" : ""}`
+              : "Add Format"}
         </motion.button>
       </motion.form>
     </div>

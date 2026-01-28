@@ -74,6 +74,7 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
     { icon: "/icons/breakdown.svg", label: "Breakdown", href: `/breakdown/${movieId}` },
     { icon: "/icons/budget.svg", label: "Budget", href: getMediaLink("/broadcast-media/radio-ad"), hasSubmenu: true },
     { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
+    { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
   ];
 
   const pages = [

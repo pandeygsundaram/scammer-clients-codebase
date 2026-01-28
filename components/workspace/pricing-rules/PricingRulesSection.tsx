@@ -27,11 +27,15 @@ interface PricingRulesSectionProps {
 export default function PricingRulesSection({
   refreshTrigger,
 }: PricingRulesSectionProps) {
-  const [dailyPricing, setDailyPricing] = useState<Record<string, DailyPricing>>({});
+  const [dailyPricing, setDailyPricing] = useState<
+    Record<string, DailyPricing>
+  >({});
   const [festivals, setFestivals] = useState<FestivalPeriod[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
-  const [editingFestival, setEditingFestival] = useState<FestivalPeriod | null>(null);
+  const [editingFestival, setEditingFestival] = useState<FestivalPeriod | null>(
+    null,
+  );
 
   const [festivalForm, setFestivalForm] = useState({
     name: "",
@@ -59,7 +63,7 @@ export default function PricingRulesSection({
   const loadData = async () => {
     try {
       setLoading(true);
-      
+
       // Load both daily pricing and festival periods
       const [daily, festivalData] = await Promise.all([
         dailyPricingAPI.getAll(),
@@ -76,13 +80,16 @@ export default function PricingRulesSection({
         daily.forEach((d) => {
           if (d.day) {
             // Convert backend day format (mon, tue) to our format (Monday, Tuesday)
-            const dayConfig = DAYS_OF_WEEK.find(day => day.backendKey === d.day);
+            const dayConfig = DAYS_OF_WEEK.find(
+              (day) => day.backendKey === d.day,
+            );
             if (dayConfig) {
               dailyMap[dayConfig.key] = {
                 ...d,
-                price_multiplier: typeof d.price_multiplier === 'string' 
-                  ? parseFloat(d.price_multiplier) 
-                  : d.price_multiplier,
+                price_multiplier:
+                  typeof d.price_multiplier === "string"
+                    ? parseFloat(d.price_multiplier)
+                    : d.price_multiplier,
               };
             }
           }
@@ -104,7 +111,6 @@ export default function PricingRulesSection({
 
       // Process festival periods - all data from backend
       setFestivals(festivalData);
-      
     } catch (error) {
       console.error("Error loading pricing rules:", error);
       toast.error("Failed to load pricing rules");
@@ -113,11 +119,14 @@ export default function PricingRulesSection({
     }
   };
 
-  const handleDailyMultiplierChange = async (displayDay: string, value: string) => {
+  const handleDailyMultiplierChange = async (
+    displayDay: string,
+    value: string,
+  ) => {
     const multiplier = parseFloat(value) || 1.0;
 
     // Find the backend day key
-    const dayConfig = DAYS_OF_WEEK.find(d => d.key === displayDay);
+    const dayConfig = DAYS_OF_WEEK.find((d) => d.key === displayDay);
     if (!dayConfig) {
       toast.error("Invalid day selected");
       return;
@@ -142,7 +151,9 @@ export default function PricingRulesSection({
 
       if (existing?.id) {
         // Update existing pricing
-        console.log(`Updating existing record for ${displayDay} (ID: ${existing.id})`);
+        console.log(
+          `Updating existing record for ${displayDay} (ID: ${existing.id})`,
+        );
         await dailyPricingAPI.update(existing.id, {
           price_multiplier: multiplier,
         });
@@ -155,7 +166,7 @@ export default function PricingRulesSection({
           price_multiplier: multiplier,
           media_type: "newsagency",
         });
-        
+
         toast.success(`${dayConfig.label} pricing created`);
 
         // Update state with created data including the ID
@@ -171,7 +182,7 @@ export default function PricingRulesSection({
       }
     } catch (error) {
       console.error("Error updating daily pricing:", error);
-      
+
       // Check if it's a duplicate key error
       if (error instanceof Error && error.message.includes("duplicate key")) {
         console.log("Duplicate key error - reloading data to sync state");
@@ -179,7 +190,7 @@ export default function PricingRulesSection({
       } else {
         toast.error("Failed to update pricing");
       }
-      
+
       // Reload data to sync with backend state
       await loadData();
     } finally {
@@ -190,7 +201,12 @@ export default function PricingRulesSection({
   const handleAddFestival = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!festivalForm.name || !festivalForm.start_date || !festivalForm.end_date || !festivalForm.price_increase) {
+    if (
+      !festivalForm.name ||
+      !festivalForm.start_date ||
+      !festivalForm.end_date ||
+      !festivalForm.price_increase
+    ) {
       toast.error("Please fill all required fields");
       return;
     }
@@ -235,7 +251,10 @@ export default function PricingRulesSection({
       toast.success("Festival period added successfully");
     } catch (error) {
       console.error("Error adding festival:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to add festival period";
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to add festival period";
       toast.error(errorMessage);
     }
   };
@@ -247,9 +266,11 @@ export default function PricingRulesSection({
       name: festival.name || "",
       start_date: festival.start_date || "",
       end_date: festival.end_date || "",
-      price_increase: festival.price_increase !== undefined && festival.price_increase !== null
-        ? festival.price_increase.toString()
-        : "",
+      price_increase:
+        festival.price_increase !== undefined &&
+        festival.price_increase !== null
+          ? festival.price_increase.toString()
+          : "",
     });
   };
 
@@ -291,27 +312,35 @@ export default function PricingRulesSection({
 
       toast.success("Festival period updated successfully");
       setEditingFestival(null);
-      
+
       // Reload data to get correct state from backend
       await loadData();
     } catch (error) {
       console.error("Error updating festival:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to update festival period";
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to update festival period";
       toast.error(errorMessage);
     }
   };
 
-  const handleToggleFestival = async (id: string | number, currentActive: boolean) => {
-    console.log(`Toggling festival ${id} from ${currentActive} to ${!currentActive}`);
-    
+  const handleToggleFestival = async (
+    id: string | number,
+    currentActive: boolean,
+  ) => {
+    console.log(
+      `Toggling festival ${id} from ${currentActive} to ${!currentActive}`,
+    );
+
     // Optimistically update UI immediately
-    setFestivals(prev => prev.map(f => 
-      f.id === id ? { ...f, active: !currentActive } : f
-    ));
+    setFestivals((prev) =>
+      prev.map((f) => (f.id === id ? { ...f, active: !currentActive } : f)),
+    );
 
     try {
       await festivalPeriodsAPI.toggle(id, !currentActive);
-      
+
       // Different toast colors based on state
       if (!currentActive) {
         toast.success("Festival period enabled", {
@@ -330,15 +359,15 @@ export default function PricingRulesSection({
           },
         });
       }
-      
+
       // Don't reload - state already updated optimistically
     } catch (error) {
       console.error("Error toggling festival:", error);
       toast.error("Failed to toggle festival");
       // Revert on error
-      setFestivals(prev => prev.map(f => 
-        f.id === id ? { ...f, active: currentActive } : f
-      ));
+      setFestivals((prev) =>
+        prev.map((f) => (f.id === id ? { ...f, active: currentActive } : f)),
+      );
     }
   };
 
@@ -363,7 +392,7 @@ export default function PricingRulesSection({
 
   // Helper to get multiplier display (e.g., "1.30x")
   const getMultiplierDisplay = (percentage: number): string => {
-    const multiplier = 1 + (percentage / 100);
+    const multiplier = 1 + percentage / 100;
     return `${multiplier.toFixed(2)}x`;
   };
 
@@ -393,13 +422,25 @@ export default function PricingRulesSection({
           {/* Calculation Note */}
           <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
             <div className="flex-shrink-0">
-              <svg className="w-5 h-5 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+              <svg
+                className="w-5 h-5 text-blue-600 mt-0.5"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                  clipRule="evenodd"
+                />
               </svg>
             </div>
             <div>
               <p className="text-sm text-blue-800">
-                <span className="font-semibold">Calculation Note:</span> This multiplier applies to the <span className="font-semibold">Position-adjusted Price</span>. Final Cost = Format Price × Position Multiplier × Day Multiplier.
+                <span className="font-semibold">Calculation Note:</span> This
+                multiplier applies to the{" "}
+                <span className="font-semibold">Position-adjusted Price</span>.
+                Final Cost = Format Price × Position Multiplier × Day
+                Multiplier.
               </p>
             </div>
           </div>
@@ -407,7 +448,9 @@ export default function PricingRulesSection({
           {/* Days List */}
           <div className="space-y-3">
             {DAYS_OF_WEEK.map((day, index) => {
-              const pricing = dailyPricing[day.key] || { price_multiplier: 1.0 };
+              const pricing = dailyPricing[day.key] || {
+                price_multiplier: 1.0,
+              };
               const multiplier = pricing.price_multiplier || 1.0;
               const isUpdating = updating === day.key;
 
@@ -428,10 +471,10 @@ export default function PricingRulesSection({
                         multiplier === 1.0
                           ? "bg-gray-100 text-gray-700 border border-gray-300"
                           : multiplier < 1.0
-                          ? "bg-red-50 text-red-600"
-                          : multiplier >= 1.3
-                          ? "bg-green-50 text-green-600"
-                          : "bg-green-50 text-green-600"
+                            ? "bg-red-50 text-red-600"
+                            : multiplier >= 1.3
+                              ? "bg-green-50 text-green-600"
+                              : "bg-green-50 text-green-600"
                       }`}
                     >
                       {getMultiplierLabel(multiplier)}
@@ -484,7 +527,9 @@ export default function PricingRulesSection({
         <div className="bg-white rounded-lg shadow-sm border border-gray-200">
           <div className="px-6 py-5 border-b border-gray-200">
             <h3 className="text-xl font-semibold text-gray-900">
-              {editingFestival ? "Edit Festival / Special Period" : "Add Festival / Special Period"}
+              {editingFestival
+                ? "Edit Festival / Special Period"
+                : "Add Festival / Special Period"}
             </h3>
           </div>
 
@@ -492,19 +537,32 @@ export default function PricingRulesSection({
             {/* Calculation Note */}
             <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
               <div className="flex-shrink-0">
-                <svg className="w-5 h-5 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                <svg
+                  className="w-5 h-5 text-blue-600 mt-0.5"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                    clipRule="evenodd"
+                  />
                 </svg>
               </div>
               <div>
                 <p className="text-sm text-blue-800">
-                  <span className="font-semibold">Calculation Note:</span> This multiplier <span className="font-semibold">overrides</span> the daily multiplier during the specified period. Final Cost = Format Price × Position Multiplier × Festival Multiplier.
+                  <span className="font-semibold">Calculation Note:</span> This
+                  multiplier <span className="font-semibold">overrides</span>{" "}
+                  the daily multiplier during the specified period. Final Cost =
+                  Format Price × Position Multiplier × Festival Multiplier.
                 </p>
               </div>
             </div>
 
             <form
-              onSubmit={editingFestival ? handleUpdateFestival : handleAddFestival}
+              onSubmit={
+                editingFestival ? handleUpdateFestival : handleAddFestival
+              }
               className="space-y-5"
             >
               {/* Festival Name */}
@@ -515,11 +573,19 @@ export default function PricingRulesSection({
                 <input
                   type="text"
                   placeholder="e.g., Diwali, Christmas"
-                  value={editingFestival ? editFestivalForm.name : festivalForm.name}
+                  value={
+                    editingFestival ? editFestivalForm.name : festivalForm.name
+                  }
                   onChange={(e) =>
                     editingFestival
-                      ? setEditFestivalForm({ ...editFestivalForm, name: e.target.value })
-                      : setFestivalForm({ ...festivalForm, name: e.target.value })
+                      ? setEditFestivalForm({
+                          ...editFestivalForm,
+                          name: e.target.value,
+                        })
+                      : setFestivalForm({
+                          ...festivalForm,
+                          name: e.target.value,
+                        })
                   }
                   className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
                   required
@@ -533,8 +599,12 @@ export default function PricingRulesSection({
                 </label>
                 <DateRangePicker
                   value={{
-                    start: editingFestival ? editFestivalForm.start_date : festivalForm.start_date,
-                    end: editingFestival ? editFestivalForm.end_date : festivalForm.end_date,
+                    start: editingFestival
+                      ? editFestivalForm.start_date
+                      : festivalForm.start_date,
+                    end: editingFestival
+                      ? editFestivalForm.end_date
+                      : festivalForm.end_date,
                   }}
                   onChange={(range) =>
                     editingFestival
@@ -564,23 +634,43 @@ export default function PricingRulesSection({
                     step="1"
                     min="0"
                     placeholder="30"
-                    value={editingFestival ? editFestivalForm.price_increase : festivalForm.price_increase}
+                    value={
+                      editingFestival
+                        ? editFestivalForm.price_increase
+                        : festivalForm.price_increase
+                    }
                     onChange={(e) =>
                       editingFestival
-                        ? setEditFestivalForm({ ...editFestivalForm, price_increase: e.target.value })
-                        : setFestivalForm({ ...festivalForm, price_increase: e.target.value })
+                        ? setEditFestivalForm({
+                            ...editFestivalForm,
+                            price_increase: e.target.value,
+                          })
+                        : setFestivalForm({
+                            ...festivalForm,
+                            price_increase: e.target.value,
+                          })
                     }
                     className="w-full pr-20 pl-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
                     required
                   />
-                  {(editingFestival ? editFestivalForm.price_increase : festivalForm.price_increase) && (
+                  {(editingFestival
+                    ? editFestivalForm.price_increase
+                    : festivalForm.price_increase) && (
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-600 font-semibold text-sm pointer-events-none">
-                      {getMultiplierDisplay(parseFloat(editingFestival ? editFestivalForm.price_increase : festivalForm.price_increase))}
+                      {getMultiplierDisplay(
+                        parseFloat(
+                          editingFestival
+                            ? editFestivalForm.price_increase
+                            : festivalForm.price_increase,
+                        ),
+                      )}
                     </div>
                   )}
                 </div>
-                
-                {(editingFestival ? editFestivalForm.price_increase : festivalForm.price_increase) && (
+
+                {(editingFestival
+                  ? editFestivalForm.price_increase
+                  : festivalForm.price_increase) && (
                   <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                     <p className="text-sm text-gray-700">
                       <span className="font-medium">Example Calculation:</span>
@@ -589,7 +679,13 @@ export default function PricingRulesSection({
                       Base ₹100,000 → Final ₹
                       {(
                         100000 *
-                        (1 + parseFloat(editingFestival ? editFestivalForm.price_increase : festivalForm.price_increase || "0") / 100)
+                        (1 +
+                          parseFloat(
+                            editingFestival
+                              ? editFestivalForm.price_increase
+                              : festivalForm.price_increase || "0",
+                          ) /
+                            100)
                       ).toLocaleString()}
                     </p>
                   </div>
@@ -653,7 +749,9 @@ export default function PricingRulesSection({
                 {festivals.map((festival, index) => {
                   const isActive = festival.active === true;
                   // Ensure unique key - use id if available, otherwise use index
-                  const uniqueKey = festival.id ? String(festival.id) : `festival-${index}`;
+                  const uniqueKey = festival.id
+                    ? String(festival.id)
+                    : `festival-${index}`;
 
                   return (
                     <motion.div
@@ -662,43 +760,58 @@ export default function PricingRulesSection({
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.03 }}
                       className={`rounded-lg p-4 border transition-all ${
-                        isActive 
-                          ? "bg-white border-gray-200" 
+                        isActive
+                          ? "bg-white border-gray-200"
                           : "bg-gray-100 border-gray-200"
                       }`}
                     >
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-2">
-                            <h4 className={`text-base font-semibold ${isActive ? "text-gray-900" : "text-gray-500"}`}>
+                            <h4
+                              className={`text-base font-semibold ${isActive ? "text-gray-900" : "text-gray-500"}`}
+                            >
                               {festival.name}
                             </h4>
-                            <span className={`px-2 py-0.5 text-xs font-semibold rounded border ${
-                              isActive
-                                ? "bg-blue-50 text-blue-700 border-blue-200"
-                                : "bg-gray-200 text-gray-500 border-gray-300"
-                            }`}>
+                            <span
+                              className={`px-2 py-0.5 text-xs font-semibold rounded border ${
+                                isActive
+                                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                                  : "bg-gray-200 text-gray-500 border-gray-300"
+                              }`}
+                            >
                               +{festival.price_increase || 0}%
                             </span>
                           </div>
-                          <p className={`text-sm flex items-center gap-2 ${isActive ? "text-gray-600" : "text-gray-400"}`}>
+                          <p
+                            className={`text-sm flex items-center gap-2 ${isActive ? "text-gray-600" : "text-gray-400"}`}
+                          >
                             <Calendar className="w-4 h-4" />
-                            {new Date(festival.start_date).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}{" "}
+                            {new Date(festival.start_date).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )}{" "}
                             -{" "}
-                            {new Date(festival.end_date).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
+                            {new Date(festival.end_date).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )}
                           </p>
                         </div>
 
                         <button
-                          onClick={() => festival.id && handleToggleFestival(festival.id, isActive)}
+                          onClick={() =>
+                            festival.id &&
+                            handleToggleFestival(festival.id, isActive)
+                          }
                           className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                             isActive ? "bg-blue-600" : "bg-gray-200"
                           }`}
@@ -715,8 +828,8 @@ export default function PricingRulesSection({
                         <button
                           onClick={() => handleEditFestival(festival)}
                           className={`text-sm font-medium ${
-                            isActive 
-                              ? "text-gray-600 hover:text-blue-600" 
+                            isActive
+                              ? "text-gray-600 hover:text-blue-600"
                               : "text-gray-400 hover:text-gray-500"
                           }`}
                         >
@@ -726,10 +839,12 @@ export default function PricingRulesSection({
                         <span className="text-gray-300">|</span>
 
                         <button
-                          onClick={() => festival.id && handleDeleteFestival(festival.id)}
+                          onClick={() =>
+                            festival.id && handleDeleteFestival(festival.id)
+                          }
                           className={`text-sm font-medium ${
-                            isActive 
-                              ? "text-gray-600 hover:text-red-600" 
+                            isActive
+                              ? "text-gray-600 hover:text-red-600"
                               : "text-gray-400 hover:text-gray-500"
                           }`}
                         >

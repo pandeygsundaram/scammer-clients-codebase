@@ -129,7 +129,7 @@
 
   /* Transit Media Extended Colors */
   --primary-hover: oklch(0.185 0 0);
-  
+
   --success: oklch(0.55 0.15 145);
   --success-foreground: oklch(1 0 0);
   --success-muted: oklch(0.95 0.05 145);
@@ -253,12 +253,24 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      Inter,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-semibold tracking-tight;
   }
 }
@@ -304,6 +316,44 @@
 
 .dark * {
   scrollbar-color: oklch(0.4 0 0) oklch(0.205 0 0);
+}
+
+/* =========================
+   SIMPLE THIN SCROLLBAR (NO ARROWS)
+========================= */
+.simple-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.simple-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.simple-scrollbar::-webkit-scrollbar-thumb {
+  background-color: oklch(0.75 0 0 / 0.5);
+  border-radius: 999px;
+}
+
+/* ❌ REMOVE SCROLLBAR ARROWS */
+.simple-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Firefox */
+.simple-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.75 0 0 / 0.5) transparent;
+}
+
+/* Dark mode */
+.dark .simple-scrollbar::-webkit-scrollbar-thumb {
+  background-color: oklch(0.5 0 0 / 0.6);
+}
+
+.dark .simple-scrollbar {
+  scrollbar-color: oklch(0.5 0 0 / 0.6) transparent;
 }
 
 /* =========================
@@ -564,7 +614,7 @@
   }
 
   .form-label-required::after {
-    content: ' *';
+    content: " *";
     color: var(--destructive);
   }
 
@@ -572,171 +622,175 @@
     @apply text-sm text-muted-foreground mt-1;
   }
 
-  /* Form input styles - ENHANCED */
+  /* Form input styles */
   .form-input {
-    @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all;
-  }
+    @apply w-full px-4 py-3 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all;
+    /* Form input styles - ENHANCED */
+    .form-input {
+      @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all;
+    }
 
-  .form-input:disabled {
-    @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
-  }
+    .form-input:disabled {
+      @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
+    }
 
-  /* Form textarea - NEW */
-  .form-textarea {
-    @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none;
-  }
+    /* Form textarea - NEW */
+    .form-textarea {
+      @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none;
+    }
 
-  .form-textarea:disabled {
-    @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
-  }
+    .form-textarea:disabled {
+      @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
+    }
 
-  /* ============================================ */
-  /* BADGE STYLES */
-  /* ============================================ */
-  .badge-added {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-    background: var(--success-muted);
-    color: var(--success);
-  }
+    /* ============================================ */
+    /* BADGE STYLES */
+    /* ============================================ */
+    .badge-added {
+      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+      background: var(--success-muted);
+      color: var(--success);
+    }
 
-  .badge-active {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-    background: var(--success-muted);
-    color: var(--success);
-  }
+    .badge-active {
+      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+      background: var(--success-muted);
+      color: var(--success);
+    }
 
-  .badge-pending {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-    background: var(--warning-muted);
-    color: var(--warning-foreground);
-  }
+    .badge-pending {
+      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+      background: var(--warning-muted);
+      color: var(--warning-foreground);
+    }
 
-  .badge-type {
-    @apply inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground border border-border;
-  }
+    .badge-type {
+      @apply inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground border border-border;
+    }
 
-  /* ============================================ */
-  /* INFO TIP STYLES */
-  /* ============================================ */
-  .info-tip {
-    @apply rounded-lg p-4;
-    background: var(--info-muted);
-    border: 1px solid var(--info) / 0.2;
-  }
+    /* ============================================ */
+    /* INFO TIP STYLES */
+    /* ============================================ */
+    .info-tip {
+      @apply rounded-lg p-4;
+      background: var(--info-muted);
+      border: 1px solid var(--info) / 0.2;
+    }
 
-  .info-tip-success {
-    @apply rounded-lg p-4;
-    background: var(--success-muted);
-    border: 1px solid var(--success) / 0.2;
-  }
+    .info-tip-success {
+      @apply rounded-lg p-4;
+      background: var(--success-muted);
+      border: 1px solid var(--success) / 0.2;
+    }
 
-  /* ============================================ */
-  /* SECTION TOGGLE STYLES */
-  /* ============================================ */
-  .section-toggle {
-    @apply flex items-center justify-between p-4 bg-card rounded-xl border border-border;
-  }
+    /* ============================================ */
+    /* SECTION TOGGLE STYLES */
+    /* ============================================ */
+    .section-toggle {
+      @apply flex items-center justify-between p-4 bg-card rounded-xl border border-border;
+    }
 
-  /* ============================================ */
-  /* NAV ITEM STYLES */
-  /* ============================================ */
-  .nav-item {
-    @apply flex items-center px-4 py-3 text-sm font-medium transition-colors rounded-lg;
-  }
+    /* ============================================ */
+    /* NAV ITEM STYLES */
+    /* ============================================ */
+    .nav-item {
+      @apply flex items-center px-4 py-3 text-sm font-medium transition-colors rounded-lg;
+    }
 
-  .nav-item-active {
-    @apply bg-sidebar-accent text-primary border-r-2 border-primary;
-  }
+    .nav-item-active {
+      @apply bg-sidebar-accent text-primary border-r-2 border-primary;
+    }
 
-  .nav-item-inactive {
-    @apply text-muted-foreground hover:bg-muted hover:text-foreground;
-  }
+    .nav-item-inactive {
+      @apply text-muted-foreground hover:bg-muted hover:text-foreground;
+    }
 
-  /* ============================================ */
-  /* INVENTORY CARD STYLES */
-  /* ============================================ */
-  .inventory-card {
-    @apply bg-card border border-border rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg;
-  }
+    /* ============================================ */
+    /* INVENTORY CARD STYLES */
+    /* ============================================ */
+    .inventory-card {
+      @apply bg-card border border-border rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg;
+    }
 
-  /* ============================================ */
-  /* ICON BUTTON STYLES */
-  /* ============================================ */
-  .icon-button {
-    @apply p-2 rounded-lg hover:bg-muted transition-colors;
-  }
+    /* ============================================ */
+    /* ICON BUTTON STYLES */
+    /* ============================================ */
+    .icon-button {
+      @apply p-2 rounded-lg hover:bg-muted transition-colors;
+    }
 
-  /* ============================================ */
-  /* CUSTOM CARD STYLES */
-  /* ============================================ */
-  .card {
-    @apply bg-card border border-border rounded-xl p-6 shadow-sm;
-  }
+    /* ============================================ */
+    /* CUSTOM CARD STYLES */
+    /* ============================================ */
+    .card {
+      @apply bg-card border border-border rounded-xl p-6 shadow-sm;
+    }
 
-  .card-hover {
-    @apply hover:shadow-lg hover:border-primary/50 transition-all duration-200;
-  }
+    .card-hover {
+      @apply hover:shadow-lg hover:border-primary/50 transition-all duration-200;
+    }
 
-  /* Card section styles */
-  .section-card {
-    @apply bg-card border border-border rounded-xl p-6;
-  }
+    /* Card section styles */
+    .section-card {
+      @apply bg-card border border-border rounded-xl p-6;
+    }
 
-  .section-header {
-    @apply flex items-center gap-3 mb-6;
-  }
+    .section-header {
+      @apply flex items-center gap-3 mb-6;
+    }
 
-  .section-icon {
-    @apply w-10 h-10 rounded-lg flex items-center justify-center;
-    background: var(--icon-blue);
-    color: var(--icon-blue-foreground);
-  }
+    .section-icon {
+      @apply w-10 h-10 rounded-lg flex items-center justify-center;
+      background: var(--icon-blue);
+      color: var(--icon-blue-foreground);
+    }
 
-  .section-title {
-    @apply text-lg font-semibold text-foreground;
-  }
+    .section-title {
+      @apply text-lg font-semibold text-foreground;
+    }
 
-  .section-subtitle {
-    @apply text-sm text-muted-foreground;
-  }
+    .section-subtitle {
+      @apply text-sm text-muted-foreground;
+    }
 
-  /* ============================================ */
-  /* GRADIENT BACKGROUNDS */
-  /* ============================================ */
-  .gradient-primary {
-    @apply bg-gradient-to-br;
-    background-image: linear-gradient(
-      to bottom right,
-      var(--primary) / 0.1,
-      var(--primary) / 0.05
-    );
-  }
+    /* ============================================ */
+    /* GRADIENT BACKGROUNDS */
+    /* ============================================ */
+    .gradient-primary {
+      @apply bg-gradient-to-br;
+      background-image: linear-gradient(
+        to bottom right,
+        var(--primary) / 0.1,
+        var(--primary) / 0.05
+      );
+    }
 
-  .gradient-success {
-    @apply bg-gradient-to-br;
-    background-image: linear-gradient(
-      to bottom right,
-      var(--success) / 0.1,
-      var(--success) / 0.05
-    );
-  }
+    .gradient-success {
+      @apply bg-gradient-to-br;
+      background-image: linear-gradient(
+        to bottom right,
+        var(--success) / 0.1,
+        var(--success) / 0.05
+      );
+    }
 
-  .gradient-warning {
-    @apply bg-gradient-to-br;
-    background-image: linear-gradient(
-      to bottom right,
-      var(--warning) / 0.1,
-      var(--warning) / 0.05
-    );
-  }
+    .gradient-warning {
+      @apply bg-gradient-to-br;
+      background-image: linear-gradient(
+        to bottom right,
+        var(--warning) / 0.1,
+        var(--warning) / 0.05
+      );
+    }
 
-  .gradient-info {
-    @apply bg-gradient-to-br;
-    background-image: linear-gradient(
-      to bottom right,
-      var(--info) / 0.1,
-      var(--info) / 0.05
-    );
+    .gradient-info {
+      @apply bg-gradient-to-br;
+      background-image: linear-gradient(
+        to bottom right,
+        var(--info) / 0.1,
+        var(--info) / 0.05
+      );
+    }
   }
 }
 

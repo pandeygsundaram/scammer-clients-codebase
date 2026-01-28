@@ -1,22 +1,26 @@
 // app/radio-ad/RadioPageClient.tsx
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { RadioCard } from '@/components/radio/RadioCard';
-import { CompareBar } from '@/components/radio/CompareBar';
-import { CompareDrawer } from '@/components/radio/CompareDrawer';
-import { DetailsDrawer } from '@/components/radio/DetailsDrawer';
-import { CartDrawer } from '@/components/newspaper/CartDrawer';
-import { useRadioCompare } from '@/contexts/RadioCompareContext';
-import { Sidebar } from '@/components/layout/SideBar';
-import { TopBar } from '@/components/layout/TopBar';
-import { LayoutProvider } from '@/contexts/LayoutContext';
-import { RadioCompareProvider } from '@/contexts/RadioCompareContext';
-import { cn } from '@/lib/utils';
-import { AlertCircle, RefreshCw } from 'lucide-react';
-import { fetchRadioStations, transformRadioStation, TransformedRadioStation } from '@/lib/api/radio';
-import toast from 'react-hot-toast';
+import { useEffect, useState, useCallback } from "react";
+import { motion } from "framer-motion";
+import { RadioCard } from "@/components/radio/RadioCard";
+import { CompareBar } from "@/components/radio/CompareBar";
+import { CompareDrawer } from "@/components/radio/CompareDrawer";
+import { DetailsDrawer } from "@/components/radio/DetailsDrawer";
+import { CartDrawer } from "@/components/newspaper/CartDrawer";
+import { useRadioCompare } from "@/contexts/RadioCompareContext";
+import { Sidebar } from "@/components/layout/SideBar";
+import { TopBar } from "@/components/layout/TopBar";
+import { LayoutProvider } from "@/contexts/LayoutContext";
+import { RadioCompareProvider } from "@/contexts/RadioCompareContext";
+import { cn } from "@/lib/utils";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import {
+  fetchRadioStations,
+  transformRadioStation,
+  TransformedRadioStation,
+} from "@/lib/api/radio";
+import toast from "react-hot-toast";
 
 interface RadioPageClientProps {
   userName?: string;
@@ -25,21 +29,24 @@ interface RadioPageClientProps {
 
 function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
   const [stations, setStations] = useState<TransformedRadioStation[]>([]);
-  const [filteredStations, setFilteredStations] = useState<TransformedRadioStation[]>([]);
+  const [filteredStations, setFilteredStations] = useState<
+    TransformedRadioStation[]
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Filter states
-  const [searchQuery, setSearchQuery] = useState('');
-  const [cityFilter, setCityFilter] = useState('All City');
-  const [languageFilter, setLanguageFilter] = useState('All Language');
-  const [slotFilter, setSlotFilter] = useState('All Slot Type');
-  const [sortOption, setSortOption] = useState('Popular');
-  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [cityFilter, setCityFilter] = useState("All City");
+  const [languageFilter, setLanguageFilter] = useState("All Language");
+  const [slotFilter, setSlotFilter] = useState("All Slot Type");
+  const [sortOption, setSortOption] = useState("Popular");
+
   // Drawer states
   const [compareOpen, setCompareOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [selectedStation, setSelectedStation] = useState<TransformedRadioStation | null>(null);
+  const [selectedStation, setSelectedStation] =
+    useState<TransformedRadioStation | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
@@ -57,48 +64,60 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
     // Search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(station =>
-        station.name.toLowerCase().includes(query) ||
-        station.city.toLowerCase().includes(query) ||
-        station.description.toLowerCase().includes(query)
+      filtered = filtered.filter(
+        (station) =>
+          station.name.toLowerCase().includes(query) ||
+          station.city.toLowerCase().includes(query) ||
+          station.description.toLowerCase().includes(query),
       );
     }
 
     // City filter
-    if (cityFilter && cityFilter !== 'All City') {
-      filtered = filtered.filter(station => station.city === cityFilter);
+    if (cityFilter && cityFilter !== "All City") {
+      filtered = filtered.filter((station) => station.city === cityFilter);
     }
 
     // Language filter
-    if (languageFilter && languageFilter !== 'All Language') {
-      filtered = filtered.filter(station => station.language === languageFilter);
+    if (languageFilter && languageFilter !== "All Language") {
+      filtered = filtered.filter(
+        (station) => station.language === languageFilter,
+      );
     }
 
     // Slot filter
-    if (slotFilter && slotFilter !== 'All Slot Type') {
-      filtered = filtered.filter(station => station.slot === slotFilter);
+    if (slotFilter && slotFilter !== "All Slot Type") {
+      filtered = filtered.filter((station) => station.slot === slotFilter);
     }
 
     // Sort
     switch (sortOption) {
-      case 'Popular':
+      case "Popular":
         filtered.sort((a, b) => b.rating - a.rating);
         break;
-      case 'Price: Low to High':
+      case "Price: Low to High":
         filtered.sort((a, b) => a.price - b.price);
         break;
-      case 'Price: High to Low':
+      case "Price: High to Low":
         filtered.sort((a, b) => b.price - a.price);
         break;
-      case 'Reach: High to Low':
-        filtered.sort((a, b) => parseFloat(b.listeners) - parseFloat(a.listeners));
+      case "Reach: High to Low":
+        filtered.sort(
+          (a, b) => parseFloat(b.listeners) - parseFloat(a.listeners),
+        );
         break;
       default:
         break;
     }
 
     setFilteredStations(filtered);
-  }, [stations, searchQuery, cityFilter, languageFilter, slotFilter, sortOption]);
+  }, [
+    stations,
+    searchQuery,
+    cityFilter,
+    languageFilter,
+    slotFilter,
+    sortOption,
+  ]);
 
   // Apply filters whenever dependencies change
   useEffect(() => {
@@ -109,30 +128,31 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
     try {
       setIsLoading(true);
       setError(null);
-      
-      console.log('📡 Loading radio stations from API...');
-      
+
+      console.log("📡 Loading radio stations from API...");
+
       const response = await fetchRadioStations({
-        media_type: 'radio',
+        media_type: "radio",
         page_size: 100,
       });
 
       if (response.status && response.data.results) {
-        const transformedStations = response.data.results.map(transformRadioStation);
-        
-        console.log('✅ Loaded', transformedStations.length, 'radio stations');
-        
+        const transformedStations = response.data.results.map(
+          transformRadioStation,
+        );
+
+        console.log("✅ Loaded", transformedStations.length, "radio stations");
+
         setStations(transformedStations);
         setFilteredStations(transformedStations);
       } else {
-        throw new Error(response.message || 'Failed to load radio stations');
+        throw new Error(response.message || "Failed to load radio stations");
       }
-      
     } catch (err) {
       const error = err as Error;
-      console.error('❌ Error loading radio stations:', error);
-      setError(error.message || 'Failed to load radio stations');
-      toast.error('Failed to load radio stations. Please try again.');
+      console.error("❌ Error loading radio stations:", error);
+      setError(error.message || "Failed to load radio stations");
+      toast.error("Failed to load radio stations. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -152,18 +172,18 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
   };
 
   const handleResetFilters = () => {
-    setSearchQuery('');
-    setCityFilter('All City');
-    setLanguageFilter('All Language');
-    setSlotFilter('All Slot Type');
-    setSortOption('Popular');
+    setSearchQuery("");
+    setCityFilter("All City");
+    setLanguageFilter("All Language");
+    setSlotFilter("All Slot Type");
+    setSortOption("Popular");
   };
 
   return (
     <div className="min-h-screen bg-background">
       <Sidebar onDepartmentToggle={handleSidebarToggle} />
-      
-      <TopBar 
+
+      <TopBar
         sidebarExpanded={sidebarExpanded}
         userName={userName}
         userEmail={userEmail}
@@ -176,17 +196,20 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
 
       <motion.div
         className="min-h-screen"
-        animate={{ 
-          marginLeft: sidebarExpanded ? 480 : 220 
+        animate={{
+          marginLeft: sidebarExpanded ? 480 : 220,
         }}
-        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
       >
         <div className="pt-[200px]">
           {/* Content Header */}
           <div className="bg-white dark:bg-card px-4 py-4 border-b border-border">
-            <h1 className="text-lg font-semibold text-foreground mb-1">Radio Advertising</h1>
+            <h1 className="text-lg font-semibold text-foreground mb-1">
+              Radio Advertising
+            </h1>
             <p className="text-sm text-muted-foreground">
-              Discover premium radio advertising packages across major FM stations in India
+              Discover premium radio advertising packages across major FM
+              stations in India
             </p>
             {!error && (
               <div className="text-xs text-muted-foreground mt-2">
@@ -196,7 +219,7 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
                     Loading stations...
                   </span>
                 ) : (
-                  `${filteredStations.length} package${filteredStations.length !== 1 ? 's' : ''} available`
+                  `${filteredStations.length} package${filteredStations.length !== 1 ? "s" : ""} available`
                 )}
               </div>
             )}
@@ -207,7 +230,9 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
             <div className="p-4">
               <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center max-w-md mx-auto">
                 <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
-                <h3 className="text-lg font-medium text-red-900 mb-2">Failed to Load Stations</h3>
+                <h3 className="text-lg font-medium text-red-900 mb-2">
+                  Failed to Load Stations
+                </h3>
                 <p className="text-red-700 mb-4 text-sm">{error}</p>
                 <button
                   onClick={handleRetry}
@@ -224,12 +249,12 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
           {!error && (
             <div className="p-4">
               {isLoading ? (
-                <motion.div 
+                <motion.div
                   className={cn(
                     "grid gap-3 transition-all duration-300",
-                    sidebarExpanded 
-                      ? "grid-cols-1 md:grid-cols-2" 
-                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    sidebarExpanded
+                      ? "grid-cols-1 md:grid-cols-2"
+                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
                   )}
                   layout
                 >
@@ -259,12 +284,13 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
               ) : filteredStations.length === 0 ? (
                 <div className="text-center py-20">
                   <div className="text-muted-foreground text-6xl mb-4">📻</div>
-                  <h3 className="text-lg font-medium text-foreground mb-2">No radio stations found</h3>
+                  <h3 className="text-lg font-medium text-foreground mb-2">
+                    No radio stations found
+                  </h3>
                   <p className="text-muted-foreground mb-4">
-                    {stations.length === 0 
-                      ? 'No stations available at the moment'
-                      : 'Try adjusting your search or filters'
-                    }
+                    {stations.length === 0
+                      ? "No stations available at the moment"
+                      : "Try adjusting your search or filters"}
                   </p>
                   {stations.length > 0 && (
                     <button
@@ -276,12 +302,12 @@ function RadioPageContent({ userName, userEmail }: RadioPageClientProps) {
                   )}
                 </div>
               ) : (
-                <motion.div 
+                <motion.div
                   className={cn(
                     "grid gap-3 transition-all duration-300",
-                    sidebarExpanded 
-                      ? "grid-cols-1 md:grid-cols-2" 
-                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    sidebarExpanded
+                      ? "grid-cols-1 md:grid-cols-2"
+                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
                   )}
                   layout
                 >
