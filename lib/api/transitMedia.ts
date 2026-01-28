@@ -1,4 +1,4 @@
-// lib/api/transitMedia.ts - COMPLETE WITH ALL FIXES
+// lib/api/transitMedia.ts - COMPLETE WITH PUBLISH FIX
 
 import { API_ENDPOINTS, apiRequest, getAuthToken } from './config';
 import type {
@@ -184,18 +184,78 @@ export const transitMediaAPI = {
     }
   },
 
+  /**
+   * Publish vehicle - FIXED: Use raw fetch to handle 404 gracefully
+   * Try /publish/ endpoint first, fall back to PATCH if 404
+   */
   publishVehicle: async (id: string): Promise<TransitManagementResponse> => {
     console.log('📡 Publishing vehicle:', id);
     
     try {
-      const response = await apiRequest<TransitManagementResponse>(
-        API_ENDPOINTS.transitMedia.management.publish(id),
-        { method: 'POST' }
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated. Please login first.');
+      }
+
+      // TRY METHOD 1: POST to /publish/ endpoint
+      console.log('🔄 Attempting POST to /publish/ endpoint...');
+      const publishUrl = API_ENDPOINTS.transitMedia.management.publish(id);
+      
+      const publishResponse = await fetch(publishUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      // If /publish/ endpoint works, return the result
+      if (publishResponse.ok) {
+        const data = await publishResponse.json();
+        console.log('✅ Vehicle published via POST /publish/');
+        return data;
+      }
+
+      // If 404, try PATCH instead
+      if (publishResponse.status === 404) {
+        console.log('⚠️ /publish/ endpoint returned 404, trying PATCH instead...');
+        
+        // METHOD 2: PATCH to update published field
+        const patchUrl = API_ENDPOINTS.transitMedia.management.update(id);
+        
+        const patchResponse = await fetch(patchUrl, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ published: true }),
+        });
+
+        if (!patchResponse.ok) {
+          const errorData = await patchResponse.json().catch(() => ({}));
+          console.error('❌ PATCH failed:', errorData);
+          throw new Error(
+            errorData.message || 
+            errorData.error || 
+            `Failed to publish vehicle: HTTP ${patchResponse.status}`
+          );
+        }
+
+        const data = await patchResponse.json();
+        console.log('✅ Vehicle published via PATCH (published: true)');
+        return data;
+      }
+
+      // If it's any other error, throw it
+      const errorData = await publishResponse.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || 
+        errorData.error || 
+        `Failed to publish vehicle: HTTP ${publishResponse.status}`
       );
       
-      console.log('✅ Vehicle published');
-      return response;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Failed to publish vehicle:', error);
       throw error;
     }
