@@ -1,10 +1,10 @@
-// app/workspace/inventory/hoardings/page.tsx - UPDATED WITH EDIT
+// app/workspace/inventory/hoardings/page.tsx - COMPLETE WITH BACKEND INTEGRATION
 
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Plus } from 'lucide-react';
+import { Plus, Building2, Settings } from 'lucide-react';
 
 import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 import { BillboardStats } from '@/components/workspace/hoardings/BillboardStats';
@@ -12,12 +12,45 @@ import { BillboardFilters } from '@/components/workspace/hoardings/BillboardFilt
 import { BillboardGrid } from '@/components/workspace/hoardings/BillboardGrid';
 import { CreateBillboardDrawer } from '@/components/workspace/hoardings/CreateBillboardDrawer';
 import { BillboardDetailsDrawer } from '@/components/workspace/hoardings/BillboardDetailsDrawer';
+import { HoardingAgencyDetails } from '@/components/workspace/hoardings/HoardingAgencyDetails';
 
-import { MOCK_BILLBOARDS, Billboard } from '@/types/billboard';
+import type { Billboard } from '@/types/billboard';
 import { hoardingAPI } from '@/lib/api/hoarding';
+import { hoardingAgencyProfileAPI } from '@/lib/api/PublicationProfiles/hoardingAgencyProfile';
+import { userAccountAPI } from '@/lib/api/userAccountAPI';
 import toast from 'react-hot-toast';
+import type {
+  HoardingAgencyProfile,
+  HoardingAgencyDetailsData,
+} from '@/types/hoarding';
+import { convertProfileToDetailsData, formatCoverageArea } from '@/types/hoarding';
+import ProfileSettings from '@/components/workspace/settings/ProfileSettings';
+
+type SetupStep = 'profile_settings' | 'agency_profile' | 'complete';
 
 export default function HoardingsPage() {
+  // Setup flow state
+  const [currentStep, setCurrentStep] = useState<SetupStep>('complete');
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [agencyProfile, setAgencyProfile] = useState<HoardingAgencyProfile | null>(null);
+  const [agencyData, setAgencyData] = useState<HoardingAgencyDetailsData>({
+    agencyName: '',
+    gstRate: 18,
+    logo: '',
+    portfolioValue: '',
+    isActive: true,
+    cities: [],
+    states: [],
+  });
+
+  // Tab state
+  const [activeTab, setActiveTab] = useState<'inventory' | 'profile'>('inventory');
+
+  // Billboard state
+  const [billboards, setBillboards] = useState<Billboard[]>([]);
+  const [isLoadingBillboards, setIsLoadingBillboards] = useState(false);
+
+  // Existing state
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedBillboard, setSelectedBillboard] = useState<Billboard | null>(null);
@@ -31,17 +64,188 @@ export default function HoardingsPage() {
   const [typeFilter, setTypeFilter] = useState('');
   const [sortBy, setSortBy] = useState('recent');
 
+  // Initialize workspace
+  useEffect(() => {
+    initializeWorkspace();
+  }, []);
+
+  // Load billboards when workspace is complete
+  useEffect(() => {
+    if (currentStep === 'complete' && activeTab === 'inventory') {
+      loadBillboards();
+    }
+  }, [currentStep, activeTab]);
+
+  const initializeWorkspace = async () => {
+    try {
+      setIsInitializing(true);
+
+      // Step 1: Check user profile settings
+      const profileSettings = await userAccountAPI.getProfile();
+      
+      const isProfileComplete = !!(
+        profileSettings.user.full_name &&
+        profileSettings.user.mobile &&
+        profileSettings.user.email
+      );
+
+      if (!isProfileComplete) {
+        setCurrentStep('profile_settings');
+        setIsInitializing(false);
+        return;
+      }
+
+      // Step 2: Check hoarding agency profile
+      const profile = await hoardingAgencyProfileAPI.getProfile();
+      
+      if (!profile || !profile.id) {
+        setCurrentStep('agency_profile');
+        setIsInitializing(false);
+        return;
+      }
+
+      // Step 3: Load workspace
+      await loadAgencyProfile();
+      setCurrentStep('complete');
+      
+    } catch (error) {
+      console.error('Failed to initialize workspace:', error);
+      toast.error('Failed to initialize workspace');
+    } finally {
+      setIsInitializing(false);
+    }
+  };
+
+  const loadAgencyProfile = async () => {
+    try {
+      const profile = await hoardingAgencyProfileAPI.getProfile();
+      
+      if (profile) {
+        setAgencyProfile(profile);
+        setAgencyData(convertProfileToDetailsData(profile));
+      }
+    } catch (error) {
+      console.error('Failed to load agency profile:', error);
+    }
+  };
+
+  const loadBillboards = async () => {
+    try {
+      setIsLoadingBillboards(true);
+      const response = await hoardingAPI.getBillboards();
+      
+      console.log('📦 Billboard response:', response);
+      
+      // Handle the API response structure: response.data.results
+      const billboardsArray = response?.data?.results || [];
+      
+      if (!Array.isArray(billboardsArray)) {
+        console.warn('⚠️ Unexpected response structure:', response);
+        setBillboards([]);
+        return;
+      }
+      
+      // Convert backend billboards to frontend Billboard type
+      const convertedBillboards: Billboard[] = billboardsArray.map((bb: any) => ({
+        id: bb.id,
+        code: bb.billbord_unique || bb.id.slice(0, 8).toUpperCase(),
+        name: bb.name,
+        location: bb.location_details?.area || '',
+        address: bb.location_details?.address_1 || '',
+        city: bb.location_details?.city?.name || '',
+        state: bb.location_details?.state?.name || '',
+        pinCode: bb.location_details?.pincode || '',
+        latitude: parseFloat(bb.location_details?.latitude || '0'),
+        longitude: parseFloat(bb.location_details?.longitude || '0'),
+        size: bb.physical_specs ? `${bb.physical_specs.width}x${bb.physical_specs.height} ft` : '',
+        width: parseFloat(bb.physical_specs?.width || '0'),
+        height: parseFloat(bb.physical_specs?.height || '0'),
+        type: bb.physical_specs?.media_type?.name || '',
+        litType: bb.physical_specs?.hoarding_details?.lighting_type || 'Non-LIT',
+        heightFromGround: parseFloat(bb.physical_specs?.hoarding_details?.height_from_ground || '0'),
+        viewsPerDay: bb.location_details ? `${bb.location_details.daily_impression || 0}/day` : '0/day',
+        pricePerDay: parseFloat(bb.base_price || '0'),
+        pricePerMonth: parseFloat(bb.base_price || '0') * 30,
+        discount: 10, // Default discount
+        status: mapBackendStatus(bb.current_status),
+        createdAt: new Date(bb.created_at || Date.now()).toLocaleDateString(),
+        imageUrl: bb.media_files?.[0]?.file || undefined,
+      }));
+
+      setBillboards(convertedBillboards);
+      console.log(`✅ Loaded ${convertedBillboards.length} billboards`);
+      
+    } catch (error: any) {
+      console.error('❌ Failed to load billboards:', error);
+      toast.error(error.message || 'Failed to load billboards');
+      setBillboards([]);
+    } finally {
+      setIsLoadingBillboards(false);
+    }
+  };
+
+  // Map backend status to frontend status
+  const mapBackendStatus = (backendStatus: string): 'available' | 'booked' | 'maintenance' => {
+    switch (backendStatus) {
+      case 'available':
+        return 'available';
+      case 'active_currently_booked':
+        return 'booked';
+      case 'under_maintenance':
+      case 'under_construction':
+      case 'temporarily_unavailable':
+        return 'maintenance';
+      default:
+        return 'available';
+    }
+  };
+
+  const handleAgencyProfileSave = async (data: HoardingAgencyDetailsData) => {
+    try {
+      const profile = await hoardingAgencyProfileAPI.updateAgencyDetails(data);
+      
+      setAgencyProfile(profile);
+      setAgencyData(data);
+      setCurrentStep('complete');
+      
+      toast.success('Agency profile saved successfully!');
+      
+    } catch (error: any) {
+      console.error('Failed to save agency profile:', error);
+      toast.error(error.message || 'Failed to save agency profile');
+    }
+  };
+
+  const handleAgencyProfileUpdate = (data: HoardingAgencyDetailsData) => {
+    setAgencyData(data);
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      const profile = await hoardingAgencyProfileAPI.updateAgencyDetails(agencyData);
+      
+      setAgencyProfile(profile);
+      
+      toast.success('Profile updated successfully!');
+      setActiveTab('inventory');
+      
+    } catch (error: any) {
+      console.error('Failed to update profile:', error);
+      toast.error(error.message || 'Failed to update profile');
+    }
+  };
+
   // Stats
   const stats = useMemo(() => ({
-    total: MOCK_BILLBOARDS.length,
-    available: MOCK_BILLBOARDS.filter(b => b.status === 'available').length,
-    booked: MOCK_BILLBOARDS.filter(b => b.status === 'booked').length,
-    maintenance: MOCK_BILLBOARDS.filter(b => b.status === 'maintenance').length,
-  }), []);
+    total: billboards.length,
+    available: billboards.filter(b => b.status === 'available').length,
+    booked: billboards.filter(b => b.status === 'booked').length,
+    maintenance: billboards.filter(b => b.status === 'maintenance').length,
+  }), [billboards]);
 
   // Filtering
   const filteredBillboards = useMemo(() => {
-    let result = [...MOCK_BILLBOARDS];
+    let result = [...billboards];
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -79,7 +283,7 @@ export default function HoardingsPage() {
     }
 
     return result;
-  }, [searchQuery, statusFilter, cityFilter, typeFilter, sortBy]);
+  }, [billboards, searchQuery, statusFilter, cityFilter, typeFilter, sortBy]);
 
   const handleEdit = (billboard: Billboard) => {
     setEditBillboardId(billboard.id);
@@ -97,10 +301,9 @@ export default function HoardingsPage() {
     }
 
     try {
-      // Implement delete API call
-      // await hoardingAPI.deleteBillboard(billboard.id);
+      await hoardingAPI.deleteBillboard(billboard.id);
       toast.success('Billboard deleted successfully');
-      // Refresh list
+      loadBillboards(); // Reload list
     } catch (error: any) {
       console.error('Error deleting billboard:', error);
       toast.error(error.message || 'Failed to delete billboard');
@@ -110,72 +313,263 @@ export default function HoardingsPage() {
   const handleCloseDrawer = () => {
     setIsDrawerOpen(false);
     setEditBillboardId(null);
+    loadBillboards(); // Reload billboards when drawer closes
   };
 
+  // Loading state
+  if (isInitializing) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Initializing workspace...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Profile Settings Step
+  if (currentStep === 'profile_settings') {
+    return (
+      <>
+        <AgencyTopBar userName="Sam" userRole="Admin" accountType="Agency" />
+        
+        <main className="flex-1 overflow-y-auto pt-16">
+          <div className="p-4 md:p-6">
+            <ProfileSettings 
+              onComplete={() => {
+                console.log('✅ Profile settings complete, moving to agency profile');
+                setCurrentStep('agency_profile');
+              }}
+              isInitialSetup={true}
+            />
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  // Agency Profile Setup Step
+  if (currentStep === 'agency_profile') {
+    return (
+      <>
+        <AgencyTopBar userName="Sam" userRole="Admin" accountType="Agency" />
+        
+        <main className="flex-1 overflow-y-auto pt-16">
+          <div className="p-4 md:p-6">
+            <div className="max-w-2xl mx-auto">
+              <div className="bg-card border border-border rounded-xl p-8">
+                <div className="flex items-center gap-3 mb-6">
+                  <Building2 className="w-8 h-8 text-primary" />
+                  <div>
+                    <h1 className="text-2xl font-bold">Setup Hoarding Agency Profile</h1>
+                    <p className="text-muted-foreground">
+                      Configure your agency details to start managing billboards
+                    </p>
+                  </div>
+                </div>
+
+                <HoardingAgencyDetails
+                  onSave={handleAgencyProfileSave}
+                  initialData={agencyData}
+                  isInitialSetup={true}
+                />
+              </div>
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  // Main Workspace
   return (
     <>
       <AgencyTopBar userName="Sam" userRole="Admin" accountType="Agency" />
 
       <main className="flex-1 overflow-y-auto pt-16">
         <div className="p-4 md:p-6">
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-card border border-border rounded-xl p-4 md:p-6 mb-6"
-          >
-            <div className="flex flex-col sm:flex-row justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold">Billboard Inventory</h1>
-                <p className="text-muted-foreground">
-                  Create and manage your billboard inventory
-                </p>
+          {/* Agency Profile Card */}
+          {agencyProfile && (
+            <div className="bg-card border border-border rounded-xl p-6 mb-6">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-4">
+                  {agencyProfile.image ? (
+                    <img
+                      src={agencyProfile.image}
+                      alt={agencyProfile.name}
+                      className="w-16 h-16 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Building2 className="w-8 h-8 text-primary" />
+                    </div>
+                  )}
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-xl font-bold">{agencyProfile.name}</h2>
+                      {agencyProfile.is_active && (
+                        <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {formatCoverageArea(agencyProfile)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <div className="text-sm text-muted-foreground">GST Rate</div>
+                  <div className="text-lg font-semibold">{agencyProfile.campaign_tax}%</div>
+                </div>
               </div>
 
-              <button
-                onClick={() => {
-                  setEditBillboardId(null);
-                  setIsDrawerOpen(true);
-                }}
-                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90"
-              >
-                <Plus className="w-5 h-5" />
-                Create Billboard
-              </button>
+              {/* Stats */}
+              <div className="flex gap-6 pt-4 border-t border-border">
+                <div>
+                  <div className="text-sm text-muted-foreground">Portfolio Value</div>
+                  <div className="font-semibold">{agencyProfile.portfolio_value || 'N/A'}</div>
+                </div>
+                <div>
+                  <div className="text-sm text-muted-foreground">Coverage Cities</div>
+                  <div className="font-semibold">{agencyProfile.coverage_city?.length || 0}</div>
+                </div>
+                <div>
+                  <div className="text-sm text-muted-foreground">Coverage States</div>
+                  <div className="font-semibold">{agencyProfile.coverage_state?.length || 0}</div>
+                </div>
+              </div>
+
+              {/* Tabs */}
+              <div className="flex gap-4 mt-6 pt-4 border-t border-border">
+                <button
+                  onClick={() => setActiveTab('inventory')}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                    activeTab === 'inventory'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Billboard Inventory
+                </button>
+                <button
+                  onClick={() => setActiveTab('profile')}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
+                    activeTab === 'profile'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Settings className="w-4 h-4" />
+                  Profile Settings
+                </button>
+              </div>
             </div>
-          </motion.div>
+          )}
 
-          {/* Stats */}
-          <BillboardStats {...stats} />
+          {/* Tab Content */}
+          {activeTab === 'inventory' ? (
+            <>
+              {/* Header */}
+              <motion.div
+                initial={{ opacity: 0, y: -12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-card border border-border rounded-xl p-4 md:p-6 mb-6"
+              >
+                <div className="flex flex-col sm:flex-row justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl font-bold">Billboard Inventory</h1>
+                    <p className="text-muted-foreground">
+                      Create and manage your billboard inventory
+                    </p>
+                  </div>
 
-          {/* Filters */}
-          <div className="my-6">
-            <BillboardFilters
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              viewMode={viewMode}
-              onViewModeChange={setViewMode}
-              statusFilter={statusFilter}
-              onStatusFilterChange={setStatusFilter}
-              cityFilter={cityFilter}
-              onCityFilterChange={setCityFilter}
-              formatFilter={formatFilter}
-              onFormatFilterChange={setFormatFilter}
-              typeFilter={typeFilter}
-              onTypeFilterChange={setTypeFilter}
-              sortBy={sortBy}
-              onSortChange={setSortBy}
-            />
-          </div>
+                  <button
+                    onClick={() => {
+                      setEditBillboardId(null);
+                      setIsDrawerOpen(true);
+                    }}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90"
+                  >
+                    <Plus className="w-5 h-5" />
+                    Create Billboard
+                  </button>
+                </div>
+              </motion.div>
 
-          {/* Grid */}
-          <BillboardGrid
-            billboards={filteredBillboards}
-            viewMode={viewMode}
-            onView={handleView}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
+              {/* Stats */}
+              <BillboardStats {...stats} />
+
+              {/* Filters */}
+              <div className="my-6">
+                <BillboardFilters
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  viewMode={viewMode}
+                  onViewModeChange={setViewMode}
+                  statusFilter={statusFilter}
+                  onStatusFilterChange={setStatusFilter}
+                  cityFilter={cityFilter}
+                  onCityFilterChange={setCityFilter}
+                  formatFilter={formatFilter}
+                  onFormatFilterChange={setFormatFilter}
+                  typeFilter={typeFilter}
+                  onTypeFilterChange={setTypeFilter}
+                  sortBy={sortBy}
+                  onSortChange={setSortBy}
+                />
+              </div>
+
+              {/* Loading State */}
+              {isLoadingBillboards ? (
+                <div className="flex items-center justify-center py-20">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                    <p className="text-muted-foreground">Loading billboards...</p>
+                  </div>
+                </div>
+              ) : (
+                /* Grid */
+                <BillboardGrid
+                  billboards={filteredBillboards}
+                  viewMode={viewMode}
+                  onView={handleView}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              {/* Profile Settings Tab */}
+              <div className="bg-card border border-border rounded-xl p-8">
+                <h2 className="text-xl font-bold mb-6">Agency Profile Settings</h2>
+                
+                <HoardingAgencyDetails
+                  onUpdate={handleAgencyProfileUpdate}
+                  initialData={agencyData}
+                  isInitialSetup={false}
+                />
+
+                <div className="flex gap-3 pt-6 mt-6 border-t border-border">
+                  <button
+                    onClick={handleSaveProfile}
+                    className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium"
+                  >
+                    Save Changes
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('inventory')}
+                    className="px-6 py-2.5 bg-secondary text-secondary-foreground rounded-lg font-medium"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </main>
 
