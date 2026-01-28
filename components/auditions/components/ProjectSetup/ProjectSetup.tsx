@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useAppSelector } from "@/shared/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { Button } from "../ui/button";
 import { Film, Save, Check, AlertCircle } from "lucide-react";
 import { projectSetupService } from "@/components/auditions/lib/api/audition";
@@ -13,6 +13,8 @@ import { IndustrySection } from "./sections/IndustrySection";
 import { LanguageSection } from "./sections/LanguageSection";
 import { FilmStatusSection } from "./sections/FilmStatusSection";
 import { unknown } from "zod";
+import { api } from "@/shared/lib/api/client";
+import { selectMovie } from "../../redux/auditionSlice";
 
 // Prefill form data from selectedMovie (Redux)
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
@@ -66,6 +68,12 @@ interface LoadingState {
   saving: boolean;
 }
 
+interface ProjectSetupResponse {
+  id: string;
+  is_completed: boolean;
+  [key: string]: unknown; // backend may send more
+}
+
 interface ErrorState {
   projectTypes: string | any;
   genres: string | any;
@@ -86,6 +94,7 @@ export const FILM_STATUS = [
 ];
 
 export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
+  const dispatch = useAppDispatch();
   const [projectData, setProjectData] = useState<ProjectData>({
     filmTitle: "",
     posterImage: null,
@@ -423,6 +432,12 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         onProjectSaved();
       }
 
+      const data = (await api.get(
+        `/audition-projects/project-setup-details/${selectedMovie.id}/`,
+      )) as ProjectSetupResponse;
+
+      dispatch(selectMovie(data));
+
       console.log("Project saved successfully:", response);
     } catch (error: any) {
       const errorMessage =
@@ -433,8 +448,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
       setLoadingState((prev) => ({ ...prev, saving: false }));
     }
   };
-
-  console.log("Project Data State:", projectData);
 
   return (
     <div className="max-w-6xl mx-auto">
