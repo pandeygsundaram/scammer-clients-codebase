@@ -358,7 +358,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
   function buildProjectSetupForm(data: ProjectData, movieId: string) {
     const formData = new FormData();
 
-    if (movieId) formData.append("movie", movieId);
+    if (!selectedMovie.is_completed) formData.append("movie", movieId);
     if (data.filmTitle) formData.append("project_name", data.filmTitle);
     if (data.projectType) formData.append("project_type", data.projectType.id); // Extract ID
     if (data.projectDescription)
@@ -413,13 +413,13 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
 
       const payload: any = buildProjectSetupForm(
         projectData, // Use the main state
-        selectedMovie.movie.id,
+        selectedMovie.id,
       );
       let response = null;
       if (selectedMovie.is_completed) {
         response = await projectSetupService.saveProjectAgain(
           payload,
-          selectedMovie.movie.id,
+          selectedMovie.id,
         );
       } else {
         response = await projectSetupService.saveProject(payload);
