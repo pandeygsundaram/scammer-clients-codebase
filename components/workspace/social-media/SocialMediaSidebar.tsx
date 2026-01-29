@@ -1,4 +1,4 @@
-// components/workspace/SocialMediaSidebar.tsx - COMPLETE DYNAMIC VERSION
+// components/workspace/SocialMediaSidebar.tsx - WITH ENHANCED DEBUGGING
 
 "use client";
 
@@ -55,23 +55,41 @@ export function SocialMediaSidebar() {
         const token = localStorage.getItem('cineartery_auth_token');
         
         if (!token) {
-          console.log('No auth token found');
+          console.log('❌ No auth token found');
           setIsLoadingMenu(false);
           return;
         }
 
+        console.log('🔄 Fetching user profile for sidebar...');
         const response = await userProfileAPI.getProfile(token);
         
+        console.log('📦 User profile response:', response);
+        
         if (response.data && response.data.account_service) {
+          console.log('✅ User services found:', response.data.account_service.length);
+          console.log('📋 Services list:');
+          response.data.account_service.forEach((service, index) => {
+            console.log(`  ${index + 1}. "${service.name}" (ID: ${service.id})`);
+          });
+          
           const routes = getInventoryRoutesForServices(response.data.account_service);
-          console.log('User services:', response.data.account_service);
-          console.log('Generated inventory routes:', routes);
+          
+          console.log('🗺️ Generated inventory routes:', routes.length);
+          routes.forEach((route, index) => {
+            console.log(`  ${index + 1}. ${route.label} -> ${route.href}`);
+          });
+          
+          if (routes.length === 0) {
+            console.warn('⚠️ No inventory routes generated! Check service names in serviceRouteMap');
+          }
+          
           setInventorySubmenu(routes);
         } else {
-          console.log('No services found in user profile');
+          console.warn('⚠️ No services found in user profile');
+          console.log('Profile data structure:', response.data);
         }
       } catch (error) {
-        console.error('Error loading user services:', error);
+        console.error('❌ Error loading user services:', error);
       } finally {
         setIsLoadingMenu(false);
       }
