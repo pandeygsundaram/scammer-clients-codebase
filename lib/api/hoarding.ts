@@ -1,4 +1,4 @@
-// lib/api/hoarding.ts - COMPLETE FILE WITH CORRECT API STRUCTURE
+// lib/api/hoarding.ts - WITH IMPROVED ERROR HANDLING
 
 'use client';
 
@@ -330,7 +330,7 @@ export const hoardingAPI = {
         throw new Error('Not authenticated');
       }
 
-      console.log('📡 Fetching billboards...');
+      console.log('📡 Fetching billboards from:', HOARDING_API_ENDPOINTS.billboard.list);
       
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.list, {
         method: 'GET',
@@ -339,6 +339,26 @@ export const hoardingAPI = {
           'Content-Type': 'application/json',
         },
       });
+      
+      console.log('📥 Billboard API response status:', response.status);
+      
+      // Handle 500 errors gracefully
+      if (response.status === 500) {
+        console.error('❌ Backend error (500): The billboard list endpoint has a server error');
+        console.error('💡 This is a backend issue. Returning empty list for now.');
+        
+        // Return empty structure that matches expected format
+        return {
+          status_code: 500,
+          status: false,
+          message: 'Backend server error - please contact support',
+          data: {
+            results: [],
+            count: 0,
+            total_count: 0,
+          }
+        };
+      }
       
       if (!response.ok) {
         let errorMessage = 'Failed to fetch billboards';
@@ -362,12 +382,28 @@ export const hoardingAPI = {
       }
       
       const data = await response.json();
-      console.log('✅ Billboards fetched:', data);
+      console.log('✅ Billboards fetched successfully:', data);
       
       return data;
       
     } catch (error: any) {
       console.error('❌ Error in getBillboards:', error);
+      
+      // If it's a network error, return empty structure
+      if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
+        console.error('💡 Network error - returning empty list');
+        return {
+          status_code: 0,
+          status: false,
+          message: 'Network error - please check your connection',
+          data: {
+            results: [],
+            count: 0,
+            total_count: 0,
+          }
+        };
+      }
+      
       throw error;
     }
   },
