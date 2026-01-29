@@ -133,7 +133,7 @@ export default function MarketingServicesPage() {
       console.log("✅ Onboarding complete, redirecting to workspace...");
 
       // Use window.location to ensure clean navigation
-      window.location.href = "/workspace";
+      window.location.href = "/workspace/newspaper";
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
       setIsSaving(false);
