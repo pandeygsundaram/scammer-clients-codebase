@@ -1,4 +1,4 @@
-// app/workspace/inventory/hoardings/page.tsx - COMPLETE WITH BACKEND INTEGRATION
+// app/workspace/inventory/hoardings/page.tsx - WITH DYNAMIC USER INFO IN TOP BAR
 
 'use client';
 
@@ -18,6 +18,7 @@ import type { Billboard } from '@/types/billboard';
 import { hoardingAPI } from '@/lib/api/hoarding';
 import { hoardingAgencyProfileAPI } from '@/lib/api/PublicationProfiles/hoardingAgencyProfile';
 import { userAccountAPI } from '@/lib/api/userAccountAPI';
+import { getUserInfo } from '@/lib/utils/getUserInfo';
 import toast from 'react-hot-toast';
 import type {
   HoardingAgencyProfile,
@@ -29,6 +30,14 @@ import ProfileSettings from '@/components/workspace/settings/ProfileSettings';
 type SetupStep = 'profile_settings' | 'agency_profile' | 'complete';
 
 export default function HoardingsPage() {
+  // User info state
+  const [userInfo, setUserInfo] = useState({
+    name: 'User',
+    email: 'user@example.com',
+    role: 'Admin',
+    accountType: 'Hoarding Agency',
+  });
+
   // Setup flow state
   const [currentStep, setCurrentStep] = useState<SetupStep>('complete');
   const [isInitializing, setIsInitializing] = useState(true);
@@ -67,6 +76,7 @@ export default function HoardingsPage() {
   // Initialize workspace
   useEffect(() => {
     initializeWorkspace();
+    loadUserInfo();
   }, []);
 
   // Load billboards when workspace is complete
@@ -75,6 +85,33 @@ export default function HoardingsPage() {
       loadBillboards();
     }
   }, [currentStep, activeTab]);
+
+  const loadUserInfo = async () => {
+    try {
+      // Get user info from utility (stored in localStorage)
+      const info = getUserInfo();
+      
+      // Also fetch from API to get latest data
+      const profileData = await userAccountAPI.getProfile();
+      
+      setUserInfo({
+        name: profileData.user.full_name || info.name || 'User',
+        email: profileData.user.email || info.email || 'user@example.com',
+        role: info.role || 'Admin',
+        accountType: 'Hoarding Agency',
+      });
+    } catch (error) {
+      console.error('Error loading user info:', error);
+      // Fallback to getUserInfo utility
+      const info = getUserInfo();
+      setUserInfo({
+        name: info.name || 'User',
+        email: info.email || 'user@example.com',
+        role: info.role || 'Admin',
+        accountType: 'Hoarding Agency',
+      });
+    }
+  };
 
   const initializeWorkspace = async () => {
     try {
@@ -319,12 +356,22 @@ export default function HoardingsPage() {
   // Loading state
   if (isInitializing) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Initializing workspace...</p>
-        </div>
-      </div>
+      <>
+        <AgencyTopBar 
+          userName={userInfo.name}
+          userEmail={userInfo.email}
+          userRole={userInfo.role}
+          accountType={userInfo.accountType}
+        />
+        <main className="flex-1 overflow-y-auto pt-16">
+          <div className="flex items-center justify-center h-screen">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+              <p className="text-muted-foreground">Initializing workspace...</p>
+            </div>
+          </div>
+        </main>
+      </>
     );
   }
 
@@ -332,7 +379,12 @@ export default function HoardingsPage() {
   if (currentStep === 'profile_settings') {
     return (
       <>
-        <AgencyTopBar userName="Sam" userRole="Admin" accountType="Agency" />
+        <AgencyTopBar 
+          userName={userInfo.name}
+          userEmail={userInfo.email}
+          userRole={userInfo.role}
+          accountType={userInfo.accountType}
+        />
         
         <main className="flex-1 overflow-y-auto pt-16">
           <div className="p-4 md:p-6">
@@ -353,7 +405,12 @@ export default function HoardingsPage() {
   if (currentStep === 'agency_profile') {
     return (
       <>
-        <AgencyTopBar userName="Sam" userRole="Admin" accountType="Agency" />
+        <AgencyTopBar 
+          userName={userInfo.name}
+          userEmail={userInfo.email}
+          userRole={userInfo.role}
+          accountType={userInfo.accountType}
+        />
         
         <main className="flex-1 overflow-y-auto pt-16">
           <div className="p-4 md:p-6">
@@ -385,7 +442,12 @@ export default function HoardingsPage() {
   // Main Workspace
   return (
     <>
-      <AgencyTopBar userName="Sam" userRole="Admin" accountType="Agency" />
+      <AgencyTopBar 
+        userName={userInfo.name}
+        userEmail={userInfo.email}
+        userRole={userInfo.role}
+        accountType={userInfo.accountType}
+      />
 
       <main className="flex-1 overflow-y-auto pt-16">
         <div className="p-4 md:p-6">
