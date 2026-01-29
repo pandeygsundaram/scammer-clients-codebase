@@ -1,4 +1,4 @@
-// lib/api/userProfile.ts - COMPLETE WITH DYNAMIC CAST & CREW SUPPORT
+// lib/api/userProfile.ts - SPLIT BROADCAST MEDIA INTO RADIO & TV
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-backend-to6oqnny4a-el.a.run.app';
 
@@ -153,52 +153,76 @@ export const userProfileAPI = {
 };
 
 // Helper: Map service names to sidebar routes
+// SPECIAL: "Broadcast Media" expands into BOTH Radio AND TV
 export const getInventoryRoutesForServices = (services: UserAccountService[]): Array<{
   id: string;
   label: string;
   href: string;
 }> => {
-  const serviceRouteMap: { [key: string]: { id: string; label: string; href: string } } = {
+  const serviceRouteMap: { [key: string]: { id: string; label: string; href: string }[] } = {
     // Print Media
-    'Print Media': { id: 'news-paper', label: 'News Paper', href: '/workspace' },
-    'Newspapers': { id: 'news-paper', label: 'News Paper', href: '/workspace' },
-    'Magazines': { id: 'magazine', label: 'Magazine', href: '/workspace/magazine' },
+    // Print Media - EXPANDS TO BOTH NEWSPAPER AND MAGAZINE (same as Broadcast Media)
+'Print Media': [
+  { id: 'news-paper', label: 'News Paper', href: '/workspace/newspaper' },
+  { id: 'magazine', label: 'Magazine', href: '/workspace/magazines' },
+],
+
+    'Newspapers': [{ id: 'news-paper', label: 'News Paper', href: '/workspace/newspaper' }],
+    'Magazines': [{ id: 'magazine', label: 'Magazine', href: '/workspace/magazines' }],
 
     // Web Portal
-    'Web Portal News': { id: 'web-portal', label: 'Web Portal', href: '/workspace/web-portal' },
+    'Web Portal News': [{ id: 'web-portal', label: 'Web Portal', href: '/workspace/web-portal' }],
 
-    // Broadcast
-    'Broadcast Media': { id: 'radio', label: 'Radio', href: '/workspace/radio' },
-    'Radio': { id: 'radio', label: 'Radio', href: '/workspace/radio' },
-    'Television': { id: 'tv', label: 'TV', href: '/workspace/tv' },
+    // Broadcast - EXPANDS TO BOTH RADIO AND TV
+    'Broadcast Media': [
+      { id: 'radio', label: 'Radio', href: '/workspace/radio' },
+      { id: 'tv', label: 'TV', href: '/workspace/tv' },
+    ],
+    'Radio': [{ id: 'radio', label: 'Radio', href: '/workspace/radio' }],
+    'Television': [{ id: 'tv', label: 'TV', href: '/workspace/tv' }],
+    'TV': [{ id: 'tv', label: 'TV', href: '/workspace/tv' }],
+    // ✅ Public Presence
+  'Public Presence': [{ id: 'public-presence', label: 'Public Presence', href: '/workspace/public-presence' }],
+  'Public Presence & SEO': [{ id: 'public-presence', label: 'Public Presence', href: '/workspace/public-presence' }],
+
+  // ✅ Posters
+  'Flex & Poster Printing': [{ id: 'posters', label: 'Posters', href: '/workspace/posters' }],
 
     // Transit Media
-    'Transit Media': { id: 'transit-media', label: 'Transit Media', href: '/workspace/transit-media' },
+    'Transit Media': [{ id: 'transit-media', label: 'Transit Media', href: '/workspace/transit-media' }],
 
     // Social Media
-    'Social Media & Influencer': { id: 'social-media', label: 'Social Media', href: '/workspace/social-media' },
+    'Social Media & Influencer': [{ id: 'social-media', label: 'Social Media', href: '/workspace/social-media' }],
 
     // OTT Streaming
-    'OTT Streaming': { id: 'ott', label: 'OTT Streaming', href: '/workspace/ott' },
+    'OTT Streaming': [{ id: 'ott', label: 'OTT Streaming', href: '/workspace/ott' }],
 
     // Digital Services
-    'Digital Paid Service': { id: 'digital', label: 'Digital Ads', href: '/workspace/digital' },
+    'Digital Paid Service': [{ id: 'digital', label: 'Digital Ads', href: '/workspace/digital' }],
 
     // Cinema Hall
-    'Cinema Hall': { id: 'cinema', label: 'Cinema Hall', href: '/workspace/cinema' },
+    'Cinema Hall': [{ id: 'cinema', label: 'Cinema Hall', href: '/workspace/cinema' }],
 
     // Hoardings
-    'Hoardings': { id: 'hoardings', label: 'Hoardings', href: '/workspace/hoardings' },
+    'Hoardings': [{ id: 'hoardings', label: 'Hoardings', href: '/workspace/hoardings' }],
   };
 
   const routes: Array<{ id: string; label: string; href: string }> = [];
   const addedIds = new Set<string>();
 
   services.forEach(service => {
-    const route = serviceRouteMap[service.name];
-    if (route && !addedIds.has(route.id)) {
-      routes.push(route);
-      addedIds.add(route.id);
+    const routeList = serviceRouteMap[service.name];
+      console.log('🔍 Mapping service:', service.name, '->', routeList);
+    if (routeList) {
+      // Add all routes from this service (important for Broadcast Media which has 2)
+      routeList.forEach(route => {
+        if (!addedIds.has(route.id)) {
+          routes.push(route);
+          addedIds.add(route.id);
+        }
+      });
+    } else {
+          console.warn('⚠️ No mapping for:', service.name);
     }
   });
 
