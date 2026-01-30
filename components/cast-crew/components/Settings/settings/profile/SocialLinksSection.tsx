@@ -1,9 +1,9 @@
 "use client";
 
 import { Globe } from "lucide-react";
-import { ProfileSectionCard } from "../../../../custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../custom-ui/TextField";
-import { TextareaField } from "../../../../custom-ui/TextareaField";
+import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
+import { TextField } from "../../../../lib/custom-ui/TextField";
+import { TextareaField } from "../../../../lib/custom-ui/TextareaField";
 import { BaseProfileFormData } from "@/components/cast-crew/lib/types/baseProfile";
 
 interface SocialLinksSectionProps {
@@ -59,7 +59,10 @@ export function SocialLinksSection({
   ];
 
   return (
-    <ProfileSectionCard title="Social Media & Online Presence" description="Social links">
+    <ProfileSectionCard
+      title="Social Media & Online Presence"
+      description="Social links"
+    >
       <div className="grid grid-cols-2 gap-4">
         {socialLinks.map((link) => (
           <TextField

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -8,54 +7,12 @@ import {
   CardHeader,
   CardTitle,
 } from "../ui/card";
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Textarea } from "../ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
-import { Checkbox } from "../ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { ScrollArea } from "../ui/scroll-area";
 import { Separator } from "../ui/separator";
-import { Alert, AlertDescription } from "../ui/alert";
-import {
-  Users,
-  Briefcase,
-  FileText,
-  Video,
-  Calendar,
-  MapPin,
-  DollarSign,
-  Shield,
-  Info,
-  Plus,
-  Trash2,
-  Edit,
-  Copy,
-  Send,
-  Save,
-  Film,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Camera,
-  Clapperboard,
-  Star,
-  Award,
-  Heart,
-  Zap,
-} from "lucide-react";
-// import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
-import { useAppSelector } from "@/shared/store/hooks";
-import { api } from "@/shared/lib/api/client";
-// Component: Roles Sidebar
+import { Users, DollarSign, Trash2, Edit, Copy, Send, Zap } from "lucide-react";
+
 export default function RolesSidebar({
   roles,
   onEdit,

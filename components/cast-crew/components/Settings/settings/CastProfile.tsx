@@ -17,26 +17,24 @@ import type { CastProfileFormData } from "../../../lib/types/castProfile";
 
 import {
   initializeEmptyFormData,
-  transformCastProfileToFormData,
 } from "../../../lib/utils/formDataTransform.base";
 import SpecialSkills from "./profile/SpecialSkills";
 import { api } from "@/shared/lib/api/client";
 import { saveProfile } from "@/components/cast-crew/lib/hooks/hooks";
 import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
+import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 
 export function CastProfile() {
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
   >("onboarding");
-  const [formData, setFormData] = useState<CastProfileFormData>(
+  const [formData, setFormData] = useState<CastProfileFormData | CrewProfileFormData>(
     initializeEmptyFormData(),
   );
 
-  const handleFormDataChange = (updates: Partial<CastProfileFormData>) => {
-    setFormData((prev) => ({ ...prev, ...updates }));
+  const handleFormDataChange = (updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData> | any) => {
+    setFormData((prev) => ({ ...prev, ...updates } as CastProfileFormData));
   };
-
-  console.log("formData:", formData);
 
   function handleSubmit(): any {
     return handleSubmitProfile(formData, "cast");
@@ -51,7 +49,7 @@ export function CastProfile() {
           onFormDataChange={handleFormDataChange}
         />
         <PhysicalAttributesSection
-          formData={formData}
+          formData={formData as CastProfileFormData}
           onFormDataChange={handleFormDataChange}
         />
         <SkillsSection

@@ -46,43 +46,6 @@ export function Settings() {
         </div>
       </div>
 
-      {/* Profile Type Selector */}
-      {/* <Card className="border border-zinc-200 rounded-2xl shadow-sm bg-white overflow-hidden">
-        <div className="p-6 sm:p-8">
-          <h3 className="text-zinc-900 font-semibold text-xs uppercase tracking-widest mb-4">
-            Profile Type
-          </h3>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <button
-              onClick={() => setProfileType("cast")}
-              className={`flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-xl font-semibold text-sm transition-all border ${
-                profileType === "cast"
-                  ? "bg-[#007FFF] text-white border-[#007FFF] shadow-md ring-4 ring-[#007FFF]/10"
-                  : "bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50"
-              }`}
-            >
-              <User className="w-5 h-5" />
-              Cast / Actor Profile
-            </button>
-            <button
-              onClick={() => setProfileType("crew")}
-              className={`flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-xl font-semibold text-sm transition-all border ${
-                profileType === "crew"
-                  ? "bg-[#007FFF] text-white border-[#007FFF] shadow-md ring-4 ring-[#007FFF]/10"
-                  : "bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50"
-              }`}
-            >
-              <Users className="w-5 h-5" />
-              Crew / Technician Profile
-            </button>
-          </div>
-          <p className="text-zinc-500 text-sm mt-4">
-            Select your primary role. You can create and maintain both profile
-            types separately.
-          </p>
-        </div>
-      </Card> */}
-
       {/* Settings Tabs */}
       <Tabs
         value={activeTab}
@@ -101,8 +64,6 @@ export function Settings() {
               { id: "payment", label: "Payment Details" },
               { id: "account-security", label: "Account & Security" },
               { id: "notifications", label: "Notifications" },
-              // { id: "privacy", label: "Privacy" },
-              // { id: "preferences", label: "Preferences" },
             ].map((tab) => (
               <TabsTrigger
                 key={tab.id}
@@ -138,7 +99,7 @@ export function Settings() {
             <PaymentDetails />
           </TabsContent>
 
-          {/* <TabsContent
+          <TabsContent
             value="account-security"
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
@@ -150,7 +111,7 @@ export function Settings() {
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
             <Notifications />
-          </TabsContent> */}
+          </TabsContent>
         </div>
       </Tabs>
     </div>

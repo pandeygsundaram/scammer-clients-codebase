@@ -1,13 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
@@ -18,40 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { Button } from "../ui/button";
-import { Badge } from "../ui/badge";
 import { Checkbox } from "../ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { ScrollArea } from "../ui/scroll-area";
 import { Separator } from "../ui/separator";
-import { Alert, AlertDescription } from "../ui/alert";
-import {
-  Users,
-  Briefcase,
-  FileText,
-  Video,
-  Calendar,
-  MapPin,
-  DollarSign,
-  Shield,
-  Info,
-  Plus,
-  Trash2,
-  Edit,
-  Copy,
-  Send,
-  Save,
-  Film,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Camera,
-  Clapperboard,
-  Star,
-  Award,
-  Heart,
-  Zap,
-} from "lucide-react";
+import { Calendar } from "lucide-react";
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
@@ -123,80 +85,6 @@ export default function ProductionDetails({
           </div>
         </div>
       </div>
-
-      {/* {isCast && (
-        <>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="productionType" className="font-semibold">
-                Production Type
-              </Label>
-              <Select
-                value={formData.productionType}
-                onValueChange={(v) => updateField("productionType", v)}
-              >
-                <SelectTrigger id="productionType" className="mt-2">
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Feature Film">Feature Film</SelectItem>
-                  <SelectItem value="Short Film">Short Film</SelectItem>
-                  <SelectItem value="Web Series">Web Series</SelectItem>
-                  <SelectItem value="TV Series">TV Series</SelectItem>
-                  <SelectItem value="TV Movie">TV Movie</SelectItem>
-                  <SelectItem value="Commercial">Commercial / Ad</SelectItem>
-                  <SelectItem value="Music Video">Music Video</SelectItem>
-                  <SelectItem value="Documentary">Documentary</SelectItem>
-                  <SelectItem value="Student Film">Student Film</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label htmlFor="productionBudget" className="font-semibold">
-                Production Budget Range
-              </Label>
-              <Select
-                value={formData.productionBudget}
-                onValueChange={(v) => updateField("productionBudget", v)}
-              >
-                <SelectTrigger id="productionBudget" className="mt-2">
-                  <SelectValue placeholder="Select budget" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Micro Budget">
-                    Micro Budget (&lt; ₹50L)
-                  </SelectItem>
-                  <SelectItem value="Low Budget">
-                    Low Budget (₹50L - ₹5Cr)
-                  </SelectItem>
-                  <SelectItem value="Medium Budget">
-                    Medium Budget (₹5Cr - ₹25Cr)
-                  </SelectItem>
-                  <SelectItem value="High Budget">
-                    High Budget (&gt; ₹25Cr)
-                  </SelectItem>
-                  <SelectItem value="Studio">Studio Production</SelectItem>
-                  <SelectItem value="Undisclosed">Undisclosed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="shootingFormat" className="font-semibold">
-              Shooting Format
-            </Label>
-            <Input
-              id="shootingFormat"
-              placeholder="e.g., Digital (RED, ARRI), Film (35mm), 4K"
-              value={formData.shootingFormat}
-              onChange={(e) => updateField("shootingFormat", e.target.value)}
-              className="mt-2"
-            />
-          </div>
-        </>
-      )} */}
 
       <Separator />
 
@@ -427,38 +315,6 @@ export default function ProductionDetails({
                   </label>
                 </div>
 
-                {/* <div className="flex items-center space-x-2 p-3 border rounded">
-                <Checkbox
-                  id="stuntWork"
-                  checked={formData.stuntWork}
-                  onCheckedChange={(checked) =>
-                    updateField("stuntWork", checked)
-                  }
-                />
-                <label
-                  htmlFor="stuntWork"
-                  className="text-sm cursor-pointer font-medium"
-                >
-                  Stunt Work Required
-                </label>
-              </div> */}
-
-                {/* <div className="flex items-center space-x-2 p-3 border rounded">
-                <Checkbox
-                  id="stuntCoordinator"
-                  checked={formData.stuntCoordinator}
-                  onCheckedChange={(checked) =>
-                    updateField("stuntCoordinator", checked)
-                  }
-                />
-                <label
-                  htmlFor="stuntCoordinator"
-                  className="text-sm cursor-pointer font-medium"
-                >
-                  Stunt Coordinator Available
-                </label>
-              </div> */}
-
                 <div className="flex items-center space-x-2 p-3 border rounded">
                   <Checkbox
                     id="specialEffects"
@@ -474,62 +330,7 @@ export default function ProductionDetails({
                     Special Effects / VFX
                   </label>
                 </div>
-
-                {/* <div className="flex items-center space-x-2 p-3 border rounded">
-                <Checkbox
-                  id="workingWithAnimals"
-                  checked={formData.workingWithAnimals}
-                  onCheckedChange={(checked) =>
-                    updateField("workingWithAnimals", checked)
-                  }
-                />
-                <label
-                  htmlFor="workingWithAnimals"
-                  className="text-sm cursor-pointer font-medium"
-                >
-                  Working with Animals
-                </label>
-              </div> */}
-
-                {/* <div className="flex items-center space-x-2 p-3 border rounded">
-                <Checkbox
-                  id="workingWithChildren"
-                  checked={formData.workingWithChildren}
-                  onCheckedChange={(checked) =>
-                    updateField("workingWithChildren", checked)
-                  }
-                />
-                <label
-                  htmlFor="workingWithChildren"
-                  className="text-sm cursor-pointer font-medium"
-                >
-                  Working with Children
-                </label>
-              </div> */}
               </div>
-
-              {/* Violence Level Selector */}
-              {/* <div className="mt-4">
-              <Label htmlFor="violenceLevel" className="text-sm">
-                Violence Level
-              </Label>
-              <Select
-                value={formData.violenceLevel}
-                onValueChange={(v) => updateField("violenceLevel", v)}
-              >
-                <SelectTrigger id="violenceLevel" className="mt-2">
-                  <SelectValue placeholder="Select level" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(content["Violence Level"] || []).map((level) => (
-                    <SelectItem key={level.id} value={level.value}>
-                      {level.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div> */}
-
               {/* Sensitive Content Warning */}
               <div className="mt-4">
                 <Label htmlFor="sensitiveContent" className="text-sm">

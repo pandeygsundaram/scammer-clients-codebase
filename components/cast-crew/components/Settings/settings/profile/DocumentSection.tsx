@@ -4,32 +4,57 @@
 "use client";
 
 import { Plus, User } from "lucide-react";
-import { ProfileSectionCard } from "@/components/cast-crew/custom-ui/ProfileSectionCard";
+import { ProfileSectionCard } from "@/components/cast-crew/lib/custom-ui/ProfileSectionCard";
 import type { CastProfileFormData } from "@/components/cast-crew/lib/types/castProfile";
+import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 
 interface DocumentsSectionProps {
-  formData: CastProfileFormData;
-  onFormDataChange: (data: Partial<CastProfileFormData>) => void;
+  formData: CastProfileFormData | CrewProfileFormData;
+  onFormDataChange: (data: Partial<CastProfileFormData> | Partial<CrewProfileFormData>) => void;
 }
 
 export function DocumentsSection({
   formData,
   onFormDataChange,
 }: DocumentsSectionProps) {
+  const isCast = "images" in formData;
+  const mediaFiles: File[] = isCast
+    ? formData.images
+    : (formData as CrewProfileFormData).documents;
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files) {
-      const newImages = Array.from(files);
-      onFormDataChange({
-        images: [...formData.images, ...newImages],
-      });
+      const newFiles = Array.from(files);
+      if (isCast) {
+        onFormDataChange({
+          images: [...(formData as CastProfileFormData).images, ...newFiles],
+        });
+      } else {
+        onFormDataChange({
+          documents: [
+            ...(formData as CrewProfileFormData).documents,
+            ...newFiles,
+          ],
+        });
+      }
     }
   };
 
   const removeImage = (index: number) => {
-    onFormDataChange({
-      images: formData.images.filter((_, i) => i !== index),
-    });
+    if (isCast) {
+      onFormDataChange({
+        images: (formData as CastProfileFormData).images.filter(
+          (_: File, i: number) => i !== index,
+        ),
+      });
+    } else {
+      onFormDataChange({
+        documents: (formData as CrewProfileFormData).documents.filter(
+          (_: File, i: number) => i !== index,
+        ),
+      });
+    }
   };
 
   return (
@@ -51,7 +76,7 @@ export function DocumentsSection({
             </span>
             <div className="flex items-baseline gap-1 bg-zinc-100 px-3 py-1 rounded-full">
               <span className="text-zinc-900 font-bold">
-                {formData.images.length}
+                {mediaFiles.length}
               </span>
               <span className="text-zinc-400 text-xs font-medium">/ 15</span>
             </div>
@@ -112,7 +137,7 @@ export function DocumentsSection({
           </label>
 
           {/* Uploaded Images */}
-          {formData.images.map((image, idx) => (
+          {mediaFiles.map((image: File, idx: number) => (
             <div
               key={idx}
               className="aspect-[3/4] relative rounded-2xl bg-gradient-to-br from-zinc-100 to-zinc-50 border border-zinc-200 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-300 transition-all"
@@ -153,7 +178,7 @@ export function DocumentsSection({
           ))}
 
           {/* Empty Slots */}
-          {Array.from({ length: Math.max(0, 5 - formData.images.length) }).map(
+          {Array.from({ length: Math.max(0, 5 - mediaFiles.length) }).map(
             (_, i) => (
               <div
                 key={`empty-${i}`}

@@ -42,10 +42,6 @@ export type DepartmentTypeUnion =
   | "Editing"
   | "VFX";
 
-// ============================================================================
-// ENUMS AND CONSTANTS
-// ============================================================================
-
 export enum RoleType {
   LEAD = "Lead",
   SUPPORTING = "Supporting",
