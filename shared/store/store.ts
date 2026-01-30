@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import auditionReducer from "@/components/auditions/redux/auditionSlice";
-import castCrewReducer from "@/components/castCrew/redux/castCrewSlice";
+import castCrewReducer from "@/components/cast-crew/redux/castCrewSlice";
 
 import storage from "redux-persist/lib/storage";
 import { persistReducer, persistStore } from "redux-persist";
