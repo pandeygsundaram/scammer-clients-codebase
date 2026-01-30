@@ -1,0 +1,32 @@
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "../ui/card";
+import { Separator } from "../ui/seperator";
+
+export function ProfileSectionCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card className="shadow-sm border-zinc-200 rounded-xl">
+      <CardHeader className="pb-4">
+        <CardTitle>{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+
+      <CardContent className="space-y-5">
+        <Separator />
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
