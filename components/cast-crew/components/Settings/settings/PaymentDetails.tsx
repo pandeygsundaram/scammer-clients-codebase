@@ -25,6 +25,16 @@ import {
   Plus,
 } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
+import { SelectField } from "@/components/cast-crew/lib/custom-ui/SelectField";
+
+export const BUSINESS_TYPE_CHOICES = [
+  { id: "individual", name: "Individual / Freelancer" },
+  { id: "partnership", name: "Partnership" },
+  { id: "private_limited", name: "Private Limited" },
+  { id: "public_limited", name: "Public Limited" },
+  { id: "llp", name: "Limited Liability Partnership" },
+  { id: "sole_proprietorship", name: "Sole Proprietorship" },
+];
 
 export function PaymentDetails() {
   const [paymentMode, setPaymentMode] = useState<
@@ -48,19 +58,23 @@ export function PaymentDetails() {
     return res.results;
   };
 
+  const [states, setStates] = useState([]);
+
   useEffect(() => {
     const loadMasters = async () => {
       try {
-        const [paymentCycleData, otPolicyData, taxationData] =
+        const [paymentCycleData, otPolicyData, taxationData, states]: any =
           await Promise.all([
             fetchPaymentMaster("crew_payment_cycle"),
             fetchPaymentMaster("crew_ot_policy"),
             fetchPaymentMaster("crew_taxation"),
+            api.get("/hoarding/state-list/"),
           ]);
 
         setPaymentCycles(paymentCycleData);
         setOtPolicies(otPolicyData);
         setTaxations(taxationData);
+        setStates(states.results);
       } catch (err) {
         console.error("Failed to load payment masters", err);
       }
@@ -109,9 +123,9 @@ export function PaymentDetails() {
     (showDailyAllowance ? parseInt(convenienceFee || "0") : 0);
   const [form, setForm] = useState({
     // payment
-    paymentCycle: "50-wrap",
-    otPolicy: "standard",
-    taxation: "unregistered",
+    paymentCycle: "",
+    otPolicy: "",
+    taxation: "",
     cancellationTerms: "",
 
     // billing
@@ -120,7 +134,7 @@ export function PaymentDetails() {
     gstNumber: "",
     tanNumber: "",
     tdsType: "yes",
-    businessType: "individual",
+    businessType: "",
     billingEmail: "",
     invoiceFormat: "standard",
 
@@ -137,7 +151,7 @@ export function PaymentDetails() {
     ifscCode: "",
 
     // upi
-    upiId: "artist@paytm",
+    upiId: "",
   });
 
   console.log("form Data", form);
@@ -1131,24 +1145,6 @@ export function PaymentDetails() {
                         />
                       </div>
 
-                      {/* <div className="space-y-2">
-                        <Label
-                          htmlFor="accountType"
-                          className="text-zinc-700 text-sm font-medium"
-                        >
-                          Account Type
-                        </Label>
-                        <Select defaultValue="savings">
-                          <SelectTrigger className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="savings">Savings</SelectItem>
-                            <SelectItem value="current">Current</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div> */}
-
                       <div className="space-y-2">
                         <Label
                           htmlFor="accountNumber"
@@ -1553,20 +1549,15 @@ export function PaymentDetails() {
                       onValueChange={(v) => updateForm("businessType", v)}
                     >
                       <SelectTrigger className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:ring-0 focus:border-[#007FFF] focus:ring-offset-0 transition-colors hover:border-zinc-300">
-                        <SelectValue />
+                        <SelectValue placeholder="Select business type" />
                       </SelectTrigger>
+
                       <SelectContent className="rounded-lg border-zinc-200">
-                        <SelectItem value="individual">
-                          Individual / Freelancer
-                        </SelectItem>
-                        <SelectItem value="proprietorship">
-                          Sole Proprietorship
-                        </SelectItem>
-                        <SelectItem value="partnership">Partnership</SelectItem>
-                        <SelectItem value="llp">LLP</SelectItem>
-                        <SelectItem value="private_limited">
-                          Private Limited
-                        </SelectItem>
+                        {BUSINESS_TYPE_CHOICES.map((item) => (
+                          <SelectItem key={item.id} value={item.id}>
+                            {item.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -1631,21 +1622,12 @@ export function PaymentDetails() {
                     >
                       State *
                     </Label>
-                    <Select
+                    <SelectField
+                      label="State"
+                      options={states}
                       value={form.state}
-                      onValueChange={(v) => updateForm("state", v)}
-                    >
-                      <SelectTrigger className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:ring-0 focus:border-[#007FFF] focus:ring-offset-0 transition-colors hover:border-zinc-300">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-lg border-zinc-200">
-                        <SelectItem value="maharashtra">Maharashtra</SelectItem>
-                        <SelectItem value="delhi">Delhi</SelectItem>
-                        <SelectItem value="karnataka">Karnataka</SelectItem>
-                        <SelectItem value="tamilnadu">Tamil Nadu</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      onValueChange={(value) => updateForm("state", value)}
+                    />
                   </div>
 
                   <div className="space-y-2">

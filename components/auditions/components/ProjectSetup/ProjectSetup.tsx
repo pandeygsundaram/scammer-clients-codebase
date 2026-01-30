@@ -16,7 +16,6 @@ import { unknown } from "zod";
 import { api } from "@/shared/lib/api/client";
 import { selectMovie } from "../../redux/auditionSlice";
 
-// Prefill form data from selectedMovie (Redux)
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
   console.log("film", data);
@@ -31,7 +30,6 @@ function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
     posterImage: data.image,
   };
 }
-
 export interface ProjectData {
   filmTitle: string;
   posterImage: null | File;
@@ -46,19 +44,6 @@ export interface ProjectData {
 interface ProjectSetupProps {
   onProjectSaved?: () => void;
 }
-
-interface ApiData {
-  projectTypes: string[];
-  genres: string[];
-  statuses: string[];
-  industries: string[];
-  languages: string[];
-  genreLabel: string;
-  statusLabel: string;
-  descriptionPlaceholder: string;
-  descriptionHint: string;
-}
-
 interface LoadingState {
   projectTypes: boolean;
   genres: boolean;
@@ -108,9 +93,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
 
   const [originalData, setOriginalData] = useState<ProjectData | null>(null);
   const [apiData, setApiData] = useState<any>([]);
-  // const fileInputRef = useRef<HTMLInputElement>(null);
-  // const [imagePreview, setImagePreview] = useState<string>("");
-  // const [uploadingImage, setUploadingImage] = useState(false);
   const selectedMovie = useAppSelector(
     (state: any) => state.audition.selectedMovie,
   );
@@ -147,9 +129,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
   useEffect(() => {
     const loadProjectTypes = async () => {
       try {
-        // setLoadingState((prev) => ({ ...prev, projectTypes: true }));
-        // setErrorState((prev) => ({ ...prev, projectTypes: null }));
-
         const res: any = await projectSetupService.loadProjectTypes();
         const types = res.results || [];
         console.log(types, "Loaded project types:");
@@ -178,8 +157,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         setLoadingState((prev) => ({ ...prev, genres: true }));
         setErrorState((prev) => ({ ...prev, genres: null }));
 
-        // const projectTypeParam = projectData.projectType;
-
         const res: any = await projectSetupService.loadGenres(
           projectData.projectType.code,
           false,
@@ -190,12 +167,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           ...prev,
           genres: genres,
         }));
-
-        // Reset genre selection when project type changes
-        // setProjectData((prev) => ({
-        //   ...prev,
-        //   genre: [],
-        // }));
       } catch (error: any) {
         const errorMessage = error?.message || "Failed to load genres";
         setErrorState((prev) => ({ ...prev, genres: errorMessage }));

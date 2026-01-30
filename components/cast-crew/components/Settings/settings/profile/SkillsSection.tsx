@@ -2,15 +2,18 @@
 
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
-import { ProfileSectionCard } from "../../../../custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../custom-ui/TextField";
-import { SelectField } from "../../../../custom-ui/SelectField";
+import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
+import { TextField } from "../../../../lib/custom-ui/TextField";
+import { SelectField } from "../../../../lib/custom-ui/SelectField";
 import { Button } from "../../../../ui/button";
 import type {
   CastProfileFormData,
   EducationItem,
 } from "../../../../lib/types/castProfile";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
+
+type CastExperienceLevel = CastProfileFormData["experience_level"];
+type ActingSkillItem = { name: string; experience: string };
 
 interface SkillsSectionProps {
   formData: CastProfileFormData | CrewProfileFormData;
@@ -42,12 +45,18 @@ export function SkillsSection({
     "Basic" | "Intermediate" | "Experienced"
   >("Experienced");
 
+  const actingLevel: ActingSkillItem[] =
+    "acting_level" in formData.experience_level
+      ? formData.experience_level.acting_level
+      : [];
+
   const handleExperienceChange = (field: string, value: string | number) => {
     onFormDataChange({
       experience_level: {
         ...formData.experience_level,
+        acting_level: actingLevel,
         [field]: value,
-      },
+      } as CastExperienceLevel,
     });
   };
 
@@ -72,13 +81,14 @@ export function SkillsSection({
   // };
 
   const removeSkill = (skillName: string) => {
+    const nextActingLevel = actingLevel.filter(
+      (s: ActingSkillItem) => s.name !== skillName,
+    );
     onFormDataChange({
       experience_level: {
         ...formData.experience_level,
-        acting_level: formData.experience_level?.acting_level?.filter(
-          (s) => s.name !== skillName,
-        ),
-      },
+        acting_level: nextActingLevel,
+      } as CastExperienceLevel,
     });
   };
 
@@ -138,8 +148,9 @@ export function SkillsSection({
   const addActingSkill = () => {
     if (!newActingSkill.trim()) return;
 
-    const alreadyExists = formData.experience_level?.acting_level?.some(
-      (s) => s.name.toLowerCase() === newActingSkill.trim().toLowerCase(),
+    const alreadyExists = actingLevel.some(
+      (s: ActingSkillItem) =>
+        s.name.toLowerCase() === newActingSkill.trim().toLowerCase(),
     );
 
     if (alreadyExists) return;
@@ -148,13 +159,13 @@ export function SkillsSection({
       experience_level: {
         ...formData.experience_level,
         acting_level: [
-          ...formData.experience_level.acting_level,
+          ...actingLevel,
           {
             name: newActingSkill.trim(),
             experience: newActingExperience,
           },
         ],
-      },
+      } as CastExperienceLevel,
     });
 
     setNewActingSkill("");
@@ -197,7 +208,7 @@ export function SkillsSection({
 
             {/* Added skills list */}
             <div className="flex flex-wrap gap-2">
-              {formData.experience_level?.acting_level?.map((skill) => (
+              {actingLevel.map((skill: ActingSkillItem) => (
                 <span
                   key={skill.name}
                   className="inline-flex items-center gap-1 px-3 py-1.5 bg-white text-zinc-700 border border-zinc-200 rounded-lg text-sm font-medium shadow-sm"
@@ -239,7 +250,11 @@ export function SkillsSection({
                 { id: "Experienced", name: "Experienced" },
               ]}
               value={newActingExperience}
-              onValueChange={(e) => setNewActingExperience(e as any)}
+              onValueChange={(value) =>
+                setNewActingExperience(
+                  value as "Basic" | "Intermediate" | "Experienced",
+                )
+              }
             />
 
             <Button

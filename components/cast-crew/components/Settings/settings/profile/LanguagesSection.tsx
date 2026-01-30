@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Globe, Plus, X } from "lucide-react";
-import { ProfileSectionCard } from "../../../../custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../custom-ui/TextField";
-import { SelectField } from "../../../../custom-ui/SelectField";
+import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
+import { TextField } from "../../../../lib/custom-ui/TextField";
+import { SelectField } from "../../../../lib/custom-ui/SelectField";
 import { Button } from "../../../../ui/button";
 import type {
   CastProfileFormData,

@@ -1,9 +1,3 @@
-/**
- * Centralized hooks for auditions module
- * All audition-related hooks consolidated in one place
- * @module auditions/lib/hooks
- */
-
 "use client";
 
 import { useEffect, useCallback } from "react";
@@ -23,17 +17,12 @@ import {
   toggleSelectAudition,
 } from "@/components/auditions/redux/auditionSlice";
 
-/**
- * Main hook for auditions data and operations
- * Provides access to auditions list, filters, selection, and CRUD operations
- */
 export const useAuditions = () => {
   const dispatch = useAppDispatch();
   const state = useAppSelector((state) => state.audition);
 
   // Load on mount
   useEffect(() => {
-    // dispatch(fetchAuditionById(state.filters));
     dispatch(fetchStatistics());
   }, []);
 
@@ -66,10 +55,6 @@ export const useAuditions = () => {
   };
 };
 
-/**
- * Hook for audition filter management
- * Provides filter state and update functions for search, status, sort
- */
 export const useAuditionFilters = () => {
   const { filters, setFilters, loadAuditions } = useAuditions();
 
@@ -106,10 +91,6 @@ export const useAuditionFilters = () => {
   };
 };
 
-/**
- * Hook for audition action handlers (create, update, delete)
- * Wraps CRUD operations with toast notifications
- */
 export const useAuditionActions = () => {
   const { create: createNew, update, delete: deleteAudition } = useAuditions();
   const { toast } = useToast();

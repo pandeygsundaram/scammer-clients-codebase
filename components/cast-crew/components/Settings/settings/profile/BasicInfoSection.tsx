@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ProfileSectionCard } from "@/components/cast-crew/custom-ui/ProfileSectionCard";
-import { TextField } from "@/components/cast-crew/custom-ui/TextField";
-import { SelectField } from "@/components/cast-crew/custom-ui/SelectField";
-import { TextareaField } from "@/components/cast-crew/custom-ui/TextareaField";
+import { ProfileSectionCard } from "@/components/cast-crew/lib/custom-ui/ProfileSectionCard";
+import { TextField } from "@/components/cast-crew/lib/custom-ui/TextField";
+import { SelectField } from "@/components/cast-crew/lib/custom-ui/SelectField";
+import { TextareaField } from "@/components/cast-crew/lib/custom-ui/TextareaField";
 import type { CastProfileFormData } from "../../../../lib/types/castProfile";
 import { api } from "@/shared/lib/api/client";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
@@ -48,33 +48,6 @@ export function BasicInfoSection({
   const handleChange = (field: string, value: string | number) => {
     onFormDataChange({ [field]: value });
   };
-
-  // useEffect(() => {
-  //   const fetchAll = async () => {
-  //     try {
-  //       const [genderRes, deptRes, stateRes] = await Promise.all([
-  //         api.get("/audition-projects/gender-category/?paginate=False"),
-  //         api.get("/department"),
-  //         api.get("/hoarding/state-list/"),
-  //       ]);
-
-  //       // Gender
-  //       setGenders(genderRes.results);
-
-  //       // Departments
-  //       setDepartments(deptRes);
-
-  //       // States
-  //       setStates(stateRes.results);
-  //     } catch (err) {
-  //       console.error("Failed to load basic info data", err);
-  //     }
-  //   };
-
-  //   fetchAll();
-  // }, []);
-
-  console.log("formData", formData);
 
   useEffect(() => {
     const fetchAll = async () => {

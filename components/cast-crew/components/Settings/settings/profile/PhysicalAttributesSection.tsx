@@ -1,9 +1,8 @@
 "use client";
 
-import { PersonStanding } from "lucide-react";
-import { ProfileSectionCard } from "../../../../custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../custom-ui/TextField";
-import { SelectField } from "../../../../custom-ui/SelectField";
+import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
+import { TextField } from "../../../../lib/custom-ui/TextField";
+import { SelectField } from "../../../../lib/custom-ui/SelectField";
 import type { CastProfileFormData } from "../../../../lib/types/castProfile";
 import { useEffect, useState } from "react";
 import { api } from "@/shared/lib/api/client";
@@ -96,16 +95,22 @@ export function PhysicalAttributesSection({
 
           <SelectField
             label="Body Type"
-            options={attributesMap["Body Type"] || []}
+            options={(attributesMap["Body Type"] || []).map((o) => ({
+              id: o.id,
+              name: o.label,
+            }))}
             value={formData.physical_attribute.body_type}
-            onValueChange={(e) => handlePhysicalChange("body_type", e)}
+            onValueChange={(value) => handlePhysicalChange("body_type", value)}
           />
 
           <SelectField
             label="Complexion"
-            options={attributesMap["Skin Tone"] || []}
+            options={(attributesMap["Skin Tone"] || []).map((o) => ({
+              id: o.id,
+              name: o.label,
+            }))}
             value={formData.physical_attribute.complexion}
-            onValueChange={(e) => handlePhysicalChange("complexion", e)}
+            onValueChange={(value) => handlePhysicalChange("complexion", value)}
           />
         </div>
 
@@ -113,30 +118,42 @@ export function PhysicalAttributesSection({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-zinc-100">
           <SelectField
             label="Eye Color"
-            options={attributesMap["Eye Color"] || []}
+            options={(attributesMap["Eye Color"] || []).map((o) => ({
+              id: o.id,
+              name: o.label,
+            }))}
             value={formData.physical_attribute.eye_color}
-            onValueChange={(e) => handlePhysicalChange("eye_color", e)}
+            onValueChange={(value) => handlePhysicalChange("eye_color", value)}
           />
 
           <SelectField
             label="Hair Color"
-            options={attributesMap["Hair Color"] || []}
+            options={(attributesMap["Hair Color"] || []).map((o) => ({
+              id: o.id,
+              name: o.label,
+            }))}
             value={formData.physical_attribute.hair_color}
-            onValueChange={(e) => handlePhysicalChange("hair_color", e)}
+            onValueChange={(value) => handlePhysicalChange("hair_color", value)}
           />
 
           <SelectField
             label="Hair Length"
-            options={attributesMap["Hair Length"] || []}
+            options={(attributesMap["Hair Length"] || []).map((o) => ({
+              id: o.id,
+              name: o.label,
+            }))}
             value={formData.physical_attribute.hair_length}
-            onValueChange={(e) => handlePhysicalChange("hair_length", e)}
+            onValueChange={(value) => handlePhysicalChange("hair_length", value)}
           />
 
           <SelectField
             label="Hair Type"
-            options={attributesMap["Hair Type"] || []}
+            options={(attributesMap["Hair Type"] || []).map((o) => ({
+              id: o.id,
+              name: o.label,
+            }))}
             value={formData.physical_attribute.hair_type}
-            onValueChange={(e) => handlePhysicalChange("hair_type", e)}
+            onValueChange={(value) => handlePhysicalChange("hair_type", value)}
           />
         </div>
 
@@ -239,19 +256,27 @@ export function PhysicalAttributesSection({
                 />
                 <SelectField
                   label="Visible Tattoos"
-                  options={attributesMap["Tattoos"] || []}
+                  options={(attributesMap["Tattoos"] || []).map((o) => ({
+                    id: o.id,
+                    name: o.label,
+                  }))}
                   value={formData.physical_attribute.visible_tatoo}
-                  onValueChange={(e) =>
-                    handlePhysicalChange("visible_tatoo", e)
+                  onValueChange={(value) =>
+                    handlePhysicalChange("visible_tatoo", value)
                   }
                 />
 
                 <div className="col-span-2">
                   <SelectField
                     label="Piercings"
-                    options={attributesMap["Piercing"] || []}
+                    options={(attributesMap["Piercing"] || []).map((o) => ({
+                      id: o.id,
+                      name: o.label,
+                    }))}
                     value={formData.physical_attribute.piercing}
-                    onValueChange={(e) => handlePhysicalChange("piercing", e)}
+                    onValueChange={(value) =>
+                      handlePhysicalChange("piercing", value)
+                    }
                   />
                 </div>
               </div>

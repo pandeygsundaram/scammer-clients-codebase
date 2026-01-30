@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Button } from "../../../../ui/button";
-import { ProfileSectionCard } from "../../../../custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../custom-ui/TextField";
-import { SelectField } from "../../../../custom-ui/SelectField";
-import { TextareaField } from "../../../../custom-ui/TextareaField";
+import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
+import { TextField } from "../../../../lib/custom-ui/TextField";
+import { SelectField } from "../../../../lib/custom-ui/SelectField";
+import { TextareaField } from "../../../../lib/custom-ui/TextareaField";
 import type { CastProfileFormData } from "../../../../lib/types/castProfile";
+import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 
 interface SkillItem {
   name: string;
@@ -36,7 +37,7 @@ function SkillTag({
       <span className="font-medium text-zinc-900">{item.name}</span>
       <span className="mx-2 w-px h-3 bg-zinc-200"></span>
       <span className="text-zinc-500 text-xs uppercase tracking-wide font-medium">
-        {item.level}
+        {item.experience}
       </span>
       <button
         onClick={() => onRemove(item.name)}
@@ -158,8 +159,8 @@ export default function SpecialSkills({
   formData,
   onFormDataChange,
 }: {
-  formData: CastProfileFormData;
-  onFormDataChange: (updates: Partial<CastProfileFormData>) => void;
+  formData: CastProfileFormData | CrewProfileFormData;
+  onFormDataChange: (updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData>) => void;
 }) {
   const specialSkills = formData.other_skills.special_skills || {};
   const dances = specialSkills["Dance Style"] || [];
@@ -167,7 +168,7 @@ export default function SpecialSkills({
   const technicalSkills = specialSkills["Technical Skills"] || [];
   const otherSkills = formData.other_skills?.other_skills || "";
 
-  const toExperience = (level: SkillItem["level"]) =>
+  const toExperience = (level: SkillItem["experience"]) =>
     level === "Professional" ? "Experienced" : level;
 
   const handleAddDance = (item: SkillItem) => {
@@ -178,7 +179,7 @@ export default function SpecialSkills({
           ...specialSkills,
           "Dance Style": [
             ...(specialSkills["Dance Style"] || []),
-            { name: item.name, experience: toExperience(item.level) },
+            { name: item.name, experience: toExperience(item.experience) },
           ],
         },
       },
@@ -207,7 +208,7 @@ export default function SpecialSkills({
           ...specialSkills,
           "Musical Instrument": [
             ...(specialSkills["Musical Instrument"] || []),
-            { name: item.name, experience: toExperience(item.level) },
+            { name: item.name, experience: toExperience(item.experience) },
           ],
         },
       },
@@ -236,7 +237,7 @@ export default function SpecialSkills({
           ...specialSkills,
           "Technical Skills": [
             ...(specialSkills["Technical Skills"] || []),
-            { name: item.name, experience: toExperience(item.level) },
+            { name: item.name, experience: toExperience(item.experience) },
           ],
         },
       },

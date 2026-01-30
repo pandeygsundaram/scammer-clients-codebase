@@ -1,15 +1,16 @@
 "use client";
 
 import { Award } from "lucide-react";
-import { ProfileSectionCard } from "../../../../custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../custom-ui/TextField";
-import { SelectField } from "../../../../custom-ui/SelectField";
-import { TextareaField } from "../../../../custom-ui/TextareaField";
-import { BaseProfileFormData } from "@/components/cast-crew/lib/types/baseProfile";
+import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
+import { TextField } from "../../../../lib/custom-ui/TextField";
+import { SelectField } from "../../../../lib/custom-ui/SelectField";
+import { TextareaField } from "../../../../lib/custom-ui/TextareaField";
+import { CastProfileFormData } from "@/components/cast-crew/lib/types/castProfile";
+import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 
 interface UnionMembershipSectionProps {
-  formData: BaseProfileFormData;
-  onFormDataChange: (data: Partial<BaseProfileFormData>) => void;
+  formData: CastProfileFormData | CrewProfileFormData;
+  onFormDataChange: (data: Partial<CastProfileFormData>) => void;
 }
 
 export function UnionMembershipSection({

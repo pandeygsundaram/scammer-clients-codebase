@@ -408,11 +408,6 @@ export default function CreateAuditionExpert() {
 
   const [formData, setFormData] = useState<RoleData>(emptyRole);
 
-  // useEffect(() => {
-  //   const savedProject = getSavedProjectData();
-  //   setProjectData(savedProject);
-  // }, []);
-
   const updateField = (field: keyof RoleData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -555,8 +550,6 @@ export default function CreateAuditionExpert() {
       </div>
     );
   }
-
-  console.log("Rendering CreateAudition with projectData:", formData);
 
   return (
     <div className="space-y-6">

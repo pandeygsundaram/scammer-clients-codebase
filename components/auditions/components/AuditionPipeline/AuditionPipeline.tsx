@@ -758,7 +758,7 @@ function DroppableColumn({
                   variant="outline"
                   className="text-[10px] px-1.5 py-0 h-5"
                 >
-                  Search: "{searchTerm}"
+                  Search: &qoute;{searchTerm}&quote;
                 </Badge>
               )}
               {quickFilter !== "all" && (

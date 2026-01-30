@@ -1,8 +1,3 @@
-/**
- * Action Handlers for Audition Management
- * Centralized business logic for all audition-related operations
- */
-
 import {
   AuditionRole,
   Application,
@@ -14,23 +9,13 @@ import {
   PaginatedResponse,
   AuditionStatistics,
   AuditionFilterOptions,
-  ApplicationFilterOptions,
-  SortOptions,
   PaginationOptions,
 } from "../utils/types";
 import { auditionService } from "../api/audition";
 
-// ============================================================================
-// RESULT TYPES FOR CONSISTENT ERROR HANDLING
-// ============================================================================
-
 export type ActionResult<T> =
   | { success: true; data: T }
   | { success: false; error: string; details?: any };
-
-// ============================================================================
-// PROJECT ACTION HANDLERS
-// ============================================================================
 
 export class ProjectActionHandler {
   static async createProject(
@@ -105,11 +90,6 @@ export class ProjectActionHandler {
     }
   }
 }
-
-// ============================================================================
-// AUDITION ACTION HANDLERS
-// ============================================================================
-
 export class AuditionActionHandler {
   static async createAudition(
     data: any,
@@ -143,27 +123,6 @@ export class AuditionActionHandler {
       };
     }
   }
-
-  // static async fetchAuditions(
-  //   filters?: AuditionFilterOptions,
-  //   sort?: any,
-  //   pagination?: any,
-  // ): Promise<ActionResult<PaginatedResponse<AuditionRole>>> {
-  //   try {
-  //     const response: any = await auditionService.getAuditions(
-  //       filters,
-  //       sort,
-  //       pagination,
-  //     );
-  //     return { success: true, data: response };
-  //   } catch (error: any) {
-  //     return {
-  //       success: false,
-  //       error: "Failed to fetch auditions",
-  //       details: error,
-  //     };
-  //   }
-  // }
 
   static async updateAudition(
     id: string,
@@ -239,136 +198,6 @@ export class AuditionActionHandler {
     return this.updateAuditionStatus(id, AuditionStatus.PAUSED);
   }
 }
-
-// ============================================================================
-// APPLICATION ACTION HANDLERS
-// ============================================================================
-
-// export class ApplicationActionHandler {
-//   static async fetchApplications(
-//     roleId: string,
-//     filters?: ApplicationFilterOptions,
-//     sort?: SortOptions,
-//     pagination?: PaginationOptions,
-//   ): Promise<ActionResult<PaginatedResponse<Application>>> {
-//     try {
-//       const response: any = await auditionService.getApplications(
-//         roleId,
-//         filters,
-//         sort,
-//         pagination,
-//       );
-//       return { success: true, data: response };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to fetch applications",
-//         details: error,
-//       };
-//     }
-//   }
-
-//   static async fetchApplicationById(
-//     applicationId: string,
-//   ): Promise<ActionResult<Application>> {
-//     try {
-//       const response: any = await auditionService.getApplicationById(applicationId);
-//       return { success: true, data: response };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to fetch application",
-//         details: error,
-//       };
-//     }
-//   }
-
-//   static async updateApplicationStatus(
-//     applicationId: string,
-//     status: ApplicationStatus,
-//     notes?: string,
-//   ): Promise<ActionResult<Application>> {
-//     try {
-//       const response: any = await auditionService.updateApplicationStatus(
-//         applicationId,
-//         status,
-//         notes,
-//       );
-//       return { success: true, data: response };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to update application status",
-//         details: error,
-//       };
-//     }
-//   }
-
-//   static async shortlistApplication(
-//     applicationId: string,
-//   ): Promise<ActionResult<Application>> {
-//     return this.updateApplicationStatus(
-//       applicationId,
-//       ApplicationStatus.SHORTLISTED,
-//     );
-//   }
-
-//   static async rejectApplication(
-//     applicationId: string,
-//     notes?: string,
-//   ): Promise<ActionResult<Application>> {
-//     return this.updateApplicationStatus(
-//       applicationId,
-//       ApplicationStatus.REJECTED,
-//       notes,
-//     );
-//   }
-
-//   static async scheduleInterview(
-//     applicationId: string,
-//     interviewData: any,
-//   ): Promise<ActionResult<Application>> {
-//     try {
-//       const response: any = await auditionService.scheduleInterview(
-//         applicationId,
-//         interviewData,
-//       );
-//       return { success: true, data: response };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to schedule interview",
-//         details: error,
-//       };
-//     }
-//   }
-
-//   static async bulkUpdateApplications(
-//     applicationIds: string[],
-//     status: ApplicationStatus,
-//     notes?: string,
-//   ): Promise<ActionResult<void>> {
-//     try {
-//       await auditionService.bulkUpdateApplications(
-//         applicationIds,
-//         status,
-//         notes,
-//       );
-//       return { success: true, data: undefined };
-//     } catch (error: any) {
-//       return {
-//         success: false,
-//         error: "Failed to bulk update applications",
-//         details: error,
-//       };
-//     }
-//   }
-// }
-
-// ============================================================================
-// STATISTICS ACTION HANDLERS
-// ============================================================================
-
 export class StatisticsActionHandler {
   static async fetchAuditionStatistics(): Promise<
     ActionResult<AuditionStatistics>
@@ -413,10 +242,6 @@ export class StatisticsActionHandler {
     }
   }
 }
-
-// ============================================================================
-// COLLABORATION ACTION HANDLERS
-// ============================================================================
 
 export class CollaborationActionHandler {
   static async addComment(
@@ -481,10 +306,6 @@ export class CollaborationActionHandler {
   }
 }
 
-// ============================================================================
-// VALIDATION HELPERS
-// ============================================================================
-
 export class ValidationHelper {
   static validateAuditionForm(data: CreateAuditionFormData): string[] {
     const errors: string[] = [];
@@ -531,10 +352,6 @@ export class ValidationHelper {
     return errors;
   }
 }
-
-// ============================================================================
-// DATA TRANSFORMATION HELPERS
-// ============================================================================
 
 export class DataTransformer {
   static formatAuditionForDisplay(audition: AuditionRole): any {

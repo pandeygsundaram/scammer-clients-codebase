@@ -4,8 +4,8 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-} from "../ui/card";
-import { Separator } from "../ui/seperator";
+} from "../../ui/card";
+import { Separator } from "../../ui/seperator";
 
 export function ProfileSectionCard({
   title,
