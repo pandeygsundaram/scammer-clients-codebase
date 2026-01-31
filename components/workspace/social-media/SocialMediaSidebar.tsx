@@ -113,7 +113,7 @@ export function SocialMediaSidebar() {
   return (
     <div className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40">
       {/* Logo */}
-      <div className="p-6 border-b border-gray-200 flex-shrink-0">
+      <div className="p-6 border-b border-gray-200 shrink-0">
         <h1 className="text-2xl font-bold text-gray-900">CineArtery</h1>
       </div>
 
@@ -142,7 +142,7 @@ export function SocialMediaSidebar() {
                   <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
                   <span className="flex-1 text-left">{item.label}</span>
                   <svg
-                    className={`w-4 h-4 flex-shrink-0 transition-transform ${
+                    className={`w-4 h-4 shrink-0 transition-transform ${
                       inventoryOpen ? "rotate-180" : ""
                     }`}
                     fill="none"
