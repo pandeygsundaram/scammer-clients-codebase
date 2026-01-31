@@ -3,50 +3,18 @@
 import React from "react";
 import { Card } from "../../ui/card";
 import {
-  Search,
-  Filter,
   MapPin,
   Clock,
   Briefcase,
-  Star,
-  MessageCircle,
-  ExternalLink,
-  Send,
-  Heart,
   Share2,
-  EyeOff,
-  Check,
   Bookmark,
-  ChevronDown,
-  List,
-  Grid,
-  Award,
-  Eye,
   Users,
-  TrendingUp,
-  AlertTriangle,
-  Shield,
-  Zap,
-  Target,
-  Crown,
-  Flame,
-  Archive,
-  X,
-  Calendar,
-  CheckCircle2,
   ChevronRight,
   Clapperboard,
   Building2,
-  FileUser,
-  Waypoints,
-  Mic,
-  Film,
-  CheckCircle,
 } from "lucide-react";
 import { Button } from "../../ui/button";
 import { Badge } from "../../ui/badge";
-import { Input } from "../../ui/input";
-import { api } from "@/shared/lib/api/client";
 import Image from "next/image";
 import { getLocation } from "@/components/cast-crew/lib/hooks/hooks";
 
@@ -97,7 +65,7 @@ export default function ProductionJobs({
                         <div className="flex justify-between items-start gap-3">
                           <div className="space-y-0.5">
                             <h3
-                              className="font-bold text-zinc-900 leading-none tracking-tight cursor-pointer group-hover:text-blue-500 transition-colors text-[24px] mt-[0px] mr-[0px] mb-[10px] ml-[0px]"
+                              className="font-bold text-zinc-900 leading-none tracking-tight cursor-pointer group-hover:text-blue-500 transition-colors text-[24px] mt-0 mr-0 mb-2.5 ml-0"
                               onClick={() => {
                                 setSelectedJob(production);
                                 setShowJobDetails(true);
@@ -167,14 +135,14 @@ export default function ProductionJobs({
                           <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
                             Dir:
                           </span>
-                          <span className="text-[rgb(14,14,14)] font-medium font-bold">
+                          <span className="text-[rgb(14,14,14)] font-bold">
                             {production.director}
                           </span>
                           <span className="text-zinc-300 mx-1">/</span>
                           <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
                             Prod:
                           </span>
-                          <span className="text-zinc-900 font-medium font-bold">
+                          <span className="text-zinc-900 font-bold">
                             {production.producer}
                           </span>
                         </div>
@@ -333,7 +301,7 @@ export default function ProductionJobs({
                         >
                           <span className="relative">
                             View Details
-                            <span className="pointer-events-none absolute left-0 -bottom-0.5 h-[2px] w-0 bg-zinc-900 transition-all duration-300 ease-out group-hover:w-full" />
+                            <span className="pointer-events-none absolute left-0 -bottom-0.5 h-0.5 w-0 bg-zinc-900 transition-all duration-300 ease-out group-hover:w-full" />
                           </span>
 
                           <ChevronRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -343,7 +311,7 @@ export default function ProductionJobs({
                   </div>
 
                   {/* Right Column: Roles List */}
-                  <div className="w-full xl:w-[260px] shrink-0 bg-white border-t xl:border-t-0 xl:border-l border-zinc-100 px-4 flex flex-col">
+                  <div className="w-full xl:w-65 shrink-0 bg-white border-t xl:border-t-0 xl:border-l border-zinc-100 px-4 flex flex-col">
                     <div className="mb-3">
                       <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
                         Roles ({production?.no_of_roles})
@@ -421,7 +389,7 @@ export default function ProductionJobs({
               }}
             >
               {/* Poster Image */}
-              <div className="w-full md:w-[120px] aspect-[2/3] shrink-0 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-100 shadow-sm relative group-hover:shadow-md transition-all">
+              <div className="w-full md:w-30 aspect-2/3 shrink-0 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-100 shadow-sm relative group-hover:shadow-md transition-all">
                 <Image
                   src={role.image}
                   alt={role.project_setup?.project_name || "Project Poster"}

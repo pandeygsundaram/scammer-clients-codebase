@@ -1,48 +1,22 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card } from "../../ui/card";
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
-import { Separator } from "../../ui/seperator";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogDescription,
-} from "../../ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Heart,
   Share2,
-  Clock,
-  Calendar,
   Users,
-  Briefcase,
   CheckCircle,
-  Info,
-  ChevronDown,
-  ChevronUp,
   Mic,
-  Video,
-  Camera,
-  DollarSign,
   MapPin,
   Building,
   FileText,
-  CreditCard,
   X,
   Bookmark,
-  Utensils,
-  Car,
-  Home,
   ArrowRight,
   Clapperboard,
   Film,
-  UserPlus,
-  Baby,
-  Plus,
 } from "lucide-react";
 import RoleDetailsDrawer from "./RoleDetailsDrawer";
 import Image from "next/image";
@@ -201,24 +175,6 @@ export function JobDetailsPage({
     setApplicationStep("success");
   };
 
-  console.log("job", job);
-
-  // Helper to format pay range
-  // const getPayRange = () => {
-  //   const amounts = job.audition_role
-  //     .map((r) => r.payment?.total_amount)
-  //     .filter(Boolean)
-  //     .map((a) => parseFloat(a!));
-
-  //   if (amounts.length === 0) return "Pay: Negotiable";
-
-  //   const min = Math.min(...amounts);
-  //   const max = Math.max(...amounts);
-
-  //   if (min === max) return `₹${min.toLocaleString()}`;
-  //   return `₹${min.toLocaleString()} - ₹${max.toLocaleString()}`;
-  // };
-
   // Helper to format date
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
@@ -321,14 +277,6 @@ export function JobDetailsPage({
                     <Building className="w-4 h-4 text-zinc-400" />
                     <span>{job.production_house?.name}</span>
                   </div>
-                  {/* <div className="flex items-center gap-2">
-                    <Building className="w-4 h-4 text-zinc-400" />
-                    <span>{job.production_house.name}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Building className="w-4 h-4 text-zinc-400" />
-                    <span>{job.production_house.name}</span>
-                  </div> */}
                 </div>
 
                 <div className="flex flex-wrap gap-y-2 gap-x-8 border-y border-zinc-100 py-2.5">
@@ -408,30 +356,15 @@ export function JobDetailsPage({
                     </p>
                   </div>
                 )}
-                {/* {job.category && job.category.length > 0 && (
-                  <div>
-                    <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                      <Film className="w-3 h-3" /> Category
-                    </h4>
-                    <p className="font-bold text-zinc-900 leading-tight text-[14px]">
-                      {job.category.map((c) => c.name).join(", ")}
-                    </p>
-                  </div>
-                )} */}
                 {job.category.length > 0 && (
                   <div>
                     <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                       <Film className="w-3 h-3" /> Category
                     </h4>
 
-                    {job.category
-                      ?.map((c: any) => (
-                        <p className="font-bold text-zinc-900 leading-tight text-[14px]">
-                          {c.name}
-                        </p>
-                      ))
-                      .join(", ")}
-                    {/* </p> */}
+                    <p className="font-bold text-zinc-900 leading-tight text-[14px]">
+                      {job.category?.map((c: any) => c.name).join(", ")}
+                    </p>
                   </div>
                 )}
                 {job.status && (
@@ -584,7 +517,6 @@ export function JobDetailsPage({
                       setBgSelection={setBgSelection}
                       handleBgApply={handleBgApply}
                       handleShare={handleShare}
-                      // isBackground={isBackground}
                     />
                   </>
                 )}

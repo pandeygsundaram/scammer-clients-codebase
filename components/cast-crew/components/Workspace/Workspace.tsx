@@ -1,15 +1,15 @@
 "use client";
 
-import { Card } from "../../ui/card";
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
-import { Input } from "../../ui/input";
-import {../../ui/tabs
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "../../custom-ui/ui/tabs";
+} from "@/components/cast-crew/ui/tabs";
 import {
   Film,
   FileText,
@@ -332,13 +332,13 @@ export default function Workspace() {
                 className="relative border gap-0 border-zinc-200 rounded-md shadow-sm hover:shadow-md transition-all bg-white group cursor-pointer overflow-hidden"
               >
                 {/* Image Section */}
-                <div className="relative p-1.5 aspect-[16/10] w-full overflow-hidden rounded-t-md">
+                <div className="relative p-1.5 aspect-[1.6] w-full overflow-hidden rounded-t-md">
                   <img
                     src={project.image}
                     alt={project.title}
                     className="w-full h-full object-cover transform rounded-sm transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 transition-opacity" />
+                  <div className="absolute inset-0 bg-linear-to-t from-black/10 to-transparent opacity-0 transition-opacity" />
                 </div>
 
                 {/* Content Section - Fixed Alignment */}
@@ -820,7 +820,7 @@ export default function Workspace() {
               <div className="w-16 h-16 rounded-2xl bg-white border border-zinc-200 flex items-center justify-center shadow-sm relative z-10">
                 <Calendar className="w-8 h-8 text-zinc-400 group-hover:text-zinc-600 transition-colors" />
               </div>
-              <div className="absolute inset-0 bg-zinc-200/50 rounded-2xl rotate-6 scale-95 -z-0 transform transition-transform group-hover:rotate-12"></div>
+              <div className="absolute inset-0 bg-zinc-200/50 rounded-2xl rotate-6 scale-95 z-0 transform transition-transform group-hover:rotate-12"></div>
             </div>
             <h3
               className="text-[18px] font-bold text-zinc-900 mb-2"

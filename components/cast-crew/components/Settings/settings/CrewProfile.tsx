@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../../ui/button";
 
 import { BasicInfoSection } from "./profile/BasicInfoSection";
@@ -21,8 +21,14 @@ import { initializeEmptyCrewFormData } from "@/components/cast-crew/lib/types/cr
 import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
 import { SkillsSection } from "./profile/SkillsSection";
 import CrewDocumentsSection from "./profile/CrewDocumentsSection";
+import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
+import { mapBackendToCrewForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
 
-export function CrewProfile() {
+export function CrewProfile({
+  initialProfile,
+}: {
+  initialProfile: ApiUserAccountResponse | null;
+}) {
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
   >("onboarding");
@@ -38,6 +44,12 @@ export function CrewProfile() {
   const handleSubmit = async () => {
     return handleSubmitProfile(formData, "crew");
   };
+
+  useEffect(() => {
+    if (initialProfile && initialProfile.user_type === "crew") {
+      setFormData(mapBackendToCrewForm(initialProfile));
+    }
+  }, [initialProfile]);
 
   return (
     <div className="grid grid-cols-3 gap-6">
@@ -105,10 +117,10 @@ export function CrewProfile() {
       {/* Right Column */}
       <div className="col-span-1 space-y-6">
         <ProfilePhotoCard
-          profileMode={profileMode}
-          setProfileMode={setProfileMode}
+          formData={formData}
+          onFormDataChange={handleFormDataChange}
         />
-        <ProfileVisibilityCard />
+        <ProfileVisibilityCard formData={formData} onFormDataChange={handleFormDataChange} />
       </div>
     </div>
   );

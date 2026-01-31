@@ -999,7 +999,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       try {
         // Explicitly blur the editor so the input can reliably take focus
         // (ReactEditor.blur exists in slate-react)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         (ReactEditor as any).blur?.(editor);
       } catch {
         // ignore

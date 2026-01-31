@@ -23,9 +23,9 @@ import {
   Car,
   Home,
 } from "lucide-react";
-import { Button } from "../../ui/button"; // Assume shadcn/ui components
-import { Badge } from "../../ui/badge"; // Assume shadcn/ui components
-import { Separator } from "../../ui/seperator";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { getLocation } from "@/components/cast-crew/lib/hooks/hooks";
 import { ActionButton } from "@/shared/components/ActionButton";
 import { ApplyJobDialog } from "./ApplyJobDialog";
@@ -61,7 +61,7 @@ function RoleDetailsDrawer({
 }: RoleDetailsDrawerProps) {
   const [apply, setApply] = useState<boolean>(false);
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-full md:w-[750px] lg:w-[900px] bg-white shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
+    <div className="fixed inset-y-0 right-0 z-50 w-full bg-white shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
       {/* Drawer Header */}
       <div className="shrink-0 h-16 px-6 border-b border-zinc-100 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
         <div className="flex items-center gap-3">
@@ -145,7 +145,7 @@ function RoleDetailsDrawer({
                     {/* Right Column: Description */}
                     <div className="md:col-span-8">
                       <div className="bg-zinc-50 h-full rounded-xl border border-zinc-100 p-5 md:p-6">
-                        <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-3 flex items-center gap-2">
+                        <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                           <Info className="w-3 h-3" /> Role Description
                         </label>
                         <p className="text-[rgb(0,0,0)] leading-relaxed text-sm">
@@ -660,7 +660,7 @@ function RoleDetailsDrawer({
                         </div>
                         <div className="h-10 w-px bg-zinc-100" />
                         <div className="space-y-1.5">
-                          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider text-emerald-600">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">
                             Callback
                           </span>
                           <div className="text-xl font-bold text-emerald-700 tracking-tight">

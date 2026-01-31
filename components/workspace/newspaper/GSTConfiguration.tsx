@@ -32,7 +32,7 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
 
   useEffect(() => {
     void loadGSTRate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const loadGSTRate = async () => {

@@ -5,12 +5,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from "../../ui/dialog";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
 import { Textarea } from "../../ui/textarea";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import {
   Calendar,
   Camera,
@@ -72,7 +71,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
             .
           </p>
           <div className="bg-blue-50 text-blue-700 text-sm px-4 py-3 rounded-lg mb-6 w-full">
-            You'll receive a notification when they view your application.
+            You&apos;ll receive a notification when they view your application.
           </div>
           <Button
             onClick={onClose}
@@ -311,7 +310,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
           </h4>
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="p-2 bg-white rounded border border-slate-200 shadow-sm flex-shrink-0">
+              <div className="p-2 bg-white rounded border border-slate-200 shadow-sm shrink-0">
                 <MapPin className="w-4 h-4 text-slate-700" />
               </div>
               <div className="flex-1">
@@ -341,7 +340,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
             <div className="h-px bg-slate-200 w-full" />
 
             <div className="flex items-start gap-3">
-              <div className="p-2 bg-white rounded border border-slate-200 shadow-sm flex-shrink-0">
+              <div className="p-2 bg-white rounded border border-slate-200 shadow-sm shrink-0">
                 <Calendar className="w-4 h-4 text-slate-700" />
               </div>
               <div className="flex-1">
