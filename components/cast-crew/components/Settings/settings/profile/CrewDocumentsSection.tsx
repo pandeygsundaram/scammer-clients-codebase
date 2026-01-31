@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Upload, Camera, X, FileText, Trash2 } from "lucide-react";
+import {
+  Upload,
+  Camera,
+  X,
+  FileText,
+  Trash2,
+  ExternalLink,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
@@ -15,7 +22,7 @@ export default function CrewDocumentsSection({
   formData,
   onFormDataChange,
 }: DocumentsSectionProps) {
-  /* ================= UI-ONLY STATE ================= */
+  /* ================= UI-ONLY STATE (FILES FOR UPLOAD) ================= */
   const [resume, setResume] = React.useState<File | null>(null);
   const [portfolio, setPortfolio] = React.useState<(File | null)[]>(
     Array(10).fill(null),
@@ -23,7 +30,12 @@ export default function CrewDocumentsSection({
   const [certificates, setCertificates] = React.useState<File[]>([]);
   const [idProof, setIdProof] = React.useState<File | null>(null);
 
-  /* ================= CLEAR ALL ================= */
+  /* ================= EXISTING BACKEND DOCUMENTS ================= */
+  const existingDocuments = React.useMemo<any[]>(() => {
+    return (formData.documents || []).filter((d) => d.file);
+  }, [formData.documents]);
+
+  /* ================= CLEAR ALL (UPLOAD STATE ONLY) ================= */
   const clearAllDocuments = () => {
     setResume(null);
     setPortfolio(Array(10).fill(null));
@@ -31,19 +43,26 @@ export default function CrewDocumentsSection({
     setIdProof(null);
   };
 
-  const hasAnyDocument =
+  const hasAnyUpload =
     resume || idProof || certificates.length > 0 || portfolio.some(Boolean);
 
-  /* ================= SYNC TO formData.documents ================= */
+  /* ================= SYNC UPLOAD FILES TO formData ================= */
   React.useEffect(() => {
-    const allDocuments: File[] = [
-      resume,
-      ...portfolio,
-      ...certificates,
-      idProof,
-    ].filter(Boolean) as File[];
+    const items: Array<{ name: string; file: File }> = [];
 
-    onFormDataChange({ documents: allDocuments });
+    if (resume) items.push({ name: "resume", file: resume });
+
+    portfolio.forEach((file, i) => {
+      if (file) items.push({ name: `portfolio_${i + 1}`, file });
+    });
+
+    certificates.forEach((file, i) => {
+      items.push({ name: `certificate_${i + 1}`, file });
+    });
+
+    if (idProof) items.push({ name: "id_proof", file: idProof });
+
+    onFormDataChange({ documents: items });
   }, [resume, portfolio, certificates, idProof]);
 
   const handlePortfolioUpload = (index: number, file?: File) => {
@@ -53,30 +72,60 @@ export default function CrewDocumentsSection({
     setPortfolio(updated);
   };
 
+  /* ================= UI ================= */
   return (
     <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm">
-      {/* ===== Header with Clear Button ===== */}
+      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-base font-semibold">
           Documents & Portfolio Samples
         </h3>
 
-        {hasAnyDocument && (
+        {hasAnyUpload && (
           <button
             type="button"
             onClick={clearAllDocuments}
-            className="flex items-center gap-1 text-sm text-red-600 hover:text-red-700"
+            className="flex items-center gap-1 text-sm text-red-600"
           >
             <Trash2 className="w-4 h-4" />
-            Remove all
+            Remove new uploads
           </button>
         )}
       </div>
 
       <div className="space-y-8">
+        {/* ================= EXISTING DOCUMENTS (READ ONLY) ================= */}
+        {existingDocuments.length > 0 && (
+          <div>
+            <Label className="mb-2 block">Uploaded Documents</Label>
+            <div className="space-y-2">
+              {existingDocuments.map((doc) => (
+                <div
+                  key={doc.name}
+                  className="flex items-center justify-between p-3 border rounded-lg bg-zinc-50"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-zinc-500" />
+                    <span className="text-sm font-medium">{doc.name}</span>
+                  </div>
+                  <a
+                    href={doc.file!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-sm text-blue-600 hover:underline"
+                  >
+                    View
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* ================= Resume ================= */}
         <div>
-          <Label className="mb-2 block">Resume / CV *</Label>
+          <Label className="mb-2 block">Upload / Replace Resume</Label>
 
           <label className="border-2 border-dashed rounded-lg p-6 cursor-pointer block">
             <input
@@ -97,7 +146,9 @@ export default function CrewDocumentsSection({
             ) : (
               <>
                 <Upload className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-                <p className="text-sm text-center">Upload Resume</p>
+                <p className="text-sm text-center">
+                  Upload new resume to replace existing
+                </p>
               </>
             )}
           </label>
@@ -106,14 +157,14 @@ export default function CrewDocumentsSection({
         {/* ================= Portfolio ================= */}
         <div>
           <Label className="mb-2 block">
-            Portfolio Samples / Work Examples (up to 10)
+            Upload Portfolio Samples (up to 10)
           </Label>
 
           <div className="grid grid-cols-5 gap-3">
             {portfolio.map((file, index) => (
               <label
                 key={index}
-                className="relative aspect-video border-2 border-dashed rounded-lg cursor-pointer overflow-hidden flex items-center justify-center"
+                className="relative aspect-video border-2 border-dashed rounded-lg cursor-pointer flex items-center justify-center overflow-hidden"
               >
                 <input
                   type="file"
@@ -160,7 +211,7 @@ export default function CrewDocumentsSection({
 
         {/* ================= Certificates ================= */}
         <div>
-          <Label className="mb-2 block">Certificates & Licenses</Label>
+          <Label className="mb-2 block">Upload Certificates</Label>
 
           <label className="border-2 border-dashed rounded-lg p-6 cursor-pointer block">
             <input
@@ -176,13 +227,15 @@ export default function CrewDocumentsSection({
               }
             />
             <Upload className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-            <p className="text-sm text-center">Upload Certificates</p>
+            <p className="text-sm text-center">
+              Upload additional certificates
+            </p>
           </label>
         </div>
 
         {/* ================= ID Proof ================= */}
         <div>
-          <Label className="mb-2 block">ID Proof</Label>
+          <Label className="mb-2 block">Upload ID Proof</Label>
 
           <label className="border-2 border-dashed rounded-lg p-6 cursor-pointer block">
             <input
@@ -203,7 +256,9 @@ export default function CrewDocumentsSection({
             ) : (
               <>
                 <Upload className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-                <p className="text-sm text-center">Upload Government ID</p>
+                <p className="text-sm text-center">
+                  Upload government ID (optional)
+                </p>
               </>
             )}
           </label>

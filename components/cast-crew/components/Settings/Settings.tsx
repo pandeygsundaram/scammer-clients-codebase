@@ -1,21 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
 import { Button } from "../../ui/button";
-import { Card } from "../../ui/card";
-import { Search, Save, User, Users } from "lucide-react";
-import { CastCredits } from "./settings/CastCredits";
+import { Search, Save } from "lucide-react";
 import { CrewProjects } from "./settings/CrewProjects";
 import { AccountSecurity } from "./settings/AccountSecurity";
 import { Notifications } from "./settings/Notifications";
 import { CastProfile } from "./settings/CastProfile";
 import { CrewProfile } from "./settings/CrewProfile";
 import { PaymentDetails } from "./settings/PaymentDetails";
+import { ApiUserAccountResponse } from "../../lib/types/apiProfile";
+import { api } from "@/shared/lib/api/client";
 
 export function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
   const [profileType, setProfileType] = useState<"cast" | "crew">("crew");
+  const [initialProfile, setInitialProfile] =
+    useState<ApiUserAccountResponse | null>(null);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const profile: any = await api.get("/accounts/user-account/");
+        console.log("PROFILE", profile);
+        setInitialProfile(profile);
+        setProfileType(profile.user_type);
+      } catch (error) {
+        console.error("Error loading profile:", error);
+      }
+    };
+    loadProfile();
+  }, []);
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-zinc-50/50 min-h-screen">
@@ -41,7 +57,7 @@ export function Settings() {
           </div>
           <Button className="bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-xl px-6 h-10 font-semibold shadow-sm hover:shadow transition-all duration-200">
             <Save className="w-4 h-4 mr-2" />
-            Save Changes
+            Settings Save Changes
           </Button>
         </div>
       </div>
@@ -82,7 +98,11 @@ export function Settings() {
             value="profile"
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
-            {profileType === "cast" ? <CastProfile /> : <CrewProfile />}
+            {profileType === "cast" ? (
+              <CastProfile initialProfile={initialProfile} />
+            ) : (
+              <CrewProfile initialProfile={initialProfile} />
+            )}
           </TabsContent>
 
           <TabsContent

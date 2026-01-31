@@ -252,7 +252,7 @@ export function AccountSecurity() {
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-500">
-                    Didn't receive the code?
+                    Didn&apos;t receive the code?
                   </span>
                   <Button
                     variant="link"
@@ -343,7 +343,7 @@ export function AccountSecurity() {
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-500">
-                    Didn't receive the code?
+                    Didn&apos;t receive the code?
                   </span>
                   <Button
                     variant="link"
@@ -434,7 +434,7 @@ export function AccountSecurity() {
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-500">
-                    Didn't receive the code?
+                    Didn&apos;t receive the code?
                   </span>
                   <Button
                     variant="link"

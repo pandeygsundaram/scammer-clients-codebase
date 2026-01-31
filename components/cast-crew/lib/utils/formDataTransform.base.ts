@@ -1,4 +1,3 @@
-// utils/formDataTransform.base.ts
 "use client";
 
 import type { BaseProfileFormData } from "../types/baseProfile";
@@ -6,13 +5,9 @@ import { CastProfileFormData } from "../types/castProfile";
 
 export function transformBaseProfileToFormData(
     formData: BaseProfileFormData,
-    userType: "cast" | "crew"
 ): FormData {
     const data = new FormData();
 
-
-    // User
-    data.append("user_type", userType);
     data.append("user[full_name]", formData.user.full_name);
     data.append("user[gender]", formData.user.gender);
     data.append("user[dob]", formData.user.dob);
@@ -85,6 +80,7 @@ export function initializeEmptyFormData(): CastProfileFormData {
             department: "",
             sub_department: "",
         },
+        image: "",
         screen_name: "",
         playing_age_min: 0,
         playing_age_max: 0,
@@ -128,6 +124,7 @@ export function initializeEmptyFormData(): CastProfileFormData {
         facebook_page: "",
         twitter: "",
         imdb_profile: "",
+        user_type: "",
         youtube_channel: "",
         linkedin_page: "",
         website: "",

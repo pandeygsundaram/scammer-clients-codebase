@@ -26,6 +26,20 @@ import {
 } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
 import { SelectField } from "@/components/cast-crew/lib/custom-ui/SelectField";
+import { savePayments } from "@/components/cast-crew/lib/hooks/hooks";
+
+const VISIBILITY_OPTIONS = [
+  {
+    id: "everyone",
+    name: "Everyone",
+    icon: Building2,
+  },
+  {
+    id: "only_producer",
+    name: "Only Producer",
+    icon: Shield,
+  },
+] as const;
 
 export const BUSINESS_TYPE_CHOICES = [
   { id: "individual", name: "Individual / Freelancer" },
@@ -42,8 +56,8 @@ export function PaymentDetails() {
   >("per-project");
   const [showPerMonth, setShowPerMonth] = useState(true);
   const [showPerDay, setShowPerDay] = useState(true);
-  const [showDailyAllowance, setShowDailyAllowance] = useState(true);
-  const [showToDirector, setShowToDirector] = useState(true);
+  // const [showDailyAllowance, setShowDailyAllowance] = useState(true);
+  const [showToDirector, setShowToDirector] = useState("");
   const [negotiableProject, setNegotiableProject] = useState(true);
   const [negotiableDay, setNegotiableDay] = useState(false);
   const [internshipOpen, setInternshipOpen] = useState(false);
@@ -83,6 +97,97 @@ export function PaymentDetails() {
     loadMasters();
   }, []);
 
+  useEffect(() => {
+    async function loadPaymentDetails() {
+      const res: any = await api.get("/accounts/payment-details/");
+      const data = res;
+      if (!data) return;
+
+      const payment = data.payment_details;
+      const billing = data.billing_details;
+
+      /* ================= BILL RATES ================= */
+      const perProject = payment.bill_rates.find(
+        (r: any) => r.billing_type === "per_project",
+      );
+      const perDay = payment.bill_rates.find(
+        (r: any) => r.billing_type === "per_day",
+      );
+      const perMonth = payment.bill_rates.find(
+        (r: any) => r.billing_type === "per_month",
+      );
+
+      if (perProject) {
+        setProjectAmount(perProject.total_project_fee ?? "");
+        setProjectDays(perProject.duration_days ?? "");
+        setProjectAllowance({
+          enabled: perProject.has_daily_allowance,
+          amount: perProject.daily_allowance_amount ?? "",
+        });
+        setNegotiableProject(perProject.rate_is_negotiable);
+        setPaymentMode("per-project");
+      }
+
+      if (perDay) {
+        setShowPerDay(true);
+        setPerDayRate(perDay.daily_rate ?? "");
+        setNegotiableDay(perDay.rate_is_negotiable);
+      } else {
+        setShowPerDay(false);
+      }
+
+      if (perMonth) {
+        setShowPerMonth(true);
+        setMonthlyRate(perMonth.monthly_retainer ?? "");
+        setNegotiableProject(perMonth.retainer_is_negotiable);
+      } else {
+        setShowPerMonth(false);
+      }
+
+      /* ================= LOGISTICS ================= */
+      setShootingDayTags(payment.logistics ?? []);
+
+      /* ================= WORK PREFERENCES ================= */
+      setInternshipOpen(payment.open_to_unpaid_internship);
+
+      // Usage
+      setShowToDirector(payment.visibility);
+
+      /* ================= PAYMENT TERMS ================= */
+      setForm((prev) => ({
+        ...prev,
+        paymentCycle: payment.payment_cycle?.id ?? "",
+        otPolicy: payment.crew_ot_policy?.id ?? "",
+        taxation: payment.crew_taxation?.id ?? "",
+        cancellationTerms: payment.cancellation_terms ?? "",
+
+        // billing
+        billingName: billing.billing_name ?? "",
+        panNumber: billing.pan_number ?? "",
+        gstNumber: billing.gst_number ?? "",
+        tanNumber: billing.tan_number ?? "",
+        tdsType: billing.tds_type ?? "yes",
+        businessType: billing.business_type ?? "",
+
+        // address
+        addressLine1: billing.address ?? "",
+        city: billing.city ?? "",
+        state: billing.state ?? "",
+        pincode: billing.pincode ?? "",
+
+        // bank
+        bankName: billing.bank_name ?? "",
+        accountNumber: billing.account_number ?? "",
+        ifscCode: billing.ifsc_code ?? "",
+
+        // upi
+        upiId: billing.upi_id ?? "",
+      }));
+    }
+
+    loadPaymentDetails();
+  }, []);
+
   // Toggle states for Receiving Details sections
   const [showBankDetails, setShowBankDetails] = useState(true);
   const [showUpiDetails, setShowUpiDetails] = useState(true);
@@ -100,7 +205,22 @@ export function PaymentDetails() {
 
   // Per-day breakdown
   const [perDayRate, setPerDayRate] = useState("");
-  const [convenienceFee, setConvenienceFee] = useState("");
+  // const [convenienceFee, setConvenienceFee] = useState("");
+
+  const [projectAllowance, setProjectAllowance] = useState({
+    enabled: true,
+    amount: "",
+  });
+
+  const [dayAllowance, setDayAllowance] = useState({
+    enabled: true,
+    amount: "",
+  });
+
+  const [monthAllowance, setMonthAllowance] = useState({
+    enabled: true,
+    amount: "",
+  });
 
   // Shooting day specifics
   const [shootingDayTags, setShootingDayTags] = useState<string[]>([]);
@@ -120,7 +240,8 @@ export function PaymentDetails() {
 
   const totalDayAmount =
     parseInt(perDayRate || "0") +
-    (showDailyAllowance ? parseInt(convenienceFee || "0") : 0);
+    (dayAllowance.enabled ? parseInt(dayAllowance.amount || "0") : 0);
+
   const [form, setForm] = useState({
     // payment
     paymentCycle: "",
@@ -142,7 +263,7 @@ export function PaymentDetails() {
     addressLine1: "",
     addressLine2: "",
     city: "",
-    state: "Karnataka",
+    state: "",
     pincode: "",
 
     // bank
@@ -179,8 +300,8 @@ export function PaymentDetails() {
       billing_type: "per_project",
       total_project_amount: projectAmount,
       duration_days: projectDays,
-      has_daily_allowance: showDailyAllowance,
-      daily_allowance_amount: convenienceFee,
+      has_daily_allowance: projectAllowance.enabled,
+      daily_allowance_amount: projectAllowance.amount,
       rate_is_negotiable: negotiableProject,
     });
 
@@ -188,8 +309,8 @@ export function PaymentDetails() {
       billRates.push({
         billing_type: "per_day",
         daily_rate: perDayRate,
-        has_daily_allowance: showDailyAllowance,
-        daily_allowance_amount: convenienceFee,
+        has_daily_allowance: dayAllowance.enabled,
+        daily_allowance_amount: dayAllowance.amount,
         rate_is_negotiable: negotiableDay,
       });
     }
@@ -198,8 +319,8 @@ export function PaymentDetails() {
       billRates.push({
         billing_type: "per_month",
         monthly_retainer_amount: monthlyRate,
-        has_daily_allowance: showDailyAllowance,
-        daily_allowance_amount: convenienceFee,
+        has_daily_allowance: monthAllowance.enabled,
+        daily_allowance_amount: monthAllowance.amount,
         retainer_is_negotiable: negotiableProject,
       });
     }
@@ -277,7 +398,7 @@ export function PaymentDetails() {
       console.log(pair[0], pair[1]);
     }
 
-    const res = await api.uploadPatch("/accounts/payment-details/", fd);
+    const res = await savePayments(fd);
     console.log(res);
   };
   return (
@@ -311,25 +432,25 @@ export function PaymentDetails() {
                     Visibility
                   </span>
                   <Select
-                    value={showToDirector ? "all" : "producer"}
-                    onValueChange={(val) => setShowToDirector(val === "all")}
+                    value={showToDirector}
+                    onValueChange={(val) => setShowToDirector(val)}
                   >
-                    <SelectTrigger className="h-8 w-[140px] bg-white border-zinc-200 text-xs font-medium focus:ring-[#007FFF]/10 focus:border-[#007FFF] shadow-sm">
+                    <SelectTrigger className="h-8 w-35 bg-white border-zinc-200 text-xs font-medium focus:ring-[#007FFF]/10 focus:border-[#007FFF] shadow-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="producer">
-                        <div className="flex items-center gap-2">
-                          <Shield className="w-3.5 h-3.5 text-zinc-500" />
-                          <span>Only Producer</span>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="all">
-                        <div className="flex items-center gap-2">
-                          <Building2 className="w-3.5 h-3.5 text-zinc-500" />
-                          <span>Everyone</span>
-                        </div>
-                      </SelectItem>
+                      {VISIBILITY_OPTIONS.map((option) => {
+                        const Icon = option.icon;
+
+                        return (
+                          <SelectItem key={option.id} value={option.id}>
+                            <div className="flex items-center gap-2">
+                              <Icon className="w-3.5 h-3.5 text-zinc-500" />
+                              <span>{option.name}</span>
+                            </div>
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 </div>
@@ -468,7 +589,7 @@ export function PaymentDetails() {
                                 onChange={(e) =>
                                   setProjectAmount(e.target.value)
                                 }
-                                placeholder="amount"
+                                placeholder=""
                                 className="pl-9 h-10 bg-white border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                               />
                             </div>
@@ -491,22 +612,27 @@ export function PaymentDetails() {
                                 Daily Allowance
                               </Label>
                               <Switch
-                                checked={showDailyAllowance}
-                                onCheckedChange={setShowDailyAllowance}
-                                className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
+                                checked={projectAllowance.enabled}
+                                onCheckedChange={(v) =>
+                                  setProjectAllowance((p) => ({
+                                    ...p,
+                                    enabled: v,
+                                  }))
+                                }
                               />
                             </div>
-                            {showDailyAllowance ? (
+                            {projectAllowance.enabled ? (
                               <div className="relative group">
                                 <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors" />
                                 <Input
                                   type="number"
-                                  value={convenienceFee}
+                                  value={projectAllowance.amount}
                                   onChange={(e) =>
-                                    setConvenienceFee(e.target.value)
+                                    setProjectAllowance((p) => ({
+                                      ...p,
+                                      amount: e.target.value,
+                                    }))
                                   }
-                                  placeholder="0"
-                                  className="pl-9 h-10 bg-white border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                                 />
                               </div>
                             ) : (
@@ -524,10 +650,10 @@ export function PaymentDetails() {
                               <div className="pl-9 h-10 bg-zinc-50 border border-zinc-200 rounded-lg flex items-center font-bold text-zinc-900">
                                 {(
                                   parseInt(projectAmount || "0") +
-                                  (showDailyAllowance
-                                    ? parseInt(convenienceFee || "0")
-                                    : 0) *
-                                    parseInt(projectDays || "0")
+                                  (projectAllowance.enabled
+                                    ? parseInt(projectAllowance.amount || "0") *
+                                      parseInt(projectDays || "0")
+                                    : 0)
                                 ).toLocaleString()}
                               </div>
                             </div>
@@ -578,26 +704,28 @@ export function PaymentDetails() {
                                 Daily Allowance
                               </Label>
                               <Switch
-                                checked={showDailyAllowance}
-                                onCheckedChange={setShowDailyAllowance}
-                                className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
+                                checked={dayAllowance.enabled}
+                                onCheckedChange={(v) =>
+                                  setDayAllowance((p) => ({ ...p, enabled: v }))
+                                }
                               />
                             </div>
-                            {showDailyAllowance ? (
+                            {monthAllowance.enabled ? (
                               <div className="relative group">
-                                <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors" />
+                                <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                                 <Input
                                   type="number"
-                                  value={convenienceFee}
+                                  value={monthAllowance.amount}
                                   onChange={(e) =>
-                                    setConvenienceFee(e.target.value)
+                                    setMonthAllowance((p) => ({
+                                      ...p,
+                                      amount: e.target.value,
+                                    }))
                                   }
-                                  placeholder="0"
-                                  className="pl-9 h-10 bg-white border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                                 />
                               </div>
                             ) : (
-                              <div className="h-10 border border-dashed border-zinc-200 rounded-lg bg-zinc-50 flex items-center justify-center text-xs text-zinc-400 select-none font-medium">
+                              <div className="h-10 border border-dashed border-zinc-200 rounded-lg bg-zinc-50 flex items-center justify-center text-xs text-zinc-400">
                                 Not Applicable
                               </div>
                             )}
@@ -611,10 +739,10 @@ export function PaymentDetails() {
                               <div className="pl-9 h-10 bg-zinc-50 border border-zinc-200 rounded-lg flex items-center font-bold text-zinc-900">
                                 {(
                                   parseInt(monthlyRate || "0") +
-                                  (showDailyAllowance
-                                    ? parseInt(convenienceFee || "0")
-                                    : 0) *
-                                    30
+                                  (monthAllowance.enabled
+                                    ? parseInt(monthAllowance.amount || "0") *
+                                      30
+                                    : 0)
                                 ).toLocaleString()}
                               </div>
                             </div>
@@ -668,26 +796,31 @@ export function PaymentDetails() {
                                 Allowance / Convenience
                               </Label>
                               <Switch
-                                checked={showDailyAllowance}
-                                onCheckedChange={setShowDailyAllowance}
-                                className="scale-75 data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
+                                checked={monthAllowance.enabled}
+                                onCheckedChange={(v) =>
+                                  setMonthAllowance((p) => ({
+                                    ...p,
+                                    enabled: v,
+                                  }))
+                                }
                               />
                             </div>
-                            {showDailyAllowance ? (
+                            {dayAllowance.enabled ? (
                               <div className="relative group">
-                                <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors" />
+                                <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                                 <Input
                                   type="number"
-                                  value={convenienceFee}
+                                  value={dayAllowance.amount}
                                   onChange={(e) =>
-                                    setConvenienceFee(e.target.value)
+                                    setDayAllowance((p) => ({
+                                      ...p,
+                                      amount: e.target.value,
+                                    }))
                                   }
-                                  placeholder="0"
-                                  className="pl-9 h-10 bg-white border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                                 />
                               </div>
                             ) : (
-                              <div className="h-10 border border-dashed border-zinc-200 rounded-lg bg-zinc-50 flex items-center justify-center text-xs text-zinc-400 select-none font-medium">
+                              <div className="h-10 border border-dashed border-zinc-200 rounded-lg bg-zinc-50 flex items-center justify-center text-xs text-zinc-400">
                                 Not Applicable
                               </div>
                             )}
@@ -949,7 +1082,7 @@ export function PaymentDetails() {
                               <span className="font-bold text-[#007FFF]">
                                 Note:
                               </span>{" "}
-                              Selecting "Yes" waives your professional fee.
+                              Selecting &quot;Yes&quot; waives your professional fee.
                               However, standard industry practice requires
                               Production to{" "}
                               <span className="font-bold text-[#111827]">
@@ -1728,37 +1861,6 @@ export function PaymentDetails() {
                           Bank Transfer / NEFT / RTGS
                         </span>
                       </label>
-                      <label className="flex items-center gap-2 text-sm p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4 rounded border-gray-300 text-[#007FFF] focus:ring-[#007FFF]"
-                          checked={preferredUpi}
-                          onChange={(e) => setPreferredUpi(e.target.checked)}
-                        />
-                        <span className="text-gray-700 font-medium">UPI</span>
-                      </label>
-                      <label className="flex items-center gap-2 text-sm p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4 rounded border-gray-300 text-[#007FFF] focus:ring-[#007FFF]"
-                          checked={preferredCheque}
-                          onChange={(e) => setPreferredCheque(e.target.checked)}
-                        />
-                        <span className="text-gray-700 font-medium">
-                          Cheque
-                        </span>
-                      </label>
-                      <label className="flex items-center gap-2 text-sm p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4 rounded border-gray-300 text-[#007FFF] focus:ring-[#007FFF]"
-                          checked={preferredCash}
-                          onChange={(e) => setPreferredCash(e.target.checked)}
-                        />
-                        <span className="text-gray-700 font-medium">
-                          Cash (Small Advances)
-                        </span>
-                      </label>
                     </div>
                   </div>
                 </div>
@@ -1838,8 +1940,7 @@ export function PaymentDetails() {
               <span>Set clear payment structures to avoid confusion</span>
             </li>
             <li className="flex gap-2">
-              <span className="text-[#4880FF]">���</span>
-              <span>Use "Show to director" to control rate visibility</span>
+              <span>Use &quot;Show to director&quot; to control rate visibility</span>
             </li>
             <li className="flex gap-2">
               <span className="text-[#4880FF]">•</span>
