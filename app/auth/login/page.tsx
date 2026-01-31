@@ -1,4 +1,4 @@
-// app/auth/login/page.tsx - COMPLETE FIX WITH CORRECT ROUTING
+// app/auth/login/page.tsx - UPDATED WITH FOCUS STYLES FIXED
 
 "use client";
 
@@ -249,7 +249,7 @@ export default function LoginPage() {
             <label className="text-gray-700 text-sm font-medium">
               Phone Number :
             </label>
-            <div className="flex items-center border rounded-lg px-3 py-2 bg-gray-50">
+            <div className="flex items-center border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-200 transition-all">
               <span className="text-gray-500 mr-2">+91</span>
               <input
                 type="text"
@@ -258,7 +258,7 @@ export default function LoginPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                 placeholder="Enter your number"
-                className="w-full bg-transparent outline-none text-gray-700"
+                className="w-full bg-transparent outline-none border-none focus:outline-none focus:ring-0 text-gray-700"
                 disabled={loading}
               />
             </div>
@@ -290,13 +290,13 @@ export default function LoginPage() {
             <label className="text-gray-700 text-sm font-medium">
               Phone Number :
             </label>
-            <div className="flex items-center border rounded-lg px-3 py-2 bg-gray-100">
+            <div className="flex items-center border border-gray-300 rounded-lg px-3 py-2 bg-gray-100">
               <span className="text-gray-500 mr-2">+91</span>
               <input
                 type="text"
                 disabled
                 value={phone}
-                className="w-full bg-transparent outline-none text-gray-500 cursor-not-allowed"
+                className="w-full bg-transparent outline-none border-none focus:outline-none focus:ring-0 text-gray-500 cursor-not-allowed"
               />
             </div>
 
@@ -308,7 +308,7 @@ export default function LoginPage() {
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               placeholder="••••••"
-              className="w-full border rounded-lg px-3 py-2 bg-gray-50 outline-none tracking-widest text-left text-gray-700 text-2xl"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 outline-none focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500 tracking-widest text-left text-gray-700 text-2xl transition-all"
               disabled={loading}
             />
 
