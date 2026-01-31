@@ -673,7 +673,7 @@ export default function CreateAuditionExpert() {
                   )}
                 </TabsList>
 
-                <ScrollArea className="h-150 pr-4">
+                <ScrollArea className="h-9/12 pr-4">
                   {/* BASIC INFORMATION TAB */}
                   <TabsContent value="basic" className="space-y-6 mt-0">
                     {formData.roleFor === "Cast" ? (
