@@ -1,4 +1,3 @@
-// components/Sidebar.tsx
 'use client';
 
 import { useState } from 'react';
@@ -19,14 +18,9 @@ import {
   MapPin,
   Car,
   Box,
-  FileText,
   Share2,
   Instagram,
-  Facebook,
-  Twitter,
   Bus,
-  Train,
-  Plane,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SvgIcon } from '@/components/SvgIcon';
@@ -60,7 +54,6 @@ const filterItems = [
   { icon: Package, label: 'Pre Builder', hasSubmenu: true },
   { icon: Package, label: 'Post Builder', hasSubmenu: true },
   { icon: Film, label: 'Rental', hasSubmenu: true },
-  { icon: FileText, label: 'Documentation', hasSubmenu: true },
   { icon: MapPin, label: 'Market Reacher', hasSubmenu: true, isMarketReacher: true },
 ];
 
@@ -129,24 +122,17 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
     ]
   };
 
-  // NEW: Social Media Submenu
   const socialMediaSubmenu = {
     category: 'Social Media',
     items: [
       { icon: Instagram, label: 'Social Media', href: getMediaLink('/social-media') },
-      // { icon: Facebook, label: 'Facebook', href: getMediaLink('/social-media/facebook') },
-      // { icon: Twitter, label: 'Twitter/X', href: getMediaLink('/social-media/twitter') },
-      // { icon: Youtube, label: 'YouTube', href: getMediaLink('/social-media/youtube') },
-      // { icon: Share2, label: 'Others', href: getMediaLink('/social-media/others') },
     ]
   };
 
-  // NEW: Transit Media Submenu
   const transitMediaSubmenu = {
     category: 'Transmit Media',
     items: [
       { icon: Bus, label: 'Transmission Media', href: getMediaLink('/transit-media') },
- 
     ]
   };
 
@@ -219,7 +205,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
             </div>
           </div>
 
-          {/* Pro Card - Blue Theme */}
+          {/* Pro Card */}
           <div className="mx-1 mt-auto">
             <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-4 text-white">
               <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center mb-2">
@@ -239,7 +225,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
         </div>
       </div>
 
-      {/* Expanded Side Panel - Budget Submenu */}
+      {/* Expanded Side Panel */}
       <AnimatePresence mode="sync">
         {departmentOpen && (
           <motion.div
@@ -249,7 +235,6 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
             exit={{ x: -260, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
           >
-            {/* Top spacer for fixed header */}
             <div className="h-16 border-b border-border" />
             
             <div className="h-[calc(100vh-64px)] overflow-y-auto scrollbar-hide p-4 pt-4">
@@ -334,7 +319,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                             "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                             isActive(subItem.href)
                                               ? "text-blue-600 bg-blue-100 font-medium"
-                                              : "text-blue-600 hover:bg-blue-50"
+                                              : "text-gray-700 hover:bg-gray-50"
                                           )}
                                         >
                                           <subItem.icon className="w-3.5 h-3.5" />
@@ -358,7 +343,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                             "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                             isActive(subItem.href)
                                               ? "text-blue-600 bg-blue-100 font-medium"
-                                              : "text-blue-600 hover:bg-blue-50"
+                                              : "text-gray-700 hover:bg-gray-50"
                                           )}
                                         >
                                           <subItem.icon className="w-3.5 h-3.5" />
@@ -382,7 +367,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                             "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                             isActive(subItem.href)
                                               ? "text-blue-600 bg-blue-100 font-medium"
-                                              : "text-blue-600 hover:bg-blue-50"
+                                              : "text-gray-700 hover:bg-gray-50"
                                           )}
                                         >
                                           <subItem.icon className="w-3.5 h-3.5" />
@@ -392,7 +377,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                     </div>
                                   </div>
 
-                                  {/* NEW: Social Media */}
+                                  {/* Social Media */}
                                   <div>
                                     <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                       {socialMediaSubmenu.category}
@@ -406,7 +391,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                             "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                             isActive(subItem.href)
                                               ? "text-blue-600 bg-blue-100 font-medium"
-                                              : "text-blue-600 hover:bg-blue-50"
+                                              : "text-gray-700 hover:bg-gray-50"
                                           )}
                                         >
                                           <subItem.icon className="w-3.5 h-3.5" />
@@ -416,7 +401,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                     </div>
                                   </div>
 
-                                  {/* NEW: Transit Media */}
+                                  {/* Transit Media */}
                                   <div>
                                     <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                       {transitMediaSubmenu.category}
@@ -430,7 +415,7 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                             "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
                                             isActive(subItem.href)
                                               ? "text-blue-600 bg-blue-100 font-medium"
-                                              : "text-blue-600 hover:bg-blue-50"
+                                              : "text-gray-700 hover:bg-gray-50"
                                           )}
                                         >
                                           <subItem.icon className="w-3.5 h-3.5" />

@@ -1,8 +1,8 @@
 'use client';
 
-import { X, Bookmark, GitCompare, Calendar, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
-import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
-import { newsAgencyToSavedMedia } from '@/types/newspaper';
+import { X, Bookmark, GitCompare, Calendar, ChevronLeft, ChevronRight, Share2 } from 'lucide-react';
+import { newsAgencyAPI, NewsAgency as APINewsAgency } from '@/lib/api/newsAgency';
+import { NewsAgency, NewspaperDetails, AdFormat, AdPosition, AdDay, newsAgencyToSavedMedia } from '@/types/newspaper';
 import { useEffect, useState } from 'react';
 import { useSaved } from '@/contexts/SavedContext';
 import { useCompare } from '@/contexts/CompareContext';
@@ -15,151 +15,14 @@ interface DetailsDrawerProps {
   newspaper: NewsAgency | null;
 }
 
-// Types
-interface AdFormat {
-  id: string;
-  name: string;
-  category: string;
-  dimensions?: string;
-  area_sq_cm?: string | number;
-  price: string | number;
-  format_type?: string;
-  custom_dimensions?: any[];
-}
-
-interface AdPosition {
-  id: string;
-  name: string;
-  price_multiplier: string | number;
-}
-
-interface AdDay {
-  id: string;
-  day: string;
-  price_multiplier: string | number;
-}
-
-interface NewspaperDetails {
-  id?: string;
-  name?: string;
-  description?: string;
-  language?: string;
-  format?: string;
-  circulation?: string;
-  readership?: string;
-  location?: string;
-  ad_formats?: Record<string, AdFormat[]> | string;
-  ad_position?: AdPosition[] | string;
-  ad_day_pricing?: AdDay[] | string;
-}
-
-// Unique colors for each ad format (cycle through these)
-const formatColors = [
-  {
-    bg: 'bg-blue-50',
-    border: 'border-blue-300',
-    text: 'text-blue-900',
-    selectedBg: 'bg-blue-500',
-    selectedBorder: 'border-blue-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-cyan-50',
-    border: 'border-cyan-300',
-    text: 'text-cyan-900',
-    selectedBg: 'bg-cyan-500',
-    selectedBorder: 'border-cyan-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-teal-50',
-    border: 'border-teal-300',
-    text: 'text-teal-900',
-    selectedBg: 'bg-teal-500',
-    selectedBorder: 'border-teal-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-green-50',
-    border: 'border-green-300',
-    text: 'text-green-900',
-    selectedBg: 'bg-green-500',
-    selectedBorder: 'border-green-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-yellow-50',
-    border: 'border-yellow-300',
-    text: 'text-yellow-900',
-    selectedBg: 'bg-yellow-500',
-    selectedBorder: 'border-yellow-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-orange-50',
-    border: 'border-orange-300',
-    text: 'text-orange-900',
-    selectedBg: 'bg-orange-500',
-    selectedBorder: 'border-orange-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-red-50',
-    border: 'border-red-300',
-    text: 'text-red-900',
-    selectedBg: 'bg-red-500',
-    selectedBorder: 'border-red-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-pink-50',
-    border: 'border-pink-300',
-    text: 'text-pink-900',
-    selectedBg: 'bg-pink-500',
-    selectedBorder: 'border-pink-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-purple-50',
-    border: 'border-purple-300',
-    text: 'text-purple-900',
-    selectedBg: 'bg-purple-500',
-    selectedBorder: 'border-purple-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-indigo-50',
-    border: 'border-indigo-300',
-    text: 'text-indigo-900',
-    selectedBg: 'bg-indigo-500',
-    selectedBorder: 'border-indigo-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-violet-50',
-    border: 'border-violet-300',
-    text: 'text-violet-900',
-    selectedBg: 'bg-violet-500',
-    selectedBorder: 'border-violet-500',
-    selectedText: 'text-white'
-  },
-  {
-    bg: 'bg-fuchsia-50',
-    border: 'border-fuchsia-300',
-    text: 'text-fuchsia-900',
-    selectedBg: 'bg-fuchsia-500',
-    selectedBorder: 'border-fuchsia-500',
-    selectedText: 'text-white'
-  },
-];
-
 export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) {
   // State
   const [selectedFormat, setSelectedFormat] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('');
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [showCalendar, setShowCalendar] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<number | null>(27);
+  const [selectedDates, setSelectedDates] = useState<Date[]>([]);
+  const [currentMonth, setCurrentMonth] = useState(new Date());
 
   // Data states
   const [newspaperDetails, setNewspaperDetails] = useState<NewspaperDetails | null>(null);
@@ -173,9 +36,72 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   const { addToCompare } = useCompare();
   const { addToCart } = useCart();
 
-  // Get unique color for each format by index
-  const getFormatColor = (index: number) => {
-    return formatColors[index % formatColors.length];
+  // Get color based on category
+  const getCategoryColor = (category: string) => {
+    const cat = category.toLowerCase();
+    if (cat.includes('custom')) {
+      return {
+        border: 'border-gray-300',
+        bg: 'bg-white',
+        selectedBg: 'bg-blue-50',
+        selectedBorder: 'border-blue-400',
+        text: 'text-gray-700',
+        selectedText: 'text-blue-600',
+        previewBorder: 'border-blue-500',
+        previewBg: 'bg-blue-50',
+        previewIcon: '📐'
+      };
+    }
+    if (cat.includes('quarter') || cat.includes('half') || cat.includes('full')) {
+      return {
+        border: 'border-gray-300',
+        bg: 'bg-white',
+        selectedBg: 'bg-blue-50',
+        selectedBorder: 'border-blue-400',
+        text: 'text-gray-700',
+        selectedText: 'text-blue-600',
+        previewBorder: 'border-orange-500',
+        previewBg: 'bg-white',
+        previewIcon: '📄'
+      };
+    }
+    if (cat.includes('jacket')) {
+      return {
+        border: 'border-gray-300',
+        bg: 'bg-white',
+        selectedBg: 'bg-blue-50',
+        selectedBorder: 'border-blue-400',
+        text: 'text-gray-700',
+        selectedText: 'text-blue-600',
+        previewBorder: 'border-yellow-500',
+        previewBg: 'bg-yellow-400',
+        previewIcon: '⭐'
+      };
+    }
+    if (cat.includes('special')) {
+      return {
+        border: 'border-gray-300',
+        bg: 'bg-white',
+        selectedBg: 'bg-blue-50',
+        selectedBorder: 'border-blue-400',
+        text: 'text-gray-700',
+        selectedText: 'text-blue-600',
+        previewBorder: 'border-purple-500',
+        previewBg: 'bg-purple-50',
+        previewIcon: '✨'
+      };
+    }
+    return {
+      border: 'border-gray-300',
+      bg: 'bg-white',
+      selectedBg: 'bg-blue-50',
+      selectedBorder: 'border-blue-400',
+      text: 'text-gray-700',
+      selectedText: 'text-blue-600',
+      previewBorder: 'border-gray-500',
+      previewBg: 'bg-gray-50',
+      previewIcon: '📰'
+    };
   };
 
   // Load details
@@ -257,8 +183,14 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
             }
 
             setDailyPricing(parsedDays);
+            // Auto-select Monday by default
             if (parsedDays.length > 0 && selectedDays.length === 0) {
-              setSelectedDays([parsedDays[0].day]);
+              const monday = parsedDays.find(d => d.day === 'Monday');
+              if (monday) {
+                setSelectedDays(['Monday']);
+              } else {
+                setSelectedDays([parsedDays[0].day]);
+              }
             }
           } catch (error) {
             console.error('Error parsing daily pricing:', error);
@@ -292,7 +224,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
   // Get selected data
   const selectedFormatData = formats.find((f) => f.id === selectedFormat);
-  const selectedFormatIndex = formats.findIndex((f) => f.id === selectedFormat);
   const selectedPositionData = positions.find((p) => p.id === selectedPosition);
 
   // Group formats by category
@@ -351,6 +282,22 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     );
   };
 
+  // Handle compare click
+  const handleCompareClick = () => {
+    if (newspaper) {
+      addToCompare(newspaper as APINewsAgency);
+      toast.success(`${newspaper.name} added to comparison`);
+    }
+  };
+
+  // Handle save click
+  const handleSaveClick = () => {
+    if (newspaper) {
+      addToSaved(newsAgencyToSavedMedia(newspaper));
+      toast.success(`${newspaper.name} saved`);
+    }
+  };
+
   // Handle add to cart
   const handleAddToCart = async () => {
     if (selectedDays.length === 0) {
@@ -380,93 +327,190 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     onClose();
   };
 
-  // Calendar data
-  const daysInMonth = Array.from({ length: 30 }, (_, i) => i + 1);
-  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // Get base price and GST
+  const baseAmount = totalPrice;
+  const gstAmount = Math.round(baseAmount * 0.18);
+  const totalWithGst = baseAmount + gstAmount;
 
   // Get selected format color
-  const selectedCategoryColor = selectedFormatIndex >= 0
-    ? getFormatColor(selectedFormatIndex)
-    : formatColors[0];
+  const selectedCategoryColor = selectedFormatData
+    ? getCategoryColor(selectedFormatData.category)
+    : getCategoryColor('default');
+
+  // Calendar helpers
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const today = new Date();
+  
+  const getDaysInMonth = (date: Date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+    
+    return { daysInMonth, startingDayOfWeek };
+  };
+
+  const { daysInMonth, startingDayOfWeek } = getDaysInMonth(currentMonth);
+
+  const handlePrevMonth = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
+  };
+
+  const handleDateClick = (day: number) => {
+    const clickedDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+    
+    const isSelected = selectedDates.some(
+      date => date.getDate() === day && 
+              date.getMonth() === currentMonth.getMonth() && 
+              date.getFullYear() === currentMonth.getFullYear()
+    );
+
+    if (isSelected) {
+      setSelectedDates(selectedDates.filter(
+        date => !(date.getDate() === day && 
+                 date.getMonth() === currentMonth.getMonth() && 
+                 date.getFullYear() === currentMonth.getFullYear())
+      ));
+    } else {
+      setSelectedDates([...selectedDates, clickedDate]);
+    }
+  };
+
+  const isDateSelected = (day: number) => {
+    return selectedDates.some(
+      date => date.getDate() === day && 
+              date.getMonth() === currentMonth.getMonth() && 
+              date.getFullYear() === currentMonth.getFullYear()
+    );
+  };
+
+  const isToday = (day: number) => {
+    return day === today.getDate() && 
+           currentMonth.getMonth() === today.getMonth() && 
+           currentMonth.getFullYear() === today.getFullYear();
+  };
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-50" onClick={onClose} />
+      {/* Backdrop */}
+      <div className="fixed inset-0 bg-black/60 z-50" onClick={onClose} />
 
-      {/* Wider drawer */}
-      <div className="fixed inset-y-0 right-0 w-full sm:w-[640px] lg:w-[900px] xl:w-[1000px] bg-white shadow-2xl z-50 flex flex-col">
+      {/* Drawer */}
+      <div className="fixed inset-y-0 right-0 w-full sm:w-[520px] lg:w-[900px] bg-white z-50 flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="border-b border-gray-200 px-6 py-4">
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <h2 className="text-lg font-bold text-gray-900 mb-2">
-                {newspaperDetails?.name || newspaper.name}
-              </h2>
-              <div className="flex items-center gap-3 text-xs text-gray-600 mb-2">
-                <span>📰 {newspaperDetails?.format || newspaper.format || 'Magazine'}</span>
-                <span>🌐 {newspaperDetails?.language || newspaper.language || 'English'}</span>
-                <span>📊 {newspaperDetails?.circulation || newspaper.circulation || 'N/A'} Circulation</span>
-                <span>📚 {newspaperDetails?.readership || newspaper.readership || 'N/A'} Readership</span>
-              </div>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                {newspaperDetails?.description || newspaper.description}
-              </p>
+        <div className="border-b border-gray-200 bg-white px-6 py-4">
+          <div className="flex items-start justify-between mb-3">
+            <h1 className="text-xl font-bold text-gray-900">
+              {newspaperDetails?.name || newspaper.name}
+            </h1>
+            <div className="flex items-center gap-1">
+              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <Share2 className="w-4 h-4 text-gray-600" />
+              </button>
+              <button 
+                onClick={handleSaveClick}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <Bookmark className="w-4 h-4 text-gray-600" />
+              </button>
+              <button 
+                onClick={handleCompareClick}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <GitCompare className="w-4 h-4 text-gray-600" />
+              </button>
+              <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <X className="w-4 h-4 text-gray-600" />
+              </button>
             </div>
-            <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-lg ml-4">
-              <X className="w-5 h-5" />
-            </button>
           </div>
+
+          {/* Info badges */}
+          <div className="flex items-center gap-2 flex-wrap text-xs text-gray-600 mb-2">
+            <span className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded border border-gray-200">
+              📅 Est. 1930
+            </span>
+            <span className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded border border-gray-200">
+              🌐 {newspaperDetails?.language || newspaper.language || 'English, Hindi'}
+            </span>
+            <span className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded border border-gray-200">
+              ⏰ {newspaperDetails?.format || 'Daily'}
+            </span>
+            <span className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded border border-gray-200">
+              👥 {newspaperDetails?.readership || newspaper.readership || '4.2M'} Readership
+            </span>
+            <span className="flex items-center gap-1 px-2 py-1 bg-gray-50 rounded border border-gray-200">
+              📰 {newspaperDetails?.circulation || newspaper.circulation || '2.5L'} Circulation
+            </span>
+          </div>
+
+          {/* Description */}
+          <p className="text-xs text-gray-600 leading-relaxed">
+            {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros. Premium positioning for brand visibility with verified circulation and ABC certified. Ideal for corporate announcements, product launches, and mass-market campaigns.'}
+          </p>
         </div>
 
         {/* Body */}
         <div className="flex-1 overflow-hidden flex">
-          {/* Left Sidebar - Each Format Has Unique Color */}
-          <div className="w-80 border-r border-gray-200 bg-gray-50 overflow-y-auto">
+          {/* Left Sidebar */}
+          <div className="w-[340px] border-r border-gray-200 bg-white overflow-y-auto">
             <div className="p-4">
               <div className="flex items-center gap-2 mb-4">
-                <span className="text-sm font-bold text-gray-900">🏷️ Select Ad Format</span>
+                <span className="text-blue-600 text-base">🔧</span>
+                <span className="text-sm font-bold text-gray-900">Customize Ad</span>
               </div>
 
               {isLoading ? (
-                <div className="flex items-center justify-center py-10">
+                <div className="flex items-center justify-center py-12">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
                 </div>
               ) : (
                 <>
-                  {/* Render formats grouped by category, each with unique color */}
                   {Object.entries(formatsByCategory).map(([category, categoryFormats]) => {
                     return (
-                      <div key={category} className="mb-5">
-                        <div className="text-[10px] font-bold uppercase tracking-wider mb-2.5 px-2 py-1 rounded bg-gray-200 text-gray-700">
-                          {category}
+                      <div key={category} className="mb-4">
+                        <div className="mb-2">
+                          <h4 className="text-xs font-bold text-gray-700">{category}</h4>
                         </div>
+
                         <div className="space-y-2">
                           {categoryFormats.map((fmt) => {
                             const isSelected = selectedFormat === fmt.id;
-                            const formatIndex = formats.findIndex(f => f.id === fmt.id);
-                            const colors = getFormatColor(formatIndex);
+                            const formatPrice = parseFloat(String(fmt.price));
+                            const colors = getCategoryColor(fmt.category);
 
                             return (
                               <button
                                 key={fmt.id}
                                 onClick={() => setSelectedFormat(fmt.id)}
-                                className={`w-full p-3 rounded-lg border-2 text-left transition-all ${isSelected
-                                    ? `${colors.selectedBg} ${colors.selectedBorder} ${colors.selectedText}`
-                                    : `${colors.bg} ${colors.border} ${colors.text}`
-                                  }`}
+                                className={`w-full p-2.5 rounded-lg text-left transition-all border-2 ${
+                                  isSelected
+                                    ? `${colors.selectedBg} ${colors.selectedBorder} shadow-sm`
+                                    : `${colors.bg} ${colors.border} hover:border-gray-400`
+                                }`}
                               >
-                                <div className="flex justify-between items-start mb-1">
-                                  <span className="text-sm font-semibold">
+                                <div className="flex justify-between items-start mb-0.5">
+                                  <span className={`text-xs font-semibold ${isSelected ? colors.selectedText : colors.text}`}>
                                     {fmt.name}
                                   </span>
-                                  <span className="text-sm font-bold">
-                                    ₹{parseFloat(String(fmt.price)).toLocaleString('en-IN')}
+                                  <span className={`text-xs font-bold ${isSelected ? colors.selectedText : 'text-gray-900'}`}>
+                                    ₹{formatPrice.toLocaleString('en-IN')}
                                   </span>
                                 </div>
                                 {fmt.dimensions && (
-                                  <div className={`text-[11px] ${isSelected ? 'text-white/80' : 'text-gray-600'}`}>
+                                  <div className="text-[10px] text-gray-500">
                                     {fmt.dimensions}
-                                    {fmt.area_sq_cm && <span className="ml-1">• {fmt.area_sq_cm} sq cm</span>}
+                                  </div>
+                                )}
+                                {fmt.area_sq_cm && (
+                                  <div className="text-[10px] text-gray-500">
+                                    {fmt.area_sq_cm} sq cm
                                   </div>
                                 )}
                               </button>
@@ -477,8 +521,8 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                     );
                   })}
 
-                  {formats.length === 0 && !isLoading && (
-                    <div className="text-center py-8 text-sm text-gray-500">
+                  {formats.length === 0 && (
+                    <div className="text-center py-8 text-xs text-gray-500">
                       No formats available
                     </div>
                   )}
@@ -489,200 +533,190 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
           {/* Right Content */}
           <div className="flex-1 overflow-y-auto bg-white">
-            <div className="p-6">
+            <div className="p-5">
               {isLoading ? (
-                <div className="flex items-center justify-center py-20">
+                <div className="flex items-center justify-center py-16">
                   <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading details...</p>
+                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3"></div>
+                    <p className="text-sm text-gray-600">Loading details...</p>
                   </div>
                 </div>
               ) : (
                 <>
-                  {/* Preview with Dynamic Color based on selected format */}
-                  <div className={`rounded-xl border-2 ${selectedCategoryColor.selectedBorder} p-8 mb-6 flex items-center justify-center h-64 ${selectedCategoryColor.bg}`}>
+                  {/* Preview Card */}
+                  <div className="p-6 mb-5 flex items-center justify-center min-h-[180px]">
                     <div className="text-center">
-                      <div className={`w-32 h-48 border-[3px] ${selectedCategoryColor.selectedBorder} rounded-xl mx-auto mb-3 flex items-center justify-center bg-white shadow-lg`}>
-                        <svg className={`w-12 h-12 ${selectedCategoryColor.text}`} fill="currentColor" viewBox="0 0 20 20">
-                          <path d="M9 2a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2V6.414A2 2 0 0016.414 5L14 2.586A2 2 0 0012.586 2H9z" />
-                          <path d="M3 8a2 2 0 012-2v10h8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" />
-                        </svg>
+                      <div className={`w-28 h-36 ${selectedCategoryColor.previewBg} border-4 ${selectedCategoryColor.previewBorder} rounded-lg mx-auto mb-2 flex items-center justify-center shadow-md`}>
+                        <div className="text-center p-3">
+                          <div className="text-3xl mb-1.5 text-orange-500">{selectedCategoryColor.previewIcon}</div>
+                          <div className="text-xs font-bold text-gray-900 mb-0.5">
+                            {selectedFormatData?.name || 'Select Format'}
+                          </div>
+                          {selectedFormatData?.dimensions && (
+                            <div className="text-[9px] text-gray-600">{selectedFormatData.dimensions}</div>
+                          )}
+                        </div>
                       </div>
-                      <div className={`text-sm font-bold ${selectedCategoryColor.text} mb-1`}>
-                        {selectedFormatData?.name || 'Select Format'}
-                      </div>
-                      {selectedFormatData?.dimensions && (
-                        <div className="text-xs text-gray-600">{selectedFormatData.dimensions}</div>
-                      )}
                     </div>
                   </div>
 
                   {/* Position & Days Grid */}
-                  <div className="grid grid-cols-2 gap-6 mb-6">
+                  <div className="grid grid-cols-2 gap-4 mb-5">
                     {/* Position */}
                     <div>
-                      <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-3">
-                        POSITION
-                      </h4>
-                      <div className="space-y-2">
-                        {positions.map((pos) => (
-                          <button
-                            key={pos.id}
-                            onClick={() => setSelectedPosition(pos.id)}
-                            className={`w-full px-3 py-2 rounded-lg text-left flex justify-between items-center transition-all text-sm ${selectedPosition === pos.id
-                                ? 'bg-black text-white border-2 border-black font-medium'
-                                : 'bg-gray-50 border border-gray-200 hover:border-gray-300'
+                      <div className="flex items-center gap-1.5 mb-2 px-0.5">
+                        <div className="w-1 h-3 bg-blue-600 rounded-full"></div>
+                        <h4 className="text-xs font-bold text-gray-900">Position</h4>
+                      </div>
+                      <div className="space-y-1.5">
+                        {positions.map((pos) => {
+                          const isSelected = selectedPosition === pos.id;
+                          return (
+                            <label
+                              key={pos.id}
+                              className={`flex items-center justify-between p-2.5 rounded-lg border-2 cursor-pointer transition-all ${
+                                isSelected
+                                  ? 'bg-white border-blue-500 shadow-sm'
+                                  : 'bg-white border-gray-200 hover:border-gray-300'
                               }`}
-                          >
-                            <span>{pos.name}</span>
-                            <span className={`text-xs font-semibold ${selectedPosition === pos.id ? 'text-gray-300' : 'text-gray-600'}`}>
-                              ×{pos.price_multiplier}
-                            </span>
-                          </button>
-                        ))}
+                            >
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="radio"
+                                  checked={isSelected}
+                                  onChange={() => setSelectedPosition(pos.id)}
+                                  className="w-3.5 h-3.5 text-blue-600"
+                                />
+                                <span className="text-xs font-medium text-gray-900">{pos.name}</span>
+                              </div>
+                              <span className="text-[10px] font-semibold text-gray-600">+{pos.price_multiplier}%</span>
+                            </label>
+                          );
+                        })}
                       </div>
                     </div>
 
                     {/* Days */}
                     <div>
-                      <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-3">
-                        DAYS ({selectedDays.length})
-                      </h4>
-                      <div className="space-y-2">
-                        {dailyPricing.map((dayData) => {
-                          const { price, multiplier } = getDayPrice(dayData.day);
-                          const isSelected = selectedDays.includes(dayData.day);
+                      <div className="flex items-center justify-between mb-2 px-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <div className="w-1 h-3 bg-blue-600 rounded-full"></div>
+                          <h4 className="text-xs font-bold text-gray-900">Select Days ({selectedDays.length})</h4>
+                        </div>
+                        <button className="text-[10px] text-blue-600 font-semibold">ℹ️</button>
+                      </div>
+                      <div className="space-y-1.5">
+                        {dailyPricing.length > 0 ? (
+                          dailyPricing.map((dayData) => {
+                            const { price, multiplier } = getDayPrice(dayData.day);
+                            const isSelected = selectedDays.includes(dayData.day);
+                            const formattedPrice = (price / 1000).toFixed(0);
 
-                          return (
-                            <button
-                              key={dayData.id}
-                              onClick={() => handleDayToggle(dayData.day)}
-                              className={`w-full px-3 py-2 rounded-lg text-left flex justify-between items-center transition-all text-sm ${isSelected
-                                  ? 'bg-black text-white border-2 border-black font-medium'
-                                  : 'bg-gray-50 border border-gray-200 hover:border-gray-300'
+                            return (
+                              <label
+                                key={dayData.id}
+                                className={`flex items-center justify-between p-2.5 rounded-lg border-2 cursor-pointer transition-all ${
+                                  isSelected
+                                    ? 'bg-blue-50 border-blue-500 shadow-sm'
+                                    : 'bg-white border-gray-200 hover:border-gray-300'
                                 }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-white border-white' : 'border-gray-300'
-                                  }`}>
-                                  {isSelected && <div className="w-2 h-2 bg-black rounded-sm" />}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={() => handleDayToggle(dayData.day)}
+                                    className="w-3.5 h-3.5 text-blue-600 rounded"
+                                  />
+                                  <span className={`text-xs font-medium ${isSelected ? 'text-blue-900' : 'text-gray-900'}`}>
+                                    {dayData.day}
+                                  </span>
                                 </div>
-                                <span>{getShortDayName(dayData.day)}</span>
-                                <span className={`text-[10px] ${isSelected ? 'text-gray-300' : 'text-gray-500'}`}>
-                                  (×{multiplier})
+                                <span className={`text-xs font-bold ${isSelected ? 'text-blue-600' : 'text-gray-900'}`}>
+                                  ₹{formattedPrice}k
                                 </span>
-                              </div>
-                              <span className="text-xs font-bold">₹{(price / 1000).toFixed(0)}k</span>
-                            </button>
-                          );
-                        })}
+                              </label>
+                            );
+                          })
+                        ) : (
+                          <div className="text-center py-4 text-xs text-gray-500">
+                            No days available
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  {/* Calendar */}
-                  <div className="mb-6">
+                  {/* Calendar Section */}
+                  <div className="mb-5">
                     <button
                       onClick={() => setShowCalendar(!showCalendar)}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-left flex justify-between items-center hover:border-gray-300 transition-colors"
+                      className="w-full flex items-center justify-between p-3 bg-white border-2 border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
                     >
-                      <span className="text-sm font-medium text-gray-900 flex items-center gap-2">
-                        <Calendar className="w-4 h-4" />
-                        Advance Booking Calendar
-                      </span>
-                      <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${showCalendar ? 'rotate-180' : ''}`} />
-                    </button>
-
-                    {showCalendar && (
-                      <div className="mt-3 bg-white border border-gray-200 rounded-lg p-5">
-                        <div className="flex items-center justify-between mb-4">
-                          <button className="p-1.5 hover:bg-gray-100 rounded">
-                            <ChevronLeft className="w-4 h-4" />
-                          </button>
-                          <span className="text-sm font-bold">November 2025</span>
-                          <button className="p-1.5 hover:bg-gray-100 rounded">
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-7 gap-2 mb-2">
-                          {weekDays.map((day) => (
-                            <div key={day} className="text-center text-xs font-semibold text-gray-600 py-1">
-                              {day}
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="grid grid-cols-7 gap-2">
-                          {[...Array(6)].map((_, i) => (
-                            <div key={`empty-${i}`} className="aspect-square" />
-                          ))}
-
-                          {daysInMonth.map((day) => (
-                            <button
-                              key={day}
-                              onClick={() => setSelectedDate(day)}
-                              className={`aspect-square flex items-center justify-center rounded-lg text-sm font-medium transition-all ${selectedDate === day
-                                  ? 'bg-black text-white'
-                                  : 'hover:bg-gray-100 text-gray-700'
-                                }`}
-                            >
-                              {day}
-                            </button>
-                          ))}
-                        </div>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-blue-600" />
+                        <span className="text-xs font-semibold text-gray-900">Check Availability</span>
                       </div>
-                    )}
+                      <span className="text-[10px] font-medium text-blue-600">View Calendar</span>
+                    </button>
                   </div>
 
-                  {/* Estimated Total Card with dynamic color matching selected format */}
-                  <div className={`rounded-xl p-5 mb-4 ${selectedCategoryColor.selectedBg}`}>
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="text-xs text-white/90 uppercase tracking-wide font-bold">
-                        ESTIMATED TOTAL
-                      </div>
-                      {selectedDays.length > 0 && (
-                        <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold text-white">
-                          {selectedDays.length} DAY
+                  {/* Price Summary Card */}
+                  {selectedDays.length > 0 && selectedFormatData && (
+                    <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4 mb-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="px-2 py-0.5 bg-blue-100 text-blue-600 text-[10px] font-bold rounded">
+                          {selectedFormatData.name}
                         </span>
-                      )}
-                    </div>
-                    <div className="text-3xl font-bold text-white mb-1">
-                      ₹{totalPrice.toLocaleString('en-IN')}
-                    </div>
-                    <div className="text-xs text-white/80">
-                      {selectedFormatData?.name || 'Select format'} • {selectedPositionData?.name || 'Position'} • {selectedDays.length} day{selectedDays.length > 1 ? 's' : ''}
-                    </div>
-                  </div>
+                        <span className="px-2 py-0.5 bg-blue-100 text-blue-600 text-[10px] font-bold rounded">
+                          {selectedPositionData?.name || 'Main'}
+                        </span>
+                        <span className="px-2 py-0.5 bg-blue-100 text-blue-600 text-[10px] font-bold rounded">
+                          {selectedDays.length} day
+                        </span>
+                      </div>
 
-                  {/* Action Buttons - Single Row, Smaller Size */}
+                      <div className="space-y-1.5 mb-2">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-gray-700">Base Amount</span>
+                          <span className="font-semibold text-gray-900">₹{baseAmount.toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="flex justify-between text-xs">
+                          <span className="text-gray-700">GST (18%)</span>
+                          <span className="font-semibold text-gray-900">₹{gstAmount.toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="h-px bg-blue-200 my-1.5"></div>
+                        <div className="flex justify-between items-baseline">
+                          <span className="text-[10px] font-semibold text-gray-700 uppercase">Total Pay</span>
+                          <div className="text-right">
+                            <div className="text-xl font-bold text-blue-600">₹{totalWithGst.toLocaleString('en-IN')}</div>
+                            <div className="text-[9px] text-gray-600">Inc. of all taxes</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => newspaper && addToCompare(newspaper)}
-                      className="px-3 py-2 bg-white border-2 border-gray-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-gray-900 hover:bg-gray-50 transition-colors"
-                    >
-                      <GitCompare className="w-3.5 h-3.5" />
-                      Compare
-                    </button>
-                    <button
-                      onClick={() => newspaper && addToSaved(newsAgencyToSavedMedia(newspaper))}
-                      className="px-3 py-2 bg-white border-2 border-gray-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-gray-900 hover:bg-gray-50 transition-colors"
-                    >
-                      <Bookmark className="w-3.5 h-3.5" />
-                      Save
+                    <button className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1.5">
+                      <span className="text-base">+</span>
+                      Add to Budget List
                     </button>
                     <button
                       onClick={handleAddToCart}
-                      className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       disabled={!selectedFormatData || selectedDays.length === 0}
+                      className="flex-1 px-3 py-2.5 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
                     >
-                      + Add ₹{totalPrice.toLocaleString('en-IN')}
+                      Book Now • ₹{totalWithGst.toLocaleString('en-IN')}
                     </button>
-                    <button
-                      className="px-3 py-2 bg-white border-2 border-gray-300 rounded-lg text-xs font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-1.5"
-                    >
-                      Add to Budget
-                      <ChevronDown className="w-3.5 h-3.5" />
+                  </div>
+
+                  {/* Need Custom Ads Link */}
+                  <div className="text-center mt-3">
+                    <span className="text-[10px] text-gray-600">Need a custom Ads? </span>
+                    <button className="text-[10px] text-blue-600 font-semibold hover:underline">
+                      Request Quote
                     </button>
                   </div>
                 </>
@@ -691,6 +725,93 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
           </div>
         </div>
       </div>
+
+      {/* Calendar Popup Modal */}
+      {showCalendar && (
+        <>
+          <div className="fixed inset-0 bg-black/40 z-[60]" onClick={() => setShowCalendar(false)} />
+          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] bg-white rounded-xl shadow-2xl z-[70] p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-blue-600" />
+                <h3 className="text-sm font-bold text-gray-900">Advance Booking Calendar</h3>
+              </div>
+              <button onClick={() => setShowCalendar(false)} className="p-1 hover:bg-gray-100 rounded-lg">
+                <X className="w-4 h-4 text-gray-600" />
+              </button>
+            </div>
+
+            {/* Month Navigation */}
+            <div className="flex items-center justify-between mb-4">
+              <button onClick={handlePrevMonth} className="p-1.5 hover:bg-gray-100 rounded-lg">
+                <ChevronLeft className="w-4 h-4 text-gray-600" />
+              </button>
+              <span className="text-sm font-bold text-gray-900">
+                {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
+              </span>
+              <button onClick={handleNextMonth} className="p-1.5 hover:bg-gray-100 rounded-lg">
+                <ChevronRight className="w-4 h-4 text-gray-600" />
+              </button>
+            </div>
+
+            {/* Weekday Headers */}
+            <div className="grid grid-cols-7 gap-1.5 mb-2">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                <div key={day} className="text-center text-[10px] font-semibold text-gray-600 py-1">
+                  {day}
+                </div>
+              ))}
+            </div>
+
+            {/* Calendar Grid */}
+            <div className="grid grid-cols-7 gap-1.5">
+              {/* Empty cells for offset */}
+              {[...Array(startingDayOfWeek)].map((_, i) => (
+                <div key={`empty-${i}`} className="aspect-square" />
+              ))}
+
+              {/* Days */}
+              {[...Array(daysInMonth)].map((_, i) => {
+                const day = i + 1;
+                const selected = isDateSelected(day);
+                const todayDate = isToday(day);
+
+                return (
+                  <button
+                    key={day}
+                    onClick={() => handleDateClick(day)}
+                    className={`aspect-square flex flex-col items-center justify-center rounded-lg text-xs font-medium transition-all ${
+                      selected
+                        ? 'bg-blue-600 text-white shadow-md'
+                        : todayDate
+                        ? 'bg-blue-50 text-blue-600 border-2 border-blue-600 font-bold'
+                        : 'hover:bg-gray-100 text-gray-700'
+                    }`}
+                  >
+                    <span>{day}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Legend */}
+            <div className="flex items-center gap-3 mt-4 pt-3 border-t border-gray-200 text-[10px]">
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-gray-300"></div>
+                <span className="text-gray-600">Available</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-blue-50 border-2 border-blue-600"></div>
+                <span className="text-gray-600">Today</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-blue-600"></div>
+                <span className="text-gray-600">Selected</span>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 }
