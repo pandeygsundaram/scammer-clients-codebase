@@ -1,9 +1,7 @@
-// app/script/[id]/social-media/SocialMediaPageClient.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { SlidersHorizontal } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { SocialMediaCard, type SocialMediaInfluencer } from '@/components/social-media/SocialMediaCard';
@@ -11,6 +9,8 @@ import { SocialMediaDetailsDrawer } from '@/components/social-media/SocialMediaD
 import { LayoutProvider } from '@/contexts/LayoutContext';
 import { CartProvider } from '@/contexts/CartContext';
 import { cn } from '@/lib/utils';
+import { AlertCircle, Grid3x3, List, X, ChevronDown } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 interface SocialMediaPageClientProps {
   movieId: string;
@@ -19,39 +19,64 @@ interface SocialMediaPageClientProps {
   userEmail?: string;
 }
 
-const platformOptions = [
-  { id: 'youtube', label: 'YouTube' },
-  { id: 'instagram', label: 'Instagram' },
-  { id: 'facebook', label: 'Facebook' },
-  { id: 'twitter', label: 'Twitter' },
-  { id: 'tiktok', label: 'TikTok' },
-  { id: 'linkedin', label: 'LinkedIn' },
+type ViewMode = 'grid' | 'list';
+
+interface FilterOption {
+  label: string;
+  value: string;
+}
+
+const platformOptions: FilterOption[] = [
+  { label: 'YouTube', value: 'youtube' },
+  { label: 'Instagram', value: 'instagram' },
+  { label: 'Facebook', value: 'facebook' },
+  { label: 'Twitter', value: 'twitter' },
+  { label: 'TikTok', value: 'tiktok' },
 ];
 
-const typeOptions = [
-  { id: 'creator', label: 'Creator' },
-  { id: 'business', label: 'Business' },
+const typeOptions: FilterOption[] = [
+  { label: 'Creator', value: 'creator' },
+  { label: 'Business', value: 'business' },
+];
+
+const categoryOptions: FilterOption[] = [
+  { label: 'Podcast', value: 'podcast' },
+  { label: 'Viral Content', value: 'viral' },
+  { label: 'Paparazzi', value: 'paparazzi' },
+  { label: 'Reviews', value: 'reviews' },
+  { label: 'Vlogger', value: 'vlogger' },
 ];
 
 function SocialMediaPageContent({ movieId, movieName, userName, userEmail }: SocialMediaPageClientProps) {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [allInfluencers, setAllInfluencers] = useState<SocialMediaInfluencer[]>([]);
+  const [filteredInfluencers, setFilteredInfluencers] = useState<SocialMediaInfluencer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   
   const [selectedInfluencer, setSelectedInfluencer] = useState<SocialMediaInfluencer | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   // Filter states
-  const [platformsOpen, setPlatformsOpen] = useState(false);
-  const [typeOpen, setTypeOpen] = useState(false);
-  const [priceOpen, setPriceOpen] = useState(false);
-  const [ratingOpen, setRatingOpen] = useState(false);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
-  const [priceRange, setPriceRange] = useState([0, 2000000]);
-  const [minRating, setMinRating] = useState(0);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [sortOption, setSortOption] = useState('Popular');
+  
+  // Dropdown states
+  const [platformDropdownOpen, setPlatformDropdownOpen] = useState(false);
+  const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+
+  const sortOptions = [
+    'Popular',
+    'Price: Low to High',
+    'Price: High to Low',
+    'Most Followers',
+    'Newest',
+  ];
 
   useEffect(() => {
     const fetchInfluencers = async () => {
@@ -174,11 +199,68 @@ function SocialMediaPageContent({ movieId, movieName, userName, userEmail }: Soc
       ];
 
       setAllInfluencers(mockInfluencers);
+      setFilteredInfluencers(mockInfluencers);
       setLoading(false);
+      toast.success(`Loaded ${mockInfluencers.length} influencers`);
     };
 
     fetchInfluencers();
   }, []);
+
+  useEffect(() => {
+    applyFilters();
+  }, [searchQuery, selectedPlatforms, selectedTypes, selectedCategories, sortOption, allInfluencers]);
+
+  const applyFilters = () => {
+    let filtered = [...allInfluencers];
+
+    // Search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(
+        (influencer) =>
+          influencer.name.toLowerCase().includes(query) ||
+          influencer.description.toLowerCase().includes(query) ||
+          influencer.category.toLowerCase().includes(query)
+      );
+    }
+
+    // Type filter
+    if (selectedTypes.length > 0) {
+      filtered = filtered.filter((influencer) =>
+        selectedTypes.some(type => influencer.type.toLowerCase() === type.toLowerCase())
+      );
+    }
+
+    // Category filter
+    if (selectedCategories.length > 0) {
+      filtered = filtered.filter((influencer) =>
+        selectedCategories.some(cat => influencer.category.toLowerCase().includes(cat.toLowerCase()))
+      );
+    }
+
+    // Sort
+    switch (sortOption) {
+      case 'Price: Low to High':
+        filtered.sort((a, b) => {
+          const priceA = parseFloat(a.price_starts_from.replace(/[^\d]/g, ''));
+          const priceB = parseFloat(b.price_starts_from.replace(/[^\d]/g, ''));
+          return priceA - priceB;
+        });
+        break;
+      case 'Price: High to Low':
+        filtered.sort((a, b) => {
+          const priceA = parseFloat(a.price_starts_from.replace(/[^\d]/g, ''));
+          const priceB = parseFloat(b.price_starts_from.replace(/[^\d]/g, ''));
+          return priceB - priceA;
+        });
+        break;
+      default:
+        break;
+    }
+
+    setFilteredInfluencers(filtered);
+  };
 
   const handleViewProfile = (influencer: SocialMediaInfluencer) => {
     setSelectedInfluencer(influencer);
@@ -189,20 +271,67 @@ function SocialMediaPageContent({ movieId, movieName, userName, userEmail }: Soc
     setSidebarExpanded(isOpen);
   };
 
-  const togglePlatform = (platformId: string) => {
-    setSelectedPlatforms(prev => 
-      prev.includes(platformId) ? prev.filter(p => p !== platformId) : [...prev, platformId]
+  const togglePlatform = (platform: string) => {
+    setSelectedPlatforms(prev =>
+      prev.includes(platform)
+        ? prev.filter(p => p !== platform)
+        : [...prev, platform]
     );
   };
 
-  const toggleType = (typeId: string) => {
-    setSelectedTypes(prev => 
-      prev.includes(typeId) ? prev.filter(t => t !== typeId) : [...prev, typeId]
+  const toggleType = (type: string) => {
+    setSelectedTypes(prev =>
+      prev.includes(type)
+        ? prev.filter(t => t !== type)
+        : [...prev, type]
+    );
+  };
+
+  const toggleCategory = (category: string) => {
+    setSelectedCategories(prev =>
+      prev.includes(category)
+        ? prev.filter(c => c !== category)
+        : [...prev, category]
+    );
+  };
+
+  const removeFilter = (type: 'platform' | 'type' | 'category', value: string) => {
+    switch (type) {
+      case 'platform':
+        setSelectedPlatforms(prev => prev.filter(p => p !== value));
+        break;
+      case 'type':
+        setSelectedTypes(prev => prev.filter(t => t !== value));
+        break;
+      case 'category':
+        setSelectedCategories(prev => prev.filter(c => c !== value));
+        break;
+    }
+  };
+
+  const clearAllFilters = () => {
+    setSelectedPlatforms([]);
+    setSelectedTypes([]);
+    setSelectedCategories([]);
+    setSearchQuery('');
+    setSortOption('Popular');
+  };
+
+  const hasActiveFilters = selectedPlatforms.length > 0 || selectedTypes.length > 0 || selectedCategories.length > 0;
+
+  const getGridClasses = () => {
+    if (viewMode === 'list') return 'flex flex-col gap-5';
+    
+    return cn(
+      'grid gap-3 transition-all duration-300',
+      sidebarExpanded
+        ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+        : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
     );
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
 
       <TopBar 
@@ -211,214 +340,309 @@ function SocialMediaPageContent({ movieId, movieName, userName, userEmail }: Soc
         userEmail={userEmail}
         movieName={movieName}
         pageName="Social Media"
+        searchPlaceholder="Search influencers..."
         showFilters={false}
-        showRevisionToggle={false}
       />
 
       <motion.div
         className="min-h-screen"
         animate={{ 
-          marginLeft: sidebarExpanded ? 480 : 130
+          marginLeft: sidebarExpanded ? 480 : 220
         }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
-        <div className="pt-[120px]">
-          <main className="px-6 py-8 max-w-[1600px] mx-auto">
-          {/* Header */}
-          <div className="mb-6">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Social Media Talent</h1>
-            <p className="text-sm text-gray-600">
-              Connect with top-tier creators to amplify your film&apos;s reach.
+        <div className="pt-[112px]">
+          {/* Content Header */}
+          <div className="bg-white dark:bg-card px-4 py-4 border-b border-border">
+            <h1 className="text-lg font-semibold text-foreground mb-1">Social Media Influencers</h1>
+            <p className="text-sm text-muted-foreground">
+              Connect with top-tier creators and businesses to amplify your film&apos;s reach
             </p>
+            <div className="mt-2 flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-muted border border-border rounded-full">
+                <span className="text-sm font-semibold text-foreground">{filteredInfluencers.length}</span>
+                <span className="text-xs text-muted-foreground">Influencers Available</span>
+              </div>
+
+              {/* View Mode Toggle */}
+              <div className="flex items-center gap-1 rounded-xl border border-border bg-white dark:bg-card p-1 shadow-sm">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-all',
+                    viewMode === 'grid'
+                      ? 'bg-muted text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  )}
+                >
+                  <Grid3x3 className="w-3.5 h-3.5" />
+                  Grid
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-all',
+                    viewMode === 'list'
+                      ? 'bg-muted text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  )}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  List
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Filters */}
-          <div className="flex items-center gap-3 mb-8 flex-wrap">
-            <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 transition-colors">
-              <SlidersHorizontal className="w-4 h-4" />
-              <span className="text-sm font-medium">Filters</span>
-            </button>
-
-            {/* Platforms */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setPlatformsOpen(!platformsOpen);
-                  setTypeOpen(false);
-                  setPriceOpen(false);
-                  setRatingOpen(false);
-                }}
-                className={cn(
-                  "px-4 py-2 border rounded-lg bg-white hover:bg-gray-50 transition-colors text-sm font-medium",
-                  selectedPlatforms.length > 0 ? "border-blue-600 text-blue-600" : "border-gray-300 text-gray-700"
-                )}
-              >
-                Platforms
-              </button>
-              {platformsOpen && (
-                <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-20 p-3">
-                  <div className="space-y-2">
-                    {platformOptions.map(platform => (
-                      <label key={platform.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-2 rounded">
-                        <input
-                          type="checkbox"
-                          checked={selectedPlatforms.includes(platform.id)}
-                          onChange={() => togglePlatform(platform.id)}
-                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-gray-700">{platform.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Type */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setTypeOpen(!typeOpen);
-                  setPlatformsOpen(false);
-                  setPriceOpen(false);
-                  setRatingOpen(false);
-                }}
-                className={cn(
-                  "px-4 py-2 border rounded-lg bg-white hover:bg-gray-50 transition-colors text-sm font-medium",
-                  selectedTypes.length > 0 ? "border-blue-600 text-blue-600" : "border-gray-300 text-gray-700"
-                )}
-              >
-                Type
-              </button>
-              {typeOpen && (
-                <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20 p-3">
-                  <div className="space-y-2">
-                    {typeOptions.map(type => (
-                      <label key={type.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-2 rounded">
-                        <input
-                          type="checkbox"
-                          checked={selectedTypes.includes(type.id)}
-                          onChange={() => toggleType(type.id)}
-                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-gray-700">{type.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Price */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setPriceOpen(!priceOpen);
-                  setPlatformsOpen(false);
-                  setTypeOpen(false);
-                  setRatingOpen(false);
-                }}
-                className="px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700"
-              >
-                Price
-              </button>
-              {priceOpen && (
-                <div className="absolute top-full left-0 mt-2 w-80 bg-white border border-gray-200 rounded-lg shadow-lg z-20 p-4">
-                  <div className="mb-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-semibold text-gray-900">Price Range</span>
-                      <span className="text-xs text-gray-500">PER POST</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0"
-                      max="2000000"
-                      step="10000"
-                      value={priceRange[1]}
-                      onChange={(e) => setPriceRange([0, parseInt(e.target.value)])}
-                      className="w-full"
-                    />
-                    <div className="flex items-center justify-between mt-3">
-                      <input
-                        type="text"
-                        value="₹0.0L"
-                        readOnly
-                        className="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm text-center"
-                      />
-                      <span className="text-gray-400">-</span>
-                      <input
-                        type="text"
-                        value={`₹${(priceRange[1] / 100000).toFixed(1)}L`}
-                        readOnly
-                        className="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm text-center"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Rating */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setRatingOpen(!ratingOpen);
-                  setPlatformsOpen(false);
-                  setTypeOpen(false);
-                  setPriceOpen(false);
-                }}
-                className="px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700"
-              >
-                Rating
-              </button>
-              {ratingOpen && (
-                <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-20 p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-semibold text-gray-900">Min Rating</span>
-                    <span className="text-sm font-bold text-yellow-600">{minRating.toFixed(1)} stars</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="5"
-                    step="0.5"
-                    value={minRating}
-                    onChange={(e) => setMinRating(parseFloat(e.target.value))}
-                    className="w-full"
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Verified Only */}
-            <label className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 transition-colors cursor-pointer">
-              <input
-                type="checkbox"
-                checked={verifiedOnly}
-                onChange={(e) => setVerifiedOnly(e.target.checked)}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-              />
-              <span className="text-sm font-medium text-gray-700">Verified Only</span>
-            </label>
-          </div>
-
-          {/* Influencers Grid */}
-          {loading ? (
-            <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
-              {allInfluencers.map((influencer) => (
-                <SocialMediaCard
-                  key={influencer.id}
-                  influencer={influencer}
-                  onViewProfile={handleViewProfile}
+          {/* Filters Section */}
+          <div className="bg-white dark:bg-card border-b border-border px-4 py-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Search */}
+              <div className="relative flex-1 min-w-[200px] max-w-[300px]">
+                <input
+                  type="text"
+                  placeholder="Search influencers..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full px-3 py-2 pl-9 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
                 />
-              ))}
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+
+              {/* Type Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setTypeDropdownOpen(!typeDropdownOpen);
+                    setPlatformDropdownOpen(false);
+                    setCategoryDropdownOpen(false);
+                    setSortDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors bg-background"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  Type
+                  {selectedTypes.length > 0 && (
+                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">
+                      {selectedTypes.length}
+                    </span>
+                  )}
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                {typeDropdownOpen && (
+                  <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-border rounded-lg shadow-lg z-50 min-w-[200px]">
+                    <div className="p-2 space-y-1">
+                      {typeOptions.map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex items-center gap-2 px-3 py-2 hover:bg-muted rounded cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedTypes.includes(option.value)}
+                            onChange={() => toggleType(option.value)}
+                            className="w-4 h-4 rounded border-border"
+                          />
+                          <span className="text-sm">{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Category Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setCategoryDropdownOpen(!categoryDropdownOpen);
+                    setPlatformDropdownOpen(false);
+                    setTypeDropdownOpen(false);
+                    setSortDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors bg-background"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                  </svg>
+                  Category
+                  {selectedCategories.length > 0 && (
+                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">
+                      {selectedCategories.length}
+                    </span>
+                  )}
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                {categoryDropdownOpen && (
+                  <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-border rounded-lg shadow-lg z-50 min-w-[200px]">
+                    <div className="p-2 space-y-1">
+                      {categoryOptions.map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex items-center gap-2 px-3 py-2 hover:bg-muted rounded cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedCategories.includes(option.value)}
+                            onChange={() => toggleCategory(option.value)}
+                            className="w-4 h-4 rounded border-border"
+                          />
+                          <span className="text-sm">{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Sort */}
+              <div className="relative ml-auto">
+                <button
+                  onClick={() => {
+                    setSortDropdownOpen(!sortDropdownOpen);
+                    setPlatformDropdownOpen(false);
+                    setTypeDropdownOpen(false);
+                    setCategoryDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors bg-background min-w-[140px] justify-between"
+                >
+                  <span className="text-sm">Sort by</span>
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                {sortDropdownOpen && (
+                  <div className="absolute top-full mt-2 right-0 bg-white dark:bg-card border border-border rounded-lg shadow-lg z-50 min-w-[180px]">
+                    <div className="p-2 space-y-1">
+                      {sortOptions.map((option) => (
+                        <button
+                          key={option}
+                          onClick={() => {
+                            setSortOption(option);
+                            setSortDropdownOpen(false);
+                          }}
+                          className={cn(
+                            'w-full text-left px-3 py-2 text-sm rounded hover:bg-muted transition-colors',
+                            sortOption === option && 'bg-muted font-medium'
+                          )}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          )}
-        </main>
+
+            {/* Active Filters Tags */}
+            {hasActiveFilters && (
+              <div className="flex items-center gap-2 mt-3 flex-wrap">
+                {selectedTypes.map((type) => (
+                  <span
+                    key={type}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 rounded-full"
+                  >
+                    {typeOptions.find(t => t.value === type)?.label}
+                    <button
+                      onClick={() => removeFilter('type', type)}
+                      className="hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full p-0.5"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+                {selectedCategories.map((category) => (
+                  <span
+                    key={category}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 rounded-full"
+                  >
+                    {categoryOptions.find(c => c.value === category)?.label}
+                    <button
+                      onClick={() => removeFilter('category', category)}
+                      className="hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full p-0.5"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+                <button
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                  Clear all
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Cards Grid */}
+          <div className="p-4">
+            {loading ? (
+              <motion.div className={getGridClasses()} layout>
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    layout
+                  >
+                    <div className="bg-white dark:bg-card rounded-xl p-4 animate-pulse border border-border">
+                      <div className="h-44 bg-muted rounded mb-4"></div>
+                      <div className="h-6 bg-muted rounded mb-2"></div>
+                      <div className="h-4 bg-muted rounded mb-4"></div>
+                      <div className="h-10 bg-muted rounded"></div>
+                    </div>
+                  </motion.div>
+                ))}
+              </motion.div>
+            ) : filteredInfluencers.length === 0 ? (
+              <div className="text-center py-20">
+                <div className="flex justify-center mb-4">
+                  <AlertCircle className="w-16 h-16 text-gray-400" />
+                </div>
+                <h3 className="text-lg font-medium text-foreground mb-2">No influencers found</h3>
+                <p className="text-muted-foreground">Try adjusting your search or filters</p>
+                <button
+                  onClick={clearAllFilters}
+                  className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            ) : (
+              <AnimatePresence mode="wait">
+                <motion.div 
+                  key={viewMode}
+                  className={getGridClasses()}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  layout
+                >
+                  {filteredInfluencers.map((influencer, index) => (
+                    <motion.div
+                      key={influencer.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      layout
+                    >
+                      <SocialMediaCard
+                        influencer={influencer}
+                        onViewProfile={handleViewProfile}
+                      />
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </AnimatePresence>
+            )}
+          </div>
         </div>
       </motion.div>
 
@@ -427,6 +651,19 @@ function SocialMediaPageContent({ movieId, movieName, userName, userEmail }: Soc
         onClose={() => setDetailsOpen(false)}
         influencer={selectedInfluencer}
       />
+
+      {/* Click outside to close dropdowns */}
+      {(platformDropdownOpen || typeDropdownOpen || categoryDropdownOpen || sortDropdownOpen) && (
+        <div
+          className="fixed inset-0 z-30"
+          onClick={() => {
+            setPlatformDropdownOpen(false);
+            setTypeDropdownOpen(false);
+            setCategoryDropdownOpen(false);
+            setSortDropdownOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

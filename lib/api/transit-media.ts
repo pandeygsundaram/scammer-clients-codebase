@@ -137,7 +137,8 @@ const TRANSIT_MEDIA_ENDPOINTS = {
  */
 export async function getTransitMediaListing(): Promise<TransitMediaCategory[]> {
   try {
-    const token = getAuthToken();
+    // ✅ FIXED: Await the async getAuthToken() function
+    const token = await getAuthToken();
     
     if (!token) {
       throw new Error('Authentication required. Please login.');
@@ -213,7 +214,8 @@ export async function getTransitMediaDetails(
   }
 ): Promise<TransitMediaDetailsResponse> {
   try {
-    const token = getAuthToken();
+    // ✅ FIXED: Await the async getAuthToken() function
+    const token = await getAuthToken();
     
     if (!token) {
       throw new Error('Authentication required. Please login.');

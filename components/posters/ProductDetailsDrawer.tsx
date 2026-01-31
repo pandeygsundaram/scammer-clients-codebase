@@ -126,7 +126,7 @@ export function ProductDetailDrawer({ product, isOpen, onClose }: ProductDetailD
                 <div className="space-y-4">
                   {/* Main Image */}
                   <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-muted">
-                    <Image
+                    <img
                       src={product.images[currentImageIndex]}
                       alt={product.name}
                       className="w-full h-full object-cover"
@@ -164,7 +164,7 @@ export function ProductDetailDrawer({ product, isOpen, onClose }: ProductDetailD
                           index === currentImageIndex ? "border-primary" : "border-transparent"
                         )}
                       >
-                        <Image src={image} alt="" className="w-full h-full object-cover" />
+                        <img src={image} alt="" className="w-full h-full object-cover" />
                       </button>
                     ))}
                   </div>
@@ -290,7 +290,7 @@ export function ProductDetailDrawer({ product, isOpen, onClose }: ProductDetailD
                       <div className="space-y-4">
                         <div className="flex items-start gap-4">
                           <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-xl bg-muted flex items-center justify-center overflow-hidden">
-                            <Image src={product.images[0]} alt="Vendor" className="w-full h-full object-cover" />
+                            <img src={product.images[0]} alt="Vendor" className="w-full h-full object-cover" />
                           </div>
                           <div className="flex-1">
                             <h4 className="text-base font-semibold text-foreground">{product.vendor.name}</h4>

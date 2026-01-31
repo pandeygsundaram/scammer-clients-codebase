@@ -1,8 +1,7 @@
-// app/script/[id]/web-portals/WebPortalPageClient.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { ArticleCard } from '@/components/webportal/ArticleCard';
@@ -16,6 +15,7 @@ import { webPortalAPI, type WebPortal } from '@/lib/api/webportals';
 import toast from 'react-hot-toast';
 import { MdOutlineArticle } from 'react-icons/md';
 import { IoSettingsOutline } from 'react-icons/io5';
+import { AlertCircle, Grid3x3, List } from 'lucide-react';
 
 interface WebPortalPageClientProps {
   movieId: string;
@@ -24,26 +24,18 @@ interface WebPortalPageClientProps {
   userEmail?: string;
 }
 
+type ViewMode = 'grid' | 'list';
+
 function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPortalPageClientProps) {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<'articles' | 'display'>('display');
+  const [activeTab, setActiveTab] = useState<'articles' | 'display'>('articles');
   const [webPortals, setWebPortals] = useState<WebPortal[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPortal, setSelectedPortal] = useState<WebPortal | null>(null);
   const [articleDetailsOpen, setArticleDetailsOpen] = useState(false);
   const [displayAdDetailsOpen, setDisplayAdDetailsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
-  // Debug props
-  useEffect(() => {
-    console.log('🔍 WebPortalPageContent Props:', {
-      movieId: { value: movieId, type: typeof movieId },
-      movieName: { value: movieName, type: typeof movieName },
-      userName: { value: userName, type: typeof userName },
-      userEmail: { value: userEmail, type: typeof userEmail },
-    });
-  }, [movieId, movieName, userName, userEmail]);
-
-  // Load web portals on mount
   useEffect(() => {
     loadWebPortals();
   }, []);
@@ -53,7 +45,7 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
     try {
       const portals = await webPortalAPI.getAll();
       setWebPortals(portals);
-      console.log('✅ Loaded web portals:', portals.length);
+      toast.success(`Loaded ${portals.length} web portals`);
     } catch (error) {
       console.error('❌ Error loading web portals:', error);
       toast.error('Failed to load web portals. Please try again.');
@@ -76,14 +68,24 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
     setSidebarExpanded(isOpen);
   };
 
-  // ✅ CRITICAL: Ensure all string props are actually strings
+  const getGridClasses = () => {
+    if (viewMode === 'list') return 'flex flex-col gap-5';
+    
+    return cn(
+      'grid gap-3 transition-all duration-300',
+      sidebarExpanded
+        ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+        : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+    );
+  };
+
   const safeMovieId = String(movieId || '');
   const safeMovieName = String(movieName || 'Project');
   const safeUserName = userName ? String(userName) : undefined;
   const safeUserEmail = userEmail ? String(userEmail) : undefined;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       <Sidebar movieId={safeMovieId} onDepartmentToggle={handleSidebarToggle} />
       
       <TopBar 
@@ -92,6 +94,8 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
         userEmail={safeUserEmail}
         movieName={safeMovieName}
         pageName="Web Portals"
+        searchPlaceholder="Search web portals..."
+        showFilters={false}
       />
 
       <motion.div
@@ -101,26 +105,51 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
         }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
-        <div className="pt-[200px]">
-          {/* Breadcrumb */}
-          {/* <div className="px-6 py-3 bg-white border-b border-gray-200">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <span>Market Reacher</span>
-              <span>{'>'}</span>
-              <span className="text-gray-900 font-medium">Web Portals</span>
-            </div>
-          </div> */}
-
-          {/* Header */}
-          <div className="bg-white px-6 py-4 border-b border-gray-200">
-            <h1 className="text-xl font-bold text-gray-900 mb-1">Web Portals</h1>
-            <p className="text-sm text-gray-600">
-              Advertise across India&apos;s leading web portals with customizable article and display ad packages.
+        <div className="pt-[112px]">
+          {/* Content Header */}
+          <div className="bg-white dark:bg-card px-4 py-4 border-b border-border">
+            <h1 className="text-lg font-semibold text-foreground mb-1">Web Portals</h1>
+            <p className="text-sm text-muted-foreground">
+              Advertise across India&apos;s leading web portals with customizable article and display ad packages
             </p>
+            <div className="mt-2 flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-muted border border-border rounded-full">
+                <span className="text-sm font-semibold text-foreground">{webPortals.length}</span>
+                <span className="text-xs text-muted-foreground">Web Portals Available</span>
+              </div>
+
+              {/* View Mode Toggle */}
+              <div className="flex items-center gap-1 rounded-xl border border-border bg-white dark:bg-card p-1 shadow-sm">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-all',
+                    viewMode === 'grid'
+                      ? 'bg-muted text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  )}
+                >
+                  <Grid3x3 className="w-3.5 h-3.5" />
+                  Grid
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-all',
+                    viewMode === 'list'
+                      ? 'bg-muted text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  )}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  List
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Tabs */}
-          <div className="bg-white px-6 border-b border-gray-200">
+          <div className="bg-white dark:bg-card px-4 border-b border-border">
             <div className="flex items-center gap-6">
               <button
                 onClick={() => setActiveTab('articles')}
@@ -132,7 +161,7 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
                 )}
               >
                 <div className="flex items-center gap-2">
-                  <span><MdOutlineArticle className='h-5 w-5'/></span>  
+                  <MdOutlineArticle className='h-5 w-5'/>  
                   Articles
                 </div>
               </button>
@@ -154,61 +183,83 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
           </div>
 
           {/* Cards Grid */}
-          <div className="p-6">
+          <div className="p-4">
             {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-              </div>
-            ) : webPortals.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-500">No web portals available at the moment.</p>
-              </div>
-            ) : (
-              <motion.div 
-                className={cn(
-                  "grid gap-4 transition-all duration-300",
-                  sidebarExpanded 
-                    ? "grid-cols-1 md:grid-cols-2" 
-                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                )}
-                layout
-              >
-                {activeTab === 'articles' && webPortals.map((portal, index) => (
+              <motion.div className={getGridClasses()} layout>
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                   <motion.div
-                    key={portal.id}
+                    key={i}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    transition={{ delay: i * 0.05 }}
                     layout
                   >
-                    <ArticleCard
-                      portal={portal}
-                      onViewDetails={handleViewArticleDetails}
-                    />
-                  </motion.div>
-                ))}
-
-                {activeTab === 'display' && webPortals.map((portal, index) => (
-                  <motion.div
-                    key={portal.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                    layout
-                  >
-                    <DisplayAdCard
-                      portal={portal}
-                      onViewDetails={handleViewDisplayAdDetails}
-                    />
+                    <div className="bg-white dark:bg-card rounded-xl p-4 animate-pulse border border-border">
+                      <div className="h-44 bg-muted rounded mb-4"></div>
+                      <div className="h-6 bg-muted rounded mb-2"></div>
+                      <div className="h-4 bg-muted rounded mb-4"></div>
+                      <div className="h-10 bg-muted rounded"></div>
+                    </div>
                   </motion.div>
                 ))}
               </motion.div>
+            ) : webPortals.length === 0 ? (
+              <div className="text-center py-20">
+                <div className="flex justify-center mb-4">
+                  <AlertCircle className="w-16 h-16 text-gray-400" />
+                </div>
+                <h3 className="text-lg font-medium text-foreground mb-2">No Web Portals Available</h3>
+                <p className="text-muted-foreground">Check back later for new opportunities</p>
+              </div>
+            ) : (
+              <AnimatePresence mode="wait">
+                <motion.div 
+                  key={`${activeTab}-${viewMode}`}
+                  className={getGridClasses()}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  layout
+                >
+                  {activeTab === 'articles' && webPortals.map((portal, index) => (
+                    <motion.div
+                      key={portal.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      layout
+                    >
+                      <ArticleCard
+                        portal={portal}
+                        onViewDetails={handleViewArticleDetails}
+                        viewMode={viewMode}
+                      />
+                    </motion.div>
+                  ))}
+
+                  {activeTab === 'display' && webPortals.map((portal, index) => (
+                    <motion.div
+                      key={portal.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      layout
+                    >
+                      <DisplayAdCard
+                        portal={portal}
+                        onViewDetails={handleViewDisplayAdDetails}
+                        viewMode={viewMode}
+                      />
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </AnimatePresence>
             )}
           </div>
         </div>
       </motion.div>
 
-      {/* Separate Drawers */}
       <ArticleDetailsDrawer
         open={articleDetailsOpen}
         onClose={() => setArticleDetailsOpen(false)}
@@ -225,15 +276,12 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
 }
 
 export default function WebPortalPageClient(props: WebPortalPageClientProps) {
-  
-  // ✅ Ensure all props are strings with extra safety
   const safeProps = {
     movieId: String(props.movieId || ''),
     movieName: String(props.movieName || 'Project'),
     userName: props.userName ? String(props.userName) : undefined,
     userEmail: props.userEmail ? String(props.userEmail) : undefined,
   };
-
 
   return (
     <CartProvider>
