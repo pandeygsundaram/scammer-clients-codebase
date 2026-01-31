@@ -100,7 +100,8 @@ export function HoardingCard({ hoarding, onClick }: HoardingCardProps) {
             <span className="text-xl font-bold text-primary">₹{hoarding.price.toLocaleString()}</span>
             <span className="text-sm text-muted-foreground">/day</span>
           </div>
-          <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors">
+          <button className="w-full sm:w-auto flex-shrink-0 px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+          {/* className="w-full sm:w-auto flex-shrink-0 px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-1.5 shadow-sm" */}
             View Details
           </button>
         </div>
