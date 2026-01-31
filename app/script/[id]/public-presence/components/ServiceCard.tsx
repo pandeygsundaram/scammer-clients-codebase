@@ -90,7 +90,7 @@ export function ServiceCard({ service, onViewDetails }: ServiceCardProps) {
           </div>
           <Button
             onClick={() => onViewDetails(service)}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6"
+            className="flex-shrink-0 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors flex items-center gap-1 shadow-sm"
           >
             View Details
           </Button>

@@ -486,15 +486,15 @@ export function TopBar({
           </div>
 
           <div className="flex items-center gap-2">
-            <button className="h-9 px-4 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
+            {/* <button className="h-9 px-4 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
               Add to List
-            </button>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+            </button> */}
+            {/* <button className="p-2 hover:bg-muted rounded-lg transition-colors">
               <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
             </button>
             <button className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
               <MessageSquare className="w-4 h-4" />
-            </button>
+            </button> */}
           </div>
         </div>
 
