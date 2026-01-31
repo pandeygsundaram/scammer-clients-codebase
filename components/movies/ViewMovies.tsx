@@ -8,7 +8,9 @@ import { IoAdd, IoGrid, IoList, IoSwapVertical } from "react-icons/io5";
 
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
-import Link from "next/link";
+import { api } from "@/shared/lib/api/client";
+import { selectMovie } from "../auditions/redux/auditionSlice";
+import { useAppDispatch } from "@/shared/store/hooks";
 
 type Movie = {
   id: string;
@@ -108,6 +110,34 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const dispatch = useAppDispatch();
+
+  const handleProjectClick = (project: any): void => {
+    const fetchData = async () => {
+      try {
+        const data: any = await api.get(
+          `/audition-projects/project-setup-details/${project.id}/`,
+        );
+
+        if (!data || typeof data.is_completed !== "boolean") {
+          throw new Error("Invalid project setup response");
+        }
+
+        if (data.is_completed === false) {
+          dispatch(selectMovie(project));
+          router.push(`/script/${project.id}`);
+        } else {
+          dispatch(selectMovie(data));
+          router.push(`/script/${project.id}`);
+        }
+      } catch (error) {
+        console.error("Failed to fetch project setup details:", error);
+      }
+    };
+
+    fetchData();
   };
 
   return (
@@ -234,7 +264,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
       {view === "grid" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 bg-white px-18 py-8 rounded-2xl h-full">
           {data.map((m) => (
-            <Link href={`/script/${m.id}`} key={m.id}>
+            <button onClick={() => handleProjectClick(m)} key={m.id}>
               <div className="bg-white mx-4 rounded-xl shadow-xl hover:shadow-md transition-shadow cursor-pointer overflow-hidden max-w-[280px] w-full ">
                 <div className="w-full bg-white relative pb-[56.25%] p-4">
                   <div className="absolute inset-4 rounded-sm overflow-hidden">
@@ -267,7 +297,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                   </div>
                 </div>
               </div>
-            </Link>
+            </button>
           ))}
           <br />
           <br />

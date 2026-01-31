@@ -1,6 +1,4 @@
 import { getAuthToken } from "@/lib/api/config";
-
-// Custom error class
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -11,12 +9,10 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
-
-// Type definitions
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   body?: any;
-  skipAuth?: boolean; // For public endpoints
-  skipContentType?: boolean; // For FormData, etc
+  skipAuth?: boolean;
+  skipContentType?: boolean;
 }
 
 export interface ApiResponse<T = any> {
@@ -25,8 +21,6 @@ export interface ApiResponse<T = any> {
   message?: string;
   error?: string;
 }
-
-// Main API client
 export class ApiClient {
   private baseUrl: string;
 
@@ -34,10 +28,6 @@ export class ApiClient {
     this.baseUrl = baseUrl;
   }
 
-  /**
-   * Make an authenticated API request
-   * Automatically handles token, headers, and error handling
-   */
   private async request<T>(
     endpoint: string,
     options: ApiRequestOptions = {},
@@ -102,9 +92,6 @@ export class ApiClient {
     }
   }
 
-  /**
-   * Process response and extract data
-   */
   private async handleResponse<T>(response: Response): Promise<T> {
     const contentType = response.headers.get("content-type");
     const isJson = contentType?.includes("application/json");
@@ -124,15 +111,9 @@ export class ApiClient {
         data?.message || data?.error || `HTTP ${response.status}`,
       );
     }
-
-    // Return data from response
-    // Handle both { data: T } and direct T responses
     return data?.data !== undefined ? data.data : data;
   }
 
-  /**
-   * Handle errors
-   */
   private handleError<T>(error: any): never {
     if (error instanceof ApiError) {
       throw error;
@@ -152,17 +133,10 @@ export class ApiClient {
       error instanceof Error ? error.message : "Unknown error occurred",
     );
   }
-
-  /**
-   * GET request
-   */
   async get<T>(endpoint: string, options?: ApiRequestOptions): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: "GET" });
   }
 
-  /**
-   * POST request
-   */
   async post<T>(
     endpoint: string,
     body?: any,
@@ -171,9 +145,6 @@ export class ApiClient {
     return this.request<T>(endpoint, { ...options, method: "POST", body });
   }
 
-  /**
-   * PUT request
-   */
   async put<T>(
     endpoint: string,
     body?: any,
@@ -182,9 +153,6 @@ export class ApiClient {
     return this.request<T>(endpoint, { ...options, method: "PUT", body });
   }
 
-  /**
-   * PATCH request
-   */
   async patch<T>(
     endpoint: string,
     body?: any,
@@ -193,16 +161,10 @@ export class ApiClient {
     return this.request<T>(endpoint, { ...options, method: "PATCH", body });
   }
 
-  /**
-   * DELETE request
-   */
   async delete<T>(endpoint: string, options?: ApiRequestOptions): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: "DELETE" });
   }
 
-  /**
-   * Upload file (FormData)
-   */
   async uploadFile<T>(
     endpoint: string,
     formData: FormData,
@@ -216,9 +178,19 @@ export class ApiClient {
     });
   }
 
-  /**
-   * GET request with query parameters
-   */
+  async uploadPatch<T>(
+    endpoint: string,
+    formData: FormData,
+    options?: ApiRequestOptions,
+  ): Promise<T> {
+    return this.request<T>(endpoint, {
+      ...options,
+      method: "PATCH",
+      body: formData,
+      skipContentType: true,
+    });
+  }
+
   async getWithParams<T>(
     endpoint: string,
     params?: Record<string, any>,
@@ -228,9 +200,6 @@ export class ApiClient {
     return this.get<T>(url, options);
   }
 
-  /**
-   * Build URL with query parameters
-   */
   private buildUrlWithParams(
     endpoint: string,
     params?: Record<string, any>,
@@ -270,6 +239,11 @@ export const api = {
     formData: FormData,
     options?: ApiRequestOptions,
   ) => apiClient.uploadFile(endpoint, formData, options),
+  uploadPatch: (
+    endpoint: string,
+    formData: FormData,
+    options?: ApiRequestOptions,
+  ) => apiClient.uploadPatch(endpoint, formData, options),
   getWithParams: (
     endpoint: string,
     params?: Record<string, any>,
