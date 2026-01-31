@@ -290,17 +290,17 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
 
   const hasActiveFilters = selectedLocations.length > 0 || selectedLanguages.length > 0 || selectedFormats.length > 0;
 
-  // Grid classes
-  const getGridClasses = () => {
-    if (viewMode === 'list') return 'flex flex-col gap-5';
-    
-    return cn(
-      'grid gap-3 transition-all duration-300',
-      sidebarExpanded
-        ? 'grid-cols-1 md:grid-cols-2'
-        : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-    );
-  };
+// Grid classes
+const getGridClasses = () => {
+  if (viewMode === 'list') return 'flex flex-col gap-5';
+  
+  return cn(
+    'grid gap-3 transition-all duration-300',
+    sidebarExpanded
+      ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'  // Shows 3 columns when sidebar is expanded
+      : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'  // Shows up to 4 columns when sidebar is collapsed
+  );
+};
 
   return (
     <div className="min-h-screen bg-background">

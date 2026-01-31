@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { RadioCard } from '@/components/radio/RadioCard';
 import { CompareBar } from '@/components/radio/CompareBar';
 import { CompareDrawer } from '@/components/radio/CompareDrawer';
@@ -12,7 +12,7 @@ import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { RadioCompareProvider } from '@/contexts/RadioCompareContext';
 import { cn } from '@/lib/utils';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw, Grid3x3, List, X, ChevronDown } from 'lucide-react';
 import { fetchRadioStations, transformRadioStation, TransformedRadioStation } from '@/lib/api/radio';
 import toast from 'react-hot-toast';
 
@@ -23,18 +23,32 @@ interface RadioPageClientProps {
   userEmail?: string;
 }
 
+type ViewMode = 'grid' | 'list';
+
+interface FilterOption {
+  label: string;
+  value: string;
+}
+
 function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPageClientProps) {
   const [stations, setStations] = useState<TransformedRadioStation[]>([]);
   const [filteredStations, setFilteredStations] = useState<TransformedRadioStation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  // Filter states
+  // Filter states with multi-select
   const [searchQuery, setSearchQuery] = useState('');
-  const [cityFilter, setCityFilter] = useState('All City');
-  const [languageFilter, setLanguageFilter] = useState('All Language');
-  const [slotFilter, setSlotFilter] = useState('All Slot Type');
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [selectedSlots, setSelectedSlots] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState('Popular');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  
+  // Dropdown states
+  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
+  const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
+  const [slotDropdownOpen, setSlotDropdownOpen] = useState(false);
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   
   // Drawer states
   const [compareOpen, setCompareOpen] = useState(false);
@@ -45,15 +59,36 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
 
   const { compareList } = useRadioCompare();
 
-  // Debug props
-  useEffect(() => {
-    console.log('🔍 RadioPageContent Props:', {
-      movieId: { value: movieId, type: typeof movieId },
-      movieName: { value: movieName, type: typeof movieName },
-      userName: { value: userName, type: typeof userName },
-      userEmail: { value: userEmail, type: typeof userEmail },
-    });
-  }, [movieId, movieName, userName, userEmail]);
+  // Available filter options
+  const cityOptions: FilterOption[] = [
+    { label: 'Mumbai', value: 'Mumbai' },
+    { label: 'Delhi', value: 'Delhi' },
+    { label: 'Bangalore', value: 'Bangalore' },
+    { label: 'Pune', value: 'Pune' },
+    { label: 'Chennai', value: 'Chennai' },
+  ];
+
+  const languageOptions: FilterOption[] = [
+    { label: 'English', value: 'English' },
+    { label: 'Hindi', value: 'Hindi' },
+    { label: 'Tamil', value: 'Tamil' },
+    { label: 'Telugu', value: 'Telugu' },
+  ];
+
+  const slotOptions: FilterOption[] = [
+    { label: 'Morning', value: 'Morning' },
+    { label: 'Afternoon', value: 'Afternoon' },
+    { label: 'Evening', value: 'Evening' },
+    { label: 'Night', value: 'Night' },
+  ];
+
+  const sortOptions = [
+    'Popular',
+    'Price: Low to High',
+    'Price: High to Low',
+    'Reach: High to Low',
+    'Newest',
+  ];
 
   // Fetch stations from API on mount
   useEffect(() => {
@@ -74,19 +109,25 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
       );
     }
 
-    // City filter
-    if (cityFilter && cityFilter !== 'All City') {
-      filtered = filtered.filter(station => station.city === cityFilter);
+    // City filter (multi-select)
+    if (selectedCities.length > 0) {
+      filtered = filtered.filter(station =>
+        selectedCities.some(city => station.city.toLowerCase().includes(city.toLowerCase()))
+      );
     }
 
-    // Language filter
-    if (languageFilter && languageFilter !== 'All Language') {
-      filtered = filtered.filter(station => station.language === languageFilter);
+    // Language filter (multi-select)
+    if (selectedLanguages.length > 0) {
+      filtered = filtered.filter(station =>
+        selectedLanguages.some(lang => station.language.toLowerCase().includes(lang.toLowerCase()))
+      );
     }
 
-    // Slot filter
-    if (slotFilter && slotFilter !== 'All Slot Type') {
-      filtered = filtered.filter(station => station.slot === slotFilter);
+    // Slot filter (multi-select)
+    if (selectedSlots.length > 0) {
+      filtered = filtered.filter(station =>
+        selectedSlots.some(slot => station.slot.toLowerCase().includes(slot.toLowerCase()))
+      );
     }
 
     // Sort
@@ -108,7 +149,7 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
     }
 
     setFilteredStations(filtered);
-  }, [stations, searchQuery, cityFilter, languageFilter, slotFilter, sortOption]);
+  }, [stations, searchQuery, selectedCities, selectedLanguages, selectedSlots, sortOption]);
 
   // Apply filters whenever dependencies change
   useEffect(() => {
@@ -120,8 +161,6 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
       setIsLoading(true);
       setError(null);
       
-      console.log('📡 Loading radio stations from API...');
-      
       const response = await fetchRadioStations({
         media_type: 'radio',
         page_size: 100,
@@ -130,10 +169,9 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
       if (response.status && response.data.results) {
         const transformedStations = response.data.results.map(transformRadioStation);
         
-        console.log('✅ Loaded', transformedStations.length, 'radio stations');
-        
         setStations(transformedStations);
         setFilteredStations(transformedStations);
+        toast.success(`Loaded ${transformedStations.length} radio stations`);
       } else {
         throw new Error(response.message || 'Failed to load radio stations');
       }
@@ -149,7 +187,6 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
   };
 
   const handleViewDetails = (station: TransformedRadioStation) => {
-    console.log('🔍 handleViewDetails called with station:', station);
     setSelectedStation(station);
     setDetailsOpen(true);
   };
@@ -158,40 +195,78 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
     setSidebarExpanded(isOpen);
   };
 
-  const handleRetry = () => {
-    loadRadioStations();
+  const toggleCity = (city: string) => {
+    setSelectedCities(prev =>
+      prev.includes(city)
+        ? prev.filter(c => c !== city)
+        : [...prev, city]
+    );
   };
 
-  const handleResetFilters = () => {
+  const toggleLanguage = (language: string) => {
+    setSelectedLanguages(prev =>
+      prev.includes(language)
+        ? prev.filter(l => l !== language)
+        : [...prev, language]
+    );
+  };
+
+  const toggleSlot = (slot: string) => {
+    setSelectedSlots(prev =>
+      prev.includes(slot)
+        ? prev.filter(s => s !== slot)
+        : [...prev, slot]
+    );
+  };
+
+  const removeFilter = (type: 'city' | 'language' | 'slot', value: string) => {
+    switch (type) {
+      case 'city':
+        setSelectedCities(prev => prev.filter(c => c !== value));
+        break;
+      case 'language':
+        setSelectedLanguages(prev => prev.filter(l => l !== value));
+        break;
+      case 'slot':
+        setSelectedSlots(prev => prev.filter(s => s !== value));
+        break;
+    }
+  };
+
+  const clearAllFilters = () => {
+    setSelectedCities([]);
+    setSelectedLanguages([]);
+    setSelectedSlots([]);
     setSearchQuery('');
-    setCityFilter('All City');
-    setLanguageFilter('All Language');
-    setSlotFilter('All Slot Type');
     setSortOption('Popular');
   };
 
-  // ✅ CRITICAL: Ensure all string props are actually strings
-  const safeMovieId = String(movieId || '');
-  const safeMovieName = String(movieName || 'Project');
-  const safeUserName = userName ? String(userName) : undefined;
-  const safeUserEmail = userEmail ? String(userEmail) : undefined;
+  const hasActiveFilters = selectedCities.length > 0 || selectedLanguages.length > 0 || selectedSlots.length > 0;
+
+  // Grid classes - same as newspaper
+  const getGridClasses = () => {
+    if (viewMode === 'list') return 'flex flex-col gap-5';
+    
+    return cn(
+      'grid gap-3 transition-all duration-300',
+      sidebarExpanded
+        ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+        : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar movieId={safeMovieId} onDepartmentToggle={handleSidebarToggle} />
+      <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
       
       <TopBar 
         sidebarExpanded={sidebarExpanded}
-        userName={safeUserName}
-        userEmail={safeUserEmail}
-        movieName={safeMovieName}
-        pageName="Radio Advertising"
-        searchPlaceholder="Search radio stations..."
-        onSearch={setSearchQuery}
-        onLocationFilter={setCityFilter}
-        onLanguageFilter={setLanguageFilter}
-        onFormatFilter={setSlotFilter}
-        onSortChange={setSortOption}
+        userName={userName}
+        userEmail={userEmail}
+        movieName={movieName}
+        pageName="TV Advertising"
+        searchPlaceholder="Search TV advertising packages..."
+        showFilters={false}
       />
 
       <motion.div
@@ -201,108 +276,350 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
         }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
-        <div className="pt-[200px]">
+        <div className="pt-[112px]">
           {/* Content Header */}
           <div className="bg-white dark:bg-card px-4 py-4 border-b border-border">
-            <h1 className="text-lg font-semibold text-foreground mb-1">Radio Advertising</h1>
+            <h1 className="text-lg font-semibold text-foreground mb-1">TV Advertising</h1>
             <p className="text-sm text-muted-foreground">
-              Discover premium radio advertising packages across major FM stations in India
+              Discover premium tv advertising packages across major TV channels in India
             </p>
-            {!error && (
-              <div className="text-xs text-muted-foreground mt-2">
-                {isLoading ? (
-                  <span className="flex items-center gap-2">
-                    <RefreshCw className="w-3 h-3 animate-spin" />
-                    Loading stations...
-                  </span>
-                ) : (
-                  `${filteredStations.length} package${filteredStations.length !== 1 ? 's' : ''} available`
+            <div className="mt-2 flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-muted border border-border rounded-full">
+                <span className="text-sm font-semibold text-foreground">{filteredStations.length}</span>
+                <span className="text-xs text-muted-foreground">Premium Packages Available</span>
+              </div>
+
+              {/* View Mode Toggle */}
+              <div className="flex items-center gap-1 rounded-xl border border-border bg-white dark:bg-card p-1 shadow-sm">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-all',
+                    viewMode === 'grid'
+                      ? 'bg-muted text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  )}
+                >
+                  <Grid3x3 className="w-3.5 h-3.5" />
+                  Grid
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-all',
+                    viewMode === 'list'
+                      ? 'bg-muted text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  )}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  List
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Filters Section */}
+          <div className="bg-white dark:bg-card border-b border-border px-4 py-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Search */}
+              <div className="relative flex-1 min-w-[200px] max-w-[300px]">
+                <input
+                  type="text"
+                  placeholder="Search TV advertising packages..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full px-3 py-2 pl-9 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                />
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+
+              {/* City Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setCityDropdownOpen(!cityDropdownOpen);
+                    setLanguageDropdownOpen(false);
+                    setSlotDropdownOpen(false);
+                    setSortDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors bg-background"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  City
+                  {selectedCities.length > 0 && (
+                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">
+                      {selectedCities.length}
+                    </span>
+                  )}
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                {cityDropdownOpen && (
+                  <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-border rounded-lg shadow-lg z-50 min-w-[200px]">
+                    <div className="p-2 space-y-1">
+                      {cityOptions.map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex items-center gap-2 px-3 py-2 hover:bg-muted rounded cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedCities.includes(option.value)}
+                            onChange={() => toggleCity(option.value)}
+                            className="w-4 h-4 rounded border-border"
+                          />
+                          <span className="text-sm">{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                 )}
+              </div>
+
+              {/* Language Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setLanguageDropdownOpen(!languageDropdownOpen);
+                    setCityDropdownOpen(false);
+                    setSlotDropdownOpen(false);
+                    setSortDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors bg-background"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                  </svg>
+                  Language
+                  {selectedLanguages.length > 0 && (
+                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">
+                      {selectedLanguages.length}
+                    </span>
+                  )}
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                {languageDropdownOpen && (
+                  <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-border rounded-lg shadow-lg z-50 min-w-[200px]">
+                    <div className="p-2 space-y-1">
+                      {languageOptions.map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex items-center gap-2 px-3 py-2 hover:bg-muted rounded cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedLanguages.includes(option.value)}
+                            onChange={() => toggleLanguage(option.value)}
+                            className="w-4 h-4 rounded border-border"
+                          />
+                          <span className="text-sm">{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Slot Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setSlotDropdownOpen(!slotDropdownOpen);
+                    setCityDropdownOpen(false);
+                    setLanguageDropdownOpen(false);
+                    setSortDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors bg-background"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Time Slot
+                  {selectedSlots.length > 0 && (
+                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">
+                      {selectedSlots.length}
+                    </span>
+                  )}
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                {slotDropdownOpen && (
+                  <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-border rounded-lg shadow-lg z-50 min-w-[200px]">
+                    <div className="p-2 space-y-1">
+                      {slotOptions.map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex items-center gap-2 px-3 py-2 hover:bg-muted rounded cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedSlots.includes(option.value)}
+                            onChange={() => toggleSlot(option.value)}
+                            className="w-4 h-4 rounded border-border"
+                          />
+                          <span className="text-sm">{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Sort */}
+              <div className="relative ml-auto">
+                <button
+                  onClick={() => {
+                    setSortDropdownOpen(!sortDropdownOpen);
+                    setCityDropdownOpen(false);
+                    setLanguageDropdownOpen(false);
+                    setSlotDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors bg-background min-w-[140px] justify-between"
+                >
+                  <span className="text-sm">Sort by</span>
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+                {sortDropdownOpen && (
+                  <div className="absolute top-full mt-2 right-0 bg-white dark:bg-card border border-border rounded-lg shadow-lg z-50 min-w-[180px]">
+                    <div className="p-2 space-y-1">
+                      {sortOptions.map((option) => (
+                        <button
+                          key={option}
+                          onClick={() => {
+                            setSortOption(option);
+                            setSortDropdownOpen(false);
+                          }}
+                          className={cn(
+                            'w-full text-left px-3 py-2 text-sm rounded hover:bg-muted transition-colors',
+                            sortOption === option && 'bg-muted font-medium'
+                          )}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Active Filters Tags */}
+            {hasActiveFilters && (
+              <div className="flex items-center gap-2 mt-3 flex-wrap">
+                {selectedCities.map((city) => (
+                  <span
+                    key={city}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 rounded-full"
+                  >
+                    {city}
+                    <button
+                      onClick={() => removeFilter('city', city)}
+                      className="hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full p-0.5"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+                {selectedLanguages.map((language) => (
+                  <span
+                    key={language}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 rounded-full"
+                  >
+                    {language}
+                    <button
+                      onClick={() => removeFilter('language', language)}
+                      className="hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full p-0.5"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+                {selectedSlots.map((slot) => (
+                  <span
+                    key={slot}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 rounded-full"
+                  >
+                    {slot}
+                    <button
+                      onClick={() => removeFilter('slot', slot)}
+                      className="hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-full p-0.5"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+                <button
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                  Clear all
+                </button>
               </div>
             )}
           </div>
 
-          {/* Error State */}
-          {error && (
-            <div className="p-4">
-              <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center max-w-md mx-auto">
-                <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
-                <h3 className="text-lg font-medium text-red-900 mb-2">Failed to Load Stations</h3>
-                <p className="text-red-700 mb-4 text-sm">{error}</p>
+          {/* Cards Grid */}
+          <div className="p-4">
+            {isLoading ? (
+              <motion.div className={getGridClasses()} layout>
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    layout
+                  >
+                    <div className="bg-white dark:bg-card rounded-xl p-4 animate-pulse border border-border">
+                      <div className="h-44 bg-muted rounded mb-4"></div>
+                      <div className="h-6 bg-muted rounded mb-2"></div>
+                      <div className="h-4 bg-muted rounded mb-4"></div>
+                      <div className="h-10 bg-muted rounded"></div>
+                    </div>
+                  </motion.div>
+                ))}
+              </motion.div>
+            ) : error ? (
+              <div className="text-center py-20">
+                <div className="flex justify-center mb-4">
+                  <AlertCircle className="w-16 h-16 text-red-500" />
+                </div>
+                <h3 className="text-lg font-medium text-foreground mb-2">Unable to Load Radio Stations</h3>
+                <p className="text-muted-foreground mb-4 max-w-md mx-auto">{error}</p>
                 <button
-                  onClick={handleRetry}
-                  className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium text-sm flex items-center gap-2 mx-auto"
+                  onClick={loadRadioStations}
+                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 mx-auto"
                 >
                   <RefreshCw className="w-4 h-4" />
                   Try Again
                 </button>
               </div>
-            </div>
-          )}
-
-          {/* Cards Grid */}
-          {!error && (
-            <div className="p-4">
-              {isLoading ? (
-                <motion.div 
-                  className={cn(
-                    "grid gap-3 transition-all duration-300",
-                    sidebarExpanded 
-                      ? "grid-cols-1 md:grid-cols-2" 
-                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                  )}
-                  layout
+            ) : filteredStations.length === 0 ? (
+              <div className="text-center py-20">
+                <div className="text-muted-foreground text-6xl mb-4">📻</div>
+                <h3 className="text-lg font-medium text-foreground mb-2">No radio stations found</h3>
+                <p className="text-muted-foreground">Try adjusting your search or filters</p>
+                <button
+                  onClick={clearAllFilters}
+                  className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.05 }}
-                      layout
-                    >
-                      <div className="bg-white dark:bg-card rounded-xl p-4 animate-pulse border border-border">
-                        <div className="h-44 bg-muted rounded mb-4"></div>
-                        <div className="h-6 bg-muted rounded mb-2 w-3/4"></div>
-                        <div className="h-4 bg-muted rounded mb-4 w-full"></div>
-                        <div className="grid grid-cols-2 gap-2 mb-4">
-                          <div className="h-8 bg-muted rounded"></div>
-                          <div className="h-8 bg-muted rounded"></div>
-                          <div className="h-8 bg-muted rounded"></div>
-                          <div className="h-8 bg-muted rounded"></div>
-                        </div>
-                        <div className="h-10 bg-muted rounded"></div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </motion.div>
-              ) : filteredStations.length === 0 ? (
-                <div className="text-center py-20">
-                  <div className="text-muted-foreground text-6xl mb-4">📻</div>
-                  <h3 className="text-lg font-medium text-foreground mb-2">No radio stations found</h3>
-                  <p className="text-muted-foreground mb-4">
-                    {stations.length === 0 
-                      ? 'No stations available at the moment'
-                      : 'Try adjusting your search or filters'
-                    }
-                  </p>
-                  {stations.length > 0 && (
-                    <button
-                      onClick={handleResetFilters}
-                      className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-medium"
-                    >
-                      Reset Filters
-                    </button>
-                  )}
-                </div>
-              ) : (
+                  Clear Filters
+                </button>
+              </div>
+            ) : (
+              <AnimatePresence mode="wait">
                 <motion.div 
-                  className={cn(
-                    "grid gap-3 transition-all duration-300",
-                    sidebarExpanded 
-                      ? "grid-cols-1 md:grid-cols-2" 
-                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                  )}
+                  key={viewMode}
+                  className={getGridClasses()}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
                   layout
                 >
                   {filteredStations.map((station, index) => (
@@ -316,13 +633,14 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
                       <RadioCard
                         station={station}
                         onViewDetails={handleViewDetails}
+                    
                       />
                     </motion.div>
                   ))}
                 </motion.div>
-              )}
-            </div>
-          )}
+              </AnimatePresence>
+            )}
+          </div>
         </div>
       </motion.div>
 
@@ -335,26 +653,27 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
         station={selectedStation}
       />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+
+      {/* Click outside to close dropdowns */}
+      {(cityDropdownOpen || languageDropdownOpen || slotDropdownOpen || sortDropdownOpen) && (
+        <div
+          className="fixed inset-0 z-30"
+          onClick={() => {
+            setCityDropdownOpen(false);
+            setLanguageDropdownOpen(false);
+            setSlotDropdownOpen(false);
+            setSortDropdownOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
 
 export default function RadioPageClient(props: RadioPageClientProps) {
-  console.log('🔍 RadioPageClient received props:', props);
-  
-  // ✅ Ensure all props are strings with extra safety
-  const safeProps = {
-    movieId: String(props.movieId || ''),
-    movieName: String(props.movieName || 'Project'),
-    userName: props.userName ? String(props.userName) : undefined,
-    userEmail: props.userEmail ? String(props.userEmail) : undefined,
-  };
-
-  console.log('🔍 RadioPageClient safe props:', safeProps);
-
   return (
     <RadioCompareProvider>
-      <RadioPageContent {...safeProps} />
+      <RadioPageContent {...props} />
     </RadioCompareProvider>
   );
 }
