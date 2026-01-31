@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { getMovies } from "@/lib/movies/getMovies";
-import { selectMovie } from "@/features/auditions/redux/auditionSlice";
+import { selectMovie } from "@/components/auditions/redux/auditionSlice";
 import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
@@ -62,10 +62,10 @@ export default function RecentProjects() {
 
         if (data.is_completed === false) {
           dispatch(selectMovie(project));
-          router.push("/audition?tab=projectsetup");
+          router.push(`/script/${project.id}`);
         } else {
           dispatch(selectMovie(data));
-          router.push("/audition?tab=create");
+          router.push(`/script/${project.id}`);
         }
       } catch (error) {
         console.error("Failed to fetch project setup details:", error);
@@ -74,29 +74,6 @@ export default function RecentProjects() {
 
     fetchData();
   };
-
-  // useEffect(() => {
-  //   if (!selectedMovie?.id) return;
-
-  //   const fetchData = async () => {
-  //     try {
-  //       const data = await api.get(
-  //         `/audition-projects/project-setup-details/${selectedMovie.id}/`,
-  //       );
-  //       if (data.is_completed === false)
-  //         router.push(`/audition?tab=projectsetup`);
-  //       else {
-  //         dispatch(selectMovie(data));
-  //         router.push(`/audition?tab=create`);
-  //         // router.push(`/audition?tab=projectsetup`);
-  //       }
-  //     } catch (error) {
-  //       console.error("Failed to fetch project setup details:", error);
-  //     }
-  //   };
-
-  //   fetchData();
-  // }, [selectedMovie?.id, router]);
 
   if (loading || projects.length === 0) {
     return null;
