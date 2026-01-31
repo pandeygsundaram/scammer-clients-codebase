@@ -5,7 +5,10 @@ import { transformBaseProfileToFormData } from "./formDataTransform.base";
 export function transformCrewProfileToFormData(
     formData: CrewProfileFormData
 ): FormData {
-    const data = transformBaseProfileToFormData(formData, "crew");
+    const data = transformBaseProfileToFormData(formData);
+
+    // User
+    data.append("user_type", "cast");
 
     data.append(
         "experience_level[experience_level]",
@@ -29,9 +32,12 @@ export function transformCrewProfileToFormData(
         JSON.stringify(formData.certification.certification)
     );
 
-    // Documents
-    formData.documents.forEach((img, i) => {
-        data.append(`documents[${i}]`, img);
+    // Documents: backend expects each item as { name, file }
+    formData.documents.forEach((doc, i) => {
+        data.append(`documents[${i}][name]`, doc.name);
+        if (doc.file instanceof File) {
+            data.append(`documents[${i}][file]`, doc.file);
+        }
     });
 
     data.append("certification[passport]", formData.certification.passport);

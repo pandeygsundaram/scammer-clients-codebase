@@ -12,3 +12,7 @@ export const getLocation = (job: any) => {
 export const saveProfile = async (profileData: FormData) => {
   return api.uploadPatch(`/accounts/user-account/`, profileData);
 };
+
+export const savePayments = async (profileData: FormData) => {
+  return api.uploadPatch(`/accounts/payment-details/`, profileData);
+};

@@ -11,6 +11,7 @@ export interface BaseProfileFormData {
     };
 
     screen_name: string;
+    image: string;
 
     // Location
     state: string;
@@ -37,9 +38,7 @@ export interface BaseProfileFormData {
 
     // Other Skills
     other_skills: {
-        special_skills: {
-            [key: string]: Array<{ name: string; experience: string }>;
-        };
+        special_skills: any;
         language_skill: Array<{ name: string; experience: string }>;
         other_skills: string;
     };

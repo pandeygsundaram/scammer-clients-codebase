@@ -149,13 +149,9 @@ export default function Overview() {
             Namaste, Priya!
           </h1>
           <p className="text-[15px] text-zinc-500 font-medium">
-            Here's what's happening in your career today.
+            Here&apos;s what&apos;s happening in your career today.
           </p>
         </div>
-        {/* <Button className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl px-5 h-11 shadow-md transition-all">
-          <Bell className="w-5 h-5 mr-2" />
-          <span className="font-semibold text-[15px]">Notifications</span>
-        </Button> */}
       </div>
 
       {/* Stats Grid */}
@@ -284,7 +280,7 @@ export default function Overview() {
           <Card className="border border-zinc-200 rounded-3xl shadow-sm h-full flex flex-col bg-white overflow-hidden">
             <div className="px-5 py-4 border-b border-zinc-100 bg-white">
               <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
-                Today's Schedule
+                Today&apos;s Schedule
               </h3>
               <p className="text-sm text-zinc-500 font-medium mt-0.5">
                 3 events remaining
@@ -349,7 +345,7 @@ export default function Overview() {
                   Profile Strength
                 </h3>
                 <p className="text-sm text-zinc-500 font-medium">
-                  Keep it up! You're doing great.
+                  Keep it up! You&apos;re doing great.
                 </p>
               </div>
               <span className="text-3xl font-bold text-blue-600 tracking-tighter">

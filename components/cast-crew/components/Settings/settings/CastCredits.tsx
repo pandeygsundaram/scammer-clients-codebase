@@ -178,7 +178,7 @@ export function CastCredits() {
 
   const handleEdit = (credit: Credit) => {
     // Split role if roleType/characterName not present (for backward compatibility)
-    let initialFormData = { ...credit };
+    const initialFormData = { ...credit };
 
     if (!credit.roleType && !credit.characterName && credit.role) {
       // Simple heuristic or just set characterName as full role string
