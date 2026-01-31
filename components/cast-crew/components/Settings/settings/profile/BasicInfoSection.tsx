@@ -8,6 +8,7 @@ import { TextareaField } from "@/components/cast-crew/lib/custom-ui/TextareaFiel
 import type { CastProfileFormData } from "../../../../lib/types/castProfile";
 import { api } from "@/shared/lib/api/client";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
+import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
 
 interface BasicInfoSectionProps {
   userType?: string;
@@ -28,9 +29,19 @@ type Department = {
   sub_departments: any[];
 };
 
+interface BasicInfoSectionProps {
+  userType?: string;
+  formData: CastProfileFormData | CrewProfileFormData;
+  initialProfile?: ApiUserAccountResponse | null;
+  onFormDataChange: (
+    data: Partial<CastProfileFormData> | Partial<CrewProfileFormData>,
+  ) => void;
+}
+
 export function BasicInfoSection({
   userType,
   formData,
+  initialProfile,
   onFormDataChange,
 }: BasicInfoSectionProps) {
   const [genders, setGenders] = useState<any[]>([]);
@@ -48,6 +59,26 @@ export function BasicInfoSection({
   const handleChange = (field: string, value: string | number) => {
     onFormDataChange({ [field]: value });
   };
+
+  useEffect(() => {
+    if (!initialProfile) return;
+
+    onFormDataChange({
+      user: {
+        ...formData.user,
+        department: initialProfile.user.department?.id ?? "",
+        sub_department: initialProfile.user.sub_department?.id ?? "",
+      },
+    });
+  }, [initialProfile]);
+
+  useEffect(() => {
+    if (!formData.user.department || departments.length === 0) return;
+
+    const dept = departments.find((d) => d.id === formData.user.department);
+
+    setSubDepartments(dept?.sub_departments || []);
+  }, [formData.user.department, departments]);
 
   useEffect(() => {
     const fetchAll = async () => {

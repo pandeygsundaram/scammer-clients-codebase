@@ -5,12 +5,13 @@ import type { BaseProfileFormData } from "./baseProfile";
 export interface CrewProfileFormData extends BaseProfileFormData {
     // Technical / Software Skills (IDs)
     software_experience: string[];
+    user_type: string;
 
     // Equipment Owned / Operated (IDs)
     equipments: string[];
 
-    // Documents
-    documents: File[];
+    // Documents: backend expects each item as { name, file }
+    documents: Array<{ name: string; file: File | string }>;
 
     // Certifications & Licenses
     certification: {
@@ -34,6 +35,7 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
         },
 
         screen_name: "",
+        image: "",
 
         // Location
         state: "",
@@ -58,6 +60,9 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
             language_skill: [],
             other_skills: "",
         },
+
+        // User
+        user_type: "",
 
         // Technical / Software Skills (IDs)
         software_experience: [],

@@ -1,6 +1,3 @@
-// ============================================================================
-// File: components/cast-crew/components/Settings/settings/sections/DocumentsSection.tsx
-// ============================================================================
 "use client";
 
 import { Plus, User } from "lucide-react";
@@ -8,9 +5,24 @@ import { ProfileSectionCard } from "@/components/cast-crew/lib/custom-ui/Profile
 import type { CastProfileFormData } from "@/components/cast-crew/lib/types/castProfile";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 
+type MediaItem = File | { name: string; file: File | string };
+
 interface DocumentsSectionProps {
   formData: CastProfileFormData | CrewProfileFormData;
-  onFormDataChange: (data: Partial<CastProfileFormData> | Partial<CrewProfileFormData>) => void;
+  onFormDataChange: (
+    data: Partial<CastProfileFormData> | Partial<CrewProfileFormData>,
+  ) => void;
+}
+
+function getMediaPreview(item: MediaItem): {
+  src: string | null;
+  label: string;
+} {
+  if (item instanceof File) {
+    return { src: null, label: item.name };
+  }
+  const src = typeof item.file === "string" ? item.file : null;
+  return { src, label: item.name };
 }
 
 export function DocumentsSection({
@@ -18,7 +30,7 @@ export function DocumentsSection({
   onFormDataChange,
 }: DocumentsSectionProps) {
   const isCast = "images" in formData;
-  const mediaFiles: File[] = isCast
+  const mediaFiles: MediaItem[] = isCast
     ? formData.images
     : (formData as CrewProfileFormData).documents;
 
@@ -34,7 +46,7 @@ export function DocumentsSection({
         onFormDataChange({
           documents: [
             ...(formData as CrewProfileFormData).documents,
-            ...newFiles,
+            ...newFiles.map((f) => ({ name: f.name, file: f as File })),
           ],
         });
       }
@@ -51,7 +63,7 @@ export function DocumentsSection({
     } else {
       onFormDataChange({
         documents: (formData as CrewProfileFormData).documents.filter(
-          (_: File, i: number) => i !== index,
+          (_: MediaItem, i: number) => i !== index,
         ),
       });
     }
@@ -84,7 +96,7 @@ export function DocumentsSection({
         </div>
 
         {/* Guidelines Banner */}
-        <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 p-4">
+        <div className="relative overflow-hidden rounded-xl bg-linear-to-r from-blue-50 to-indigo-50 border border-blue-100 p-4">
           <div className="flex gap-4">
             <div className="shrink-0 w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-blue-600">
               <svg
@@ -117,7 +129,7 @@ export function DocumentsSection({
         {/* Upload Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {/* Upload Action Card */}
-          <label className="aspect-[3/4] group relative flex flex-col items-center justify-center text-center p-4 border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/50 hover:bg-white hover:border-blue-500 hover:shadow-lg hover:shadow-blue-50 transition-all duration-300 cursor-pointer">
+          <label className="aspect-3/4 group relative flex flex-col items-center justify-center text-center p-4 border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/50 hover:bg-white hover:border-blue-500 hover:shadow-lg hover:shadow-blue-50 transition-all duration-300 cursor-pointer">
             <input
               type="file"
               multiple
@@ -137,54 +149,57 @@ export function DocumentsSection({
           </label>
 
           {/* Uploaded Images */}
-          {mediaFiles.map((image: File, idx: number) => (
-            <div
-              key={idx}
-              className="aspect-[3/4] relative rounded-2xl bg-gradient-to-br from-zinc-100 to-zinc-50 border border-zinc-200 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-300 transition-all"
-            >
-              {typeof image === "string" ? (
-                <img
-                  src={image}
-                  alt={`Upload ${idx}`}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <>
-                  <User className="w-10 h-10 text-zinc-300 mb-2" />
-                  <p className="text-xs text-zinc-500 text-center px-2">
-                    {image.name}
-                  </p>
-                </>
-              )}
-              <button
-                onClick={() => removeImage(idx)}
-                className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
+          {mediaFiles.map((item: MediaItem, idx: number) => {
+            const { src, label } = getMediaPreview(item);
+            return (
+              <div
+                key={idx}
+                className="aspect-3/4 relative rounded-2xl bg-linear-to-br from-zinc-100 to-zinc-50 border border-zinc-200 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-300 transition-all"
               >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
+                {src ? (
+                  <img
+                    src={src}
+                    alt={label || `Upload ${idx}`}
+                    className="w-full h-full object-cover"
                   />
-                </svg>
-              </button>
-            </div>
-          ))}
+                ) : (
+                  <>
+                    <User className="w-10 h-10 text-zinc-300 mb-2" />
+                    <p className="text-xs text-zinc-500 text-center px-2">
+                      {label}
+                    </p>
+                  </>
+                )}
+                <button
+                  onClick={() => removeImage(idx)}
+                  className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
+                >
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            );
+          })}
 
           {/* Empty Slots */}
           {Array.from({ length: Math.max(0, 5 - mediaFiles.length) }).map(
             (_, i) => (
               <div
                 key={`empty-${i}`}
-                className="aspect-[3/4] relative rounded-2xl bg-zinc-50 border border-zinc-100 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-200 transition-all"
+                className="aspect-3/4 relative rounded-2xl bg-zinc-50 border border-zinc-100 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-200 transition-all"
               >
-                <div className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-zinc-100/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="absolute inset-x-0 top-0 h-1/3 bg-linear-to-b from-zinc-100/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                 <User className="w-10 h-10 text-zinc-200 mb-2 group-hover:text-zinc-300 group-hover:scale-110 transition-all duration-300" />
                 <div className="h-2 w-12 bg-zinc-200 rounded-full opacity-50 group-hover:bg-zinc-300 transition-colors" />
               </div>

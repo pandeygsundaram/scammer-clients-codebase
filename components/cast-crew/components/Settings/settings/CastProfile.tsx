@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../../ui/button";
-import { Camera, Plus, Star, X, Briefcase, Globe, Award } from "lucide-react";
 import { BasicInfoSection } from "./profile/BasicInfoSection";
 import { PhysicalAttributesSection } from "./profile/PhysicalAttributesSection";
 import { SkillsSection } from "./profile/SkillsSection";
@@ -15,36 +14,47 @@ import ProfileStrengthCard from "./profile/ProfileStrengthCard";
 import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 import type { CastProfileFormData } from "../../../lib/types/castProfile";
 
-import {
-  initializeEmptyFormData,
-} from "../../../lib/utils/formDataTransform.base";
+import { initializeEmptyFormData } from "../../../lib/utils/formDataTransform.base";
 import SpecialSkills from "./profile/SpecialSkills";
-import { api } from "@/shared/lib/api/client";
-import { saveProfile } from "@/components/cast-crew/lib/hooks/hooks";
 import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
+import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
+import { mapBackendToCastForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
 
-export function CastProfile() {
+export function CastProfile({
+  initialProfile,
+}: {
+  initialProfile: ApiUserAccountResponse | null;
+}) {
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
   >("onboarding");
-  const [formData, setFormData] = useState<CastProfileFormData | CrewProfileFormData>(
-    initializeEmptyFormData(),
-  );
+  const [formData, setFormData] = useState<
+    CastProfileFormData | CrewProfileFormData
+  >(initializeEmptyFormData());
 
-  const handleFormDataChange = (updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData> | any) => {
-    setFormData((prev) => ({ ...prev, ...updates } as CastProfileFormData));
+  const handleFormDataChange = (
+    updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData> | any,
+  ) => {
+    setFormData((prev) => ({ ...prev, ...updates }) as CastProfileFormData);
   };
 
   function handleSubmit(): any {
     return handleSubmitProfile(formData, "cast");
   }
 
+  useEffect(() => {
+    if (initialProfile && initialProfile.user_type === "cast") {
+      setFormData(mapBackendToCastForm(initialProfile));
+    }
+  }, [initialProfile]);
+
   return (
     <div className="grid grid-cols-3 gap-6">
       {/* Left & Middle Columns - Form Fields */}
       <div className="col-span-2 space-y-6">
         <BasicInfoSection
+          initialProfile={initialProfile}
           formData={formData}
           onFormDataChange={handleFormDataChange}
         />
@@ -91,11 +101,13 @@ export function CastProfile() {
       {/* Right Column - Profile Photo & Quick Info */}
       <div className="col-span-1 space-y-6">
         <ProfilePhotoCard
-          profileMode={profileMode}
-          setProfileMode={setProfileMode}
+          formData={formData}
+          onFormDataChange={handleFormDataChange}
         />
-        {/* <ProfileStrengthCard profileMode={profileMode} /> */}
-        <ProfileVisibilityCard />
+        <ProfileVisibilityCard
+          formData={formData}
+          onFormDataChange={handleFormDataChange}
+        />
       </div>
     </div>
   );

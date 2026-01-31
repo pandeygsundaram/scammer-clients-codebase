@@ -583,8 +583,9 @@ export default function CreateAuditionExpert() {
               {/* Role Type Selector */}
               <div className="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-lg">
                 <Label className="text-sm font-semibold mb-3 block">
-                  I'm looking for:
+                  {"I'm looking for:"}
                 </Label>
+
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => {
@@ -672,7 +673,7 @@ export default function CreateAuditionExpert() {
                   )}
                 </TabsList>
 
-                <ScrollArea className="h-[600px] pr-4">
+                <ScrollArea className="h-150 pr-4">
                   {/* BASIC INFORMATION TAB */}
                   <TabsContent value="basic" className="space-y-6 mt-0">
                     {formData.roleFor === "Cast" ? (

@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card } from "../../ui/card";
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
-import { Input } from "../../ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -14,54 +11,19 @@ import {
 } from "../../ui/select";
 import {
   Search,
-  Filter,
-  MapPin,
-  Clock,
-  Briefcase,
-  Star,
-  MessageCircle,
-  ExternalLink,
-  Send,
   Heart,
-  Share2,
-  EyeOff,
-  Check,
-  Bookmark,
-  ChevronDown,
   List,
   Grid,
-  Award,
-  Eye,
-  Users,
-  TrendingUp,
-  AlertTriangle,
-  Shield,
-  Zap,
-  Target,
-  Crown,
-  Flame,
-  Archive,
-  X,
-  Calendar,
-  CheckCircle2,
-  ChevronRight,
   Clapperboard,
-  Building2,
   FileUser,
   Waypoints,
-  Mic,
-  Film,
-  CheckCircle,
   RefreshCw,
 } from "lucide-react";
 import { JobDetailsPage } from "./JobDetails";
-// import { MyApplications } from "./MyApplications";
-import Image from "next/image";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setActiveTab } from "@/components/cast-crew/redux/castCrewSlice";
 import ProductionJobs from "./ProductionJobs";
 import { api } from "@/shared/lib/api/client";
-import { any } from "zod";
 
 export default function Auditionjobs() {
   const [viewMode, setViewMode] = useState<"productions" | "roles">(
@@ -212,7 +174,7 @@ export default function Auditionjobs() {
                 Location
               </label>
               <Select value={locationFilter} onValueChange={setLocationFilter}>
-                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-gradient-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
+                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-linear-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
                   <SelectValue placeholder="All Locations" />
                 </SelectTrigger>
                 <SelectContent className="border-zinc-100/50 bg-white/95 backdrop-blur-sm shadow-xl">
@@ -230,7 +192,7 @@ export default function Auditionjobs() {
                 Job Type
               </label>
               <Select value={jobTypeFilter} onValueChange={setJobTypeFilter}>
-                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-gradient-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
+                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-linear-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
                   <SelectValue placeholder="All Types" />
                 </SelectTrigger>
                 <SelectContent className="border-zinc-100/50 bg-white/95 backdrop-blur-sm shadow-xl">
@@ -248,7 +210,7 @@ export default function Auditionjobs() {
                 Gender
               </label>
               <Select value={genderFilter} onValueChange={setGenderFilter}>
-                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-gradient-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
+                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-linear-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
                   <SelectValue placeholder="Any Gender" />
                 </SelectTrigger>
                 <SelectContent className="border-zinc-100/50 bg-white/95 backdrop-blur-sm shadow-xl">
@@ -266,7 +228,7 @@ export default function Auditionjobs() {
                 Age
               </label>
               <Select value={ageFilter} onValueChange={setAgeFilter}>
-                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-gradient-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
+                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-linear-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
                   <SelectValue placeholder="Any Age" />
                 </SelectTrigger>
                 <SelectContent className="border-zinc-100/50 bg-white/95 backdrop-blur-sm shadow-xl">
@@ -280,7 +242,7 @@ export default function Auditionjobs() {
             </div>
           </div>
 
-          <Button className="w-full md:w-auto h-10 px-10 bg-gradient-to-r from-slate-900 via-zinc-900 to-slate-900/90 hover:from-slate-800 hover:to-slate-800/90 text-white rounded-md font-bold text-sm shadow-xl shadow-slate-900/20 hover:shadow-2xl hover:shadow-slate-900/30 hover:-translate-y-0.5 transition-all duration-200 border-0">
+          <Button className="w-full md:w-auto h-10 px-10 bg-linear-to-r from-slate-900 via-zinc-900 to-slate-900/90 hover:from-slate-800 hover:to-slate-800/90 text-white rounded-md font-bold text-sm shadow-xl shadow-slate-900/20 hover:shadow-2xl hover:shadow-slate-900/30 hover:-translate-y-0.5 transition-all duration-200 border-0">
             <Search className="w-5 h-5 mr-0" />
             Search Jobs
           </Button>
@@ -289,9 +251,9 @@ export default function Auditionjobs() {
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-1">
         <div className="inline-flex items-center gap-2 px-4 py-2 backdrop-blur-sm rounded-sm text-sm font-medium text-zinc-600 shadow-sm">
-          {/* <div className="w-2 h-2 bg-gradient-to-r from-zinc-400 to-zinc-500 rounded-full animate-pulse" /> */}
+          {/* <div className="w-2 h-2 bg-linear-to-r from-zinc-400 to-zinc-500 rounded-full animate-pulse" /> */}
           Showing jobs in
-          <span className="font-bold bg-gradient-to-r from-zinc-900 to-zinc-800 bg-clip-text text-transparent">
+          <span className="font-bold bg-linear-to-r from-zinc-900 to-zinc-800 bg-clip-text text-transparent">
             All Locations
           </span>
         </div>
@@ -315,7 +277,7 @@ export default function Auditionjobs() {
           </div>
 
           <Select defaultValue="relevant">
-            <SelectTrigger className="w-[140px] h-[34px] bg-white border-zinc-200 rounded-md text-xs font-bold shadow-sm focus:ring-0">
+            <SelectTrigger className="w-35 h-8.5 bg-white border-zinc-200 rounded-md text-xs font-bold shadow-sm focus:ring-0">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>

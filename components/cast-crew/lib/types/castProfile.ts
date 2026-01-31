@@ -9,6 +9,7 @@ export interface CastProfileFormData extends BaseProfileFormData {
     playing_age_min: number;
     playing_age_max: number;
     ethnicity: string;
+    user_type: string;
 
     // Physical Attributes (CAST ONLY)
     physical_attribute: {
@@ -32,7 +33,7 @@ export interface CastProfileFormData extends BaseProfileFormData {
 
     // Media
     images: File[];
-    
+
     // Acting-specific experience
     experience_level: BaseProfileFormData["experience_level"] & {
         acting_level: Array<{ name: string; experience: string }>;

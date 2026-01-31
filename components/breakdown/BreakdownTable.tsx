@@ -77,7 +77,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
           setPreviewCache((prev) => ({ ...prev, [r.id]: { heading: data.heading || '', nodes, characters } }));
         } catch (err) {
           // ignore individual failures
-          // eslint-disable-next-line no-console
+           
           console.debug('prefetch preview failed for', r.id, err);
         }
       }
@@ -98,7 +98,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
           setRowLocations(locMap);
         }
       } catch (err) {
-        // eslint-disable-next-line no-console
+         
         console.debug('failed to load breakdown locations', err);
       }
     })();
@@ -117,7 +117,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
           setRowCasts(castMap);
         }
       } catch (err) {
-        // eslint-disable-next-line no-console
+         
         console.debug('failed to load breakdown casts', err);
       }
     })();
