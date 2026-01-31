@@ -21,6 +21,9 @@ import {
   Share2,
   Instagram,
   Bus,
+  Image,
+  Building2,
+  Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SvgIcon } from '@/components/SvgIcon';
@@ -80,7 +83,10 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
            pathname.includes('/tv-ad') || 
            pathname.includes('/web-portals') ||
            pathname.includes('/social-media') ||
-           pathname.includes('/transit-media');
+           pathname.includes('/transit-media') ||
+           pathname.includes('/posters') ||
+           pathname.includes('/hoarding') ||
+           pathname.includes('/public-presence');
   };
 
   const handleDepartmentToggle = () => {
@@ -133,6 +139,30 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
     category: 'Transmit Media',
     items: [
       { icon: Bus, label: 'Transmission Media', href: getMediaLink('/transit-media') },
+    ]
+  };
+
+  // NEW: Posters Submenu
+  const postersSubmenu = {
+    category: 'Posters',
+    items: [
+      { icon: Image, label: 'Posters', href: getMediaLink('/posters') },
+    ]
+  };
+
+  // NEW: Hoarding Submenu
+  const hoardingSubmenu = {
+    category: 'Hoarding',
+    items: [
+      { icon: Building2, label: 'Hoarding', href: getMediaLink('/hoarding') },
+    ]
+  };
+
+  // NEW: Public Presence Submenu
+  const publicPresenceSubmenu = {
+    category: 'Public Presence',
+    items: [
+      { icon: Users, label: 'Public Presence', href: getMediaLink('/public-presence') },
     ]
   };
 
@@ -408,6 +438,78 @@ export function Sidebar({ movieId, onDepartmentToggle }: SidebarProps) {
                                     </div>
                                     <div className="space-y-1">
                                       {transitMediaSubmenu.items.map((subItem) => (
+                                        <Link
+                                          key={subItem.label}
+                                          href={subItem.href}
+                                          className={cn(
+                                            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
+                                            isActive(subItem.href)
+                                              ? "text-blue-600 bg-blue-100 font-medium"
+                                              : "text-gray-700 hover:bg-gray-50"
+                                          )}
+                                        >
+                                          <subItem.icon className="w-3.5 h-3.5" />
+                                          {subItem.label}
+                                        </Link>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  {/* NEW: Posters */}
+                                  <div>
+                                    <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                      {postersSubmenu.category}
+                                    </div>
+                                    <div className="space-y-1">
+                                      {postersSubmenu.items.map((subItem) => (
+                                        <Link
+                                          key={subItem.label}
+                                          href={subItem.href}
+                                          className={cn(
+                                            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
+                                            isActive(subItem.href)
+                                              ? "text-blue-600 bg-blue-100 font-medium"
+                                              : "text-gray-700 hover:bg-gray-50"
+                                          )}
+                                        >
+                                          <subItem.icon className="w-3.5 h-3.5" />
+                                          {subItem.label}
+                                        </Link>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  {/* NEW: Hoarding */}
+                                  <div>
+                                    <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                      {hoardingSubmenu.category}
+                                    </div>
+                                    <div className="space-y-1">
+                                      {hoardingSubmenu.items.map((subItem) => (
+                                        <Link
+                                          key={subItem.label}
+                                          href={subItem.href}
+                                          className={cn(
+                                            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
+                                            isActive(subItem.href)
+                                              ? "text-blue-600 bg-blue-100 font-medium"
+                                              : "text-gray-700 hover:bg-gray-50"
+                                          )}
+                                        >
+                                          <subItem.icon className="w-3.5 h-3.5" />
+                                          {subItem.label}
+                                        </Link>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  {/* NEW: Public Presence */}
+                                  <div>
+                                    <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                      {publicPresenceSubmenu.category}
+                                    </div>
+                                    <div className="space-y-1">
+                                      {publicPresenceSubmenu.items.map((subItem) => (
                                         <Link
                                           key={subItem.label}
                                           href={subItem.href}

@@ -404,32 +404,41 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
       {/* Drawer */}
       <div className="fixed inset-y-0 right-0 w-full sm:w-[520px] lg:w-[900px] bg-white z-50 flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="border-b border-gray-200 bg-white px-6 py-4">
-          <div className="flex items-start justify-between mb-3">
-            <h1 className="text-xl font-bold text-gray-900">
-              {newspaperDetails?.name || newspaper.name}
-            </h1>
-            <div className="flex items-center gap-1">
-              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                <Share2 className="w-4 h-4 text-gray-600" />
-              </button>
-              <button 
-                onClick={handleSaveClick}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                <Bookmark className="w-4 h-4 text-gray-600" />
-              </button>
-              <button 
-                onClick={handleCompareClick}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                <GitCompare className="w-4 h-4 text-gray-600" />
-              </button>
-              <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                <X className="w-4 h-4 text-gray-600" />
-              </button>
-            </div>
-          </div>
+        {/* Header */}
+<div className="border-b border-gray-200 bg-white px-6 py-4">
+  <div className="flex items-start justify-between mb-2">
+    <div className="flex-1 pr-4">
+      <h1 className="text-xl font-bold text-gray-900 mb-2">
+        {newspaperDetails?.name || newspaper.name}
+      </h1>
+      {/* ✅ ADDED: Description - Same as NewsCard */}
+      <p className="text-sm text-gray-600 dark:text-muted-foreground mb-3 leading-relaxed">
+        {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros. Premium positioning for brand visibility with verified circulation and ABC certified.'}
+      </p>
+    </div>
+    <div className="flex items-center gap-1 flex-shrink-0">
+      <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+        <Share2 className="w-4 h-4 text-gray-600" />
+      </button>
+      <button 
+        onClick={handleSaveClick}
+        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+      >
+        <Bookmark className="w-4 h-4 text-gray-600" />
+      </button>
+      <button 
+        onClick={handleCompareClick}
+        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+      >
+        <GitCompare className="w-4 h-4 text-gray-600" />
+      </button>
+      <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+        <X className="w-4 h-4 text-gray-600" />
+      </button>
+    </div>
+  </div>
+
+  {/* Info badges */}
 
           {/* Info badges */}
           <div className="flex items-center gap-2 flex-wrap text-xs text-gray-600 mb-2">
@@ -451,9 +460,9 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
           </div>
 
           {/* Description */}
-          <p className="text-xs text-gray-600 leading-relaxed">
+          {/* <p className="text-xs text-gray-600 leading-relaxed">
             {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros. Premium positioning for brand visibility with verified circulation and ABC certified. Ideal for corporate announcements, product launches, and mass-market campaigns.'}
-          </p>
+          </p> */}
         </div>
 
         {/* Body */}

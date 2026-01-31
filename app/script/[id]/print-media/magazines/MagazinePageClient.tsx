@@ -311,8 +311,8 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
         userName={userName}
         userEmail={userEmail}
         movieName={movieName}
-        pageName="Newspaper Advertising"
-        searchPlaceholder="Search newspapers..."
+        pageName="Magazine Advertising"
+        searchPlaceholder="Search magazines..."
         showFilters={false}
       />
 
@@ -374,7 +374,7 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
               <div className="relative flex-1 min-w-[200px] max-w-[300px]">
                 <input
                   type="text"
-                  placeholder="Search newspapers..."
+                  placeholder="Search magazines..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full px-3 py-2 pl-9 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
