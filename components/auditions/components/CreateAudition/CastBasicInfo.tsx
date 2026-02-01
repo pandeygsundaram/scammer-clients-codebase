@@ -68,13 +68,18 @@ export default function CastBasicInfo({
   updateField,
   toggleArrayField,
 }: any) {
-  const [characterTypes, setCharacterTypes] = useState([]);
+  const [characterTypes, setCharacterTypes] = useState<any[]>([]);
+  const [selectedParentId, setSelectedParentId] = useState<string>("");
+
+  const selectedParentRole = characterTypes.find(
+    (role: any) => role.id === selectedParentId,
+  );
 
   useEffect(() => {
     const fetchCharacterTypes = async () => {
       try {
         const response = (await api.get(
-          "/audition-projects/role-category/",
+          "/audition-projects/role-category/?paginate=False",
         )) as any;
         setCharacterTypes(response.results);
       } catch (error) {
@@ -88,7 +93,7 @@ export default function CastBasicInfo({
     <div className="space-y-6">
       <div className="p-4 bg-blue-50 border-l-4 border-l-blue-600 rounded">
         <div className="flex gap-2">
-          <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+          <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-sm">Character Breakdown</p>
             <p className="text-xs text-muted-foreground mt-1">
@@ -117,13 +122,27 @@ export default function CastBasicInfo({
           <Label htmlFor="role_category" className="font-semibold">
             Role Category <span className="text-red-500">*</span>
           </Label>
+
           <Select
-            value={formData.role_category}
-            onValueChange={(v) => updateField("role_category", v)}
+            value={selectedParentId}
+            onValueChange={(v) => {
+              setSelectedParentId(v);
+
+              const parent = characterTypes.find((r: any) => r.id === v);
+
+              if (!parent?.children?.length) {
+                // No children → parent is final value
+                updateField("role_category", v);
+              } else {
+                // Has children → wait for child selection
+                updateField("role_category", "");
+              }
+            }}
           >
-            <SelectTrigger id="roleType" className="mt-2">
-              <SelectValue />
+            <SelectTrigger className="mt-2">
+              <SelectValue placeholder="Select role category" />
             </SelectTrigger>
+
             <SelectContent>
               {characterTypes.map((cat: any) => (
                 <SelectItem key={cat.id} value={cat.id}>
@@ -133,6 +152,31 @@ export default function CastBasicInfo({
             </SelectContent>
           </Select>
         </div>
+
+        {selectedParentRole?.children?.length > 0 && (
+          <div>
+            <Label className="font-semibold">
+              Sub Role Category <span className="text-red-500">*</span>
+            </Label>
+
+            <Select
+              value={formData.role_category}
+              onValueChange={(v) => updateField("role_category", v)}
+            >
+              <SelectTrigger className="mt-2">
+                <SelectValue placeholder="Select sub role" />
+              </SelectTrigger>
+
+              <SelectContent>
+                {selectedParentRole.children.map((child: any) => (
+                  <SelectItem key={child.id} value={child.id}>
+                    {child.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div>
           <Label htmlFor="sceneCount" className="font-semibold">
