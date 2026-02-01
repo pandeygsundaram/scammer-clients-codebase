@@ -24,9 +24,15 @@ export interface ApiResponse<T = any> {
 export class ApiClient {
   private baseUrl: string;
 
-  constructor(baseUrl: string = process.env.NEXT_PUBLIC_API_URL || "/api") {
+  constructor(
+    baseUrl: string =
+      process.env.NEXT_PUBLIC_DJANGO_BASE_URL
+        ? `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api`
+        : "/api"
+  ) {
     this.baseUrl = baseUrl;
   }
+
 
   private async request<T>(
     endpoint: string,
