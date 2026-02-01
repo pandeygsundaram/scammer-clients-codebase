@@ -53,7 +53,6 @@ export default function RecentProjects() {
   }, []);
 
   const handleProjectClick = (project: RecentProject): void => {
-    console.log("SELECTED MOVIE", project);
     dispatch(clearSelectedMovie());
     const fetchData = async () => {
       try {

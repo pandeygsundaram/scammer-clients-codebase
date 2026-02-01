@@ -9,7 +9,10 @@ import { IoAdd, IoGrid, IoList, IoSwapVertical } from "react-icons/io5";
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
 import { api } from "@/shared/lib/api/client";
-import { selectMovie } from "../auditions/redux/auditionSlice";
+import {
+  clearSelectedMovie,
+  selectMovie,
+} from "../auditions/redux/auditionSlice";
 import { useAppDispatch } from "@/shared/store/hooks";
 
 type Movie = {
@@ -115,6 +118,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
   const dispatch = useAppDispatch();
 
   const handleProjectClick = (project: any): void => {
+    dispatch(clearSelectedMovie());
     const fetchData = async () => {
       try {
         const data: any = await api.get(
