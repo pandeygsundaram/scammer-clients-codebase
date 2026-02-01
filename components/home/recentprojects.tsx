@@ -3,7 +3,10 @@
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { getMovies } from "@/lib/movies/getMovies";
-import { selectMovie } from "@/components/auditions/redux/auditionSlice";
+import {
+  clearSelectedMovie,
+  selectMovie,
+} from "@/components/auditions/redux/auditionSlice";
 import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
@@ -50,6 +53,7 @@ export default function RecentProjects() {
   }, []);
 
   const handleProjectClick = (project: RecentProject): void => {
+    dispatch(clearSelectedMovie());
     const fetchData = async () => {
       try {
         const data = (await api.get(

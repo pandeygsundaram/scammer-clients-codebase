@@ -409,6 +409,7 @@ export const {
   setPagination,
   selectAudition,
   selectMovie,
+  clearSelectedMovie,
   clearSelectedAudition,
   toggleSelectAudition,
   selectMultipleAuditions,
