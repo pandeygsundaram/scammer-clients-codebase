@@ -169,7 +169,7 @@ export default function CompensationDetails({
         {/* SINGLE GRID ONLY */}
         <div
           className={`grid w-full ${
-            isCrew ? "grid-cols-3" : "grid-cols-4"
+            isCrew ? "grid-cols-3" : "grid-cols-3"
           } gap-3`}
         >
           {paymentTypes?.map((type: any) => (

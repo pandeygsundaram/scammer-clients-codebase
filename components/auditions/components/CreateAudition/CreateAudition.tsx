@@ -141,6 +141,22 @@ export interface RoleData {
   facialHair?: string;
   distinctiveFeatures?: string;
 
+  pickUp?: {
+    pickup_address?: string;
+    pick_up_city?: string;
+    pick_up_pincode?: string;
+    pick_up_state?: string;
+    pick_up_google_map_location?: string;
+    pick_up_time?: string;
+
+    drop_off_address?: string;
+    drop_off_city?: string;
+    drop_off_pincode?: string;
+    drop_off_state?: string;
+    drop_off_google_map_location?: string;
+    drop_off_time?: string;
+  };
+
   // APPEARANCE & WARDROBE
   wardrobeProvided?: boolean;
   wardrobePeriod?: string;
@@ -156,6 +172,19 @@ export interface RoleData {
   physicalSkills?: string[];
   musicalSkills?: string[];
   otherTalents?: string;
+
+  // JUNIOR ARTISTS (Background / Extras)
+  juniorArtistGroups?: {
+    id: string;
+    numberOfPeople: number;
+    gender: string;
+    ageMin: number;
+    ageMax: number;
+    build?: string[];
+    skinTone?: string[];
+    ethnicity?: string[];
+    clothSets?: string[];
+  }[];
 
   // EXPERIENCE & TRAINING (Cast)
   experienceLevel?: string;
@@ -331,6 +360,7 @@ export default function CreateAuditionExpert() {
 
   const [activeTab, setActiveTab] = useState("basic");
   const { selectedMovie } = useAppSelector((state: any) => state.audition);
+  const [selectedParentId, setSelectedParentId] = useState<string>("");
 
   useEffect(() => {
     setProjectData(selectedMovie);
@@ -382,6 +412,7 @@ export default function CreateAuditionExpert() {
     whatToBring: [],
     tdsApplicable: "",
     advancePayment: "",
+    juniorArtistGroups: [],
     intimacyCoordinator: false,
     submissionMethod: [],
     usageRights: [],
@@ -405,9 +436,49 @@ export default function CreateAuditionExpert() {
     dialectAccent: [],
     travelRequired: [],
     selfTapeSpecs: {},
+    pickUp: {
+      pickup_address: "",
+      pick_up_city: "",
+      pick_up_pincode: "",
+      pick_up_state: "",
+      pick_up_google_map_location: "",
+      pick_up_time: "",
+
+      drop_off_address: "",
+      drop_off_city: "",
+      drop_off_pincode: "",
+      drop_off_state: "",
+      drop_off_google_map_location: "",
+      drop_off_time: "",
+    },
   };
 
   const [formData, setFormData] = useState<RoleData>(emptyRole);
+
+  console.log("FORM DATA", formData);
+
+  const JUNIOR_ARTIST_ROLE_CATEGORY_ID = "72bd52ae-5853-4337-ab5f-c65632a38106";
+
+  const isJuniorArtist =
+    formData.roleFor === "Cast" &&
+    formData.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID;
+
+  useEffect(() => {
+    if (formData.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID) {
+      setFormData((prev) => ({
+        ...prev,
+        gender: "",
+        ageRangeMin: 0,
+        ageRangeMax: 0,
+        heightMin: "",
+        heightMax: "",
+        actingSkills: [],
+        physicalSkills: [],
+        intimacyLevel: "",
+        nudityLevel: "",
+      }));
+    }
+  }, [formData.role_category]);
 
   const updateField = (field: keyof RoleData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -651,13 +722,13 @@ export default function CreateAuditionExpert() {
               {/* Tabbed Interface */}
               <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList
-                  className={`grid w-full ${formData.roleFor === "Cast" ? "grid-cols-4 lg:grid-cols-4" : "grid-cols-3 lg:grid-cols-3"} mb-6`}
+                  className={`grid w-full ${formData.roleFor === "Cast" ? (isJuniorArtist ? "grid-cols-3 lg:grid-cols-3" : "grid-cols-4 lg:grid-cols-4") : ""} mb-6`}
                 >
                   <TabsTrigger value="basic" className="text-xs lg:text-sm">
                     <Users className="w-4 h-4 mr-1" />
                     Basic
                   </TabsTrigger>
-                  {formData.roleFor === "Cast" && (
+                  {!isJuniorArtist && (
                     <TabsTrigger value="details" className="text-xs lg:text-sm">
                       <FileText className="w-4 h-4 mr-1" />
                       Details
@@ -689,6 +760,8 @@ export default function CreateAuditionExpert() {
                       <CastBasicInfo
                         formData={formData}
                         updateField={updateField}
+                        selectedParentId={selectedParentId}
+                        setSelectedParentId={setSelectedParentId}
                         toggleArrayField={toggleArrayField}
                       />
                     ) : (
@@ -701,7 +774,7 @@ export default function CreateAuditionExpert() {
                   </TabsContent>
 
                   {/* DETAILS TAB - Only for Cast */}
-                  {formData.roleFor === "Cast" && (
+                  {!isJuniorArtist && (
                     <TabsContent value="details" className="space-y-6 mt-0">
                       <CastDetails
                         formData={formData}
@@ -719,21 +792,17 @@ export default function CreateAuditionExpert() {
                       toggleArrayField={toggleArrayField}
                       roleFor={formData.roleFor}
                     />
-                    {formData.roleFor === "Crew" && (
-                      <>
-                        <Separator className="my-6" />
-                        <ProductionDetails
-                          formData={formData}
-                          updateField={updateField}
-                          toggleArrayField={toggleArrayField}
-                          roleFor={formData.roleFor}
-                        />
-                      </>
-                    )}
+                    <Separator className="my-6" />
+                    <ProductionDetails
+                      formData={formData}
+                      updateField={updateField}
+                      toggleArrayField={toggleArrayField}
+                      roleFor={formData.roleFor}
+                    />
                   </TabsContent>
 
                   {/* PRODUCTION TAB (Only for Cast) */}
-                  {formData.roleFor === "Cast" && (
+                  {/* {formData.roleFor === "Cast" && (
                     <TabsContent value="production" className="space-y-6 mt-0">
                       <ProductionDetails
                         formData={formData}
@@ -742,7 +811,7 @@ export default function CreateAuditionExpert() {
                         roleFor={formData.roleFor}
                       />
                     </TabsContent>
-                  )}
+                  )} */}
 
                   {/* COMPENSATION TAB */}
                   <TabsContent value="compensation" className="space-y-6 mt-0">

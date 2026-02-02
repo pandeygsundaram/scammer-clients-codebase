@@ -116,7 +116,7 @@ export default function ProductionDetails({
               </Select>
             </div>
             <div>
-              <Label htmlFor="shootingCountry" className="text-sm">
+              <Label htmlFor="shootingCountry" className="text-sm mt-4">
                 Country
               </Label>
               <Input
@@ -142,38 +142,38 @@ export default function ProductionDetails({
               className="mt-2"
             />
           </div>
+        </div>
 
-          <div className="mt-4">
-            <Label className="text-sm mb-2 block">Travel Required To</Label>
+        <div className="mt-4 mb-5">
+          <Label className="text-sm font-semibold mb-2 block">
+            Travel Required To
+          </Label>
 
-            <div className="grid grid-cols-4 gap-2">
-              {travelOptions.map((option) => (
-                <div
-                  key={option.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`travel-${option.id}`}
-                    checked={formData.travelRequired?.includes(option.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("travelRequired", option.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`travel-${option.id}`}
-                    className="text-sm cursor-pointer text-xs"
-                  >
-                    {option.name}
-                  </label>
-                </div>
-              ))}
-            </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {travelOptions.map((option) => (
+              <label
+                key={option.id}
+                htmlFor={`travel-${option.id}`}
+                className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs cursor-pointer
+                   hover:bg-slate-50 transition-colors
+                   focus-within:ring-2 focus-within:ring-blue-500"
+              >
+                <Checkbox
+                  id={`travel-${option.id}`}
+                  checked={formData.travelRequired?.includes(option.id)}
+                  onCheckedChange={() =>
+                    toggleArrayField("travelRequired", option.id)
+                  }
+                />
+
+                <span className="leading-tight">{option.name}</span>
+              </label>
+            ))}
           </div>
         </div>
 
         <Separator />
-
-        <div>
+        <div className="mt-4 mb-5">
           <h4 className="font-semibold mb-3">Shooting Schedule</h4>
 
           <div className="grid grid-cols-3 gap-4 mb-4">
@@ -257,7 +257,7 @@ export default function ProductionDetails({
         {isCast && (
           <>
             <Separator />
-            <div>
+            <div className="mt-4 mb-5">
               <h4 className="font-semibold mb-3">
                 Scene Content & Requirements
               </h4>
