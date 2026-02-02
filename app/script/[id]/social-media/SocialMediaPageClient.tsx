@@ -69,6 +69,17 @@ function SocialMediaPageContent({ movieId, movieName, userName, userEmail }: Soc
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+    const [submenuOpen, setSubmenuOpen] = useState(false);
+  const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
+const handleToggleSubmenu = () => {
+  setSubmenuOpen(prev => {
+    const next = !prev;
+    setSubmenuOpen(next);
+    return next; 
+  })
+};
 
   const sortOptions = [
     'Popular',
@@ -332,9 +343,13 @@ function SocialMediaPageContent({ movieId, movieName, userName, userEmail }: Soc
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
+       <Sidebar movieId={movieId} 
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
 
       <TopBar 
+       onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
+        onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
         sidebarExpanded={sidebarExpanded}
         userName={userName}
         userEmail={userEmail}

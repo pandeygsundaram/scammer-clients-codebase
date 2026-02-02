@@ -23,6 +23,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-button-blue: var(--button-blue);
+  --color-button-blue-hover: var(--button-blue-hover);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -79,53 +81,57 @@
 }
 
 /* =========================
-   ROOT VARIABLES (LIGHT)
+   ROOT VARIABLES (LIGHT) - FIGMA DESIGN SYSTEM
 ========================= */
 :root {
+  /* Figma Design System Colors */
+  --font-family: 'Poppins', sans-serif;
+  --font-size: 16px;
   --radius: 0.625rem;
+  
+  /* Core Colors - Figma */
+  --background: #ffffff;
+  --foreground: #030213;
+  --card: #ffffff;
+  --card-foreground: #030213;
+  --popover: #ffffff;
+  --popover-foreground: #030213;
+  --primary: #030213;
+  --primary-foreground: #ffffff;
+  --secondary: #F3F3F5;
+  --secondary-foreground: #030213;
+  --muted: #ECECF0;
+  --muted-foreground: #717182;
+  --accent: #E9EBEF;
+  --accent-foreground: #030213;
+  --destructive: #d4183d;
+  --destructive-foreground: #ffffff;
+  --button-blue: #4880FF;
+  --button-blue-hover: #3d6fe6;
+  --border: rgba(0, 0, 0, 0.1);
+  --input: transparent;
+  --input-background: #F3F3F5;
+  --switch-background: #cbced4;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: #717182;
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(1 0 0);
-
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-
+  /* Charts */
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
 
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Sidebar - Figma */
+  --sidebar: #F8F8FA;
+  --sidebar-foreground: #030213;
+  --sidebar-primary: #030213;
+  --sidebar-primary-foreground: #F8F8FA;
+  --sidebar-accent: #F3F3F5;
+  --sidebar-accent-foreground: #030213;
+  --sidebar-border: #E9EBEF;
+  --sidebar-ring: #717182;
 
   /* Transit Media Extended Colors */
   --primary-hover: oklch(0.185 0 0);
@@ -167,43 +173,50 @@
 }
 
 /* =========================
-   DARK MODE
+   DARK MODE - FIGMA DESIGN SYSTEM
 ========================= */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
+  /* Core Colors - Figma Dark */
+  --background: #030213;
+  --foreground: #F8F8FA;
+  --card: #030213;
+  --card-foreground: #F8F8FA;
+  --popover: #030213;
+  --popover-foreground: #F8F8FA;
+  --primary: #F8F8FA;
+  --primary-foreground: #030213;
+  --secondary: #1A1A2E;
+  --secondary-foreground: #F8F8FA;
+  --muted: #1A1A2E;
+  --muted-foreground: #717182;
+  --accent: #1A1A2E;
+  --accent-foreground: #F8F8FA;
+  --destructive: #d4183d;
+  --destructive-foreground: #F8F8FA;
+  --button-blue: #4880FF;
+  --button-blue-hover: #3d6fe6;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.1);
+  --ring: #717182;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
 
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(1 0 0);
-
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-
+  /* Charts - Dark */
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
 
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  /* Sidebar - Figma Dark */
+  --sidebar: #030213;
+  --sidebar-foreground: #F8F8FA;
+  --sidebar-primary: #F8F8FA;
+  --sidebar-primary-foreground: #030213;
+  --sidebar-accent: #1A1A2E;
+  --sidebar-accent-foreground: #F8F8FA;
+  --sidebar-border: #1A1A2E;
+  --sidebar-ring: #717182;
 
   /* Transit Media Extended Colors - Dark Mode */
   --primary-hover: oklch(0.65 0.2 250);
@@ -249,18 +262,12 @@
 
   html {
     scroll-behavior: smooth;
+    font-size: var(--font-size);
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family:
-      Inter,
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      Roboto,
-      sans-serif;
+    font-family: var(--font-family);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -273,6 +280,109 @@
   h6 {
     @apply font-semibold tracking-tight;
   }
+}
+
+/**
+ * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
+ */
+@layer base {
+  :where(:not(:has([class*=" text-"]), :not(:has([class^="text-"])))) {
+    h1 {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h2 {
+      font-size: var(--text-xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h3 {
+      font-size: var(--text-lg);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h4 {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    p {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+
+    label {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    button {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    input {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+  }
+}
+
+/* Utility classes for vertical text */
+.writing-mode-vertical-rl {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
+/* =========================
+   INPUT FOCUS FIX - GLOBAL
+========================= */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="tel"],
+input[type="search"] {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus,
+input[type="number"]:focus,
+input[type="tel"]:focus,
+input[type="search"]:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+}
+
+/* Remove all possible browser default styles */
+input {
+  outline-offset: 0 !important;
+}
+
+input:focus {
+  outline-offset: 0 !important;
+}
+
+input::-webkit-contacts-auto-fill-button {
+  visibility: hidden;
+  display: none !important;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
 }
 
 /* =========================
@@ -603,7 +713,7 @@
   }
 
   /* ============================================ */
-  /* FORM SECTION STYLES - UPDATED */
+  /* FORM SECTION STYLES */
   /* ============================================ */
   .form-section {
     @apply bg-card border border-border rounded-xl p-6 shadow-sm;
@@ -624,173 +734,177 @@
 
   /* Form input styles */
   .form-input {
-    @apply w-full px-4 py-3 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all;
-    /* Form input styles - ENHANCED */
-    .form-input {
-      @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all;
-    }
+    @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground transition-all;
+  }
 
-    .form-input:disabled {
-      @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
-    }
+  .form-input:focus {
+    @apply outline-none ring-2 ring-blue-500 border-transparent;
+  }
 
-    /* Form textarea - NEW */
-    .form-textarea {
-      @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none;
-    }
+  .form-input:disabled {
+    @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
+  }
 
-    .form-textarea:disabled {
-      @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
-    }
+  /* Form textarea */
+  .form-textarea {
+    @apply w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-foreground placeholder:text-muted-foreground transition-all resize-none;
+  }
 
-    /* ============================================ */
-    /* BADGE STYLES */
-    /* ============================================ */
-    .badge-added {
-      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-      background: var(--success-muted);
-      color: var(--success);
-    }
+  .form-textarea:focus {
+    @apply outline-none ring-2 ring-blue-500 border-transparent;
+  }
 
-    .badge-active {
-      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-      background: var(--success-muted);
-      color: var(--success);
-    }
+  .form-textarea:disabled {
+    @apply opacity-60 cursor-not-allowed bg-gray-100 dark:bg-gray-800;
+  }
 
-    .badge-pending {
-      @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-      background: var(--warning-muted);
-      color: var(--warning-foreground);
-    }
+  /* ============================================ */
+  /* BADGE STYLES */
+  /* ============================================ */
+  .badge-added {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    background: var(--success-muted);
+    color: var(--success);
+  }
 
-    .badge-type {
-      @apply inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground border border-border;
-    }
+  .badge-active {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    background: var(--success-muted);
+    color: var(--success);
+  }
 
-    /* ============================================ */
-    /* INFO TIP STYLES */
-    /* ============================================ */
-    .info-tip {
-      @apply rounded-lg p-4;
-      background: var(--info-muted);
-      border: 1px solid var(--info) / 0.2;
-    }
+  .badge-pending {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    background: var(--warning-muted);
+    color: var(--warning-foreground);
+  }
 
-    .info-tip-success {
-      @apply rounded-lg p-4;
-      background: var(--success-muted);
-      border: 1px solid var(--success) / 0.2;
-    }
+  .badge-type {
+    @apply inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground border border-border;
+  }
 
-    /* ============================================ */
-    /* SECTION TOGGLE STYLES */
-    /* ============================================ */
-    .section-toggle {
-      @apply flex items-center justify-between p-4 bg-card rounded-xl border border-border;
-    }
+  /* ============================================ */
+  /* INFO TIP STYLES */
+  /* ============================================ */
+  .info-tip {
+    @apply rounded-lg p-4;
+    background: var(--info-muted);
+    border: 1px solid var(--info) / 0.2;
+  }
 
-    /* ============================================ */
-    /* NAV ITEM STYLES */
-    /* ============================================ */
-    .nav-item {
-      @apply flex items-center px-4 py-3 text-sm font-medium transition-colors rounded-lg;
-    }
+  .info-tip-success {
+    @apply rounded-lg p-4;
+    background: var(--success-muted);
+    border: 1px solid var(--success) / 0.2;
+  }
 
-    .nav-item-active {
-      @apply bg-sidebar-accent text-primary border-r-2 border-primary;
-    }
+  /* ============================================ */
+  /* SECTION TOGGLE STYLES */
+  /* ============================================ */
+  .section-toggle {
+    @apply flex items-center justify-between p-4 bg-card rounded-xl border border-border;
+  }
 
-    .nav-item-inactive {
-      @apply text-muted-foreground hover:bg-muted hover:text-foreground;
-    }
+  /* ============================================ */
+  /* NAV ITEM STYLES */
+  /* ============================================ */
+  .nav-item {
+    @apply flex items-center px-4 py-3 text-sm font-medium transition-colors rounded-lg;
+  }
 
-    /* ============================================ */
-    /* INVENTORY CARD STYLES */
-    /* ============================================ */
-    .inventory-card {
-      @apply bg-card border border-border rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg;
-    }
+  .nav-item-active {
+    @apply bg-sidebar-accent text-primary border-r-2 border-primary;
+  }
 
-    /* ============================================ */
-    /* ICON BUTTON STYLES */
-    /* ============================================ */
-    .icon-button {
-      @apply p-2 rounded-lg hover:bg-muted transition-colors;
-    }
+  .nav-item-inactive {
+    @apply text-muted-foreground hover:bg-muted hover:text-foreground;
+  }
 
-    /* ============================================ */
-    /* CUSTOM CARD STYLES */
-    /* ============================================ */
-    .card {
-      @apply bg-card border border-border rounded-xl p-6 shadow-sm;
-    }
+  /* ============================================ */
+  /* INVENTORY CARD STYLES */
+  /* ============================================ */
+  .inventory-card {
+    @apply bg-card border border-border rounded-xl overflow-hidden transition-all duration-200 hover:shadow-lg;
+  }
 
-    .card-hover {
-      @apply hover:shadow-lg hover:border-primary/50 transition-all duration-200;
-    }
+  /* ============================================ */
+  /* ICON BUTTON STYLES */
+  /* ============================================ */
+  .icon-button {
+    @apply p-2 rounded-lg hover:bg-muted transition-colors;
+  }
 
-    /* Card section styles */
-    .section-card {
-      @apply bg-card border border-border rounded-xl p-6;
-    }
+  /* ============================================ */
+  /* CUSTOM CARD STYLES */
+  /* ============================================ */
+  .card {
+    @apply bg-card border border-border rounded-xl p-6 shadow-sm;
+  }
 
-    .section-header {
-      @apply flex items-center gap-3 mb-6;
-    }
+  .card-hover {
+    @apply hover:shadow-lg hover:border-primary/50 transition-all duration-200;
+  }
 
-    .section-icon {
-      @apply w-10 h-10 rounded-lg flex items-center justify-center;
-      background: var(--icon-blue);
-      color: var(--icon-blue-foreground);
-    }
+  /* Card section styles */
+  .section-card {
+    @apply bg-card border border-border rounded-xl p-6;
+  }
 
-    .section-title {
-      @apply text-lg font-semibold text-foreground;
-    }
+  .section-header {
+    @apply flex items-center gap-3 mb-6;
+  }
 
-    .section-subtitle {
-      @apply text-sm text-muted-foreground;
-    }
+  .section-icon {
+    @apply w-10 h-10 rounded-lg flex items-center justify-center;
+    background: var(--icon-blue);
+    color: var(--icon-blue-foreground);
+  }
 
-    /* ============================================ */
-    /* GRADIENT BACKGROUNDS */
-    /* ============================================ */
-    .gradient-primary {
-      @apply bg-gradient-to-br;
-      background-image: linear-gradient(
-        to bottom right,
-        var(--primary) / 0.1,
-        var(--primary) / 0.05
-      );
-    }
+  .section-title {
+    @apply text-lg font-semibold text-foreground;
+  }
 
-    .gradient-success {
-      @apply bg-gradient-to-br;
-      background-image: linear-gradient(
-        to bottom right,
-        var(--success) / 0.1,
-        var(--success) / 0.05
-      );
-    }
+  .section-subtitle {
+    @apply text-sm text-muted-foreground;
+  }
 
-    .gradient-warning {
-      @apply bg-gradient-to-br;
-      background-image: linear-gradient(
-        to bottom right,
-        var(--warning) / 0.1,
-        var(--warning) / 0.05
-      );
-    }
+  /* ============================================ */
+  /* GRADIENT BACKGROUNDS */
+  /* ============================================ */
+  .gradient-primary {
+    @apply bg-gradient-to-br;
+    background-image: linear-gradient(
+      to bottom right,
+      var(--primary) / 0.1,
+      var(--primary) / 0.05
+    );
+  }
 
-    .gradient-info {
-      @apply bg-gradient-to-br;
-      background-image: linear-gradient(
-        to bottom right,
-        var(--info) / 0.1,
-        var(--info) / 0.05
-      );
-    }
+  .gradient-success {
+    @apply bg-gradient-to-br;
+    background-image: linear-gradient(
+      to bottom right,
+      var(--success) / 0.1,
+      var(--success) / 0.05
+    );
+  }
+
+  .gradient-warning {
+    @apply bg-gradient-to-br;
+    background-image: linear-gradient(
+      to bottom right,
+      var(--warning) / 0.1,
+      var(--warning) / 0.05
+    );
+  }
+
+  .gradient-info {
+    @apply bg-gradient-to-br;
+    background-image: linear-gradient(
+      to bottom right,
+      var(--info) / 0.1,
+      var(--info) / 0.05
+    );
   }
 }
 
@@ -899,7 +1013,6 @@
    SMOOTH TRANSITIONS
 ========================= */
 button,
-input,
 select,
 textarea,
 a {
@@ -910,7 +1023,6 @@ a {
    FOCUS STATES
 ========================= */
 button:focus-visible,
-input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   @apply outline-none ring-2 ring-offset-2;

@@ -1,4 +1,4 @@
-// app/onboarding/content-acquisition/page.tsx - COMPLETE WITH SESSION UPDATE
+// app/onboarding/content-acquisition/page.tsx 
 
 "use client";
 
