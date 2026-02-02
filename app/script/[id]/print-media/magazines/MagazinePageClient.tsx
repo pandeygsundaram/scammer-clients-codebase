@@ -38,7 +38,7 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
   const [filteredNewspapers, setFilteredNewspapers] = useState<NewsAgency[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+  const [submenuOpen, setSubmenuOpen] = useState(false);
   // Filter states with multi-select
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
@@ -61,6 +61,19 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   const { compareList } = useCompare();
+  const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
+
+
+const handleToggleSubmenu = () => {
+  setSubmenuOpen(prev => {
+    const next = !prev;
+    setSubmenuOpen(next);
+    return next; 
+  })
+};
+
 
   // Available filter options
   const locationOptions: FilterOption[] = [
@@ -304,16 +317,20 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
+       <Sidebar movieId={movieId} 
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
       
-      <TopBar 
-        sidebarExpanded={sidebarExpanded}
-        userName={userName}
-        userEmail={userEmail}
-        movieName={movieName}
-        pageName="Magazine Advertising"
-        searchPlaceholder="Search magazines..."
-        showFilters={false}
+    <TopBar 
+       sidebarExpanded={sidebarExpanded}
+  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
+  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
+  userName={userName}
+  userEmail={userEmail}
+  movieName={movieName}
+  pageName="Newspaper Advertising"
+  searchPlaceholder="Search newspapers..."
+  showFilters={false}
       />
 
       <motion.div

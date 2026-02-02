@@ -68,7 +68,8 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
   const [categories, setCategories] = useState<TransitMediaCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+    const [submenuOpen, setSubmenuOpen] = useState(false);
+
   // Details Drawer
   const [selectedVehicle, setSelectedVehicle] = useState<TransitMediaVehicle | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -83,6 +84,19 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
   const [priceRange, setPriceRange] = useState([0, 500000]);
   const [selectedDurations, setSelectedDurations] = useState<string[]>([]);
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
+
+const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
+
+
+const handleToggleSubmenu = () => {
+  setSubmenuOpen(prev => {
+    const next = !prev;
+    setSubmenuOpen(next);
+    return next; 
+  })
+};
 
   useEffect(() => {
     loadVehicles();
@@ -224,17 +238,22 @@ function TransitMediaPageContent({ movieId, movieName, userName, userEmail }: Tr
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Sidebar movieId={safeMovieId} onDepartmentToggle={handleSidebarToggle} />
+      <Sidebar movieId={movieId} 
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
       
-      <TopBar 
-        sidebarExpanded={sidebarExpanded}
-        userName={safeUserName}
-        userEmail={safeUserEmail}
-        movieName={safeMovieName}
-        pageName="Transit Media"
-        showFilters={false}
-        showRevisionToggle={false}
+        <TopBar 
+       sidebarExpanded={sidebarExpanded}
+  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
+  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
+  userName={userName}
+  userEmail={userEmail}
+  movieName={movieName}
+  pageName="Newspaper Advertising"
+  searchPlaceholder="Search newspapers..."
+  showFilters={false}
       />
+
 
       <motion.div
         className="min-h-screen"
