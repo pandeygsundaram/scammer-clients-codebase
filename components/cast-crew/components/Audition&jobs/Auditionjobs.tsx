@@ -24,6 +24,7 @@ import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setActiveTab } from "@/components/cast-crew/redux/castCrewSlice";
 import ProductionJobs from "./ProductionJobs";
 import { api } from "@/shared/lib/api/client";
+import { MyApplications } from "./MyApplications";
 
 export default function Auditionjobs() {
   const [viewMode, setViewMode] = useState<"productions" | "roles">(
@@ -44,7 +45,6 @@ export default function Auditionjobs() {
 
   useEffect(() => {
     async function fetchProductions() {
-      // ✅ if cache exists, don't refetch
       if (productions[viewMode]) return;
 
       try {
@@ -166,7 +166,7 @@ export default function Auditionjobs() {
         </div>
 
         {/* Filter Bar */}
-        <div className="bg-white/80 backdrop-blur-sm p-6 flex rounded-b-md flex-col md:flex-row items-end gap-6 mx-auto">
+        <div className="bg-white/80 backdrop-blur-sm p-6 flex items-center rounded-b-md flex-col md:flex-row gap-6 mx-auto">
           <div className="flex-1 w-full grid grid-cols-2 md:grid-cols-4 gap-6">
             {/* Location */}
             <div className="relative group">
@@ -242,7 +242,7 @@ export default function Auditionjobs() {
             </div>
           </div>
 
-          <Button className="w-full md:w-auto h-10 px-10 bg-linear-to-r from-slate-900 via-zinc-900 to-slate-900/90 hover:from-slate-800 hover:to-slate-800/90 text-white rounded-md font-bold text-sm shadow-xl shadow-slate-900/20 hover:shadow-2xl hover:shadow-slate-900/30 hover:-translate-y-0.5 transition-all duration-200 border-0">
+          <Button className="w-full md:w-auto flex gap-2 p-2 h-10 px-5 bg-linear-to-r from-slate-900 via-zinc-900 to-slate-900/90 hover:from-slate-800 hover:to-slate-800/90 text-white rounded-md font-bold text-sm shadow-xl shadow-slate-900/20 hover:shadow-2xl hover:shadow-slate-900/30 hover:-translate-y-0.5 transition-all duration-200 border-0">
             <Search className="w-5 h-5 mr-0" />
             Search Jobs
           </Button>
@@ -318,6 +318,9 @@ export default function Auditionjobs() {
           viewMode={viewMode}
         />
       )}
+
+      
+      {activeTab === "applications" && <MyApplications />}
     </div>
   );
 }

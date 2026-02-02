@@ -8,6 +8,32 @@
 // LEGACY TYPE ALIASES (for backward compatibility)
 // ============================================================================
 
+export type NormalizedAudition = {
+  id: string;
+
+  roleName: string;
+  projectTitle: string;
+
+  status: "Active" | "Draft" | "Closed";
+  priority: "Low" | "Medium" | "High";
+
+  isForCrew: boolean;
+
+  auditionDetails: {
+    location: string;
+    endDate: string;
+  };
+
+  compensation: {
+    paymentAmount: string;
+  };
+
+  totalApplications: number;
+  acceptedApplications: number;
+  selectedCandidate: boolean;
+};
+
+
 export type RoleTypeUnion =
   | "Lead"
   | "Supporting"

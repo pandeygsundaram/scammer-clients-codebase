@@ -75,6 +75,8 @@ import {
   BookmarkCheck,
   Loader,
 } from "lucide-react";
+import { api } from "@/shared/lib/api/client";
+import { NormalizedAudition } from "../../lib";
 
 type ViewMode = "grid" | "list" | "detailed";
 type StatusFilter =
@@ -111,6 +113,7 @@ export default function AllAuditionsExpert({
   const [selectedAuditions, setSelectedAuditions] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [featuredAuditions, setFeaturedAuditions] = useState<string[]>([]);
+  const [auditionsAll, setauditionsAll] = useState<any[]>([]);
 
   // Reload auditions when filters change
   useEffect(() => {
@@ -134,6 +137,57 @@ export default function AllAuditionsExpert({
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
+
+  const normalizeAudition = (a: any): NormalizedAudition => {
+    const isCrew = a.type?.toLowerCase().includes("crew");
+
+    return {
+      id: a.id,
+
+      roleName: a.title,
+      projectTitle:
+        a.project_setup?.movie?.title ||
+        a.project_setup?.project_name ||
+        "Untitled Project",
+
+      status: new Date(a.audition_end_date) < new Date() ? "Closed" : "Active",
+
+      priority: "Medium",
+
+      isForCrew: isCrew,
+
+      auditionDetails: {
+        location: a.project_setup?.project_name || "TBD",
+        endDate: a.audition_end_date,
+      },
+
+      compensation: {
+        paymentAmount: a.payment?.total_amount
+          ? `₹${Number(a.payment.total_amount).toLocaleString()}`
+          : "Negotiable",
+      },
+
+      totalApplications: a.no_of_application || 0,
+      acceptedApplications: a.shortlisted || 0,
+      selectedCandidate: (a.shortlisted || 0) > 0,
+    };
+  };
+
+  useEffect(() => {
+    async function fetchData() {
+      const res: any = await api.get("/audition-projects/all-auditions/");
+      auditionsAll;
+      const rawData = Array.isArray(res) ? res : res.results;
+      setauditionsAll(res.results);
+      console.log("AUDITIONS", res.results);
+      const normalized = rawData.map(normalizeAudition);
+
+      setFilters((prev: any) => prev); // keep filters intact
+      loadAuditions({ dataOverride: normalized });
+    }
+
+    fetchData();
+  }, []);
 
   // Filter and sort auditions based on UI state
   const filteredAndSortedAuditions = auditions
@@ -273,7 +327,7 @@ export default function AllAuditionsExpert({
               <div>
                 <p className="text-sm text-muted-foreground">Total Auditions</p>
                 <h3 className="text-2xl font-bold mt-1">
-                  {statistics?.totalAuditions || 0}
+                  {statistics?.totalAuditions || auditionsAll.length}
                 </h3>
                 <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
                   <TrendingUp className="w-3 h-3" />
@@ -678,7 +732,7 @@ export default function AllAuditionsExpert({
       </div>
 
       {/* Error State */}
-      {error && (
+      {/* {error && (
         <Card className="border-red-200 bg-red-50">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
@@ -692,14 +746,14 @@ export default function AllAuditionsExpert({
             </div>
           </CardContent>
         </Card>
-      )}
+      )} */}
 
       {/* Auditions Display */}
-      {filteredAndSortedAuditions.length > 0 ? (
+      {auditionsAll.length > 0 ? (
         <>
           {viewMode === "grid" && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredAndSortedAuditions.map((audition: any) => (
+              {auditionsAll.map((audition: any) => (
                 <AuditionCardGrid
                   key={audition.id}
                   audition={audition}
@@ -790,26 +844,52 @@ function AuditionCardGrid({
   onToggleFeatured,
   onNavigateToPipeline,
 }: any) {
-  const getHealthStatus = () => {
-    const daysUntilDeadline = Math.ceil(
-      (new Date(audition.auditionDetails?.endDate || 0).getTime() -
-        new Date().getTime()) /
-        (1000 * 60 * 60 * 24),
-    );
-    const applications = audition.totalApplications || 0;
+  /* -----------------------------
+     Derived values from real API
+  ------------------------------ */
 
-    if (daysUntilDeadline < 3 && applications < 10)
+  const isCrew = audition.type?.toLowerCase().includes("crew");
+
+  const endDate = audition.audition_end_date
+    ? new Date(audition.audition_end_date)
+    : null;
+
+  const totalApplications = audition.no_of_application ?? 0;
+  const shortlisted = audition.shortlisted ?? 0;
+
+  /* -----------------------------
+     Health status (logic unchanged)
+     Uses only real fields
+  ------------------------------ */
+  const getHealthStatus = () => {
+    if (!endDate) {
+      return {
+        status: "unknown",
+        color: "bg-slate-400",
+        label: "No Deadline",
+      };
+    }
+
+    const daysUntilDeadline = Math.ceil(
+      (endDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+    );
+
+    if (daysUntilDeadline < 3 && totalApplications < 10) {
       return {
         status: "critical",
         color: "bg-red-500",
         label: "Critical",
       };
-    if (applications < 20)
+    }
+
+    if (totalApplications < 20) {
       return {
         status: "attention",
         color: "bg-amber-500",
         label: "Needs Attention",
       };
+    }
+
     return {
       status: "healthy",
       color: "bg-green-500",
@@ -821,7 +901,9 @@ function AuditionCardGrid({
 
   return (
     <Card
-      className={`hover:shadow-lg transition-all relative ${isSelected ? "ring-2 ring-blue-600" : ""}`}
+      className={`relative transition-all hover:shadow-lg ${
+        isSelected ? "ring-2 ring-blue-600" : ""
+      }`}
     >
       <CardContent className="p-5">
         {/* Health Indicator */}
@@ -829,138 +911,136 @@ function AuditionCardGrid({
           <div
             className={`w-2.5 h-2.5 rounded-full ${health.color}`}
             title={health.label}
-          ></div>
+          />
         </div>
 
+        {/* Selection */}
         <div className="flex items-start justify-between mb-3">
           <Checkbox checked={isSelected} onCheckedChange={onToggleSelect} />
         </div>
 
+        {/* Project + Role */}
         <div className="mb-3">
           <div className="flex items-center gap-2 mb-1.5">
-            <Film className="w-4 h-4 text-slate-500 flex-shrink-0" />
+            <Film className="w-4 h-4 text-slate-500" />
             <p className="text-sm font-medium text-slate-600">
-              {audition.projectTitle}
+              {audition.project_setup?.project_name || "Untitled Project"}
             </p>
           </div>
-          <h3 className="font-bold text-lg line-clamp-2 pr-20 text-slate-900">
-            {audition.roleName}
+
+          <h3 className="pr-20 text-lg font-bold text-slate-900 line-clamp-2">
+            {audition.title}
           </h3>
         </div>
 
-        <div className="flex gap-2 mb-3 flex-wrap">
-          {getStatusBadge(audition.status)}
-          {getPriorityBadge(audition.priority)}
+        {/* Badges */}
+        <div className="flex flex-wrap gap-2 mb-3">
+          {/* Not available in API → kept hard-coded */}
+          {getStatusBadge?.("open")}
+          {getPriorityBadge?.("medium")}
+
           <Badge
             variant="outline"
             className={
-              !audition.isForCrew
-                ? "bg-blue-50 text-blue-700 border-blue-200"
-                : "bg-slate-50 text-slate-700 border-slate-200"
+              isCrew
+                ? "bg-slate-50 text-slate-700 border-slate-200"
+                : "bg-blue-50 text-blue-700 border-blue-200"
             }
           >
-            {!audition.isForCrew ? (
-              <Camera className="w-3 h-3 mr-1" />
-            ) : (
+            {isCrew ? (
               <Clapperboard className="w-3 h-3 mr-1" />
+            ) : (
+              <Camera className="w-3 h-3 mr-1" />
             )}
-            {!audition.isForCrew ? "Cast" : "Crew"}
+            {isCrew ? "Crew" : "Cast"}
           </Badge>
         </div>
 
-        <div className="space-y-2 mb-4 text-sm">
+        {/* Details */}
+        <div className="mb-4 space-y-2 text-sm">
+          {/* Location not in API → hard-coded */}
           <div className="flex items-center gap-2 text-muted-foreground">
-            <MapPin className="w-4 h-4 flex-shrink-0" />
-            <span className="line-clamp-1">
-              {audition.auditionDetails?.location || "Location TBD"}
+            <MapPin className="w-4 h-4" />
+            <span>Location TBD</span>
+          </div>
+
+          {/* Payment */}
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <DollarSign className="w-4 h-4" />
+            <span>
+              {audition.payment?.total_amount
+                ? `₹${Number(audition.payment.total_amount).toLocaleString()}`
+                : "Payment TBD"}
             </span>
           </div>
+
+          {/* Deadline */}
           <div className="flex items-center gap-2 text-muted-foreground">
-            <DollarSign className="w-4 h-4 flex-shrink-0" />
-            <span>{audition.compensation?.paymentAmount || "TBD"}</span>
-          </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Clock className="w-4 h-4 flex-shrink-0" />
+            <Clock className="w-4 h-4" />
             <span className="text-xs">
               Deadline:{" "}
-              {new Date(
-                audition.auditionDetails?.endDate || 0,
-              ).toLocaleDateString()}
+              {endDate ? endDate.toLocaleDateString() : "Not specified"}
             </span>
           </div>
         </div>
 
         <Separator className="mb-4" />
 
-        {/* Enhanced Stats */}
-        <div className="grid grid-cols-3 gap-3 text-center text-sm mb-3">
+        {/* Stats */}
+        <div className="grid grid-cols-3 gap-3 mb-3 text-center text-sm">
           <div>
-            <div className="font-bold text-blue-600">
-              {audition.totalApplications || 0}
-            </div>
+            <div className="font-bold text-blue-600">{totalApplications}</div>
             <div className="text-xs text-muted-foreground">Applications</div>
           </div>
+
           <div>
-            <div className="font-bold text-green-600">
-              {audition.acceptedApplications || 0}
-            </div>
-            <div className="text-xs text-muted-foreground">Accepted</div>
+            <div className="font-bold text-green-600">{shortlisted}</div>
+            <div className="text-xs text-muted-foreground">Shortlisted</div>
           </div>
+
+          {/* Selected not available → hard-coded */}
           <div>
-            <div className="font-bold text-purple-600">
-              {audition.selectedCandidate ? 1 : 0}
-            </div>
+            <div className="font-bold text-purple-600">0</div>
             <div className="text-xs text-muted-foreground">Selected</div>
           </div>
         </div>
 
-        {/* Producer Actions */}
+        {/* Actions */}
         <div className="grid grid-cols-2 gap-2">
           <Button
-            className="w-full bg-blue-600 hover:bg-blue-700"
             size="sm"
+            className="w-full bg-blue-600 hover:bg-blue-700"
             onClick={() => onNavigateToPipeline?.(audition.id)}
           >
             <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
             Go to Pipeline
           </Button>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="w-full">
+              <Button size="sm" variant="outline" className="w-full">
                 <MoreVertical className="w-3.5 h-3.5 mr-1.5" />
                 Actions
               </Button>
             </DropdownMenuTrigger>
+
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuLabel className="text-xs">
                 Quick Actions
               </DropdownMenuLabel>
+
               <DropdownMenuItem>
                 <Eye className="w-4 h-4 mr-2" />
                 View Details
               </DropdownMenuItem>
+
               <DropdownMenuItem>
                 <Edit className="w-4 h-4 mr-2" />
                 Edit Audition
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Send className="w-4 h-4 mr-2" />
-                Message Applicants
-              </DropdownMenuItem>
+
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <Copy className="w-4 h-4 mr-2" />
-                Duplicate Audition
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Share2 className="w-4 h-4 mr-2" />
-                Share Link
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <Archive className="w-4 h-4 mr-2" />
-                Archive
-              </DropdownMenuItem>
+
               <DropdownMenuItem className="text-red-600">
                 <Trash2 className="w-4 h-4 mr-2" />
                 Delete

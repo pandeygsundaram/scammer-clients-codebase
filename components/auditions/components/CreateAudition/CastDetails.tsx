@@ -114,7 +114,7 @@ export default function CastDetails({
     <div className="space-y-6">
       <div className="p-4 bg-purple-50 border-l-4 border-l-purple-600 rounded">
         <div className="flex gap-2">
-          <Star className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
+          <Star className="w-5 h-5 text-purple-600 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-sm">
               Physical Requirements & Skills
@@ -387,7 +387,7 @@ export default function CastDetails({
                   />
                   <label
                     htmlFor={`acting-${skill.name}`}
-                    className="text-sm cursor-pointer text-xs"
+                    className="cursor-pointer text-xs"
                   >
                     {skill.name}
                   </label>
@@ -415,7 +415,7 @@ export default function CastDetails({
                   />
                   <label
                     htmlFor={`physical-${skill.name}`}
-                    className="text-sm cursor-pointer text-xs"
+                    className="cursor-pointer text-xs"
                   >
                     {skill.name}
                   </label>
@@ -442,7 +442,7 @@ export default function CastDetails({
                   />
                   <label
                     htmlFor={`music-${skill.name}`}
-                    className="text-sm cursor-pointer text-xs"
+                    className="cursor-pointer text-xs"
                   >
                     {skill.name}
                   </label>

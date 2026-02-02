@@ -360,6 +360,7 @@ export default function CreateAuditionExpert() {
     auditionState: "",
     auditionPinCode: "",
     supervision: "",
+    workDaysPerWeek: "",
     collegeCredit: false,
     internshipDuration: "",
     auditionCity: "",
