@@ -179,6 +179,22 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedHoarding, setSelectedHoarding] = useState<Hoarding | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+   const [submenuOpen, setSubmenuOpen] = useState(false);
+
+
+
+const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
+
+
+const handleToggleSubmenu = () => {
+  setSubmenuOpen(prev => {
+    const next = !prev;
+    setSubmenuOpen(next);
+    return next; 
+  })
+};
 
   // Filter states
   const [selectedCity, setSelectedCity] = useState('All Cities');
@@ -232,19 +248,22 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar movieId={safeMovieId} onDepartmentToggle={handleSidebarToggle} />
-      
+     <Sidebar movieId={movieId} 
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
+
       <TopBar 
-        sidebarExpanded={sidebarExpanded}
-        userName={safeUserName}
-        userEmail={safeUserEmail}
-        movieName={safeMovieName}
-        pageName="Outdoor Advertising"
-        searchPlaceholder="Search hoardings..."
-        showFilters={true}
-        onSearch={handleSearch}
-        onLocationFilter={handleLocationFilter}
+       sidebarExpanded={sidebarExpanded}
+  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
+  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
+  userName={userName}
+  userEmail={userEmail}
+  movieName={movieName}
+  pageName="Newspaper Advertising"
+  searchPlaceholder="Search newspapers..."
+  showFilters={false}
       />
+
 
       <motion.div
         className="min-h-screen"

@@ -56,7 +56,19 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
   const [selectedStation, setSelectedStation] = useState<TransformedRadioStation | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+   const [submenuOpen, setSubmenuOpen] = useState(false);
+   const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
 
+
+const handleToggleSubmenu = () => {
+  setSubmenuOpen(prev => {
+    const next = !prev;
+    setSubmenuOpen(next);
+    return next; 
+  })
+};
   const { compareList } = useRadioCompare();
 
   // Available filter options
@@ -257,17 +269,22 @@ function RadioPageContent({ movieId, movieName, userName, userEmail }: RadioPage
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
+      <Sidebar movieId={movieId} 
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
       
-      <TopBar 
-        sidebarExpanded={sidebarExpanded}
-        userName={userName}
-        userEmail={userEmail}
-        movieName={movieName}
-        pageName="TV Advertising"
-        searchPlaceholder="Search TV advertising packages..."
-        showFilters={false}
+       <TopBar 
+       sidebarExpanded={sidebarExpanded}
+  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
+  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
+  userName={userName}
+  userEmail={userEmail}
+  movieName={movieName}
+  pageName="Newspaper Advertising"
+  searchPlaceholder="Search newspapers..."
+  showFilters={false}
       />
+
 
       <motion.div
         className="min-h-screen"
