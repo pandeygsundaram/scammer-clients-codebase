@@ -35,7 +35,20 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
   const [articleDetailsOpen, setArticleDetailsOpen] = useState(false);
   const [displayAdDetailsOpen, setDisplayAdDetailsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [submenuOpen, setSubmenuOpen] = useState(false);
 
+  const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
+
+
+const handleToggleSubmenu = () => {
+  setSubmenuOpen(prev => {
+    const next = !prev;
+    setSubmenuOpen(next);
+    return next; 
+  })
+};
   useEffect(() => {
     loadWebPortals();
   }, []);
@@ -86,16 +99,21 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar movieId={safeMovieId} onDepartmentToggle={handleSidebarToggle} />
+     <Sidebar movieId={movieId} 
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
+
       
       <TopBar 
-        sidebarExpanded={sidebarExpanded}
-        userName={safeUserName}
-        userEmail={safeUserEmail}
-        movieName={safeMovieName}
-        pageName="Web Portals"
-        searchPlaceholder="Search web portals..."
-        showFilters={false}
+       sidebarExpanded={sidebarExpanded}
+  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
+  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
+  userName={userName}
+  userEmail={userEmail}
+  movieName={movieName}
+  pageName="Newspaper Advertising"
+  searchPlaceholder="Search newspapers..."
+  showFilters={false}
       />
 
       <motion.div

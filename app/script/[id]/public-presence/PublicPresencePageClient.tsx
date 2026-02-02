@@ -39,11 +39,24 @@ const serviceTypeMap: Record<string, string> = {
 
 function PublicPresencePageContent({ movieId, movieName, userName, userEmail }: PublicPresencePageClientProps) {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+   const [submenuOpen, setSubmenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<ServiceCategory>('reputation');
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
+
+
+const handleToggleSubmenu = () => {
+  setSubmenuOpen(prev => {
+    const next = !prev;
+    setSubmenuOpen(next);
+    return next; 
+  })
+};
 
   const filteredServices = useMemo(() => {
     let result = getServicesByCategory(activeCategory);
@@ -125,17 +138,23 @@ function PublicPresencePageContent({ movieId, movieName, userName, userEmail }: 
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
+    <Sidebar movieId={movieId} 
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
 
-      <TopBar 
-        sidebarExpanded={sidebarExpanded}
-        userName={userName}
-        userEmail={userEmail}
-        movieName={movieName}
-        pageName="Public Presence & SEO"
-        showFilters={false}
-        showRevisionToggle={false}
+
+     <TopBar 
+       sidebarExpanded={sidebarExpanded}
+  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
+  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
+  userName={userName}
+  userEmail={userEmail}
+  movieName={movieName}
+  pageName="Newspaper Advertising"
+  searchPlaceholder="Search newspapers..."
+  showFilters={false}
       />
+
 
       <motion.div
         className="min-h-screen"

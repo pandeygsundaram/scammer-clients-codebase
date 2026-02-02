@@ -63,7 +63,22 @@ function PostersPageContent({ movieId, movieName, userName, userEmail }: Posters
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [locationDropdownOpen, setLocationDropdownOpen] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const [submenuOpen, setSubmenuOpen] = useState(false);
 
+
+
+const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
+
+
+const handleToggleSubmenu = () => {
+  setSubmenuOpen(prev => {
+    const next = !prev;
+    setSubmenuOpen(next);
+    return next; 
+  })
+};
   const sortOptions = [
     'Popular',
     'Price: Low to High',
@@ -204,16 +219,20 @@ function PostersPageContent({ movieId, movieName, userName, userEmail }: Posters
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar movieId={movieId} onDepartmentToggle={handleSidebarToggle} />
+      <Sidebar movieId={movieId} 
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
       
-      <TopBar 
-        sidebarExpanded={sidebarExpanded}
-        userName={userName}
-        userEmail={userEmail}
-        movieName={movieName}
-        pageName="Posters & Flex"
-        searchPlaceholder="Search products..."
-        showFilters={false}
+       <TopBar 
+       sidebarExpanded={sidebarExpanded}
+  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
+  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
+  userName={userName}
+  userEmail={userEmail}
+  movieName={movieName}
+  pageName="Newspaper Advertising"
+  searchPlaceholder="Search newspapers..."
+  showFilters={false}
       />
 
       <motion.div
