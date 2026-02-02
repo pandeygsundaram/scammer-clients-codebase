@@ -12,8 +12,6 @@ import {
   ChevronDown,
   Wallet,
   Search,
-  MoreHorizontal,
-  MessageSquare,
   X,
   ShoppingCart,
   Filter,
@@ -27,6 +25,13 @@ import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { clearAuthData } from "@/lib/api/config";
 import toast from "react-hot-toast";
+import { Poppins } from 'next/font/google';
+
+const poppins = Poppins({
+  weight: ['400', '500', '600', '700'],
+  subsets: ['latin'],
+  display: 'swap',
+});
 
 // Filter options data
 const locationOptions = [
@@ -87,6 +92,9 @@ interface TopBarProps {
   showRevisionToggle?: boolean;
   revisionsOpen?: boolean;
   onToggleRevisions?: () => void;
+  onCloseSidebar?: () => void; // Changed from onToggleSidebar to onCloseSidebar
+  onCloseSubmenu?: () => void;
+onToggleSubmenu?: () => void
   onSearch?: (query: string) => void;
   onLocationFilter?: (location: string) => void;
   onLanguageFilter?: (language: string) => void;
@@ -105,6 +113,9 @@ export function TopBar({
   showRevisionToggle = false,
   revisionsOpen = false,
   onToggleRevisions,
+  onCloseSubmenu,    
+  onToggleSubmenu,    
+  onCloseSidebar,
   onSearch,
   onLocationFilter,
   onLanguageFilter,
@@ -277,7 +288,7 @@ export function TopBar({
   return (
     <>
       {/* Top Row */}
-      <div className="fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-30">
+      <div className={`${poppins.className} fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-30`}>
         <div className="h-full px-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2.5">
@@ -325,7 +336,7 @@ export function TopBar({
             <button className="flex items-center gap-2 px-3 py-1.5 hover:bg-muted rounded-lg transition-colors">
               <span className="text-lg">🇬🇧</span>
               <span className="text-sm text-muted-foreground font-medium">
-                Engli sh
+                English
               </span>
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
             </button>
@@ -416,10 +427,10 @@ export function TopBar({
 
       {/* Movable Sections */}
       <motion.div
-        className="fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-20 shadow-sm"
+        className={`${poppins.className} fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-50 shadow-sm`}
         animate={{
           y: isVisible ? 0 : -400,
-          left: sidebarExpanded ? 480 : 220,
+          left: sidebarExpanded ? 460 : 220,
         }}
         transition={{
           type: "spring",
@@ -436,27 +447,22 @@ export function TopBar({
         >
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              {/* Revision Toggle Button OR Default Icon */}
-              {showRevisionToggle ? (
-                <button
-                  className="cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100"
-                  onClick={() => onToggleRevisions?.()}
-                  aria-pressed={revisionsOpen}
-                >
-                  <Image
-                    src="/script/toggle.svg"
-                    alt="Toggle Revisions"
-                    width={20}
-                    height={20}
-                  />
-                </button>
-              ) : (
-                <div className="w-5 h-5 border-2 border-foreground rounded flex items-center justify-center">
-                  <div className="w-2.5 h-2.5 border-2 border-foreground rounded-sm" />
-                </div>
-              )}
+              {/* Toggle Button to close sidebar submenu */}
+              <button
+                className="cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+              onClick={() => onCloseSubmenu?.()} // Calls the sub menu close function
+                aria-label="Close Sidebar"
+              >
+                <Image
+                  src="/script/toggle.svg"
+                  alt="Close Sidebar"
+                  width={25}
+                  height={14.3}
+                />
+              </button>
+              
               <span className="text-sm font-semibold text-foreground">
-                {displayPageName}
+                List Name
               </span>
             </div>
             <span className="text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded font-medium">
@@ -486,15 +492,6 @@ export function TopBar({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* <button className="h-9 px-4 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
-              Add to List
-            </button> */}
-            {/* <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-              <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
-            </button>
-            <button className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-              <MessageSquare className="w-4 h-4" />
-            </button> */}
           </div>
         </div>
 

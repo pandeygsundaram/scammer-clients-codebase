@@ -1,4 +1,4 @@
-// app/auth/login/page.tsx - UPDATED WITH FOCUS STYLES FIXED
+// app/auth/login/page.tsx - COMPLETE WITH FOCUS BORDER FIX
 
 "use client";
 
@@ -249,7 +249,20 @@ export default function LoginPage() {
             <label className="text-gray-700 text-sm font-medium">
               Phone Number :
             </label>
-            <div className="flex items-center border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-200 transition-all">
+            <div 
+              className="flex items-center rounded-lg px-3 py-2 bg-gray-50 transition-all"
+              style={{
+                border: '1px solid #d1d5db',
+              }}
+              onFocus={(e) => {
+                e.currentTarget.style.border = '1px solid #3b82f6';
+                e.currentTarget.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)';
+              }}
+              onBlur={(e) => {
+                e.currentTarget.style.border = '1px solid #d1d5db';
+                e.currentTarget.style.boxShadow = 'none';
+              }}
+            >
               <span className="text-gray-500 mr-2">+91</span>
               <input
                 type="text"
@@ -258,7 +271,30 @@ export default function LoginPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                 placeholder="Enter your number"
-                className="w-full bg-transparent outline-none border-none focus:outline-none focus:ring-0 text-gray-700"
+                className="w-full bg-transparent text-gray-700"
+                style={{ 
+                  border: 'none',
+                  outline: 'none',
+                  boxShadow: 'none',
+                  WebkitAppearance: 'none',
+                  MozAppearance: 'none',
+                  appearance: 'none',
+                }}
+                onFocus={(e) => {
+                  e.target.style.border = 'none';
+                  e.target.style.outline = 'none';
+                  e.target.style.boxShadow = 'none';
+                  if (e.target.parentElement) {
+                    e.target.parentElement.style.border = '1px solid #3b82f6';
+                    e.target.parentElement.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)';
+                  }
+                }}
+                onBlur={(e) => {
+                  if (e.target.parentElement) {
+                    e.target.parentElement.style.border = '1px solid #d1d5db';
+                    e.target.parentElement.style.boxShadow = 'none';
+                  }
+                }}
                 disabled={loading}
               />
             </div>
@@ -290,13 +326,23 @@ export default function LoginPage() {
             <label className="text-gray-700 text-sm font-medium">
               Phone Number :
             </label>
-            <div className="flex items-center border border-gray-300 rounded-lg px-3 py-2 bg-gray-100">
+            <div 
+              className="flex items-center rounded-lg px-3 py-2 bg-gray-100"
+              style={{
+                border: '1px solid #d1d5db',
+              }}
+            >
               <span className="text-gray-500 mr-2">+91</span>
               <input
                 type="text"
                 disabled
                 value={phone}
-                className="w-full bg-transparent outline-none border-none focus:outline-none focus:ring-0 text-gray-500 cursor-not-allowed"
+                className="w-full bg-transparent text-gray-500 cursor-not-allowed"
+                style={{ 
+                  border: 'none',
+                  outline: 'none',
+                  boxShadow: 'none',
+                }}
               />
             </div>
 
@@ -308,7 +354,24 @@ export default function LoginPage() {
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               placeholder="••••••"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 outline-none focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500 tracking-widest text-left text-gray-700 text-2xl transition-all"
+              className="w-full rounded-lg px-3 py-2 bg-gray-50 tracking-widest text-left text-gray-700 text-2xl transition-all"
+              style={{ 
+                border: '1px solid #d1d5db',
+                outline: 'none',
+                boxShadow: 'none',
+                WebkitAppearance: 'none',
+                MozAppearance: 'none',
+                appearance: 'none',
+              }}
+              onFocus={(e) => {
+                e.target.style.border = '1px solid #3b82f6';
+                e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)';
+                e.target.style.outline = 'none';
+              }}
+              onBlur={(e) => {
+                e.target.style.border = '1px solid #d1d5db';
+                e.target.style.boxShadow = 'none';
+              }}
               disabled={loading}
             />
 
