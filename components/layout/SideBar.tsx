@@ -1,3 +1,9 @@
+
+
+
+
+
+
   'use client';
 
   import { useState, useEffect } from 'react';
@@ -121,7 +127,7 @@
       const newState = !departmentOpen;
       setSubmenuOpen(newState);  
       // Total width when expanded: 220px (sidebar) + 240px (panel) = 460px
-      onDepartmentToggle?.(newState);
+    onDepartmentToggle?.(newState); 
     };
 
     const toggleFilter = (label: string) => {
