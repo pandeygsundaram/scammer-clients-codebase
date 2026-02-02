@@ -18,18 +18,22 @@ import { selectMovie } from "../../redux/auditionSlice";
 
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
-  console.log("film", data);
+
   return {
-    filmTitle: data.movie.title || "",
-    projectType: data.project_type || { id: "", code: "", name: "" },
-    genre: data.category || [],
-    projectDescription: data.description || "",
-    industry: data.film_industry || [],
-    language: data.language || [],
-    filmStatus: data.status,
-    posterImage: data.image,
+    filmTitle:
+      data?.movie?.title ?? // backend response
+      data?.title ?? // redux prefill
+      "",
+    projectType: data?.project_type || null,
+    genre: data?.category || [],
+    projectDescription: data?.description || "",
+    industry: data?.film_industry || [],
+    language: data?.language || [],
+    filmStatus: data?.status || "",
+    posterImage: data?.image || null,
   };
 }
+
 export interface ProjectData {
   filmTitle: string;
   posterImage: null | File;
