@@ -593,37 +593,56 @@ export default function CreateAuditionExpert() {
                       updateField("roleFor", "Cast");
                       updateField("roleType", "cast_actor");
                     }}
-                    className={`p-4 rounded-lg border-2 transition-all ${
+                    className={`p-4 rounded-lg border-2 flex items-center justify-center transition-all ${
                       formData.roleFor === "Cast"
                         ? "border-blue-600 bg-blue-50 shadow-sm"
                         : "border-gray-200 bg-white hover:border-blue-200"
                     }`}
                   >
-                    <Camera
-                      className={`w-6 h-6 mx-auto mb-2 ${formData.roleFor === "Cast" ? "text-blue-600" : "text-gray-400"}`}
-                    />
-                    <div className="font-semibold">Cast / Actor</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      For on-screen talent
+                    {/* INNER WRAPPER (centered group) */}
+                    <div className="flex items-center gap-3 text-left">
+                      <Camera
+                        className={`w-6 h-6 ${
+                          formData.roleFor === "Cast"
+                            ? "text-blue-600"
+                            : "text-gray-400"
+                        }`}
+                      />
+                      <div>
+                        <div className="font-semibold">Cast / Actor</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          For on-screen talent
+                        </div>
+                      </div>
                     </div>
                   </button>
+
                   <button
                     onClick={() => {
                       updateField("roleFor", "Crew");
                       updateField("roleType", "crew_technician");
                     }}
-                    className={`p-4 rounded-lg border-2 transition-all ${
+                    className={`p-4 rounded-lg border-2 flex items-center justify-center transition-all ${
                       formData.roleFor === "Crew"
                         ? "border-blue-600 bg-blue-50 shadow-sm"
                         : "border-gray-200 bg-white hover:border-blue-200"
                     }`}
                   >
-                    <Clapperboard
-                      className={`w-6 h-6 mx-auto mb-2 ${formData.roleFor === "Crew" ? "text-blue-600" : "text-gray-400"}`}
-                    />
-                    <div className="font-semibold">Crew / Technician</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      For production team
+                    {/* INNER WRAPPER (centered group) */}
+                    <div className="flex items-center gap-3 text-left">
+                      <Clapperboard
+                        className={`w-6 h-6 ${
+                          formData.roleFor === "Crew"
+                            ? "text-blue-600"
+                            : "text-gray-400"
+                        }`}
+                      />
+                      <div>
+                        <div className="font-semibold">Crew / Technician</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          For production team
+                        </div>
+                      </div>
                     </div>
                   </button>
                 </div>
@@ -632,7 +651,7 @@ export default function CreateAuditionExpert() {
               {/* Tabbed Interface */}
               <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList
-                  className={`grid w-full ${formData.roleFor === "Cast" ? "grid-cols-3 lg:grid-cols-6" : "grid-cols-2 lg:grid-cols-4"} mb-6`}
+                  className={`grid w-full ${formData.roleFor === "Cast" ? "grid-cols-4 lg:grid-cols-4" : "grid-cols-3 lg:grid-cols-3"} mb-6`}
                 >
                   <TabsTrigger value="basic" className="text-xs lg:text-sm">
                     <Users className="w-4 h-4 mr-1" />
@@ -646,19 +665,8 @@ export default function CreateAuditionExpert() {
                   )}
                   <TabsTrigger value="audition" className="text-xs lg:text-sm">
                     <Video className="w-4 h-4 mr-1" />
-                    {formData.roleFor === "Cast"
-                      ? "Audition"
-                      : "Audition & Production"}
+                    {"Audition & Production"}
                   </TabsTrigger>
-                  {formData.roleFor === "Cast" && (
-                    <TabsTrigger
-                      value="production"
-                      className="text-xs lg:text-sm"
-                    >
-                      <Calendar className="w-4 h-4 mr-1" />
-                      Production
-                    </TabsTrigger>
-                  )}
                   <TabsTrigger
                     value="compensation"
                     className="text-xs lg:text-sm"
@@ -666,12 +674,12 @@ export default function CreateAuditionExpert() {
                     <DollarSign className="w-4 h-4 mr-1" />
                     Pay
                   </TabsTrigger>
-                  {formData.roleFor === "Cast" && (
+                  {/* {formData.roleFor === "Cast" && (
                     <TabsTrigger value="legal" className="text-xs lg:text-sm">
                       <Shield className="w-4 h-4 mr-1" />
                       Legal
                     </TabsTrigger>
-                  )}
+                  )} */}
                 </TabsList>
 
                 <ScrollArea className="h-9/12 pr-4">
