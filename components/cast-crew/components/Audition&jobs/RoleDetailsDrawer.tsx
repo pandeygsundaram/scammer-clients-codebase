@@ -60,8 +60,11 @@ function RoleDetailsDrawer({
   isBackground = false,
 }: RoleDetailsDrawerProps) {
   const [apply, setApply] = useState<boolean>(false);
+
+  console.log("ROLE APPLYING FOR", role);
+
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-full bg-white shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
+    <div className="fixed inset-y-0 right-0 z-50 w-4xl bg-white shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
       {/* Drawer Header */}
       <div className="shrink-0 h-16 px-6 border-b border-zinc-100 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
         <div className="flex items-center gap-3">
@@ -756,31 +759,34 @@ function RoleDetailsDrawer({
                         </div>
                       </div>
 
-                      <Separator className="bg-zinc-100" />
-
                       {/* Footer Actions */}
-                      <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                        <div className="flex items-start gap-2 text-xs text-zinc-600 max-w-sm">
-                          <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                          <p className="text-[12px]">
-                            Prepare the attached monologue. Learn provided
-                            scene. For self-tapes, ensure clear audio.
-                          </p>
-                        </div>
+                      {role.script && (
+                        <>
+                          <Separator className="bg-zinc-100" />
+                          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                            <div className="flex items-start gap-2 text-xs text-zinc-600 max-w-sm">
+                              <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+                              <p className="text-[12px]">
+                                Prepare the attached monologue. Learn provided
+                                scene. For self-tapes, ensure clear audio.
+                              </p>
+                            </div>
 
-                        <div className="flex items-center gap-3 w-full md:w-auto">
-                          <Button
-                            variant="outline"
-                            className="flex-1 md:flex-none border-zinc-200 text-zinc-700 font-bold h-10 text-xs shadow-sm bg-white hover:bg-zinc-50"
-                          >
-                            <FileText className="w-3.5 h-3.5 mr-2 text-zinc-400" />{" "}
-                            Script PDF
-                          </Button>
-                          <Button className="flex-1 md:flex-none bg-emerald-50 text-emerald-700 font-bold h-10 text-xs shadow-sm hover:bg-emerald-100 px-6">
-                            Deadline: {role.audition_end_date}
-                          </Button>
-                        </div>
-                      </div>
+                            <div className="flex items-center gap-3 w-full md:w-auto">
+                              <Button
+                                variant="outline"
+                                className="flex-1 md:flex-none border-zinc-200 text-zinc-700 font-bold h-10 text-xs shadow-sm bg-white hover:bg-zinc-50"
+                              >
+                                <FileText className="w-3.5 h-3.5 mr-2 text-zinc-400" />{" "}
+                                Script PDF
+                              </Button>
+                              <Button className="flex-1 md:flex-none bg-emerald-50 text-emerald-700 font-bold h-10 text-xs shadow-sm hover:bg-emerald-100 px-6">
+                                Deadline: {role.audition_end_date}
+                              </Button>
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -976,34 +982,38 @@ function RoleDetailsDrawer({
                     {/* Row 2: Breakdown */}
                     <div className="grid grid-cols-2 gap-3">
                       {/* Advance */}
-                      <div className="bg-white rounded-lg p-3 border border-zinc-200 border-dashed flex items-center justify-between shadow-sm">
-                        <div className="flex flex-col">
-                          <span className="text-[12px] font-bold text-zinc-400 uppercase tracking-wider">
-                            Advance (25%)
-                          </span>
-                          <span className="text-[10px] text-zinc-400">
-                            Upon Signing
+                      {role.payment?.advance && (
+                        <div className="bg-white rounded-lg p-3 border border-zinc-200 border-dashed flex items-center justify-between shadow-sm">
+                          <div className="flex flex-col">
+                            <span className="text-[12px] font-bold text-zinc-400 uppercase tracking-wider">
+                              Advance (25%)
+                            </span>
+                            <span className="text-[10px] text-zinc-400">
+                              Upon Signing
+                            </span>
+                          </div>
+                          <span className="text-sm font-bold text-zinc-700">
+                            ₹5,000
                           </span>
                         </div>
-                        <span className="text-sm font-bold text-zinc-700">
-                          ₹5,000
-                        </span>
-                      </div>
+                      )}
 
                       {/* Balance */}
-                      <div className="bg-white rounded-lg p-3 border border-zinc-200 border-dashed flex items-center justify-between shadow-sm">
-                        <div className="flex flex-col">
-                          <span className="text-[12px] font-bold text-zinc-400 uppercase tracking-wider">
-                            Balance (75%)
-                          </span>
-                          <span className="text-[10px] text-zinc-400">
-                            On Wrap
+                      {role.payment.balance && (
+                        <div className="bg-white rounded-lg p-3 border border-zinc-200 border-dashed flex items-center justify-between shadow-sm">
+                          <div className="flex flex-col">
+                            <span className="text-[12px] font-bold text-zinc-400 uppercase tracking-wider">
+                              Balance (75%)
+                            </span>
+                            <span className="text-[10px] text-zinc-400">
+                              On Wrap
+                            </span>
+                          </div>
+                          <span className="text-sm font-bold text-zinc-700">
+                            ₹15,000
                           </span>
                         </div>
-                        <span className="text-sm font-bold text-zinc-700">
-                          ₹15,000
-                        </span>
-                      </div>
+                      )}
                     </div>
                   </div>
 

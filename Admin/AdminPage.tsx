@@ -12,7 +12,7 @@ import ProjectList from "@/components/home/projectlist";
 
 export default function AdminPage({ user }: { user: any }) {
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-800">
+    <div className="flex min-h-screen w-screen bg-gray-50 text-gray-800">
       <Sidebar />
 
       <div className="flex-1 flex flex-col md:ml-[216px]">
