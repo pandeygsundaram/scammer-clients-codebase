@@ -148,7 +148,7 @@ export default function CompensationDetails({
     <div className="space-y-6">
       <div className="p-4 bg-emerald-50 border-l-4 border-l-emerald-600 rounded">
         <div className="flex gap-2">
-          <DollarSign className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+          <DollarSign className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-sm">Compensation & Benefits</p>
             <p className="text-xs text-muted-foreground mt-1">
@@ -165,26 +165,29 @@ export default function CompensationDetails({
           {isCrew ? "Payment Type" : "Compensation Type"}{" "}
           <span className="text-red-500">*</span>
         </Label>
-        <div className={`grid ${isCrew ? "grid-cols-3" : "grid-cols-4"} gap-3`}>
-          <div
-            className={`grid ${isCrew ? "grid-cols-3" : "grid-cols-4"} gap-3`}
-          >
-            {paymentTypes &&
-              paymentTypes?.map((type: any) => (
-                <button
-                  key={type.id}
-                  onClick={() => updateField("compensationType", type)}
-                  className={`p-3 rounded-lg border-2 text-sm font-medium transition-all
-        ${
-          formData.compensationType?.id === type.id
-            ? "border-blue-600 bg-white shadow-sm text-blue-700"
-            : "border-gray-200 bg-white hover:border-blue-300"
-        }`}
-                >
-                  {type.name}
-                </button>
-              ))}
-          </div>
+
+        {/* SINGLE GRID ONLY */}
+        <div
+          className={`grid w-full ${
+            isCrew ? "grid-cols-3" : "grid-cols-4"
+          } gap-3`}
+        >
+          {paymentTypes?.map((type: any) => (
+            <button
+              key={type.id}
+              onClick={() => updateField("compensationType", type)}
+              className={`w-full p-3 rounded-lg border-2 text-sm font-medium
+          flex items-center justify-center
+          transition-all
+          ${
+            formData.compensationType?.id === type.id
+              ? "border-blue-600 bg-white shadow-sm text-blue-700"
+              : "border-gray-200 bg-white hover:border-blue-300"
+          }`}
+            >
+              {type.name}
+            </button>
+          ))}
         </div>
       </div>
 

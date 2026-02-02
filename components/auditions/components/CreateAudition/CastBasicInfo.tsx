@@ -105,19 +105,6 @@ export default function CastBasicInfo({
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="col-span-2">
-          <Label htmlFor="characterName" className="font-semibold">
-            Character Name / Role Title <span className="text-red-500">*</span>
-          </Label>
-          <Input
-            id="characterName"
-            placeholder="e.g., Sarah Mitchell, Lead Detective, Village Elder"
-            value={formData.characterName}
-            onChange={(e) => updateField("characterName", e.target.value)}
-            className="mt-2"
-          />
-        </div>
-
         <div>
           <Label htmlFor="role_category" className="font-semibold">
             Role Category <span className="text-red-500">*</span>
@@ -153,6 +140,19 @@ export default function CastBasicInfo({
           </Select>
         </div>
 
+        <div>
+          <Label htmlFor="characterName" className="font-semibold">
+            Character Name / Role Title <span className="text-red-500">*</span>
+          </Label>
+          <Input
+            id="characterName"
+            placeholder="e.g., Sarah Mitchell, Lead Detective, Village Elder"
+            value={formData.characterName}
+            onChange={(e) => updateField("characterName", e.target.value)}
+            className="mt-2"
+          />
+        </div>
+
         {selectedParentRole?.children?.length > 0 && (
           <div>
             <Label className="font-semibold">
@@ -177,19 +177,6 @@ export default function CastBasicInfo({
             </Select>
           </div>
         )}
-
-        <div>
-          <Label htmlFor="sceneCount" className="font-semibold">
-            Scenes / Episodes
-          </Label>
-          <Input
-            id="sceneCount"
-            placeholder="e.g., 5 scenes, All episodes, 2-3 days"
-            value={formData.sceneCount}
-            onChange={(e) => updateField("sceneCount", e.target.value)}
-            className="mt-2"
-          />
-        </div>
 
         {/* Gender Selection */}
         <div>
@@ -217,32 +204,45 @@ export default function CastBasicInfo({
           </Select>
         </div>
 
-        {/* Age Range Selection */}
         <div>
-          <Label className="font-semibold">
-            Age Range (Playing Age) <span className="text-red-500">*</span>
+          <Label htmlFor="sceneCount" className="font-semibold">
+            Scenes / Episodes
           </Label>
-          <div className="grid grid-cols-2 gap-2 mt-2">
-            <Input
-              type="number"
-              placeholder="Min"
-              value={formData.ageRangeMin}
-              onChange={(e) =>
-                updateField("ageRangeMin", parseInt(e.target.value))
-              }
-            />
-            <Input
-              type="number"
-              placeholder="Max"
-              value={formData.ageRangeMax}
-              onChange={(e) =>
-                updateField("ageRangeMax", parseInt(e.target.value))
-              }
-            />
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
+          <Input
+            id="sceneCount"
+            placeholder="e.g., 5 scenes, All episodes, 2-3 days"
+            value={formData.sceneCount}
+            onChange={(e) => updateField("sceneCount", e.target.value)}
+            className="mt-2"
+          />
+        </div>
+      </div>
+
+      {/* Age Range Selection */}
+      <div className="w-full">
+        <Label className="font-semibold flex flex-col items-start">
+          <p>Age Range (Playing Age)</p>
+          <p className="text-xs text-muted-foreground">
             The age the actor appears on screen
           </p>
+        </Label>
+        <div className="w-full grid grid-cols-2 gap-2 mt-2">
+          <Input
+            type="number"
+            placeholder="Min"
+            value={formData.ageRangeMin}
+            onChange={(e) =>
+              updateField("ageRangeMin", parseInt(e.target.value))
+            }
+          />
+          <Input
+            type="number"
+            placeholder="Max"
+            value={formData.ageRangeMax}
+            onChange={(e) =>
+              updateField("ageRangeMax", parseInt(e.target.value))
+            }
+          />
         </div>
       </div>
 
@@ -274,10 +274,11 @@ export default function CastBasicInfo({
           </Label>
           <Select
             value={formData.characterType}
+            
             onValueChange={(v) => updateField("characterType", v)}
           >
             <SelectTrigger id="characterType" className="mt-2">
-              <SelectValue />
+              <SelectValue placeholder="Select character type" />
             </SelectTrigger>
             <SelectContent>
               {Object.entries(CHARACTER_TYPE_CHOICES).map(([key, label]) => (

@@ -24,7 +24,7 @@ import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setActiveTab } from "@/components/cast-crew/redux/castCrewSlice";
 import ProductionJobs from "./ProductionJobs";
 import { api } from "@/shared/lib/api/client";
-import { MyApplications } from "./MyApplications";
+// import { MyApplications } from "./MyApplications";
 
 export default function Auditionjobs() {
   const [viewMode, setViewMode] = useState<"productions" | "roles">(
@@ -319,8 +319,7 @@ export default function Auditionjobs() {
         />
       )}
 
-      
-      {activeTab === "applications" && <MyApplications />}
+      {/* {activeTab === "applications" && <MyApplications />} */}
     </div>
   );
 }
