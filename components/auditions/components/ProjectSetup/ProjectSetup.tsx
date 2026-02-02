@@ -18,18 +18,22 @@ import { selectMovie } from "../../redux/auditionSlice";
 
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
-  console.log("film", data);
+
   return {
-    filmTitle: data.movie.title || "",
-    projectType: data.project_type || { id: "", code: "", name: "" },
-    genre: data.category || [],
-    projectDescription: data.description || "",
-    industry: data.film_industry || [],
-    language: data.language || [],
-    filmStatus: data.status,
-    posterImage: data.image,
+    filmTitle:
+      data?.project_name ?? // backend response
+      data?.title ??
+      "", // redux prefill
+    projectType: data?.project_type || null,
+    genre: data?.category || [],
+    projectDescription: data?.description || "",
+    industry: data?.film_industry || [],
+    language: data?.language || [],
+    filmStatus: data?.status || "",
+    posterImage: data?.image || null,
   };
 }
+
 export interface ProjectData {
   filmTitle: string;
   posterImage: null | File;
@@ -376,11 +380,11 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         return;
       }
 
-      if (!selectedMovie?.movie?.id) {
-        setErrorState((prev) => ({ ...prev, save: "No movie selected" }));
-        return;
-      }
-      console.log("Saving project for movie ID:", selectedMovie);
+      // if (!selectedMovie?.movie?.id) {
+      //   setErrorState((prev) => ({ ...prev, save: "No movie selected" }));
+      //   return;
+      // }
+      // console.log("Saving project for movie ID:", selectedMovie);
 
       const payload: any = buildProjectSetupForm(
         projectData, // Use the main state
@@ -388,14 +392,17 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
       );
       let response = null;
       if (selectedMovie.is_completed) {
+        console.log("UPDATING...");
         response = await projectSetupService.saveProjectAgain(
           payload,
           selectedMovie.id,
         );
       } else {
+        console.log("FIRST TIME SAVING...");
         response = await projectSetupService.saveProject(payload);
       }
 
+      console.log("response is:", response);
       setOriginalData(projectData);
       setIsSaved(true);
 
@@ -403,11 +410,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         onProjectSaved();
       }
 
-      const data = (await api.get(
-        `/audition-projects/project-setup-details/${selectedMovie.id}/`,
-      )) as ProjectSetupResponse;
-
-      dispatch(selectMovie(data));
+      dispatch(selectMovie(response));
 
       console.log("Project saved successfully:", response);
     } catch (error: any) {

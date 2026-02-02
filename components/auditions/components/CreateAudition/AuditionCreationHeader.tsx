@@ -55,7 +55,7 @@ function AuditionCreationHeader({ projectData, roles }: any) {
           <div>
             <div className="mb-3">
               <h1 className="text-xl font-bold text-slate-900 mb-2 leading-tight">
-                {projectData?.movie?.title}
+                {projectData?.project_name || projectData?.movie?.title}
               </h1>
 
               {/* Metadata Pills */}

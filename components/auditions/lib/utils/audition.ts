@@ -1,5 +1,8 @@
 import { RoleData } from "../../components/CreateAudition/CreateAudition";
 
+const JUNIOR_ARTIST_ROLE_CATEGORY_ID =
+    "72bd52ae-5853-4337-ab5f-c65632a38106";
+
 export function prepareAuditionFormData(
     role: RoleData,
     projectId: string,
@@ -72,12 +75,21 @@ export function prepareAuditionFormData(
         // ===== CAST SPECIFIC FIELDS =====
         if (role.role_category)
             formData.append("role_category", role.role_category);
-        if (role.characterName) formData.append("title", role.characterName);
-        if (role.gender) formData.append("gender", role.gender.toLowerCase());
-        if (role.ageRangeMin)
-            formData.append("age_from", role.ageRangeMin.toString());
-        if (role.ageRangeMax)
-            formData.append("age_to", role.ageRangeMax.toString());
+        const isJuniorArtist =
+            role.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID;
+        if (role.characterName) {
+            formData.append("title", role.characterName);
+        }
+        if (isJuniorArtist) formData.append("title", "Junior Artists")
+        if (!isJuniorArtist) {
+            if (role.gender)
+                formData.append("gender", role.gender.toLowerCase());
+            if (role.ageRangeMin)
+                formData.append("age_from", role.ageRangeMin.toString());
+            if (role.ageRangeMax)
+                formData.append("age_to", role.ageRangeMax.toString());
+        }
+
         if (role.characterDescription)
             formData.append("description", role.characterDescription);
 
@@ -106,6 +118,8 @@ export function prepareAuditionFormData(
                 "physical_attributes[weight_build_note]",
                 role.weightRequirement,
             );
+
+
 
         // Body type array
         if (role.build && role.build.length > 0) {
@@ -174,6 +188,119 @@ export function prepareAuditionFormData(
 
         if (role.otherTalents)
             formData.append("skill_requirements[other_talents]", role.otherTalents);
+
+        // ===== JUNIOR ARTIST GROUPS =====
+        if (isJuniorArtist) {
+            role.juniorArtistGroups?.forEach((group: any, groupIndex: number) => {
+                formData.append(
+                    `audition_group[${groupIndex}][number_of_people]`,
+                    group.numberOfPeople.toString()
+                );
+
+                formData.append(
+                    `audition_group[${groupIndex}][gender]`,
+                    group.gender.toLowerCase()
+                );
+
+                formData.append(
+                    `audition_group[${groupIndex}][age_min]`,
+                    group.ageMin.toString()
+                );
+
+                formData.append(
+                    `audition_group[${groupIndex}][age_max]`,
+                    group.ageMax.toString()
+                );
+
+                // Body type
+                if (group.build?.length > 0) {
+                    group.build.forEach((b: string, i: number) => {
+                        formData.append(
+                            `audition_group[${groupIndex}][body_type][${i}]`,
+                            b
+                        );
+                    });
+                }
+
+                // Skin tone
+                if (group.skinTone?.length > 0) {
+                    group.skinTone.forEach((tone: string, i: number) => {
+                        formData.append(
+                            `audition_group[${groupIndex}][skin_tone][${i}]`,
+                            tone
+                        );
+                    });
+                }
+
+                // Ethnicity
+                if (group.ethnicity?.length > 0) {
+                    group.ethnicity.forEach((eth: string, i: number) => {
+                        formData.append(
+                            `audition_group[${groupIndex}][ethnicity][${i}]`,
+                            eth
+                        );
+                    });
+                }
+
+                // Cloth sets
+                if (group.clothSets?.length > 0) {
+                    group.clothSets.forEach((set: string, i: number) => {
+                        formData.append(
+                            `audition_group[${groupIndex}][cloth_set][${i}]`,
+                            set
+                        );
+                    });
+                }
+            });
+        }
+
+        if (isJuniorArtist && role.pickUp) {
+            const p = role.pickUp;
+
+            // Pickup details
+            if (p.pickup_address)
+                formData.append("pick_up[pickup_address]", p.pickup_address);
+
+            if (p.pick_up_city)
+                formData.append("pick_up[pick_up_city]", p.pick_up_city);
+
+            if (p.pick_up_pincode)
+                formData.append("pick_up[pick_up_pincode]", p.pick_up_pincode);
+
+            if (p.pick_up_state)
+                formData.append("pick_up[pick_up_state]", p.pick_up_state);
+
+            if (p.pick_up_google_map_location)
+                formData.append(
+                    "pick_up[pick_up_google_map_location]",
+                    p.pick_up_google_map_location
+                );
+
+            if (p.pick_up_time)
+                formData.append("pick_up[pick_up_time]", p.pick_up_time);
+
+            // Drop-off details
+            if (p.drop_off_address)
+                formData.append("pick_up[drop_off_address]", p.drop_off_address);
+
+            if (p.drop_off_city)
+                formData.append("pick_up[drop_off_city]", p.drop_off_city);
+
+            if (p.drop_off_pincode)
+                formData.append("pick_up[drop_off_pincode]", p.drop_off_pincode);
+
+            if (p.drop_off_state)
+                formData.append("pick_up[drop_off_state]", p.drop_off_state);
+
+            if (p.drop_off_google_map_location)
+                formData.append(
+                    "pick_up[drop_off_google_map_location]",
+                    p.drop_off_google_map_location
+                );
+
+            if (p.drop_off_time)
+                formData.append("pick_up[drop_off_time]", p.drop_off_time);
+        }
 
         // Experience Requirements
         if (role.experienceLevel)
