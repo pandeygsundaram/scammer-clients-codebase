@@ -3,12 +3,11 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
+
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
-import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
-  ChevronDown,
-  ChevronLeft,
-  Plus,
   Radio,
   Tv,
   Newspaper,
@@ -18,31 +17,19 @@ import {
   MapPin,
   Car,
   Box,
-  FileText,
   Film,
+  Instagram,
+  Bus,
+  Image as ImageIcon,
+  Building2,
+  Users,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { BudgetSubmenuPanel, SubmenuGroup, SubmenuLinkItem } from '@/components/layout/BudgetSubmenuPanel';
 
 interface SidebarProps {
   active?: string;
   movieId?: string;
 }
-
-const filterItems = [
-  { icon: Package, label: 'Pre Builder', hasSubmenu: true },
-  { icon: Package, label: 'Post Builder', hasSubmenu: true },
-  { icon: Film, label: 'Rental', hasSubmenu: true },
-  { icon: FileText, label: 'Documentation', hasSubmenu: true },
-  { icon: MapPin, label: 'Market Reacher', hasSubmenu: true, isMarketReacher: true },
-];
-
-const rentalSubmenu = [
-  { icon: Package, label: 'Equipment', href: '/rental/equipment' },
-  { icon: Film, label: 'Studio', href: '/rental/studio' },
-  { icon: MapPin, label: 'Location', href: '/rental/location' },
-  { icon: Car, label: 'Vehicles', href: '/rental/vehicles' },
-  { icon: Box, label: 'Props', href: '/rental/props' },
-];
 
 export default function ScriptSidebar({ active = "Dashboard", movieId }: SidebarProps) {
   const router = useRouter();
@@ -50,7 +37,6 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
-  const [openFilters, setOpenFilters] = useState<Record<string, boolean>>({});
 
   const getMediaLink = (path: string) => {
     return movieId ? `/script/${movieId}${path}` : path;
@@ -59,13 +45,14 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
   const isActive = (path: string) => pathname === path;
 
   const isBudgetActive = () => {
-    return pathname.includes('/print-media') || 
-           pathname.includes('/broadcast-media') || 
-           pathname.includes('/web-portals');
-  };
-
-  const toggleFilter = (label: string) => {
-    setOpenFilters(prev => ({ ...prev, [label]: !prev[label] }));
+    return pathname.includes('/print-media') ||
+      pathname.includes('/broadcast-media') ||
+      pathname.includes('/web-portals') ||
+      pathname.includes('/social-media') ||
+      pathname.includes('/transit-media') ||
+      pathname.includes('/posters') ||
+      pathname.includes('/hoarding') ||
+      pathname.includes('/public-presence');
   };
 
   const menuItems = [
@@ -83,34 +70,84 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
     { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts" },
   ];
 
-  // Build dynamic submenus
-  const printMediaSubmenu = {
-    category: 'Print Media',
-    items: [
-      { icon: Newspaper, label: 'Newspaper', href: getMediaLink('/print-media/newspaper') },
-      { icon: BookOpen, label: 'Magazines', href: getMediaLink('/print-media/magazines') },
-    ]
-  };
+  // Build dynamic submenus for BudgetSubmenuPanel
+  const marketReacherGroups: SubmenuGroup[] = [
+    {
+      category: 'Print Media',
+      items: [
+        { icon: Newspaper, label: 'Newspaper', href: getMediaLink('/print-media/newspaper') },
+        { icon: BookOpen, label: 'Magazines', href: getMediaLink('/print-media/magazines') },
+      ]
+    },
+    {
+      category: 'Broadcast Media',
+      items: [
+        { icon: Radio, label: 'Radio', href: getMediaLink('/broadcast-media/radio-ad') },
+        { icon: Tv, label: 'TV', href: getMediaLink('/broadcast-media/tv-ad') },
+      ]
+    },
+    {
+      category: 'Web Portals',
+      items: [
+        { icon: Youtube, label: 'Web Portals', href: getMediaLink('/web-portals') },
+      ]
+    },
+    {
+      category: 'Social Media',
+      items: [
+        { icon: Instagram, label: 'Social Media', href: getMediaLink('/social-media') },
+      ]
+    },
+    {
+      category: 'Transmit Media',
+      items: [
+        { icon: Bus, label: 'Transmission Media', href: getMediaLink('/transit-media') },
+      ]
+    },
+    {
+      category: 'Posters',
+      items: [
+        { icon: ImageIcon, label: 'Posters', href: getMediaLink('/posters') },
+      ]
+    },
+    {
+      category: 'Hoarding',
+      items: [
+        { icon: Building2, label: 'Hoarding', href: getMediaLink('/hoarding') },
+      ]
+    },
+    {
+      category: 'Public Presence',
+      items: [
+        { icon: Users, label: 'Public Presence', href: getMediaLink('/public-presence') },
+      ]
+    },
+  ];
 
-  const broadcastMediaSubmenu = {
-    category: 'Broadcast Media',
-    items: [
-      { icon: Radio, label: 'Radio', href: getMediaLink('/broadcast-media/radio-ad') },
-      { icon: Tv, label: 'TV', href: getMediaLink('/broadcast-media/tv-ad') },
-    ]
-  };
+  const rentalItems: SubmenuLinkItem[] = [
+    { icon: Package, label: 'Equipment', href: '/rental/equipment' },
+    { icon: Film, label: 'Studio', href: '/rental/studio' },
+    { icon: MapPin, label: 'Location', href: '/rental/location' },
+    { icon: Car, label: 'Vehicles', href: '/rental/vehicles' },
+    { icon: Box, label: 'Props', href: '/rental/props' },
+  ];
 
-  const ottStreamingSubmenu = {
-    category: 'Web Portals',
-    items: [
-      { icon: Youtube, label: 'Web Portals', href: getMediaLink('/web-portals') },
-    ]
-  };
+  const castAndCrewItems = [
+    { label: 'Direction Dept', href: '/cast-crew/direction' },
+    { label: 'Artist Dept', href: '/cast-crew/artist' },
+    { label: 'Camera Dept', href: '/cast-crew/camera' },
+    { label: 'Writer Dept', href: '/cast-crew/writer' },
+    { label: 'Choreographer Dept', href: '/cast-crew/choreographer' },
+    { label: 'Styling Dept', href: '/cast-crew/styling' },
+    { label: 'Production Dept', href: '/cast-crew/production' },
+    { label: 'Art Dept', href: '/cast-crew/art' },
+    { label: 'Editor Dept', href: '/cast-crew/editor' },
+  ];
 
   return (
     <>
-      {/* Main Sidebar - FIXED Z-INDEX */}
-      <aside className="w-64 bg-white flex flex-col h-screen fixed left-0 top-0 border-r border-gray-100 z-50">
+      {/* Main Sidebar - REDUCED WIDTH FROM w-64 (256px) TO w-[220px] */}
+      <aside className="w-[220px] bg-white flex flex-col h-screen fixed left-0 top-0 border-r border-gray-100 z-50">
         {/* === TOP SECTION === */}
         <div className="flex flex-col">
           <div className="px-6 pt-6 pb-4 border-b border-gray-100">
@@ -293,195 +330,16 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
         )}
       </aside>
 
-      {/* Expanded Side Panel - Budget Submenu - FIXED Z-INDEX */}
-      <AnimatePresence mode="sync">
-        {budgetOpen && (
-          <motion.div
-            className="fixed left-64 top-0 bottom-0 w-[260px] bg-white border-r border-gray-200 z-40 shadow-lg overflow-hidden"
-            initial={{ x: -260, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -260, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          >
-            <div className="h-full overflow-y-auto scrollbar-hide p-4 pt-6">
-              {/* Close Button */}
-              <div className="flex justify-end mb-3">
-                <motion.button
-                  onClick={() => setBudgetOpen(false)}
-                  className="w-9 h-9 bg-gray-100 border border-gray-200 rounded-lg flex items-center justify-center hover:bg-gray-200 transition-colors"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <ChevronLeft className="w-4 h-4 text-gray-600" />
-                  <ChevronLeft className="w-4 h-4 text-gray-600 -ml-2" />
-                </motion.button>
-              </div>
-
-              {/* All Department Button */}
-              <div className="mb-5">
-                <button className="w-full px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
-                  All Department (50)
-                </button>
-              </div>
-
-              {/* Budget Lists */}
-              <div className="mb-5">
-                <div className="text-xs font-semibold text-gray-800 mb-2 px-1">Budget Lists</div>
-                <button className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 transition-colors mb-2">
-                  <span className="text-sm text-gray-800 font-medium">Lists Name 1</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-gray-600" />
-                </button>
-                
-                <button className="flex items-center gap-2 text-blue-600 text-sm font-medium hover:text-blue-700 px-3 mt-2">
-                  <Plus className="w-4 h-4" />
-                  Add Budget List
-                </button>
-              </div>
-
-              {/* Filter by */}
-              <div>
-                <div className="text-xs font-semibold text-gray-800 mb-2 px-1">Filter by</div>
-                <div className="space-y-1.5">
-                  {filterItems.map((item) => (
-                    <div key={item.label}>
-                      <button
-                        onClick={() => toggleFilter(item.label)}
-                        className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 transition-colors"
-                      >
-                        <span className="text-sm text-gray-800 font-medium flex items-center gap-2.5">
-                          <item.icon className="w-4 h-4 text-gray-600" />
-                          {item.label}
-                        </span>
-                        <ChevronDown className={cn(
-                          "w-3.5 h-3.5 text-gray-600 transition-transform duration-200",
-                          openFilters[item.label] && "rotate-180"
-                        )} />
-                      </button>
-
-                      {/* Submenu */}
-                      <AnimatePresence>
-                        {openFilters[item.label] && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2, ease: 'easeInOut' }}
-                            className="overflow-hidden"
-                          >
-                            <div className="ml-2 mt-1.5 pl-4 border-l-2 border-gray-200">
-                              {item.isMarketReacher ? (
-                                <div className="space-y-3 py-1.5">
-                                  {/* Print Media */}
-                                  <div>
-                                    <div className="px-2 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                                      {printMediaSubmenu.category}
-                                    </div>
-                                    <div className="space-y-1">
-                                      {printMediaSubmenu.items.map((subItem) => (
-                                        <Link
-                                          key={subItem.label}
-                                          href={subItem.href}
-                                          onClick={() => setBudgetOpen(false)}
-                                          className={cn(
-                                            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
-                                            isActive(subItem.href)
-                                              ? "text-blue-600 bg-blue-100 font-medium"
-                                              : "text-blue-600 hover:bg-blue-50"
-                                          )}
-                                        >
-                                          <subItem.icon className="w-3.5 h-3.5" />
-                                          {subItem.label}
-                                        </Link>
-                                      ))}
-                                    </div>
-                                  </div>
-
-                                  {/* Broadcast Media */}
-                                  <div>
-                                    <div className="px-2 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                                      {broadcastMediaSubmenu.category}
-                                    </div>
-                                    <div className="space-y-1">
-                                      {broadcastMediaSubmenu.items.map((subItem) => (
-                                        <Link
-                                          key={subItem.label}
-                                          href={subItem.href}
-                                          onClick={() => setBudgetOpen(false)}
-                                          className={cn(
-                                            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
-                                            isActive(subItem.href)
-                                              ? "text-blue-600 bg-blue-100 font-medium"
-                                              : "text-blue-600 hover:bg-blue-50"
-                                          )}
-                                        >
-                                          <subItem.icon className="w-3.5 h-3.5" />
-                                          {subItem.label}
-                                        </Link>
-                                      ))}
-                                    </div>
-                                  </div>
-
-                                  {/* Web Portals */}
-                                  <div>
-                                    <div className="px-2 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                                      {ottStreamingSubmenu.category}
-                                    </div>
-                                    <div className="space-y-1">
-                                      {ottStreamingSubmenu.items.map((subItem) => (
-                                        <Link
-                                          key={subItem.label}
-                                          href={subItem.href}
-                                          onClick={() => setBudgetOpen(false)}
-                                          className={cn(
-                                            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
-                                            isActive(subItem.href)
-                                              ? "text-blue-600 bg-blue-100 font-medium"
-                                              : "text-blue-600 hover:bg-blue-50"
-                                          )}
-                                        >
-                                          <subItem.icon className="w-3.5 h-3.5" />
-                                          {subItem.label}
-                                        </Link>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </div>
-                              ) : item.label === 'Rental' ? (
-                                <div className="space-y-1 py-1.5">
-                                  {rentalSubmenu.map((sub) => (
-                                    <Link
-                                      key={sub.href}
-                                      href={sub.href}
-                                      onClick={() => setBudgetOpen(false)}
-                                      className={cn(
-                                        "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
-                                        isActive(sub.href)
-                                          ? "text-blue-600 bg-blue-100 font-medium"
-                                          : "text-gray-600 hover:bg-gray-100"
-                                      )}
-                                    >
-                                      <sub.icon className="w-3.5 h-3.5" />
-                                      {sub.label}
-                                    </Link>
-                                  ))}
-                                </div>
-                              ) : (
-                                <div className="py-2 px-3 text-sm text-gray-500">
-                                  No items available
-                                </div>
-                              )}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Budget Submenu Panel - Using BudgetSubmenuPanel Component */}
+      <BudgetSubmenuPanel
+        open={budgetOpen}
+        onClose={() => setBudgetOpen(false)}
+        marketReacherGroups={marketReacherGroups}
+        rentalItems={rentalItems}
+        castAndCrewItems={castAndCrewItems}
+        autoOpenMarketReacher={true}
+        marketReacherLabel="Market Reacher"
+      />
     </>
   );
 }

@@ -42,6 +42,7 @@ function MagazinePageContent({ userName, userEmail }: MagazinePageClientProps) {
   const [selectedNewspaper, setSelectedNewspaper] = useState<NewsAgency | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [submenuOpen, setSubmenuOpen] = useState(false);
 
   const { compareList } = useCompare();
 
@@ -173,7 +174,9 @@ function MagazinePageContent({ userName, userEmail }: MagazinePageClientProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <Sidebar onDepartmentToggle={handleSidebarToggle} />
+      <Sidebar
+  submenuOpen={submenuOpen}
+  setSubmenuOpen={setSubmenuOpen} />
       
       <TopBar 
         sidebarExpanded={sidebarExpanded}
