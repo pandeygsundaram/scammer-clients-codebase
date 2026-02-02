@@ -188,7 +188,7 @@ export default function CastBasicInfo({
             onValueChange={(v) => updateField("gender", v)}
           >
             <SelectTrigger id="gender" className="mt-2">
-              <SelectValue />
+              <SelectValue placeholder="Select gender" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="male">Male</SelectItem>
@@ -274,7 +274,6 @@ export default function CastBasicInfo({
           </Label>
           <Select
             value={formData.characterType}
-            
             onValueChange={(v) => updateField("characterType", v)}
           >
             <SelectTrigger id="characterType" className="mt-2">
