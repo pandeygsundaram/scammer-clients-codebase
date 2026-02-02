@@ -205,7 +205,7 @@ export default function JuniorArtistsRequirements({
           <div className="text-center py-8 text-muted-foreground">
             <Users className="w-12 h-12 mx-auto mb-2 opacity-30" />
             <p className="text-sm">
-              No groups added yet. Click "Add Group" to start.
+              No groups added yet. Click &quot;Add Group&quot; to start.
             </p>
           </div>
         ) : (
@@ -483,8 +483,8 @@ export default function JuniorArtistsRequirements({
 
                   {!group.clothSets || group.clothSets.length === 0 ? (
                     <p className="text-xs text-muted-foreground text-center py-2">
-                      No cloth sets added. Click "Add Set" to specify wardrobe
-                      requirements.
+                      No cloth sets added. Click &quot;Add Set&quot; to specify
+                      wardrobe requirements.
                     </p>
                   ) : (
                     <div className="space-y-2">
