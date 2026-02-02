@@ -33,7 +33,7 @@ export default async function SettingsPage() {
   }));
 
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-800">
+    <div className="flex min-h-screen w-screen bg-gray-50 text-gray-800">
       <Sidebar active="Movies" />
 
       <div className="flex-1 flex flex-col md:ml-[216px]">
