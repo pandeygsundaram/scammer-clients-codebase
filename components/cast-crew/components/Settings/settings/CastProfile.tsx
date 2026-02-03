@@ -20,6 +20,7 @@ import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
 import { mapBackendToCastForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
+import { BaseProfileFormData } from "@/components/cast-crew/lib/types/baseProfile";
 
 export function CastProfile({
   initialProfile,
@@ -30,13 +31,16 @@ export function CastProfile({
     "onboarding" | "upload" | "view"
   >("onboarding");
   const [formData, setFormData] = useState<
-    CastProfileFormData | CrewProfileFormData
+    CastProfileFormData | CrewProfileFormData | any
   >(initializeEmptyFormData());
 
   const handleFormDataChange = (
-    updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData> | any,
+    updates:
+      | Partial<CastProfileFormData>
+      | Partial<CrewProfileFormData>
+      | Partial<BaseProfileFormData>,
   ) => {
-    setFormData((prev) => ({ ...prev, ...updates }) as CastProfileFormData);
+    setFormData((prev: any) => ({ ...prev, ...updates }));
   };
 
   function handleSubmit(): any {

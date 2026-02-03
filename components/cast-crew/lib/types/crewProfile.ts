@@ -6,6 +6,7 @@ export interface CrewProfileFormData extends BaseProfileFormData {
     // Technical / Software Skills (IDs)
     software_experience: string[];
     user_type: string;
+    image: string;
 
     // Equipment Owned / Operated (IDs)
     equipments: string[];
