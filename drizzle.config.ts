@@ -13,5 +13,5 @@ export default defineConfig({
   tablesFilter: [
     "screenplay",
     "screenplay_revision"
-  ],  
+  ],
 });

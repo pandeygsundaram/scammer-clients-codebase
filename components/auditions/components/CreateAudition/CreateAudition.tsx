@@ -1,0 +1,820 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../ui/card";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Checkbox } from "../ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { ScrollArea } from "../ui/scroll-area";
+import { Separator } from "../ui/separator";
+import { Alert, AlertDescription } from "../ui/alert";
+import {
+  Users,
+  Briefcase,
+  FileText,
+  Video,
+  Calendar,
+  MapPin,
+  DollarSign,
+  Shield,
+  Info,
+  Plus,
+  Trash2,
+  Edit,
+  Copy,
+  Send,
+  Save,
+  Film,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Camera,
+  Clapperboard,
+  Star,
+  Award,
+  Heart,
+  Zap,
+} from "lucide-react";
+// import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
+import { useAppSelector } from "@/shared/store/hooks";
+import { api } from "@/shared/lib/api/client";
+import AuditionDetails from "./AuditionDetails";
+import CastDetails from "./CastDetails";
+import ProductionDetails from "./ProductionDetails";
+import CompensationDetails from "./CompensationDetails";
+import LegalDetails from "./LegalDetails";
+import RolesSidebar from "./RolesSidebar";
+import CastBasicInfo from "./CastBasicInfo";
+import CrewBasicInfo from "./CrewBasicInfo";
+import { RoleType } from "../../lib";
+import { prepareAuditionFormData } from "../../lib/utils/audition";
+import AuditionCreationHeader from "./AuditionCreationHeader";
+
+// ======================== ENUM CONSTANTS ========================
+// These keys will be sent to the backend
+
+export const TYPE_CHOICES = {
+  cast_actor: "Cast / Actor",
+  crew_technician: "Crew / Technician",
+};
+
+export const CHARACTER_TYPE_CHOICES = {
+  realistic: "Realistic / Natural",
+  comedic: "Comedic",
+  dramatic: "Dramatic / Intense",
+  action: "Action / Physical",
+  romantic: "Romantic",
+  villain: "Villain / Antagonist",
+  quirky: "Quirky / Eccentric",
+  historical: "Historical / Period",
+};
+
+export const DIALOGUE_AMOUNT_CHOICES = {
+  heavy: "Heavy Dialogue",
+  moderate: "Moderate Dialogue",
+  light: "Light Dialogue",
+  minimal: "Minimal / Few Lines",
+  non_speaking: "Non-Speaking Role",
+};
+
+export const AUDITION_FORMAT_CHOICES = {
+  in_person: "In-Person Audition",
+  virtual: "Virtual / Online (Zoom, etc.)",
+  self_tape: "Self Tape Submission",
+  hybrid: "Hybrid (In-Person + Self-Tape)",
+  interview_only: "Interview Only",
+  portfolio_only: "Portfolio Review Only",
+};
+
+// ======================== END ENUM CONSTANTS ========================
+
+// Role Data Interface
+export interface RoleData {
+  id: string;
+  roleFor: "Cast" | "Crew";
+  paymentBasis: any;
+
+  // BASIC INFORMATION
+  characterName?: string;
+  roleType?: string;
+  gender?: string;
+  ageRangeMin?: number;
+  role_category: any;
+  ageRangeMax?: number;
+  tdsApplicable?: string;
+  gstBillRequired?: string;
+  // CHARACTER BREAKDOWN (Cast)
+  characterDescription?: string;
+  characterType?: string;
+  sceneCount?: string;
+  dialogueType?: string;
+  characterArc?: string;
+  relationshipToProtagonist?: string;
+
+  // PHYSICAL REQUIREMENTS (Cast)
+  heightMin?: string;
+  heightMax?: string;
+  weightRequirement?: string;
+  build?: string[];
+  skinTone?: string[];
+  ethnicity?: string[];
+  hairType?: string;
+  hairColor?: string[];
+  eyeColor?: string[];
+  facialHair?: string;
+  distinctiveFeatures?: string;
+
+  // APPEARANCE & WARDROBE
+  wardrobeProvided?: boolean;
+  wardrobePeriod?: string;
+  mustProvideOwnWardrobe?: string;
+  makeupHairProvided?: boolean;
+  willingToChangeAppearance?: boolean;
+  appearanceNotes?: string;
+
+  // SKILLS & ABILITIES (Cast)
+  languageFluency?: string[];
+  dialectAccent?: string[];
+  actingSkills?: string[];
+  physicalSkills?: string[];
+  musicalSkills?: string[];
+  otherTalents?: string;
+
+  // EXPERIENCE & TRAINING (Cast)
+  experienceLevel?: string;
+  trainingRequired?: string;
+  previousWorkType?: string[];
+  portfolioShowreelRequired?: boolean;
+  imdbRequired?: boolean;
+  representationStatus?: string;
+
+  // CREW POSITION DETAILS
+  position?: string;
+  department?: string;
+  numberOfOpenings?: number;
+  reportingTo?: string;
+  teamSize?: string;
+  technicalRequirements?: string;
+  softwareTools?: string[];
+  otherSoftwares?: string[];
+  equipmentAccess?: string;
+  certifications?: string[];
+  yearsExperience?: string;
+  portfolioRequired?: boolean;
+  references?: number;
+
+  // AUDITION PROCESS
+  auditionFormat?: string;
+  auditionLocation?: string;
+  auditionDates?: string;
+  auditionStartDate?: string;
+  auditionEndDate?: string;
+  callbackDate?: string;
+  auditionTime?: string;
+  auditionState?: string;
+  auditionPinCode?: string;
+  auditionCity?: string;
+  selfTapeDeadline?: string;
+  advancePayment?: string;
+  selfTapeSpecs?: {
+    videoFormat?: string;
+    maxLength?: string;
+    slateRequired?: boolean;
+    backgroundType?: string;
+    uploadPlatform?: string;
+  };
+  auditionSlides?: any;
+  preparationMaterial?: string;
+  whatToWear?: string;
+  whatToBring?: string[];
+  parkingInfo?: string;
+  accessibilityInfo?: string;
+
+  // SUBMISSION DETAILS
+  submissionMethod?: string[];
+  submissionEmail?: string;
+  submissionPortal?: string;
+  submissionDeadline?: string;
+  agentSubmissionOnly?: boolean;
+  directSubmissionsAccepted?: boolean;
+
+  // PRODUCTION DETAILS
+  productionType?: string;
+  productionBudget?: string;
+  shootingFormat?: string;
+  shootingLocation?: string;
+  shootingCity?: string;
+  shootingCountry?: string;
+  travelRequired?: string[];
+  shootingStartDate?: string;
+  shootingEndDate?: string;
+  totalShootDays?: number;
+  workDaysPerWeek?: string;
+  estimatedWrapDate?: string;
+
+  // SCENES & CONTENT
+  intimacyLevel?: string;
+  intimacyCoordinator?: boolean;
+  nudityLevel?: string;
+  violenceLevel?: string;
+  stuntWork?: boolean;
+  stuntCoordinator?: boolean;
+  specialEffects?: boolean;
+  workingWithAnimals?: boolean;
+  workingWithChildren?: boolean;
+  sensitiveContent?: string;
+
+  // USAGE & RIGHTS
+  usageRights?: string[];
+  territory?: string[];
+  exclusivityPeriod?: string;
+  conflictWaiver?: string;
+  socialMediaUsage?: boolean;
+  behindTheScenesParticipation?: boolean;
+  promotionalObligations?: string;
+
+  // UNION & LEGAL
+  unionAffiliation?: string;
+  unionJurisdiction?: string;
+  unionWaiver?: boolean;
+  contractType?: string;
+  employmentClassification?: string;
+  ndaRequired?: boolean;
+  backgroundCheckRequired?: boolean;
+  ageVerification?: boolean;
+  workEligibility?: string;
+  covidCompliance?: string[];
+  insuranceProvided?: boolean;
+
+  // COMPENSATION PACKAGE
+  compensationType?: any;
+  rateAmount?: string;
+  ratePer?: unknown;
+  rateNegotiable?: boolean;
+  buyoutAmount?: string;
+  deferredPayment?: boolean;
+  profitParticipation?: boolean;
+  residuals?: string;
+  paymentSchedule?: string;
+  paymentNotes?: string; // Description/notes for payment terms
+
+  // BENEFITS & PERKS
+  accommodation?: string;
+  accommodationDetails?: string;
+  meals?: string;
+  mealDetails?: string;
+  transportation?: string;
+  transportationDetails?: string;
+  travelExpenses?: boolean;
+  perDiem?: any;
+  perDiemAmount?: string;
+  perdDiemCities?: string;
+  parkingProvided?: boolean;
+
+  // ADDITIONAL COMPENSATION
+  fittingFee?: boolean;
+  rehearsalPay?: boolean;
+  overtimeRate?: string;
+  holidayRate?: string;
+  nightShootPremium?: boolean;
+  equipmentRental?: string;
+  kitFee?: string;
+
+  // CAREER BENEFITS
+  creditType?: string[];
+  creditPosition?: string;
+  copyOfWork?: boolean;
+  festivalSubmission?: boolean;
+  mentorshipOpportunities?: boolean;
+  networkingEvents?: boolean;
+  continuingEducation?: boolean;
+
+  // INTERNSHIP/LEARNING (if applicable)
+  isInternship?: boolean;
+  internshipDuration?: string;
+  learningObjectives?: string;
+  supervision?: string;
+  certificateProvided?: boolean;
+  collegeCredit?: boolean;
+
+  // ADDITIONAL INFO
+  specialInstructions?: string;
+  applicationQuestions?: string[];
+  diversityStatement?: string;
+  productionNotes?: string;
+  keyCrewMembers?: string;
+  similarProjects?: string;
+}
+
+export default function CreateAuditionExpert() {
+  const [projectData, setProjectData] = useState<any>(null);
+  const [roles, setRoles] = useState<RoleData[]>([]);
+  const [currentRole, setCurrentRole] = useState<RoleData | null>(null);
+  const [paymentTypes, setPaymentTypes] = useState<any[]>([]);
+
+  const [activeTab, setActiveTab] = useState("basic");
+  const { selectedMovie } = useAppSelector((state: any) => state.audition);
+
+  useEffect(() => {
+    setProjectData(selectedMovie);
+    console.log("Selected Movie in CreateAudition:", selectedMovie);
+  }, []);
+
+  const emptyRole: RoleData = {
+    id: "",
+    roleFor: "Cast",
+    characterName: "",
+    roleType: "cast_actor",
+    role_category: null,
+    paymentBasis: null,
+    gstBillRequired: "",
+    gender: "",
+    ageRangeMin: 0,
+    ageRangeMax: 0,
+    auditionSlides: null,
+    insuranceProvided: false,
+    characterDescription: "",
+    characterType: "",
+    dialogueType: "",
+    learningObjectives: "",
+    overtimeRate: "",
+    holidayRate: "",
+    auditionTime: "",
+    auditionState: "",
+    auditionPinCode: "",
+    supervision: "",
+    workDaysPerWeek: "",
+    collegeCredit: false,
+    internshipDuration: "",
+    auditionCity: "",
+    ratePer: {},
+    experienceLevel: "",
+    shootingCountry: "",
+    relationshipToProtagonist: "",
+    auditionFormat: "0",
+    auditionLocation: "",
+    paymentSchedule: "0",
+    sensitiveContent: "",
+    unionAffiliation: "0",
+    compensationType: null,
+    rateNegotiable: true,
+    certificateProvided: true,
+    wardrobeProvided: true,
+    specialEffects: false,
+    makeupHairProvided: true,
+    whatToBring: [],
+    tdsApplicable: "",
+    advancePayment: "",
+    intimacyCoordinator: false,
+    submissionMethod: [],
+    usageRights: [],
+    territory: [],
+    creditType: [],
+    covidCompliance: [],
+    actingSkills: [],
+    physicalSkills: [],
+    musicalSkills: [],
+    perDiem: "",
+    otherSoftwares: [],
+    certifications: [],
+    previousWorkType: [],
+    build: [],
+    skinTone: [],
+    ethnicity: [],
+    shootingLocation: "",
+    hairColor: [],
+    eyeColor: [],
+    languageFluency: [],
+    dialectAccent: [],
+    travelRequired: [],
+    selfTapeSpecs: {},
+  };
+
+  const [formData, setFormData] = useState<RoleData>(emptyRole);
+
+  const updateField = (field: keyof RoleData, value: any) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const toggleArrayField = (field: keyof RoleData, value: string) => {
+    setFormData((prev) => {
+      const currentArray = (prev[field] as string[]) || [];
+      const newArray = currentArray.includes(value)
+        ? currentArray.filter((item) => item !== value)
+        : [...currentArray, value];
+      return { ...prev, [field]: newArray };
+    });
+  };
+
+  const handleAddRole = () => {
+    const newRole = { ...formData, id: Date.now().toString() };
+    setRoles((prev) => [...prev, newRole]);
+    setFormData(emptyRole);
+    setActiveTab("basic");
+  };
+
+  const handleEditRole = (role: RoleData) => {
+    setCurrentRole(role);
+    setFormData(role);
+  };
+
+  const handleUpdateRole = () => {
+    if (!currentRole) return;
+    setRoles((prev) =>
+      prev.map((r) =>
+        r.id === currentRole.id ? { ...formData, id: currentRole.id } : r,
+      ),
+    );
+    setCurrentRole(null);
+    setFormData(emptyRole);
+    setActiveTab("basic");
+  };
+
+  const handleDeleteRole = (id: string) => {
+    setRoles((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const handleDuplicateRole = (role: RoleData) => {
+    const duplicated = {
+      ...role,
+      id: Date.now().toString(),
+      characterName: role.characterName ? `${role.characterName} (Copy)` : "",
+      position: role.position ? `${role.position} (Copy)` : "",
+    };
+    setRoles((prev) => [...prev, duplicated]);
+  };
+
+  const handlePublishAll = async () => {
+    if (roles.length === 0) {
+      alert("No roles to publish!");
+      return;
+    }
+
+    try {
+      // Show loading state
+      const publishButton = document.querySelector(
+        '[class*="bg-green-600"]',
+      ) as HTMLButtonElement;
+      if (publishButton) {
+        publishButton.disabled = true;
+        publishButton.textContent = "Publishing...";
+      }
+
+      const projectId = selectedMovie?.id;
+      if (!projectId) {
+        alert("Project ID not found!");
+        return;
+      }
+
+      // Publish each role
+      for (let i = 0; i < roles.length; i++) {
+        const role = roles[i];
+        const formData = prepareAuditionFormData(role, projectId);
+
+        try {
+          const response = await api.uploadFile(
+            "/audition-projects/audition/",
+            formData,
+          );
+
+          console.log(`Role ${i + 1} published successfully:`, response);
+        } catch (error) {
+          console.error(`Failed to publish role ${i + 1}:`, error);
+          throw error;
+        }
+      }
+
+      // Success
+      alert(`Successfully published ${roles.length} audition(s)!`);
+      setRoles([]);
+      setFormData(emptyRole);
+      setActiveTab("basic");
+
+      // Restore button
+      if (publishButton) {
+        publishButton.disabled = false;
+        publishButton.textContent = `Publish All ${roles.length} ${roles.length === 1 ? "Role" : "Roles"}`;
+      }
+    } catch (error: any) {
+      console.error("Error publishing auditions:", error);
+      alert(`Error publishing auditions: ${error.message}`);
+
+      // Restore button
+      const publishButton = document.querySelector(
+        '[class*="bg-green-600"]',
+      ) as HTMLButtonElement;
+      if (publishButton) {
+        publishButton.disabled = false;
+        publishButton.textContent = "Publish All";
+      }
+    }
+  };
+
+  const handleSaveDraft = () => {
+    const draft = { ...formData, id: Date.now().toString() };
+    localStorage.setItem("audition_draft", JSON.stringify(draft));
+    alert("Draft saved successfully!");
+  };
+
+  if (!projectData) {
+    return (
+      <div className="max-w-2xl mx-auto mt-12">
+        <Alert className="border-l-4 border-l-amber-500">
+          <AlertCircle className="h-5 w-5 text-amber-500" />
+          <AlertDescription className="ml-2">
+            <p className="font-semibold text-base mb-2">
+              Project Setup Required
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Please complete <strong>Project Setup</strong> first to save your
+              film details. Then you can create multiple audition roles.
+            </p>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header Section */}
+      <AuditionCreationHeader projectData={projectData} roles={roles} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Form */}
+        <div className="lg:col-span-2 border">
+          <Card className="shadow-sm">
+            <CardHeader className="border-b bg-slate-50">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-xl">
+                    {currentRole ? "Edit Role" : "Create New Audition Role"}
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    Fill in the details to create a comprehensive casting call
+                  </CardDescription>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={handleSaveDraft}>
+                    <Save className="w-4 h-4 mr-2" />
+                    Save Draft
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+
+            <CardContent className="p-6">
+              {/* Role Type Selector */}
+              <div className="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-lg">
+                <Label className="text-sm font-semibold mb-3 block">
+                  {"I'm looking for:"}
+                </Label>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => {
+                      updateField("roleFor", "Cast");
+                      updateField("roleType", "cast_actor");
+                    }}
+                    className={`p-4 rounded-lg border-2 flex items-center justify-center transition-all ${
+                      formData.roleFor === "Cast"
+                        ? "border-blue-600 bg-blue-50 shadow-sm"
+                        : "border-gray-200 bg-white hover:border-blue-200"
+                    }`}
+                  >
+                    {/* INNER WRAPPER (centered group) */}
+                    <div className="flex items-center gap-3 text-left">
+                      <Camera
+                        className={`w-6 h-6 ${
+                          formData.roleFor === "Cast"
+                            ? "text-blue-600"
+                            : "text-gray-400"
+                        }`}
+                      />
+                      <div>
+                        <div className="font-semibold">Cast / Actor</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          For on-screen talent
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      updateField("roleFor", "Crew");
+                      updateField("roleType", "crew_technician");
+                    }}
+                    className={`p-4 rounded-lg border-2 flex items-center justify-center transition-all ${
+                      formData.roleFor === "Crew"
+                        ? "border-blue-600 bg-blue-50 shadow-sm"
+                        : "border-gray-200 bg-white hover:border-blue-200"
+                    }`}
+                  >
+                    {/* INNER WRAPPER (centered group) */}
+                    <div className="flex items-center gap-3 text-left">
+                      <Clapperboard
+                        className={`w-6 h-6 ${
+                          formData.roleFor === "Crew"
+                            ? "text-blue-600"
+                            : "text-gray-400"
+                        }`}
+                      />
+                      <div>
+                        <div className="font-semibold">Crew / Technician</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          For production team
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+              <Separator className="my-6" />
+              {/* Tabbed Interface */}
+              <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <TabsList
+                  className={`grid w-full ${formData.roleFor === "Cast" ? "grid-cols-4 lg:grid-cols-4" : "grid-cols-3 lg:grid-cols-3"} mb-6`}
+                >
+                  <TabsTrigger value="basic" className="text-xs lg:text-sm">
+                    <Users className="w-4 h-4 mr-1" />
+                    Basic
+                  </TabsTrigger>
+                  {formData.roleFor === "Cast" && (
+                    <TabsTrigger value="details" className="text-xs lg:text-sm">
+                      <FileText className="w-4 h-4 mr-1" />
+                      Details
+                    </TabsTrigger>
+                  )}
+                  <TabsTrigger value="audition" className="text-xs lg:text-sm">
+                    <Video className="w-4 h-4 mr-1" />
+                    {"Audition & Production"}
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="compensation"
+                    className="text-xs lg:text-sm"
+                  >
+                    <DollarSign className="w-4 h-4 mr-1" />
+                    Pay
+                  </TabsTrigger>
+                  {/* {formData.roleFor === "Cast" && (
+                    <TabsTrigger value="legal" className="text-xs lg:text-sm">
+                      <Shield className="w-4 h-4 mr-1" />
+                      Legal
+                    </TabsTrigger>
+                  )} */}
+                </TabsList>
+
+                <ScrollArea className="h-9/12 pr-4">
+                  {/* BASIC INFORMATION TAB */}
+                  <TabsContent value="basic" className="space-y-6 mt-0">
+                    {formData.roleFor === "Cast" ? (
+                      <CastBasicInfo
+                        formData={formData}
+                        updateField={updateField}
+                        toggleArrayField={toggleArrayField}
+                      />
+                    ) : (
+                      <CrewBasicInfo
+                        formData={formData}
+                        updateField={updateField}
+                        toggleArrayField={toggleArrayField}
+                      />
+                    )}
+                  </TabsContent>
+
+                  {/* DETAILS TAB - Only for Cast */}
+                  {formData.roleFor === "Cast" && (
+                    <TabsContent value="details" className="space-y-6 mt-0">
+                      <CastDetails
+                        formData={formData}
+                        updateField={updateField}
+                        toggleArrayField={toggleArrayField}
+                      />
+                    </TabsContent>
+                  )}
+
+                  {/* AUDITION TAB (Combined with Production for Crew) */}
+                  <TabsContent value="audition" className="space-y-6 mt-0">
+                    <AuditionDetails
+                      formData={formData}
+                      updateField={updateField}
+                      toggleArrayField={toggleArrayField}
+                      roleFor={formData.roleFor}
+                    />
+                    {formData.roleFor === "Crew" && (
+                      <>
+                        <Separator className="my-6" />
+                        <ProductionDetails
+                          formData={formData}
+                          updateField={updateField}
+                          toggleArrayField={toggleArrayField}
+                          roleFor={formData.roleFor}
+                        />
+                      </>
+                    )}
+                  </TabsContent>
+
+                  {/* PRODUCTION TAB (Only for Cast) */}
+                  {formData.roleFor === "Cast" && (
+                    <TabsContent value="production" className="space-y-6 mt-0">
+                      <ProductionDetails
+                        formData={formData}
+                        updateField={updateField}
+                        toggleArrayField={toggleArrayField}
+                        roleFor={formData.roleFor}
+                      />
+                    </TabsContent>
+                  )}
+
+                  {/* COMPENSATION TAB */}
+                  <TabsContent value="compensation" className="space-y-6 mt-0">
+                    <CompensationDetails
+                      setPaymentTypes={setPaymentTypes}
+                      paymentTypes={paymentTypes}
+                      formData={formData}
+                      updateField={updateField}
+                      toggleArrayField={toggleArrayField}
+                      roleFor={formData.roleFor}
+                    />
+                  </TabsContent>
+
+                  {/* LEGAL TAB - Only for Cast */}
+                  {formData.roleFor === "Cast" && (
+                    <TabsContent value="legal" className="space-y-6 mt-0">
+                      <LegalDetails
+                        formData={formData}
+                        updateField={updateField}
+                        toggleArrayField={toggleArrayField}
+                      />
+                    </TabsContent>
+                  )}
+                </ScrollArea>
+              </Tabs>
+              {/* Action Buttons */}
+              <div className="flex gap-3 mt-6 pt-6 border-t">
+                {currentRole ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setCurrentRole(null);
+                        setFormData(emptyRole);
+                      }}
+                      className="flex-1"
+                    >
+                      Cancel Edit
+                    </Button>
+                    <Button
+                      onClick={handleUpdateRole}
+                      className="flex-1 bg-blue-600 hover:bg-blue-700"
+                    >
+                      <CheckCircle2 className="w-4 h-4 mr-2" />
+                      Update Role
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    onClick={handleAddRole}
+                    className="w-full bg-blue-600 hover:bg-blue-700"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Role to List
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Roles Sidebar */}
+        <div className="lg:col-span-1">
+          <RolesSidebar
+            roles={roles}
+            onEdit={handleEditRole}
+            onDelete={handleDeleteRole}
+            onDuplicate={handleDuplicateRole}
+            onPublish={handlePublishAll}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
