@@ -51,8 +51,8 @@ import {
   Award,
   Heart,
   Zap,
+  Drama,
 } from "lucide-react";
-// import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
 import AuditionDetails from "./AuditionDetails";
@@ -113,7 +113,7 @@ export interface RoleData {
 
   // BASIC INFORMATION
   characterName?: string;
-  roleType?: string;
+  roleType?: "cast_actor" | "crew_technician";
   gender?: string;
   ageRangeMin?: number;
   role_category: any;
@@ -672,8 +672,8 @@ export default function CreateAuditionExpert() {
                   >
                     {/* INNER WRAPPER (centered group) */}
                     <div className="flex items-center gap-3 text-left">
-                      <Camera
-                        className={`w-6 h-6 ${
+                      <Drama
+                        className={`w-9 h-9 ${
                           formData.roleFor === "Cast"
                             ? "text-blue-600"
                             : "text-gray-400"
@@ -702,7 +702,7 @@ export default function CreateAuditionExpert() {
                     {/* INNER WRAPPER (centered group) */}
                     <div className="flex items-center gap-3 text-left">
                       <Clapperboard
-                        className={`w-6 h-6 ${
+                        className={`w-8 h-8 ${
                           formData.roleFor === "Crew"
                             ? "text-blue-600"
                             : "text-gray-400"

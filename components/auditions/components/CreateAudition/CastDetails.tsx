@@ -170,7 +170,7 @@ export default function CastDetails({
             {(attr["Body Type"] || []).map((item) => (
               <div
                 key={item.id}
-                className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                className="flex items-center text-xs space-x-2 p-2 border rounded hover:bg-slate-50"
               >
                 <Checkbox
                   id={`build-${item.name}`}
@@ -179,7 +179,7 @@ export default function CastDetails({
                 />
                 <label
                   htmlFor={`build-${item.name}`}
-                  className="text-sm cursor-pointer"
+                  className=" cursor-pointer"
                 >
                   {item.name}
                 </label>
@@ -191,7 +191,7 @@ export default function CastDetails({
         {/* Skin Tone / Complexion */}
         <div className="mb-4">
           <Label className="text-sm mb-2 block">Skin Tone / Complexion</Label>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid text-xs grid-cols-5 gap-2">
             {(attr["Skin Tone"] || []).map((item) => (
               <div
                 key={item.id}
@@ -202,10 +202,7 @@ export default function CastDetails({
                   checked={formData.skinTone?.includes(item.id)}
                   onCheckedChange={() => toggleArrayField("skinTone", item.id)}
                 />
-                <label
-                  htmlFor={`tone-${item.name}`}
-                  className="text-sm cursor-pointer"
-                >
+                <label htmlFor={`tone-${item.name}`} className="cursor-pointer">
                   {item.name}
                 </label>
               </div>
@@ -227,7 +224,7 @@ export default function CastDetails({
               return (
                 <div
                   key={option.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                  className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
                 >
                   <Checkbox
                     id={`eth-${option.id}`}
@@ -238,7 +235,7 @@ export default function CastDetails({
                   />
                   <label
                     htmlFor={`eth-${option.id}`}
-                    className="text-sm cursor-pointer"
+                    className="cursor-pointer"
                   >
                     {option.name}
                   </label>
@@ -316,12 +313,12 @@ export default function CastDetails({
 
           <div className="mb-4">
             {/* Language Fluency */}
-            <h1 className="mb-3">Language Fluency</h1>
+            <h1 className="mb-3 text-sm">Language Fluency</h1>
             <div className="grid grid-cols-4 gap-2">
               {(skills["Languages"] || []).map((lang) => (
                 <div
                   key={lang.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                  className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
                 >
                   <Checkbox
                     id={`lang-${lang.name}`}
@@ -332,7 +329,7 @@ export default function CastDetails({
                   />
                   <label
                     htmlFor={`lang-${lang.name}`}
-                    className="text-sm cursor-pointer"
+                    className="cursor-pointer"
                   >
                     {lang.name}
                   </label>
@@ -371,12 +368,12 @@ export default function CastDetails({
 
           {/* Acting Skills */}
           <div className="mb-4">
-            <h1 className="mb-3">Acting Skills / Techniques</h1>
+            <h1 className="mb-3 text-sm">Acting Skills / Techniques</h1>
             <div className="grid grid-cols-3 gap-2">
               {(skills["Acting Skills/Techniques"] || []).map((skill) => (
                 <div
                   key={skill.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                  className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
                 >
                   <Checkbox
                     id={`acting-${skill.name}`}
@@ -426,7 +423,7 @@ export default function CastDetails({
 
           {/* Musical Skills */}
           <div className="mb-4">
-            <h1 className="mb-3">Music / Performance</h1>
+            <h1 className="mb-3 text-sm">Music / Performance</h1>
             <div className="grid grid-cols-4 gap-2">
               {(skills["Music / Performance"] || []).map((skill) => (
                 <div
@@ -518,7 +515,7 @@ export default function CastDetails({
             {(experience["Previous Work Type"] || []).map((type) => (
               <div
                 key={type.id}
-                className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                className="flex items-center text-xs space-x-2 p-2 border rounded hover:bg-slate-50"
               >
                 <Checkbox
                   id={`prev-${type.name}`}
@@ -527,10 +524,7 @@ export default function CastDetails({
                     toggleArrayField("previousWorkType", type.id)
                   }
                 />
-                <label
-                  htmlFor={`prev-${type.name}`}
-                  className="text-sm cursor-pointer text-xs"
-                >
+                <label htmlFor={`prev-${type.name}`} className="cursor-pointer">
                   {type.name}
                 </label>
               </div>
