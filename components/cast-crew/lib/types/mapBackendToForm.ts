@@ -21,6 +21,7 @@ function mapBaseFromBackend(api: ApiUserAccountResponse): Partial<BaseProfileFor
     screen_name: api.screen_name ?? "",
     state: api.state ?? "",
     city: api.city ?? "",
+    image: api.image,
     pincode: api.pincode ?? "",
     about_user: api.about_user ?? "",
     experience_level: {
