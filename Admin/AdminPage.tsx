@@ -9,20 +9,14 @@ import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
 import { redirect } from "next/navigation";
 import ProjectList from "@/components/home/projectlist";
-import { ActionButton } from "@/shared/components/ActionButton";
 
 export default function AdminPage({ user }: { user: any }) {
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-800">
+    <div className="flex min-h-screen w-screen bg-gray-50 text-gray-800">
       <Sidebar />
 
       <div className="flex-1 flex flex-col md:ml-[216px]">
         <Topbar name={user.name!} />
-        <ActionButton
-          className="rounded-none font-bold"
-          label={"Cast & Crew"}
-          onClick={() => redirect("/cast&crew")}
-        />
         <DashboardCards name={user.name!} date={new Date()} />
         <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
