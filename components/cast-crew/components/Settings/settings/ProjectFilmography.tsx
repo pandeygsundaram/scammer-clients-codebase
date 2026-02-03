@@ -63,6 +63,15 @@ export function CrewProjects() {
   const [roleCategories, setRoleCategories] = useState<Option[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const [filters, setFilters] = useState<{
+    status: string;
+    year: string;
+  }>({
+    status: "all",
+    year: "all",
+  });
 
   const [formData, setFormData] = useState({
     title: "",
@@ -210,6 +219,24 @@ export function CrewProjects() {
     setIsOpen(true);
   };
 
+  const filteredProjects = projects.filter((p) => {
+    const matchesSearch =
+      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.productionHouse.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesStatus =
+      filters.status === "all" || p.status === filters.status;
+
+    const matchesYear = filters.year === "all" || p.year === filters.year;
+
+    return matchesSearch && matchesStatus && matchesYear;
+  });
+
+  const availableYears = Array.from(
+    new Set(projects.map((p) => p.year).filter(Boolean)),
+  ).sort((a, b) => Number(b) - Number(a));
+
   /* ================= UI ================= */
 
   return (
@@ -230,6 +257,8 @@ export function CrewProjects() {
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors" />
               <Input
                 placeholder="Search projects..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 w-[200px] h-9 bg-zinc-50/50 border-zinc-200 focus:bg-white transition-colors text-sm"
               />
             </div>
@@ -256,7 +285,12 @@ export function CrewProjects() {
                     <Label className="text-xs font-medium text-zinc-500">
                       Status
                     </Label>
-                    <Select defaultValue="all">
+                    <Select
+                      value={filters.status}
+                      onValueChange={(value) =>
+                        setFilters((prev) => ({ ...prev, status: value }))
+                      }
+                    >
                       <SelectTrigger className="h-8 w-full text-xs">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
@@ -278,15 +312,23 @@ export function CrewProjects() {
                     <Label className="text-xs font-medium text-zinc-500">
                       Year
                     </Label>
-                    <Select defaultValue="all">
+                    <Select
+                      value={filters.year}
+                      onValueChange={(value) =>
+                        setFilters((prev) => ({ ...prev, year: value }))
+                      }
+                    >
                       <SelectTrigger className="h-8 w-full text-xs">
                         <SelectValue placeholder="Select year" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All Years</SelectItem>
-                        <SelectItem value="2026">2026</SelectItem>
-                        <SelectItem value="2025">2025</SelectItem>
-                        <SelectItem value="2024">2024</SelectItem>
+
+                        {availableYears.map((year) => (
+                          <SelectItem key={year} value={year}>
+                            {year}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -296,14 +338,12 @@ export function CrewProjects() {
                     variant="ghost"
                     size="sm"
                     className="h-7 text-xs px-2 text-zinc-500 hover:text-zinc-900"
+                    onClick={() => {
+                      setFilters({ status: "all", year: "all" });
+                      setSearchQuery("");
+                    }}
                   >
                     Reset
-                  </Button>
-                  <Button
-                    size="sm"
-                    className="h-7 text-xs bg-[#007FFF] hover:bg-[#0066CC] px-3"
-                  >
-                    Apply
                   </Button>
                 </div>
               </PopoverContent>
@@ -589,7 +629,7 @@ export function CrewProjects() {
         {/* LIST */}
         <CardContent>
           <div className="flex flex-col gap-4 mt-6">
-            {projects.map((p) => (
+            {filteredProjects.map((p) => (
               <div
                 key={p.id}
                 className="group flex items-center p-4 bg-white border border-zinc-200 rounded-2xl shadow-sm hover:shadow-md transition-all"
@@ -610,11 +650,11 @@ export function CrewProjects() {
                   <h3 className="text-lg font-bold text-zinc-900 mb-1 group-hover:text-[#007FFF] transition-colors">
                     {p.title}
                   </h3>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <p className="text-sm text-zinc-500 font-medium">
                       {p.projectType}
                     </p>
-                    <span>•</span>
+                    <span className="text-gray-500/70 text-sm">•</span>
                     <p className="text-sm text-zinc-500 font-medium">
                       {p.role}
                     </p>
