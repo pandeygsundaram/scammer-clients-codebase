@@ -1,8 +1,8 @@
-// components/workspace/positions/PositionsSection.tsx
+// components/workspace/positions/PositionsSection.tsx - FIXED LABELS
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Plus, Edit2, Trash2, MapPin, X, Save } from "lucide-react";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import toast from "react-hot-toast";
@@ -42,15 +42,18 @@ export default function PositionsSection({
     }
   };
 
-  // Helper function to generate label from multiplier
+  // ✅ FIXED: Generate label from multiplier correctly
   const generateLabel = (multiplier: number): string => {
-    const increase = ((multiplier - 1) * 100).toFixed(0);
+    // Convert multiplier to percentage increase
+    // Example: 1.3 → 30%, 1.5 → 50%, 1.0 → 0%
+    const percentageIncrease = ((multiplier - 1) * 100).toFixed(0);
 
-    if (increase === "0") {
+    if (percentageIncrease === "0") {
       return "Std";
     }
 
-    return `${Number(increase) >= 0 ? "+" : ""}${increase}%`;
+    const sign = Number(percentageIncrease) >= 0 ? "+" : "";
+    return `${sign}${percentageIncrease}%`;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -61,10 +64,12 @@ export default function PositionsSection({
       const multiplier = parseFloat(formData.price_multiplier);
       const autoLabel = generateLabel(multiplier);
 
+      console.log("Creating position with multiplier:", multiplier, "label:", autoLabel);
+
       await adPositionsAPI.create({
         name: formData.name,
         price_multiplier: multiplier,
-        label: autoLabel, // Auto-generated label
+        label: autoLabel,
         description: null,
       });
 
@@ -104,7 +109,7 @@ export default function PositionsSection({
       await adPositionsAPI.update(editingPosition.id, {
         name: editFormData.name,
         price_multiplier: multiplier,
-        label: autoLabel, // Auto-generated label
+        label: autoLabel,
       });
 
       toast.success("Position updated successfully!");
@@ -148,7 +153,6 @@ export default function PositionsSection({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Add New Position OR Edit Position */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        {/* Header */}
         <div className="px-6 py-5 border-b border-gray-200">
           <h3 className="text-xl font-semibold text-gray-900">
             {editingPosition ? "Edit Position" : "Add New Position"}
@@ -157,7 +161,6 @@ export default function PositionsSection({
 
         <div className="p-6">
           {editingPosition ? (
-            // Edit Form
             <form onSubmit={handleUpdateSubmit} className="space-y-5">
               {/* Calculation Note */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
@@ -177,15 +180,11 @@ export default function PositionsSection({
                 <div>
                   <p className="text-sm text-blue-800">
                     <span className="font-semibold">Calculation Note:</span>{" "}
-                    This multiplier applies to the{" "}
-                    <span className="font-semibold">Format Base Price</span>.
-                    Final Cost = Format Price × Position Multiplier × Day
-                    Multiplier.
+                    Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
                   </p>
                 </div>
               </div>
 
-              {/* Position Name */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Position Name
@@ -201,7 +200,6 @@ export default function PositionsSection({
                 />
               </div>
 
-              {/* Price Multiplier */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Price Multiplier
@@ -231,7 +229,6 @@ export default function PositionsSection({
                 </p>
               </div>
 
-              {/* Example Calculation */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <p className="text-sm text-gray-700 mb-1">
                   Example Calculation:
@@ -242,7 +239,6 @@ export default function PositionsSection({
                 </p>
               </div>
 
-              {/* Action Buttons */}
               <div className="flex gap-3 pt-2">
                 <motion.button
                   type="submit"
@@ -267,7 +263,6 @@ export default function PositionsSection({
               </div>
             </form>
           ) : (
-            // Add Form
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Calculation Note */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
@@ -287,22 +282,18 @@ export default function PositionsSection({
                 <div>
                   <p className="text-sm text-blue-800">
                     <span className="font-semibold">Calculation Note:</span>{" "}
-                    This multiplier applies to the{" "}
-                    <span className="font-semibold">Format Base Price</span>.
-                    Final Cost = Format Price × Position Multiplier × Day
-                    Multiplier.
+                    Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
                   </p>
                 </div>
               </div>
 
-              {/* Position Name */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Position Name
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., Front"
+                  placeholder="e.g., Front Page"
                   value={formData.name}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
@@ -312,7 +303,6 @@ export default function PositionsSection({
                 />
               </div>
 
-              {/* Price Multiplier */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Price Multiplier
@@ -321,7 +311,7 @@ export default function PositionsSection({
                   type="number"
                   step="0.1"
                   min="0.1"
-                  placeholder="1.5"
+                  placeholder="1.3"
                   value={formData.price_multiplier}
                   onChange={(e) =>
                     setFormData({
@@ -341,7 +331,6 @@ export default function PositionsSection({
                 </p>
               </div>
 
-              {/* Example Calculation */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <p className="text-sm text-gray-700 mb-1">
                   Example Calculation:
@@ -352,7 +341,6 @@ export default function PositionsSection({
                 </p>
               </div>
 
-              {/* Submit Button */}
               <motion.button
                 type="submit"
                 disabled={loading}
@@ -370,7 +358,6 @@ export default function PositionsSection({
 
       {/* Current Positions */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        {/* Header */}
         <div className="px-6 py-5 border-b border-gray-200">
           <h3 className="text-xl font-semibold text-gray-900">
             Current Positions
@@ -391,14 +378,8 @@ export default function PositionsSection({
           ) : (
             <div className="space-y-4">
               {positions.map((position, index) => {
-                const increase = (
-                  (position.price_multiplier - 1) *
-                  100
-                ).toFixed(0);
-
-                // Always generate label from multiplier
+                // ✅ FIXED: Always generate label from multiplier
                 const displayLabel = generateLabel(position.price_multiplier);
-
                 const examplePrice = (
                   100000 * position.price_multiplier
                 ).toLocaleString();
@@ -446,14 +427,7 @@ export default function PositionsSection({
 
                     <div className="mt-3 pt-3 border-t border-gray-100">
                       <p className="text-sm text-gray-600">
-                        {increase === "0"
-                          ? "Standard pricing (no change)"
-                          : `${Number(increase) >= 0 ? "+" : ""}${increase}% price ${
-                              Number(increase) < 0 ? "decrease" : "increase"
-                            }`}
-                      </p>
-                      <p className="text-sm text-gray-900 mt-2">
-                        Example: <span className="text-gray-600">100k →</span>{" "}
+                        Example: <span className="text-gray-500">100k →</span>{" "}
                         <span className="font-semibold">₹{examplePrice}</span>
                       </p>
                     </div>
