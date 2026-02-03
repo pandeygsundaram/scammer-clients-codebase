@@ -13,7 +13,7 @@ export interface ApiUserAccountResponse {
   brand_name: string | null;
   established_year: string | null;
   about_company: string | null;
-  image: string | null;
+  image: string;
   location: string | null;
   city: string | null;
   address: string | null;
