@@ -17,6 +17,7 @@ import { LayoutProvider } from '@/contexts/LayoutContext';
 import { cn } from '@/lib/utils';
 import { AlertCircle, Grid3x3, List, X, ChevronDown, LayoutGrid } from 'lucide-react';
 import { getAuthToken } from '@/lib/api/config';
+import { useSettingsGuard } from '@/hooks/useSettingsGuard';
 import { Poppins } from 'next/font/google';
 
 const poppins = Poppins({
@@ -41,7 +42,6 @@ interface FilterOption {
 
 function NewspaperPageContent({ movieId, movieName, userName, userEmail }: NewspaperPageClientProps) {
   const router = useRouter();
-  const [submenuOpen, setSubmenuOpen] = useState(false);
   const [newspapers, setNewspapers] = useState<NewsAgency[]>([]);
   const [filteredNewspapers, setFilteredNewspapers] = useState<NewsAgency[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,28 +60,22 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
   const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   const [formatDropdownOpen, setFormatDropdownOpen] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
-  
+   const [submenuOpen, setSubmenuOpen] = useState(false);
+
+
+
+const handleCloseSubmenu = () => {
+  setSubmenuOpen(false);
+};
+
   // Drawer states
   const [compareOpen, setCompareOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [selectedNewspaper, setSelectedNewspaper] = useState<NewsAgency | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  // const [sidebarExpanded, setSidebarExpanded] = useState(false);
-  const sidebarExpanded = submenuOpen; // ✅ derived
-
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   const { compareList } = useCompare();
-  const handleToggleSubmenu = () => {
-  setSubmenuOpen(prev => {
-    const next = !prev;
-    setSubmenuOpen(next);
-    return next; 
-  })
-};
-
-const handleCloseSubmenu = () => {
-  setSubmenuOpen(false);
-};
 
   // Available filter options
   const locationOptions: FilterOption[] = [
@@ -113,19 +107,24 @@ const handleCloseSubmenu = () => {
     'Newest',
   ];
 
-  // ✅ Check authentication on mount
+  // ── settings / publication-profile gate ──────────────────
+  // Fetches the agency profile, checks required fields, and redirects
+  // to /workspace/settings or /workspace/publication-profile if needed.
+  // Returns { isReady } — page must not render its content until true.
+  const { isReady: settingsReady } = useSettingsGuard();
+
+  // ── auth fast-path (before guard fetch even starts) ──────
   useEffect(() => {
     const token = getAuthToken();
     if (!token) {
       toast.error('Please login to continue');
       router.push('/auth/login');
-      return;
     }
   }, [router]);
 
   useEffect(() => {
-    loadNewspapers();
-  }, []);
+    if (settingsReady) loadNewspapers();
+  }, [settingsReady]);
 
   useEffect(() => {
     applyFilters();
@@ -259,6 +258,9 @@ const handleCloseSubmenu = () => {
     setDetailsOpen(true);
   };
 
+  const handleSidebarToggle = (isOpen: boolean) => {
+    setSidebarExpanded(isOpen);
+  };
 
   const toggleLocation = (location: string) => {
     setSelectedLocations(prev =>
@@ -322,21 +324,33 @@ const handleCloseSubmenu = () => {
     );
   };
 
+  // ── gate loader: while useSettingsGuard is checking / redirecting ──
+  if (!settingsReady) {
+    return (
+      <div className={`${poppins.className} min-h-screen bg-background flex items-center justify-center`}>
+        <div className="text-center">
+          <div className="w-10 h-10 border-[3px] border-[#4880FF] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-[13px] text-[#717182] font-medium">Checking your profile…</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`${poppins.className} min-h-screen bg-background`}>
       <Sidebar movieId={movieId} 
   submenuOpen={submenuOpen}
   setSubmenuOpen={setSubmenuOpen} />
+
+      
       <TopBar 
-       sidebarExpanded={sidebarExpanded}
-  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
-  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
-  userName={userName}
-  userEmail={userEmail}
-  movieName={movieName}
-  pageName="Newspaper Advertising"
-  searchPlaceholder="Search newspapers..."
-  showFilters={false}
+        sidebarExpanded={sidebarExpanded}
+        userName={userName}
+        userEmail={userEmail}
+        movieName={movieName}
+        pageName="Newspaper Advertising"
+        searchPlaceholder="Search newspapers..."
+        showFilters={false}
       />
 
       <motion.div
