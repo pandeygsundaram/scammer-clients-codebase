@@ -1,8 +1,8 @@
-// components/workspace/pricing-rules/PricingRulesSection.tsx
+// components/workspace/pricing-rules/PricingRulesSection.tsx - FIXED DAILY DEFAULTS
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Plus, Calendar } from "lucide-react";
 import { dailyPricingAPI, DailyPricing } from "@/lib/api/dailyPricing";
 import { festivalPeriodsAPI, FestivalPeriod } from "@/lib/api/festivalPeriods";
@@ -64,7 +64,6 @@ export default function PricingRulesSection({
     try {
       setLoading(true);
 
-      // Load both daily pricing and festival periods
       const [daily, festivalData] = await Promise.all([
         dailyPricingAPI.getAll(),
         festivalPeriodsAPI.getAll(),
@@ -79,7 +78,6 @@ export default function PricingRulesSection({
       if (Array.isArray(daily)) {
         daily.forEach((d) => {
           if (d.day) {
-            // Convert backend day format (mon, tue) to our format (Monday, Tuesday)
             const dayConfig = DAYS_OF_WEEK.find(
               (day) => day.backendKey === d.day,
             );
@@ -96,7 +94,7 @@ export default function PricingRulesSection({
         });
       }
 
-      // Initialize missing days with default 1.0 multiplier
+      // ✅ FIXED: Initialize missing days with default 1.0 multiplier
       DAYS_OF_WEEK.forEach((day) => {
         if (!dailyMap[day.key]) {
           dailyMap[day.key] = {
@@ -108,8 +106,6 @@ export default function PricingRulesSection({
 
       console.log("Processed daily pricing map:", dailyMap);
       setDailyPricing(dailyMap);
-
-      // Process festival periods - all data from backend
       setFestivals(festivalData);
     } catch (error) {
       console.error("Error loading pricing rules:", error);
@@ -125,7 +121,6 @@ export default function PricingRulesSection({
   ) => {
     const multiplier = parseFloat(value) || 1.0;
 
-    // Find the backend day key
     const dayConfig = DAYS_OF_WEEK.find((d) => d.key === displayDay);
     if (!dayConfig) {
       toast.error("Invalid day selected");
@@ -137,7 +132,6 @@ export default function PricingRulesSection({
     setUpdating(displayDay);
 
     try {
-      // Get current state to check for existing record
       const existing = dailyPricing[displayDay];
 
       // Optimistically update UI
@@ -150,7 +144,6 @@ export default function PricingRulesSection({
       }));
 
       if (existing?.id) {
-        // Update existing pricing
         console.log(
           `Updating existing record for ${displayDay} (ID: ${existing.id})`,
         );
@@ -159,7 +152,6 @@ export default function PricingRulesSection({
         });
         toast.success(`${dayConfig.label} pricing updated`);
       } else {
-        // Create new pricing
         console.log(`Creating new record for ${displayDay} (${backendDay})`);
         const created = await dailyPricingAPI.create({
           day: backendDay,
@@ -169,7 +161,6 @@ export default function PricingRulesSection({
 
         toast.success(`${dayConfig.label} pricing created`);
 
-        // Update state with created data including the ID
         setDailyPricing((prev) => ({
           ...prev,
           [displayDay]: {
@@ -183,7 +174,6 @@ export default function PricingRulesSection({
     } catch (error) {
       console.error("Error updating daily pricing:", error);
 
-      // Check if it's a duplicate key error
       if (error instanceof Error && error.message.includes("duplicate key")) {
         console.log("Duplicate key error - reloading data to sync state");
         toast.error("Record already exists. Refreshing...");
@@ -191,7 +181,6 @@ export default function PricingRulesSection({
         toast.error("Failed to update pricing");
       }
 
-      // Reload data to sync with backend state
       await loadData();
     } finally {
       setUpdating(null);
@@ -226,7 +215,6 @@ export default function PricingRulesSection({
         media_type: "newsagency",
       });
 
-      // Send percentage as-is (e.g., 30 for 30%)
       const created = await festivalPeriodsAPI.create({
         name: festivalForm.name,
         start_date: festivalForm.start_date,
@@ -238,7 +226,6 @@ export default function PricingRulesSection({
 
       console.log("📥 Received created festival:", created);
 
-      // Reload data from backend to ensure we have the correct state
       await loadData();
 
       setFestivalForm({
@@ -302,7 +289,6 @@ export default function PricingRulesSection({
         price_increase: parseFloat(editFestivalForm.price_increase),
       });
 
-      // Send percentage as-is
       await festivalPeriodsAPI.update(editingFestival.id, {
         name: editFestivalForm.name,
         start_date: editFestivalForm.start_date,
@@ -313,7 +299,6 @@ export default function PricingRulesSection({
       toast.success("Festival period updated successfully");
       setEditingFestival(null);
 
-      // Reload data to get correct state from backend
       await loadData();
     } catch (error) {
       console.error("Error updating festival:", error);
@@ -333,7 +318,6 @@ export default function PricingRulesSection({
       `Toggling festival ${id} from ${currentActive} to ${!currentActive}`,
     );
 
-    // Optimistically update UI immediately
     setFestivals((prev) =>
       prev.map((f) => (f.id === id ? { ...f, active: !currentActive } : f)),
     );
@@ -341,7 +325,6 @@ export default function PricingRulesSection({
     try {
       await festivalPeriodsAPI.toggle(id, !currentActive);
 
-      // Different toast colors based on state
       if (!currentActive) {
         toast.success("Festival period enabled", {
           icon: "✅",
@@ -359,12 +342,9 @@ export default function PricingRulesSection({
           },
         });
       }
-
-      // Don't reload - state already updated optimistically
     } catch (error) {
       console.error("Error toggling festival:", error);
       toast.error("Failed to toggle festival");
-      // Revert on error
       setFestivals((prev) =>
         prev.map((f) => (f.id === id ? { ...f, active: currentActive } : f)),
       );
@@ -375,7 +355,6 @@ export default function PricingRulesSection({
     try {
       await festivalPeriodsAPI.delete(id);
       toast.success("Festival period deleted successfully");
-      // Reload data after delete
       await loadData();
     } catch (error) {
       console.error("Error deleting festival:", error);
@@ -383,14 +362,14 @@ export default function PricingRulesSection({
     }
   };
 
+  // ✅ FIXED: Better multiplier label display
   const getMultiplierLabel = (multiplier: number) => {
-    if (multiplier === 1.0 || multiplier === 1) return "Standard";
+    if (multiplier === 1.0 || multiplier === 1) return "Standard (1.0x)";
     const percentage = ((multiplier - 1) * 100).toFixed(0);
     const sign = Number(percentage) >= 0 ? "+" : "";
-    return `${sign}${percentage}%`;
+    return `${sign}${percentage}% (${multiplier.toFixed(1)}x)`;
   };
 
-  // Helper to get multiplier display (e.g., "1.30x")
   const getMultiplierDisplay = (percentage: number): string => {
     const multiplier = 1 + percentage / 100;
     return `${multiplier.toFixed(2)}x`;
@@ -436,11 +415,7 @@ export default function PricingRulesSection({
             </div>
             <div>
               <p className="text-sm text-blue-800">
-                <span className="font-semibold">Calculation Note:</span> This
-                multiplier applies to the{" "}
-                <span className="font-semibold">Position-adjusted Price</span>.
-                Final Cost = Format Price × Position Multiplier × Day
-                Multiplier.
+                <span className="font-semibold">Calculation Note:</span> Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
               </p>
             </div>
           </div>
@@ -472,9 +447,7 @@ export default function PricingRulesSection({
                           ? "bg-gray-100 text-gray-700 border border-gray-300"
                           : multiplier < 1.0
                             ? "bg-red-50 text-red-600"
-                            : multiplier >= 1.3
-                              ? "bg-green-50 text-green-600"
-                              : "bg-green-50 text-green-600"
+                            : "bg-green-50 text-green-600"
                       }`}
                     >
                       {getMultiplierLabel(multiplier)}
@@ -483,7 +456,7 @@ export default function PricingRulesSection({
 
                   <div className="mb-3">
                     <label className="block text-sm text-gray-600 mb-2">
-                      Multiplier:
+                      Multiplier (1.0 = Standard pricing):
                     </label>
                     <div className="relative">
                       <input
@@ -551,10 +524,7 @@ export default function PricingRulesSection({
               </div>
               <div>
                 <p className="text-sm text-blue-800">
-                  <span className="font-semibold">Calculation Note:</span> This
-                  multiplier <span className="font-semibold">overrides</span>{" "}
-                  the daily multiplier during the specified period. Final Cost =
-                  Format Price × Position Multiplier × Festival Multiplier.
+                  <span className="font-semibold">Calculation Note:</span> Enter percentage increase (e.g., 30 for 30% increase). This overrides the daily multiplier during the specified period.
                 </p>
               </div>
             </div>
@@ -565,7 +535,6 @@ export default function PricingRulesSection({
               }
               className="space-y-5"
             >
-              {/* Festival Name */}
               <div>
                 <label className="block text-base font-semibold text-gray-900 mb-2">
                   Festival Name
@@ -592,7 +561,6 @@ export default function PricingRulesSection({
                 />
               </div>
 
-              {/* Date Range */}
               <div>
                 <label className="block text-base font-semibold text-gray-900 mb-2">
                   Date Range
@@ -623,7 +591,6 @@ export default function PricingRulesSection({
                 />
               </div>
 
-              {/* Price Increase */}
               <div>
                 <label className="block text-base font-semibold text-gray-900 mb-2">
                   Price Increase (%)
@@ -692,7 +659,6 @@ export default function PricingRulesSection({
                 )}
               </div>
 
-              {/* Action Buttons */}
               {editingFestival ? (
                 <div className="flex gap-3 pt-2">
                   <motion.button
@@ -748,7 +714,6 @@ export default function PricingRulesSection({
               <div className="space-y-3">
                 {festivals.map((festival, index) => {
                   const isActive = festival.active === true;
-                  // Ensure unique key - use id if available, otherwise use index
                   const uniqueKey = festival.id
                     ? String(festival.id)
                     : `festival-${index}`;
