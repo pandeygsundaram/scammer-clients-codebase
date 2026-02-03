@@ -15,7 +15,7 @@ import { api } from "@/shared/lib/api/client";
 
 export function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
-  const [profileType, setProfileType] = useState<"cast" | "crew">("crew");
+  const [profileType, setProfileType] = useState<"cast" | "crew">("cast");
   const [initialProfile, setInitialProfile] =
     useState<ApiUserAccountResponse | null>(null);
 
@@ -101,7 +101,8 @@ export function Settings() {
             {profileType === "cast" ? (
               <CastProfile initialProfile={initialProfile} />
             ) : (
-              <CrewProfile initialProfile={initialProfile} />
+              // <CrewProfile initialProfile={initialProfile} />
+              <CastProfile initialProfile={initialProfile} />
             )}
           </TabsContent>
 

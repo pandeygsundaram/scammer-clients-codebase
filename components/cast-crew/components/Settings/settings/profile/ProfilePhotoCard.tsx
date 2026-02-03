@@ -30,7 +30,7 @@ export default function ProfilePhotoCard({
     typeof formData.user?.department === "string" ? "Professional" : "";
 
   return (
-    <Card className="rounded-[32px] border border-zinc-200 shadow-sm sticky top-6 bg-white overflow-hidden relative">
+    <Card className="rounded-xl border border-zinc-200 shadow-sm sticky bg-white overflow-hidden">
       <div
         className="absolute inset-0 opacity-[0.03] pointer-events-none"
         style={{
