@@ -101,7 +101,8 @@ export function Settings() {
             {profileType === "cast" ? (
               <CastProfile initialProfile={initialProfile} />
             ) : (
-              <CrewProfile initialProfile={initialProfile} />
+              // <CrewProfile initialProfile={initialProfile} />
+              <CastProfile initialProfile={initialProfile} />
             )}
           </TabsContent>
 

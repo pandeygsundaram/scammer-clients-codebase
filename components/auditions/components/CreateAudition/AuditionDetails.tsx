@@ -133,6 +133,7 @@ export default function AuditionDetails({
           <Input
             id="auditionTime"
             placeholder="Audition start time"
+            type="time"
             value={formData.auditionTime}
             onChange={(e) => updateField("auditionTime", e.target.value)}
             className="mt-2"

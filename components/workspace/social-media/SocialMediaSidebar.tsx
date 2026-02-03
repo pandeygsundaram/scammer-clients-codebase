@@ -1,4 +1,4 @@
-// components/workspace/SocialMediaSidebar.tsx - WITH ENHANCED DEBUGGING
+// components/workspace/SocialMediaSidebar.tsx - REDESIGNED SIDEBAR
 
 "use client";
 
@@ -6,33 +6,61 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
-  ShoppingCart,
-  CreditCard,
-  TrendingUp,
-  Users,
+  Home,
+  Wallet,
   Package,
+  Settings,
+  ChevronDown,
+  Loader2,
   Calendar,
   MessageSquare,
-  Settings,
-  Rss,
-  Loader2,
 } from "lucide-react";
 import { userProfileAPI, getInventoryRoutesForServices } from "@/lib/api/userProfile";
 
-/* ---------------- MENU ITEMS ---------------- */
+/* ---------------- MAIN MENU ITEMS ---------------- */
 
 const menuItems = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "/workspace/dashboard" },
-  { id: "orders", label: "Orders", icon: ShoppingCart, href: "/workspace/orders" },
-  { id: "transactions", label: "Transactions", icon: CreditCard, href: "/workspace/transactions" },
-  { id: "pricing", label: "Pricing", icon: TrendingUp, href: "/workspace/pricing" },
-  { id: "insights", label: "Insights", icon: TrendingUp, href: "/workspace/insights" },
-  { id: "customers", label: "Customers", icon: Users, href: "/workspace/customers" },
-  { id: "inventory", label: "Inventory", icon: Package, hasSubmenu: true },
-  { id: "calendar", label: "Calendar", icon: Calendar, href: "/workspace/calendar" },
-  { id: "contacts", label: "Contacts", icon: MessageSquare, href: "/workspace/contacts" },
-  { id: "settings", label: "Settings", icon: Settings, href: "/workspace/settings" },
+  { 
+    id: "overview", 
+    label: "Overview", 
+    icon: Home, 
+    href: "/workspace/dashboard" 
+  },
+  { 
+    id: "financials", 
+    label: "Financials & Payments", 
+    icon: Wallet, 
+    href: "/workspace/financials" 
+  },
+  { 
+    id: "inventory", 
+    label: "Inventory", 
+    icon: Package, 
+    hasSubmenu: true 
+  },
+];
+
+/* ---------------- PAGES MENU ITEMS ---------------- */
+
+const pagesItems = [
+  { 
+    id: "calendar", 
+    label: "Calendar", 
+    icon: Calendar, 
+    href: "/workspace/calendar" 
+  },
+  { 
+    id: "settings", 
+    label: "Settings", 
+    icon: Settings, 
+    href: "/workspace/settings" 
+  },
+  { 
+    id: "messages", 
+    label: "Messages", 
+    icon: MessageSquare, 
+    href: "/workspace/messages" 
+  },
 ];
 
 /* ---------------- COMPONENT ---------------- */
@@ -111,116 +139,180 @@ export function SocialMediaSidebar() {
   }, [pathname, isInventoryRoute]);
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40">
+    <aside className="w-60 bg-white border-r border-gray-200 flex flex-col h-screen fixed left-0 top-0 z-40">
       {/* Logo */}
-      <div className="p-6 border-b border-gray-200 shrink-0">
-        <h1 className="text-2xl font-bold text-gray-900">CineArtery</h1>
+      <div className="h-[54px] flex items-center justify-center px-5">
+        <div className="flex items-center gap-2.5">
+          <img 
+            src="/cineartery-logo.svg" 
+            alt="CineArtery" 
+            className="h-[34px] w-[124.8px] object-contain"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              const textLogo = e.currentTarget.nextElementSibling;
+              if (textLogo) textLogo.classList.remove('hidden');
+            }}
+          />
+          {/* Fallback Text Logo */}
+          <div className="hidden text-[20px] font-extrabold">
+            <span className="text-[#4880FF]">Cine</span>
+            <span className="text-[#202224] dark:text-white">Artery</span>
+          </div>
+        </div>
       </div>
 
       {/* Menu */}
-      <nav className="flex-1 overflow-y-auto py-4">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          
-          const isActive = item.href 
-            ? pathname === item.href || (pathname.startsWith(item.href) && !isInventoryRoute)
-            : false;
-          
-          const isInventoryActive = item.hasSubmenu && isInventoryRoute;
+      <nav className="flex-1 overflow-y-auto py-4 px-3">
+        {/* Main Menu Items */}
+        <div className="space-y-1">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            
+            const isActive = item.href 
+              ? pathname === item.href || (pathname.startsWith(item.href) && !isInventoryRoute)
+              : false;
+            
+            const isInventoryActive = item.id === "inventory" && isInventoryRoute;
+            const isSectionActive = isActive || isInventoryActive;
 
-          return (
-            <div key={item.id}>
-              {item.hasSubmenu ? (
-                <button
-                  onClick={() => setInventoryOpen(!inventoryOpen)}
-                  className={`w-full flex items-center px-6 py-3 text-sm font-medium transition-colors ${
-                    isInventoryActive
-                      ? "bg-blue-50 text-blue-600 border-r-2 border-blue-600"
-                      : "text-gray-700 hover:bg-gray-50"
-                  }`}
-                >
-                  <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
-                  <span className="flex-1 text-left">{item.label}</span>
-                  <svg
-                    className={`w-4 h-4 shrink-0 transition-transform ${
-                      inventoryOpen ? "rotate-180" : ""
+            return (
+              <div key={item.id}>
+                {item.hasSubmenu ? (
+                  <button
+                    onClick={() => setInventoryOpen(!inventoryOpen)}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      isSectionActive
+                        ? "bg-[#3d6fe6] text-white shadow-md"
+                        : "text-gray-700 hover:bg-gray-100"
                     }`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
+                    <Icon className="w-[18px] h-[18px] flex-shrink-0" />
+                    <span className="flex-1 text-left text-[13px]">{item.label}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                        inventoryOpen ? "rotate-180" : ""
+                      }`}
                     />
-                  </svg>
-                </button>
-              ) : (
+                  </button>
+                ) : (
+                  <Link
+                    href={item.href!}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      isActive
+                        ? "bg-[#3d6fe6] text-white shadow-md"
+                        : "text-gray-700 hover:bg-gray-100"
+                    }`}
+                  >
+                    <Icon className="w-[18px] h-[18px] flex-shrink-0" />
+                    <span className="text-[13px]">{item.label}</span>
+                  </Link>
+                )}
+
+                {/* Inventory Submenu - Dynamic */}
+                {item.id === "inventory" && inventoryOpen && (
+                  <div className="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-2">
+                    {isLoadingMenu ? (
+                      <div className="flex items-center justify-center py-3">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#3d6fe6]" />
+                      </div>
+                    ) : inventorySubmenu.length > 0 ? (
+                      inventorySubmenu.map((subItem) => {
+                        const isSubActive = pathname.startsWith(subItem.href);
+
+                        return (
+                          <Link
+                            key={subItem.id}
+                            href={subItem.href}
+                            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
+                              isSubActive
+                                ? "bg-blue-50 text-[#3d6fe6] border-l-2 border-[#3d6fe6] -ml-[2px] pl-[10px]"
+                                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                            }`}
+                          >
+                            <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                              isSubActive ? "bg-[#3d6fe6]" : "bg-gray-400"
+                            }`} />
+                            <span className="truncate">{subItem.label}</span>
+                          </Link>
+                        );
+                      })
+                    ) : (
+                      <div className="px-3 py-2 text-[11px] text-gray-500 font-medium">
+                        No services configured
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Pages Section */}
+        <div className="mt-6">
+          <div className="px-3 mb-2">
+            <h3 className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+              PAGES
+            </h3>
+          </div>
+          <div className="space-y-1">
+            {pagesItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href || pathname.startsWith(item.href);
+
+              return (
                 <Link
-                  href={item.href!}
-                  className={`w-full flex items-center px-6 py-3 text-sm font-medium transition-colors ${
+                  key={item.id}
+                  href={item.href}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                     isActive
-                      ? "bg-blue-50 text-blue-600 border-r-2 border-blue-600"
-                      : "text-gray-700 hover:bg-gray-50"
+                      ? "bg-[#3d6fe6] text-white shadow-md"
+                      : "text-gray-700 hover:bg-gray-100"
                   }`}
                 >
-                  <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
-                  <span>{item.label}</span>
+                  <Icon className="w-[18px] h-[18px] flex-shrink-0" />
+                  <span className="text-[13px]">{item.label}</span>
                 </Link>
-              )}
-
-              {/* Inventory Submenu - Dynamic */}
-              {item.id === "inventory" && inventoryOpen && (
-                <div className="bg-gray-50 border-l-2 border-blue-200 ml-6">
-                  {isLoadingMenu ? (
-                    <div className="flex items-center justify-center py-4">
-                      <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                    </div>
-                  ) : inventorySubmenu.length > 0 ? (
-                    inventorySubmenu.map((subItem) => {
-                      const isSubActive = pathname.startsWith(subItem.href);
-
-                      return (
-                        <Link
-                          key={subItem.id}
-                          href={subItem.href}
-                          className={`w-full flex items-center px-6 py-2.5 text-sm transition-colors ${
-                            isSubActive
-                              ? "text-blue-600 font-medium bg-blue-100 border-r-2 border-blue-600"
-                              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                          }`}
-                        >
-                          <span className="truncate">{subItem.label}</span>
-                        </Link>
-                      );
-                    })
-                  ) : (
-                    <div className="px-6 py-2.5 text-xs text-gray-500">
-                      No services configured
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        </div>
       </nav>
 
       {/* Bottom CTA */}
-      <div className="p-6 border-t border-gray-200 flex-shrink-0">
-        <div className="bg-blue-600 text-white rounded-lg p-4 text-center">
-          <Rss className="w-8 h-8 mx-auto mb-2" />
-          <h3 className="font-semibold mb-1">CineArtery</h3>
-          <p className="text-xs mb-3 opacity-90">
-            Get access to all features on CineArtery
-          </p>
-          <button className="w-full bg-white text-blue-600 rounded-md py-2 text-sm font-medium hover:bg-gray-100 transition-colors">
-            Get Pro
-          </button>
+      <div className="px-[21.75px] mb-[20px]">
+        <div className="w-[198.5px] h-[216px] relative rounded-xl overflow-hidden">
+          {/* Background Gradient */}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#4880FF] to-[#3d6fe6]" />
+          
+          {/* Content */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center px-[39.2px] py-[26.27px]">
+            {/* Logo Icon */}
+            <div className="w-[40px] h-[40px] rounded-[13.34px] bg-white/20 flex items-center justify-center mb-[6.7px]">
+              <div className="w-[24px] h-[24px] rounded-full bg-white/30 flex items-center justify-center">
+                <div className="w-[14px] h-[14px] rounded-full bg-white" />
+              </div>
+            </div>
+
+            {/* Title */}
+            <div className="text-[16.68px] font-semibold text-white leading-[26.69px] text-center mb-[6.7px]">
+              CineArtery
+            </div>
+
+            {/* Description */}
+            <div className="text-[10.01px] font-medium text-white/80 leading-[13.34px] text-center mb-[25px]">
+              Get access to all features on tetumbas
+            </div>
+
+            {/* Button */}
+            <button className="w-[113.4px] h-[33.4px] bg-white rounded-[6.67px] flex items-center justify-center">
+              <span className="text-[13.34px] font-semibold text-[#4880FF] leading-[20.02px]">
+                Get Pro
+              </span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </aside>
   );
 }

@@ -1,3 +1,5 @@
+// lib/api/adFormats.ts - FIXED VERSION
+
 import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface AdFormat {
@@ -180,12 +182,16 @@ export const adFormatsAPI = {
     const formData = new FormData();
 
     if (format.format_type === "standard") {
+      // ✅ FIX: Add ALL required fields including media_type
       formData.append("name", format.name);
       formData.append("category", format.category);
       formData.append("dimensions", format.dimensions);
       formData.append("area_sq_cm", format.area_sq_cm.toString());
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
+      
+      // ✅ CRITICAL FIX: Add media_type field
+      formData.append("media_type", "newsagency");
 
       if (format.image) {
         formData.append("image", format.image);
@@ -198,12 +204,15 @@ export const adFormatsAPI = {
         area_sq_cm: format.area_sq_cm,
         price: format.price,
         format_type: format.format_type,
+        media_type: "newsagency", // ✅ Now actually sent
         has_image: !!format.image,
       });
     } else {
+      // ✅ FIX: Add media_type for custom format too
       formData.append("category", format.category);
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
+      formData.append("media_type", "newsagency"); // ✅ Added
 
       format.custom_dimensions.forEach((dim, index) => {
         formData.append(
@@ -223,22 +232,79 @@ export const adFormatsAPI = {
         category: format.category,
         price: format.price,
         format_type: format.format_type,
+        media_type: "newsagency", // ✅ Now logged and sent
         custom_dimensions_count: format.custom_dimensions.length,
       });
     }
 
+    // ✅ IMPROVED ERROR HANDLING
+    console.log('🚀 Sending request to:', API_ENDPOINTS.adFormat.create);
+    
     const response = await fetch(API_ENDPOINTS.adFormat.create, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: formData,
     });
 
+    console.log('📡 Response status:', response.status, response.statusText);
+
     if (!response.ok) {
-      const error = await response
-        .json()
-        .catch(() => ({ message: "Request failed" }));
-      console.error('❌ Format creation failed:', error);
-      throw new Error(error.message || `HTTP ${response.status}`);
+      // ✅ BETTER ERROR PARSING
+      let error;
+      const contentType = response.headers.get('content-type');
+      
+      if (contentType && contentType.includes('application/json')) {
+        error = await response.json().catch(() => ({ 
+          message: `HTTP ${response.status}: ${response.statusText}` 
+        }));
+      } else {
+        const textError = await response.text();
+        error = { 
+          message: textError || `HTTP ${response.status}: ${response.statusText}` 
+        };
+      }
+
+      console.error('❌ Format creation failed:', {
+        status: response.status,
+        statusText: response.statusText,
+        error: error,
+        url: API_ENDPOINTS.adFormat.create,
+      });
+
+      // ✅ PARSE VALIDATION ERRORS
+      let errorMessage = error.message || `HTTP ${response.status}`;
+
+      // Handle Django validation errors
+      if (error.errors && typeof error.errors === 'object') {
+        const validationErrors: string[] = [];
+        for (const [field, messages] of Object.entries(error.errors)) {
+          if (Array.isArray(messages)) {
+            validationErrors.push(`${field}: ${messages.join(', ')}`);
+          } else if (typeof messages === 'string') {
+            validationErrors.push(`${field}: ${messages}`);
+          }
+        }
+        if (validationErrors.length > 0) {
+          errorMessage = `Validation Error: ${validationErrors.join('; ')}`;
+        }
+      } else if (typeof error === 'object' && !error.message) {
+        // Direct field errors
+        const validationErrors: string[] = [];
+        for (const [field, messages] of Object.entries(error)) {
+          if (field !== 'status' && field !== 'status_code') {
+            if (Array.isArray(messages)) {
+              validationErrors.push(`${field}: ${messages.join(', ')}`);
+            } else if (typeof messages === 'string') {
+              validationErrors.push(`${field}: ${messages}`);
+            }
+          }
+        }
+        if (validationErrors.length > 0) {
+          errorMessage = `Validation Error: ${validationErrors.join('; ')}`;
+        }
+      }
+
+      throw new Error(errorMessage);
     }
 
     const result = await response.json();

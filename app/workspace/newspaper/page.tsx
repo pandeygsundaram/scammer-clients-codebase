@@ -1,4 +1,4 @@
-// app/workspace/page.tsx - WITH PROFILE SETTINGS FLOW
+// app/workspace/page.tsx - SIMPLIFIED WITHOUT PROFILE SETTINGS STEP
 
 "use client";
 
@@ -27,17 +27,16 @@ import {
   PublicationDetails,
   PublicationDetailsData,
 } from "@/components/workspace/newspaper/PublicationDetails";
-import ProfileSettings from "@/components/workspace/settings/ProfileSettings";
 import { getUserInfo } from "@/lib/utils/getUserInfo";
 import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
-import { userAccountAPI } from "@/lib/api/userAccountAPI";
 import toast from "react-hot-toast";
 
 type MainTabType = "List of Ads" | "Profile Setting";
 type SubTabType = "Ad Formats" | "Positions" | "Pricing Rules" | "GST Slab";
 type ListOfAdsSubTab = "List of Ads" | "Manage Settings" | "Live Preview";
 
-type SetupStep = "profile_settings" | "publication_profile" | "complete";
+// ✅ SIMPLIFIED: Only 2 steps now (removed profile_settings)
+type SetupStep = "publication_profile" | "complete";
 
 export default function WorkspacePage() {
   const [activeMainTab, setActiveMainTab] =
@@ -54,7 +53,7 @@ export default function WorkspacePage() {
     accountType: "Agency",
   });
 
-  // Setup flow state
+  // ✅ SIMPLIFIED: Only publication_profile or complete
   const [currentStep, setCurrentStep] = useState<SetupStep>("complete");
   const [isLoadingSetup, setIsLoadingSetup] = useState(true);
 
@@ -82,21 +81,10 @@ export default function WorkspacePage() {
     try {
       setIsLoadingSetup(true);
 
-      // Check profile settings completion
-      const profileSettings = await userAccountAPI.getProfile();
-      const isProfileComplete =
-        userAccountAPI.isProfileComplete(profileSettings);
+      // ✅ REMOVED: Profile settings check - handled by /workspace/settings page
+      // The user must complete profile settings before reaching here
 
-      if (!isProfileComplete) {
-        console.log(
-          "ℹ️ Profile settings incomplete - showing profile settings",
-        );
-        setCurrentStep("profile_settings");
-        setIsLoadingSetup(false);
-        return;
-      }
-
-      // Check publication profile completion
+      // ✅ ONLY check publication profile completion
       const publicationProfile = await agencyProfileAPI.getProfile();
 
       if (!publicationProfile || !publicationProfile.id) {
@@ -118,14 +106,14 @@ export default function WorkspacePage() {
         return;
       }
 
-      // Both complete - load workspace
+      // Publication complete - load workspace
       await loadPublicationProfile();
       await loadSettings();
       setCurrentStep("complete");
     } catch (error) {
       console.error("Error initializing workspace:", error);
-      // On error, start from profile settings
-      setCurrentStep("profile_settings");
+      // ✅ CHANGED: On error, show publication profile (not redirect to settings)
+      setCurrentStep("publication_profile");
     } finally {
       setIsLoadingSetup(false);
     }
@@ -216,11 +204,6 @@ export default function WorkspacePage() {
     setPublicationData(details);
   };
 
-  const handleProfileSettingsComplete = () => {
-    console.log("✅ Profile settings complete, moving to publication profile");
-    setCurrentStep("publication_profile");
-  };
-
   // Show loading state
   if (isLoadingSetup) {
     return (
@@ -245,27 +228,8 @@ export default function WorkspacePage() {
     );
   }
 
-  // PROFILE SETTINGS STEP
-  if (currentStep === "profile_settings") {
-    return (
-      <>
-        <AgencyTopBar
-          userName={userInfo.name}
-          userEmail={userInfo.email}
-          userRole={userInfo.role}
-          accountType={userInfo.accountType}
-        />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
-          <div className="p-4 md:p-6">
-            <ProfileSettings
-              onComplete={handleProfileSettingsComplete}
-              isInitialSetup={true}
-            />
-          </div>
-        </main>
-      </>
-    );
-  }
+  // ✅ REMOVED: PROFILE SETTINGS STEP
+  // Profile settings are now ONLY handled in /workspace/settings page
 
   // PUBLICATION PROFILE STEP
   if (currentStep === "publication_profile") {
@@ -295,7 +259,7 @@ export default function WorkspacePage() {
                   </h1>
                   <p className="text-gray-600 dark:text-gray-400 mt-1">
                     Configure your publication details to start managing your
-                    newspaper inventory.
+                    newspaper inventory. (Step 2 of 2)
                   </p>
                 </div>
               </div>

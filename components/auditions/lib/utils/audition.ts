@@ -375,7 +375,7 @@ export function prepareAuditionFormData(
         if (role.shootingStartDate)
             formData.append("shooting_start_date", role.shootingStartDate);
         if (role.workDaysPerWeek)
-            formData.append("shooting_start_date", role.workDaysPerWeek);
+            formData.append("work_day_per_week", role.workDaysPerWeek);
         if (role.shootingEndDate)
             formData.append("shooting_end_date", role.shootingEndDate);
         if (role.totalShootDays)
