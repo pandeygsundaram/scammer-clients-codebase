@@ -26,7 +26,10 @@ import {
 } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
 import { SelectField } from "@/components/cast-crew/lib/custom-ui/SelectField";
-import { savePayments } from "@/components/cast-crew/lib/hooks/hooks";
+import {
+  savePayments,
+  saveVisibility,
+} from "@/components/cast-crew/lib/hooks/hooks";
 
 const VISIBILITY_OPTIONS = [
   {
@@ -401,9 +404,17 @@ export function PaymentDetails() {
       console.log(pair[0], pair[1]);
     }
 
-    const res = await savePayments(fd);
-    console.log(res);
+    await savePayments(fd);
   };
+
+  async function handleVisibility(val: string) {
+    const fd = new FormData();
+    fd.append("payment_details[visibility]", val);
+    const res = await saveVisibility(fd);
+    console.log(res);
+    // setShowToDirector(val);
+  }
+
   return (
     <div className="grid grid-cols-3 gap-6">
       {/* Left & Middle Columns - Form Fields */}
@@ -436,7 +447,9 @@ export function PaymentDetails() {
                   </span>
                   <Select
                     value={showToDirector}
-                    onValueChange={(val) => setShowToDirector(val)}
+                    onValueChange={(val) => {
+                      handleVisibility(val);
+                    }}
                   >
                     <SelectTrigger className="h-8 w-35 bg-white border-zinc-200 text-xs font-medium focus:ring-[#007FFF]/10 focus:border-[#007FFF] shadow-sm">
                       <SelectValue />
@@ -1973,7 +1986,7 @@ export function PaymentDetails() {
           </p>
         </Card>
       </div>
-      <Button className="w-full" onClick={handleSubmit}>
+      <Button className="col-span-1" onClick={handleSubmit}>
         Save Payment Details
       </Button>
     </div>

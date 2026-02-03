@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
 import { Button } from "../../ui/button";
 import { Search, Save } from "lucide-react";
-import { CrewProjects } from "./settings/CrewProjects";
+import { CrewProjects } from "./settings/ProjectFilmography";
 import { AccountSecurity } from "./settings/AccountSecurity";
 import { Notifications } from "./settings/Notifications";
 import { CastProfile } from "./settings/CastProfile";

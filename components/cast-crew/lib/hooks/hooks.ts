@@ -16,3 +16,7 @@ export const saveProfile = async (profileData: FormData) => {
 export const savePayments = async (paymentData: FormData) => {
   return api.uploadPatch(`/accounts/payment-details/`, paymentData);
 };
+
+export const saveVisibility = async (visibility: FormData) => {
+  return api.uploadPatch(`/accounts/payment-details/`, visibility)
+}
