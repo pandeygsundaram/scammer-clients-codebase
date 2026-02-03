@@ -18,6 +18,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const [hasRedirected, setHasRedirected] = useState(false);
+  const [accountType, setaccountType] = useState("");
 
   // Store token in localStorage when session is authenticated
   useEffect(() => {
@@ -66,7 +67,22 @@ export default function LoginPage() {
         console.log(
           "✅ Existing user - redirecting to homepage (their respective dashboard)",
         );
-        window.location.href = "/";
+        switch (accountType) {
+          case "Cast & Crew":
+            window.location.href = "/cast&crew/settings";
+            break;
+
+          case "Producer":
+            window.location.href = "/producer/dashboard";
+            break;
+
+          case "Viewer":
+            window.location.href = "/home";
+            break;
+
+          default:
+            window.location.href = "/";
+        }
       }
     }
   }, [status, hasRedirected]);
@@ -137,12 +153,19 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
+      const account_type =
+        verifyData.data.account_type?.[0]?.name ??
+        verifyData.data.profile_data?.account_type?.[0]?.name ??
+        verifyData.data.profile_data?.user_type;
+
+      setaccountType(account_type);
 
       if (verifyData.data?.token) {
         localStorage.setItem("cineartery_auth_token", verifyData.data.token);
 
         if (verifyData.data?.profile_data) {
           const profile = verifyData.data.profile_data;
+          console.log("PROFILE", profile);
 
           localStorage.setItem(
             "cineartery_user_data",
@@ -249,18 +272,19 @@ export default function LoginPage() {
             <label className="text-gray-700 text-sm font-medium">
               Phone Number :
             </label>
-            <div 
+            <div
               className="flex items-center rounded-lg px-3 py-2 bg-gray-50 transition-all"
               style={{
-                border: '1px solid #d1d5db',
+                border: "1px solid #d1d5db",
               }}
               onFocus={(e) => {
-                e.currentTarget.style.border = '1px solid #3b82f6';
-                e.currentTarget.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)';
+                e.currentTarget.style.border = "1px solid #3b82f6";
+                e.currentTarget.style.boxShadow =
+                  "0 0 0 3px rgba(59, 130, 246, 0.1)";
               }}
               onBlur={(e) => {
-                e.currentTarget.style.border = '1px solid #d1d5db';
-                e.currentTarget.style.boxShadow = 'none';
+                e.currentTarget.style.border = "1px solid #d1d5db";
+                e.currentTarget.style.boxShadow = "none";
               }}
             >
               <span className="text-gray-500 mr-2">+91</span>
@@ -272,27 +296,28 @@ export default function LoginPage() {
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                 placeholder="Enter your number"
                 className="w-full bg-transparent text-gray-700"
-                style={{ 
-                  border: 'none',
-                  outline: 'none',
-                  boxShadow: 'none',
-                  WebkitAppearance: 'none',
-                  MozAppearance: 'none',
-                  appearance: 'none',
+                style={{
+                  border: "none",
+                  outline: "none",
+                  boxShadow: "none",
+                  WebkitAppearance: "none",
+                  MozAppearance: "none",
+                  appearance: "none",
                 }}
                 onFocus={(e) => {
-                  e.target.style.border = 'none';
-                  e.target.style.outline = 'none';
-                  e.target.style.boxShadow = 'none';
+                  e.target.style.border = "none";
+                  e.target.style.outline = "none";
+                  e.target.style.boxShadow = "none";
                   if (e.target.parentElement) {
-                    e.target.parentElement.style.border = '1px solid #3b82f6';
-                    e.target.parentElement.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)';
+                    e.target.parentElement.style.border = "1px solid #3b82f6";
+                    e.target.parentElement.style.boxShadow =
+                      "0 0 0 3px rgba(59, 130, 246, 0.1)";
                   }
                 }}
                 onBlur={(e) => {
                   if (e.target.parentElement) {
-                    e.target.parentElement.style.border = '1px solid #d1d5db';
-                    e.target.parentElement.style.boxShadow = 'none';
+                    e.target.parentElement.style.border = "1px solid #d1d5db";
+                    e.target.parentElement.style.boxShadow = "none";
                   }
                 }}
                 disabled={loading}
@@ -326,10 +351,10 @@ export default function LoginPage() {
             <label className="text-gray-700 text-sm font-medium">
               Phone Number :
             </label>
-            <div 
+            <div
               className="flex items-center rounded-lg px-3 py-2 bg-gray-100"
               style={{
-                border: '1px solid #d1d5db',
+                border: "1px solid #d1d5db",
               }}
             >
               <span className="text-gray-500 mr-2">+91</span>
@@ -338,10 +363,10 @@ export default function LoginPage() {
                 disabled
                 value={phone}
                 className="w-full bg-transparent text-gray-500 cursor-not-allowed"
-                style={{ 
-                  border: 'none',
-                  outline: 'none',
-                  boxShadow: 'none',
+                style={{
+                  border: "none",
+                  outline: "none",
+                  boxShadow: "none",
                 }}
               />
             </div>
@@ -355,22 +380,22 @@ export default function LoginPage() {
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               placeholder="••••••"
               className="w-full rounded-lg px-3 py-2 bg-gray-50 tracking-widest text-left text-gray-700 text-2xl transition-all"
-              style={{ 
-                border: '1px solid #d1d5db',
-                outline: 'none',
-                boxShadow: 'none',
-                WebkitAppearance: 'none',
-                MozAppearance: 'none',
-                appearance: 'none',
+              style={{
+                border: "1px solid #d1d5db",
+                outline: "none",
+                boxShadow: "none",
+                WebkitAppearance: "none",
+                MozAppearance: "none",
+                appearance: "none",
               }}
               onFocus={(e) => {
-                e.target.style.border = '1px solid #3b82f6';
-                e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)';
-                e.target.style.outline = 'none';
+                e.target.style.border = "1px solid #3b82f6";
+                e.target.style.boxShadow = "0 0 0 3px rgba(59, 130, 246, 0.1)";
+                e.target.style.outline = "none";
               }}
               onBlur={(e) => {
-                e.target.style.border = '1px solid #d1d5db';
-                e.target.style.boxShadow = 'none';
+                e.target.style.border = "1px solid #d1d5db";
+                e.target.style.boxShadow = "none";
               }}
               disabled={loading}
             />
