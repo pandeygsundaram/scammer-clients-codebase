@@ -130,7 +130,7 @@ export default function CastCrewPage() {
       console.log("🔄 Saving Cast & Crew data to backend...");
 
       // 1. Send to backend API using abstraction layer
-      await userProfileAPI.updateCastCrewProfile(
+      const res: any = await userProfileAPI.updateCastCrewProfile(
         token,
         castCrewAccountTypeId,
         selectedDepartment,
@@ -138,6 +138,7 @@ export default function CastCrewPage() {
       );
 
       console.log("✅ Backend save successful");
+      const account_type = res.data.account_type[0].name;
 
       // 2. Fetch updated profile
       console.log("🔄 Fetching updated profile...");
@@ -166,7 +167,8 @@ export default function CastCrewPage() {
       console.log("✅ Onboarding complete, redirecting to dashboard");
 
       // 5. Redirect to dashboard
-      window.location.href = "/";
+      if (account_type === "Cast & Crew")
+        window.location.href = "/cast&crew/settings";
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
       setIsSaving(false);

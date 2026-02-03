@@ -35,8 +35,8 @@ const VISIBILITY_OPTIONS = [
     icon: Building2,
   },
   {
-    id: "only_producer",
-    name: "Only Producer",
+    id: "producer",
+    name: "Producer",
     icon: Shield,
   },
 ] as const;
@@ -103,8 +103,8 @@ export function PaymentDetails() {
       const data = res;
       if (!data) return;
 
-      const payment = data.payment_details;
-      const billing = data.billing_details;
+      const payment = data.payment_details ?? {};
+      const billing = data.billing_details ?? {};
 
       /* ================= BILL RATES ================= */
       const perProject = payment.bill_rates.find(
@@ -257,7 +257,7 @@ export function PaymentDetails() {
     tdsType: "yes",
     businessType: "",
     billingEmail: "",
-    invoiceFormat: "standard",
+    invoiceFormat: "standard_invoice",
 
     // address
     addressLine1: "",
@@ -294,18 +294,20 @@ export function PaymentDetails() {
     const fd = new FormData();
 
     /* ---- BILL RATES ---- */
-    const billRates: any[] = [];
+    const billRates = [];
 
-    billRates.push({
-      billing_type: "per_project",
-      total_project_amount: projectAmount,
-      duration_days: projectDays,
-      has_daily_allowance: projectAllowance.enabled,
-      daily_allowance_amount: projectAllowance.amount,
-      rate_is_negotiable: negotiableProject,
-    });
+    if (projectAmount || projectDays) {
+      billRates.push({
+        billing_type: "per_project",
+        total_project_fee: projectAmount,
+        duration_days: projectDays,
+        has_daily_allowance: projectAllowance.enabled,
+        daily_allowance_amount: projectAllowance.amount,
+        rate_is_negotiable: negotiableProject,
+      });
+    }
 
-    if (showPerDay) {
+    if (showPerDay && perDayRate) {
       billRates.push({
         billing_type: "per_day",
         daily_rate: perDayRate,
@@ -315,10 +317,10 @@ export function PaymentDetails() {
       });
     }
 
-    if (showPerMonth) {
+    if (showPerMonth && monthlyRate) {
       billRates.push({
         billing_type: "per_month",
-        monthly_retainer_amount: monthlyRate,
+        monthly_retainer: monthlyRate,
         has_daily_allowance: monthAllowance.enabled,
         daily_allowance_amount: monthAllowance.amount,
         retainer_is_negotiable: negotiableProject,
@@ -392,6 +394,7 @@ export function PaymentDetails() {
 
     // Root level preferences
     fd.append("is_preferred_bank_transfer", String(preferredBankTransfer));
+    fd.append("payment_details[visibility]", showToDirector);
 
     // 🔍 DEBUG
     for (const pair of fd.entries()) {
@@ -1082,8 +1085,8 @@ export function PaymentDetails() {
                               <span className="font-bold text-[#007FFF]">
                                 Note:
                               </span>{" "}
-                              Selecting &quot;Yes&quot; waives your professional fee.
-                              However, standard industry practice requires
+                              Selecting &quot;Yes&quot; waives your professional
+                              fee. However, standard industry practice requires
                               Production to{" "}
                               <span className="font-bold text-[#111827]">
                                 cover all logistics
@@ -1940,7 +1943,9 @@ export function PaymentDetails() {
               <span>Set clear payment structures to avoid confusion</span>
             </li>
             <li className="flex gap-2">
-              <span>Use &quot;Show to director&quot; to control rate visibility</span>
+              <span>
+                Use &quot;Show to director&quot; to control rate visibility
+              </span>
             </li>
             <li className="flex gap-2">
               <span className="text-[#4880FF]">•</span>

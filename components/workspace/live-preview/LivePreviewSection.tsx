@@ -1,8 +1,8 @@
-// 
+// components/workspace/live-preview/LivePreviewSection.tsx - FULLY FIXED
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Newspaper, MapPin, Users, Tag, Plus, Star } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
@@ -95,6 +95,21 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     return Math.round(basePrice * dayMultiplier * positionMultiplier);
   };
 
+  // ✅ FIXED: Better format name for custom dimensions
+  const getFormatName = (format: AdFormat): string => {
+    if (format.name && format.name.trim() !== "") {
+      return format.name;
+    }
+    
+    // ✅ FIX: Check if it's custom format
+    if (format.format_type === "custom" || 
+        (format.custom_dimensions && format.custom_dimensions.length > 0)) {
+      return "Custom Dimensions";
+    }
+    
+    return "Standard Format";
+  };
+
   const formatDimensions = (format: AdFormat) => {
     if (
       format.name?.toLowerCase().includes("jacket") ||
@@ -106,6 +121,14 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
           ? "Back cover wrap"
           : "Full wrap coverage";
     }
+    
+    // ✅ FIX: Better custom dimension display
+    if (format.format_type === "custom" || 
+        (format.custom_dimensions && format.custom_dimensions.length > 0)) {
+      const count = format.custom_dimensions?.length || 0;
+      return `${count} custom size${count !== 1 ? 's' : ''}`;
+    }
+    
     if (format.area_sq_cm && format.area_sq_cm < 10) {
       return "Flexible";
     }
@@ -119,20 +142,25 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     ) {
       return "";
     }
+    
+    // ✅ FIX: Custom format area display
+    if (format.format_type === "custom" || 
+        (format.custom_dimensions && format.custom_dimensions.length > 0)) {
+      return "Varies by selection";
+    }
+    
     if (format.area_sq_cm && format.area_sq_cm < 10) {
       return `${format.area_sq_cm} sq cm`;
     }
     return format.area_sq_cm ? `${format.area_sq_cm} sq cm` : "";
   };
 
-  // FIXED: Handle category as object or string
   const getCategoryName = (category: any): string => {
     if (!category) return "";
     if (typeof category === "object" && category.name) return category.name;
     return String(category);
   };
 
-  // FIXED: Safe category handling
   const getCategoryBorderColor = (category: any) => {
     const categoryName = getCategoryName(category);
     const cat = categoryName.toLowerCase();
@@ -182,6 +210,13 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
       const cat = categoryName.toLowerCase();
       return cat.includes("special");
     }),
+  };
+
+  // ✅ FIXED: Generate position label from multiplier
+  const generatePositionLabel = (multiplier: number): string => {
+    const percentage = ((multiplier - 1) * 100).toFixed(0);
+    if (percentage === "0") return "Std";
+    return `${Number(percentage) >= 0 ? "+" : ""}${percentage}%`;
   };
 
   const totalPrice =
@@ -270,7 +305,8 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                       <div className="flex justify-between items-start gap-2">
                         <div className="flex-1 min-w-0">
                           <div className="font-bold text-gray-900 dark:text-white text-sm mb-1 truncate">
-                            {format.name}
+                            {/* ✅ FIXED: Use getFormatName */}
+                            {getFormatName(format)}
                           </div>
                           <div className="text-xs text-gray-600 dark:text-gray-400">
                             {formatDimensions(format)}
@@ -278,6 +314,22 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                           {formatArea(format) && (
                             <div className="text-xs text-gray-500 dark:text-gray-500">
                               {formatArea(format)}
+                            </div>
+                          )}
+                          
+                          {/* ✅ FIXED: Show custom dimensions details */}
+                          {format.custom_dimensions && format.custom_dimensions.length > 0 && (
+                            <div className="mt-2 space-y-1">
+                              {format.custom_dimensions.slice(0, 2).map((dim, idx) => (
+                                <div key={idx} className="text-xs text-gray-500">
+                                  • {dim.length} × {dim.width} cm
+                                </div>
+                              ))}
+                              {format.custom_dimensions.length > 2 && (
+                                <div className="text-xs text-gray-400 italic">
+                                  +{format.custom_dimensions.length - 2} more
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -291,6 +343,17 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                           </div>
                         </div>
                       </div>
+                      
+                      {/* ✅ FIXED: Display uploaded image */}
+                      {format.image && (
+                        <div className="mt-3 pt-3 border-t border-gray-200">
+                          <img 
+                            src={format.image} 
+                            alt={getFormatName(format)}
+                            className="w-full h-24 object-cover rounded-lg border border-gray-200"
+                          />
+                        </div>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -321,7 +384,7 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                       <div className="flex justify-between items-start gap-2">
                         <div className="flex-1 min-w-0">
                           <div className="font-bold text-gray-900 dark:text-white text-sm mb-1 truncate">
-                            {format.name}
+                            {getFormatName(format)}
                           </div>
                           <div className="text-xs text-gray-600 dark:text-gray-400">
                             {formatDimensions(format)}
@@ -337,6 +400,17 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                           </div>
                         </div>
                       </div>
+                      
+                      {/* ✅ FIXED: Display uploaded image */}
+                      {format.image && (
+                        <div className="mt-3 pt-3 border-t border-gray-200">
+                          <img 
+                            src={format.image} 
+                            alt={getFormatName(format)}
+                            className="w-full h-24 object-cover rounded-lg border border-gray-200"
+                          />
+                        </div>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -364,7 +438,7 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                       <div className="flex justify-between items-start gap-2">
                         <div className="flex-1 min-w-0">
                           <div className="font-bold text-gray-900 dark:text-white text-sm mb-1 truncate">
-                            {format.name}
+                            {getFormatName(format)}
                           </div>
                           <div className="text-xs text-gray-600 dark:text-gray-400">
                             {formatDimensions(format)}
@@ -380,6 +454,17 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                           </div>
                         </div>
                       </div>
+                      
+                      {/* ✅ FIXED: Display uploaded image */}
+                      {format.image && (
+                        <div className="mt-3 pt-3 border-t border-gray-200">
+                          <img 
+                            src={format.image} 
+                            alt={getFormatName(format)}
+                            className="w-full h-24 object-cover rounded-lg border border-gray-200"
+                          />
+                        </div>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -406,6 +491,9 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
             <div className="space-y-3">
               {positions.map((position) => {
                 const isSelected = selectedPosition?.id === position.id;
+                
+                // ✅ FIXED: Generate label from multiplier, use backend label as fallback
+                const displayLabel = position.label || generatePositionLabel(position.price_multiplier);
 
                 return (
                   <button
@@ -432,20 +520,18 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                               : "text-gray-500 dark:text-gray-400"
                             }`}
                         >
-                          {position.label ||
-                            `${((position.price_multiplier - 1) * 100).toFixed(
-                              0
-                            )}% pricing`}
+                          Multiplier: {position.price_multiplier}x
                         </div>
                       </div>
-                      {position.label && position.label !== "standard" && (
+                      {/* ✅ FIXED: Show correct label from response */}
+                      {displayLabel && displayLabel !== "Std" && (
                         <span
                           className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${isSelected
                               ? "bg-white text-gray-900"
                               : "bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 border border-orange-300 dark:border-orange-700"
                             }`}
                         >
-                          {position.label}
+                          {displayLabel}
                         </span>
                       )}
                     </div>
@@ -538,7 +624,7 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-2">
                   1 day × {selectedPosition?.name || "Position"} ×{" "}
-                  {selectedFormat?.name || "Format"}
+                  {selectedFormat ? getFormatName(selectedFormat) : "Format"}
                 </div>
               </div>
               <motion.button
@@ -561,3 +647,4 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     </div>
   );
 }
+  
