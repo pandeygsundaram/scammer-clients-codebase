@@ -1,9 +1,9 @@
-// components/workspace/pricing-rules/PricingRulesSection.tsx - FIXED DAILY DEFAULTS
+// components/workspace/pricing-rules/PricingRulesSection.tsx - UPDATED DESIGN
 "use client";
 
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Plus, Calendar } from "lucide-react";
+import { Plus, Calendar, Info } from "lucide-react";
 import { dailyPricingAPI, DailyPricing } from "@/lib/api/dailyPricing";
 import { festivalPeriodsAPI, FestivalPeriod } from "@/lib/api/festivalPeriods";
 import DateRangePicker from "@/components/ui/DateRangePicker";
@@ -364,10 +364,10 @@ export default function PricingRulesSection({
 
   // ✅ FIXED: Better multiplier label display
   const getMultiplierLabel = (multiplier: number) => {
-    if (multiplier === 1.0 || multiplier === 1) return "Standard (1.0x)";
+    if (multiplier === 1.0 || multiplier === 1) return "Standard";
     const percentage = ((multiplier - 1) * 100).toFixed(0);
     const sign = Number(percentage) >= 0 ? "+" : "";
-    return `${sign}${percentage}% (${multiplier.toFixed(1)}x)`;
+    return `${sign}${percentage}%`;
   };
 
   const getMultiplierDisplay = (percentage: number): string => {
@@ -378,46 +378,32 @@ export default function PricingRulesSection({
   if (loading) {
     return (
       <div className="text-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent mx-auto mb-4"></div>
-        <p className="text-gray-500">Loading pricing rules...</p>
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#4880FF] border-t-transparent mx-auto mb-4"></div>
+        <p className="text-slate-500">Loading pricing rules...</p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Daily Pricing Calendar */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="px-6 py-5 border-b border-gray-200">
-          <h3 className="text-xl font-semibold text-gray-900">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      {/* Daily Pricing Calendar - UPDATED DESIGN */}
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
+        <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
+          <h3 className="text-lg font-medium text-slate-800">
             Daily Pricing Calendar
           </h3>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Set price multipliers for each day of the week
           </p>
         </div>
 
         <div className="p-6">
           {/* Calculation Note */}
-          <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
-            <div className="flex-shrink-0">
-              <svg
-                className="w-5 h-5 text-blue-600 mt-0.5"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm text-blue-800">
-                <span className="font-semibold">Calculation Note:</span> Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
-              </p>
-            </div>
+          <div className="mb-6 bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+            <p className="text-xs text-blue-700 leading-relaxed">
+              <span className="font-semibold">Calculation Note:</span> Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
+            </p>
           </div>
 
           {/* Days List */}
@@ -435,28 +421,28 @@ export default function PricingRulesSection({
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.03 }}
-                  className="bg-gray-50 rounded-lg p-4 border border-gray-200"
+                  className="bg-slate-50 rounded-lg p-4 border border-slate-200 hover:border-[#D6E4FF] transition-all"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-base font-semibold text-gray-900">
+                    <span className="text-sm font-medium text-slate-900">
                       {day.label}
                     </span>
                     <span
-                      className={`px-3 py-1 rounded-md text-xs font-semibold ${
+                      className={`px-2.5 py-0.5 rounded text-[10px] font-medium ${
                         multiplier === 1.0
-                          ? "bg-gray-100 text-gray-700 border border-gray-300"
+                          ? "bg-slate-100 text-slate-700 border border-slate-200"
                           : multiplier < 1.0
-                            ? "bg-red-50 text-red-600"
-                            : "bg-green-50 text-green-600"
+                            ? "bg-red-50 text-red-600 border border-red-200"
+                            : "bg-emerald-50 text-emerald-600 border border-emerald-200"
                       }`}
                     >
-                      {getMultiplierLabel(multiplier)}
+                      {getMultiplierLabel(multiplier)} ({multiplier.toFixed(1)}x)
                     </span>
                   </div>
 
                   <div className="mb-3">
-                    <label className="block text-sm text-gray-600 mb-2">
-                      Multiplier (1.0 = Standard pricing):
+                    <label className="block text-xs text-slate-600 mb-2">
+                      Multiplier:
                     </label>
                     <div className="relative">
                       <input
@@ -469,21 +455,21 @@ export default function PricingRulesSection({
                           handleDailyMultiplierChange(day.key, e.target.value);
                         }}
                         disabled={isUpdating}
-                        className="w-full px-3 py-2.5 bg-gray-100 border border-gray-200 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50 text-gray-900"
+                        className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none disabled:opacity-50"
                       />
                       {isUpdating && (
                         <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                          <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                          <div className="w-4 h-4 border-2 border-[#4880FF] border-t-transparent rounded-full animate-spin"></div>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="p-3 border border-gray-200 rounded-lg bg-white">
-                    <p className="text-sm text-gray-600">
-                      Example: <span className="text-gray-500">100k →</span>{" "}
-                      <span className="font-semibold text-gray-900">
-                        ₹{(100000 * multiplier).toLocaleString()}
+                  <div className="p-3 border border-slate-200 rounded-lg bg-white">
+                    <p className="text-xs text-slate-600">
+                      Example: <span className="text-slate-400">₹100k →</span>{" "}
+                      <span className="font-medium text-slate-900">
+                        ₹{((100000 * multiplier) / 1000).toFixed(0)}k
                       </span>
                     </p>
                   </div>
@@ -494,7 +480,7 @@ export default function PricingRulesSection({
         </div>
       </div>
 
-      {/* Festival Periods */}
+      {/* Festival Periods - ORIGINAL DESIGN KEPT */}
       <div className="space-y-6">
         {/* Add/Edit Festival Form */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200">
