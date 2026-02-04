@@ -77,7 +77,7 @@ export function prepareAuditionFormData(
             formData.append("role_category", role.role_category);
         const isJuniorArtist =
             role.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID;
-        if (role.characterName) {
+        if (!isJuniorArtist && role.characterName) {
             formData.append("title", role.characterName);
         }
         if (isJuniorArtist) formData.append("title", "Junior Artists")
@@ -366,8 +366,6 @@ export function prepareAuditionFormData(
             formData.append("audition_state", role.auditionState);
 
         // Additional audition fields
-        if (role.shootingCity)
-            formData.append("audition_city", role.shootingCity);
         if (role.preparationMaterial)
             formData.append("what_to_prepare", role.preparationMaterial);
 
