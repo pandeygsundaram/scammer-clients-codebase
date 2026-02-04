@@ -1,4 +1,4 @@
-// components/workspace/live-preview/LivePreviewSection.tsx - FULLY FIXED
+// components/workspace/live-preview/LivePreviewSection.tsx - FIXED CUSTOM FORMAT PRICES
 "use client";
 
 import { useEffect, useState } from "react";
@@ -28,9 +28,7 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [positions, setPositions] = useState<AdPosition[]>([]);
   const [selectedFormat, setSelectedFormat] = useState<AdFormat | null>(null);
-  const [selectedPosition, setSelectedPosition] = useState<AdPosition | null>(
-    null
-  );
+  const [selectedPosition, setSelectedPosition] = useState<AdPosition | null>(null);
   const [selectedDay, setSelectedDay] = useState<string>("Mon");
   const [dailyPricing, setDailyPricing] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -83,6 +81,19 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     }
   };
 
+  // ✅ FIXED: Calculate total price for custom dimensions
+  const calculateCustomDimensionsTotalPrice = (format: AdFormat): number => {
+    if (!format.custom_dimensions || format.custom_dimensions.length === 0) {
+      return 0;
+    }
+
+    // Sum all dimension prices (backend pre-calculates these)
+    return format.custom_dimensions.reduce((total, dim) => {
+      const dimPrice = typeof dim.price === 'string' ? parseFloat(dim.price) : (dim.price || 0);
+      return total + dimPrice;
+    }, 0);
+  };
+
   const calculatePrice = (
     format: AdFormat,
     position: AdPosition,
@@ -91,17 +102,26 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     const dayName = dayMapping[day];
     const dayMultiplier = dailyPricing[dayName] || 1.0;
     const positionMultiplier = position.price_multiplier || 1.0;
-    const basePrice = format.base_price || format.price || 0;
+    
+    // ✅ FIXED: Use correct base price for custom formats
+    let basePrice = 0;
+    
+    if (format.format_type === "custom" || format.custom_dimensions?.length) {
+      // For custom formats, sum all dimension prices
+      basePrice = calculateCustomDimensionsTotalPrice(format);
+    } else {
+      // For standard formats, use base_price or price
+      basePrice = format.base_price || format.price || 0;
+    }
+    
     return Math.round(basePrice * dayMultiplier * positionMultiplier);
   };
 
-  // ✅ FIXED: Better format name for custom dimensions
   const getFormatName = (format: AdFormat): string => {
     if (format.name && format.name.trim() !== "") {
       return format.name;
     }
     
-    // ✅ FIX: Check if it's custom format
     if (format.format_type === "custom" || 
         (format.custom_dimensions && format.custom_dimensions.length > 0)) {
       return "Custom Dimensions";
@@ -122,7 +142,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
           : "Full wrap coverage";
     }
     
-    // ✅ FIX: Better custom dimension display
     if (format.format_type === "custom" || 
         (format.custom_dimensions && format.custom_dimensions.length > 0)) {
       const count = format.custom_dimensions?.length || 0;
@@ -143,7 +162,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
       return "";
     }
     
-    // ✅ FIX: Custom format area display
     if (format.format_type === "custom" || 
         (format.custom_dimensions && format.custom_dimensions.length > 0)) {
       return "Varies by selection";
@@ -153,6 +171,22 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
       return `${format.area_sq_cm} sq cm`;
     }
     return format.area_sq_cm ? `${format.area_sq_cm} sq cm` : "";
+  };
+
+  // ✅ FIXED: Get display price for format card in Indian currency format
+  const getFormatDisplayPrice = (format: AdFormat): string => {
+    if (format.format_type === "custom" || format.custom_dimensions?.length) {
+      // Custom format: show total of all dimensions
+      const totalPrice = calculateCustomDimensionsTotalPrice(format);
+      if (totalPrice === 0) {
+        return `₹${format.price || 0}/sq cm`;
+      }
+      return `₹${Math.round(totalPrice).toLocaleString('en-IN')}`;
+    } else {
+      // Standard format: show base price
+      const price = format.base_price || format.price || 0;
+      return `₹${Math.round(price).toLocaleString('en-IN')}`;
+    }
   };
 
   const getCategoryName = (category: any): string => {
@@ -212,7 +246,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     }),
   };
 
-  // ✅ FIXED: Generate position label from multiplier
   const generatePositionLabel = (multiplier: number): string => {
     const percentage = ((multiplier - 1) * 100).toFixed(0);
     if (percentage === "0") return "Std";
@@ -232,6 +265,82 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
       </div>
     );
   }
+
+  // ✅ NEW: Render format card helper
+  const renderFormatCard = (format: AdFormat) => (
+    <button
+      key={format.id}
+      onClick={() => setSelectedFormat(format)}
+      className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${getCategoryBorderColor(
+        format.category
+      )} ${getCategoryBgColor(
+        format.category,
+        selectedFormat?.id === format.id
+      )}`}
+    >
+      <div className="flex justify-between items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="font-bold text-gray-900 dark:text-white text-sm mb-1 truncate">
+            {getFormatName(format)}
+          </div>
+          <div className="text-xs text-gray-600 dark:text-gray-400">
+            {formatDimensions(format)}
+          </div>
+          {formatArea(format) && (
+            <div className="text-xs text-gray-500 dark:text-gray-500">
+              {formatArea(format)}
+            </div>
+          )}
+          
+          {/* Show custom dimensions details */}
+          {format.custom_dimensions && format.custom_dimensions.length > 0 && (
+            <div className="mt-2 space-y-1">
+              {format.custom_dimensions.slice(0, 2).map((dim, idx) => {
+                const dimPrice = typeof dim.price === 'string' ? parseFloat(dim.price) : (dim.price || 0);
+                return (
+                  <div key={idx} className="text-xs text-gray-500">
+                    • {dim.length} × {dim.width} cm 
+                    {dimPrice > 0 && (
+                      <span className="ml-1 text-gray-400">
+                        (₹{Math.round(dimPrice).toLocaleString('en-IN')})
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+              {format.custom_dimensions.length > 2 && (
+                <div className="text-xs text-gray-400 italic">
+                  +{format.custom_dimensions.length - 2} more
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="text-right flex-shrink-0">
+          {/* ✅ FIXED: Use helper function for display price */}
+          <div className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap">
+            {getFormatDisplayPrice(format)}
+          </div>
+          {/* Show price per sq cm for custom formats as secondary info */}
+          {(format.format_type === "custom" || format.custom_dimensions?.length) && (
+            <div className="text-xs text-gray-500 mt-1">
+              ₹{format.price}/sq cm
+            </div>
+          )}
+        </div>
+      </div>
+      
+      {format.image && (
+        <div className="mt-3 pt-3 border-t border-gray-200">
+          <img 
+            src={format.image} 
+            alt={getFormatName(format)}
+            className="w-full h-24 object-cover rounded-lg border border-gray-200"
+          />
+        </div>
+      )}
+    </button>
+  );
 
   return (
     <div className="space-y-6">
@@ -291,71 +400,7 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                   Standard Formats
                 </h4>
                 <div className="space-y-2">
-                  {groupedFormats.standard.map((format) => (
-                    <button
-                      key={format.id}
-                      onClick={() => setSelectedFormat(format)}
-                      className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${getCategoryBorderColor(
-                        format.category
-                      )} ${getCategoryBgColor(
-                        format.category,
-                        selectedFormat?.id === format.id
-                      )}`}
-                    >
-                      <div className="flex justify-between items-start gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="font-bold text-gray-900 dark:text-white text-sm mb-1 truncate">
-                            {/* ✅ FIXED: Use getFormatName */}
-                            {getFormatName(format)}
-                          </div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400">
-                            {formatDimensions(format)}
-                          </div>
-                          {formatArea(format) && (
-                            <div className="text-xs text-gray-500 dark:text-gray-500">
-                              {formatArea(format)}
-                            </div>
-                          )}
-                          
-                          {/* ✅ FIXED: Show custom dimensions details */}
-                          {format.custom_dimensions && format.custom_dimensions.length > 0 && (
-                            <div className="mt-2 space-y-1">
-                              {format.custom_dimensions.slice(0, 2).map((dim, idx) => (
-                                <div key={idx} className="text-xs text-gray-500">
-                                  • {dim.length} × {dim.width} cm
-                                </div>
-                              ))}
-                              {format.custom_dimensions.length > 2 && (
-                                <div className="text-xs text-gray-400 italic">
-                                  +{format.custom_dimensions.length - 2} more
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <div className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap">
-                            ₹
-                            {(
-                              (format.base_price || format.price) / 1000
-                            ).toFixed(0)}
-                            k
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {/* ✅ FIXED: Display uploaded image */}
-                      {format.image && (
-                        <div className="mt-3 pt-3 border-t border-gray-200">
-                          <img 
-                            src={format.image} 
-                            alt={getFormatName(format)}
-                            className="w-full h-24 object-cover rounded-lg border border-gray-200"
-                          />
-                        </div>
-                      )}
-                    </button>
-                  ))}
+                  {groupedFormats.standard.map(renderFormatCard)}
                 </div>
               </div>
             )}
@@ -370,49 +415,7 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                   </h4>
                 </div>
                 <div className="space-y-2">
-                  {groupedFormats.premium.map((format) => (
-                    <button
-                      key={format.id}
-                      onClick={() => setSelectedFormat(format)}
-                      className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${getCategoryBorderColor(
-                        format.category
-                      )} ${getCategoryBgColor(
-                        format.category,
-                        selectedFormat?.id === format.id
-                      )}`}
-                    >
-                      <div className="flex justify-between items-start gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="font-bold text-gray-900 dark:text-white text-sm mb-1 truncate">
-                            {getFormatName(format)}
-                          </div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400">
-                            {formatDimensions(format)}
-                          </div>
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <div className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap">
-                            ₹
-                            {(
-                              (format.base_price || format.price) / 1000
-                            ).toFixed(0)}
-                            k
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {/* ✅ FIXED: Display uploaded image */}
-                      {format.image && (
-                        <div className="mt-3 pt-3 border-t border-gray-200">
-                          <img 
-                            src={format.image} 
-                            alt={getFormatName(format)}
-                            className="w-full h-24 object-cover rounded-lg border border-gray-200"
-                          />
-                        </div>
-                      )}
-                    </button>
-                  ))}
+                  {groupedFormats.premium.map(renderFormatCard)}
                 </div>
               </div>
             )}
@@ -424,49 +427,7 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                   Special Ad Types
                 </h4>
                 <div className="space-y-2">
-                  {groupedFormats.special.map((format) => (
-                    <button
-                      key={format.id}
-                      onClick={() => setSelectedFormat(format)}
-                      className={`w-full text-left px-4 py-3 rounded-lg border-2 transition-all ${getCategoryBorderColor(
-                        format.category
-                      )} ${getCategoryBgColor(
-                        format.category,
-                        selectedFormat?.id === format.id
-                      )}`}
-                    >
-                      <div className="flex justify-between items-start gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="font-bold text-gray-900 dark:text-white text-sm mb-1 truncate">
-                            {getFormatName(format)}
-                          </div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400">
-                            {formatDimensions(format)}
-                          </div>
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <div className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap">
-                            ₹
-                            {(
-                              (format.base_price || format.price) / 1000
-                            ).toFixed(0)}
-                            k
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {/* ✅ FIXED: Display uploaded image */}
-                      {format.image && (
-                        <div className="mt-3 pt-3 border-t border-gray-200">
-                          <img 
-                            src={format.image} 
-                            alt={getFormatName(format)}
-                            className="w-full h-24 object-cover rounded-lg border border-gray-200"
-                          />
-                        </div>
-                      )}
-                    </button>
-                  ))}
+                  {groupedFormats.special.map(renderFormatCard)}
                 </div>
               </div>
             )}
@@ -491,8 +452,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
             <div className="space-y-3">
               {positions.map((position) => {
                 const isSelected = selectedPosition?.id === position.id;
-                
-                // ✅ FIXED: Generate label from multiplier, use backend label as fallback
                 const displayLabel = position.label || generatePositionLabel(position.price_multiplier);
 
                 return (
@@ -523,7 +482,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                           Multiplier: {position.price_multiplier}x
                         </div>
                       </div>
-                      {/* ✅ FIXED: Show correct label from response */}
                       {displayLabel && displayLabel !== "Std" && (
                         <span
                           className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${isSelected
@@ -603,7 +561,7 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                             : "text-gray-900 dark:text-white"
                           }`}
                       >
-                        ₹{(price / 1000).toFixed(0)}k
+                        ₹{Math.round(price).toLocaleString('en-IN')}
                       </span>
                     </div>
                   </button>
@@ -632,13 +590,13 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
                 whileTap={{ scale: 0.95 }}
                 onClick={() =>
                   toast.success(
-                    `Added ₹${(totalPrice / 1000).toFixed(0)}k to cart!`
+                    `Added ₹${Math.round(totalPrice).toLocaleString('en-IN')} to cart!`
                   )
                 }
-                className="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-6 py-4 rounded-lg font-bold flex items-center justify-center gap-2 hover:from-green-700 hover:to-emerald-700 transition-all text-base w-full sm:w-auto shadow-lg shadow-green-500/50"
+                className="bg-linear-to-r from-green-600 to-emerald-600 text-white px-6 py-4 rounded-lg font-bold flex items-center justify-center gap-2 hover:from-green-700 hover:to-emerald-700 transition-all text-base w-full sm:w-auto shadow-lg shadow-green-500/50"
               >
                 <Plus className="w-5 h-5" />
-                Add ₹{(totalPrice / 1000).toFixed(0)}k
+                Add ₹{Math.round(totalPrice).toLocaleString('en-IN')}
               </motion.button>
             </div>
           </div>
@@ -647,4 +605,3 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     </div>
   );
 }
-  

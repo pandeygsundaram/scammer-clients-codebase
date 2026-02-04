@@ -1,22 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Info, Loader2, Save } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { toast } from "@/hooks/use-toast";
+import { motion } from "motion/react";
+import toast from "react-hot-toast";
 import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
 
 interface GSTConfigurationProps {
   onSave?: (gstRate: number) => void;
 }
+
+// Predefined GST options - ideally these would come from backend
+const GST_OPTIONS = [5, 18, 25];
 
 export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
   const [gstRate, setGstRate] = useState<number>(5);
@@ -32,7 +25,6 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
 
   useEffect(() => {
     void loadGSTRate();
-     
   }, []);
 
   const loadGSTRate = async () => {
@@ -44,10 +36,7 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
       if (!profile) {
         setProfileId(null);
         setGstRate(5);
-        toast({
-          title: "GST Configuration",
-          description: "No profile found yet. Using default GST rate (5%).",
-        });
+        console.log("No profile found yet. Using default GST rate (5%).");
         return;
       }
 
@@ -56,11 +45,7 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
       setProfileId(profile.id);
     } catch (error) {
       console.error("Error loading GST rate:", error);
-      toast({
-        title: "GST Configuration",
-        description: "Failed to load GST configuration.",
-        variant: "destructive",
-      });
+      toast.error("Failed to load GST configuration");
       setGstRate(5);
       setProfileId(null);
     } finally {
@@ -72,18 +57,11 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
     try {
       setSaving(true);
       await agencyProfileAPI.updateGST(gstRate);
-      toast({
-        title: "GST Configuration",
-        description: "GST rate updated successfully.",
-      });
+      toast.success("GST rate updated successfully");
       onSave?.(gstRate);
     } catch (error) {
       console.error("Error saving GST rate:", error);
-      toast({
-        title: "GST Configuration",
-        description: "Failed to save GST rate.",
-        variant: "destructive",
-      });
+      toast.error("Failed to save GST rate");
     } finally {
       setSaving(false);
     }
@@ -91,107 +69,131 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
 
   if (loading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>GST Configuration</CardTitle>
-          <CardDescription>
-            Set the Goods and Services Tax rate for ad bookings
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <span>Loading GST configuration…</span>
-        </CardContent>
-      </Card>
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden max-w-2xl">
+        <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
+          <h3 className="text-lg font-medium text-slate-800">GST Configuration</h3>
+          <p className="text-sm text-slate-500 mt-1">Set the Goods and Services Tax rate for ad bookings</p>
+        </div>
+        <div className="p-6 flex items-center justify-center gap-2 text-slate-500">
+          <Loader2 className="h-5 w-5 animate-spin text-[#4880FF]" />
+          <span className="text-sm">Loading GST configuration…</span>
+        </div>
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>GST Configuration</CardTitle>
-        <CardDescription>
-          Set the Goods and Services Tax rate for ad bookings
-        </CardDescription>
-      </CardHeader>
+    <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden max-w-2xl">
+      <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
+        <h3 className="text-lg font-medium text-slate-800">GST Configuration</h3>
+        <p className="text-sm text-slate-500 mt-1">Set the Goods and Services Tax rate for ad bookings</p>
+      </div>
 
-      <CardContent className="space-y-6">
-        <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 p-4">
-          <Info className="mt-0.5 h-4 w-4 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">
-            GST is applied on top of the final calculated price (Base Price ×
-            Position × Day). Total Payable = Final Price + (Final Price × GST
-            Rate / 100).
+      <div className="p-6 space-y-6">
+        {/* Info Box */}
+        <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+          <p className="text-xs text-blue-700 leading-relaxed">
+            <span className="font-semibold">Calculation Note:</span> GST is applied on top of the final calculated price (Base Price × Position × Day). 
+            Total Payable = Final Price + (Final Price × GST Rate / 100).
           </p>
         </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="gstRate">GST Rate (%)</Label>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              id="gstRate"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              max={100}
-              step={0.01}
-              value={Number.isFinite(gstRate) ? gstRate : 0}
-              onChange={(e) => {
-                const next = Number(e.target.value);
-                setGstRate(Number.isFinite(next) ? next : 0);
-              }}
-              className="sm:max-w-[220px]"
-            />
-            <div className="text-sm text-muted-foreground">
-              Multiplier:{" "}
-              <span className="font-medium">{multiplier.toFixed(2)}x</span>
+        {/* GST Rate Selection */}
+        <div className="space-y-3">
+          <label className="block text-sm font-medium text-slate-700">
+            GST Rate (%)
+          </label>
+          
+          <div className="flex gap-3">
+            {GST_OPTIONS.map((rate) => (
+              <motion.button
+                key={rate}
+                type="button"
+                onClick={() => setGstRate(rate)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className={`relative h-14 w-24 rounded-lg border-2 transition-all ${
+                  gstRate === rate
+                    ? "border-[#4880FF] bg-[#F0F5FF]"
+                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex flex-col items-center justify-center h-full">
+                  <span className={`text-xl font-bold ${
+                    gstRate === rate ? "text-[#4880FF]" : "text-slate-900"
+                  }`}>
+                    {rate}%
+                  </span>
+                  <span className={`text-[10px] mt-0.5 ${
+                    gstRate === rate ? "text-[#4880FF]" : "text-slate-500"
+                  }`}>
+                    {(1 + rate / 100).toFixed(2)}x
+                  </span>
+                </div>
+                
+                {gstRate === rate && (
+                  <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-[#4880FF] rounded-full flex items-center justify-center">
+                    <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                )}
+              </motion.button>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between pt-1">
+            <p className="text-xs text-slate-500">Selected Rate: {gstRate}%</p>
+            <div className="text-xs text-slate-500">
+              Multiplier: <span className="font-medium text-[#4880FF]">{multiplier.toFixed(2)}x</span>
             </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-border p-4">
-          <div className="mb-3 text-sm font-medium">Example Calculation</div>
-          <div className="grid gap-2 text-sm">
+        {/* Example Calculation */}
+        <div className="bg-[#F8FAFC] p-4 rounded-lg border border-slate-100">
+          <p className="text-xs font-medium text-slate-600 mb-3">Example Calculation:</p>
+          <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Cost</span>
-              <span className="font-medium">
-                ₹{exampleCost.toLocaleString("en-IN")}
-              </span>
+              <span className="text-slate-600">Cost</span>
+              <span className="font-medium text-slate-900">₹{exampleCost.toLocaleString("en-IN")}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">GST ({gstRate}%)</span>
-              <span className="font-medium">
-                + ₹{gstAmount.toLocaleString("en-IN")}
-              </span>
+              <span className="text-slate-600">GST ({gstRate}%)</span>
+              <span className="font-medium text-slate-900">+ ₹{gstAmount.toLocaleString("en-IN")}</span>
             </div>
-            <div className="flex items-center justify-between border-t border-border pt-2">
-              <span className="text-muted-foreground">Total</span>
-              <span className="font-semibold">
-                ₹{totalAmount.toLocaleString("en-IN")}
-              </span>
+            <div className="h-px bg-slate-200 my-2"></div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600">Total</span>
+              <span className="font-semibold text-slate-900">₹{totalAmount.toLocaleString("en-IN")}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="text-xs text-muted-foreground">
-            {profileId ? `Profile: ${profileId}` : "Profile: not created yet"}
-          </div>
-          <Button onClick={handleSave} disabled={saving}>
+        {/* Save Button */}
+        <div className="pt-2">
+          <motion.button
+            onClick={handleSave}
+            disabled={saving}
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.99 }}
+            className="h-11 bg-[#4880FF] hover:bg-[#3b6acc] text-white font-medium text-sm shadow-sm px-6 rounded-md flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+          >
             {saving ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 Saving…
               </>
             ) : (
               <>
-                <Save className="mr-2 h-4 w-4" />
+                <Save className="h-4 w-4" />
                 Save Changes
               </>
             )}
-          </Button>
+          </motion.button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
