@@ -1,11 +1,11 @@
-// lib/api/adFormats.ts - FIXED VERSION
+// lib/api/adFormats.ts - UPDATED WITH BETTER LOGGING
 
 import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
 export interface AdFormat {
   id: string | number;
   name?: string;
-  category: string;
+  category: string | { id: string; name: string };
   dimensions?: string;
   area_sq_cm?: number;
   length_cm?: number;
@@ -21,6 +21,7 @@ export interface AdFormat {
     length: number;
     width: number;
     image?: string;
+    price?: number | string; // ✅ Backend returns pre-calculated price for each dimension
   }>;
   created_at?: string;
   updated_at?: string;
@@ -70,7 +71,6 @@ export const adFormatsAPI = {
 
       console.log('🔍 Fetching ad formats...');
 
-      // ✅ FIX: Remove media_type filter - it's preventing formats from showing
       const urls = [
         `${API_ENDPOINTS.adFormat.getAll}?page_size=100`,
         API_ENDPOINTS.adFormat.getAll,
@@ -120,11 +120,12 @@ export const adFormatsAPI = {
             console.log('✅ Found formats in root array:', formats.length);
           }
 
-          // Log each format's details
+          // Log detailed format info
           if (formats.length > 0) {
+            console.log('📦 First format full structure:', JSON.stringify(formats[0], null, 2));
             console.log('📦 Format details:');
             formats.forEach((f, i) => {
-              console.log(`  ${i + 1}. ${f.name || 'Unnamed'} - media_type: ${f.media_type || 'none'}, newspaper_id: ${f.newspaper_id || 'none'}`);
+              console.log(`  ${i + 1}. ${f.name || 'Unnamed'} - type: ${f.format_type || 'none'}, media_type: ${f.media_type || 'none'}, has_custom_dims: ${!!f.custom_dimensions}`);
             });
           }
 
@@ -182,15 +183,12 @@ export const adFormatsAPI = {
     const formData = new FormData();
 
     if (format.format_type === "standard") {
-      // ✅ FIX: Add ALL required fields including media_type
       formData.append("name", format.name);
       formData.append("category", format.category);
       formData.append("dimensions", format.dimensions);
       formData.append("area_sq_cm", format.area_sq_cm.toString());
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
-      
-      // ✅ CRITICAL FIX: Add media_type field
       formData.append("media_type", "newsagency");
 
       if (format.image) {
@@ -204,15 +202,14 @@ export const adFormatsAPI = {
         area_sq_cm: format.area_sq_cm,
         price: format.price,
         format_type: format.format_type,
-        media_type: "newsagency", // ✅ Now actually sent
+        media_type: "newsagency",
         has_image: !!format.image,
       });
     } else {
-      // ✅ FIX: Add media_type for custom format too
       formData.append("category", format.category);
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
-      formData.append("media_type", "newsagency"); // ✅ Added
+      formData.append("media_type", "newsagency");
 
       format.custom_dimensions.forEach((dim, index) => {
         formData.append(
@@ -232,12 +229,12 @@ export const adFormatsAPI = {
         category: format.category,
         price: format.price,
         format_type: format.format_type,
-        media_type: "newsagency", // ✅ Now logged and sent
+        media_type: "newsagency",
         custom_dimensions_count: format.custom_dimensions.length,
+        custom_dimensions: format.custom_dimensions.map(d => ({ length: d.length, width: d.width })),
       });
     }
 
-    // ✅ IMPROVED ERROR HANDLING
     console.log('🚀 Sending request to:', API_ENDPOINTS.adFormat.create);
     
     const response = await fetch(API_ENDPOINTS.adFormat.create, {
@@ -249,7 +246,6 @@ export const adFormatsAPI = {
     console.log('📡 Response status:', response.status, response.statusText);
 
     if (!response.ok) {
-      // ✅ BETTER ERROR PARSING
       let error;
       const contentType = response.headers.get('content-type');
       
@@ -271,10 +267,8 @@ export const adFormatsAPI = {
         url: API_ENDPOINTS.adFormat.create,
       });
 
-      // ✅ PARSE VALIDATION ERRORS
       let errorMessage = error.message || `HTTP ${response.status}`;
 
-      // Handle Django validation errors
       if (error.errors && typeof error.errors === 'object') {
         const validationErrors: string[] = [];
         for (const [field, messages] of Object.entries(error.errors)) {
@@ -288,7 +282,6 @@ export const adFormatsAPI = {
           errorMessage = `Validation Error: ${validationErrors.join('; ')}`;
         }
       } else if (typeof error === 'object' && !error.message) {
-        // Direct field errors
         const validationErrors: string[] = [];
         for (const [field, messages] of Object.entries(error)) {
           if (field !== 'status' && field !== 'status_code') {
@@ -308,19 +301,30 @@ export const adFormatsAPI = {
     }
 
     const result = await response.json();
-    console.log("✅ Format created successfully!", result);
+    console.log("✅ Format created successfully!");
+    console.log("📦 Full response structure:", JSON.stringify(result, null, 2));
 
-    // Log the created format details (if available)
-    if (result?.data && typeof result.data === 'object' && Object.keys(result.data).length > 0) {
-      console.log("📦 Created format details:", {
-        id: result.data.id,
-        name: result.data.name,
-        media_type: result.data.media_type,
-        newspaper_id: result.data.newspaper_id,
-        category: result.data.category,
-      });
+    // Check what the backend actually returned
+    if (result?.data) {
+      console.log("📦 Response data type:", typeof result.data);
+      console.log("📦 Response data keys:", Object.keys(result.data || {}));
+      
+      if (Object.keys(result.data).length > 0) {
+        console.log("📦 Created format details:", {
+          id: result.data.id,
+          name: result.data.name,
+          format_type: result.data.format_type,
+          media_type: result.data.media_type,
+          newspaper_id: result.data.newspaper_id,
+          category: result.data.category,
+          custom_dimensions: result.data.custom_dimensions,
+          price: result.data.price,
+        });
+      } else {
+        console.warn("⚠️ Backend returned empty data object - format created but details not returned");
+      }
     } else {
-      console.warn("⚠️ Backend returned empty data object - format created but details not returned");
+      console.warn("⚠️ No 'data' field in response:", Object.keys(result));
     }
 
     const createdFormat = result?.data || result;
