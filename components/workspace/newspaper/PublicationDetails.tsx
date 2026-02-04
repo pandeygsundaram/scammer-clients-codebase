@@ -1,4 +1,4 @@
-// components/workspace/newspaper/PublicationDetails.tsx - WITH LANGUAGE API
+// components/workspace/newspaper/PublicationDetails.tsx - CLEAN VERSION
 
 "use client";
 
@@ -262,177 +262,207 @@ export function PublicationDetails({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-gray-900 rounded-xl border-2 border-gray-200 dark:border-gray-800 p-6 md:p-8 shadow-sm"
+      className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden shadow-sm"
+      style={{ fontFamily: 'Poppins, sans-serif' }}
     >
-      <div className="mb-6">
-        <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white mb-2">
+      {/* Form Header */}
+      <div className="bg-gradient-to-r from-slate-50 to-white dark:from-gray-800 dark:to-gray-900 px-8 py-6 border-b border-slate-200 dark:border-gray-800">
+        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
           Publication Details
-        </h2>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Update your publication&apos;s profile. All fields are optional.
+        </h3>
+        <p className="text-sm text-slate-600 dark:text-gray-400">
+          {isInitialSetup 
+            ? "Fill in your publication information to complete the setup."
+            : "Update your publication's profile information. All fields are optional."}
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-              Newspaper Name
-            </label>
-            <input
-              type="text"
-              value={formData.newspaperName}
-              onChange={(e) =>
-                handleInputChange("newspaperName", e.target.value)
-              }
-              placeholder="Daily Karnataka"
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white placeholder:text-gray-400"
-            />
+      {/* Form Body */}
+      <form onSubmit={handleSubmit} className="p-8">
+        <div className="space-y-6">
+          {/* Row 1: Newspaper Name & Est. Year */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+                Newspaper Name
+              </label>
+              <input
+                type="text"
+                value={formData.newspaperName}
+                onChange={(e) =>
+                  handleInputChange("newspaperName", e.target.value)
+                }
+                placeholder="Daily Karnataka"
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+                Established Year
+              </label>
+              <input
+                type="text"
+                value={formData.establishedYear}
+                onChange={(e) =>
+                  handleInputChange("establishedYear", e.target.value)
+                }
+                placeholder="1984"
+                maxLength={4}
+                pattern="[0-9]{0,4}"
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-              Est. Year
-            </label>
-            <input
-              type="text"
-              value={formData.establishedYear}
-              onChange={(e) =>
-                handleInputChange("establishedYear", e.target.value)
-              }
-              placeholder="1984"
-              maxLength={4}
-              pattern="[0-9]{0,4}"
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white placeholder:text-gray-400"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-              Language
-            </label>
-            <select
-              value={formData.languageId}
-              onChange={(e) => handleLanguageChange(e.target.value)}
-              disabled={languagesLoading}
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white appearance-none cursor-pointer disabled:opacity-50"
-            >
-              <option value="">
-                {languagesLoading ? "Loading languages..." : "Select Language"}
-              </option>
-              {!languagesLoading &&
-                languages.map((lang) => (
-                  <option key={lang.id} value={lang.id}>
-                    {lang.name}
+          {/* Row 2: Language & Schedule */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+                Language
+              </label>
+              <div className="relative">
+                <select
+                  value={formData.languageId}
+                  onChange={(e) => handleLanguageChange(e.target.value)}
+                  disabled={languagesLoading}
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                >
+                  <option value="">
+                    {languagesLoading ? "Loading languages..." : "Select Language"}
                   </option>
-                ))}
-            </select>
-            {!languagesLoading && languages.length === 0 && (
-              <p className="text-xs text-red-500 mt-1">
-                ⚠️ Failed to load languages. Please refresh the page.
+                  {!languagesLoading &&
+                    languages.map((lang) => (
+                      <option key={lang.id} value={lang.id}>
+                        {lang.name}
+                      </option>
+                    ))}
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                  <svg className="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+                  </svg>
+                </div>
+              </div>
+              {!languagesLoading && languages.length === 0 && (
+                <p className="text-xs text-red-500 mt-2 flex items-center gap-1">
+                  <span>⚠️</span>
+                  <span>Failed to load languages. Please refresh the page.</span>
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+                Schedule
+              </label>
+              <div className="relative">
+                <select
+                  value={formData.schedule}
+                  onChange={(e) => handleInputChange("schedule", e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all"
+                >
+                  <option value="">Select Schedule</option>
+                  <option value="daily">Daily</option>
+                  <option value="Daily Morning">Daily Morning</option>
+                  <option value="Daily Evening">Daily Evening</option>
+                  <option value="Weekly">Weekly</option>
+                  <option value="Bi-Weekly">Bi-Weekly</option>
+                  <option value="Monthly">Monthly</option>
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                  <svg className="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 3: Readership & Circulation */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+                Readership
+              </label>
+              <input
+                type="text"
+                value={formData.readership}
+                onChange={(e) => handleInputChange("readership", e.target.value)}
+                placeholder="1.2 Million"
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
+              />
+              <p className="text-xs text-slate-500 dark:text-gray-400 mt-2">
+                e.g., &quot;1.2 Million&quot; or &quot;23M&quot;
               </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+                Circulation
+              </label>
+              <input
+                type="text"
+                value={formData.circulation}
+                onChange={(e) => handleInputChange("circulation", e.target.value)}
+                placeholder="450,000"
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all"
+              />
+              <p className="text-xs text-slate-500 dark:text-gray-400 mt-2">
+                e.g., &quot;450,000&quot; or &quot;2.5M&quot;
+              </p>
+            </div>
+          </div>
+
+          {/* Row 4: Description */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+              Description
+            </label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => handleInputChange("description", e.target.value)}
+              placeholder="Leading Kannada newspaper with extensive reach across Karnataka. Specializing in breaking news, politics, and business coverage."
+              rows={4}
+              className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white resize-none placeholder:text-slate-400 transition-all"
+            />
+            <p className="text-xs text-slate-500 dark:text-gray-400 mt-2">
+              Brief description of your publication and its coverage areas
+            </p>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex justify-end gap-3 pt-6 border-t border-slate-200 dark:border-gray-800">
+            {!isInitialSetup && hasChanges && (
+              <button
+                type="button"
+                onClick={handleDiscard}
+                disabled={isSaving}
+                className="px-6 py-3 bg-white dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-300 dark:border-gray-700 rounded-xl font-medium hover:bg-slate-50 dark:hover:bg-gray-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <X className="w-4.5 h-4.5" />
+                Discard Changes
+              </button>
             )}
-          </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-              Schedule
-            </label>
-            <select
-              value={formData.schedule}
-              onChange={(e) => handleInputChange("schedule", e.target.value)}
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white appearance-none cursor-pointer"
-            >
-              <option value="">Select Schedule</option>
-              <option value="daily">Daily</option>
-              <option value="Daily Morning">Daily Morning</option>
-              <option value="Daily Evening">Daily Evening</option>
-              <option value="Weekly">Weekly</option>
-              <option value="Bi-Weekly">Bi-Weekly</option>
-              <option value="Monthly">Monthly</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-              Readership
-            </label>
-            <input
-              type="text"
-              value={formData.readership}
-              onChange={(e) => handleInputChange("readership", e.target.value)}
-              placeholder="1.2 Million"
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white placeholder:text-gray-400"
-            />
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              e.g., &quot;1.2 Million&quot; or &quot;23M&quot;
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-              Circulation
-            </label>
-            <input
-              type="text"
-              value={formData.circulation}
-              onChange={(e) => handleInputChange("circulation", e.target.value)}
-              placeholder="450,000"
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white placeholder:text-gray-400"
-            />
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              e.g., &quot;450,000&quot; or &quot;2.5M&quot;
-            </p>
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-            Description
-          </label>
-          <textarea
-            value={formData.description}
-            onChange={(e) => handleInputChange("description", e.target.value)}
-            placeholder="Leading Kannada newspaper with extensive reach across Karnataka."
-            rows={4}
-            className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-white resize-none placeholder:text-gray-400"
-          />
-        </div>
-
-        <div className="flex justify-end gap-3 pt-4">
-          {!isInitialSetup && hasChanges && (
             <button
-              type="button"
-              onClick={handleDiscard}
-              disabled={isSaving}
-              className="px-6 py-3 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-2 border-gray-300 dark:border-gray-700 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              type="submit"
+              disabled={isSaving || languagesLoading}
+              className="px-8 py-3 bg-[#4880FF] hover:bg-[#386fe5] text-white rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2.5 min-w-[180px] justify-center shadow-lg shadow-[#4880FF]/25"
             >
-              <X className="w-5 h-5" />
-              Discard Changes
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-5 h-5" />
+                  <span>{isInitialSetup ? "Complete Setup" : "Save Changes"}</span>
+                </>
+              )}
             </button>
-          )}
-
-          <button
-            type="submit"
-            disabled={isSaving || languagesLoading}
-            className="px-6 py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-semibold hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 min-w-[160px] justify-center"
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="w-5 h-5" />
-                Save Settings
-              </>
-            )}
-          </button>
+          </div>
         </div>
       </form>
     </motion.div>
