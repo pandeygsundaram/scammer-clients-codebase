@@ -1,9 +1,9 @@
-// components/workspace/positions/PositionsSection.tsx - FIXED LABELS
+// components/workspace/positions/PositionsSection.tsx - UPDATED DESIGN
 "use client";
 
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Plus, Edit2, Trash2, MapPin, X, Save } from "lucide-react";
+import { Plus, Edit2, Trash2, MapPin, X, Save, Info } from "lucide-react";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import toast from "react-hot-toast";
 
@@ -150,43 +150,28 @@ export default function PositionsSection({
   const editIncrease = ((editMultiplier - 1) * 100).toFixed(0);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       {/* Add New Position OR Edit Position */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="px-6 py-5 border-b border-gray-200">
-          <h3 className="text-xl font-semibold text-gray-900">
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
+        <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
+          <h3 className="text-lg font-medium text-slate-800">
             {editingPosition ? "Edit Position" : "Add New Position"}
           </h3>
         </div>
 
         <div className="p-6">
           {editingPosition ? (
-            <form onSubmit={handleUpdateSubmit} className="space-y-5">
+            <form onSubmit={handleUpdateSubmit} className="space-y-4">
               {/* Calculation Note */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
-                <div className="flex-shrink-0">
-                  <svg
-                    className="w-5 h-5 text-blue-600 mt-0.5"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-sm text-blue-800">
-                    <span className="font-semibold">Calculation Note:</span>{" "}
-                    Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
-                  </p>
-                </div>
+              <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+                <p className="text-xs text-blue-700 leading-relaxed">
+                  <span className="font-semibold">Calculation Note:</span> This multiplier applies to the <span className="font-semibold">Format Base Price</span>. Final Cost = Format Price × Position Multiplier × Day Multiplier.
+                </p>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">
                   Position Name
                 </label>
                 <input
@@ -195,13 +180,13 @@ export default function PositionsSection({
                   onChange={(e) =>
                     setEditFormData({ ...editFormData, name: e.target.value })
                   }
-                  className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
                   required
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">
                   Price Multiplier
                 </label>
                 <input
@@ -215,10 +200,10 @@ export default function PositionsSection({
                       price_multiplier: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
                   required
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-slate-500">
                   {editIncrease === "0"
                     ? "Standard pricing (no change)"
                     : `${
@@ -229,13 +214,13 @@ export default function PositionsSection({
                 </p>
               </div>
 
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm text-gray-700 mb-1">
+              <div className="bg-[#F0F5FF] p-4 rounded-lg border border-[#D6E4FF]">
+                <p className="text-xs font-medium text-slate-600 mb-1">
                   Example Calculation:
                 </p>
-                <p className="text-base font-semibold text-blue-700">
-                  Base ₹{basePrice.toLocaleString()} → Final ₹
-                  {editFinalPrice.toLocaleString()}
+                <p className="text-sm text-[#4880FF] font-medium">
+                  Base ₹{basePrice.toLocaleString('en-IN')} <span className="mx-1">→</span> Final ₹
+                  {editFinalPrice.toLocaleString('en-IN')}
                 </p>
               </div>
 
@@ -245,9 +230,9 @@ export default function PositionsSection({
                   disabled={loading}
                   whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.99 }}
-                  className="flex-1 bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600 transition-all disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
+                  className="flex-1 h-11 bg-[#4880FF] hover:bg-[#3b6acc] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50 rounded-md flex items-center justify-center gap-2"
                 >
-                  <Save className="w-5 h-5" />
+                  <Save className="w-4 h-4" />
                   {loading ? "Updating..." : "Update Position"}
                 </motion.button>
 
@@ -256,39 +241,24 @@ export default function PositionsSection({
                   onClick={handleCancelEdit}
                   whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.99 }}
-                  className="px-6 bg-white text-gray-700 font-semibold py-3 rounded-lg border border-gray-300 hover:bg-gray-50 transition-all"
+                  className="px-6 h-11 bg-white text-slate-700 font-medium rounded-md border border-slate-300 hover:bg-slate-50 transition-all"
                 >
                   Cancel
                 </motion.button>
               </div>
             </form>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {/* Calculation Note */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
-                <div className="flex-shrink-0">
-                  <svg
-                    className="w-5 h-5 text-blue-600 mt-0.5"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-sm text-blue-800">
-                    <span className="font-semibold">Calculation Note:</span>{" "}
-                    Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
-                  </p>
-                </div>
+              <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+                <p className="text-xs text-blue-700 leading-relaxed">
+                  <span className="font-semibold">Calculation Note:</span> Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
+                </p>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">
                   Position Name
                 </label>
                 <input
@@ -298,13 +268,13 @@ export default function PositionsSection({
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
                   required
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">
                   Price Multiplier
                 </label>
                 <input
@@ -319,10 +289,10 @@ export default function PositionsSection({
                       price_multiplier: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
                   required
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-slate-500">
                   {multiplier === 1.0
                     ? "Standard pricing (no change)"
                     : `${Number(increase) >= 0 ? "+" : ""}${increase}% ${
@@ -331,105 +301,116 @@ export default function PositionsSection({
                 </p>
               </div>
 
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm text-gray-700 mb-1">
+              <div className="bg-[#F0F5FF] p-4 rounded-lg border border-[#D6E4FF]">
+                <p className="text-xs font-medium text-slate-600 mb-1">
                   Example Calculation:
                 </p>
-                <p className="text-base font-semibold text-blue-700">
-                  Base ₹{basePrice.toLocaleString()} → Final ₹
-                  {finalPrice.toLocaleString()}
+                <p className="text-sm text-[#4880FF] font-medium">
+                  Base ₹{basePrice.toLocaleString('en-IN')} <span className="mx-1">→</span> Final ₹
+                  {finalPrice.toLocaleString('en-IN')}
                 </p>
               </div>
 
-              <motion.button
-                type="submit"
-                disabled={loading}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                className="w-full bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600 transition-all disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
-              >
-                <Plus className="w-5 h-5" />
-                {loading ? "Adding..." : "Add Position"}
-              </motion.button>
+              <div className="pt-2">
+                <motion.button
+                  type="submit"
+                  disabled={loading}
+                  whileHover={{ scale: 1.01 }}
+                  whileTap={{ scale: 0.99 }}
+                  className="w-full h-11 bg-[#4880FF] hover:bg-[#3b6acc] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50 rounded-md flex items-center justify-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  {loading ? "Adding..." : "Add Position"}
+                </motion.button>
+              </div>
             </form>
           )}
         </div>
       </div>
 
       {/* Current Positions */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="px-6 py-5 border-b border-gray-200">
-          <h3 className="text-xl font-semibold text-gray-900">
-            Current Positions
-          </h3>
-          <p className="text-sm text-gray-500 mt-1">
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full">
+        <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
+          <h3 className="text-lg font-medium text-slate-800">Current Positions</h3>
+          <p className="text-sm text-slate-500 mt-1">
             Manage price multipliers for different ad positions
           </p>
         </div>
 
-        <div className="p-6">
+        <div className="p-6 bg-white flex-1 overflow-y-auto max-h-[700px]">
           {positions.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <MapPin className="w-8 h-8 text-gray-400" />
+            <div className="flex flex-col items-center justify-center h-64 text-slate-400 border-2 border-dashed border-slate-100 rounded-xl bg-slate-50/50">
+              <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm border border-slate-100">
+                <MapPin size={24} className="opacity-50" />
               </div>
-              <p className="text-gray-500 text-base">No positions added yet</p>
+              <p className="text-sm font-medium text-slate-600">
+                No positions added yet
+              </p>
+              <p className="text-xs mt-1 text-slate-400">
+                Add your first position to see it here
+              </p>
             </div>
           ) : (
             <div className="space-y-4">
               {positions.map((position, index) => {
                 // ✅ FIXED: Always generate label from multiplier
                 const displayLabel = generateLabel(position.price_multiplier);
-                const examplePrice = (
-                  100000 * position.price_multiplier
-                ).toLocaleString();
+                const examplePrice = (100000 * position.price_multiplier);
 
                 return (
                   <motion.div
                     key={position.id}
-                    initial={{ opacity: 0, y: 5 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                    className="bg-white rounded-lg border border-gray-200 p-5 hover:border-gray-300 hover:shadow-sm transition-all"
+                    transition={{ delay: index * 0.03 }}
+                    className="p-5 rounded-xl border border-slate-100 bg-white shadow-sm hover:shadow-md hover:border-[#D6E4FF] transition-all"
                   >
                     <div className="flex justify-between items-start mb-3">
-                      <div className="flex-1">
-                        <h4 className="text-lg font-semibold text-gray-900 mb-1">
-                          {position.name}
-                        </h4>
-                        <p className="text-sm text-gray-600">
-                          Multiplier:{" "}
-                          <span className="font-medium">
-                            {position.price_multiplier}x
-                          </span>
-                        </p>
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#F0F5FF] text-[#4880FF] flex items-center justify-center text-xs font-bold">
+                          #{index + 1}
+                        </div>
+                        <div>
+                          <h4 className="text-base font-medium text-slate-900">{position.name}</h4>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Multiplier: {position.price_multiplier}x
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                      <div className="flex items-center gap-3">
+                        <span className="text-[10px] font-medium border border-[#D6E4FF] text-slate-600 bg-[#F0F5FF] px-2 py-0.5 rounded">
                           {displayLabel}
                         </span>
-                        <button
-                          onClick={() => handleEdit(position)}
-                          className="p-2 hover:bg-gray-100 text-gray-600 rounded-lg transition-colors"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(position.id)}
-                          className="p-2 hover:bg-gray-100 text-gray-600 rounded-lg transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => handleEdit(position)}
+                            className="p-1.5 text-slate-400 hover:text-[#4880FF] transition-colors rounded-lg"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(position.id)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 transition-colors rounded-lg"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
+                    
+                    <p className="text-sm text-slate-600 mb-3 font-normal">
+                      {position.price_multiplier === 1.0
+                        ? "Standard pricing (no change)"
+                        : position.price_multiplier > 1.0
+                        ? `+${((position.price_multiplier - 1) * 100).toFixed(0)}% price increase`
+                        : `${((1 - position.price_multiplier) * 100).toFixed(0)}% price decrease`}
+                    </p>
 
-                    <div className="mt-3 pt-3 border-t border-gray-100">
-                      <p className="text-sm text-gray-600">
-                        Example: <span className="text-gray-500">100k →</span>{" "}
-                        <span className="font-semibold">₹{examplePrice}</span>
-                      </p>
+                    <div className="bg-slate-50 p-3 rounded-lg text-xs font-normal text-slate-600 border border-slate-100 flex items-center justify-between">
+                      <span>Example: ₹100k <span className="text-slate-400">→</span></span>
+                      <span className="font-medium text-slate-900">₹{(examplePrice / 1000).toFixed(0)}k</span>
                     </div>
                   </motion.div>
                 );
