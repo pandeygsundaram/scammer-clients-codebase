@@ -22,3 +22,12 @@ export const savePayments = async (paymentData: FormData) => {
 export const saveVisibility = async (visibility: FormData) => {
   return api.uploadPatch(`/accounts/payment-details/`, visibility)
 }
+
+export const fetchJobDetails = async (jobId: string) => {
+  return api.getWithParams(
+    "/audition-projects/audition-listing/",
+    {
+      production: jobId,
+    },
+  );
+}

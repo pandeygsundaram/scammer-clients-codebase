@@ -56,15 +56,22 @@ interface AuditionRole {
 
 interface JobDetailsPageProps {
   job: any;
+  jobId: any;
   selectedRoleId?: string | null;
 }
 
-export function JobDetailsPage({ job, selectedRoleId }: JobDetailsPageProps) {
+export function JobDetailsPage({
+  job,
+  jobId,
+  selectedRoleId,
+}: JobDetailsPageProps) {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [selectedRoleData, setSelectedRoleData] = useState<any>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const router = useRouter();
+  const [isDrawerMounted, setIsDrawerMounted] = useState(false);
+  const auditions = job.audition_role;
 
   const [applicationStep, setApplicationStep] = useState<
     "details" | "selection" | "success"
@@ -91,24 +98,28 @@ export function JobDetailsPage({ job, selectedRoleId }: JobDetailsPageProps) {
 
   const openDrawerWithRole = async (roleId: string) => {
     if (!roleId) return;
-    let data;
-    if (selectedRoleData !== null && roleId === selectedRoleData.id) {
-      data = selectedRoleData;
-    } else {
-      data = await fetchRoleDetails(roleId);
-      if (!data) return;
-    }
+
+    const res: any = auditions.find((el: any) => el.id === roleId);
+
     setSelectedRole(roleId);
-    setSelectedRoleData(data);
-    setIsDrawerOpen(true);
+    setSelectedRoleData(res);
+
+    setIsDrawerMounted(true); // mount first
+    requestAnimationFrame(() => {
+      setIsDrawerOpen(true); // then animate in
+    });
+
     setApplicationStep("details");
     setBgSelection({ male: 0, female: 0, child: 0 });
   };
 
   const closeDrawer = () => {
-    setIsDrawerOpen(false);
-    setSelectedRole(null);
-    // setSelectedRoleData(null);
+    setIsDrawerOpen(false); // trigger slide-out
+
+    setTimeout(() => {
+      setIsDrawerMounted(false); // unmount after animation
+      setSelectedRole(null);
+    }, 300); // must match transition duration
   };
 
   useEffect(() => {
@@ -180,13 +191,6 @@ export function JobDetailsPage({ job, selectedRoleId }: JobDetailsPageProps) {
                   </>
                 )}
               </div>
-              {/* <Button
-                onClick={onBack}
-                variant="ghost"
-                className="w-9 h-9 p-0 hover:bg-zinc-100 rounded-full text-zinc-500 hover:text-zinc-900 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </Button> */}
             </div>
           </div>
         </div>
@@ -449,25 +453,34 @@ export function JobDetailsPage({ job, selectedRoleId }: JobDetailsPageProps) {
                 </div>
               </div>
 
-              {isDrawerOpen && (
+              {isDrawerMounted && (
                 <>
+                  {/* Backdrop */}
                   <div
-                    className="fixed inset-0 bg-black/30 z-40"
-                    onClick={() => closeDrawer()}
+                    onClick={closeDrawer}
+                    className={`fixed inset-0 bg-black/20 z-40 transition-opacity duration-300 ${
+                      isDrawerOpen ? "opacity-100" : "opacity-0"
+                    }`}
                   />
 
-                  <RoleDetailsDrawer
-                    setSelectedRole={closeDrawer}
-                    role={selectedRoleData} // ✅ API DATA
-                    job={job} // ✅ original job
-                    // toggleRole={toggleRole}
-                    applicationStep={applicationStep}
-                    setApplicationStep={setApplicationStep}
-                    bgSelection={bgSelection}
-                    setBgSelection={setBgSelection}
-                    handleBgApply={handleBgApply}
-                    handleShare={handleShare}
-                  />
+                  {/* Drawer */}
+                  <div
+                    className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[420px] md:w-[480px] bg-white shadow-2xl transition-transform duration-300 cubic-bezier(0.22, 1, 0.36, 1) ${
+                      isDrawerOpen ? "translate-x-0" : "translate-x-full"
+                    }`}
+                  >
+                    <RoleDetailsDrawer
+                      setSelectedRole={closeDrawer}
+                      role={selectedRoleData}
+                      job={job}
+                      applicationStep={applicationStep}
+                      setApplicationStep={setApplicationStep}
+                      bgSelection={bgSelection}
+                      setBgSelection={setBgSelection}
+                      handleBgApply={handleBgApply}
+                      handleShare={handleShare}
+                    />
+                  </div>
                 </>
               )}
             </div>

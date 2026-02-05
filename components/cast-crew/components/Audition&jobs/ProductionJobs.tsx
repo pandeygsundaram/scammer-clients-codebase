@@ -296,7 +296,7 @@ export default function ProductionJobs({
                         </div>
 
                         <button
-                          className="group relative h-8 px-3 text-[rgb(66,66,77)] bg-transparent hover:text-zinc-900 text-xs font-bold transition-colors flex items-center gap-1.5 text-[14px]"
+                          className="group cursor-pointer relative h-8 px-3 text-[rgb(66,66,77)] bg-transparent hover:text-zinc-900 text-xs font-bold transition-colors flex items-center gap-1.5 text-[14px]"
                           onClick={() => {
                             setSelectedJob(production);
                             router.push(
@@ -505,7 +505,7 @@ export default function ProductionJobs({
                         `/cast-crew/audition-jobs/${role.project_setup.id}?role=${role.id}`,
                       );
                     }}
-                    className="h-8 px-5 bg-white hover:bg-blue-50 border border-zinc-200 hover:border-blue-200 text-zinc-600 hover:text-blue-600 font-bold text-[12px] rounded-full shadow-sm transition-all flex items-center justify-center self-end mt-auto"
+                    className="h-8 px-5 cursor-pointer bg-white hover:bg-blue-50 border border-zinc-200 hover:border-blue-200 text-zinc-600 hover:text-blue-600 font-bold text-[12px] rounded-full shadow-sm transition-all flex items-center justify-center self-end mt-auto"
                   >
                     View Details
                     <ChevronRight className="w-3 h-3" />

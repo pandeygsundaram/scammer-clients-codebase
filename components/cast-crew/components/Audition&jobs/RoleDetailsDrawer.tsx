@@ -71,7 +71,7 @@ function RoleDetailsDrawer({
   const payment = role?.payment || {};
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-4xl bg-white animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
+    <div className="fixed inset-y-0 right-0 z-50 w-3xl bg-white animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
       {/* Drawer Header */}
       <div className="shrink-0 h-16 px-6 border-b border-zinc-100 flex items-center justify-between bg-white/80 sticky top-0 z-10">
         <div className="flex items-center gap-3">
@@ -508,7 +508,7 @@ function RoleDetailsDrawer({
                     </div>
                   )}
 
-                  {Object.keys(role.content || {}).length !== 0 && (
+                  {contentReq.length !== 0 && (
                     <div className="p-8 bg-zinc-50/30">
                       <div className="flex items-center gap-3 mb-6">
                         <div className="p-2 bg-rose-50 text-rose-600 rounded-full border border-rose-100">
@@ -539,7 +539,9 @@ function RoleDetailsDrawer({
                       {(contentReq.sensitive_content ||
                         contentReq.special_requirements) && (
                         <div className="text-xs text-zinc-500 leading-relaxed border-t border-zinc-100 pt-3">
-                          <span className="font-bold text-zinc-700">Note:</span>{" "}
+                          <span className="font-bold text-zinc-700">
+                            Sensitive content:
+                          </span>{" "}
                           {contentReq.sensitive_content ||
                             contentReq.special_requirements}
                         </div>
