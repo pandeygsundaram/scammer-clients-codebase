@@ -132,7 +132,7 @@ export function GenreSection({
 
                 {/* Selected Genres */}
                 {data.genre && data.genre.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mt-3 p-3 bg-blue-50 rounded-md border border-blue-200">
+                  <div className="flex flex-wrap gap-2 mt-3 p-3 bg-blue-50 rounded-sm border border-blue-200">
                     {data.genre.map((g) => (
                       <Badge
                         key={g.id}

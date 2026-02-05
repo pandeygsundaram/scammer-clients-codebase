@@ -1,13 +1,23 @@
+// components/workspace/list-of-ads/ListOfAdsSection.tsx 
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
+import { Inter } from "next/font/google";
 import { Edit2, Trash2, Search, Library, AlertCircle } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import toast from "react-hot-toast";
 
+// ✅ STEP 1: Import and configure Inter font
+const inter = Inter({ 
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-inter",
+});
+
 interface ListOfAdsSectionProps {
-  onEditFormat?: (format: AdFormat) => void; // ✅ CHANGED: Pass the full format object
+  onEditFormat?: (format: AdFormat) => void;
   onSwitchToManageSettings?: () => void;
   refreshTrigger?: number;
 }
@@ -121,16 +131,13 @@ export default function ListOfAdsSection({
     }
   };
 
-  // ✅ FIXED: Pass the full format object to parent
   const handleEdit = (format: AdFormat) => {
     console.log("Edit clicked for format:", format);
     
-    // First switch to the form tab
     if (onSwitchToManageSettings) {
       onSwitchToManageSettings();
     }
     
-    // Then pass the format data to be edited
     if (onEditFormat) {
       onEditFormat(format);
     }
@@ -236,15 +243,16 @@ export default function ListOfAdsSection({
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="text-center py-12 text-gray-500">Loading...</div>
+      <div className={`bg-white rounded-xl border border-gray-200 p-6 ${inter.className}`}>
+        <div className="text-center py-12 text-gray-500 font-normal">Loading...</div>
       </div>
     );
   }
 
+  // ✅ STEP 2: Apply Inter font to main container
   return (
     <>
-      <div className="bg-white rounded-xl border border-gray-200">
+      <div className={`bg-white rounded-xl border border-gray-200 ${inter.className}`}>
         {/* Header */}
         <div className="px-6 py-5 border-b border-gray-200">
           <div className="flex items-center justify-between">
@@ -253,10 +261,12 @@ export default function ListOfAdsSection({
                 <Library className="w-5 h-5 text-blue-600" />
               </div>
               <div>
+                {/* ✅ STEP 3: Main heading uses font-semibold */}
                 <h2 className="text-lg font-semibold text-gray-900">
                   Format Library
                 </h2>
-                <p className="text-xs text-gray-500">
+                {/* ✅ STEP 3: Description uses font-normal */}
+                <p className="text-xs font-normal text-gray-500">
                   Manage print and digital advertising specifications
                 </p>
               </div>
@@ -272,7 +282,7 @@ export default function ListOfAdsSection({
                   placeholder="Search formats..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 pr-3 py-2 w-56 bg-white border border-gray-200 rounded-lg text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="pl-9 pr-3 py-2 w-56 bg-white border border-gray-200 rounded-lg text-sm font-normal text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
 
@@ -280,7 +290,7 @@ export default function ListOfAdsSection({
               <select
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-normal text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
               >
                 <option>All Types</option>
                 <option>Standard</option>
@@ -291,7 +301,7 @@ export default function ListOfAdsSection({
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-normal text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
               >
                 {getUniqueCategories().map((cat) => (
                   <option key={cat}>{cat}</option>
@@ -303,6 +313,7 @@ export default function ListOfAdsSection({
 
         {/* Table Header */}
         <div className="px-6 py-3 bg-gray-50 border-b border-gray-200">
+          {/* ✅ STEP 3: Table headers use font-medium */}
           <div className="grid grid-cols-12 gap-4 text-xs font-medium text-gray-500 uppercase">
             <div className="col-span-2">Format Name</div>
             <div className="col-span-2">Ad Type</div>
@@ -326,6 +337,7 @@ export default function ListOfAdsSection({
               <div className="grid grid-cols-12 gap-4 items-center">
                 {/* Format Name */}
                 <div className="col-span-2">
+                  {/* ✅ STEP 3: Format names use font-semibold */}
                   <div className="text-sm font-semibold text-gray-900">
                     {format.name || (
                       <span className="text-gray-400 italic font-normal">
@@ -337,6 +349,7 @@ export default function ListOfAdsSection({
 
                 {/* Ad Type */}
                 <div className="col-span-2">
+                  {/* ✅ STEP 3: Badges use font-medium */}
                   <span className="inline-block px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-600">
                     {format.format_type === "standard" ? "Standard" : "Custom"}
                   </span>
@@ -344,6 +357,7 @@ export default function ListOfAdsSection({
 
                 {/* Category */}
                 <div className="col-span-2">
+                  {/* ✅ STEP 3: Category badges use font-medium */}
                   <span
                     className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${getCategoryColor(format.category)}`}
                   >
@@ -353,7 +367,8 @@ export default function ListOfAdsSection({
 
                 {/* Dimensions */}
                 <div className="col-span-2">
-                  <div className="text-sm text-gray-900">
+                  {/* ✅ STEP 3: Dimension text uses font-normal */}
+                  <div className="text-sm font-normal text-gray-900">
                     <div className="flex items-center gap-1">
                       <svg
                         className="w-3.5 h-3.5 text-gray-400"
@@ -371,7 +386,7 @@ export default function ListOfAdsSection({
                       <span className="text-sm">{formatDimensions(format)}</span>
                     </div>
                     {formatArea(format) && (
-                      <div className="text-xs text-gray-500 mt-0.5 ml-4.5">
+                      <div className="text-xs font-normal text-gray-500 mt-0.5 ml-4.5">
                         {formatArea(format)}
                       </div>
                     )}
@@ -381,10 +396,12 @@ export default function ListOfAdsSection({
                 {/* Pricing */}
                 <div className="col-span-2">
                   <div className="text-sm">
+                    {/* ✅ STEP 3: Prices use font-bold for emphasis */}
                     <div className="font-bold text-gray-900">
                       {formatPrice(format, false)}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    {/* ✅ STEP 3: Secondary price info uses font-normal */}
+                    <div className="text-xs font-normal text-gray-500">
                       {formatPrice(format, true)}
                     </div>
                   </div>
@@ -402,7 +419,7 @@ export default function ListOfAdsSection({
                     <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-500"></div>
                   </label>
 
-                  {/* Edit Button - ✅ FIXED: Now switches tab and loads data */}
+                  {/* Edit Button */}
                   <button
                     onClick={() => handleEdit(format)}
                     className="p-1.5 hover:bg-gray-100 text-gray-500 hover:text-gray-700 rounded transition-colors"
@@ -433,10 +450,12 @@ export default function ListOfAdsSection({
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Library className="w-8 h-8 text-gray-400" />
             </div>
+            {/* ✅ STEP 3: Empty state heading uses font-semibold */}
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
               No formats found
             </h3>
-            <p className="text-sm text-gray-500">
+            {/* ✅ STEP 3: Empty state description uses font-normal */}
+            <p className="text-sm font-normal text-gray-500">
               {searchQuery ||
               selectedType !== "All Types" ||
               selectedCategory !== "All Categories"
@@ -448,7 +467,8 @@ export default function ListOfAdsSection({
 
         {/* Footer */}
         <div className="px-6 py-3 bg-white border-t border-gray-200 flex items-center justify-between">
-          <div className="text-xs text-gray-500">
+          {/* ✅ STEP 3: Footer text uses font-normal with font-medium/font-semibold for emphasis */}
+          <div className="text-xs font-normal text-gray-500">
             <span className="font-medium text-gray-700">Total Formats: </span>
             <span className="font-semibold text-gray-900">
               {filteredFormats.length}
@@ -459,6 +479,7 @@ export default function ListOfAdsSection({
           </div>
 
           <div className="flex items-center gap-2">
+            {/* ✅ STEP 3: Button text uses font-medium */}
             <button
               disabled
               className="px-3 py-1.5 text-xs font-medium text-gray-400 bg-white border border-gray-200 rounded cursor-not-allowed"
@@ -481,7 +502,7 @@ export default function ListOfAdsSection({
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden"
+            className={`bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden ${inter.className}`}
           >
             {/* Dialog Header */}
             <div className="p-6 border-b border-gray-100">
@@ -490,10 +511,12 @@ export default function ListOfAdsSection({
                   <AlertCircle className="w-6 h-6 text-red-600" />
                 </div>
                 <div className="flex-1">
+                  {/* ✅ STEP 3: Dialog heading uses font-semibold */}
                   <h3 className="text-lg font-semibold text-gray-900">
                     Delete Format
                   </h3>
-                  <p className="text-sm text-gray-500 mt-1">
+                  {/* ✅ STEP 3: Dialog description uses font-normal */}
+                  <p className="text-sm font-normal text-gray-500 mt-1">
                     This action cannot be undone
                   </p>
                 </div>
@@ -502,7 +525,8 @@ export default function ListOfAdsSection({
 
             {/* Dialog Content */}
             <div className="p-6">
-              <p className="text-sm text-gray-600">
+              {/* ✅ STEP 3: Dialog content uses font-normal with font-semibold for emphasis */}
+              <p className="text-sm font-normal text-gray-600">
                 Are you sure you want to delete{" "}
                 <span className="font-semibold text-gray-900">
                   {deleteDialog.formatName}
@@ -514,6 +538,7 @@ export default function ListOfAdsSection({
 
             {/* Dialog Actions */}
             <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-3">
+              {/* ✅ STEP 3: Button text uses font-medium */}
               <button
                 onClick={closeDeleteDialog}
                 disabled={isDeleting}

@@ -216,6 +216,9 @@ export default function CastBasicInfo({
           onChange={(e) => updateField("characterDescription", e.target.value)}
           className="mt-2"
         />
+        <span className="text-xs text-gray-500">
+          Be specific and detailed to attract the right talent
+        </span>
       </div>
 
       {!isJuniorArtist && (
