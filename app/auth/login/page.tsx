@@ -69,7 +69,7 @@ export default function LoginPage() {
         );
         switch (accountType) {
           case "Cast & Crew":
-            window.location.href = "/cast&crew/settings";
+            window.location.href = "/cast-crew/settings";
             break;
 
           case "Producer":

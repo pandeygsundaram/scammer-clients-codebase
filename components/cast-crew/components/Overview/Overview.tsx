@@ -218,7 +218,7 @@ export default function Overview() {
                 variant="outline"
                 onClick={() => {
                   dispatch(setActiveTab("applications"));
-                  router.push("/cast&crew/audition&jobs");
+                  router.push("/cast-crew/audition-jobs");
                 }}
                 className="text-zinc-600 border-zinc-200 hover:bg-zinc-50 h-8 px-3 text-xs font-bold uppercase tracking-wide rounded-xl"
               >
