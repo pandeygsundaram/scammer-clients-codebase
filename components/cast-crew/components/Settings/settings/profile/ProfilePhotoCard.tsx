@@ -176,7 +176,10 @@ export default function ProfilePhotoCard({
 
             <Button
               variant="ghost"
-              onClick={() => setProfileMode("onboarding")}
+              onClick={() => {
+                if (!profilePhoto) setProfileMode("onboarding");
+                else setProfileMode("view");
+              }}
               className="mt-3"
             >
               Back

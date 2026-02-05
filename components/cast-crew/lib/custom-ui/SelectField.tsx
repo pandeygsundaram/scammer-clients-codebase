@@ -32,7 +32,7 @@ export function SelectField({
       <label className="text-sm font-medium text-zinc-700">{label}</label>
 
       <Select {...props}>
-        <SelectTrigger className={cn("rounded-xl", className)}>
+        <SelectTrigger className={cn("rounded-md bg-zinc-50", className)}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
 
