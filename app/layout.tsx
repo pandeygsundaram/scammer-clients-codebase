@@ -11,7 +11,7 @@ import SessionProvider from "@/components/SessionProvider";
 import { Toaster } from "react-hot-toast";
 const inter = Inter({ subsets: ["latin"] });
 
-export const metadata: Metadata = {
+export const metadata: Metadata =  {
   title: "CineArtery - Dashboard",
   description: "CineArtery Screenplay Assistant",
 };
