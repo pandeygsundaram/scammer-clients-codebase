@@ -1,13 +1,20 @@
-// components/workspace/ad-formats/AdFormatForm.tsx - FIXED VERSION
+// components/workspace/ad-formats/AdFormatForm.tsx - UPDATED WITH INTER FONT
 
 "use client";
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { Inter } from "next/font/google";
 import { Plus, X, Upload, Info, Save, Edit2 } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
+
+const inter = Inter({ 
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-inter",
+});
 
 interface Category {
   id: string;
@@ -395,11 +402,11 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
   };
 
   return (
-    <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
+    <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden ${inter.className}`}>
       {/* Header */}
       <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF] flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-medium text-slate-800 flex items-center gap-2">
+          <h3 className="text-base font-semibold text-slate-800 flex items-center gap-2">
             {isEditMode ? (
               <>
                 <Edit2 className="w-5 h-5" />
@@ -410,7 +417,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
             )}
           </h3>
           {isEditMode && editingFormat && (
-            <p className="text-xs text-slate-600 mt-1">
+            <p className="text-xs text-slate-600 mt-1 font-normal">
               Editing: {editingFormat.name || "Custom Format"} (ID: {editingFormat.id})
             </p>
           )}
@@ -434,7 +441,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
         {/* Calculation Note */}
         <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
           <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-          <p className="text-xs text-blue-700 leading-relaxed">
+          <p className="text-xs text-blue-700 leading-relaxed font-normal">
             <span className="font-semibold">Calculation Note:</span> This sets
             the <span className="font-semibold">Base Price</span>. The Final
             Cost is calculated as: Base Price × Position Multiplier × Day
@@ -454,7 +461,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                 setFormData({ ...formData, format_type: e.target.value as any })
               }
               disabled={isEditMode}
-              className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none disabled:opacity-60 disabled:cursor-not-allowed font-normal"
             >
               <option value="standard">Standard Format</option>
               <option value="custom">Custom Dimensions</option>
@@ -466,7 +473,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
             </div>
           </div>
           {isEditMode && (
-            <p className="text-xs text-amber-600">
+            <p className="text-xs text-amber-600 font-normal">
               ℹ️ Format type cannot be changed when editing
             </p>
           )}
@@ -484,7 +491,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
               {/* Format Name */}
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-slate-700">
-                  Format Name {isEditMode && <span className="text-green-600">✓ Editable</span>}
+                  Format Name {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                 </label>
                 <input
                   type="text"
@@ -493,7 +500,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                   required
                 />
               </div>
@@ -502,7 +509,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-slate-700">
-                    Length (cm) {isEditMode && <span className="text-green-600">✓ Editable</span>}
+                    Length (cm) {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                   </label>
                   <input
                     type="number"
@@ -512,14 +519,14 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                     onChange={(e) =>
                       setFormData({ ...formData, length_cm: e.target.value })
                     }
-                    className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                    className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                     required
                   />
                 </div>
 
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-slate-700">
-                    Width (cm) {isEditMode && <span className="text-green-600">✓ Editable</span>}
+                    Width (cm) {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                   </label>
                   <input
                     type="number"
@@ -529,7 +536,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                     onChange={(e) =>
                       setFormData({ ...formData, width_cm: e.target.value })
                     }
-                    className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                    className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                     required
                   />
                 </div>
@@ -551,7 +558,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
 
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-slate-700">
-                    Base Price (₹) {isEditMode && <span className="text-green-600">✓ Editable</span>}
+                    Base Price (₹) {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                   </label>
                   <input
                     type="number"
@@ -561,7 +568,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                     onChange={(e) =>
                       setFormData({ ...formData, base_price: e.target.value })
                     }
-                    className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                    className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                     required
                   />
                 </div>
@@ -578,7 +585,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
               {/* Price per sq cm */}
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-slate-700">
-                  Price per Square Centimeter (₹/sq cm) {isEditMode && <span className="text-green-600">✓ Editable</span>}
+                  Price per Square Centimeter (₹/sq cm) {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                 </label>
                 <input
                   type="number"
@@ -586,10 +593,10 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                   placeholder="25"
                   value={customPrice}
                   onChange={(e) => setCustomPrice(e.target.value)}
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                   required
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 font-normal">
                   This rate will be used to calculate the final price for each custom dimension
                 </p>
               </div>
@@ -597,7 +604,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
               {/* ✅ FIXED: Allow adding/editing dimensions in edit mode */}
               {isEditMode && (
                 <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                  <p className="text-xs text-green-700">
+                  <p className="text-xs text-green-700 font-normal">
                     ✓ You can add, edit, or remove dimensions below. All changes will be saved.
                   </p>
                 </div>
@@ -639,7 +646,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                             e.target.value,
                           )
                         }
-                        className="flex h-10 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                        className="flex h-10 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                         required
                       />
                       <input
@@ -654,14 +661,14 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                             e.target.value,
                           )
                         }
-                        className="flex h-10 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                        className="flex h-10 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                         required
                       />
                     </div>
 
                     {dim.length && dim.width && customPrice && (
                       <div className="mt-3 pt-3 border-t border-slate-200">
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-slate-600 font-normal">
                           Area: {(parseFloat(dim.length) * parseFloat(dim.width)).toFixed(2)} sq cm
                           <span className="mx-2">•</span>
                           Price: ₹{(parseFloat(dim.length) * parseFloat(dim.width) * parseFloat(customPrice)).toLocaleString('en-IN', { 
@@ -690,7 +697,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
         {/* Category */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-slate-700">
-            Category {isEditMode && <span className="text-green-600">✓ Editable</span>}
+            Category {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
           </label>
           <div className="relative">
             <select
@@ -698,7 +705,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
               onChange={(e) =>
                 setFormData({ ...formData, category: e.target.value })
               }
-              className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none disabled:opacity-50"
+              className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none disabled:opacity-50 font-normal"
               required
               disabled={categoriesLoading}
             >
@@ -723,7 +730,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
             </div>
           </div>
           {!categoriesLoading && categories.length === 0 && (
-            <p className="text-xs text-red-500">
+            <p className="text-xs text-red-500 font-normal">
               ⚠️ Failed to load categories. Please refresh the page.
             </p>
           )}
@@ -755,7 +762,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                       <p className="text-sm font-medium text-slate-700 group-hover:text-[#4880FF] transition-colors">
                         Click to upload image
                       </p>
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-xs text-slate-400 mt-1 font-normal">
                         SVG, PNG, JPG or GIF
                       </p>
                     </div>
@@ -771,7 +778,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                     </div>
                     <div>
                       <p className="text-sm font-medium text-slate-700">{formData.image.name}</p>
-                      <p className="text-xs text-slate-500">{(formData.image.size / 1024).toFixed(2)} KB</p>
+                      <p className="text-xs text-slate-500 font-normal">{(formData.image.size / 1024).toFixed(2)} KB</p>
                     </div>
                   </div>
                   <button
