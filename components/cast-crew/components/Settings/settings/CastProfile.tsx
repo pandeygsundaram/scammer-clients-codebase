@@ -103,7 +103,7 @@ export function CastProfile({
       </div>
 
       {/* Right Column - Profile Photo & Quick Info */}
-      <div className="col-span-1">
+      <div className="col-span-1 flex flex-col gap-5">
         <ProfilePhotoCard
           formData={formData}
           onFormDataChange={handleFormDataChange}
