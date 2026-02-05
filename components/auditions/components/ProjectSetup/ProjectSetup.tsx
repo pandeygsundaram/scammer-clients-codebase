@@ -427,7 +427,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     <div className="max-w-6xl mx-auto">
       {/* Professional Header with Progress */}
       <div className="mb-10">
-        <div className="flex items-start justify-between bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex items-start justify-between p-5">
           <div>
             <h2 className="flex items-center gap-4 text-slate-900 text-[26px] font-bold tracking-tight leading-tight">
               <div className="flex items-center justify-center w-12 h-12 bg-linear-to-br from-[#4880FF] to-[#3a66cc] rounded-2xl shadow-lg shadow-[#4880FF]/25 ring-1 ring-white/50">

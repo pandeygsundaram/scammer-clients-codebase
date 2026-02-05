@@ -111,7 +111,7 @@ export default function CastDetails({
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="p-4 bg-purple-50 border-l-4 border-l-purple-600 rounded">
         <div className="flex gap-2">
           <Star className="w-5 h-5 text-purple-600 shrink-0 mt-0.5" />
@@ -247,7 +247,7 @@ export default function CastDetails({
 
         <div className="grid grid-cols-3 gap-4">
           {/* Hair Type */}
-          <div className="mb-4">
+          <div className="mb-2">
             <Label className="text-sm mb-2 block">Hair Type</Label>
             <Select
               value={formData.hairType}
@@ -267,7 +267,7 @@ export default function CastDetails({
           </div>
 
           {/* Facial Hair */}
-          <div className="mb-4">
+          <div className="mb-2">
             <Label className="text-sm mb-2 block">Facial Hair</Label>
             <Select
               value={formData.facialHair}
@@ -308,12 +308,13 @@ export default function CastDetails({
 
       {/* Skills & Abilities */}
       {skills && (
-        <div>
+        <div className="mb-6">
           <h3 className="font-semibold mb-3">Skills & Abilities</h3>
 
           <div className="mb-4">
             {/* Language Fluency */}
-            <h1 className="mb-3 text-sm">Language Fluency</h1>
+            <Label className="text-sm mb-2 block">Language Fluency</Label>
+
             <div className="grid grid-cols-4 gap-2">
               {(skills["Languages"] || []).map((lang) => (
                 <div
@@ -368,7 +369,10 @@ export default function CastDetails({
 
           {/* Acting Skills */}
           <div className="mb-4">
-            <h1 className="mb-3 text-sm">Acting Skills / Techniques</h1>
+            <Label className="text-sm mb-2 block">
+              Acting Skills / Techniques
+            </Label>
+
             <div className="grid grid-cols-3 gap-2">
               {(skills["Acting Skills/Techniques"] || []).map((skill) => (
                 <div
@@ -396,7 +400,8 @@ export default function CastDetails({
 
           {/* Physical Skills */}
           <div className="mb-4">
-            <h1 className="mb-3">Physical Skills</h1>
+            <Label className="text-sm mb-2 block">Physical Skills</Label>
+
             <div className="grid grid-cols-4 gap-2">
               {(skills["Physical Skills"] || []).map((skill) => (
                 <div
@@ -423,7 +428,8 @@ export default function CastDetails({
 
           {/* Musical Skills */}
           <div className="mb-4">
-            <h1 className="mb-3 text-sm">Music / Performance</h1>
+            <Label className="text-sm mb-2 block">Music / Performance</Label>
+
             <div className="grid grid-cols-4 gap-2">
               {(skills["Music / Performance"] || []).map((skill) => (
                 <div
@@ -467,7 +473,6 @@ export default function CastDetails({
       )}
 
       <Separator />
-
       {/* Experience & Training */}
       <div>
         <h3 className="font-semibold mb-3">Experience & Training</h3>
@@ -483,7 +488,7 @@ export default function CastDetails({
               onValueChange={(v) => updateField("experienceLevel", v)}
             >
               <SelectTrigger id="experienceLevel" className="mt-2">
-                <SelectValue />
+                <SelectValue placeholder={"Select experience level"} />
               </SelectTrigger>
               <SelectContent>
                 {(experience["Experience Level"] || []).map((level) => (
