@@ -31,6 +31,7 @@ import {
 } from "@/components/cast-crew/redux/castCrewSlice";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { InterestCard } from "./InterestCard";
 // import { MyApplications } from "./MyApplications";
 
 export default function Auditionjobs() {
@@ -405,7 +406,7 @@ export default function Auditionjobs() {
           viewMode={viewMode}
         />
       )}
-      {/* {activeTab === "applications" && <MyApplications />} */}
+      {/* {activeTab === "interested" && <InterestCard />} */}
     </div>
   );
 }
