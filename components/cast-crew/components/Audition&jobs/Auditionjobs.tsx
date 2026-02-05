@@ -112,12 +112,12 @@ export default function Auditionjobs() {
         </div>
       </div>
       {/* Main Tabs */}
-      <div className="w-full grid grid-flow-col col-span-3 bg-white border items-center border-zinc-200 rounded-xl p-1.5 h-auto flex-wrap gap-1 mb-4">
+      <div className="w-full grid grid-flow-col px-1.5 col-span-3 bg-white border items-center border-zinc-200 rounded-md h-auto flex-wrap gap-1 mb-4">
         <button
           onClick={() => dispatch(setActiveTab("all-jobs"))}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+          className={`px-4 py-2 text-sm font-medium transition-all ${
             activeTab === "all-jobs"
-              ? "bg-zinc-900 text-white"
+              ? "border-b-2 border-black text-black"
               : "text-zinc-600 hover:bg-zinc-100"
           }`}
           style={{ fontFamily: "Poppins, sans-serif" }}
@@ -127,9 +127,9 @@ export default function Auditionjobs() {
 
         <button
           onClick={() => dispatch(setActiveTab("interested"))}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+          className={`px-4 py-2 text-sm font-medium transition-all ${
             activeTab === "interested"
-              ? "bg-zinc-900 text-white"
+              ? "border-b-2 border-black text-black"
               : "text-zinc-600 hover:bg-zinc-100"
           }`}
           style={{ fontFamily: "Poppins, sans-serif" }}
@@ -139,9 +139,9 @@ export default function Auditionjobs() {
 
         <button
           onClick={() => dispatch(setActiveTab("applications"))}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+          className={`px-4 py-2 text-sm font-medium transition-all ${
             activeTab === "applications"
-              ? "bg-zinc-900 text-white"
+              ? "border-b-2 border-black text-black"
               : "text-zinc-600 hover:bg-zinc-100"
           }`}
           style={{ fontFamily: "Poppins, sans-serif" }}
