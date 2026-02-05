@@ -80,8 +80,8 @@ export function Settings() {
         className="w-full space-y-8"
       >
         {/* Tabs Navigation */}
-        <div className="bg-white border border-zinc-200 rounded-lg shadow-sm mb-6">
-          <TabsList className="w-full justify-start overflow-x-auto bg-transparent px-6 py-1 h-auto space-x-8 scrollbar-hide">
+        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-6">
+          <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto space-x-8 scrollbar-hide">
             {[
               { id: "profile", label: "Professional Profile" },
               {
