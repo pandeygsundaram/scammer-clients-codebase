@@ -52,9 +52,10 @@ import {
   Award,
   Heart,
   Zap,
+  Upload,
+  X,
 } from "lucide-react";
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
-import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
 import { AUDITION_FORMAT_CHOICES } from "./CreateAudition";
 
@@ -114,7 +115,7 @@ export default function AuditionDetails({
             onValueChange={(v) => updateField("auditionFormat", v)}
           >
             <SelectTrigger id="auditionFormat" className="mt-2">
-              <SelectValue />
+              <SelectValue placeholder={"Select audition format"} />
             </SelectTrigger>
             <SelectContent>
               {Object.entries(AUDITION_FORMAT_CHOICES).map(([key, label]) => (
@@ -139,6 +140,7 @@ export default function AuditionDetails({
             className="mt-2"
           />
         </div>
+
         <div>
           <Label htmlFor="auditionLocation" className="font-semibold">
             Audition Location
@@ -166,6 +168,7 @@ export default function AuditionDetails({
             className="mt-2"
           />
         </div>
+
         <div>
           <Label htmlFor="auditionEndDate" className="text-sm">
             Audition End Date
@@ -178,6 +181,7 @@ export default function AuditionDetails({
             className="mt-2"
           />
         </div>
+
         <div>
           <Label htmlFor="callbackDate" className="text-sm">
             Callback Date
@@ -375,27 +379,94 @@ export default function AuditionDetails({
       {isCast && (
         <>
           <Separator />
-          <div>
-            <Label htmlFor="auditionSides" className="font-semibold">
+          <div className="space-y-2">
+            <Label htmlFor="auditionSlides" className="font-semibold">
               Slides / Script Excerpt (if available)
             </Label>
 
-            <Input
-              id="auditionSlides"
-              type="file"
-              accept=".pdf,.doc,.docx,.txt"
-              className="mt-2"
-              onChange={(e) => {
-                const file = e.target.files?.[0] || null;
-                updateField("auditionSlides", file);
-              }}
-            />
+            <label
+              htmlFor="auditionSlides"
+              className={`group relative flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 transition-all ${
+                formData.auditionSlides?.length
+                  ? "border-emerald-300 bg-emerald-50"
+                  : "border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border shadow-sm bg-white">
+                  {formData.auditionSlides?.length ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Upload className="h-4 w-4 text-zinc-500 group-hover:text-zinc-700 transition-colors" />
+                  )}
+                </div>
 
-            <p className="text-xs text-muted-foreground mt-1">
+                <div className="leading-tight">
+                  <p className="text-sm font-medium text-zinc-800">
+                    {formData.auditionSlides?.length
+                      ? `${formData.auditionSlides.length} file(s) uploaded`
+                      : "Click to upload"}
+                  </p>
+                  <p className="text-xs text-zinc-500">
+                    PDF, DOC, DOCX, TXT (max 5MB each)
+                  </p>
+                </div>
+              </div>
+
+              <span className="text-xs font-medium text-zinc-400 group-hover:text-zinc-600 transition-colors">
+                Browse
+              </span>
+
+              <Input
+                id="auditionSlides"
+                type="file"
+                multiple
+                accept=".pdf,.doc,.docx,.txt"
+                className="hidden"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  updateField("auditionSlides", files);
+                }}
+              />
+            </label>
+
+            {/* Uploaded files list */}
+            {Array.isArray(formData.auditionSlides) &&
+              formData.auditionSlides.length > 0 && (
+                <ul className="space-y-1">
+                  {formData.auditionSlides.map((file: File, idx: number) => (
+                    <li
+                      key={idx}
+                      className="flex items-center justify-between rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-3.5 w-3.5 text-zinc-500" />
+                        <span className="truncate max-w-[240px]">
+                          {file.name}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = formData.auditionSlides.filter(
+                            (_: File, i: number) => i !== idx,
+                          );
+                          updateField("auditionSlides", next);
+                        }}
+                        className="text-zinc-400 hover:text-zinc-700 transition-colors"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+            <p className="text-xs text-muted-foreground">
               Accepted formats: PDF, DOC, DOCX, TXT
             </p>
           </div>
-
           <div>
             <Label htmlFor="preparationMaterial" className="font-semibold">
               What to Prepare
@@ -411,7 +482,6 @@ export default function AuditionDetails({
               className="mt-2"
             />
           </div>
-
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="whatToWear" className="text-sm">
@@ -438,7 +508,6 @@ export default function AuditionDetails({
               />
             </div>
           </div>
-
           <div>
             <Label className="text-sm mb-2 block">Materials to Bring</Label>
             <div className="grid grid-cols-3 gap-2">
@@ -472,7 +541,6 @@ export default function AuditionDetails({
               ))}
             </div>
           </div>
-
           <div>
             <Label htmlFor="accessibilityInfo" className="text-sm">
               Accessibility Information
@@ -485,9 +553,7 @@ export default function AuditionDetails({
               className="mt-2"
             />
           </div>
-
           <Separator />
-
           <div>
             <h4 className="font-semibold mb-3">Submission Details</h4>
 

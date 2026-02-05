@@ -723,25 +723,35 @@ export default function CreateAuditionExpert() {
               {/* Tabbed Interface */}
               <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList
-                  className={`grid w-full ${formData.roleFor === "Cast" ? (isJuniorArtist ? "grid-cols-3 lg:grid-cols-3" : "grid-cols-4 lg:grid-cols-4") : "grid-cols-3 lg:grid-cols-3"} mb-6`}
+                  className={`grid w-full ${formData.roleFor === "Cast" ? (isJuniorArtist ? "grid-cols-3 lg:grid-cols-3" : "grid-cols-4 lg:grid-cols-4") : "grid-cols-3 lg:grid-cols-3"} mb-6 rounded-sm bg-slate-100/80`}
                 >
-                  <TabsTrigger value="basic" className="text-xs lg:text-sm">
+                  <TabsTrigger
+                    value="basic"
+                    className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+                  >
+                    {/* <TabsTrigger value="basic" className="text-xs lg:text-sm"> */}
                     <Users className="w-4 h-4 mr-1" />
-                    Basic
+                    Basic info
                   </TabsTrigger>
                   {!isJuniorArtist && formData.roleFor === "Cast" && (
-                    <TabsTrigger value="details" className="text-xs lg:text-sm">
+                    <TabsTrigger
+                      value="details"
+                      className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+                    >
                       <FileText className="w-4 h-4 mr-1" />
-                      Details
+                      Character Details
                     </TabsTrigger>
                   )}
-                  <TabsTrigger value="audition" className="text-xs lg:text-sm">
+                  <TabsTrigger
+                    value="audition"
+                    className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+                  >
                     <Video className="w-4 h-4 mr-1" />
                     {"Audition & Production"}
                   </TabsTrigger>
                   <TabsTrigger
                     value="compensation"
-                    className="text-xs lg:text-sm"
+                    className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
                   >
                     <DollarSign className="w-4 h-4 mr-1" />
                     Pay
