@@ -1,11 +1,18 @@
-// components/workspace/positions/PositionsSection.tsx - UPDATED DESIGN
+// components/workspace/positions/PositionsSection.tsx - UPDATED WITH INTER FONT
 "use client";
 
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
+import { Inter } from "next/font/google";
 import { Plus, Edit2, Trash2, MapPin, X, Save, Info } from "lucide-react";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import toast from "react-hot-toast";
+
+const inter = Inter({ 
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-inter",
+});
 
 interface PositionsSectionProps {
   refreshTrigger?: number;
@@ -150,11 +157,11 @@ export default function PositionsSection({
   const editIncrease = ((editMultiplier - 1) * 100).toFixed(0);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+    <div className={`grid grid-cols-1 lg:grid-cols-2 gap-8 items-start ${inter.className}`}>
       {/* Add New Position OR Edit Position */}
       <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
         <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
-          <h3 className="text-lg font-medium text-slate-800">
+          <h3 className="text-base font-semibold text-slate-800">
             {editingPosition ? "Edit Position" : "Add New Position"}
           </h3>
         </div>
@@ -165,7 +172,7 @@ export default function PositionsSection({
               {/* Calculation Note */}
               <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-                <p className="text-xs text-blue-700 leading-relaxed">
+                <p className="text-xs text-blue-700 leading-relaxed font-normal">
                   <span className="font-semibold">Calculation Note:</span> This multiplier applies to the <span className="font-semibold">Format Base Price</span>. Final Cost = Format Price × Position Multiplier × Day Multiplier.
                 </p>
               </div>
@@ -180,7 +187,7 @@ export default function PositionsSection({
                   onChange={(e) =>
                     setEditFormData({ ...editFormData, name: e.target.value })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                   required
                 />
               </div>
@@ -200,10 +207,10 @@ export default function PositionsSection({
                       price_multiplier: e.target.value,
                     })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                   required
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 font-normal">
                   {editIncrease === "0"
                     ? "Standard pricing (no change)"
                     : `${
@@ -252,7 +259,7 @@ export default function PositionsSection({
               {/* Calculation Note */}
               <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-                <p className="text-xs text-blue-700 leading-relaxed">
+                <p className="text-xs text-blue-700 leading-relaxed font-normal">
                   <span className="font-semibold">Calculation Note:</span> Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
                 </p>
               </div>
@@ -268,7 +275,7 @@ export default function PositionsSection({
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                   required
                 />
               </div>
@@ -289,10 +296,10 @@ export default function PositionsSection({
                       price_multiplier: e.target.value,
                     })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
                   required
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 font-normal">
                   {multiplier === 1.0
                     ? "Standard pricing (no change)"
                     : `${Number(increase) >= 0 ? "+" : ""}${increase}% ${
@@ -331,8 +338,8 @@ export default function PositionsSection({
       {/* Current Positions */}
       <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full">
         <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
-          <h3 className="text-lg font-medium text-slate-800">Current Positions</h3>
-          <p className="text-sm text-slate-500 mt-1">
+          <h3 className="text-base font-semibold text-slate-800">Current Positions</h3>
+          <p className="text-sm text-slate-500 mt-1 font-normal">
             Manage price multipliers for different ad positions
           </p>
         </div>
@@ -346,7 +353,7 @@ export default function PositionsSection({
               <p className="text-sm font-medium text-slate-600">
                 No positions added yet
               </p>
-              <p className="text-xs mt-1 text-slate-400">
+              <p className="text-xs mt-1 text-slate-400 font-normal">
                 Add your first position to see it here
               </p>
             </div>
@@ -372,7 +379,7 @@ export default function PositionsSection({
                         </div>
                         <div>
                           <h4 className="text-base font-medium text-slate-900">{position.name}</h4>
-                          <p className="text-xs text-slate-500 mt-1">
+                          <p className="text-xs text-slate-500 mt-1 font-normal">
                             Multiplier: {position.price_multiplier}x
                           </p>
                         </div>
@@ -410,7 +417,7 @@ export default function PositionsSection({
 
                     <div className="bg-slate-50 p-3 rounded-lg text-xs font-normal text-slate-600 border border-slate-100 flex items-center justify-between">
                       <span>Example: ₹100k <span className="text-slate-400">→</span></span>
-                      <span className="font-medium text-slate-900">₹{(examplePrice / 1000).toFixed(0)}k</span>
+                      <span className="font-semibold text-slate-900">₹{(examplePrice / 1000).toFixed(0)}k</span>
                     </div>
                   </motion.div>
                 );

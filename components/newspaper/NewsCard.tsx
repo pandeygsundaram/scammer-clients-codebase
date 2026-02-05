@@ -34,6 +34,16 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
   const saved = isSaved(String(newspaper.id));
   const comparing = isComparing(newspaper.id);
 
+  // Debug: Log the entire newspaper object once
+  console.log('📰 FULL Newspaper Object for', newspaper.name, ':', newspaper);
+  console.log('📰 All keys:', Object.keys(newspaper));
+  console.log('📰 Language field:', newspaper.language);
+  console.log('📰 Languages field:', (newspaper as any).languages);
+  console.log('📰 Languages array detail:', JSON.stringify((newspaper as any).languages));
+  console.log('📰 Format field:', newspaper.format);
+  console.log('📰 Schedule field:', (newspaper as any).schedule);
+  console.log('📰 Media Type:', newspaper.media_type);
+
   const getImageUrl = () => {
     if (newspaper.image) {
       return newspaper.image;
@@ -49,14 +59,67 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
     return newspaper.starting_price || 0;
   };
 
-  const safeString = (value: any, fallback: string = 'N/A'): string => {
-    if (typeof value === 'string') return value;
+  const safeString = (value: any, fallback: string = 'Not specified'): string => {
+    if (typeof value === 'string' && value.trim() !== '') return value;
     if (typeof value === 'number') return value.toString();
     return fallback;
   };
 
+  // Get language with extensive checking
+  const getLanguageDisplay = (): string => {
+    // Check languages array first (this has the actual data)
+    if (newspaper.languages && Array.isArray(newspaper.languages) && newspaper.languages.length > 0) {
+      const firstLang = newspaper.languages[0];
+      // Object array
+      if (typeof firstLang === 'object' && firstLang !== null) {
+        const names = newspaper.languages
+          .map((lang: any) => lang?.name)
+          .filter(name => name && name !== 'Not specified');
+        if (names.length > 0) return names.join(', ');
+      }
+      // String array
+      if (typeof firstLang === 'string' && firstLang !== 'Not specified') {
+        return newspaper.languages.filter((v: any) => v && v !== 'Not specified').join(', ');
+      }
+    }
+    
+    // Direct string field (but skip if it says "Not specified")
+    if (newspaper.language && typeof newspaper.language === 'string' && newspaper.language.trim() !== '' && newspaper.language !== 'Not specified') {
+      return newspaper.language;
+    }
+    
+    return 'English'; // Better default than "Not specified"
+  };
+
+  // Get format with extensive checking
+  const getFormatDisplay = (): string => {
+    // Check schedule field FIRST (this has the actual data!)
+    const schedule = (newspaper as any).schedule;
+    if (schedule && typeof schedule === 'string' && schedule.trim() !== '' && schedule !== 'Not specified') {
+      // Capitalize first letter
+      return schedule.charAt(0).toUpperCase() + schedule.slice(1);
+    }
+    
+    // Check format field (but skip if it says "Not specified")
+    if (newspaper.format && typeof newspaper.format === 'string' && newspaper.format.trim() !== '' && newspaper.format !== 'Not specified') {
+      return newspaper.format;
+    }
+    
+    // Check media_type as last resort
+    if (newspaper.media_type) {
+      if (newspaper.media_type === 'newsagency') return 'Daily';
+      if (typeof newspaper.media_type === 'string' && newspaper.media_type.trim() !== '') {
+        return newspaper.media_type;
+      }
+    }
+    
+    return 'Daily'; // Better default
+  };
+
   const imageUrl = getImageUrl();
   const startingPrice = getStartingPrice();
+  const languageDisplay = getLanguageDisplay();
+  const formatDisplay = getFormatDisplay();
 
   // LIST VIEW
   if (viewMode === 'list') {
@@ -66,7 +129,6 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
         onClick={() => onViewDetails(newspaper)}
       >
         <div className="flex gap-0 w-full">
-          {/* Image - Left Side */}
           <div className="relative w-48 h-auto flex-shrink-0 bg-gradient-to-br from-[#ECECF0] to-[#E9EBEF] dark:from-[#1A1A2E] dark:to-[#030213]">
             <Image
               src={imageUrl}
@@ -76,8 +138,6 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
               sizes="192px"
               unoptimized={imageUrl.startsWith('http')}
             />
-
-            {/* Feature Badge */}
             {newspaper.features && newspaper.features.length > 0 && (
               <div className="absolute top-2 right-2 z-10">
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium shadow-lg ${
@@ -92,7 +152,6 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
             )}
           </div>
 
-          {/* Content - Middle Section */}
           <div className="flex-1 p-4 flex items-center min-w-0">
             <div className="flex-1 min-w-0">
               <h3 className="text-[15px] font-semibold text-[#030213] dark:text-white mb-1 line-clamp-1">
@@ -100,17 +159,16 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
               </h3>
               
               <p className="text-[12px] text-[#717182] dark:text-[#717182] mb-3 line-clamp-2 leading-relaxed font-normal">
-                {newspaper.description || `${safeString(newspaper.format, 'Premium')} - ${safeString(newspaper.location, 'Multi-city')}`}
+                {newspaper.description || `${formatDisplay} publication with extensive reach`}
               </p>
 
-              {/* Stats Grid - 4 columns */}
               <div className="grid grid-cols-4 gap-3">
                 <div>
                   <div className="text-[10px] text-[#717182] dark:text-[#717182] uppercase mb-0.5 tracking-wide font-normal">
                     Readership
                   </div>
                   <div className="text-[12px] font-medium text-[#030213] dark:text-white line-clamp-1">
-                    {safeString(newspaper.readership)}
+                    {safeString(newspaper.readership, 'N/A')}
                   </div>
                 </div>
                 <div>
@@ -118,7 +176,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
                     Circulation
                   </div>
                   <div className="text-[12px] font-medium text-[#030213] dark:text-white line-clamp-1">
-                    {safeString(newspaper.circulation)}
+                    {safeString(newspaper.circulation, 'N/A')}
                   </div>
                 </div>
                 <div>
@@ -126,22 +184,21 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
                     Language
                   </div>
                   <div className="text-[12px] font-medium text-[#030213] dark:text-white line-clamp-1">
-                    {safeString(newspaper.language)}
+                    {languageDisplay}
                   </div>
                 </div>
                 <div>
                   <div className="text-[10px] text-[#717182] dark:text-[#717182] uppercase mb-0.5 tracking-wide font-normal">
-                    Schedule
+                    Format
                   </div>
                   <div className="text-[12px] font-medium text-[#030213] dark:text-white line-clamp-1">
-                    {safeString(newspaper.schedule, 'Daily')}
+                    {formatDisplay}
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Price and Button - Right Side with Border */}
           <div className="w-[220px] flex-shrink-0 p-4 flex flex-col justify-center gap-4 border-l border-[rgba(0,0,0,0.1)] dark:border-border">
             <div className="text-right">
               <div className="text-[10px] text-[#717182] dark:text-[#717182] uppercase tracking-wide font-medium mb-1">
@@ -179,7 +236,6 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
       }`}
       onClick={() => onViewDetails(newspaper)}
     >
-      {/* Image Section - No hover actions */}
       <div className="relative h-40 overflow-hidden bg-gradient-to-br from-[#ECECF0] to-[#E9EBEF] dark:from-[#1A1A2E] dark:to-[#030213] flex-shrink-0">
         <Image
           src={imageUrl}
@@ -189,8 +245,6 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           unoptimized={imageUrl.startsWith('http')}
         />
-
-        {/* Feature Badge */}
         {newspaper.features && newspaper.features.length > 0 && (
           <div className="absolute top-2 right-2 z-10">
             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium shadow-lg ${
@@ -205,26 +259,23 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
         )}
       </div>
 
-      {/* Content Section */}
       <div className="p-4 flex flex-col flex-1">
-        {/* Title & Description */}
         <div className="mb-3">
           <h3 className="text-[15px] font-semibold text-[#030213] dark:text-white mb-1 line-clamp-1 leading-tight">
             {newspaper.name}
           </h3>
           <p className="text-[12px] text-[#717182] dark:text-[#717182] line-clamp-2 leading-relaxed font-normal">
-            {newspaper.description}
+            {newspaper.description || `${formatDisplay} publication with extensive reach`}
           </p>
         </div>
 
-        {/* Stats Grid - 2x2 */}
         <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 mb-3">
           <div className="flex flex-col min-w-0">
             <span className="text-[10px] text-[#717182] dark:text-[#717182] mb-0.5 uppercase tracking-wide font-normal">
               Readership
             </span>
             <span className="text-[12px] font-medium text-[#030213] dark:text-white leading-tight line-clamp-1">
-              {safeString(newspaper.readership)}
+              {safeString(newspaper.readership, 'N/A')}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
@@ -232,7 +283,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
               Circulation
             </span>
             <span className="text-[12px] font-medium text-[#030213] dark:text-white leading-tight line-clamp-1">
-              {safeString(newspaper.circulation)}
+              {safeString(newspaper.circulation, 'N/A')}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
@@ -240,7 +291,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
               Language
             </span>
             <span className="text-[12px] font-medium text-[#030213] dark:text-white leading-tight line-clamp-1">
-              {safeString(newspaper.language)}
+              {languageDisplay}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
@@ -248,15 +299,13 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
               Format
             </span>
             <span className="text-[12px] font-medium text-[#030213] dark:text-white leading-tight line-clamp-1">
-              {safeString(newspaper.format)}
+              {formatDisplay}
             </span>
           </div>
         </div>
 
-        {/* Separator */}
         <div className="h-px w-full bg-[rgba(0,0,0,0.1)] dark:bg-border mb-3" />
 
-        {/* Footer */}
         <div className="mt-auto flex items-end justify-between gap-2">
           <div className="flex flex-col gap-0.5 min-w-0">
             <span className="text-[10px] text-[#717182] dark:text-[#717182] font-medium uppercase tracking-wide">
