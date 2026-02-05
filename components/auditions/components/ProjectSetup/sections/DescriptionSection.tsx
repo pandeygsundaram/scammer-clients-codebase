@@ -85,7 +85,7 @@ export function DescriptionSection({
       </button>
 
       {isExpanded && (
-        <div className="px-6 pb-6 border-t-2 border-slate-100 bg-gradient-to-b from-slate-50/40 to-transparent">
+        <div className="px-6 pb-6 border-t-2 border-slate-100 bg-linear-to-b from-slate-50/40 to-transparent">
           <div className="pt-6">
             <Label
               htmlFor="description"

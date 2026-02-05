@@ -56,12 +56,18 @@ export default function JuniorArtistsBasic({
   return (
     <Tabs defaultValue="requirements">
       {/* Info Box */}
-      <TabsList className="grid grid-cols-2 w-full mb-4">
-        <TabsTrigger value="requirements">
+      <TabsList className="grid grid-cols-2 w-full rounded-md mb-4 bg-slate-100/80">
+        <TabsTrigger
+          value="requirements"
+          className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+        >
           <Star className="w-4 h-4 mr-2" />
           Requirements
         </TabsTrigger>
-        <TabsTrigger value="experience">
+        <TabsTrigger
+          value="experience"
+          className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+        >
           <Award className="w-4 h-4 mr-2" />
           Experience
         </TabsTrigger>
