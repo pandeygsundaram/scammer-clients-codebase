@@ -56,15 +56,21 @@ interface AuditionRole {
 
 interface JobDetailsPageProps {
   job: any;
+  jobId: any;
   selectedRoleId?: string | null;
 }
 
-export function JobDetailsPage({ job, selectedRoleId }: JobDetailsPageProps) {
+export function JobDetailsPage({
+  job,
+  jobId,
+  selectedRoleId,
+}: JobDetailsPageProps) {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [selectedRoleData, setSelectedRoleData] = useState<any>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const router = useRouter();
+  console.log("IDs", jobId);
 
   const [applicationStep, setApplicationStep] = useState<
     "details" | "selection" | "success"
@@ -78,6 +84,7 @@ export function JobDetailsPage({ job, selectedRoleId }: JobDetailsPageProps) {
 
   const fetchRoleDetails = async (roleId: string) => {
     try {
+          console.log("IDs 2", jobId);
       const res = await api.getWithParams(
         "/audition-projects/audition-role-listing/",
         { role: roleId },
@@ -452,7 +459,7 @@ export function JobDetailsPage({ job, selectedRoleId }: JobDetailsPageProps) {
               {isDrawerOpen && (
                 <>
                   <div
-                    className="fixed inset-0 bg-black/30 z-40"
+                    className="fixed inset-0 bg-black/10 z-40"
                     onClick={() => closeDrawer()}
                   />
 
