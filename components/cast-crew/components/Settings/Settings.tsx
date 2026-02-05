@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
 import { Button } from "../../ui/button";
-import { Search, Save } from "lucide-react";
-import { CrewProjects } from "./settings/CrewProjects";
+import { Search, Save, SwitchCamera } from "lucide-react";
+import { CrewProjects } from "./settings/ProjectFilmography";
 import { AccountSecurity } from "./settings/AccountSecurity";
 import { Notifications } from "./settings/Notifications";
 import { CastProfile } from "./settings/CastProfile";
@@ -15,6 +15,7 @@ import { api } from "@/shared/lib/api/client";
 
 export function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
+  const [loading, setLoading] = useState(false);
   const [profileType, setProfileType] = useState<"cast" | "crew">("cast");
   const [initialProfile, setInitialProfile] =
     useState<ApiUserAccountResponse | null>(null);
@@ -33,8 +34,14 @@ export function Settings() {
     loadProfile();
   }, []);
 
+  function handleSwitch() {
+    setLoading(true);
+    setProfileType((pre) => (pre === "cast" ? "crew" : "cast"));
+    setLoading(false);
+  }
+
   return (
-    <div className="space-y-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-zinc-50/50 min-h-screen">
+    <div className="space-y-8 rounded-md max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-zinc-50/50 min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white border border-zinc-200 shadow-sm rounded-2xl p-6">
         <div>
@@ -55,9 +62,13 @@ export function Settings() {
               className="h-10 w-[240px] pl-9 pr-4 bg-white border border-zinc-200 rounded-xl text-sm shadow-sm outline-none transition-all placeholder:text-zinc-400 hover:border-zinc-300 focus:border-[#007FFF] focus:ring-4 focus:ring-[#007FFF]/10 text-zinc-700"
             />
           </div>
-          <Button className="bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-xl px-6 h-10 font-semibold shadow-sm hover:shadow transition-all duration-200">
-            <Save className="w-4 h-4 mr-2" />
-            Settings Save Changes
+          <Button
+            onClick={handleSwitch}
+            className="bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-xl px-6 h-10 font-semibold shadow-sm hover:shadow transition-all duration-200"
+          >
+            <SwitchCamera className="w-6 h-6 m-2" />
+            {/* Settings Save Changes */}
+            {/* {loading && <span className="text-black text-lg font-semibold">Switching</span>} */}
           </Button>
         </div>
       </div>
@@ -69,8 +80,8 @@ export function Settings() {
         className="w-full space-y-8"
       >
         {/* Tabs Navigation */}
-        <div className="bg-white border border-zinc-200 rounded-lg shadow-sm mb-6">
-          <TabsList className="w-full justify-start overflow-x-auto bg-transparent px-6 py-1 h-auto space-x-8 scrollbar-hide">
+        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-6">
+          <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto space-x-8 scrollbar-hide">
             {[
               { id: "profile", label: "Professional Profile" },
               {
@@ -101,8 +112,7 @@ export function Settings() {
             {profileType === "cast" ? (
               <CastProfile initialProfile={initialProfile} />
             ) : (
-              // <CrewProfile initialProfile={initialProfile} />
-              <CastProfile initialProfile={initialProfile} />
+              <CrewProfile initialProfile={initialProfile} />
             )}
           </TabsContent>
 
