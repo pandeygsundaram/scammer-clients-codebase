@@ -401,6 +401,7 @@ export default function CreateAuditionExpert() {
     auditionFormat: "0",
     auditionLocation: "",
     paymentSchedule: "0",
+    shootingCity: "",
     sensitiveContent: "",
     unionAffiliation: "0",
     compensationType: null,
