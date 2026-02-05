@@ -4,15 +4,35 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { api } from "@/shared/lib/api/client";
 import { JobDetailsPage } from "@/components/cast-crew/components/Audition&jobs/JobDetails";
-import { useAppSelector } from "@/shared/store/hooks";
+import { fetchJobDetails } from "@/components/cast-crew/lib/hooks/hooks";
+import { JobDetailsPageSkeleton } from "@/components/cast-crew/lib/custom-ui/JobDetailsPageSkeleton";
 
 export default function JobDetailsRoute() {
-  const { selectedJob } = useAppSelector((state) => state.castCrew);
   const searchParams = useSearchParams();
   const roleId = searchParams.get("role");
-  console.log("ROLE IDs", roleId);
+  const [job, setJob] = useState(null);
+  const params = useParams<{ jobid: string }>();
+  const jobId = params.jobid;
 
-  return <JobDetailsPage job={selectedJob} selectedRoleId={roleId} />;
+  useEffect(() => {
+    if (!jobId) return;
+
+    const run = async () => {
+      const res: any = await fetchJobDetails(jobId);
+      setJob(res);
+    };
+
+    run();
+  }, [jobId]);
+
+  return (
+    <>
+      {job ? (
+        <JobDetailsPage job={job} jobId={jobId} selectedRoleId={roleId} />
+      ) : (
+        <JobDetailsPageSkeleton />
+      )}
+    </>
+  );
 }
