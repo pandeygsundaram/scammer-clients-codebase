@@ -160,7 +160,7 @@ export default function CompensationDetails({
         </div>
       </div>
 
-      <div className="p-4 border-2 border-blue-200 bg-blue-50 rounded-lg">
+      <div className="p-4 border-2 border-blue-100/20 bg-blue-50/20 rounded-lg">
         <Label className="font-semibold mb-3 block">
           {isCrew ? "Payment Type" : "Compensation Type"}{" "}
           <span className="text-red-500">*</span>
@@ -172,22 +172,42 @@ export default function CompensationDetails({
             isCrew ? "grid-cols-3" : "grid-cols-3"
           } gap-3`}
         >
-          {paymentTypes?.map((type: any) => (
-            <button
-              key={type.id}
-              onClick={() => updateField("compensationType", type)}
-              className={`w-full p-3 rounded-lg border-2 text-sm font-medium
-          flex items-center justify-center
-          transition-all
-          ${
-            formData.compensationType?.id === type.id
-              ? "border-blue-600 bg-white shadow-sm text-blue-700"
-              : "border-gray-200 bg-white hover:border-blue-300"
-          }`}
-            >
-              {type.name}
-            </button>
-          ))}
+          {paymentTypes?.map((type: any) => {
+            return (
+              <button
+                key={type.id}
+                onClick={() => updateField("compensationType", type)}
+                className={`w-full p-3 rounded-md border text-left transition-all ${
+                  formData.compensationType?.id === type.id
+                    ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600 shadow-sm"
+                    : "border-slate-200 bg-white hover:border-emerald-300"
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <DollarSign
+                    className={`w-4 h-4 ${
+                      formData.compensationType?.id === type.id
+                        ? "text-emerald-600"
+                        : "text-slate-400"
+                    }`}
+                  />
+                  <span
+                    className={`font-semibold text-sm ${
+                      formData.compensationType?.id === type.id
+                        ? "text-emerald-700"
+                        : "text-slate-700"
+                    }`}
+                  >
+                    {type.name}
+                  </span>
+                </div>
+
+                {/* <p className="text-[11px] text-muted-foreground leading-tight">
+                  {type.description}
+                </p> */}
+              </button>
+            );
+          })}
         </div>
       </div>
 
