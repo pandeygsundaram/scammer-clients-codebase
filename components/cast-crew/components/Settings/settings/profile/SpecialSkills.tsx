@@ -160,7 +160,9 @@ export default function SpecialSkills({
   onFormDataChange,
 }: {
   formData: CastProfileFormData | CrewProfileFormData;
-  onFormDataChange: (updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData>) => void;
+  onFormDataChange: (
+    updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData>,
+  ) => void;
 }) {
   const specialSkills = formData.other_skills.special_skills || {};
   const dances = specialSkills["Dance Style"] || [];

@@ -18,7 +18,7 @@ export function TextField({
       <input
         {...props}
         className={cn(
-          "w-full h-10 rounded-xl border border-zinc-200 bg-white px-3 shadow-sm focus:border-[#007FFF] focus:outline-none",
+          "w-full h-10 rounded-md border border-zinc-200 bg-zinc-50/50 px-3 shadow-sm focus:border-[#007FFF] focus:outline-none",
           className,
         )}
       />

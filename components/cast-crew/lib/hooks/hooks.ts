@@ -9,6 +9,8 @@ export const getLocation = (job: any) => {
   return parts.join(", ") || "Location TBD";
 };
 
+
+// api calls
 export const saveProfile = async (profileData: FormData) => {
   return api.uploadPatch(`/accounts/user-account/`, profileData);
 };

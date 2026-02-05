@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../../../ui/card";
+import * as React from "react";
 import { Button } from "../../../ui/button";
 import { Input } from "../../../ui/input";
 import { Label } from "../../../ui/label";
@@ -19,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../ui/select";
-import { Plus, ExternalLink, Camera, Search, Filter } from "lucide-react";
+import { Plus, ExternalLink, Camera, Search, Filter, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../../../ui/popover";
 import { Separator } from "../../../ui/seperator";
 import { api } from "@/shared/lib/api/client";
 import { projectSetupService } from "@/components/auditions/lib";
+import Image from "next/image";
 
 /* ================= TYPES ================= */
 
@@ -240,457 +242,474 @@ export function CrewProjects() {
   /* ================= UI ================= */
 
   return (
-    <div className="grid grid-cols-1 gap-6">
-      <Card className="shadow-sm min-w-full border-zinc-200 rounded-xl">
-        {/* HEADER */}
-        <CardHeader className="flex flex-row items-center justify-between pb-4">
-          <div className="space-y-1">
-            <CardTitle>Active Productions</CardTitle>
-            <CardDescription>
-              Manage and track the films currently serviced by the agency.
-            </CardDescription>
+    <Card className="shadow-sm border-zinc-200 rounded-xl">
+      {/* HEADER */}
+      <CardHeader className="flex flex-row items-center justify-between pb-4">
+        <div className="space-y-1">
+          <CardTitle>Active Productions</CardTitle>
+          <CardDescription>
+            Manage and track the films currently serviced.
+          </CardDescription>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* SEARCH */}
+          <div className="relative group">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors" />
+            <Input
+              placeholder="Search projects..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 rounded-md w-[200px] h-9 bg-zinc-50/50 border-zinc-200 focus:bg-white transition-colors text-sm"
+            />
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* SEARCH */}
-            <div className="relative group">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors" />
-              <Input
-                placeholder="Search projects..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-[200px] h-9 bg-zinc-50/50 border-zinc-200 focus:bg-white transition-colors text-sm"
-              />
-            </div>
+          {/* FILTER */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 gap-2 text-zinc-600 bg-white border-zinc-200 shadow-sm hover:bg-zinc-50"
+              >
+                <Filter className="h-3.5 w-3.5" />
+                Filter
+              </Button>
+            </PopoverTrigger>
 
-            {/* FILTER */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-9 gap-2 text-zinc-600 bg-white border-zinc-200 shadow-sm hover:bg-zinc-50"
-                >
-                  <Filter className="h-3.5 w-3.5" />
-                  Filter
-                </Button>
-              </PopoverTrigger>
-
-              <PopoverContent className="w-[280px] p-0" align="end">
-                <div className="p-4 border-b border-zinc-100 pb-3">
-                  <h4 className="font-semibold text-sm">Filter Projects</h4>
-                </div>
-                <div className="p-3 space-y-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-zinc-500">
-                      Status
-                    </Label>
-                    <Select
-                      value={filters.status}
-                      onValueChange={(value) =>
-                        setFilters((prev) => ({ ...prev, status: value }))
-                      }
-                    >
-                      <SelectTrigger className="h-8 w-full text-xs">
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Statuses</SelectItem>
-                        <SelectItem value="development">Development</SelectItem>
-                        <SelectItem value="pre-production">
-                          Pre-Production
-                        </SelectItem>
-                        <SelectItem value="production">Production</SelectItem>
-                        <SelectItem value="post-production">
-                          Post-Production
-                        </SelectItem>
-                        <SelectItem value="released">Released</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-zinc-500">
-                      Year
-                    </Label>
-                    <Select
-                      value={filters.year}
-                      onValueChange={(value) =>
-                        setFilters((prev) => ({ ...prev, year: value }))
-                      }
-                    >
-                      <SelectTrigger className="h-8 w-full text-xs">
-                        <SelectValue placeholder="Select year" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Years</SelectItem>
-
-                        {availableYears.map((year) => (
-                          <SelectItem key={year} value={year}>
-                            {year}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="p-3 bg-zinc-50/50 border-t border-zinc-100 flex items-center justify-between gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs px-2 text-zinc-500 hover:text-zinc-900"
-                    onClick={() => {
-                      setFilters({ status: "all", year: "all" });
-                      setSearchQuery("");
-                    }}
+            <PopoverContent className="w-[280px] p-0" align="end">
+              <div className="p-4 border-b border-zinc-100 pb-3">
+                <h4 className="font-semibold text-sm">Filter Projects</h4>
+              </div>
+              <div className="p-3 space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-zinc-500">
+                    Status
+                  </Label>
+                  <Select
+                    value={filters.status}
+                    onValueChange={(value) =>
+                      setFilters((prev) => ({ ...prev, status: value }))
+                    }
                   >
-                    Reset
-                  </Button>
+                    <SelectTrigger className="h-8 w-full text-xs">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="development">Development</SelectItem>
+                      <SelectItem value="pre-production">
+                        Pre-Production
+                      </SelectItem>
+                      <SelectItem value="production">Production</SelectItem>
+                      <SelectItem value="post-production">
+                        Post-Production
+                      </SelectItem>
+                      <SelectItem value="released">Released</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-              </PopoverContent>
-            </Popover>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-zinc-500">
+                    Year
+                  </Label>
+                  <Select
+                    value={filters.year}
+                    onValueChange={(value) =>
+                      setFilters((prev) => ({ ...prev, year: value }))
+                    }
+                  >
+                    <SelectTrigger className="h-8 w-full text-xs">
+                      <SelectValue placeholder="Select year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Years</SelectItem>
 
-            <div className="w-px h-6 bg-zinc-200 mx-1" />
-
-            {/* NEW PROJECT */}
-            <Dialog open={isOpen} onOpenChange={setIsOpen}>
-              <DialogTrigger asChild>
-                <Button className="h-9 bg-[#007FFF] hover:bg-[#0066CC] text-white gap-1.5 px-4">
-                  <Plus className="h-4 w-4" />
-                  New Project
+                      {availableYears.map((year) => (
+                        <SelectItem key={year} value={year}>
+                          {year}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="p-3 bg-zinc-50/50 border-t border-zinc-100 flex items-center justify-between gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs px-2 text-zinc-500 hover:text-zinc-900"
+                  onClick={() => {
+                    setFilters({ status: "all", year: "all" });
+                    setSearchQuery("");
+                  }}
+                >
+                  Reset
                 </Button>
-              </DialogTrigger>
+              </div>
+            </PopoverContent>
+          </Popover>
 
-              <DialogContent className="sm:max-w-[600px]">
+          <div className="w-px h-6 bg-zinc-200 mx-1" />
+
+          {/* NEW PROJECT */}
+          <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+              <Button className="h-9 bg-[#007FFF] hover:bg-[#0066CC] text-white gap-1.5 px-4">
+                <Plus className="h-4 w-4" />
+                New Project
+              </Button>
+            </DialogTrigger>
+
+            <DialogContent className="sm:max-w-[600px]">
+              {" "}
+              <DialogHeader>
                 {" "}
-                <DialogHeader>
+                <DialogTitle>
                   {" "}
-                  <DialogTitle>
-                    {" "}
-                    {editingId ? "Edit Project" : "Add Project"}{" "}
-                  </DialogTitle>{" "}
-                </DialogHeader>{" "}
-                <form onSubmit={submitProject} className="space-y-4 py-4">
+                  {editingId ? "Edit Project" : "Add Project"}{" "}
+                </DialogTitle>{" "}
+              </DialogHeader>{" "}
+              <form onSubmit={submitProject} className="space-y-4 py-4">
+                {" "}
+                <div className="grid grid-cols-2 gap-4">
                   {" "}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
                     {" "}
-                    <div className="space-y-2">
-                      {" "}
-                      <Label htmlFor="title">Project Title</Label>{" "}
-                      <Input
-                        id="title"
-                        placeholder="e.g. The Matrix 5"
-                        value={formData.title}
-                        onChange={(e) =>
-                          setFormData({ ...formData, title: e.target.value })
-                        }
-                        required
-                      />{" "}
-                    </div>{" "}
-                    <div className="space-y-2">
-                      {" "}
-                      <Label>Project Type</Label>{" "}
-                      <Select
-                        value={formData.projectType}
-                        onValueChange={(value) =>
-                          setFormData({ ...formData, projectType: value })
-                        }
-                      >
-                        {" "}
-                        <SelectTrigger>
-                          {" "}
-                          <SelectValue placeholder="Select project type" />{" "}
-                        </SelectTrigger>{" "}
-                        <SelectContent>
-                          {" "}
-                          {projectTypes.map((type) => (
-                            <SelectItem key={type.id} value={type.id}>
-                              {" "}
-                              {type.name}{" "}
-                            </SelectItem>
-                          ))}{" "}
-                        </SelectContent>{" "}
-                      </Select>{" "}
-                    </div>{" "}
-                    <div className="space-y-2">
-                      {" "}
-                      <Label>Production House</Label>{" "}
-                      <Input
-                        placeholder="e.g. Warner Bros."
-                        value={formData.productionHouse}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            productionHouse: e.target.value,
-                          })
-                        }
-                        required
-                      />{" "}
-                    </div>{" "}
-                    <div className="space-y-2">
-                      {" "}
-                      <Label>Production Month & Year</Label>{" "}
-                      <div className="grid grid-cols-2 gap-2">
-                        {" "}
-                        <Select
-                          value={formData.month}
-                          onValueChange={(value) =>
-                            setFormData({ ...formData, month: value })
-                          }
-                        >
-                          {" "}
-                          <SelectTrigger>
-                            {" "}
-                            <SelectValue placeholder="Month" />{" "}
-                          </SelectTrigger>{" "}
-                          <SelectContent>
-                            {" "}
-                            <SelectItem value="January">
-                              January
-                            </SelectItem>{" "}
-                            <SelectItem value="February">February</SelectItem>{" "}
-                            <SelectItem value="March">March</SelectItem>{" "}
-                            <SelectItem value="April">April</SelectItem>{" "}
-                            <SelectItem value="May">May</SelectItem>{" "}
-                            <SelectItem value="June">June</SelectItem>{" "}
-                            <SelectItem value="July">July</SelectItem>{" "}
-                            <SelectItem value="August">August</SelectItem>{" "}
-                            <SelectItem value="September">September</SelectItem>{" "}
-                            <SelectItem value="October">October</SelectItem>{" "}
-                            <SelectItem value="November">November</SelectItem>{" "}
-                            <SelectItem value="December">
-                              December
-                            </SelectItem>{" "}
-                          </SelectContent>{" "}
-                        </Select>{" "}
-                        <Input
-                          placeholder="Year"
-                          value={formData.year}
-                          onChange={(e) =>
-                            setFormData({ ...formData, year: e.target.value })
-                          }
-                          required
-                        />{" "}
-                      </div>{" "}
-                    </div>{" "}
-                  </div>{" "}
-                  <div className="grid grid-cols-2 gap-4">
-                    {" "}
-                    <div className="space-y-2">
-                      {" "}
-                      <Label htmlFor="role">Role</Label>{" "}
-                      <Input
-                        id="role"
-                        placeholder="e.g. Owner"
-                        value={formData.role}
-                        onChange={(e) =>
-                          setFormData({ ...formData, role: e.target.value })
-                        }
-                        required
-                      />{" "}
-                    </div>{" "}
-                    <div className="space-y-2">
-                      {" "}
-                      <Label>Categories</Label>{" "}
-                      <Select
-                        value={formData.roleCategory}
-                        onValueChange={(value) =>
-                          setFormData({ ...formData, roleCategory: value })
-                        }
-                      >
-                        {" "}
-                        <SelectTrigger>
-                          {" "}
-                          <SelectValue placeholder="Select category" />{" "}
-                        </SelectTrigger>{" "}
-                        <SelectContent>
-                          {" "}
-                          {roleCategories.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>
-                              {" "}
-                              {cat.name}{" "}
-                            </SelectItem>
-                          ))}{" "}
-                        </SelectContent>{" "}
-                      </Select>{" "}
-                    </div>{" "}
-                  </div>{" "}
-                  <div className="grid grid-cols-2 gap-4">
-                    {" "}
-                    <div className="space-y-2">
-                      {" "}
-                      <Label>Status</Label>{" "}
-                      <Select
-                        value={formData.status}
-                        onValueChange={(value) =>
-                          setFormData({ ...formData, status: value })
-                        }
-                      >
-                        {" "}
-                        <SelectTrigger>
-                          {" "}
-                          <SelectValue placeholder="Select status" />{" "}
-                        </SelectTrigger>{" "}
-                        <SelectContent>
-                          {" "}
-                          <SelectItem value="development">
-                            Development
-                          </SelectItem>{" "}
-                          <SelectItem value="pre_production">
-                            {" "}
-                            Pre-Production{" "}
-                          </SelectItem>{" "}
-                          <SelectItem value="production">
-                            Production
-                          </SelectItem>{" "}
-                          <SelectItem value="post_production">
-                            {" "}
-                            Post-Production{" "}
-                          </SelectItem>{" "}
-                          <SelectItem value="released">
-                            Released
-                          </SelectItem>{" "}
-                        </SelectContent>{" "}
-                      </Select>{" "}
-                    </div>{" "}
-                    <div className="space-y-2">
-                      {" "}
-                      <Label>Movie Link</Label>{" "}
-                      <Input
-                        placeholder="e.g. https://imdb.com/..."
-                        value={formData.platform}
-                        onChange={(e) =>
-                          setFormData({ ...formData, platform: e.target.value })
-                        }
-                      />{" "}
-                    </div>{" "}
+                    <Label htmlFor="title">Project Title</Label>{" "}
+                    <Input
+                      id="title"
+                      placeholder="e.g. The Matrix 5"
+                      value={formData.title}
+                      onChange={(e) =>
+                        setFormData({ ...formData, title: e.target.value })
+                      }
+                      required
+                    />{" "}
                   </div>{" "}
                   <div className="space-y-2">
                     {" "}
-                    <Label>Movie Poster</Label>{" "}
-                    <div className="flex items-center justify-center w-full">
-                      {" "}
-                      <label
-                        htmlFor="image"
-                        className="group flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-xl cursor-pointer border-zinc-200 bg-zinc-50/30 hover:bg-zinc-50 hover:border-zinc-400 transition-all duration-300"
-                      >
-                        {" "}
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6 text-zinc-500 group-hover:scale-105 transition-transform duration-300">
-                          {" "}
-                          <div className="p-3 mb-3 rounded-full bg-zinc-100 group-hover:bg-zinc-200 transition-colors">
-                            {" "}
-                            <Camera className="w-6 h-6 text-zinc-400 group-hover:text-zinc-600" />{" "}
-                          </div>{" "}
-                          <p className="text-sm font-medium text-zinc-700">
-                            {" "}
-                            Click to upload poster{" "}
-                          </p>{" "}
-                          <p className="text-[11px] text-zinc-400 mt-1">
-                            {" "}
-                            SVG, PNG, JPG (Vertical){" "}
-                          </p>{" "}
-                        </div>{" "}
-                        <Input
-                          id="image"
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              file: e.target.files?.[0] || null,
-                            })
-                          }
-                        />{" "}
-                      </label>{" "}
-                    </div>{" "}
-                  </div>{" "}
-                  <DialogFooter className="pt-4">
-                    {" "}
-                    <Button type="button" variant="outline" onClick={resetForm}>
-                      {" "}
-                      Cancel{" "}
-                    </Button>{" "}
-                    <Button
-                      type="submit"
-                      className="bg-[#007FFF] hover:bg-[#0066CC] text-white"
+                    <Label>Project Type</Label>{" "}
+                    <Select
+                      value={formData.projectType}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, projectType: value })
+                      }
                     >
                       {" "}
-                      {editingId ? "Update Project" : "Create Project"}{" "}
-                    </Button>{" "}
-                  </DialogFooter>{" "}
-                </form>{" "}
-              </DialogContent>
-            </Dialog>
-          </div>
-        </CardHeader>
+                      <SelectTrigger>
+                        {" "}
+                        <SelectValue placeholder="Select project type" />{" "}
+                      </SelectTrigger>{" "}
+                      <SelectContent>
+                        {" "}
+                        {projectTypes.map((type) => (
+                          <SelectItem key={type.id} value={type.id}>
+                            {" "}
+                            {type.name}{" "}
+                          </SelectItem>
+                        ))}{" "}
+                      </SelectContent>{" "}
+                    </Select>{" "}
+                  </div>{" "}
+                  <div className="space-y-2">
+                    {" "}
+                    <Label>Production House</Label>{" "}
+                    <Input
+                      placeholder="e.g. Warner Bros."
+                      value={formData.productionHouse}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          productionHouse: e.target.value,
+                        })
+                      }
+                      required
+                    />{" "}
+                  </div>{" "}
+                  <div className="space-y-2">
+                    {" "}
+                    <Label>Production Month & Year</Label>{" "}
+                    <div className="grid grid-cols-2 gap-2">
+                      {" "}
+                      <Select
+                        value={formData.month}
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, month: value })
+                        }
+                      >
+                        {" "}
+                        <SelectTrigger>
+                          {" "}
+                          <SelectValue placeholder="Month" />{" "}
+                        </SelectTrigger>{" "}
+                        <SelectContent>
+                          {" "}
+                          <SelectItem value="January">January</SelectItem>{" "}
+                          <SelectItem value="February">February</SelectItem>{" "}
+                          <SelectItem value="March">March</SelectItem>{" "}
+                          <SelectItem value="April">April</SelectItem>{" "}
+                          <SelectItem value="May">May</SelectItem>{" "}
+                          <SelectItem value="June">June</SelectItem>{" "}
+                          <SelectItem value="July">July</SelectItem>{" "}
+                          <SelectItem value="August">August</SelectItem>{" "}
+                          <SelectItem value="September">September</SelectItem>{" "}
+                          <SelectItem value="October">October</SelectItem>{" "}
+                          <SelectItem value="November">November</SelectItem>{" "}
+                          <SelectItem value="December">
+                            December
+                          </SelectItem>{" "}
+                        </SelectContent>{" "}
+                      </Select>{" "}
+                      <Input
+                        placeholder="Year"
+                        value={formData.year}
+                        onChange={(e) =>
+                          setFormData({ ...formData, year: e.target.value })
+                        }
+                        required
+                      />{" "}
+                    </div>{" "}
+                  </div>{" "}
+                </div>{" "}
+                <div className="grid grid-cols-2 gap-4">
+                  {" "}
+                  <div className="space-y-2">
+                    {" "}
+                    <Label htmlFor="role">Role</Label>{" "}
+                    <Input
+                      id="role"
+                      placeholder="e.g. Owner"
+                      value={formData.role}
+                      onChange={(e) =>
+                        setFormData({ ...formData, role: e.target.value })
+                      }
+                      required
+                    />{" "}
+                  </div>{" "}
+                  <div className="space-y-2">
+                    {" "}
+                    <Label>Categories</Label>{" "}
+                    <Select
+                      value={formData.roleCategory}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, roleCategory: value })
+                      }
+                    >
+                      {" "}
+                      <SelectTrigger>
+                        {" "}
+                        <SelectValue placeholder="Select category" />{" "}
+                      </SelectTrigger>{" "}
+                      <SelectContent>
+                        {" "}
+                        {roleCategories.map((cat) => (
+                          <SelectItem key={cat.id} value={cat.id}>
+                            {" "}
+                            {cat.name}{" "}
+                          </SelectItem>
+                        ))}{" "}
+                      </SelectContent>{" "}
+                    </Select>{" "}
+                  </div>{" "}
+                </div>{" "}
+                <div className="grid grid-cols-2 gap-4">
+                  {" "}
+                  <div className="space-y-2">
+                    {" "}
+                    <Label>Status</Label>{" "}
+                    <Select
+                      value={formData.status}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, status: value })
+                      }
+                    >
+                      {" "}
+                      <SelectTrigger>
+                        {" "}
+                        <SelectValue placeholder="Select status" />{" "}
+                      </SelectTrigger>{" "}
+                      <SelectContent>
+                        {" "}
+                        <SelectItem value="development">
+                          Development
+                        </SelectItem>{" "}
+                        <SelectItem value="pre_production">
+                          {" "}
+                          Pre-Production{" "}
+                        </SelectItem>{" "}
+                        <SelectItem value="production">
+                          Production
+                        </SelectItem>{" "}
+                        <SelectItem value="post_production">
+                          {" "}
+                          Post-Production{" "}
+                        </SelectItem>{" "}
+                        <SelectItem value="released">Released</SelectItem>{" "}
+                      </SelectContent>{" "}
+                    </Select>{" "}
+                  </div>{" "}
+                  <div className="space-y-2">
+                    {" "}
+                    <Label>Movie Link</Label>{" "}
+                    <Input
+                      placeholder="e.g. https://imdb.com/..."
+                      value={formData.platform}
+                      onChange={(e) =>
+                        setFormData({ ...formData, platform: e.target.value })
+                      }
+                    />{" "}
+                  </div>{" "}
+                </div>{" "}
+                <div className="space-y-2">
+                  <Label>Movie Poster</Label>
 
-        <Separator />
+                  <div className="flex items-center justify-center w-full">
+                    <label
+                      htmlFor="image"
+                      className={`group relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-xl cursor-pointer transition-all duration-300 ${
+                        formData.file
+                          ? "border-zinc-300 bg-white"
+                          : "border-zinc-200 bg-zinc-50/30 hover:bg-zinc-50 hover:border-zinc-400"
+                      }`}
+                    >
+                      {!formData.file ? (
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6 text-zinc-500 group-hover:scale-105 transition-transform duration-300">
+                          <div className="p-3 mb-3 rounded-full bg-zinc-100 group-hover:bg-zinc-200 transition-colors">
+                            <Camera className="w-6 h-6 text-zinc-400 group-hover:text-zinc-600" />
+                          </div>
+                          <p className="text-sm font-medium text-zinc-700">
+                            Click to upload poster
+                          </p>
+                          <p className="text-[11px] text-zinc-400 mt-1">
+                            SVG, PNG, JPG (Vertical)
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Preview */}
+                          <div className="absolute inset-2 overflow-hidden rounded-lg">
+                            <Image
+                              src={URL.createObjectURL(formData.file)}
+                              alt="Poster preview"
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
 
-        {/* LIST */}
-        <CardContent>
-          <div className="flex flex-col gap-4 mt-6">
-            {filteredProjects.map((p) => (
-              <div
-                key={p.id}
-                className="group flex items-center p-4 bg-white border border-zinc-200 rounded-2xl shadow-sm hover:shadow-md transition-all"
-              >
-                {/* DATE */}
-                {/* <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100"> */}
-                <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100">
-                  <span className="text-[10px] text-center font-bold text-zinc-400 uppercase tracking-wider">
-                    {p.month}
-                  </span>
-                  <span className="text-2xl font-bold text-zinc-900 leading-none">
-                    {p.year}
-                  </span>
-                </div>
+                          {/* Overlay actions */}
+                          <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setFormData({ ...formData, file: null });
+                            }}
+                            className="absolute top-2 right-2 z-10 inline-flex items-center justify-center rounded-full bg-white/90 p-1.5 text-zinc-600 shadow hover:bg-white"
+                            aria-label="Remove image"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
 
-                {/* INFO */}
-                <div className="flex-1 px-6">
-                  <h3 className="text-lg font-bold text-zinc-900 mb-1 group-hover:text-[#007FFF] transition-colors">
-                    {p.title}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                    <p className="text-sm text-zinc-500 font-medium">
-                      {p.projectType}
-                    </p>
-                    <span className="text-gray-500/70 text-sm">•</span>
-                    <p className="text-sm text-zinc-500 font-medium">
-                      {p.role}
-                    </p>
+                      <Input
+                        id="image"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          setFormData({ ...formData, file });
+                        }}
+                      />
+                    </label>
                   </div>
                 </div>
+                <DialogFooter className="pt-4">
+                  {" "}
+                  <Button type="button" variant="outline" onClick={resetForm}>
+                    {" "}
+                    Cancel{" "}
+                  </Button>{" "}
+                  <Button
+                    type="submit"
+                    className="bg-[#007FFF] hover:bg-[#0066CC] text-white"
+                  >
+                    {" "}
+                    {editingId ? "Update Project" : "Create Project"}{" "}
+                  </Button>{" "}
+                </DialogFooter>{" "}
+              </form>{" "}
+            </DialogContent>
+          </Dialog>
+        </div>
+      </CardHeader>
 
-                {/* META */}
-                <div className="flex items-center mr-6">
-                  <div className="text-right flex flex-col items-end">
-                    <span className="block text-sm font-bold text-zinc-900 leading-tight">
-                      {p.productionHouse}
-                    </span>
-                    <span className="block text-[10px] text-zinc-400 font-medium uppercase tracking-wide mt-1">
-                      {p.status}
-                    </span>
+      <Separator />
 
-                    <button className="flex items-center gap-1.5 mt-1.5 text-xs font-medium text-[#007FFF] hover:text-[#0066CC] transition-colors group/link">
-                      <span>Watch</span>
-                      <ExternalLink className="h-3 w-3 transition-transform group-hover/link:translate-x-0.5" />
-                    </button>
-                  </div>
-                </div>
+      {/* LIST */}
+      <CardContent>
+        <div className="flex flex-col gap-4 mt-6">
+          {filteredProjects.map((p) => (
+            <div
+              key={p.id}
+              className="group flex items-center p-4 bg-white border border-zinc-200 rounded-2xl shadow-sm hover:shadow-md transition-all"
+            >
+              {/* DATE */}
+              {/* <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100"> */}
+              <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100">
+                <span className="text-[10px] text-center font-bold text-zinc-400 uppercase tracking-wider">
+                  {p.month}
+                </span>
+                <span className="text-2xl font-bold text-zinc-900 leading-none">
+                  {p.year}
+                </span>
+              </div>
 
-                {/* IMAGE */}
-                <div className="h-16 w-24 rounded-lg overflow-hidden border border-zinc-100">
-                  <img
-                    src={p.image ?? "#"}
-                    alt={p.title}
-                    className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
+              {/* INFO */}
+              <div className="flex-1 px-6">
+                <h3 className="text-lg font-bold text-zinc-900 mb-0.5 group-hover:text-[#007FFF] transition-colors">
+                  {p.title}
+                </h3>
+                <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+                  <p className="text-sm text-zinc-500 font-medium">
+                    {p.projectType}
+                  </p>
+                  <span className="text-gray-500 text-xs">•</span>
+                  <p className="text-sm text-zinc-500 font-medium">{p.role}</p>
                 </div>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+
+              {/* META */}
+              <div className="flex items-center mr-6">
+                <div className="text-right flex flex-col items-end">
+                  <span className="block text-xs font-bold text-zinc-900 leading-tight">
+                    {p.productionHouse}
+                  </span>
+                  <span className="block text-[10px] text-zinc-400 font-medium uppercase tracking-wide mt-1">
+                    {p.status}
+                  </span>
+
+                  <button className="flex items-center gap-1.5 mt-1.5 text-xs font-medium text-[#007FFF] hover:text-[#0066CC] transition-colors group/link">
+                    <span>Watch</span>
+                    <ExternalLink className="h-3 w-3 transition-transform group-hover/link:translate-x-0.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* IMAGE */}
+              <div className="h-16 w-24 rounded-lg overflow-hidden border border-zinc-100">
+                <img
+                  src={p.image ?? "#"}
+                  alt={p.title}
+                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
