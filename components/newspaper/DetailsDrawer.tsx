@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog';
+import { Separator } from '../ui/separator';
 
 interface DetailsDrawerProps {
   open: boolean;
@@ -43,7 +44,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (!format) {
       return (
         <div className="w-28 h-28 bg-slate-100 border-2 border-slate-300 rounded flex items-center justify-center">
-          <div className="text-center text-xs text-slate-600 px-2">
+          <div className="text-center text-xs text-slate-600 px-2 font-['Poppins']">
             <FileText className="w-6 h-6 mx-auto mb-1" />
             <div className="text-[10px]">Select Format</div>
           </div>
@@ -61,7 +62,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
           className="border-4 border-dashed border-blue-400 bg-blue-50 rounded flex items-center justify-center transition-all duration-300"
           style={{ width: '80px', height: '100px' }}
         >
-          <div className="text-center px-2">
+          <div className="text-center px-2 font-['Poppins']">
             <Ruler className="w-5 h-5 mx-auto mb-1 text-blue-600" />
             <div className="text-xs text-blue-700 font-medium">Custom</div>
             {format.custom_dimensions && (
@@ -76,7 +77,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (category.includes('quarter') || name.includes('quarter')) {
       return (
         <div className="w-24 h-32 bg-white border-4 border-green-500 shadow-lg rounded flex items-center justify-center transition-all duration-300">
-          <div className="text-center p-2">
+          <div className="text-center p-2 font-['Poppins']">
             <Layers className="w-5 h-5 mx-auto mb-1 text-green-600" />
             <div className="text-xs text-slate-700 font-bold">Quarter</div>
             {format.dimensions && (
@@ -91,7 +92,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (category.includes('half') || name.includes('half')) {
       return (
         <div className="w-28 h-36 bg-white border-4 border-purple-500 shadow-lg rounded flex items-center justify-center transition-all duration-300">
-          <div className="text-center p-2">
+          <div className="text-center p-2 font-['Poppins']">
             <NewspaperIcon className="w-6 h-6 mx-auto mb-1 text-purple-600" />
             <div className="text-xs text-slate-700 font-bold">Half Page</div>
             {format.dimensions && (
@@ -106,7 +107,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (category.includes('full') || name.includes('full')) {
       return (
         <div className="w-28 h-40 bg-white border-4 border-orange-500 shadow-xl rounded flex items-center justify-center transition-all duration-300">
-          <div className="text-center p-2">
+          <div className="text-center p-2 font-['Poppins']">
             <FileText className="w-8 h-8 mx-auto mb-1 text-orange-600" />
             <div className="text-xs text-slate-700 font-bold">Full Page</div>
             {format.dimensions && (
@@ -121,7 +122,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (name.includes('jacket') && name.includes('front')) {
       return (
         <div className="w-32 h-40 bg-gradient-to-br from-amber-400 to-yellow-500 border-4 border-yellow-600 shadow-xl rounded-lg flex items-center justify-center transition-all duration-300">
-          <div className="text-center text-white px-2">
+          <div className="text-center text-white px-2 font-['Poppins']">
             <Award className="w-8 h-8 mx-auto mb-1" />
             <div className="font-bold text-xs">Jacket Front</div>
             <div className="text-[10px]">Premium Wrap</div>
@@ -134,7 +135,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (name.includes('jacket') && name.includes('back')) {
       return (
         <div className="w-32 h-40 bg-gradient-to-br from-amber-300 to-yellow-400 border-4 border-yellow-500 shadow-xl rounded-lg flex items-center justify-center transition-all duration-300">
-          <div className="text-center text-gray-800 px-2">
+          <div className="text-center text-gray-800 px-2 font-['Poppins']">
             <Star className="w-8 h-8 mx-auto mb-1" />
             <div className="font-bold text-xs">Jacket Back</div>
             <div className="text-[10px]">Back Cover</div>
@@ -147,7 +148,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (category.includes('jacket') || name.includes('jacket')) {
       return (
         <div className="w-32 h-40 bg-gradient-to-br from-amber-400 to-yellow-500 border-4 border-yellow-600 shadow-xl rounded-lg flex items-center justify-center transition-all duration-300">
-          <div className="text-center text-white px-2">
+          <div className="text-center text-white px-2 font-['Poppins']">
             <Award className="w-8 h-8 mx-auto mb-1" />
             <div className="font-bold text-xs">{format.name || 'Jacket'}</div>
             <div className="text-[10px]">Premium</div>
@@ -160,7 +161,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (category.includes('special') || category.includes('premium')) {
       return (
         <div className="w-32 h-36 bg-gradient-to-br from-purple-100 to-purple-200 border-4 border-purple-500 shadow-lg rounded-lg flex items-center justify-center transition-all duration-300">
-          <div className="text-center px-2">
+          <div className="text-center px-2 font-['Poppins']">
             <div className="text-3xl mb-1">✨</div>
             <div className="text-xs text-slate-900 font-bold">{format.name || 'Special'}</div>
             {format.dimensions && (
@@ -175,7 +176,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     if (name.includes('bookmark')) {
       return (
         <div className="w-16 h-40 bg-gradient-to-b from-violet-200 to-violet-300 border-3 border-violet-500 shadow-lg rounded flex items-center justify-center transition-all duration-300">
-          <div className="text-center text-xs text-violet-800 px-1">
+          <div className="text-center text-xs text-violet-800 px-1 font-['Poppins']">
             <Bookmark className="w-5 h-5 mx-auto mb-1" />
             <div className="text-[10px]">Bookmark</div>
           </div>
@@ -186,7 +187,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     // Default fallback
     return (
       <div className="w-28 h-36 bg-white border-4 border-slate-400 shadow-md rounded flex items-center justify-center transition-all duration-300">
-        <div className="text-center p-2">
+        <div className="text-center p-2 font-['Poppins']">
           <FileText className="w-6 h-6 mx-auto mb-1 text-slate-600" />
           <div className="text-xs text-slate-700 font-bold">{format.name || format.category}</div>
           {format.dimensions && (
@@ -523,74 +524,15 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   const gstAmount = Math.round(baseAmount * 0.18);
   const totalWithGst = baseAmount + gstAmount;
 
-  // Calendar helpers
-  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const today = new Date();
-  
-  const getDaysInMonth = (date: Date) => {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const daysInMonth = lastDay.getDate();
-    const startingDayOfWeek = firstDay.getDay();
-    
-    return { daysInMonth, startingDayOfWeek };
-  };
-
-  const { daysInMonth, startingDayOfWeek } = getDaysInMonth(currentMonth);
-
-  const handlePrevMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
-  };
-
-  const handleNextMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
-  };
-
-  const handleDateClick = (day: number) => {
-    const clickedDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-    
-    const isSelected = selectedDates.some(
-      date => date.getDate() === day && 
-              date.getMonth() === currentMonth.getMonth() && 
-              date.getFullYear() === currentMonth.getFullYear()
-    );
-
-    if (isSelected) {
-      setSelectedDates(selectedDates.filter(
-        date => !(date.getDate() === day && 
-                 date.getMonth() === currentMonth.getMonth() && 
-                 date.getFullYear() === currentMonth.getFullYear())
-      ));
-    } else {
-      setSelectedDates([...selectedDates, clickedDate]);
-    }
-  };
-
-  const isDateSelected = (day: number) => {
-    return selectedDates.some(
-      date => date.getDate() === day && 
-              date.getMonth() === currentMonth.getMonth() && 
-              date.getFullYear() === currentMonth.getFullYear()
-    );
-  };
-
-  const isToday = (day: number) => {
-    return day === today.getDate() && 
-           currentMonth.getMonth() === today.getMonth() && 
-           currentMonth.getFullYear() === today.getFullYear();
-  };
-
   return (
     <>
       <Sheet open={open} onOpenChange={onClose}>
-        <SheetContent className="w-full sm:max-w-[960px] p-0 flex flex-col overflow-hidden">
+        <SheetContent className="w-full sm:max-w-[960px] p-0 flex flex-col overflow-hidden font-['Poppins']">
           {/* Header */}
           <SheetHeader className="px-4 py-4 border-b border-slate-200 bg-white space-y-2">
             <div className="flex justify-between items-start gap-4">
               <div className="flex-1">
-                <SheetTitle className="text-xl font-bold text-slate-900 mb-2">
+                <SheetTitle className="text-2xl font-bold text-slate-900 mb-2 font-['Poppins']">
                   {newspaperDetails?.name || newspaper.name}
                 </SheetTitle>
                 <SheetDescription className="sr-only">
@@ -599,27 +541,27 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                 
                 {/* Info badges */}
                 <div className="flex flex-wrap gap-2 mb-3">
-                  <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-50 border border-slate-200">
+                  <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Calendar className="w-3.5 h-3.5 text-slate-500" />
                     <span className="text-xs text-slate-700 font-medium">Est. 1930</span>
                   </div>
                   
-                  <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-50 border border-slate-200">
+                  <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Globe className="w-3.5 h-3.5 text-slate-500" />
                     <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.language || newspaper.language || 'English, Hindi'}</span>
                   </div>
 
-                  <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-50 border border-slate-200">
+                  <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Clock className="w-3.5 h-3.5 text-slate-500" />
                     <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.format || 'Daily'}</span>
                   </div>
 
-                  <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-50 border border-slate-200">
+                  <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Users className="w-3.5 h-3.5 text-slate-500" />
                     <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.readership || newspaper.readership || '4.2M'} Readership</span>
                   </div>
 
-                  <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-50 border border-slate-200">
+                  <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <NewspaperIcon className="w-3.5 h-3.5 text-slate-500" />
                     <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.circulation || newspaper.circulation || '2.5L'} Circulation</span>
                   </div>
@@ -627,13 +569,13 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
                 {/* Description */}
                 <div className="pl-3 border-l-2 border-slate-300 py-1">
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-[12px] text-slate-600 leading-relaxed">
                     {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros. Premium positioning for brand visibility with verified circulation and ABC certified.'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex gap-1 pt-1 flex-shrink-0">
+              <div className="flex gap-1 pt-1 flex-shrink-0 mr-8">
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" onClick={handleCompareClick} title="Compare">
                   <GitCompare className="w-4 h-4" />
                 </Button>
@@ -660,7 +602,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                 </h4>
               </div>
 
-              <ScrollArea className="flex-1 h-full bg-slate-50">
+              <ScrollArea className="flex-1 h-full bg-slate-50/50">
                 <div className="p-4 space-y-4 pb-6">
                   {isLoading ? (
                     <div className="flex items-center justify-center py-12">
@@ -751,7 +693,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                   ) : (
                     <>
                       {/* Preview Card - Dynamic based on selected format */}
-                      <div className="h-[200px] border border-slate-200 bg-gradient-to-br from-slate-50 to-white rounded-lg flex items-center justify-center p-6 shadow-sm">
+                      <div className="h-[200px]  flex items-center justify-center">
                         <AdFormatPreview format={selectedFormatData} />
                       </div>
 
@@ -759,36 +701,36 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                       <div className="grid grid-cols-2 gap-4">
                         {/* Position */}
                         <div>
-                          <div className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
-                            <div className="w-1 h-4 bg-[#4880FF] rounded-full"></div>
+                          <div className="text-[14px] font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <div className="w-1 h-3 bg-[#4880FF]"></div>
                             Position
                           </div>
-                          <div className="space-y-1.5">
+                          <div className="space-y-1">
                             {positions.map((pos) => {
                               const isSelected = selectedPosition === pos.id;
                               const multiplierPercent = Math.round(((parseFloat(String(pos.price_multiplier)) || 1) - 1) * 100);
                               return (
                                 <label
                                   key={pos.id}
-                                  className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer transition-all ${
+                                  onClick={() => setSelectedPosition(pos.id)}
+                                  className={`flex items-center justify-between p-2.5 rounded-none border cursor-pointer transition-all shadow-sm group ${
                                     isSelected
-                                      ? 'bg-[#4880FF]/5 border-[#4880FF]/50 ring-1 ring-[#4880FF]/30 shadow-sm'
-                                      : 'bg-white border-slate-200 hover:border-[#4880FF]/30 hover:bg-slate-50'
+                                      ? 'bg-[#4880FF]/5 border-[#4880FF]/40 z-10 relative'
+                                      : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                   }`}
                                 >
-                                  <div className="flex items-center gap-2">
-                                    <input
-                                      type="radio"
-                                      checked={isSelected}
-                                      onChange={() => setSelectedPosition(pos.id)}
-                                      className="w-3.5 h-3.5 text-[#4880FF]"
-                                    />
-                                    <span className={`text-xs font-medium ${isSelected ? 'text-[#4880FF]' : 'text-slate-900'}`}>
-                                      {pos.name}
-                                    </span>
+                                  <div className="flex items-center gap-2.5">
+                                    <div className={`w-3.5 h-3.5 rounded-full border shrink-0 flex items-center justify-center transition-all ${
+                                      isSelected 
+                                        ? "border-[#4880FF] bg-[#4880FF]" 
+                                        : "border-slate-300 bg-white group-hover:border-slate-400"
+                                    }`}>
+                                      {isSelected && <div className="w-1 h-1 rounded-full bg-white shadow-sm" />}
+                                    </div>
+                                    <span className="text-[12px] font-medium text-slate-900">{pos.name}</span>
                                   </div>
-                                  <span className="text-[10px] font-semibold text-slate-600">
-                                    +{multiplierPercent}%
+                                  <span className="text-[12px] font-semibold text-slate-900">
+                                    {multiplierPercent > 0 ? `+${multiplierPercent}%` : 'Std'}
                                   </span>
                                 </label>
                               );
@@ -798,11 +740,11 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
                         {/* Days */}
                         <div>
-                          <div className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
-                            <div className="w-1 h-4 bg-[#4880FF] rounded-full"></div>
-                            Select Days ({selectedDays.length})
+                          <div className="text-[14px] font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <div className="w-1 h-3 bg-[#4880FF]"></div>
+                            Select Days <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold">({selectedDays.length})</span>
                           </div>
-                          <div className="space-y-2">
+                          <div className="space-y-1">
                             {dailyPricing.length > 0 ? (
                               dailyPricing.map((dayData) => {
                                 const { price } = getDayPrice(dayData.day);
@@ -811,25 +753,29 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                                 return (
                                   <label
                                     key={dayData.id}
-                                    className={`flex items-center justify-between px-3 py-2.5 rounded-lg border-2 cursor-pointer transition-all ${
+                                    onClick={() => handleDayToggle(dayData.day)}
+                                    className={`flex items-center justify-between px-3 py-2 rounded-none border cursor-pointer transition-all shadow-sm group ${
                                       isSelected
-                                        ? 'bg-[#4880FF]/5 border-[#4880FF] shadow-sm'
-                                        : 'bg-white border-slate-200 hover:border-slate-300'
+                                        ? 'bg-[#4880FF]/5 border-[#4880FF]/40 z-10 relative'
+                                        : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                     }`}
                                   >
                                     <div className="flex items-center gap-2.5">
-                                      <input
-                                        type="checkbox"
-                                        checked={isSelected}
-                                        onChange={() => handleDayToggle(dayData.day)}
-                                        className="w-4 h-4 text-[#4880FF] border-slate-300 rounded focus:ring-[#4880FF] focus:ring-2"
-                                      />
-                                      <span className={`text-xs font-semibold ${isSelected ? 'text-[#4880FF]' : 'text-slate-900'}`}>
-                                        {dayData.day}
-                                      </span>
+                                      <div className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
+                                        isSelected 
+                                          ? "bg-[#4880FF] border-[#4880FF]" 
+                                          : "bg-white border-slate-300 group-hover:border-slate-400"
+                                      }`}>
+                                        {isSelected && (
+                                          <svg width="8" height="6" viewBox="0 0 8 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M1 3L3 5L7 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                          </svg>
+                                        )}
+                                      </div>
+                                      <span className="font-medium text-[12px] text-slate-900">{dayData.day}</span>
                                     </div>
                                     {/* ✅ FIXED: Price display */}
-                                    <span className={`text-xs font-bold ${isSelected ? 'text-[#4880FF]' : 'text-slate-900'}`}>
+                                    <span className={`text-[11px] font-semibold ${isSelected ? 'text-[#4880FF]' : 'text-slate-500'}`}>
                                       ₹{Math.round(price).toLocaleString('en-IN')}
                                     </span>
                                   </label>
@@ -846,78 +792,77 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
                       {/* Calendar Section */}
                       <div>
-                        <Button
-                          onClick={() => setShowCalendar(true)}
-                          variant="outline"
-                          className="w-full flex items-center justify-between border-slate-200 hover:border-slate-300"
-                        >
+                        <div className="w-full flex items-center justify-between px-3 py-2.5 border border-slate-200 bg-white rounded-lg cursor-not-allowed opacity-60">
                           <div className="flex items-center gap-2">
-                            <Calendar className="w-4 h-4 text-slate-400" />
-                            <span className="text-xs font-semibold text-slate-900">Check Availability</span>
+                            <div className="p-1 rounded-md bg-[#4880FF]/10 text-[#4880FF]">
+                              <Calendar className="w-3.5 h-3.5" />
+                            </div>
+                            <span className="text-xs font-medium text-slate-700">Check Availability</span>
                           </div>
                           <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded">Coming Soon</span>
-                        </Button>
+                        </div>
                       </div>
 
                       {/* Price Summary Card */}
                       {selectedDays.length > 0 && selectedFormatData && (
-                        <div className="bg-gradient-to-br from-[#4880FF]/5 to-[#4880FF]/10 border-2 border-[#4880FF]/30 rounded-xl p-4 shadow-sm">
-                          <div className="flex items-center gap-2 mb-3 flex-wrap">
-                            {/* ✅ FIXED: Format display name */}
-                            <span className="inline-flex items-center px-2.5 py-1 bg-white/80 text-[#4880FF] text-[10px] font-bold rounded-md border border-[#4880FF]/20 shadow-sm">
-                              {getFormatDisplayName(selectedFormatData)}
-                            </span>
-                            <span className="inline-flex items-center px-2.5 py-1 bg-white/80 text-[#4880FF] text-[10px] font-bold rounded-md border border-[#4880FF]/20 shadow-sm">
-                              {selectedPositionData?.name || 'Main'}
-                            </span>
-                            <span className="inline-flex items-center px-2.5 py-1 bg-white/80 text-[#4880FF] text-[10px] font-bold rounded-md border border-[#4880FF]/20 shadow-sm">
-                              {selectedDays.length} {selectedDays.length === 1 ? 'day' : 'days'}
-                            </span>
-                          </div>
-
-                          <div className="space-y-2">
-                            <div className="flex justify-between items-center">
-                              <span className="text-xs text-slate-700 font-medium">Base Amount</span>
-                              <span className="text-sm font-semibold text-slate-900">₹{baseAmount.toLocaleString('en-IN')}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                              <span className="text-xs text-slate-700 font-medium">GST (18%)</span>
-                              <span className="text-sm font-semibold text-slate-900">₹{gstAmount.toLocaleString('en-IN')}</span>
-                            </div>
-                            <div className="h-px bg-[#4880FF]/30 my-2"></div>
-                            <div className="flex justify-between items-center pt-1">
-                              <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">Total Pay</span>
-                              <div className="text-right">
-                                <div className="text-2xl font-bold text-[#4880FF]">₹{totalWithGst.toLocaleString('en-IN')}</div>
-                                <div className="text-[9px] text-slate-600 font-medium">Inc. of all taxes</div>
+                        <div className="bg-white rounded-xl border border-[#4880FF]/20 shadow-sm overflow-hidden relative">
+                          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#4880FF] to-[#3870EF]" />
+                          <div className="p-3 space-y-3">
+                            <div className="flex flex-wrap gap-1.5">
+                              {/* ✅ FIXED: Format display name */}
+                              <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+                                {getFormatDisplayName(selectedFormatData)}
                               </div>
+                              <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+                                {selectedPositionData?.name || 'Main'}
+                              </div>
+                              <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+                                {selectedDays.length} {selectedDays.length === 1 ? 'day' : 'days'}
+                              </div>
+                            </div>
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-xs text-slate-500">
+                                <span>Base Amount</span>
+                                <span className="font-medium text-slate-700">₹{baseAmount.toLocaleString('en-IN')}</span>
+                              </div>
+                              <div className="flex items-center justify-between text-xs text-slate-500">
+                                <span>GST (18%)</span>
+                                <span className="font-medium text-slate-700">₹{gstAmount.toLocaleString('en-IN')}</span>
+                              </div>
+                            </div>
+                            <Separator className="bg-[#4880FF]/10" />
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Total Pay</p>
+                                <p className="text-[10px] text-slate-400">Inc. of all taxes</p>
+                              </div>
+                              <div className="text-xl font-bold text-[#4880FF] tracking-tight">₹{totalWithGst.toLocaleString('en-IN')}</div>
                             </div>
                           </div>
                         </div>
                       )}
 
                       {/* Action Buttons */}
-                      <div className="flex items-center gap-3">
+                      <div className="grid grid-cols-2 gap-2 w-full">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button 
                               variant="outline" 
-                              className="flex-1 h-11 border-2 border-slate-300 hover:border-[#4880FF] text-slate-900 hover:bg-slate-50 font-semibold text-sm gap-2"
+                              className="border-slate-200 text-slate-700 hover:bg-slate-50 bg-white h-9"
                             >
-                              <span className="text-lg">+</span>
-                              Add to Budget List
-                              <ChevronDown className="w-4 h-4 ml-auto" />
+                              <ChevronDown className="w-4 h-4 mr-1.5" />
+                              <span className="text-sm font-medium">Add to Budget List</span>
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="start" className="w-56">
-                            <DropdownMenuItem className="cursor-pointer font-medium">
-                              Budget List 1
+                            <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">
+                              <span>Budget List 1</span>
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="cursor-pointer font-medium">
-                              Budget List 2
+                            <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">
+                              <span>Budget List 2</span>
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="cursor-pointer font-medium">
-                              Budget List 3
+                            <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">
+                              <span>Budget List 3</span>
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -925,15 +870,15 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                         <Button
                           onClick={handleAddToCart}
                           disabled={!selectedFormatData || selectedDays.length === 0}
-                          className="flex-1 h-11 bg-[#4880FF] text-white hover:bg-[#4880FF]/90 font-bold text-sm shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="bg-[#4880FF] hover:bg-[#3870EF] text-white h-9 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          Book Now • ₹{totalWithGst.toLocaleString('en-IN')}
+                          <span className="text-sm font-medium">Book Now • ₹{totalWithGst.toLocaleString('en-IN')}</span>
                         </Button>
                       </div>
 
                       {/* Request Quote Link */}
-                      <div className="text-center pt-1">
-                        <span className="text-xs text-slate-600">Need a custom ad? </span>
+                      <div className="text-center">
+                        <span className="text-xs text-slate-500">Need a custom ad? </span>
                         <button 
                           onClick={() => setShowQuoteModal(true)}
                           className="text-xs text-[#4880FF] font-semibold hover:underline transition-colors"
@@ -950,93 +895,61 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
         </SheetContent>
       </Sheet>
 
-      {/* Calendar Modal - Coming Soon */}
-      <Dialog open={showCalendar} onOpenChange={setShowCalendar}>
-        <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader>
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#4880FF]" />
-              <DialogTitle className="text-sm font-bold text-slate-900">Advance Booking Calendar</DialogTitle>
-            </div>
-            <DialogDescription className="sr-only">
-              Calendar feature coming soon
-            </DialogDescription>
-          </DialogHeader>
-
-          {/* Coming Soon Content */}
-          <div className="py-12 px-6 text-center">
-            <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Calendar className="w-8 h-8 text-amber-600" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-2">Coming Soon</h3>
-            <p className="text-sm text-slate-600 leading-relaxed mb-6">
-              The advance booking calendar feature is currently under development. You can still proceed with booking by selecting your preferred days above.
-            </p>
-            <Button
-              onClick={() => setShowCalendar(false)}
-              className="bg-[#4880FF] text-white hover:bg-[#4880FF]/90 font-semibold px-6"
-            >
-              Got it
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* Request Quote Modal */}
       <Dialog open={showQuoteModal} onOpenChange={setShowQuoteModal}>
-        <DialogContent className="sm:max-w-[420px]">
+        <DialogContent className="sm:max-w-[425px] font-['Poppins']">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-slate-900">Request Custom Quote</DialogTitle>
-            <DialogDescription className="text-sm text-slate-600 mt-1">
-              Fill in your project details and we&apos;ll get back to you shortly.
+            <DialogTitle className="text-slate-900">Request Custom Quote</DialogTitle>
+            <DialogDescription className="text-slate-500">
+              Share your requirements for a custom ad package. Our team will contact you shortly.
             </DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div>
-              <label className="text-sm font-semibold text-slate-900 mb-2 block">
+          
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium leading-none text-slate-700" htmlFor="project">
                 Project/Film Name
               </label>
               <input
-                type="text"
+                className="flex h-9 w-full rounded-md border border-slate-200 bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4880FF]"
+                id="project"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                placeholder="Enter your project or film name"
-                className="w-full px-3.5 py-2.5 border-2 border-slate-200 rounded-lg text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4880FF]/30 focus:border-[#4880FF] transition-colors"
+                placeholder="Enter project title"
               />
             </div>
-
-            <div>
-              <label className="text-sm font-semibold text-slate-900 mb-2 block">
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium leading-none text-slate-700" htmlFor="requirements">
                 Ad Requirements
               </label>
               <textarea
+                className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4880FF] resize-none"
+                id="requirements"
                 value={adRequirements}
                 onChange={(e) => setAdRequirements(e.target.value)}
-                placeholder="Describe your advertisement requirements"
-                rows={5}
-                className="w-full px-3.5 py-2.5 border-2 border-slate-200 rounded-lg text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4880FF]/30 focus:border-[#4880FF] resize-none transition-colors"
+                placeholder="Describe your ad needs (size, position, budget)..."
               />
             </div>
           </div>
-
-          <div className="flex gap-3 pt-2">
+          
+          <div className="flex justify-end gap-3">
             <Button
+              variant="outline"
               onClick={() => {
                 setShowQuoteModal(false);
                 setProjectName('');
                 setAdRequirements('');
               }}
-              variant="outline"
-              className="flex-1 h-10 border-2 font-semibold"
             >
               Cancel
             </Button>
             <Button
+              type="submit"
               onClick={handleQuoteRequest}
-              className="flex-1 h-10 bg-[#4880FF] text-white hover:bg-[#4880FF]/90 font-semibold shadow-md"
+              className="bg-[#4880FF] hover:bg-[#3870EF] text-white"
             >
-              Submit Request
+              Send Request
             </Button>
           </div>
         </DialogContent>
