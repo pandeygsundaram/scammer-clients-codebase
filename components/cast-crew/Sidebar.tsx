@@ -21,20 +21,20 @@ export default function Sidebar() {
   const [signingOut, setSigningOut] = useState(false);
 
   const menuItems = [
-    { icon: House, label: "Overview", href: "/cast&crew" },
-    { icon: Folder, label: "Workspace", href: "/cast&crew/workspace" },
+    { icon: House, label: "Overview", href: "/cast-crew" },
+    { icon: Folder, label: "Workspace", href: "/cast-crew/workspace" },
     {
       icon: Briefcase,
       label: "Audition & Jobs",
-      href: "/cast&crew/audition&jobs",
+      href: "/cast-crew/audition-jobs",
     },
-    { icon: MessageSquare, label: "Messages", href: "/cast&crew/messages" },
+    { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages" },
     {
       icon: Calendar,
       label: "Smart Calendar",
-      href: "/cast&crew/smart-calendar",
+      href: "/cast-crew/smart-calendar",
     },
-    { icon: Settings, label: "Settings", href: "/cast&crew/settings" },
+    { icon: Settings, label: "Settings", href: "/cast-crew/settings" },
   ];
 
   // Simple active matching like first example

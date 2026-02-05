@@ -168,7 +168,7 @@ export default function CastCrewPage() {
 
       // 5. Redirect to dashboard
       if (account_type === "Cast & Crew")
-        window.location.href = "/cast&crew/settings";
+        window.location.href = "/cast-crew/settings";
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
       setIsSaving(false);
