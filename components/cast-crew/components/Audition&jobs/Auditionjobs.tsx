@@ -9,45 +9,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../ui/select";
-import {
-  Search,
-  Heart,
-  List,
-  Grid,
-  Clapperboard,
-  FileUser,
-  Waypoints,
-  RefreshCw,
-  X,
-} from "lucide-react";
+import { List, Grid, RefreshCw, X } from "lucide-react";
 import { JobDetailsPage } from "./JobDetails";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setActiveTab } from "@/components/cast-crew/redux/castCrewSlice";
 import ProductionJobs from "./ProductionJobs";
 import { api } from "@/shared/lib/api/client";
-import {
-  setViewMode,
-  setSelectedJob,
-} from "@/components/cast-crew/redux/castCrewSlice";
+import { setViewMode } from "@/components/cast-crew/redux/castCrewSlice";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { InterestCard } from "./InterestCard";
+// import { InterestCard } from "./InterestCard";
 // import { MyApplications } from "./MyApplications";
 
 export default function Auditionjobs() {
   const dispatch = useAppDispatch();
-  const { activeTab, viewMode, selectedJob } = useAppSelector(
-    (state) => state.castCrew,
-  );
+  const { activeTab, viewMode } = useAppSelector((state) => state.castCrew);
 
   const [locationFilter, setLocationFilter] = useState("any");
   const [jobTypeFilter, setJobTypeFilter] = useState("all");
   const [genderFilter, setGenderFilter] = useState("any");
   const [ageFilter, setAgeFilter] = useState("any");
-  const [showJobDetails, setShowJobDetails] = useState(false);
-  const [selectedRoleFromProduction, setSelectedRoleFromProduction] = useState<
-    string | null
-  >(null);
   const [productions, setProductions] = useState<any>({});
 
   useEffect(() => {
@@ -73,13 +54,6 @@ export default function Auditionjobs() {
 
     fetchProductions();
   }, [viewMode, productions]);
-
-  console.log("PRODUCTIONS", productions);
-  console.log("VIEW MODE", viewMode);
-
-  function handleSelectedJob(job: any) {
-    dispatch(setSelectedJob(job));
-  }
 
   return (
     <div className="w-full mx-auto space-y-4 font-sans text-zinc-900 pb-20">
@@ -400,8 +374,6 @@ export default function Auditionjobs() {
       {/* Productions List */}
       {activeTab === "all-jobs" && (
         <ProductionJobs
-          setShowJobDetails={setShowJobDetails}
-          setSelectedJob={handleSelectedJob}
           filteredProductions={productions[viewMode]}
           viewMode={viewMode}
         />

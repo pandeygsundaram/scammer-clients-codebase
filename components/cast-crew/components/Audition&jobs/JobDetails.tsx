@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import RoleDetailsDrawer from "./RoleDetailsDrawer";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getLocation } from "@/components/cast-crew/lib/hooks/hooks";
 import { api } from "@/shared/lib/api/client";
 
@@ -70,6 +70,7 @@ export function JobDetailsPage({
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isDrawerMounted, setIsDrawerMounted] = useState(false);
   const auditions = job.audition_role;
 
@@ -83,30 +84,33 @@ export function JobDetailsPage({
     child: 0,
   });
 
-  const fetchRoleDetails = async (roleId: string) => {
-    try {
-      const res = await api.getWithParams(
-        "/audition-projects/audition-role-listing/",
-        { role: roleId },
-      );
-      return res;
-    } catch (err) {
-      console.error("Failed to fetch role details", err);
-      return null;
-    }
-  };
+  // const fetchRoleDetails = async (roleId: string) => {
+  //   try {
+  //     const res = await api.getWithParams(
+  //       "/audition-projects/audition-role-listing/",
+  //       { role: roleId },
+  //     );
+  //     return res;
+  //   } catch (err) {
+  //     console.error("Failed to fetch role details", err);
+  //     return null;
+  //   }
+  // };
 
   const openDrawerWithRole = async (roleId: string) => {
     if (!roleId) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("role", roleId);
 
+    router.replace(`?${params.toString()}`, { scroll: false });
     const res: any = auditions.find((el: any) => el.id === roleId);
 
     setSelectedRole(roleId);
     setSelectedRoleData(res);
 
-    setIsDrawerMounted(true); // mount first
+    setIsDrawerMounted(true);
     requestAnimationFrame(() => {
-      setIsDrawerOpen(true); // then animate in
+      setIsDrawerOpen(true);
     });
 
     setApplicationStep("details");
@@ -114,12 +118,16 @@ export function JobDetailsPage({
   };
 
   const closeDrawer = () => {
-    setIsDrawerOpen(false); // trigger slide-out
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("role");
+
+    router.replace(`?${params.toString()}`, { scroll: false });
+    setIsDrawerOpen(false);
 
     setTimeout(() => {
-      setIsDrawerMounted(false); // unmount after animation
+      setIsDrawerMounted(false);
       setSelectedRole(null);
-    }, 300); // must match transition duration
+    }, 300);
   };
 
   useEffect(() => {
