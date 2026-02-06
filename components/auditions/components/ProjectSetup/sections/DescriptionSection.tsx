@@ -29,10 +29,10 @@ export function DescriptionSection({
 }: DescriptionSectionProps) {
   return (
     <div
-      className={`group border-2 rounded-2xl bg-white overflow-hidden transition-all duration-200 ${
+      className={`group border rounded-xl bg-white overflow-hidden transition-all duration-200 ${
         isExpanded
-          ? "shadow-xl shadow-blue-100/60 border-blue-300 ring-2 ring-blue-100"
-          : "border-slate-200 hover:border-slate-300 hover:shadow-lg"
+          ? "shadow-lg shadow-blue-100/50 border-blue-300"
+          : "border-slate-200 hover:border-slate-300 hover:shadow-md"
       }`}
     >
       <button
