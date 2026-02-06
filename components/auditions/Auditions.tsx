@@ -13,6 +13,8 @@ import { ProjectSetup } from "./components/ProjectSetup/ProjectSetup";
 import { Poppins } from "next/font/google";
 import { useAppSelector } from "@/shared/store/hooks";
 
+const poppins = Poppins({ subsets: ["latin"], weight: ["600"] });
+
 type AuditionTab =
   | "dashboard"
   | "create"
@@ -22,9 +24,16 @@ type AuditionTab =
   | "talent"
   | "collaboration";
 
-const poppins = Poppins({ subsets: ["latin"], weight: ["600"] });
+export interface User {
+  id: string;
+  role: string;
+}
 
-export default function AuditionsPage(user: any) {
+type AuditionsPageProps = {
+  user: User;
+};
+
+export default function AuditionsPage({ user }: AuditionsPageProps) {
   const searchParams = useSearchParams();
   const { selectedMovie } = useAppSelector((state) => state.audition);
 
