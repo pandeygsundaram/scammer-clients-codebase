@@ -126,7 +126,7 @@ export function FilmTitleSection({
                 placeholder="Enter full movie/project name"
                 value={data.filmTitle}
                 onChange={(e) => onFieldChange("filmTitle", e.target.value)}
-                className="h-11 text-[14px] border-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                className="h-11 text-[14px] font-normal border-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
               <p className="text-[11px] text-slate-500 mt-1.5 leading-tight">
                 {data.filmTitle.length} / 256 characters

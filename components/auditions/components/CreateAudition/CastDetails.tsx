@@ -56,6 +56,12 @@ import {
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "../ui/accordion";
 // Component: Cast Details
 export default function CastDetails({
   formData,
@@ -112,490 +118,600 @@ export default function CastDetails({
 
   return (
     <div className="space-y-4">
-      <div className="p-4 bg-purple-50 border-l-4 border-l-purple-600 rounded">
+      <div className="p-4 bg-slate-50 border-l-4 border-l-slate-600 rounded">
         <div className="flex gap-2">
-          <Star className="w-5 h-5 text-purple-600 shrink-0 mt-0.5" />
+          <FileText className="w-5 h-5 text-slate-600 flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-sm">
-              Physical Requirements & Skills
+              Detailed Role Specifications
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              Specify physical attributes, skills, and experience needed
+              Complete these sections to specify physical attributes, skills,
+              experience, union requirements, and scene content details
             </p>
           </div>
         </div>
       </div>
 
-      {/* Physical Attributes */}
-      <div>
-        <h3 className="font-semibold mb-3">Physical Attributes</h3>
-
-        <div className="grid grid-cols-2 gap-4 mb-4">
-          {/* Height Range */}
-          <div>
-            <Label className="text-sm">Height Range</Label>
-            <div className="grid grid-cols-2 gap-2 mt-2">
-              <Input
-                placeholder="Min (ft)"
-                value={formData.heightMin}
-                onChange={(e) => updateField("heightMin", e.target.value)}
-              />
-              <Input
-                placeholder="Max (ft)"
-                value={formData.heightMax}
-                onChange={(e) => updateField("heightMax", e.target.value)}
-              />
-            </div>
-          </div>
-
-          {/* Weight Requirement */}
-          <div>
-            <Label htmlFor="weightRequirement" className="text-sm">
-              Weight / Build Requirement
-            </Label>
-            <Input
-              id="weightRequirement"
-              placeholder="e.g., Athletic build, Any, 60-70kg"
-              value={formData.weightRequirement}
-              onChange={(e) => updateField("weightRequirement", e.target.value)}
-              className="mt-2"
-            />
-          </div>
-        </div>
-
-        {/* Body Type / Build */}
-        <div className="mb-4">
-          <Label className="text-sm mb-2 block">Body Type / Build</Label>
-          <div className="grid grid-cols-4 gap-2">
-            {(attr["Body Type"] || []).map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center text-xs space-x-2 p-2 border rounded hover:bg-slate-50"
-              >
-                <Checkbox
-                  id={`build-${item.name}`}
-                  checked={formData.build?.includes(item.id)}
-                  onCheckedChange={() => toggleArrayField("build", item.id)}
-                />
-                <label
-                  htmlFor={`build-${item.name}`}
-                  className=" cursor-pointer"
-                >
-                  {item.name}
-                </label>
+      <Accordion
+        type="multiple"
+        defaultValue={["physical", "skills", "experience"]}
+        className="space-y-4 mb-6"
+      >
+        <AccordionItem
+          value="physical"
+          className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#0891B2] overflow-hidden bg-white"
+        >
+          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-2">
+                <Users className="w-5 h-5 text-[#0891B2]" />
+                <span className="text-base font-semibold text-slate-800 text-[20px]">
+                  Physical Attributes
+                </span>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Skin Tone / Complexion */}
-        <div className="mb-4">
-          <Label className="text-sm mb-2 block">Skin Tone / Complexion</Label>
-          <div className="grid text-xs grid-cols-5 gap-2">
-            {(attr["Skin Tone"] || []).map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-              >
-                <Checkbox
-                  id={`tone-${item.name}`}
-                  checked={formData.skinTone?.includes(item.id)}
-                  onCheckedChange={() => toggleArrayField("skinTone", item.id)}
-                />
-                <label htmlFor={`tone-${item.name}`} className="cursor-pointer">
-                  {item.name}
-                </label>
+              {/* Right side badges (optional, purely visual) */}
+              <div className="flex gap-2 hidden sm:flex">
+                {formData.ethnicity?.length > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#0891B2]/10 text-[#0891B2] hover:bg-[#0891B2]/20 border-cyan-200"
+                  >
+                    {formData.ethnicity.length} Ethnicities
+                  </Badge>
+                )}
+
+                {formData.build?.length > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#0891B2]/10 text-[#0891B2] hover:bg-[#0891B2]/20 border-cyan-200"
+                  >
+                    {formData.build.length} Builds
+                  </Badge>
+                )}
+
+                {(formData.heightMin || formData.heightMax) && (
+                  <Badge
+                    variant="outline"
+                    className="text-slate-600 border-slate-300"
+                  >
+                    Height Set
+                  </Badge>
+                )}
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Ethnicity / Look */}
-        <div className="mb-4">
-          <Label className="text-sm mb-2 block">Ethnicity / Look</Label>
-
-          <div className="grid grid-cols-3 gap-2">
-            {(attr["Ethnicity / Origin"] || []).map((option) => {
-              const isChecked =
-                formData.ethnicity?.some(
-                  (selected: any) => selected.id === option.id,
-                ) ?? false;
-
-              return (
-                <div
-                  key={option.id}
-                  className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`eth-${option.id}`}
-                    checked={isChecked}
-                    onCheckedChange={() =>
-                      toggleArrayField("ethnicity", option)
-                    }
-                  />
-                  <label
-                    htmlFor={`eth-${option.id}`}
-                    className="cursor-pointer"
-                  >
-                    {option.name}
-                  </label>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-4">
-          {/* Hair Type */}
-          <div className="mb-2">
-            <Label className="text-sm mb-2 block">Hair Type</Label>
-            <Select
-              value={formData.hairType}
-              onValueChange={(v) => updateField("hairType", v)}
-            >
-              <SelectTrigger className="mt-2">
-                <SelectValue placeholder="Select" />
-              </SelectTrigger>
-              <SelectContent>
-                {(attr["Hair Type"] || []).map((item) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Facial Hair */}
-          <div className="mb-2">
-            <Label className="text-sm mb-2 block">Facial Hair</Label>
-            <Select
-              value={formData.facialHair}
-              onValueChange={(v) => updateField("facialHair", v)}
-            >
-              <SelectTrigger className="mt-2">
-                <SelectValue placeholder="Select" />
-              </SelectTrigger>
-              <SelectContent>
-                {(attr["Facial Hair"] || []).map((item) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Distinctive Features */}
-          <div>
-            <Label htmlFor="distinctiveFeatures" className="text-sm">
-              Distinctive Features
-            </Label>
-            <Input
-              id="distinctiveFeatures"
-              placeholder="Scars, tattoos, etc."
-              value={formData.distinctiveFeatures}
-              onChange={(e) =>
-                updateField("distinctiveFeatures", e.target.value)
-              }
-              className="mt-2"
-            />
-          </div>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* Skills & Abilities */}
-      {skills && (
-        <div className="mb-6">
-          <h3 className="font-semibold mb-3">Skills & Abilities</h3>
-
-          <div className="mb-4">
-            {/* Language Fluency */}
-            <Label className="text-sm mb-2 block">Language Fluency</Label>
-
-            <div className="grid grid-cols-4 gap-2">
-              {(skills["Languages"] || []).map((lang) => (
-                <div
-                  key={lang.id}
-                  className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`lang-${lang.name}`}
-                    checked={formData.languageFluency?.includes(lang.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("languageFluency", lang.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`lang-${lang.name}`}
-                    className="cursor-pointer"
-                  >
-                    {lang.name}
-                  </label>
-                </div>
-              ))}
             </div>
-          </div>
+          </AccordionTrigger>
 
-          {/* <Separator className="bg-zinc-100" /> */}
-
-          {/* Dialect / Accent */}
-          {/* <h1>Dialect / Accent</h1>
-        <div className="grid grid-cols-3 gap-2">
-          {(skills["Dialect / Accent"] || []).map((acc) => (
-            <div
-              key={acc.id}
-              className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-            >
-              <Checkbox
-                id={`acc-${acc.name}`}
-                checked={formData.dialectAccent?.includes(acc.name)}
-                onCheckedChange={() =>
-                  toggleArrayField("dialectAccent", acc.name)
-                }
-              />
-              <label
-                htmlFor={`acc-${acc.name}`}
-                className="text-sm cursor-pointer"
-              >
-                {acc.name}
-              </label>
-            </div>
-          ))}
-        </div> */}
-          {/* <Separator className="bg-zinc-100" /> */}
-
-          {/* Acting Skills */}
-          <div className="mb-4">
-            <Label className="text-sm mb-2 block">
-              Acting Skills / Techniques
-            </Label>
-
-            <div className="grid grid-cols-3 gap-2">
-              {(skills["Acting Skills/Techniques"] || []).map((skill) => (
-                <div
-                  key={skill.id}
-                  className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`acting-${skill.name}`}
-                    checked={formData.actingSkills?.includes(skill.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("actingSkills", skill.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`acting-${skill.name}`}
-                    className="cursor-pointer text-xs"
-                  >
-                    {skill.name}
-                  </label>
+          <AccordionContent className="p-4 pt-6">
+            {/* 🔽 YOUR EXISTING CODE – UNCHANGED 🔽 */}
+            <div>
+              <div className="p-4 bg-purple-50 border-l-4 border-l-purple-600 rounded mb-6">
+                <div className="flex gap-2">
+                  <Star className="w-5 h-5 text-purple-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-sm">
+                      Physical Requirements & Skills
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Specify physical attributes, skills, and experience needed
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </div>
-          {/* <Separator className="bg-zinc-100" /> */}
-
-          {/* Physical Skills */}
-          <div className="mb-4">
-            <Label className="text-sm mb-2 block">Physical Skills</Label>
-
-            <div className="grid grid-cols-4 gap-2">
-              {(skills["Physical Skills"] || []).map((skill) => (
-                <div
-                  key={skill.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`physical-${skill.name}`}
-                    checked={formData.physicalSkills?.includes(skill.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("physicalSkills", skill.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`physical-${skill.name}`}
-                    className="cursor-pointer text-xs"
-                  >
-                    {skill.name}
-                  </label>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Musical Skills */}
-          <div className="mb-4">
-            <Label className="text-sm mb-2 block">Music / Performance</Label>
-
-            <div className="grid grid-cols-4 gap-2">
-              {(skills["Music / Performance"] || []).map((skill) => (
-                <div
-                  key={skill.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`music-${skill.name}`}
-                    checked={formData.musicalSkills?.includes(skill.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("musicalSkills", skill.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`music-${skill.name}`}
-                    className="cursor-pointer text-xs"
-                  >
-                    {skill.name}
-                  </label>
-                </div>
-              ))}
-            </div>
-          </div>
-          {/* <Separator className="bg-zinc-100" /> */}
-
-          {/* Other Special Talents / Abilities */}
-          <div className="mb-4">
-            <Label htmlFor="otherTalents" className="text-sm">
-              Other Special Talents / Abilities
-            </Label>
-            <Textarea
-              id="otherTalents"
-              placeholder="Any unique skills or talents that would be valuable for this role..."
-              rows={2}
-              value={formData.otherTalents}
-              onChange={(e) => updateField("otherTalents", e.target.value)}
-              className="mt-2"
-            />
-          </div>
-        </div>
-      )}
-
-      <Separator />
-      {/* Experience & Training */}
-      <div>
-        <h3 className="font-semibold mb-3">Experience & Training</h3>
-
-        {/* Experience Level */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="experienceLevel" className="text-sm">
-              Experience Level
-            </Label>
-            <Select
-              value={formData.experienceLevel}
-              onValueChange={(v) => updateField("experienceLevel", v)}
-            >
-              <SelectTrigger id="experienceLevel" className="mt-2">
-                <SelectValue placeholder={"Select experience level"} />
-              </SelectTrigger>
-              <SelectContent>
-                {(experience["Experience Level"] || []).map((level) => (
-                  <SelectItem key={level.id} value={level.id}>
-                    {level.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {/* <div>
-            <Label htmlFor="trainingRequired" className="text-sm">
-              Training / Education
-            </Label>
-            <Input
-              id="trainingRequired"
-              placeholder="e.g., FTII, NSD, Drama school, or not required"
-              value={formData.trainingRequired}
-              onChange={(e) => updateField("trainingRequired", e.target.value)}
-              className="mt-2"
-            />
-          </div> */}
-        </div>
-
-        {/* Previous Work Type */}
-        <div className="mt-4">
-          <Label className="text-sm mb-2 block">Previous Work Type</Label>
-          <div className="grid grid-cols-4 gap-2">
-            {(experience["Previous Work Type"] || []).map((type) => (
-              <div
-                key={type.id}
-                className="flex items-center text-xs space-x-2 p-2 border rounded hover:bg-slate-50"
-              >
-                <Checkbox
-                  id={`prev-${type.name}`}
-                  checked={formData.previousWorkType?.includes(type.id)}
-                  onCheckedChange={() =>
-                    toggleArrayField("previousWorkType", type.id)
-                  }
-                />
-                <label htmlFor={`prev-${type.name}`} className="cursor-pointer">
-                  {type.name}
-                </label>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* <div className="grid grid-cols-3 gap-4 mt-4">
-          <div className="flex items-center space-x-2 p-3 border rounded">
-            <Checkbox
-              id="portfolioShowreelRequired"
-              checked={formData.portfolioShowreelRequired}
-              onCheckedChange={(checked) =>
-                updateField("portfolioShowreelRequired", checked)
-              }
-            />
-            <label
-              htmlFor="portfolioShowreelRequired"
-              className="text-sm cursor-pointer font-medium"
-            >
-              Showreel Required
-            </label>
-          </div>
-          <div className="flex items-center space-x-2 p-3 border rounded">
-            <Checkbox
-              id="imdbRequired"
-              checked={formData.imdbRequired}
-              onCheckedChange={(checked) =>
-                updateField("imdbRequired", checked)
-              }
-            />
-            <label
-              htmlFor="imdbRequired"
-              className="text-sm cursor-pointer font-medium"
-            >
-              IMDB Profile Required
-            </label>
-          </div>
-          <div>
-            <Label htmlFor="representationStatus" className="text-sm">
-              Representation
-            </Label>
-            <Select
-              value={formData.representationStatus}
-              onValueChange={(v) => updateField("representationStatus", v)}
-            >
-              <SelectTrigger id="representationStatus" className="mt-2">
-                <SelectValue placeholder="Select" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Any">Any</SelectItem>
-                <SelectItem value="Must Have Agent">Must Have Agent</SelectItem>
-                <SelectItem value="Manager OK">Manager OK</SelectItem>
-                <SelectItem value="No Rep Needed">
-                  No Representation Needed
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div> */}
-      </div>
+              {/* Physical Attributes */}
+              <div>
+                <h3 className="font-semibold mb-3">Physical Attributes</h3>
 
-      {/* <Separator /> */}
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  {/* Height Range */}
+                  <div>
+                    <Label className="text-sm">Height Range</Label>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      <Input
+                        placeholder="Min (ft)"
+                        value={formData.heightMin}
+                        onChange={(e) =>
+                          updateField("heightMin", e.target.value)
+                        }
+                      />
+                      <Input
+                        placeholder="Max (ft)"
+                        value={formData.heightMax}
+                        onChange={(e) =>
+                          updateField("heightMax", e.target.value)
+                        }
+                      />
+                    </div>
+                  </div>
 
-      {/* Wardrobe & Appearance */}
-      {/* <div>
+                  {/* Weight Requirement */}
+                  <div>
+                    <Label htmlFor="weightRequirement" className="text-sm">
+                      Weight / Build Requirement
+                    </Label>
+                    <Input
+                      id="weightRequirement"
+                      placeholder="e.g., Athletic build, Any, 60-70kg"
+                      value={formData.weightRequirement}
+                      onChange={(e) =>
+                        updateField("weightRequirement", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
+
+                {/* Body Type / Build */}
+                <div className="mb-4">
+                  <Label className="text-sm mb-2 block">
+                    Body Type / Build
+                  </Label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {(attr["Body Type"] || []).map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center text-xs space-x-2 p-2 border rounded hover:bg-slate-50"
+                      >
+                        <Checkbox
+                          id={`build-${item.name}`}
+                          checked={formData.build?.includes(item.id)}
+                          onCheckedChange={() =>
+                            toggleArrayField("build", item.id)
+                          }
+                        />
+                        <label
+                          htmlFor={`build-${item.name}`}
+                          className="cursor-pointer"
+                        >
+                          {item.name}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Skin Tone */}
+                <div className="mb-4">
+                  <Label className="text-sm mb-2 block">
+                    Skin Tone / Complexion
+                  </Label>
+                  <div className="grid text-xs grid-cols-5 gap-2">
+                    {(attr["Skin Tone"] || []).map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                      >
+                        <Checkbox
+                          id={`tone-${item.name}`}
+                          checked={formData.skinTone?.includes(item.id)}
+                          onCheckedChange={() =>
+                            toggleArrayField("skinTone", item.id)
+                          }
+                        />
+                        <label
+                          htmlFor={`tone-${item.name}`}
+                          className="cursor-pointer"
+                        >
+                          {item.name}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Ethnicity */}
+                <div className="mb-4">
+                  <Label className="text-sm mb-2 block">Ethnicity / Look</Label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(attr["Ethnicity / Origin"] || []).map((option) => {
+                      const isChecked =
+                        formData.ethnicity?.some(
+                          (selected: any) => selected.id === option.id,
+                        ) ?? false;
+
+                      return (
+                        <div
+                          key={option.id}
+                          className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                        >
+                          <Checkbox
+                            id={`eth-${option.id}`}
+                            checked={isChecked}
+                            onCheckedChange={() =>
+                              toggleArrayField("ethnicity", option)
+                            }
+                          />
+                          <label
+                            htmlFor={`eth-${option.id}`}
+                            className="cursor-pointer"
+                          >
+                            {option.name}
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  {/* Hair Type */}
+                  <div className="mb-2">
+                    <Label className="text-sm mb-2 block">Hair Type</Label>
+                    <Select
+                      value={formData.hairType}
+                      onValueChange={(v) => updateField("hairType", v)}
+                    >
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(attr["Hair Type"] || []).map((item) => (
+                          <SelectItem key={item.id} value={item.id}>
+                            {item.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Facial Hair */}
+                  <div className="mb-2">
+                    <Label className="text-sm mb-2 block">Facial Hair</Label>
+                    <Select
+                      value={formData.facialHair}
+                      onValueChange={(v) => updateField("facialHair", v)}
+                    >
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(attr["Facial Hair"] || []).map((item) => (
+                          <SelectItem key={item.id} value={item.id}>
+                            {item.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Distinctive Features */}
+                  <div>
+                    <Label htmlFor="distinctiveFeatures" className="text-sm">
+                      Distinctive Features
+                    </Label>
+                    <Input
+                      id="distinctiveFeatures"
+                      placeholder="Scars, tattoos, etc."
+                      value={formData.distinctiveFeatures}
+                      onChange={(e) =>
+                        updateField("distinctiveFeatures", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+
+        {/* <Separator /> */}
+
+        {/* Skills & Abilities */}
+        {skills && (
+          <AccordionItem
+            value="skills"
+            className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#9333EA] overflow-hidden bg-white"
+          >
+            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50">
+              <div className="flex flex-1 items-center justify-between mr-4">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-[#9333EA]" />
+                  <span className="text-base font-semibold text-slate-800 text-[20px]">
+                    Skills & Abilities
+                  </span>
+                </div>
+
+                {/* Right side badges (purely visual, no logic touched) */}
+                <div className="flex gap-2 hidden sm:flex">
+                  {formData.languageFluency?.length > 0 && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-[#9333EA]/10 text-[#9333EA] hover:bg-[#9333EA]/20 border-purple-200"
+                    >
+                      {formData.languageFluency.length} Languages
+                    </Badge>
+                  )}
+
+                  {(formData.actingSkills?.length || 0) +
+                    (formData.physicalSkills?.length || 0) >
+                    0 && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-[#9333EA]/10 text-[#9333EA] hover:bg-[#9333EA]/20 border-purple-200"
+                    >
+                      {(formData.actingSkills?.length || 0) +
+                        (formData.physicalSkills?.length || 0)}{" "}
+                      Skills
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </AccordionTrigger>
+
+            <AccordionContent className="p-4 pt-6">
+              {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
+              <div>
+                <div className="p-4 bg-[#F5F6FA] border-l-4 border-l-[#9333EA] rounded mb-6">
+                  <div className="flex gap-2">
+                    <Info className="w-5 h-5 text-[#9333EA] flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-sm">
+                        Performance Skills
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        List required languages, acting techniques, athletic
+                        abilities, and musical talents
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <h3 className="font-semibold mb-3">Skills & Abilities</h3>
+
+                <div className="mb-4">
+                  {/* Language Fluency */}
+                  <Label className="text-sm mb-2 block">Language Fluency</Label>
+
+                  <div className="grid grid-cols-4 gap-2">
+                    {(skills["Languages"] || []).map((lang) => (
+                      <div
+                        key={lang.id}
+                        className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                      >
+                        <Checkbox
+                          id={`lang-${lang.name}`}
+                          checked={formData.languageFluency?.includes(lang.id)}
+                          onCheckedChange={() =>
+                            toggleArrayField("languageFluency", lang.id)
+                          }
+                        />
+                        <label
+                          htmlFor={`lang-${lang.name}`}
+                          className="cursor-pointer"
+                        >
+                          {lang.name}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Acting Skills */}
+                <div className="mb-4">
+                  <Label className="text-sm mb-2 block">
+                    Acting Skills / Techniques
+                  </Label>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {(skills["Acting Skills/Techniques"] || []).map((skill) => (
+                      <div
+                        key={skill.id}
+                        className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                      >
+                        <Checkbox
+                          id={`acting-${skill.name}`}
+                          checked={formData.actingSkills?.includes(skill.id)}
+                          onCheckedChange={() =>
+                            toggleArrayField("actingSkills", skill.id)
+                          }
+                        />
+                        <label
+                          htmlFor={`acting-${skill.name}`}
+                          className="cursor-pointer text-xs"
+                        >
+                          {skill.name}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Physical Skills */}
+                <div className="mb-4">
+                  <Label className="text-sm mb-2 block">Physical Skills</Label>
+
+                  <div className="grid grid-cols-4 gap-2">
+                    {(skills["Physical Skills"] || []).map((skill) => (
+                      <div
+                        key={skill.id}
+                        className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                      >
+                        <Checkbox
+                          id={`physical-${skill.name}`}
+                          checked={formData.physicalSkills?.includes(skill.id)}
+                          onCheckedChange={() =>
+                            toggleArrayField("physicalSkills", skill.id)
+                          }
+                        />
+                        <label
+                          htmlFor={`physical-${skill.name}`}
+                          className="cursor-pointer text-xs"
+                        >
+                          {skill.name}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Musical Skills */}
+                <div className="mb-4">
+                  <Label className="text-sm mb-2 block">
+                    Music / Performance
+                  </Label>
+
+                  <div className="grid grid-cols-4 gap-2">
+                    {(skills["Music / Performance"] || []).map((skill) => (
+                      <div
+                        key={skill.id}
+                        className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                      >
+                        <Checkbox
+                          id={`music-${skill.name}`}
+                          checked={formData.musicalSkills?.includes(skill.id)}
+                          onCheckedChange={() =>
+                            toggleArrayField("musicalSkills", skill.id)
+                          }
+                        />
+                        <label
+                          htmlFor={`music-${skill.name}`}
+                          className="cursor-pointer text-xs"
+                        >
+                          {skill.name}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Other Special Talents */}
+                <div className="mb-4">
+                  <Label htmlFor="otherTalents" className="text-sm">
+                    Other Special Talents / Abilities
+                  </Label>
+                  <Textarea
+                    id="otherTalents"
+                    placeholder="Any unique skills or talents that would be valuable for this role..."
+                    rows={2}
+                    value={formData.otherTalents}
+                    onChange={(e) =>
+                      updateField("otherTalents", e.target.value)
+                    }
+                    className="mt-2"
+                  />
+                </div>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
+
+        {/* <Separator /> */}
+        {/* Experience & Training */}
+        <AccordionItem
+          value="experience"
+          className="border rounded-lg px-0 shadow-sm border-b-6 border-b-[#059669] bg-white"
+        >
+          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-2">
+                <Briefcase className="w-5 h-5 text-[#059669]" />
+                <span className="text-base font-semibold text-slate-800 text-[20px]">
+                  Experience & Training
+                </span>
+              </div>
+
+              {/* Right side badges (purely visual, no logic touched) */}
+              <div className="flex gap-2 hidden sm:flex">
+                {formData.experienceLevel &&
+                  formData.experienceLevel !== "All Levels" && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-[#059669]/10 text-[#059669] hover:bg-[#059669]/20 border-emerald-200"
+                    >
+                      {formData.experienceLevel}
+                    </Badge>
+                  )}
+
+                {formData.previousWorkType?.length > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#059669]/10 text-[#059669] hover:bg-[#059669]/20 border-emerald-200"
+                  >
+                    {formData.previousWorkType.length} Work Types
+                  </Badge>
+                )}
+              </div>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="p-4 pt-6">
+            <div className="p-4 bg-[#F5F6FA] border-l-4 border-l-[#059669] rounded mb-6">
+              <div className="flex gap-2">
+                <Info className="w-5 h-5 text-[#059669] flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-sm">
+                    Professional Experience
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Specify the required experience level, training background,
+                    and past work history
+                  </p>
+                </div>
+              </div>
+            </div>
+            {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
+            <div>
+              <h3 className="font-semibold mb-3">Experience & Training</h3>
+
+              {/* Experience Level */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="experienceLevel" className="text-sm">
+                    Experience Level
+                  </Label>
+                  <Select
+                    value={formData.experienceLevel}
+                    onValueChange={(v) => updateField("experienceLevel", v)}
+                  >
+                    <SelectTrigger id="experienceLevel" className="mt-2">
+                      <SelectValue placeholder={"Select experience level"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(experience["Experience Level"] || []).map((level) => (
+                        <SelectItem key={level.id} value={level.id}>
+                          {level.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Previous Work Type */}
+              <div className="mt-4">
+                <Label className="text-sm mb-2 block">Previous Work Type</Label>
+                <div className="grid grid-cols-4 gap-2">
+                  {(experience["Previous Work Type"] || []).map((type) => (
+                    <div
+                      key={type.id}
+                      className="flex items-center text-xs space-x-2 p-2 border rounded hover:bg-slate-50"
+                    >
+                      <Checkbox
+                        id={`prev-${type.name}`}
+                        checked={formData.previousWorkType?.includes(type.id)}
+                        onCheckedChange={() =>
+                          toggleArrayField("previousWorkType", type.id)
+                        }
+                      />
+                      <label
+                        htmlFor={`prev-${type.name}`}
+                        className="cursor-pointer"
+                      >
+                        {type.name}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+
+        {/* <Separator /> */}
+
+        {/* Wardrobe & Appearance */}
+        {/* <div>
         <h3 className="font-semibold mb-3">Wardrobe & Appearance</h3>
 
         <div className="grid grid-cols-2 gap-4">
@@ -695,6 +811,7 @@ export default function CastDetails({
           />
         </div>
       </div> */}
+      </Accordion>
     </div>
   );
 }
