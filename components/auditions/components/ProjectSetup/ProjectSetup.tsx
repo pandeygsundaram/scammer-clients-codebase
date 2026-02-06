@@ -563,6 +563,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
 
         <ContactDetails
           projectData={projectData}
+          updateField={updateField}
           isSectionExpanded={() => isSectionExpanded("production")}
           toggleSection={() => toggleSection("production")}
           isSectionComplete={() => isSectionComplete("production")}

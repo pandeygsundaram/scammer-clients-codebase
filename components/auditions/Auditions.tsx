@@ -24,7 +24,7 @@ type AuditionTab =
 
 const poppins = Poppins({ subsets: ["latin"], weight: ["600"] });
 
-export default function AuditionsPage() {
+export default function AuditionsPage(user: any) {
   const searchParams = useSearchParams();
   const { selectedMovie } = useAppSelector((state) => state.audition);
 
