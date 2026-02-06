@@ -15,6 +15,7 @@ import { FilmStatusSection } from "./sections/FilmStatusSection";
 import { unknown } from "zod";
 import { api } from "@/shared/lib/api/client";
 import { selectMovie } from "../../redux/auditionSlice";
+import ContactDetails from "./sections/ContactDetails";
 
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
@@ -325,6 +326,8 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         return projectData.industry && projectData.industry.length > 0;
       case "language":
         return projectData.language && projectData.language.length > 0;
+      case "production":
+        return projectData.language && projectData.language.length > 0;
       default:
         return false;
     }
@@ -424,18 +427,15 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-6xl font-medium mx-auto">
       {/* Professional Header with Progress */}
       <div className="mb-10">
-        <div className="flex items-start justify-between p-5">
+        <div className="flex items-start border bg-white rounded-2xl shadow-sm justify-between p-5">
           <div>
             <h2 className="flex items-center gap-4 text-slate-900 text-[26px] font-bold tracking-tight leading-tight">
-              <div className="flex items-center justify-center w-12 h-12 bg-linear-to-br from-[#4880FF] to-[#3a66cc] rounded-2xl shadow-lg shadow-[#4880FF]/25 ring-1 ring-white/50">
-                <Film className="w-6 h-6 text-white" />
-              </div>
               Project Setup
             </h2>
-            <p className="text-[15px] text-slate-500 mt-1 ml-16 leading-normal font-medium">
+            <p className="text-[15px] text-slate-500 mt-1 leading-normal font-medium">
               Complete project information for streamlined audition creation
             </p>
           </div>
@@ -517,8 +517,12 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           onToggle={() => toggleSection("description")}
           isComplete={isSectionComplete("description")}
           characterCount={characterCount}
-          descriptionPlaceholder={apiData?.descriptionPlaceholder}
-          descriptionHint={apiData?.descriptionHint}
+          descriptionPlaceholder={
+            "Provide a compelling synopsis of your film, including the main plot, themes, and unique selling points..."
+          }
+          descriptionHint={
+            "Describe the story, characters, themes, and what makes this film unique"
+          }
         />
 
         {/* Film Industry Section */}
@@ -554,6 +558,15 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           isComplete={isSectionComplete("filmStatus")}
           isLoading={loadingState.statuses}
           statuses={FILM_STATUS}
+          error={errorState.statuses}
+        />
+
+        <ContactDetails
+          projectData={projectData}
+          isSectionExpanded={() => isSectionExpanded("production")}
+          toggleSection={() => toggleSection("production")}
+          isSectionComplete={() => isSectionComplete("production")}
+          isLoading={loadingState.statuses}
           error={errorState.statuses}
         />
       </div>
