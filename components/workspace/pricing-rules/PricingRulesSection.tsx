@@ -522,7 +522,7 @@ export default function PricingRulesSection({
               className="space-y-5"
             >
               <div>
-                <label className="block text-base font-semibold text-gray-900 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   Festival Name
                 </label>
                 <input
@@ -542,13 +542,13 @@ export default function PricingRulesSection({
                           name: e.target.value,
                         })
                   }
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-base font-semibold text-gray-900 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   Date Range
                 </label>
                 <DateRangePicker
@@ -578,7 +578,7 @@ export default function PricingRulesSection({
               </div>
 
               <div>
-                <label className="block text-base font-semibold text-gray-900 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   Price Increase (%)
                 </label>
                 <div className="relative">
@@ -603,7 +603,7 @@ export default function PricingRulesSection({
                             price_increase: e.target.value,
                           })
                     }
-                    className="w-full pr-20 pl-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
+                    className="w-full pr-20 pl-2 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
                     required
                   />
                   {(editingFestival
@@ -670,7 +670,7 @@ export default function PricingRulesSection({
                   type="submit"
                   whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.99 }}
-                  className="w-full bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600 transition-all shadow-sm flex items-center justify-center gap-2"
+                  className="w-full bg-blue-500 text-white font-semibold py-2 rounded-lg hover:bg-blue-600 transition-all shadow-sm flex items-center justify-center gap-2"
                 >
                   <Plus className="w-5 h-5" />
                   Add Period
@@ -683,7 +683,7 @@ export default function PricingRulesSection({
         {/* Active Festival Periods */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200">
           <div className="px-6 py-5 border-b border-gray-200">
-            <h3 className="text-xl font-semibold text-gray-900">
+            <h3 className="text-base font-semibold text-slate-800">
               Active Periods
             </h3>
             <p className="text-sm text-gray-500 mt-1">

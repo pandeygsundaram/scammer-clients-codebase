@@ -13,6 +13,7 @@ import {
   Clapperboard,
   Building2,
 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "../../ui/button";
 import { Badge } from "../../ui/badge";
 import Image from "next/image";
@@ -23,19 +24,34 @@ import { useRouter } from "next/navigation";
 type ProductionJobsProps = {
   viewMode?: "productions" | "roles";
   filteredProductions?: any[];
-  setSelectedJob: (job: any) => void;
-  // setSelectedRoleFromProduction: (roleId: string) => void;
-  setShowJobDetails: (value: boolean) => void;
 };
 
 export default function ProductionJobs({
   viewMode,
   filteredProductions,
-  setSelectedJob,
-  // setSelectedRoleFromProduction,
-  setShowJobDetails,
 }: ProductionJobsProps) {
-  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleShare = async (url: string) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(url);
+
+        toast({
+          title: "Link copied",
+          description: "You can now share this casting call.",
+        });
+        return;
+      }
+    } catch (err) {
+      console.error("Copy failed", err);
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Could not copy the link. Please try manually.",
+      });
+    }
+  };
 
   return (
     <div className="space-y-4 font-['Inter']">
@@ -67,13 +83,7 @@ export default function ProductionJobs({
                       <div className="mb-2">
                         <div className="flex justify-between items-start gap-3">
                           <div className="space-y-0.5">
-                            <h3
-                              className="font-bold text-zinc-900 leading-none tracking-tight cursor-pointer group-hover:text-blue-500 transition-colors text-[24px] mt-0 mr-0 mb-2.5 ml-0"
-                              onClick={() => {
-                                setSelectedJob(production);
-                                // setShowJobDetails(true);
-                              }}
-                            >
+                            <h3 className="font-bold text-zinc-900 leading-none tracking-tight cursor-pointer group-hover:text-blue-500 transition-colors text-[24px] mt-0 mr-0 mb-2.5 ml-0">
                               {production?.movie?.title}
                             </h3>
                             <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium">
@@ -93,17 +103,29 @@ export default function ProductionJobs({
                             </div>
                           </div>
 
-                          <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          <div className="relative z-10 flex gap-1 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
                             <Button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const origin =
+                                  typeof window !== "undefined"
+                                    ? window.location.origin
+                                    : "";
+                                handleShare(
+                                  `${origin}/cast-crew/audition-jobs/${production.id}`,
+                                );
+                              }}
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-full"
+                              className="h-8 w-8 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 rounded-full"
                             >
                               <Share2 className="w-4 h-4" />
                             </Button>
+
                             <Button
                               variant="ghost"
                               size="icon"
+                              onClick={(e) => e.stopPropagation()}
                               className="h-8 w-8 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-full"
                             >
                               <Bookmark className="w-4 h-4" />
@@ -235,34 +257,6 @@ export default function ProductionJobs({
                                 Budget
                               </p>
                               <p className="text-xs font-bold text-zinc-900 leading-none">
-                                {/* {(() => {
-                                  if (
-                                    production.roles &&
-                                    production.roles.length > 1
-                                  ) {
-                                    const rates = production.roles
-                                      .map((r: any) => {
-                                        const match =
-                                          r.rate.match(/[₹]?\s*([\d,]+)/);
-                                        return match
-                                          ? parseInt(
-                                              match[1].replace(/,/g, ""),
-                                              10,
-                                            )
-                                          : 0;
-                                      })
-                                      .filter((n: number) => n > 0);
-
-                                    if (rates.length > 0) {
-                                      const min = Math.min(...rates);
-                                      const max = Math.max(...rates);
-                                      if (min !== max) {
-                                        return `₹${min.toLocaleString("en-IN")} - ₹${max.toLocaleString("en-IN")}`;
-                                      }
-                                    }
-                                  }
-                                  return production.payRange || "0";
-                                })()} */}
                                 {Number(
                                   production?.audition_role[0]?.project_setup
                                     ?.pay_range?.min,
@@ -295,19 +289,16 @@ export default function ProductionJobs({
                           </div>
                         </div>
 
-                        <button
+                        <Link
+                          href={`/cast-crew/audition-jobs/${production.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="group cursor-pointer relative h-8 px-3 text-[rgb(66,66,77)] bg-transparent hover:text-zinc-900 text-xs font-bold transition-colors flex items-center gap-1.5 text-[14px]"
-                          onClick={() => {
-                            setSelectedJob(production);
-                            router.push(
-                              `/cast-crew/audition-jobs/${production.id}`,
-                            );
-                          }}
                         >
                           View Details
                           <span className="pointer-events-none absolute left-0 -bottom-0.5 h-0.5 w-0 bg-zinc-900 transition-all duration-300 ease-out group-hover:w-full" />
                           <ChevronRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                        </button>
+                        </Link>
                       </div>
                     </div>
                   </div>
@@ -324,25 +315,13 @@ export default function ProductionJobs({
                       {production?.audition_role?.length > 0 &&
                         production.audition_role?.map((role: any) => {
                           return (
-                            <div
+                            <Link
                               key={role.id}
-                              className="bg-white border border-zinc-200 rounded-md p-3 hover:border-zinc-300 hover:shadow-sm transition-all cursor-pointer group/role"
-                              onClick={() => {
-                                setSelectedJob(production);
-                                router.push(
-                                  `/cast-crew/audition-jobs/${production.id}?role=${role.id}`,
-                                );
-                              }}
+                              href={`/cast-crew/audition-jobs/${production.id}?role=${role.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="bg-white border border-zinc-200 rounded-md p-3 hover:border-zinc-300 hover:shadow-sm transition-all cursor-pointer group/role block"
                             >
-                              {/* <div className="flex justify-between items-center gap-2 mb-1.5">
-                          <h5 className="font-bold text-zinc-900 text-sm leading-tight group-hover/role:text-blue-500 transition-colors">
-                            {role.name}
-                          </h5>
-                          <span className="bg-blue-50 text-blue-700 border border-emerald-100/50 font-bold text-[10px] px-1.5 py-0.5 rounded-md shrink-0">
-                            {role.rate.split("/")[0]}
-                          </span>
-                        </div> */}
-
                               <div className="flex justify-between items-start gap-2 relative">
                                 <h5 className="font-bold text-zinc-900 text-sm leading-tight group-hover/role:text-blue-500 transition-colors flex-1 pr-2">
                                   {role.subdepartment?.name || role.title}
@@ -364,7 +343,7 @@ export default function ProductionJobs({
                                   )}
                                 </span>
                               </div>
-                            </div>
+                            </Link>
                           );
                         })}
                     </div>
@@ -382,16 +361,12 @@ export default function ProductionJobs({
                 key={role.id}
                 className="group p-2 md:p-2 border border-zinc-200/60 rounded-2xl hover:border-blue-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-300 cursor-pointer bg-white flex flex-col md:flex-row md:gap-4 items-stretch"
                 onClick={() => {
-                  // Create a production object from project_setup with audition_role array
                   const productionData = {
                     ...role.project_setup,
                     audition_role: filteredProductions.filter(
                       (r) => r.project_setup.id === role.project_setup.id,
                     ),
                   };
-                  setSelectedJob(productionData);
-                  // setSelectedRoleFromProduction(role.id);
-                  setShowJobDetails(true);
                 }}
               >
                 {/* Poster Image */}
@@ -420,10 +395,12 @@ export default function ProductionJobs({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-full"
+                        className="h-8 w-8 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 rounded-full"
                         onClick={(e) => {
                           e.stopPropagation();
-                          // Handle share
+                          handleShare(
+                            `${window.location.origin}/cast-crew/audition-jobs/${role.project_setup.id}?role=${role.id}`,
+                          );
                         }}
                       >
                         <Share2 className="w-4 h-4" />
@@ -499,17 +476,16 @@ export default function ProductionJobs({
                   </div>
 
                   {/* View Details Button - Bottom Right */}
-                  <Button
-                    onClick={() => {
-                      router.push(
-                        `/cast-crew/audition-jobs/${role.project_setup.id}?role=${role.id}`,
-                      );
-                    }}
-                    className="h-8 px-5 cursor-pointer bg-white hover:bg-blue-50 border border-zinc-200 hover:border-blue-200 text-zinc-600 hover:text-blue-600 font-bold text-[12px] rounded-full shadow-sm transition-all flex items-center justify-center self-end mt-auto"
+                  <Link
+                    href={`/cast-crew/audition-jobs/${role.project_setup.id}?role=${role.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group cursor-pointer relative h-8 px-3 text-[rgb(66,66,77)] bg-transparent hover:text-zinc-900 text-xs font-bold transition-colors flex items-center gap-1.5 text-[14px]"
                   >
                     View Details
-                    <ChevronRight className="w-3 h-3" />
-                  </Button>
+                    <span className="pointer-events-none absolute left-0 -bottom-0.5 h-0.5 w-0 bg-zinc-900 transition-all duration-300 ease-out group-hover:w-full" />
+                    <ChevronRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                  </Link>
                 </div>
               </Card>
             );
