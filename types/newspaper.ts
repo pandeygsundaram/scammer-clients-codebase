@@ -1,4 +1,4 @@
-// types/newspaper.ts - Centralized newspaper and news agency types
+// types/newspaper.ts - Centralized newspaper and news agency types - COMPLETE WITH IMAGE SUPPORT
 
 export interface AdFormat {
   id: string;
@@ -8,7 +8,22 @@ export interface AdFormat {
   area_sq_cm?: string | number;
   price: string | number;
   format_type?: string;
-  custom_dimensions?: any[];
+  image?: string; // ✅ ADDED: Image URL from backend
+  custom_dimensions?: Array<{
+    length: number;
+    width: number;
+    image?: string; // ✅ ADDED: Image URL for each custom dimension
+    price?: number | string;
+  }>;
+  // Additional fields from API
+  length_cm?: number;
+  width_cm?: number;
+  base_price?: number;
+  media_type?: string;
+  newspaper_id?: string;
+  newspaper?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface AdPosition {
