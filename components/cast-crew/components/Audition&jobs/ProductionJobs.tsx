@@ -316,6 +316,7 @@ export default function ProductionJobs({
                         production.audition_role?.map((role: any) => {
                           return (
                             <Link
+                              key={role.title}
                               href={`/cast-crew/audition-jobs/${production.id}?role=${role.id}`}
                               target="_blank"
                               rel="noopener noreferrer"
