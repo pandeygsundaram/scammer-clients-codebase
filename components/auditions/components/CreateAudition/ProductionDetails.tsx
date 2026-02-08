@@ -63,6 +63,7 @@ export default function ProductionDetails({
 
     fetchData();
   }, []);
+  
   const [cityList, setCityList] = useState<any[]>([]);
   useEffect(() => {
     async function fetchData() {
@@ -285,7 +286,7 @@ export default function ProductionDetails({
                 ) : null}
               </div>
 
-              {isCast && (
+              {/* {isCast && (
                 <>
                   <Separator />
                   <div className="mt-4 mb-5">
@@ -294,7 +295,6 @@ export default function ProductionDetails({
                     </h4>
 
                     <div className="grid grid-cols-2 gap-4 mb-4">
-                      {/* Intimacy Level and Nudity Level Selectors */}
                       <Select
                         value={formData.intimacyLevel}
                         onValueChange={(v) => updateField("intimacyLevel", v)}
@@ -328,7 +328,6 @@ export default function ProductionDetails({
                       </Select>
                     </div>
 
-                    {/* Intimacy Coordinator and Stunt Work */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="flex items-center space-x-2 p-3 border rounded">
                         <Checkbox
@@ -362,7 +361,6 @@ export default function ProductionDetails({
                         </label>
                       </div>
                     </div>
-                    {/* Sensitive Content Warning */}
                     <div className="mt-4">
                       <Label htmlFor="sensitiveContent" className="text-sm">
                         Sensitive Content Warning
@@ -380,7 +378,7 @@ export default function ProductionDetails({
                     </div>
                   </div>
                 </>
-              )}
+              )} */}
             </div>
           </div>
         </AccordionContent>

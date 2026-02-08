@@ -665,7 +665,7 @@ export default function AuditionDetails({
                     className="mt-2"
                   />
                 </div>
-                <Separator />
+                {/* <Separator />
                 <div>
                   <h4 className="font-semibold mb-3">Submission Details</h4>
 
@@ -768,7 +768,7 @@ export default function AuditionDetails({
                       </label>
                     </div>
                   </div>
-                </div>
+                </div> */}
               </>
             )}
           </div>

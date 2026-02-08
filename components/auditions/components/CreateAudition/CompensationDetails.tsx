@@ -226,17 +226,19 @@ export default function CompensationDetails({
             value="payment"
             className="border border-slate-200 rounded-lg bg-white shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 hover:no-underline">
-              <div className="flex items-center gap-2">
-                <DollarSign className="w-5 h-5 text-emerald-600" />
-                <span className="font-semibold text-slate-800 text-[20px]">
-                  Payment Structure
-                </span>
+            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+              <div className="flex flex-1 items-center justify-between mr-4">
+                <div className="flex items-center gap-2">
+                  <DollarSign className="w-5 h-5 text-emerald-600" />
+                  <span className="font-semibold text-slate-800 text-[20px]">
+                    Payment Structure
+                  </span>
+                </div>
               </div>
             </AccordionTrigger>
 
-            <AccordionContent className="px-5 pb-5">
-              <div className="space-y-5 pt-2">
+            <AccordionContent className="px-5 pt-4 pb-5">
+              <div className="space-y-5">
                 {/* INFO BANNER */}
                 <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-4 rounded-r-md">
                   <div className="flex items-start">
@@ -522,17 +524,19 @@ export default function CompensationDetails({
             value="internship"
             className="border border-slate-200 rounded-lg bg-white shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 hover:no-underline">
-              <div className="flex items-center gap-2">
-                <Heart className="w-5 h-5 text-rose-600" />
-                <span className="font-semibold text-slate-800 text-[20px]">
-                  Internship / Learning Opportunity Details
-                </span>
+            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+              <div className="flex flex-1 items-center justify-between mr-4">
+                <div className="flex items-center gap-2">
+                  <Heart className="w-5 h-5 text-rose-600" />
+                  <span className="font-semibold text-slate-800 text-[20px]">
+                    Internship / Learning Opportunity Details
+                  </span>
+                </div>
               </div>
             </AccordionTrigger>
 
-            <AccordionContent className="px-5 pb-5">
-              <div className="space-y-5 pt-2">
+            <AccordionContent className="px-5 pt-4 pb-5">
+              <div className="space-y-5">
                 {/* INFO BANNER */}
                 <div className="bg-rose-50 border-l-4 border-rose-500 p-4 mb-4 rounded-r-md">
                   <div className="flex items-start">
@@ -684,19 +688,21 @@ export default function CompensationDetails({
           value="benefits"
           className="border border-slate-200 rounded-lg bg-white shadow-sm"
         >
-          <AccordionTrigger className="px-5 py-4 hover:no-underline">
-            <div className="flex items-center gap-2">
-              <Award className="w-5 h-5 text-blue-600" />
-              <span className="font-semibold text-slate-800 text-[20px]">
-                {isCrew
-                  ? "Essential Benefits (Standard in Indian Film Industry)"
-                  : "Benefits & Perks"}
-              </span>
+          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-2">
+                <Award className="w-5 h-5 text-blue-600" />
+                <span className="font-semibold text-slate-800 text-[20px]">
+                  {isCrew
+                    ? "Essential Benefits (Standard in Indian Film Industry)"
+                    : "Benefits & Perks"}
+                </span>
+              </div>
             </div>
           </AccordionTrigger>
 
-          <AccordionContent className="px-5 pb-5">
-            <div className="space-y-5 pt-2">
+          <AccordionContent className="px-5 pt-4 pb-5">
+            <div className="space-y-5">
               {/* INFO BANNER */}
               <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-4 rounded-r-md">
                 <div className="flex items-start">
