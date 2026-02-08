@@ -760,7 +760,7 @@ export default function CreateAuditionExpert() {
 
                 <ScrollArea className="h-9/12 pr-4 pb-3 overflow-visible">
                   {/* BASIC INFORMATION TAB */}
-                  <TabsContent value="basic" className="space-y-6 mt-0">
+                  <TabsContent value="basic" className="space-y-2 mt-0">
                     {formData.roleFor === "Cast" ? (
                       <CastBasicInfo
                         formData={formData}
@@ -792,7 +792,7 @@ export default function CreateAuditionExpert() {
                   {/* AUDITION TAB (Combined with Production for Crew) */}
                   <TabsContent
                     value="audition"
-                    className="space-y-4 mt-0 overflow-visible"
+                    className="space-y-4 mt-0 overflow-visible mb-2"
                   >
                     <div className="p-4 bg-slate-50 border-l-4 border-l-slate-600 rounded">
                       <div className="flex gap-2">
@@ -835,7 +835,7 @@ export default function CreateAuditionExpert() {
                   )} */}
 
                   {/* COMPENSATION TAB */}
-                  <TabsContent value="compensation" className="space-y-6 mt-0">
+                  <TabsContent value="compensation" className="space-y-6 mt-0 mb-2">
                     <CompensationDetails
                       setPaymentTypes={setPaymentTypes}
                       paymentTypes={paymentTypes}

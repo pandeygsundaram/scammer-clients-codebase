@@ -3,7 +3,7 @@
 import { Badge } from "../../ui/badge";
 import { Label } from "../../ui/label";
 import { Checkbox } from "../../ui/checkbox";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { ProjectData } from "../ProjectSetup";
 
 interface LanguageSectionProps {
@@ -37,11 +37,11 @@ export function LanguageSection({
     >
       <button
         onClick={onToggle}
-        className="w-full flex items-center gap-5 p-6 hover:bg-slate-50/70 transition-colors text-left"
+        className="w-full flex items-center gap-4 p-5 hover:bg-slate-50/70 transition-colors text-left"
       >
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3">
-            <span className="text-[17px] font-semibold text-slate-900 leading-tight">
+          <div className="flex items-center gap-2.5">
+            <span className="text-[16px] font-semibold text-slate-900 leading-snug">
               Languages
             </span>
             {isComplete && !isExpanded && (
@@ -86,7 +86,7 @@ export function LanguageSection({
 
       {isExpanded && (
         <div className="px-6 pb-6 border-t-2 border-slate-100 bg-gradient-to-b from-slate-50/40 to-transparent">
-          <div className="pt-6">
+          <div className="pt-3">
             {isLoading ? (
               <div className="space-y-2">
                 <div className="h-4 bg-slate-100 rounded w-1/3 animate-pulse" />
@@ -112,18 +112,29 @@ export function LanguageSection({
                 )}
 
                 {data.language && data.language.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-3 p-3 bg-blue-50 rounded-md border border-blue-200">
+                  <div className="flex flex-wrap gap-2 mb-3 p-3 rounded-sm border">
                     {data.language.map((lang) => (
-                      <Badge
+                      <div
                         key={lang.id}
-                        className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-[12px] px-2.5 py-1"
-                        onClick={() => onToggleItem("language", lang)}
+                        className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-sm text-sm shadow-sm group hover:border-zinc-300 transition-colors"
                       >
-                        {lang.name} ×
-                      </Badge>
+                        <span className="font-medium text-zinc-900">
+                          {lang.name}
+                        </span>
+
+                        <span className="mx-2 w-px h-3 bg-zinc-200" />
+
+                        <button
+                          onClick={() => onToggleItem("language", lang)}
+                          className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     ))}
                   </div>
                 )}
+
                 <div className="border rounded-md p-3 bg-white">
                   {languages.length > 0 ? (
                     <div className="grid grid-cols-4 gap-2">

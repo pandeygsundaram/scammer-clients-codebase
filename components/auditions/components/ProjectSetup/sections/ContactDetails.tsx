@@ -35,11 +35,11 @@ export default function ContactDetails({
     >
       <button
         onClick={() => toggleSection("production")}
-        className="w-full flex items-center gap-4 p-4 hover:bg-slate-50/70 transition-colors text-left"
+        className="w-full flex items-center gap-4 p-5 hover:bg-slate-50/70 transition-colors text-left"
       >
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2.5">
-            <span className="text-[15px] font-semibold text-slate-900 leading-snug">
+            <span className="text-[16px] font-semibold text-slate-900 leading-snug">
               Production & contact details
             </span>
             {isSectionComplete("production") &&
@@ -83,13 +83,14 @@ export default function ContactDetails({
       </button>
 
       {isSectionExpanded("production") && (
-        <div className="px-6 pb-6 border-t-2 border-slate-100 bg-gradient-to-b from-slate-50/40 to-transparent">
-          <div className="pt-6 space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+        <div className="px-6 pb-6 border-t-2 border-slate-100 bg-linear-to-b from-slate-50/40 to-transparent">
+          <div className="pt-3 space-y-4">
+            <div className="grid font-semibold grid-cols-2 gap-4">
               <div>
                 <Label
                   htmlFor="producerName"
-                  className="text-[13px] font-medium text-slate-700 mb-1.5 block"
+                  className="text-[14px] font-semibold text-slate-800 mb-2.5 block leading-relaxed"
+                  // className="text-sm font-medium text-slate-700 mb-1.5 block"
                 >
                   {projectData.projectType === "Commercial Ad" ||
                   projectData.projectType === "Brand Content"
@@ -107,7 +108,8 @@ export default function ContactDetails({
               <div>
                 <Label
                   htmlFor="directorName"
-                  className="text-[13px] font-medium text-slate-700 mb-1.5 block"
+                  className="text-[14px] font-semibold text-slate-800 mb-2.5 block leading-relaxed"
+                  // className="text-sm font-medium text-slate-700 mb-1.5 block"
                 >
                   {projectData.projectType === "Commercial Ad"
                     ? "Creative Director"
