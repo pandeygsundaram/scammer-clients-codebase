@@ -71,6 +71,29 @@ export default function CastDetails({
   const [attr, setAttr] = useState<Record<string, any[]>>({});
   const [skills, setSkills] = useState<Record<string, any[]>>({});
   const [experience, setExperience] = useState<Record<string, any[]>>({});
+  const [content, setContent] = useState<Record<string, any[]>>({});
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // Fetch content data
+        const contentRes: any = await api.get(
+          "/audition-projects/list-content/",
+        );
+        console.log("API response (content):", contentRes);
+        const groupedContent: Record<string, any[]> = {};
+        contentRes.forEach((item: any) => {
+          groupedContent[item.category] = item.content;
+        });
+        console.log("Fetched content:", groupedContent);
+        setContent(groupedContent);
+      } catch (err) {
+        console.error("Failed to load data", err);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -405,7 +428,7 @@ export default function CastDetails({
             value="skills"
             className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#9333EA] overflow-hidden bg-white"
           >
-            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50">
+            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
               <div className="flex flex-1 items-center justify-between mr-4">
                 <div className="flex items-center gap-2">
                   <Zap className="w-5 h-5 text-[#9333EA]" />
@@ -603,7 +626,7 @@ export default function CastDetails({
           value="experience"
           className="border rounded-lg px-0 shadow-sm border-b-6 border-b-[#059669] bg-white"
         >
-          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50">
+          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
             <div className="flex flex-1 items-center justify-between mr-4">
               <div className="flex items-center gap-2">
                 <Briefcase className="w-5 h-5 text-[#059669]" />
@@ -704,6 +727,241 @@ export default function CastDetails({
                   ))}
                 </div>
               </div>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem
+          value="union"
+          className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#D97706] overflow-hidden bg-white"
+        >
+          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-2">
+                <Shield className="w-5 h-5 text-[#D97706]" />
+                <span className="text-base font-semibold text-slate-800 text-[20px]">
+                  Union & Representation
+                </span>
+              </div>
+
+              <div className="flex gap-2 hidden sm:flex">
+                {formData.unionAffiliation &&
+                  formData.unionAffiliation !== "Non-Union" && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-[#D97706]/10 text-[#D97706] hover:bg-[#D97706]/20 border-amber-200"
+                    >
+                      {formData.unionAffiliation}
+                    </Badge>
+                  )}
+              </div>
+            </div>
+          </AccordionTrigger>
+
+          <AccordionContent className="p-4 pt-6">
+            {/* Informational Note */}
+            <div className="p-4 bg-[#F5F6FA] border-l-4 border-l-[#D97706] rounded mb-6">
+              <div className="flex gap-2">
+                <Info className="w-5 h-5 text-[#D97706] flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-sm">Union Requirements</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Set union affiliation requirements, jurisdiction details,
+                    and representation preferences
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Inputs */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="unionAffiliation" className="">
+                  Union Affiliation
+                </Label>
+
+                <Select
+                  value={formData.unionAffiliation}
+                  onValueChange={(v) => updateField("unionAffiliation", v)}
+                >
+                  <SelectTrigger id="unionAffiliation" className="mt-2">
+                    <SelectValue placeholder="Select union" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="SAG-AFTRA">SAG-AFTRA</SelectItem>
+                    <SelectItem value="CINTAA">CINTAA (India)</SelectItem>
+                    <SelectItem value="IFTDA">IFTDA</SelectItem>
+                    <SelectItem value="FWICE">FWICE</SelectItem>
+                    <SelectItem value="Non-Union">Non-Union</SelectItem>
+                    <SelectItem value="Open to Both">
+                      Open to Union & Non-Union
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="unionJurisdiction" className="">
+                  Union Jurisdiction
+                </Label>
+                <Input
+                  id="unionJurisdiction"
+                  placeholder="e.g., Mumbai, National"
+                  value={formData.unionJurisdiction}
+                  onChange={(e) =>
+                    updateField("unionJurisdiction", e.target.value)
+                  }
+                  className="mt-2"
+                />
+              </div>
+            </div>
+
+            {/* Checkbox */}
+            <div className="mt-4">
+              <div className="flex items-center space-x-2 p-3 border rounded">
+                <Checkbox
+                  id="unionWaiver"
+                  checked={formData.unionWaiver}
+                  onCheckedChange={(checked) =>
+                    updateField("unionWaiver", checked)
+                  }
+                />
+                <label
+                  htmlFor="unionWaiver"
+                  className="text-sm cursor-pointer font-medium"
+                >
+                  Open to Non-Union Members
+                </label>
+              </div>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem
+          value="sceneContent"
+          className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#E11D48] overflow-hidden bg-white"
+        >
+          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 text-[#E11D48]" />
+                <span className="text-base font-semibold text-slate-800 text-[20px]">
+                  Scene Content & Requirements
+                </span>
+              </div>
+            </div>
+          </AccordionTrigger>
+
+          <AccordionContent className="p-4 pt-6">
+            {/* Informational Note */}
+            <div className="p-4 bg-[#F5F6FA] border-l-4 border-l-[#E11D48] rounded mb-6">
+              <div className="flex gap-2">
+                <Info className="w-5 h-5 text-[#E11D48] flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-sm">Scene Disclosures</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Flag sensitive content such as intimacy, nudity, stunts, or
+                    other special requirements
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Selects */}
+            <div className="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <Label htmlFor="intimacyLevel" className="text-sm">
+                  Intimacy Level
+                </Label>
+                <Select
+                  value={formData.intimacyLevel}
+                  onValueChange={(v) => updateField("intimacyLevel", v)}
+                >
+                  <SelectTrigger id="intimacyLevel" className="mt-2">
+                    <SelectValue placeholder="Select level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(content["Intimacy Level"] || []).map((level) => (
+                      <SelectItem key={level.id} value={level.id}>
+                        {level.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="nudityLevel" className="text-sm">
+                  Nudity Level
+                </Label>
+                <Select
+                  value={formData.nudityLevel}
+                  onValueChange={(v) => updateField("nudityLevel", v)}
+                >
+                  <SelectTrigger id="nudityLevel" className="mt-2">
+                    <SelectValue placeholder="Select level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(content["Nudity Level"] || []).map((level) => (
+                      <SelectItem key={level.id} value={level.id}>
+                        {level.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Checkboxes */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex items-center space-x-2 p-3 border rounded">
+                <Checkbox
+                  id="intimacyCoordinator"
+                  checked={formData.intimacyCoordinator}
+                  onCheckedChange={(checked) =>
+                    updateField("intimacyCoordinator", checked)
+                  }
+                />
+                <label
+                  htmlFor="intimacyCoordinator"
+                  className="text-sm cursor-pointer font-medium"
+                >
+                  Intimacy Coordinator on Set
+                </label>
+              </div>
+
+              <div className="flex items-center space-x-2 p-3 border rounded">
+                <Checkbox
+                  id="specialEffects"
+                  checked={formData.specialEffects}
+                  onCheckedChange={(checked) =>
+                    updateField("specialEffects", checked)
+                  }
+                />
+                <label
+                  htmlFor="specialEffects"
+                  className="text-sm cursor-pointer font-medium"
+                >
+                  Special Effects / VFX
+                </label>
+              </div>
+            </div>
+
+            {/* Textarea */}
+            <div className="mt-4">
+              <Label htmlFor="sensitiveContent" className="text-sm">
+                Sensitive Content Warning
+              </Label>
+              <Textarea
+                id="sensitiveContent"
+                placeholder="Any triggering content, mature themes, or sensitive topics that talent should be aware of..."
+                rows={2}
+                value={formData.sensitiveContent}
+                onChange={(e) =>
+                  updateField("sensitiveContent", e.target.value)
+                }
+                className="mt-2"
+              />
             </div>
           </AccordionContent>
         </AccordionItem>
