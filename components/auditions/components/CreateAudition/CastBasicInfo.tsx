@@ -169,49 +169,39 @@ export default function CastBasicInfo({
                 </SelectContent>
               </Select>
             </div>
+          </>
+        )}
 
-            <div>
-              <Label className="font-semibold">Scenes / Episodes</Label>
-              <Input
-                className="mt-2"
-                placeholder="e.g., 5 scenes, All episodes, 2-3 days"
-                value={formData.sceneCount}
-                onChange={(e) => updateField("sceneCount", e.target.value)}
-              />
+        {/* ACTOR ONLY */}
+        {!isJuniorArtist && (
+          <>
+            <div className="w-full">
+              <Label className="font-semibold flex flex-col items-start">
+                <p>Age Range (Playing Age)</p>
+                {/* <p className="text-xs text-muted-foreground">
+                  The age the actor appears on screen
+                </p> */}
+              </Label>
+              <div className="w-full grid grid-cols-2 gap-2 mt-2">
+                <Input
+                  type="number"
+                  placeholder="Min"
+                  value={formData.ageRangeMin}
+                  onChange={(e) => updateField("ageRangeMin", +e.target.value)}
+                />
+                <Input
+                  type="number"
+                  placeholder="Max"
+                  value={formData.ageRangeMax}
+                  onChange={(e) => updateField("ageRangeMax", +e.target.value)}
+                />
+              </div>
             </div>
+
+            <Separator />
           </>
         )}
       </div>
-
-      {/* ACTOR ONLY */}
-      {!isJuniorArtist && (
-        <>
-          <div className="w-full">
-            <Label className="font-semibold flex flex-col items-start">
-              <p>Age Range (Playing Age)</p>
-              <p className="text-xs text-muted-foreground">
-                The age the actor appears on screen
-              </p>
-            </Label>
-            <div className="w-full grid grid-cols-2 gap-2 mt-2">
-              <Input
-                type="number"
-                placeholder="Min"
-                value={formData.ageRangeMin}
-                onChange={(e) => updateField("ageRangeMin", +e.target.value)}
-              />
-              <Input
-                type="number"
-                placeholder="Max"
-                value={formData.ageRangeMax}
-                onChange={(e) => updateField("ageRangeMax", +e.target.value)}
-              />
-            </div>
-          </div>
-
-          <Separator />
-        </>
-      )}
 
       <div>
         <Label className="font-semibold">Character Description</Label>
@@ -228,7 +218,7 @@ export default function CastBasicInfo({
       </div>
 
       {!isJuniorArtist && (
-        <Accordion type="single" collapsible className="w-full mt-6">
+        <Accordion type="single" collapsible className="w-full mt-6 mb-1">
           <AccordionItem
             value="indepth"
             className="border rounded-lg px-0 shadow-sm border-b-4 border-b-teal-500 overflow-hidden bg-white"
@@ -298,7 +288,15 @@ export default function CastBasicInfo({
                     </Select>
                   </div>
                 </div>
-
+                <div className="mt-4">
+                  <Label className="font-semibold">Scenes / Episodes</Label>
+                  <Input
+                    className="mt-2"
+                    placeholder="e.g., 5 scenes, All episodes, 2-3 days"
+                    value={formData.sceneCount}
+                    onChange={(e) => updateField("sceneCount", e.target.value)}
+                  />
+                </div>
                 <div className="mt-4">
                   <Label className="font-semibold">
                     Relationship to Main Character
