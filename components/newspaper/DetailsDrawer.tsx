@@ -2,6 +2,7 @@
 
 import { X, Bookmark, GitCompare, Calendar, Share2, Ruler, Clock, Users, Newspaper as NewspaperIcon, Globe, Layers, FileText, Award, Star, Plus } from 'lucide-react';
 import { newsAgencyAPI, NewsAgency as APINewsAgency } from '@/lib/api/newsAgency';
+import { adFormatsAPI } from '@/lib/api/adFormats';
 import { NewsAgency, NewspaperDetails, AdFormat, AdPosition, AdDay, newsAgencyToSavedMedia } from '@/types/newspaper';
 import { useEffect, useState } from 'react';
 import { useSaved } from '@/contexts/SavedContext';
@@ -38,7 +39,17 @@ interface DetailsDrawerProps {
   newspaper: NewsAgency | null;
 }
 
-// ✅ UPDATED: Visual preview component with IMAGE SUPPORT
+// ✅ HELPER: Get category name from object or string
+const getCategoryName = (category: any): string => {
+  if (!category) return "";
+  if (typeof category === "string") return category;
+  if (typeof category === "object") return category.name || category.label || category.title || "";
+  return String(category);
+};
+
+const getCategoryLower = (category: any): string => getCategoryName(category).toLowerCase();
+
+// Visual preview component for different ad formats
 const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
   const renderPreview = () => {
     if (!format) {
@@ -52,18 +63,8 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
       );
     }
 
-    console.log('🖼️ AdFormatPreview - Format data:', {
-      id: format.id,
-      name: format.name,
-      has_image: !!format.image,
-      image_url: format.image,
-      format_type: format.format_type,
-      custom_dimensions_count: format.custom_dimensions?.length || 0
-    });
-
-    // ✅ PRIORITY 1: Show uploaded image if available (STANDARD FORMATS)
+    // ✅ PRIORITY 1: Show uploaded image if available
     if (format.image && format.image.trim() !== '') {
-      console.log('✅ Displaying uploaded image:', format.image);
       return (
         <div className="relative w-full h-full max-w-[280px] max-h-[200px] mx-auto rounded-lg overflow-hidden shadow-lg border-2 border-slate-200">
           <img
@@ -77,7 +78,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
           />
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2">
             <div className="text-white text-xs font-medium font-['Poppins']">
-              {format.name || format.category}
+              {format.name || getCategoryName(format.category)}
             </div>
             {format.dimensions && (
               <div className="text-white/80 text-[10px]">{format.dimensions}</div>
@@ -87,40 +88,8 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
       );
     }
 
-    // ✅ PRIORITY 2: Show custom dimension images (CUSTOM FORMATS)
-    if (format.custom_dimensions && format.custom_dimensions.length > 0) {
-      const firstDimWithImage = format.custom_dimensions.find(dim => dim.image && dim.image.trim() !== '');
-      
-      if (firstDimWithImage && firstDimWithImage.image) {
-        console.log('✅ Displaying custom dimension image:', firstDimWithImage.image);
-        return (
-          <div className="relative w-full h-full max-w-[280px] max-h-[200px] mx-auto rounded-lg overflow-hidden shadow-lg border-2 border-blue-400">
-            <img
-              src={firstDimWithImage.image}
-              alt="Custom dimension preview"
-              className="w-full h-full object-contain bg-white p-2"
-              onError={(e) => {
-                console.error('❌ Custom dimension image failed to load:', firstDimWithImage.image);
-                e.currentTarget.style.display = 'none';
-              }}
-            />
-            <div className="absolute top-2 right-2 px-2 py-1 bg-blue-500 text-white text-[10px] font-bold rounded font-['Poppins']">
-              Custom
-            </div>
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-blue-900/60 to-transparent p-2">
-              <div className="text-white text-xs font-medium font-['Poppins']">
-                {format.custom_dimensions.length} custom size{format.custom_dimensions.length !== 1 ? 's' : ''}
-              </div>
-            </div>
-          </div>
-        );
-      }
-    }
-
-    console.log('ℹ️ No image found, showing icon-based preview');
-
-    // ✅ PRIORITY 3: Fall back to icon-based preview for formats without images
-    const category = (format.category || '').toLowerCase();
+    // ✅ PRIORITY 2: Icon-based preview fallback
+    const category = getCategoryLower(format.category);
     const name = (format.name || '').toLowerCase();
 
     // Custom sized ads
@@ -186,7 +155,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
       );
     }
 
-    // Jacket Front
+    // Jacket formats
     if (name.includes('jacket') && name.includes('front')) {
       return (
         <div className="w-32 h-40 bg-gradient-to-br from-amber-400 to-yellow-500 border-4 border-yellow-600 shadow-xl rounded-lg flex items-center justify-center transition-all duration-300">
@@ -199,7 +168,6 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
       );
     }
 
-    // Jacket Back
     if (name.includes('jacket') && name.includes('back')) {
       return (
         <div className="w-32 h-40 bg-gradient-to-br from-amber-300 to-yellow-400 border-4 border-yellow-500 shadow-xl rounded-lg flex items-center justify-center transition-all duration-300">
@@ -212,7 +180,6 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
       );
     }
 
-    // Generic Jacket
     if (category.includes('jacket') || name.includes('jacket')) {
       return (
         <div className="w-32 h-40 bg-gradient-to-br from-amber-400 to-yellow-500 border-4 border-yellow-600 shadow-xl rounded-lg flex items-center justify-center transition-all duration-300">
@@ -257,7 +224,7 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
       <div className="w-28 h-36 bg-white border-4 border-slate-400 shadow-md rounded flex items-center justify-center transition-all duration-300">
         <div className="text-center p-2 font-['Poppins']">
           <FileText className="w-6 h-6 mx-auto mb-1 text-slate-600" />
-          <div className="text-xs text-slate-700 font-bold">{format.name || format.category}</div>
+          <div className="text-xs text-slate-700 font-bold">{format.name || getCategoryName(format.category) || "Ad Format"}</div>
           {format.dimensions && (
             <div className="text-[10px] text-slate-500">{format.dimensions}</div>
           )}
@@ -278,9 +245,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   const [selectedFormat, setSelectedFormat] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('');
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
-  const [showCalendar, setShowCalendar] = useState(false);
-  const [selectedDates, setSelectedDates] = useState<Date[]>([]);
-  const [currentMonth, setCurrentMonth] = useState(new Date());
   const [showQuoteModal, setShowQuoteModal] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [adRequirements, setAdRequirements] = useState('');
@@ -293,7 +257,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   const [isLoading, setIsLoading] = useState(true);
   
   const isPremiumLikeFormat = (fmt: AdFormat) => {
-    const category = (fmt.category || '').toLowerCase();
+    const category = getCategoryLower(fmt.category);
     const name = (fmt.name || '').toLowerCase();
 
     return (
@@ -336,7 +300,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
         const details = response.data;
         setNewspaperDetails(details);
 
-        // Parse ad_formats
+        // ✅ STEP 1: Parse newspaper-specific formats from details
         let parsedFormats: AdFormat[] = [];
         if (details.ad_formats) {
           try {
@@ -355,14 +319,46 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
               parsedFormats = Object.values(formatsStr).flat() as AdFormat[];
             }
 
-            console.log('📋 Parsed formats:', parsedFormats);
-            setFormats(parsedFormats);
-            if (parsedFormats.length > 0 && !selectedFormat) {
-              setSelectedFormat(parsedFormats[0].id);
-            }
+            // Convert IDs to strings
+            parsedFormats = parsedFormats.map(f => ({ ...f, id: String(f.id) }));
+
+            console.log('📋 Parsed newspaper-specific formats for', newspaper.name, ':', parsedFormats);
           } catch (error) {
             console.error('Error parsing formats:', error);
           }
+        }
+
+        // ✅ STEP 2: Fetch global formats to get images
+        try {
+          console.log('🔄 Fetching global formats for image enrichment...');
+          const globalFormats = await adFormatsAPI.getAll();
+          
+          // Create a map of format ID to image URL
+          const imageMap = new Map<string, string>();
+          globalFormats.forEach(gf => {
+            if (gf.image) {
+              imageMap.set(String(gf.id), gf.image);
+            }
+          });
+
+          // ✅ STEP 3: Enrich newspaper-specific formats with images
+          const enrichedFormats = parsedFormats.map(fmt => {
+            const imageUrl = imageMap.get(String(fmt.id));
+            if (imageUrl) {
+              console.log(`✅ Enriching format ${fmt.name} (${fmt.id}) with image`);
+              return { ...fmt, image: imageUrl };
+            }
+            return fmt;
+          });
+
+          console.log('✅ Final enriched formats for', newspaper.name, ':', enrichedFormats);
+          setFormats(enrichedFormats);
+          setSelectedFormat((prev) => prev || (enrichedFormats[0]?.id ? String(enrichedFormats[0].id) : ""));
+        } catch (error) {
+          console.error('❌ Error enriching formats with images:', error);
+          // Fallback: use parsed formats without images
+          setFormats(parsedFormats);
+          setSelectedFormat((prev) => prev || (parsedFormats[0]?.id ? String(parsedFormats[0].id) : ""));
         }
 
         // Parse ad_position
@@ -378,9 +374,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
             }
 
             setPositions(parsedPositions);
-            if (parsedPositions.length > 0 && !selectedPosition) {
-              setSelectedPosition(parsedPositions[0].id);
-            }
+            setSelectedPosition((prev) => prev || parsedPositions[0]?.id || "");
           } catch (error) {
             console.error('Error parsing positions:', error);
           }
@@ -430,7 +424,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   const selectedFormatData = formats.find((f) => f.id === selectedFormat);
   const selectedPositionData = positions.find((p) => p.id === selectedPosition);
 
-  // ✅ FIXED: Helper to get format display name
+  // Helper functions
   const getFormatDisplayName = (format: AdFormat): string => {
     if (format.name && format.name.trim() !== '') {
       return format.name;
@@ -440,10 +434,9 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
       return 'Custom Dimensions';
     }
     
-    return format.category || 'Standard Format';
+    return getCategoryName(format.category) || "Standard Format";
   };
 
-  // ✅ FIXED: Calculate total price for custom dimensions
   const calculateCustomDimensionsTotalPrice = (format: AdFormat): number => {
     if (!format.custom_dimensions || format.custom_dimensions.length === 0) {
       return 0;
@@ -454,7 +447,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     }, 0);
   };
 
-  // ✅ FIXED: Get format display price
   const getFormatDisplayPrice = (format: AdFormat): string => {
     if (format.format_type === 'custom' || format.custom_dimensions?.length) {
       const totalPrice = calculateCustomDimensionsTotalPrice(format);
@@ -471,13 +463,11 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   // Group formats by category
   const formatsByCategory: Record<string, AdFormat[]> = {};
   formats.forEach((fmt) => {
-    if (!formatsByCategory[fmt.category]) {
-      formatsByCategory[fmt.category] = [];
-    }
-    formatsByCategory[fmt.category].push(fmt);
+    const key = getCategoryName(fmt.category) || "Other";
+    if (!formatsByCategory[key]) formatsByCategory[key] = [];
+    formatsByCategory[key].push(fmt);
   });
 
-  // ✅ FIXED: Calculate total price
   const calculateTotalPrice = () => {
     if (!selectedFormatData) return 0;
     let total = 0;
@@ -502,7 +492,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
   const totalPrice = calculateTotalPrice();
 
-  // ✅ FIXED: Get day price
   const getDayPrice = (dayName: string) => {
     if (!selectedFormatData) return { price: 0, multiplier: 1 };
     
@@ -520,7 +509,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     return { price, multiplier: dayMultiplier };
   };
 
-  // Get short day name
   const getShortDayName = (dayName: string): string => {
     const dayMap: Record<string, string> = {
       'Monday': 'Mon', 'Tuesday': 'Tue', 'Wednesday': 'Wed', 'Thursday': 'Thu',
@@ -531,14 +519,12 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     return dayMap[dayName] || dayName.substring(0, 3);
   };
 
-  // Handle day toggle
   const handleDayToggle = (dayName: string) => {
     setSelectedDays((prev) =>
       prev.includes(dayName) ? prev.filter((d) => d !== dayName) : [...prev, dayName]
     );
   };
 
-  // Handle compare click
   const handleCompareClick = () => {
     if (newspaper) {
       addToCompare(newspaper as APINewsAgency);
@@ -546,7 +532,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     }
   };
 
-  // Handle save click
   const handleSaveClick = () => {
     if (newspaper) {
       addToSaved(newsAgencyToSavedMedia(newspaper));
@@ -554,7 +539,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     }
   };
 
-  // ✅ FIXED: Handle add to cart
   const handleAddToCart = async () => {
     if (selectedDays.length === 0) {
       toast.error('Please select at least one day');
@@ -590,7 +574,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     onClose();
   };
 
-  // Handle quote request
   const handleQuoteRequest = () => {
     if (!projectName.trim() || !adRequirements.trim()) {
       toast.error('Please fill in all fields');
@@ -603,7 +586,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     setAdRequirements('');
   };
 
-  // Get base price and GST
   const baseAmount = totalPrice;
   const gstAmount = Math.round(baseAmount * 0.18);
   const totalWithGst = baseAmount + gstAmount;
@@ -620,53 +602,53 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                   {newspaperDetails?.name || newspaper.name}
                 </SheetTitle>
                 <SheetDescription className="sr-only">
-                  View detailed advertising package information, customize ad formats, select positions, and add to cart
+                  View detailed advertising package information
                 </SheetDescription>
                 
                 {/* Info badges */}
                 <div className="flex flex-wrap gap-2 mb-3">
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-semibold">Est. 1930</span>
+                    <span className="text-xs text-slate-700 font-medium">Est. 1930</span>
                   </div>
                   
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Globe className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-semibold">{newspaperDetails?.language || newspaper.language || 'English, Hindi'}</span>
+                    <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.language || newspaper.language || 'English, Hindi'}</span>
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-semibold">{newspaperDetails?.format || 'Daily'}</span>
+                    <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.format || 'Daily'}</span>
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Users className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-semibold">{newspaperDetails?.readership || newspaper.readership || '4.2M'} Readership</span>
+                    <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.readership || newspaper.readership || '4.2M'} Readership</span>
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <NewspaperIcon className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-semibold">{newspaperDetails?.circulation || newspaper.circulation || '2.5L'} Circulation</span>
+                    <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.circulation || newspaper.circulation || '2.5L'} Circulation</span>
                   </div>
                 </div>
 
                 {/* Description */}
                 <div className="pl-3 border-l-2 border-slate-300 py-0.5">
                   <p className="text-[12px] text-slate-600 leading-relaxed">
-                    {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros. Premium positioning for brand visibility with verified circulation and ABC certified.'}
+                    {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros.'}
                   </p>
                 </div>
               </div>
 
               <div className="flex gap-1 pt-1 flex-shrink-0 mr-8">
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" onClick={handleCompareClick} title="Compare">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" onClick={handleCompareClick}>
                   <GitCompare className="w-4 h-4" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" onClick={handleSaveClick} title="Save to wishlist">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" onClick={handleSaveClick}>
                   <Bookmark className="w-4 h-4" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" title="Share">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10">
                   <Share2 className="w-4 h-4" /> 
                 </Button>
               </div>
@@ -694,92 +676,68 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                     </div>
                   ) : (
                     <>
-                      {Object.entries(formatsByCategory).map(([category, categoryFormats]) => {
-                        return (
-                          <div key={category}>
-                            <div className="text-[14px] font-semibold text-slate-900 mb-2 flex items-center gap-2">
-                              <div className="w-1 h-4 bg-[#4880FF] rounded-full"></div>
-                              {category}
-                            </div>
+                      {Object.entries(formatsByCategory).map(([category, categoryFormats]) => (
+                        <div key={category}>
+                          <div className="text-[14px] font-semibold text-slate-900 mb-2 flex items-center gap-2">
+                            <div className="w-1 h-4 bg-[#4880FF] rounded-full"></div>
+                            {category}
+                          </div>
 
-                            <div className="space-y-1.5">
-                              {categoryFormats.map((fmt) => {
-                                const isSelected = selectedFormat === fmt.id;
-                                const isPremium = isPremiumLikeFormat(fmt);
-                                return (
-                                  <button
-                                    key={fmt.id}
-                                    onClick={() => setSelectedFormat(fmt.id)}
-                                    className={`w-full text-left px-3 py-2 rounded-lg transition-all border ${
-                                      isSelected
-                                        ? isPremium
-                                          ? "bg-[#4880FF] text-white border-[#4880FF] shadow-md scale-[1.01]"
-                                          : "bg-[#4880FF]/5 border-[#4880FF]/50 ring-1 ring-[#4880FF]/30 shadow-sm"
-                                        : "bg-white text-slate-600 border-slate-200 hover:border-[#4880FF]/30 hover:bg-slate-50"
-                                    }`}
-                                  >
-                                    <div className="flex justify-between items-start gap-2">
-                                      <div className="flex-1 min-w-0">
-                                        <div className={`text-xs font-medium mb-0.5 ${
-                                          isSelected
-                                            ? isPremium
-                                              ? 'text-white'
-                                              : 'text-[#4880FF]'
-                                            : 'text-slate-900'
-                                        }`}>
-                                          {getFormatDisplayName(fmt)}
-                                        </div>
-                                        {fmt.dimensions && (
-                                          <div className={`text-[11px] ${
-                                            isSelected
-                                              ? isPremium
-                                                ? 'text-white/80'
-                                                : 'text-[#4880FF]/80'
-                                              : 'text-slate-600'
-                                          }`}>
-                                            {fmt.dimensions}
-                                          </div>
-                                        )}
-                                        {fmt.area_sq_cm && (
-                                          <div className={`text-[11px] ${
-                                            isSelected
-                                              ? isPremium
-                                                ? 'text-white/80'
-                                                : 'text-[#4880FF]/80'
-                                              : 'text-slate-600'
-                                          }`}>
-                                            {fmt.area_sq_cm} sq cm
-                                          </div>
-                                        )}
-                                        {(fmt.format_type === 'custom' || (fmt.custom_dimensions?.length ?? 0) > 0) && (
-                                          <div className={`text-[11px] ${
-                                            isSelected
-                                              ? isPremium
-                                                ? 'text-white/80'
-                                                : 'text-[#4880FF]/80'
-                                              : 'text-slate-600'
-                                          }`}>
-                                            {fmt.custom_dimensions?.length ?? 0} custom sizes
-                                          </div>
-                                        )}
-                                      </div>
-                                      <div className={`text-[11px] ${
+                          <div className="space-y-1.5">
+                            {categoryFormats.map((fmt) => {
+                              const isSelected = selectedFormat === fmt.id;
+                              const isPremium = isPremiumLikeFormat(fmt);
+                              return (
+                                <button
+                                  key={fmt.id}
+                                  onClick={() => setSelectedFormat(fmt.id)}
+                                  className={`w-full text-left px-3 py-2 rounded-lg transition-all border ${
+                                    isSelected
+                                      ? isPremium
+                                        ? "bg-[#4880FF] text-white border-[#4880FF] shadow-md scale-[1.01]"
+                                        : "bg-[#4880FF]/5 border-[#4880FF]/50 ring-1 ring-[#4880FF]/30 shadow-sm"
+                                      : "bg-white text-slate-600 border-slate-200 hover:border-[#4880FF]/30 hover:bg-slate-50"
+                                  }`}
+                                >
+                                  <div className="flex justify-between items-start gap-2">
+                                    <div className="flex-1 min-w-0">
+                                      <div className={`text-xs font-medium mb-0.5 ${
                                         isSelected
                                           ? isPremium
-                                            ? 'text-white/80'
-                                            : 'text-[#4880FF]/80'
-                                          : 'text-slate-600'
+                                            ? 'text-white'
+                                            : 'text-[#4880FF]'
+                                          : 'text-slate-900'
                                       }`}>
-                                        {getFormatDisplayPrice(fmt)}
+                                        {getFormatDisplayName(fmt)}
                                       </div>
+                                      {fmt.dimensions && (
+                                        <div className={`text-[11px] ${
+                                          isSelected
+                                            ? isPremium
+                                              ? 'text-white/80'
+                                              : 'text-[#4880FF]/80'
+                                            : 'text-slate-600'
+                                        }`}>
+                                          {fmt.dimensions}
+                                        </div>
+                                      )}
                                     </div>
-                                  </button>
-                                );
-                              })}
-                            </div>
+                                    <div className={`text-[11px] ${
+                                      isSelected
+                                        ? isPremium
+                                          ? 'text-white/80'
+                                          : 'text-[#4880FF]/80'
+                                        : 'text-slate-600'
+                                    }`}>
+                                      {getFormatDisplayPrice(fmt)}
+                                    </div>
+                                  </div>
+                                </button>
+                              );
+                            })}
                           </div>
-                        );
-                      })}
+                        </div>
+                      ))}
 
                       {formats.length === 0 && (
                         <div className="text-center py-8 text-xs text-slate-500">
@@ -805,7 +763,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                     </div>
                   ) : (
                     <>
-                      {/* ✅ Preview Card - Shows uploaded images or icon fallback */}
+                      {/* Preview Card */}
                       <div className='bg-white border-b border-slate-200'>
                         <div className="h-[200px] flex items-center justify-center p-2 overflow-hidden">
                           <AdFormatPreview format={selectedFormatData} />
@@ -831,17 +789,17 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                                     onClick={() => setSelectedPosition(pos.id)}
                                     className={`flex items-center justify-between p-2.5 rounded-none border cursor-pointer transition-all shadow-sm group ${
                                       isSelected
-                                        ? 'bg-[#4880FF]/5 border-[#4880FF]/40 z-10 relative'
+                                        ? 'bg-[#4880FF]/5 border-[#4880FF]/40'
                                         : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                     }`}
                                   >
                                     <div className="flex items-center gap-2.5">
-                                      <div className={`w-3.5 h-3.5 rounded-full border shrink-0 flex items-center justify-center transition-all ${
+                                      <div className={`w-3.5 h-3.5 rounded-full border shrink-0 flex items-center justify-center ${
                                         isSelected 
                                           ? "border-[#4880FF] bg-[#4880FF]" 
-                                          : "border-slate-300 bg-white group-hover:border-slate-400"
+                                          : "border-slate-300 bg-white"
                                       }`}>
-                                        {isSelected && <div className="w-1 h-1 rounded-full bg-white shadow-sm" />}
+                                        {isSelected && <div className="w-1 h-1 rounded-full bg-white" />}
                                       </div>
                                       <span className="text-[12px] font-medium text-slate-900">{pos.name}</span>
                                     </div>
@@ -856,13 +814,10 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
                           {/* Days */}
                           <div>
-                            <div className="text-[13px] font-medium text-slate-800 mb-1.5 flex items-center gap-1.5">
-  <div className="w-0.5 h-3 bg-[#4880FF] rounded-full"></div>
-  Select Days
-  <span className="text-[#4880FF] bg-[#4880FF]/10 px-1 py-[1px] rounded text-[10px] font-semibold">
-    ({selectedDays.length})
-  </span>
-</div>
+                            <div className="text-[14px] font-semibold text-slate-900 mb-2 flex items-center gap-2">
+                              <div className="w-1 h-3 bg-[#4880FF]"></div>
+                              Select Days <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold">({selectedDays.length})</span>
+                            </div>
                             <div className="space-y-1">
                               {dailyPricing.length > 0 ? (
                                 dailyPricing.map((dayData) => {
@@ -875,18 +830,18 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                                       onClick={() => handleDayToggle(dayData.day)}
                                       className={`flex items-center justify-between px-3 py-2 rounded-none border cursor-pointer transition-all shadow-sm group ${
                                         isSelected
-                                          ? 'bg-[#4880FF]/5 border-[#4880FF]/40 z-10 relative'
+                                          ? 'bg-[#4880FF]/5 border-[#4880FF]/40'
                                           : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                       }`}
                                     >
                                       <div className="flex items-center gap-2.5">
-                                        <div className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
+                                        <div className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center ${
                                           isSelected 
                                             ? "bg-[#4880FF] border-[#4880FF]" 
-                                            : "bg-white border-slate-300 group-hover:border-slate-400"
+                                            : "bg-white border-slate-300"
                                         }`}>
                                           {isSelected && (
-                                            <svg width="8" height="6" viewBox="0 0 8 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
                                               <path d="M1 3L3 5L7 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                                             </svg>
                                           )}
@@ -910,101 +865,86 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                       </div>
 
                       {/* Calendar Section */}
-                      <div className='px-5'>
+                      <div className='px-5 pb-5'>
                         <div className="w-full flex items-center justify-between px-3 py-2 border border-slate-200 bg-white rounded-lg cursor-not-allowed opacity-60">
                           <div className="flex items-center gap-2">
-                            <div className="p-1 rounded-md bg-[#4880FF]/10 text-[#4880FF]">
-                              <Calendar className="w-3.5 h-3.5" />
-                            </div>
+                            <Calendar className="w-3.5 h-3.5 text-[#4880FF]" />
                             <span className="text-xs font-medium text-slate-700">Check Availability</span>
                           </div>
                           <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded">Coming Soon</span>
                         </div>
                       </div>
 
-                      {/* Price Summary Card */}
-                      {selectedDays.length > 0 && selectedFormatData && (
-                        <div className='px-5'>
-                        <div className="bg-white rounded-xl border border-[#4880FF]/20 shadow-sm overflow-hidden relative">
-                          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#4880FF] to-[#3870EF]" />
-                          <div className="p-3 space-y-3">
-                            <div className="flex flex-wrap gap-1.5">
-                              <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
-                                {getFormatDisplayName(selectedFormatData)}
+                      {/* Price Summary */}
+                      <div className="px-5 pb-5">
+                        {selectedDays.length > 0 && selectedFormatData && (
+                          <div className="bg-white rounded-xl border border-[#4880FF]/20 shadow-sm overflow-hidden relative">
+                            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#4880FF] to-[#3870EF]" />
+                            <div className="p-5 space-y-5">
+                              <div className="flex flex-wrap gap-1.5">
+                                <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+                                  {getFormatDisplayName(selectedFormatData)}
+                                </div>
+                                <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+                                  {selectedPositionData?.name || 'Main'}
+                                </div>
+                                <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+                                  {selectedDays.length} {selectedDays.length === 1 ? 'day' : 'days'}
+                                </div>
                               </div>
-                              <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
-                                {selectedPositionData?.name || 'Main'}
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between text-xs text-slate-500">
+                                  <span>Base Amount</span>
+                                  <span className="font-medium text-slate-700">₹{baseAmount.toLocaleString('en-IN')}</span>
+                                </div>
+                                <div className="flex items-center justify-between text-xs text-slate-500">
+                                  <span>GST (18%)</span>
+                                  <span className="font-medium text-slate-700">₹{gstAmount.toLocaleString('en-IN')}</span>
+                                </div>
                               </div>
-                              <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
-                                {selectedDays.length} {selectedDays.length === 1 ? 'day' : 'days'}
+                              <Separator className="bg-[#4880FF]/10" />
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <p className="text-xs font-semibold text-slate-700 uppercase">Total Pay</p>
+                                  <p className="text-[10px] text-slate-400">Inc. of all taxes</p>
+                                </div>
+                                <div className="text-xl font-bold text-[#4880FF]">₹{totalWithGst.toLocaleString('en-IN')}</div>
                               </div>
-                            </div>
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between text-xs text-slate-500">
-                                <span>Base Amount</span>
-                                <span className="font-medium text-slate-700">₹{baseAmount.toLocaleString('en-IN')}</span>
-                              </div>
-                              <div className="flex items-center justify-between text-xs text-slate-500">
-                                <span>GST (18%)</span>
-                                <span className="font-medium text-slate-700">₹{gstAmount.toLocaleString('en-IN')}</span>
-                              </div>
-                            </div>
-                            <Separator className="bg-[#4880FF]/10" />
-                            <div className="flex items-center justify-between">
-                              <div className="space-y-0.5">
-                                <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Total Pay</p>
-                                <p className="text-[10px] text-slate-400">Inc. of all taxes</p>
-                              </div>
-                              <div className="text-xl font-bold text-[#4880FF] tracking-tight">₹{totalWithGst.toLocaleString('en-IN')}</div>
                             </div>
                           </div>
-                        </div>
-                        </div>
-                      )}
+                        )}
+                      </div>
 
                       {/* Action Buttons */}
-                      <div className="sticky bottom-0 bg-white pt-4 -mx-5 px-5 border-t border-border mt-3 z-10 shadow-[0_-5px_15px_-10px_rgba(0,0,0,0.1)] space-y-3">
-                        <div className="grid grid-cols-2 gap-2 w-full">
+                      <div className="sticky bottom-0 bg-white pt-4 px-5 border-t mt-3 shadow-[0_-5px_15px_-10px_rgba(0,0,0,0.1)] space-y-3">
+                        <div className="grid grid-cols-2 gap-2">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button 
-                                variant="outline" 
-                                className="border-slate-200 text-slate-700 hover:bg-slate-50 bg-white h-9"
-                              >
+                              <Button variant="outline" className="h-9">
                                 <Plus className="w-4 h-4 mr-1.5" />
-                                <span className="text-[14px] font-medium">Add to Budget List</span>
+                                <span className="text-[14px]">Add to Budget List</span>
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="w-56">
-                              <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">
-                                <span>Budget List 1</span>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">
-                                <span>Budget List 2</span>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">
-                                <span>Budget List 3</span>
-                              </DropdownMenuItem>
+                            <DropdownMenuContent>
+                              <DropdownMenuItem onClick={handleAddToCart}>Budget List 1</DropdownMenuItem>
+                              <DropdownMenuItem onClick={handleAddToCart}>Budget List 2</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
 
                           <Button
                             onClick={handleAddToCart}
                             disabled={!selectedFormatData || selectedDays.length === 0}
-                            className="bg-[#4880FF] hover:bg-[#3870EF] text-white h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="bg-[#4880FF] hover:bg-[#3870EF] h-9"
                           >
-                            <span className="text-[14px] font-medium">
-                              Book Now • ₹{totalWithGst.toLocaleString('en-IN')}
-                            </span>
+                            <span className="text-[14px]">Book Now • ₹{totalWithGst.toLocaleString('en-IN')}</span>
                           </Button>
                         </div>
 
-                        {/* Request Quote Link */}
                         <div className="text-center">
                           <span className="text-xs text-slate-500">Need a custom ad? </span>
                           <button 
                             onClick={() => setShowQuoteModal(true)}
-                            className="text-xs text-[#4880FF] font-semibold hover:underline transition-colors"
+                            className="text-xs text-[#4880FF] font-semibold hover:underline"
                           >
                             Request Quote
                           </button>
@@ -1019,23 +959,21 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
         </SheetContent>
       </Sheet>
 
-      {/* Request Quote Modal */}
+      {/* Quote Modal */}
       <Dialog open={showQuoteModal} onOpenChange={setShowQuoteModal}>
-        <DialogContent className="sm:max-w-[425px] font-['Poppins']">
+        <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle className="text-slate-900">Request Custom Quote</DialogTitle>
-            <DialogDescription className="text-slate-500">
-              Share your requirements for a custom ad package. Our team will contact you shortly.
+            <DialogTitle>Request Custom Quote</DialogTitle>
+            <DialogDescription>
+              Share your requirements for a custom ad package.
             </DialogDescription>
           </DialogHeader>
           
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <label className="text-[14px] font-medium leading-none text-slate-700" htmlFor="project">
-                Project/Film Name
-              </label>
+              <label className="text-sm font-medium" htmlFor="project">Project/Film Name</label>
               <input
-                className="flex h-9 w-full rounded-md border border-slate-200 bg-transparent px-3 py-1 text-[14px] shadow-sm transition-colors placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4880FF]"
+                className="flex h-9 w-full rounded-md border px-3 py-1 text-sm"
                 id="project"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
@@ -1044,37 +982,20 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
             </div>
             
             <div className="space-y-2">
-              <label className="text-[14px] font-medium leading-none text-slate-700" htmlFor="requirements">
-                Ad Requirements
-              </label>
+              <label className="text-sm font-medium" htmlFor="requirements">Ad Requirements</label>
               <textarea
-                className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-transparent px-3 py-2 text-[14px] shadow-sm placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4880FF] resize-none"
+                className="flex min-h-[80px] w-full rounded-md border px-3 py-2 text-sm resize-none"
                 id="requirements"
                 value={adRequirements}
                 onChange={(e) => setAdRequirements(e.target.value)}
-                placeholder="Describe your ad needs (size, position, budget)..."
+                placeholder="Describe your ad needs..."
               />
             </div>
           </div>
           
           <div className="flex justify-end gap-3">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setShowQuoteModal(false);
-                setProjectName('');
-                setAdRequirements('');
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              onClick={handleQuoteRequest}
-              className="bg-[#4880FF] hover:bg-[#3870EF] text-white"
-            >
-              Send Request
-            </Button>
+            <Button variant="outline" onClick={() => setShowQuoteModal(false)}>Cancel</Button>
+            <Button onClick={handleQuoteRequest} className="bg-[#4880FF]">Send Request</Button>
           </div>
         </DialogContent>
       </Dialog>
