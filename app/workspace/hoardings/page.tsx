@@ -1,4 +1,4 @@
-// app/workspace/inventory/hoardings/page.tsx - WITH DYNAMIC USER INFO IN TOP BAR
+// app/workspace/inventory/hoardings/page.tsx - FIGMA DESIGN STYLED
 
 'use client';
 
@@ -12,7 +12,8 @@ import { BillboardFilters } from '@/components/workspace/hoardings/BillboardFilt
 import { BillboardGrid } from '@/components/workspace/hoardings/BillboardGrid';
 import { CreateBillboardDrawer } from '@/components/workspace/hoardings/CreateBillboardDrawer';
 import { BillboardDetailsDrawer } from '@/components/workspace/hoardings/BillboardDetailsDrawer';
-import { HoardingAgencyDetails } from '@/components/workspace/hoardings/HoardingAgencyDetails';
+import { HoardingPublicationDetails } from '@/components/workspace/hoardings/HoardingPublicationDetails';
+import type { HoardingPublicationDetailsData } from '@/components/workspace/hoardings/HoardingPublicationDetails';
 
 import type { Billboard } from '@/types/billboard';
 import { hoardingAPI } from '@/lib/api/hoarding';
@@ -20,11 +21,7 @@ import { hoardingAgencyProfileAPI } from '@/lib/api/PublicationProfiles/hoarding
 import { userAccountAPI } from '@/lib/api/userAccountAPI';
 import { getUserInfo } from '@/lib/utils/getUserInfo';
 import toast from 'react-hot-toast';
-import type {
-  HoardingAgencyProfile,
-  HoardingAgencyDetailsData,
-} from '@/types/hoarding';
-import { convertProfileToDetailsData, formatCoverageArea } from '@/types/hoarding';
+import type { HoardingAgencyProfile } from '@/lib/api/PublicationProfiles/hoardingAgencyProfile';
 import ProfileSettings from '@/components/workspace/settings/ProfileSettings';
 
 type SetupStep = 'profile_settings' | 'agency_profile' | 'complete';
@@ -42,14 +39,16 @@ export default function HoardingsPage() {
   const [currentStep, setCurrentStep] = useState<SetupStep>('complete');
   const [isInitializing, setIsInitializing] = useState(true);
   const [agencyProfile, setAgencyProfile] = useState<HoardingAgencyProfile | null>(null);
-  const [agencyData, setAgencyData] = useState<HoardingAgencyDetailsData>({
+  const [publicationData, setPublicationData] = useState<HoardingPublicationDetailsData>({
     agencyName: '',
-    gstRate: 18,
-    logo: '',
+    establishedYear: '',
     portfolioValue: '',
+    description: '',
+    logo: '',
+    coverageCities: [],
+    coverageStates: [],
+    gstRate: 18,
     isActive: true,
-    cities: [],
-    states: [],
   });
 
   // Tab state
@@ -88,10 +87,7 @@ export default function HoardingsPage() {
 
   const loadUserInfo = async () => {
     try {
-      // Get user info from utility (stored in localStorage)
       const info = getUserInfo();
-      
-      // Also fetch from API to get latest data
       const profileData = await userAccountAPI.getProfile();
       
       setUserInfo({
@@ -102,7 +98,6 @@ export default function HoardingsPage() {
       });
     } catch (error) {
       console.error('Error loading user info:', error);
-      // Fallback to getUserInfo utility
       const info = getUserInfo();
       setUserInfo({
         name: info.name || 'User',
@@ -153,13 +148,27 @@ export default function HoardingsPage() {
     }
   };
 
+  const convertProfileToPublicationData = (profile: HoardingAgencyProfile): HoardingPublicationDetailsData => {
+    return {
+      agencyName: profile.name || '',
+      establishedYear: profile.estd_year || '',
+      portfolioValue: profile.portfolio_value || '',
+      description: profile.description || '',
+      logo: profile.image || '',
+      coverageCities: profile.coverage_city?.map(c => c.id) || [],
+      coverageStates: profile.coverage_state?.map(s => s.id) || [],
+      gstRate: profile.campaign_tax || 18,
+      isActive: profile.is_active ?? true,
+    };
+  };
+
   const loadAgencyProfile = async () => {
     try {
       const profile = await hoardingAgencyProfileAPI.getProfile();
       
       if (profile) {
         setAgencyProfile(profile);
-        setAgencyData(convertProfileToDetailsData(profile));
+        setPublicationData(convertProfileToPublicationData(profile));
       }
     } catch (error) {
       console.error('Failed to load agency profile:', error);
@@ -173,7 +182,6 @@ export default function HoardingsPage() {
       
       console.log('📦 Billboard response:', response);
       
-      // Handle the API response structure: response.data.results
       const billboardsArray = response?.data?.results || [];
       
       if (!Array.isArray(billboardsArray)) {
@@ -182,7 +190,6 @@ export default function HoardingsPage() {
         return;
       }
       
-      // Convert backend billboards to frontend Billboard type
       const convertedBillboards: Billboard[] = billboardsArray.map((bb: any) => ({
         id: bb.id,
         code: bb.billbord_unique || bb.id.slice(0, 8).toUpperCase(),
@@ -203,7 +210,7 @@ export default function HoardingsPage() {
         viewsPerDay: bb.location_details ? `${bb.location_details.daily_impression || 0}/day` : '0/day',
         pricePerDay: parseFloat(bb.base_price || '0'),
         pricePerMonth: parseFloat(bb.base_price || '0') * 30,
-        discount: 10, // Default discount
+        discount: 10,
         status: mapBackendStatus(bb.current_status),
         createdAt: new Date(bb.created_at || Date.now()).toLocaleDateString(),
         imageUrl: bb.media_files?.[0]?.file || undefined,
@@ -221,7 +228,6 @@ export default function HoardingsPage() {
     }
   };
 
-  // Map backend status to frontend status
   const mapBackendStatus = (backendStatus: string): 'available' | 'booked' | 'maintenance' => {
     switch (backendStatus) {
       case 'available':
@@ -237,12 +243,21 @@ export default function HoardingsPage() {
     }
   };
 
-  const handleAgencyProfileSave = async (data: HoardingAgencyDetailsData) => {
+  const handlePublicationSave = async (data: HoardingPublicationDetailsData) => {
     try {
-      const profile = await hoardingAgencyProfileAPI.updateAgencyDetails(data);
+      const profile = await hoardingAgencyProfileAPI.updatePublicationDetails({
+        name: data.agencyName,
+        description: data.description,
+        portfolio_value: data.portfolioValue,
+        estd_year: data.establishedYear,
+        campaign_tax: data.gstRate,
+        is_active: data.isActive,
+        coverage_city: data.coverageCities,
+        coverage_state: data.coverageStates,
+      });
       
       setAgencyProfile(profile);
-      setAgencyData(data);
+      setPublicationData(data);
       setCurrentStep('complete');
       
       toast.success('Agency profile saved successfully!');
@@ -253,13 +268,22 @@ export default function HoardingsPage() {
     }
   };
 
-  const handleAgencyProfileUpdate = (data: HoardingAgencyDetailsData) => {
-    setAgencyData(data);
+  const handlePublicationUpdate = (data: HoardingPublicationDetailsData) => {
+    setPublicationData(data);
   };
 
   const handleSaveProfile = async () => {
     try {
-      const profile = await hoardingAgencyProfileAPI.updateAgencyDetails(agencyData);
+      const profile = await hoardingAgencyProfileAPI.updatePublicationDetails({
+        name: publicationData.agencyName,
+        description: publicationData.description,
+        portfolio_value: publicationData.portfolioValue,
+        estd_year: publicationData.establishedYear,
+        campaign_tax: publicationData.gstRate,
+        is_active: publicationData.isActive,
+        coverage_city: publicationData.coverageCities,
+        coverage_state: publicationData.coverageStates,
+      });
       
       setAgencyProfile(profile);
       
@@ -340,7 +364,7 @@ export default function HoardingsPage() {
     try {
       await hoardingAPI.deleteBillboard(billboard.id);
       toast.success('Billboard deleted successfully');
-      loadBillboards(); // Reload list
+      loadBillboards();
     } catch (error: any) {
       console.error('Error deleting billboard:', error);
       toast.error(error.message || 'Failed to delete billboard');
@@ -350,7 +374,17 @@ export default function HoardingsPage() {
   const handleCloseDrawer = () => {
     setIsDrawerOpen(false);
     setEditBillboardId(null);
-    loadBillboards(); // Reload billboards when drawer closes
+    loadBillboards();
+  };
+
+  const formatCoverageArea = (profile: HoardingAgencyProfile): string => {
+    const cities = profile.coverage_city?.length || 0;
+    const states = profile.coverage_state?.length || 0;
+    
+    if (cities === 0 && states === 0) return 'No coverage area set';
+    if (cities > 0 && states > 0) return `${cities} Cities, ${states} States`;
+    if (cities > 0) return `${cities} Cities`;
+    return `${states} States`;
   };
 
   // Loading state
@@ -363,11 +397,11 @@ export default function HoardingsPage() {
           userRole={userInfo.role}
           accountType={userInfo.accountType}
         />
-        <main className="flex-1 overflow-y-auto pt-16">
+        <main className="flex-1 overflow-y-auto pt-16 bg-slate-50">
           <div className="flex items-center justify-center h-screen">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Initializing workspace...</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#4880FF] mx-auto mb-4"></div>
+              <p className="text-sm text-slate-600">Initializing workspace...</p>
             </div>
           </div>
         </main>
@@ -386,7 +420,7 @@ export default function HoardingsPage() {
           accountType={userInfo.accountType}
         />
         
-        <main className="flex-1 overflow-y-auto pt-16">
+        <main className="flex-1 overflow-y-auto pt-16 bg-slate-50">
           <div className="p-4 md:p-6">
             <ProfileSettings 
               onComplete={() => {
@@ -412,26 +446,26 @@ export default function HoardingsPage() {
           accountType={userInfo.accountType}
         />
         
-        <main className="flex-1 overflow-y-auto pt-16">
+        <main className="flex-1 overflow-y-auto pt-16 bg-slate-50">
           <div className="p-4 md:p-6">
-            <div className="max-w-2xl mx-auto">
-              <div className="bg-card border border-border rounded-xl p-8">
-                <div className="flex items-center gap-3 mb-6">
-                  <Building2 className="w-8 h-8 text-primary" />
+            <div className="max-w-4xl mx-auto">
+              <div className="mb-6">
+                <div className="flex items-center gap-3">
+                  <Building2 className="w-8 h-8 text-[#4880FF]" />
                   <div>
-                    <h1 className="text-2xl font-bold">Setup Hoarding Agency Profile</h1>
-                    <p className="text-muted-foreground">
+                    <h1 className="text-2xl font-bold text-[#0F172A]">Setup Hoarding Agency Profile</h1>
+                    <p className="text-sm text-slate-500 mt-1">
                       Configure your agency details to start managing billboards
                     </p>
                   </div>
                 </div>
-
-                <HoardingAgencyDetails
-                  onSave={handleAgencyProfileSave}
-                  initialData={agencyData}
-                  isInitialSetup={true}
-                />
               </div>
+
+              <HoardingPublicationDetails
+                onSave={handlePublicationSave}
+                initialData={publicationData}
+                isInitialSetup={true}
+              />
             </div>
           </div>
         </main>
@@ -449,11 +483,11 @@ export default function HoardingsPage() {
         accountType={userInfo.accountType}
       />
 
-      <main className="flex-1 overflow-y-auto pt-16">
+      <main className="flex-1 overflow-y-auto pt-16 bg-slate-50">
         <div className="p-4 md:p-6">
           {/* Agency Profile Card */}
           {agencyProfile && (
-            <div className="bg-card border border-border rounded-xl p-6 mb-6">
+            <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 mb-6">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-4">
                   {agencyProfile.image ? (
@@ -463,65 +497,65 @@ export default function HoardingsPage() {
                       className="w-16 h-16 rounded-lg object-cover"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <Building2 className="w-8 h-8 text-primary" />
+                    <div className="w-16 h-16 rounded-lg bg-[#4880FF]/10 flex items-center justify-center">
+                      <Building2 className="w-8 h-8 text-[#4880FF]" />
                     </div>
                   )}
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-xl font-bold">{agencyProfile.name}</h2>
+                      <h2 className="text-xl font-bold text-[#0F172A]">{agencyProfile.name}</h2>
                       {agencyProfile.is_active && (
-                        <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">
+                        <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full">
                           Active
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-slate-500 mt-1">
                       {formatCoverageArea(agencyProfile)}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <div className="text-sm text-muted-foreground">GST Rate</div>
-                  <div className="text-lg font-semibold">{agencyProfile.campaign_tax}%</div>
+                  <div className="text-xs text-slate-500 font-medium">GST Rate</div>
+                  <div className="text-lg font-bold text-[#0F172A] mt-0.5">{agencyProfile.campaign_tax}%</div>
                 </div>
               </div>
 
               {/* Stats */}
-              <div className="flex gap-6 pt-4 border-t border-border">
+              <div className="flex gap-8 pt-4 border-t border-slate-100">
                 <div>
-                  <div className="text-sm text-muted-foreground">Portfolio Value</div>
-                  <div className="font-semibold">{agencyProfile.portfolio_value || 'N/A'}</div>
+                  <div className="text-xs text-slate-500 font-medium">Portfolio Value</div>
+                  <div className="text-sm font-semibold text-[#0F172A] mt-1">{agencyProfile.portfolio_value || 'N/A'}</div>
                 </div>
                 <div>
-                  <div className="text-sm text-muted-foreground">Coverage Cities</div>
-                  <div className="font-semibold">{agencyProfile.coverage_city?.length || 0}</div>
+                  <div className="text-xs text-slate-500 font-medium">Coverage Cities</div>
+                  <div className="text-sm font-semibold text-[#0F172A] mt-1">{agencyProfile.coverage_city?.length || 0}</div>
                 </div>
                 <div>
-                  <div className="text-sm text-muted-foreground">Coverage States</div>
-                  <div className="font-semibold">{agencyProfile.coverage_state?.length || 0}</div>
+                  <div className="text-xs text-slate-500 font-medium">Coverage States</div>
+                  <div className="text-sm font-semibold text-[#0F172A] mt-1">{agencyProfile.coverage_state?.length || 0}</div>
                 </div>
               </div>
 
               {/* Tabs */}
-              <div className="flex gap-4 mt-6 pt-4 border-t border-border">
+              <div className="flex gap-3 mt-6 pt-4 border-t border-slate-100">
                 <button
                   onClick={() => setActiveTab('inventory')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                     activeTab === 'inventory'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-[#4880FF] text-white'
+                      : 'text-slate-600 hover:text-[#0F172A] hover:bg-slate-50'
                   }`}
                 >
                   Billboard Inventory
                 </button>
                 <button
                   onClick={() => setActiveTab('profile')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
                     activeTab === 'profile'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-[#4880FF] text-white'
+                      : 'text-slate-600 hover:text-[#0F172A] hover:bg-slate-50'
                   }`}
                 >
                   <Settings className="w-4 h-4" />
@@ -538,12 +572,12 @@ export default function HoardingsPage() {
               <motion.div
                 initial={{ opacity: 0, y: -12 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-card border border-border rounded-xl p-4 md:p-6 mb-6"
+                className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 mb-6"
               >
-                <div className="flex flex-col sm:flex-row justify-between gap-4">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div>
-                    <h1 className="text-2xl font-bold">Billboard Inventory</h1>
-                    <p className="text-muted-foreground">
+                    <h1 className="text-2xl font-bold text-[#0F172A]">Billboard Inventory</h1>
+                    <p className="text-sm text-slate-500 mt-1">
                       Create and manage your billboard inventory
                     </p>
                   </div>
@@ -553,9 +587,9 @@ export default function HoardingsPage() {
                       setEditBillboardId(null);
                       setIsDrawerOpen(true);
                     }}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90"
+                    className="flex items-center gap-2 px-4 py-2.5 bg-[#4880FF] hover:bg-[#3D6FE8] text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
                   >
-                    <Plus className="w-5 h-5" />
+                    <Plus className="w-4 h-4" />
                     Create Billboard
                   </button>
                 </div>
@@ -588,8 +622,8 @@ export default function HoardingsPage() {
               {isLoadingBillboards ? (
                 <div className="flex items-center justify-center py-20">
                   <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading billboards...</p>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#4880FF] mx-auto mb-4"></div>
+                    <p className="text-sm text-slate-600">Loading billboards...</p>
                   </div>
                 </div>
               ) : (
@@ -606,29 +640,13 @@ export default function HoardingsPage() {
           ) : (
             <>
               {/* Profile Settings Tab */}
-              <div className="bg-card border border-border rounded-xl p-8">
-                <h2 className="text-xl font-bold mb-6">Agency Profile Settings</h2>
-                
-                <HoardingAgencyDetails
-                  onUpdate={handleAgencyProfileUpdate}
-                  initialData={agencyData}
+              <div className="max-w-4xl mx-auto">
+                <HoardingPublicationDetails
+                  onUpdate={handlePublicationUpdate}
+                  onSave={handlePublicationSave}
+                  initialData={publicationData}
                   isInitialSetup={false}
                 />
-
-                <div className="flex gap-3 pt-6 mt-6 border-t border-border">
-                  <button
-                    onClick={handleSaveProfile}
-                    className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium"
-                  >
-                    Save Changes
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('inventory')}
-                    className="px-6 py-2.5 bg-secondary text-secondary-foreground rounded-lg font-medium"
-                  >
-                    Cancel
-                  </button>
-                </div>
               </div>
             </>
           )}
