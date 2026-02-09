@@ -445,36 +445,40 @@ export default function WorkspacePage() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="bg-white dark:bg-gray-900 border-b border-slate-200 dark:border-slate-700 px-6 shadow-sm mb-6"
+                className="bg-white dark:bg-gray-900 border-b-2 border-b border-slate-200 dark:border-slate-700 px-6 shadow-sm mb-6"
               >
                 <div className="flex h-auto w-full items-center justify-between max-w-4xl mx-auto">
                   <button
-                    onClick={() => setActiveListOfAdsSubTab("List of Ads")}
-                    className={`group relative h-12 rounded-none border-0 border-b-2 bg-transparent px-1 font-medium text-sm transition-all outline-none ${
-                      activeListOfAdsSubTab === "List of Ads"
-                        ? "border-[#4880FF] text-[#4880FF]"
-                        : "border-transparent text-slate-500 hover:text-[#4880FF]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Newspaper 
-                        size={16} 
-                        className={`transition-colors ${
-                          activeListOfAdsSubTab === "List of Ads"
-                            ? "text-[#4880FF]"
-                            : "text-slate-400 group-hover:text-[#4880FF]"
-                        }`}
-                      />
-                      <span>List of Ads</span>
-                    </div>
-                  </button>
+  onClick={() => setActiveListOfAdsSubTab("List of Ads")}
+  className={`relative h-14 px-4 text-sm font-medium transition-colors ${
+    activeListOfAdsSubTab === "List of Ads"
+      ? "text-[#4880FF]"
+      : "text-slate-500 hover:text-[#4880FF]"
+  }`}
+>
+  <div className="flex items-center gap-2">
+    <Newspaper
+      size={16}
+      className={
+        activeListOfAdsSubTab === "List of Ads"
+          ? "text-[#4880FF]"
+          : "text-slate-400"
+      }
+    />
+    <span>List of Ads</span>
+  </div>
 
+  {activeListOfAdsSubTab === "List of Ads" && (
+    <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+  )}
+</button>
+                    
                   <button
                     onClick={() => setActiveListOfAdsSubTab("Manage Settings")}
-                    className={`group relative h-12 rounded-none border-0 border-b-2 bg-transparent px-1 font-medium text-sm transition-all outline-none ${
+                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
                       activeListOfAdsSubTab === "Manage Settings"
-                        ? "border-[#4880FF] text-[#4880FF]"
-                        : "border-transparent text-slate-500 hover:text-[#4880FF]"
+                        ? "text-[#4880FF]"
+                        : "text-slate-500 hover:text-[#4880FF]"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -483,19 +487,22 @@ export default function WorkspacePage() {
                         className={`transition-colors ${
                           activeListOfAdsSubTab === "Manage Settings"
                             ? "text-[#4880FF]"
-                            : "text-slate-400 group-hover:text-[#4880FF]"
+                            : "text-slate-400"
                         }`}
                       />
-                      <span>Manage Settings</span>
+                       <span>Manage Settings</span>
+                     {activeListOfAdsSubTab === "Manage Settings" && (
+    <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+  )}
                     </div>
                   </button>
 
                   <button
                     onClick={() => setActiveListOfAdsSubTab("Live Preview")}
-                    className={`group relative h-12 rounded-none border-0 border-b-2 bg-transparent px-1 font-medium text-sm transition-all outline-none ${
+                    className={`relative h-14 px-4 text-sm font-medium transition-colors  ${
                       activeListOfAdsSubTab === "Live Preview"
-                        ? "border-[#4880FF] text-[#4880FF]"
-                        : "border-transparent text-slate-500 hover:text-[#4880FF]"
+                         ? "text-[#4880FF]"
+                        : "text-slate-500 hover:text-[#4880FF]"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -504,10 +511,13 @@ export default function WorkspacePage() {
                         className={`transition-colors ${
                           activeListOfAdsSubTab === "Live Preview"
                             ? "text-[#4880FF]"
-                            : "text-slate-400 group-hover:text-[#4880FF]"
+                            : "text-slate-400"
                         }`}
                       />
                       <span>Live Preview</span>
+                     {activeListOfAdsSubTab === "Live Preview" && (
+    <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+  )}
                     </div>
                   </button>
                 </div>
@@ -602,7 +612,7 @@ export default function WorkspacePage() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <LivePreviewSection refreshTrigger={refreshKey} />
+                  <LivePreviewSection refreshTrigger={refreshKey} publicationData={publicationData} />
                 </motion.div>
               )}
 
