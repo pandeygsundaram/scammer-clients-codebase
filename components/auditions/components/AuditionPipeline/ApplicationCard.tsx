@@ -60,7 +60,12 @@ export function DraggableApplicationCard({
   }));
 
   return (
-    <div ref={drag} style={{ opacity: isDragging ? 0.5 : 1 }}>
+    <div
+      ref={(node) => {
+        drag(node);
+      }}
+      style={{ opacity: isDragging ? 0.5 : 1 }}
+    >
       <Card
         className="cursor-move hover:shadow-md transition-all hover:scale-[1.01] bg-white group"
         onClick={() => onSelect(application)}
@@ -286,7 +291,12 @@ export function CompactApplicationCard({
   }));
 
   return (
-    <div ref={drag} style={{ opacity: isDragging ? 0.5 : 1 }}>
+    <div
+      ref={(node) => {
+        drag(node);
+      }}
+      style={{ opacity: isDragging ? 0.5 : 1 }}
+    >
       <Card
         className="cursor-move hover:shadow-md transition-all hover:bg-slate-50 bg-white group border-l-2 border-l-transparent hover:border-l-blue-500"
         onClick={() => onSelect(application)}

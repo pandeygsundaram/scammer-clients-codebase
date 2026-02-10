@@ -273,8 +273,6 @@ function AuditionPipelineContent({
 
   const roles = data?.results ?? [];
 
-  console.log("roles", roles);
-
   const [updateStatus, { isLoading: isUpdating }] =
     useUpdateApplicationStatusMutation();
 

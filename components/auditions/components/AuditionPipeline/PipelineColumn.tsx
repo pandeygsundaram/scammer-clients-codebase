@@ -238,7 +238,9 @@ export function PipelineColumn({
       <div
         className="shrink-0 w-12 cursor-pointer group transition-all duration-300 hover:w-14"
         onClick={onToggleCollapse}
-        ref={drop}
+        ref={(node) => {
+          if (node) drop(node);
+        }}
       >
         <Card className={cn("h-full border-black shadow", dropZoneClasses)}>
           <div className="h-full flex flex-col items-center py-4 px-2">
@@ -278,7 +280,9 @@ export function PipelineColumn({
         "shrink-0 transition-all duration-300",
         isMaximized ? "w-full flex-1" : "w-[320px]",
       )}
-      ref={drop}
+      ref={(node) => {
+        if (node) drop(node);
+      }}
     >
       <Card className={cn("border-black shadow", dropZoneClasses)}>
         <CardHeader
