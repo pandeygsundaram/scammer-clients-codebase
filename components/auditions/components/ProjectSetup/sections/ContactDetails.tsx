@@ -69,9 +69,15 @@ export default function ContactDetails({
                 </Badge>
               )}
           </div>
-          {projectData.productionHouse && !isSectionExpanded("production") && (
+          {/* {projectData.productionHouse && !isSectionExpanded("production") && (
             <div className="text-[14px] text-slate-600 mt-1.5 font-medium truncate leading-relaxed">
               {projectData.productionHouse}
+            </div>
+          )} */}
+          {projectData.producerName && (
+            <div className="text-[14px] text-slate-600 mt-1.5 font-medium truncate leading-relaxed">
+              Prod: {projectData.producerName}{" "}
+              {projectData.directorName && `| Dir: ${projectData.directorName}`}
             </div>
           )}
         </div>

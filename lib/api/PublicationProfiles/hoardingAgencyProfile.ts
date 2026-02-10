@@ -1,12 +1,48 @@
-// lib/api/PublicationProfiles/hoardingAgencyProfile.ts
+// lib/api/PublicationProfiles/hoardingAgencyProfile.ts - UPDATED WITH PUBLICATION DETAILS
 
 import { API_BASE_URL, getAuthToken } from '../config';
-import type {
-  HoardingAgencyProfile,
-  HoardingAgencyProfileResponse,
-  HoardingAgencyDetailsData,
-  convertDetailsDataToPayload,
-} from '../../../types/hoarding';
+
+export interface City {
+  id: string;
+  name: string;
+}
+
+export interface State {
+  id: string;
+  name: string;
+}
+
+export interface HoardingAgencyProfile {
+  id: string;
+  name: string;
+  description: string;
+  portfolio_value: string;
+  is_active: boolean;
+  image: string | null;
+  campaign_tax: number;
+  coverage_city: City[];
+  coverage_state: State[];
+  estd_year: string | null;
+}
+
+export interface HoardingAgencyProfileResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: HoardingAgencyProfile;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  description?: string;
+  portfolio_value?: string;
+  estd_year?: string | null;
+  campaign_tax?: number;
+  coverage_city?: string[];
+  coverage_state?: string[];
+  is_active?: boolean;
+  image?: string;
+}
 
 const HOARDING_AGENCY_PROFILE_ENDPOINTS = {
   get: `${API_BASE_URL}/api/hoarding/agency-profile/`,
@@ -39,10 +75,24 @@ export const hoardingAgencyProfileAPI = {
         },
       });
 
+      console.log(`📡 Hoarding Agency Profile API status: ${response.status}`);
+
       // Handle 404 - no profile exists yet
       if (response.status === 404) {
         console.log('⚠️ No hoarding agency profile found');
         return null;
+      }
+
+      // Handle 400 - might be "no agency found"
+      if (response.status === 400) {
+        const errorData = await response.json().catch(() => ({}));
+        console.log('📍 Hoarding Agency error response:', errorData);
+        
+        // Check if error is "No agency found"
+        if (errorData.errors?.agency?.[0] === "No agency found for this user") {
+          console.log('ℹ️ No agency profile exists yet - new user');
+          return null;
+        }
       }
 
       // Handle other errors
@@ -57,13 +107,24 @@ export const hoardingAgencyProfileAPI = {
       }
 
       const data: HoardingAgencyProfileResponse = await response.json();
+      
+      // Check status field in response
+      if (!data.status) {
+        console.log('ℹ️ API returned status: false - no profile exists');
+        return null;
+      }
+      
       console.log('✅ Hoarding agency profile loaded:', data.data);
       
       return data.data;
 
     } catch (error: any) {
-      // Don't throw on 404, return null
-      if (error.message && error.message.includes('404')) {
+      // Don't throw on "no profile" scenarios
+      if (error.message && (
+        error.message.includes('404') ||
+        error.message.includes('No agency found')
+      )) {
+        console.log('ℹ️ Treating error as "no profile exists"');
         return null;
       }
       
@@ -76,7 +137,7 @@ export const hoardingAgencyProfileAPI = {
    * Update hoarding agency profile (creates if doesn't exist)
    */
   async updateProfile(
-    payload: Partial<HoardingAgencyProfile>
+    payload: UpdateProfilePayload
   ): Promise<HoardingAgencyProfile> {
     console.log('📡 Updating hoarding agency profile...');
     console.log('📦 Payload:', payload);
@@ -128,13 +189,54 @@ export const hoardingAgencyProfileAPI = {
   },
 
   /**
-   * Update agency details (convenience method)
+   * Update GST rate
    */
-  async updateAgencyDetails(
-    details: HoardingAgencyDetailsData
-  ): Promise<HoardingAgencyProfile> {
-    const { convertDetailsDataToPayload } = await import('../../../types/hoarding');
-    const payload = convertDetailsDataToPayload(details);
-    return this.updateProfile(payload);
+  async updateGST(gstRate: number): Promise<HoardingAgencyProfile> {
+    try {
+      console.log(`📤 Updating GST rate to: ${gstRate}%`);
+
+      return await this.updateProfile({
+        campaign_tax: gstRate,
+      });
+    } catch (error: any) {
+      console.error("❌ Error updating GST rate:", error);
+      throw error;
+    }
+  },
+
+  /**
+   * Update publication details (convenience method)
+   */
+  async updatePublicationDetails(details: {
+    name: string;
+    description: string;
+    portfolio_value: string;
+    estd_year: string;
+    campaign_tax: number;
+    is_active: boolean;
+    coverage_city: string[];
+    coverage_state: string[];
+  }): Promise<HoardingAgencyProfile> {
+    try {
+      console.log(`📤 Updating hoarding agency publication details:`, details);
+
+      const payload: UpdateProfilePayload = {
+        name: details.name,
+        description: details.description,
+        portfolio_value: details.portfolio_value,
+        estd_year: details.estd_year || null,
+        campaign_tax: details.campaign_tax,
+        is_active: details.is_active,
+        coverage_city: details.coverage_city,
+        coverage_state: details.coverage_state,
+      };
+
+      console.log(`📤 Final payload:`, payload);
+
+      return await this.updateProfile(payload);
+    } catch (error: any) {
+      console.error("❌ Error updating publication details:", error);
+      throw error;
+    }
   },
 };

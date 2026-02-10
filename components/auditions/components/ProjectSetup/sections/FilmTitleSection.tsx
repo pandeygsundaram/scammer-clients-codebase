@@ -100,7 +100,7 @@ export function FilmTitleSection({
           </div>
 
           {data.filmTitle && !isExpanded && (
-            <div className="text-[14px] text-slate-600 mt-1 font-semibold truncate leading-normal">
+            <div className="text-[14px] text-slate-600 mt-1.5 font-medium truncate leading-relaxed">
               {data.filmTitle}
             </div>
           )}
