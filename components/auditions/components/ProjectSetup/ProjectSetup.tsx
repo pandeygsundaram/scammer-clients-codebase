@@ -44,6 +44,8 @@ export interface ProjectData {
   industry: Array<{ id: string; code: string; name: string }>; // Store full objects
   language: Array<{ id: string; name: string }>; // Store full objects
   filmStatus: any; // Store full object
+  producerName: any;
+  directorName: any;
 }
 
 interface ProjectSetupProps {
@@ -94,7 +96,11 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     industry: [],
     language: [],
     filmStatus: "",
+    producerName: "",
+    directorName: "",
   });
+
+  console.log("PROJECT_DATA", projectData);
 
   const [originalData, setOriginalData] = useState<ProjectData | null>(null);
   const [apiData, setApiData] = useState<any>([]);
