@@ -17,7 +17,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Textarea } from "../ui/textarea";
 import { Badge } from "../ui/badge";
 import { Separator } from "../ui/separator";
-import { Briefcase, MapPin, Clock, Eye, MessageSquare, Send, Plus } from "lucide-react";
+import {
+  Briefcase,
+  MapPin,
+  Clock,
+  Eye,
+  MessageSquare,
+  Send,
+  Plus,
+} from "lucide-react";
 import { cn } from "../ui/utils";
 import { STATUS_OPTIONS } from "./constants";
 import { APPLICATION_CARD_ITEM_TYPE } from "./ApplicationCard";
@@ -45,12 +53,17 @@ export function ListViewApplicationRow({
   }));
 
   return (
-    <div ref={drag} style={{ opacity: isDragging ? 0.5 : 1 }}>
+    <div
+      ref={(node) => {
+        drag(node);
+      }}
+      style={{ opacity: isDragging ? 0.5 : 1 }}
+    >
       <div
         className={cn(
           "flex items-center gap-1.5 px-5 py-3.5 bg-white hover:bg-slate-50/80 transition-all cursor-pointer group relative",
           "border-b border-slate-100/80",
-          isSelected && "bg-blue-50/40 hover:bg-blue-50/60 border-blue-100"
+          isSelected && "bg-blue-50/40 hover:bg-blue-50/60 border-blue-100",
         )}
         onClick={() => onSelect(application)}
       >
@@ -75,7 +88,9 @@ export function ListViewApplicationRow({
               {application.applicantName}
             </div>
             <div className="flex items-center gap-2 text-[11px] text-slate-500">
-              <span className="font-medium">{application.ageMin}-{application.ageMax} yrs</span>
+              <span className="font-medium">
+                {application.ageMin}-{application.ageMax} yrs
+              </span>
               <span className="w-1 h-1 rounded-full bg-slate-300" />
               <span className="capitalize">{application.gender}</span>
             </div>
@@ -85,7 +100,9 @@ export function ListViewApplicationRow({
         <div className="w-[100px] shrink-0 text-[13px] text-slate-600 flex items-center gap-2">
           <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>
-            {application.experience?.match(/(\d+)/)?.[0] ? `${application.experience.match(/(\d+)/)?.[0]} Yrs` : application.experience}
+            {application.experience?.match(/(\d+)/)?.[0]
+              ? `${application.experience.match(/(\d+)/)?.[0]} Yrs`
+              : application.experience}
           </span>
         </div>
 
@@ -97,12 +114,18 @@ export function ListViewApplicationRow({
         <div className="w-[150px] shrink-0 text-[12px] text-slate-500 flex items-center gap-2">
           <Clock className="w-3.5 h-3.5 text-slate-400" />
           <span>
-            {new Date(application.appliedDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+            {new Date(application.appliedDate).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+            })}
           </span>
         </div>
 
         <div className="flex-1 flex items-center gap-2 justify-end">
-          <Select value={application.status} onValueChange={(value) => onMove(application.id, value)}>
+          <Select
+            value={application.status}
+            onValueChange={(value) => onMove(application.id, value)}
+          >
             <SelectTrigger
               className="h-8 w-[140px] text-xs bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:border-slate-300 transition-colors"
               onClick={(e) => e.stopPropagation()}
@@ -129,20 +152,38 @@ export function ListViewApplicationRow({
                 <MessageSquare className="w-4 h-4" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-3" align="end" onClick={(e) => e.stopPropagation()}>
+            <PopoverContent
+              className="w-80 p-3"
+              align="end"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-sm">Send Message</h3>
-                  <Badge variant="outline" className="text-xs">{application.applicantName}</Badge>
+                  <Badge variant="outline" className="text-xs">
+                    {application.applicantName}
+                  </Badge>
                 </div>
                 <Separator />
                 <div className="space-y-2">
-                  <Label htmlFor="msg-subj-list" className="text-xs">Subject</Label>
-                  <Input id="msg-subj-list" placeholder="Message subject..." className="h-8 text-xs" />
+                  <Label htmlFor="msg-subj-list" className="text-xs">
+                    Subject
+                  </Label>
+                  <Input
+                    id="msg-subj-list"
+                    placeholder="Message subject..."
+                    className="h-8 text-xs"
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="msg-body-list" className="text-xs">Message</Label>
-                  <Textarea id="msg-body-list" placeholder="Type your message here..." className="min-h-[100px] text-xs resize-none" />
+                  <Label htmlFor="msg-body-list" className="text-xs">
+                    Message
+                  </Label>
+                  <Textarea
+                    id="msg-body-list"
+                    placeholder="Type your message here..."
+                    className="min-h-[100px] text-xs resize-none"
+                  />
                 </div>
                 <div className="flex items-center gap-2 pt-2">
                   <Button size="sm" className="flex-1 h-8 text-xs">

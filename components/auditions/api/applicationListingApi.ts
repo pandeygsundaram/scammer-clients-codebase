@@ -65,13 +65,14 @@ export interface ApplicationListingQueryArgs {
 
 export interface ProjectRoleOption {
   id: string;
-  title: string; // Fallback if API uses snake_case
-  results?: any;
+  title: string;
 }
 
-// Add this interface
-export interface RoleDropdownResponse {
-  results: any;
+export interface ProjectRoleResponse {
+  results: ProjectRoleOption[];
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
 }
 
 export interface UpdateStatusPayload {
@@ -116,7 +117,7 @@ export const applicationListingApi = createApi({
       ],
     }),
 
-    getProjectRoles: build.query<ProjectRoleOption[], string>({
+    getProjectRoles: build.query<ProjectRoleResponse, string>({
       query: (projectId) => ({
         url: `/audition-projects/role-dropdown/`,
         method: "GET",
