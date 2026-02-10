@@ -19,7 +19,7 @@ export interface AuditionState {
   auditions: AuditionRole[];
   selectedAudition: AuditionRole | null;
   statistics: AuditionStatistics | null;
-  selectedMovie: unknown;
+  selectedMovie: any;
 
   // Filters & Sorting
   filters: AuditionFilterOptions;
