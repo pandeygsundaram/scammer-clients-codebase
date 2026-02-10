@@ -1569,18 +1569,11 @@ export function PaymentDetails() {
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
-                className={`relative w-10 h-5 rounded-full transition-colors ${
-                  showTaxBilling ? "bg-[#4880FF]" : "bg-[#E5E7EB]"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 left-0.5 w-4 h-4  rounded-full transition-transform ${
-                    showTaxBilling ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </button>
+              <Switch
+                checked={showTaxBilling}
+                onCheckedChange={setShowTaxBilling}
+                className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
+              />
             </div>
 
             {showTaxBilling && (
@@ -1767,12 +1760,6 @@ export function PaymentDetails() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label
-                      htmlFor="state"
-                      className="text-zinc-900 font-semibold text-sm"
-                    >
-                      State *
-                    </Label>
                     <SelectField
                       label="State"
                       options={states}
