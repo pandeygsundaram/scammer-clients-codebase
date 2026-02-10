@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
 import { Button } from "../../ui/button";
 import { Search, Save, SwitchCamera } from "lucide-react";
-import { CrewProjects } from "./settings/ProjectFilmography";
+import { CrewProject, CrewProjects } from "./settings/ProjectFilmography";
 import { AccountSecurity } from "./settings/AccountSecurity";
 import { Notifications } from "./settings/Notifications";
 import { CastProfile } from "./settings/CastProfile";
@@ -19,6 +19,7 @@ export function Settings() {
   const [profileType, setProfileType] = useState<"cast" | "crew">("cast");
   const [initialProfile, setInitialProfile] =
     useState<ApiUserAccountResponse | null>(null);
+  const [projects, setProjects] = useState<CrewProject[]>([]);
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -39,6 +40,37 @@ export function Settings() {
     setProfileType((pre) => (pre === "cast" ? "crew" : "cast"));
     setLoading(false);
   }
+
+  const fetchProjects = async () => {
+    const res: any = await api.get("/accounts/filmography/");
+    const data = res.results;
+
+    setProjects(
+      data.map((item: any) => ({
+        id: item.id,
+        title: item.project_title,
+        role: item.character_name,
+
+        projectType: item.category?.name ?? "",
+
+        roleCategory: item.role_category?.name ?? "",
+
+        month: item.month,
+        year: String(item.year),
+
+        productionHouse: item.production,
+        platform: item.project_link,
+        description: item.stats,
+
+        status:
+          typeof item.status === "string"
+            ? item.status
+            : (item.status?.name ?? ""),
+
+        image: item.image,
+      })),
+    );
+  };
 
   return (
     <div className="space-y-8 rounded-md max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-zinc-50/50 min-h-screen">
@@ -120,7 +152,11 @@ export function Settings() {
             value="projects"
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
-            {profileType === "crew" ? <CrewProjects /> : <CrewProjects />}
+            <CrewProjects
+              projects={projects}
+              setProjects={setProjects}
+              fetchProjects={fetchProjects}
+            />
           </TabsContent>
 
           <TabsContent
