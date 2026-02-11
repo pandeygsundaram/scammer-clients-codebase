@@ -103,8 +103,6 @@ export function PipelineColumn({
     role: selectedRole !== "all" ? selectedRole : undefined,
   });
 
-  console.log("DATA for stage", selectedRole, ":", data);
-
   useEffect(() => {
     console.log("STATS", stats);
     setStats((prev: Record<string, number>) => ({
