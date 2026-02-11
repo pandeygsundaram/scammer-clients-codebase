@@ -69,9 +69,7 @@ export function transformBaseProfileToFormData(
     return data;
 }
 
-
 // Initialize empty form data
-
 export function initializeEmptyFormData(): CastProfileFormData {
     return {
         user: {

@@ -30,10 +30,9 @@ export function Settings() {
       try {
         if (!profile) {
           const res: any = await api.get("/accounts/user-account/");
-          const data = res.data;
-          dispatch(setProfile(data));
-          setInitialProfile(data);
-          setProfileType(data.user_type);
+          setInitialProfile(res);
+          setProfileType(res.user_type);
+          dispatch(setProfile(res));
         } else {
           setInitialProfile(profile);
           setProfileType(profile.user_type);
