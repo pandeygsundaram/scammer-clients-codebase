@@ -9,7 +9,7 @@ interface GSTConfigurationProps {
 }
 
 // Predefined GST options - ideally these would come from backend
-const GST_OPTIONS = [5, 18, 25];
+const GST_OPTIONS = [0, 5, 18, 40];
 
 export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
   const [gstRate, setGstRate] = useState<number>(5);
@@ -100,105 +100,104 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
         </div>
 
         {/* GST Rate Selection */}
-<div className="space-y-3">
-  <label className="block text-sm font-medium text-slate-700">
-    GST Rate (%)
-  </label>
+        <div className="space-y-3">
+          <label className="block text-sm font-medium text-slate-700">
+            GST Rate (%)
+          </label>
 
-  {/* ✅ Buttons + Multiplier (same row) */}
-  <div className="flex items-center gap-3 flex-wrap">
-    <div className="flex gap-3">
-      {GST_OPTIONS.map((rate) => (
-        <motion.button
-          key={rate}
-          type="button"
-          onClick={() => setGstRate(rate)}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className={`relative h-14 w-24 rounded-lg border-2 transition-all ${
-            gstRate === rate
-              ? "border-[#4880FF] bg-[#F0F5FF]"
-              : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-          }`}
-        >
-          <div className="flex flex-col items-center justify-center h-full">
-            <span
-              className={`text-base font-medium ${
-                gstRate === rate ? "text-[#4880FF]" : "text-slate-900"
-              }`}
-            >
-              {rate}%
-            </span>
-            <span
-              className={`text-[10px] mt-0.5 ${
-                gstRate === rate ? "text-[#4880FF]" : "text-slate-500"
-              }`}
-            >
-              {(1 + rate / 100).toFixed(2)}x
-            </span>
+          {/* ✅ Buttons + Multiplier (same row) */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex gap-3">
+              {GST_OPTIONS.map((rate) => (
+                <motion.button
+                  key={rate}
+                  type="button"
+                  onClick={() => setGstRate(rate)}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`relative h-14 w-24 rounded-lg border-2 transition-all ${
+                    gstRate === rate
+                      ? "border-[#4880FF] bg-[#F0F5FF]"
+                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  <div className="flex flex-col items-center justify-center h-full">
+                    <span
+                      className={`text-base font-medium ${
+                        gstRate === rate ? "text-[#4880FF]" : "text-slate-900"
+                      }`}
+                    >
+                      {rate}%
+                    </span>
+                    <span
+                      className={`text-[10px] mt-0.5 ${
+                        gstRate === rate ? "text-[#4880FF]" : "text-slate-500"
+                      }`}
+                    >
+                      {(1 + rate / 100).toFixed(2)}x
+                    </span>
+                  </div>
+
+                  {gstRate === rate && (
+                    <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-[#4880FF] rounded-full flex items-center justify-center">
+                      <svg
+                        className="w-2.5 h-2.5 text-white"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={3}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                    </div>
+                  )}
+                </motion.button>
+              ))}
+            </div>
+
+            {/* ✅ Multiplier chip beside buttons */}
+            <div className="h-14 px-4 bg-[#F0F5FF] border border-[#D6E4FF] rounded-lg flex items-center text-[#4880FF] font-medium text-sm">
+              Multiplier: {multiplier.toFixed(2)}x
+            </div>
           </div>
 
-          {gstRate === rate && (
-            <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-[#4880FF] rounded-full flex items-center justify-center">
-              <svg
-                className="w-2.5 h-2.5 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={3}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
-            </div>
-          )}
-        </motion.button>
-      ))}
-    </div>
-
-    {/* ✅ Multiplier chip beside buttons */}
-    <div className="h-14 px-4 bg-[#F0F5FF] border border-[#D6E4FF] rounded-lg flex items-center text-[#4880FF] font-medium text-sm">
-      Multiplier: {multiplier.toFixed(2)}x
-    </div>
-  </div>
-
-  {/* Optional small line below (keep/remove) */}
-  <p className="text-xs text-slate-500">
-    Selected Rate: <span className="font-medium text-slate-700">{gstRate}%</span>
-  </p>
-</div>
+          {/* Optional small line below (keep/remove) */}
+          <p className="text-xs text-slate-500">
+            Selected Rate: <span className="font-medium text-slate-700">{gstRate}%</span>
+          </p>
+        </div>
 
         {/* Example Calculation */}
-       <div className="bg-[#F8FAFC] p-4 rounded-lg border border-slate-100">
-  <p className="text-xs font-medium text-slate-600 mb-1">
-    Example Calculation:
-  </p>
+        <div className="bg-[#F8FAFC] p-4 rounded-lg border border-slate-100">
+          <p className="text-xs font-medium text-slate-600 mb-1">
+            Example Calculation:
+          </p>
 
-  <div className="flex items-center gap-2 text-sm flex-wrap">
-    <span className="text-slate-600">
-      Cost ₹{exampleCost.toLocaleString("en-IN")}
-    </span>
+          <div className="flex items-center gap-2 text-sm flex-wrap">
+            <span className="text-slate-600">
+              Cost ₹{exampleCost.toLocaleString("en-IN")}
+            </span>
 
-    <span className="text-slate-400">+</span>
+            <span className="text-slate-400">+</span>
 
-    <span className="text-slate-600">
-      GST ₹{gstAmount.toLocaleString("en-IN")}
-    </span>
+            <span className="text-slate-600">
+              GST ₹{gstAmount.toLocaleString("en-IN")}
+            </span>
 
-    <span className="text-slate-400">=</span>
+            <span className="text-slate-400">=</span>
 
-    <span className="font-semibold text-slate-900">
-      Total ₹{totalAmount.toLocaleString("en-IN")}
-    </span>
-  </div>
-</div>
+            <span className="font-semibold text-slate-900">
+              Total ₹{totalAmount.toLocaleString("en-IN")}
+            </span>
+          </div>
+        </div>
 
-
-        {/* Save Button */}
-        <div className="pt-2">
+        {/* ✅ FIXED: Save Button Aligned to Right */}
+        <div className="pt-2 flex justify-end">
           <motion.button
             onClick={handleSave}
             disabled={saving}

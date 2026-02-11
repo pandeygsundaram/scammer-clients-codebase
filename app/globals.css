@@ -356,16 +356,14 @@ input[type="search"] {
   -moz-appearance: none !important;
   appearance: none !important;
 }
-
 input[type="text"]:focus,
 input[type="password"]:focus,
 input[type="email"]:focus,
 input[type="number"]:focus,
 input[type="tel"]:focus,
 input[type="search"]:focus {
-  outline: none !important;
-  box-shadow: none !important;
-  -webkit-box-shadow: none !important;
+  outline: 2px solid transparent; /* Remove default, allow Tailwind */
+  outline-offset: 2px;
 }
 
 /* Remove all possible browser default styles */
