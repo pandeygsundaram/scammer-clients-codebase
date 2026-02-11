@@ -21,6 +21,8 @@ import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfil
 import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
 import { mapBackendToCastForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
 import { BaseProfileFormData } from "@/components/cast-crew/lib/types/baseProfile";
+import { setProfile } from "@/components/cast-crew/redux/castCrewSlice";
+import { useAppDispatch } from "@/shared/store/hooks";
 
 export function CastProfile({
   initialProfile,
@@ -33,6 +35,7 @@ export function CastProfile({
   const [formData, setFormData] = useState<
     CastProfileFormData | CrewProfileFormData | any
   >(initializeEmptyFormData());
+  const dispatch = useAppDispatch();
 
   const handleFormDataChange = (
     updates:
@@ -43,9 +46,14 @@ export function CastProfile({
     setFormData((prev: any) => ({ ...prev, ...updates }));
   };
 
-  function handleSubmit(): any {
-    return handleSubmitProfile(formData, "cast");
-  }
+  const handleSubmit = async () => {
+    try {
+      const res = await handleSubmitProfile(formData, "cast");
+      dispatch(setProfile(res));
+    } catch (error) {
+      console.error("Profile update failed", error);
+    }
+  };
 
   useEffect(() => {
     if (initialProfile && initialProfile.user_type === "cast") {

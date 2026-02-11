@@ -49,7 +49,7 @@ export default function ProfilePhotoCard({
     if (!response.image) {
       throw new Error("Profile photo upload failed");
     }
-    return response.image;
+    return response;
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,7 +76,7 @@ export default function ProfilePhotoCard({
       setIsUploading(true);
       const res = await uploadProfilePhoto(selectedFile);
       setProfileMode("view");
-      setProfilePhoto(res);
+      setProfilePhoto(res.image);
     } catch (err) {
       console.error(err);
     } finally {

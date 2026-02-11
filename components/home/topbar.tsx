@@ -7,6 +7,9 @@ import { useState, useRef, useEffect } from "react";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
+import { persistor } from "@/shared/store/store";
+import { setProfile } from "../cast-crew/redux/castCrewSlice";
+import { useAppDispatch } from "@/shared/store/hooks";
 interface TopbarProps {
   name?: string | null;
 }
@@ -16,6 +19,8 @@ export default function Topbar({ name }: TopbarProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
+
+  const dispatch = useAppDispatch();
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
@@ -87,6 +92,8 @@ export default function Topbar({ name }: TopbarProps) {
                 onClick={async () => {
                   try {
                     await handleSignOut();
+                    await persistor.purge();
+                    dispatch(setProfile(null));
                     router.push("/auth/login");
                   } catch (err) {
                     console.error("Sign out failed", err);
@@ -98,7 +105,7 @@ export default function Topbar({ name }: TopbarProps) {
                   alt="Log out"
                   className="inline-block align-middle h-5 w-5 flex-shrink-0"
                 />
-                <span className="align-middle leading-none">Log out</span>
+                <span className="align-middle leading-none">Log off</span>
               </button>
             </div>
           )}
