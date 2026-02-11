@@ -25,12 +25,13 @@ import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { clearAuthData } from "@/lib/api/config";
 import toast from "react-hot-toast";
-import { Poppins } from 'next/font/google';
+import { Poppins } from "next/font/google";
+import { persistor } from "@/shared/store/store";
 
 const poppins = Poppins({
-  weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
-  display: 'swap',
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  display: "swap",
 });
 
 // Filter options data
@@ -94,7 +95,7 @@ interface TopBarProps {
   onToggleRevisions?: () => void;
   onCloseSidebar?: () => void; // Changed from onToggleSidebar to onCloseSidebar
   onCloseSubmenu?: () => void;
-onToggleSubmenu?: () => void
+  onToggleSubmenu?: () => void;
   onSearch?: (query: string) => void;
   onLocationFilter?: (location: string) => void;
   onLanguageFilter?: (language: string) => void;
@@ -113,8 +114,8 @@ export function TopBar({
   showRevisionToggle = false,
   revisionsOpen = false,
   onToggleRevisions,
-  onCloseSubmenu,    
-  onToggleSubmenu,    
+  onCloseSubmenu,
+  onToggleSubmenu,
   onCloseSidebar,
   onSearch,
   onLocationFilter,
@@ -273,8 +274,13 @@ export function TopBar({
   const handleLogout = async () => {
     try {
       setShowUserMenu(false);
+
       clearAuthData();
       console.log("✅ User logged out - localStorage cleared");
+
+      await persistor.purge(); // 👈 clears redux-persist storage
+      console.log("✅ Redux persisted store cleared");
+
       await signOut({ redirect: false });
       console.log("✅ User logged out - NextAuth session cleared");
       toast.success("Logged out successfully");
@@ -288,7 +294,9 @@ export function TopBar({
   return (
     <>
       {/* Top Row */}
-      <div className={`${poppins.className} fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-30`}>
+      <div
+        className={`${poppins.className} fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-30`}
+      >
         <div className="h-full px-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2.5">
@@ -450,7 +458,7 @@ export function TopBar({
               {/* Toggle Button to close sidebar submenu */}
               <button
                 className="cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-800"
-              onClick={() => onCloseSubmenu?.()} // Calls the sub menu close function
+                onClick={() => onCloseSubmenu?.()} // Calls the sub menu close function
                 aria-label="Close Sidebar"
               >
                 <Image
@@ -460,7 +468,7 @@ export function TopBar({
                   height={14.3}
                 />
               </button>
-              
+
               <span className="text-sm font-semibold text-foreground">
                 List Name
               </span>
@@ -491,8 +499,7 @@ export function TopBar({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-          </div>
+          <div className="flex items-center gap-2"></div>
         </div>
 
         {/* Third Row - Filters (Conditional) */}

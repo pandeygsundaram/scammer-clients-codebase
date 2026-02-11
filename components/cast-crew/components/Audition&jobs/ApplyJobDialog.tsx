@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../ui/button";
 import {
   DialogContent,
@@ -25,20 +25,30 @@ import {
 import { Badge } from "../../ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
 import { api } from "@/shared/lib/api/client";
+import Image from "next/image";
 
 interface ApplyJobDialogProps {
   role: any;
   job: any;
+  profile: any;
   onClose?: () => void;
 }
 
-export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
+export function ApplyJobDialog({
+  role,
+  job,
+  profile,
+  onClose,
+}: ApplyJobDialogProps) {
   const [step, setStep] = useState<"form" | "submitting" | "success">("form");
   const [mediaType, setMediaType] = useState<"upload" | "link">("upload");
   const [note, setNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [locationRequirement, setLocationRequirement] = useState(true);
   const [scheduleAvailable, setScheduleAvailable] = useState(true);
+
+  console.log("PROFILE", role);
 
   const handleSubmit = async () => {
     try {
@@ -135,63 +145,83 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
     );
   }
 
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
   return (
     <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto overflow-x-visible">
       <DialogHeader>
         <DialogTitle className="text-xl">
-          Apply for {role.characterName || role.name}
+          Applying for
+          <span className="text-blue-400"> {role.title || role.name}</span>
         </DialogTitle>
         <DialogDescription className="text-[#6B7280]">
           {job.filmTitle || job.title} - {role.roleType || role.type}
         </DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-6 mt-4 max-w-md">
+      <div className="space-y-6 mt-1 max-w-md">
         {/* Profile Summary Card */}
-        <div className="bg-linear-to-r from-slate-50 to-white rounded-lg p-4 border border-slate-200 shadow-sm">
+        <div className="bg-gradient-to-r from-slate-50 to-white rounded-lg p-4 border border-slate-200 shadow-sm">
           <div className="flex items-start gap-4 min-w-0">
-            <div className="w-16 h-16 rounded-full bg-slate-200 flex items-center justify-center shrink-0 overflow-hidden border-2 border-white shadow-sm">
-              <img
-                src="https://images.unsplash.com/photo-1698254989051-5953ce4f87c7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBpbmRpYW4lMjBtYWxlJTIwYWN0b3IlMjBoZWFkc2hvdHxlbnwxfHx8fDE3Njg2MzY4MTZ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral"
-                alt="Profile"
-                className="w-full h-full object-cover block"
-                sizes="64px"
+            <div className="w-full md:w-[120px] aspect-2/3 shrink-0 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-100 shadow-sm relative group transition-all">
+              <Image
+                src={profile?.image || "/placeholder-avatar.png"}
+                alt={profile?.user?.full_name || "Profile"}
+                fill
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" />
             </div>
+
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <h4 className="font-bold text-slate-900 truncate">
                   Your Cloud Profile
                 </h4>
-                <Badge className="bg-green-100 text-green-700 hover:bg-green-200 border-green-200 text-[10px] px-2 py-0 shrink-0">
+                <Badge className="bg-green-100 text-green-700 border-green-200 text-[10px] px-2 py-0 shrink-0">
                   VERIFIED
                 </Badge>
               </div>
+
               <p className="text-xs text-slate-500 mb-2 truncate">
                 This profile will be shared with the casting team.
               </p>
+
               <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+                {profile?.user?.dob && (
+                  <span className="flex items-center gap-1">
+                    <User className="w-3.5 h-3.5 text-slate-400" />
+                    {profile.user.gender ? "Male" : "—"},{" "}
+                    {Math.floor(
+                      (Date.now() - new Date(profile.user.dob).getTime()) /
+                        (1000 * 60 * 60 * 24 * 365.25),
+                    )}
+                  </span>
+                )}
+
+                {profile?.city && (
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    {profile.city}
+                  </span>
+                )}
+
                 <span className="flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-slate-400" /> Male, 28
-                </span>
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" /> Mumbai
-                </span>
-                <span className="flex items-center gap-1">
-                  <CheckCircle className="w-3.5 h-3.5 text-green-500" /> 100%
-                  Complete
+                  <CheckCircle className="w-3.5 h-3.5 text-green-500" />
+                  {profile?.profile_completion_percentage || 0}% Complete
                 </span>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs hover:bg-slate-50 text-slate-600"
-              onClick={() => window.open("/profile", "_blank")}
-              title="Opens your public profile in a new tab"
-            >
-              View Profile
-            </Button>
           </div>
         </div>
 
@@ -277,7 +307,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
           </div>
 
           {/* Additional Media Section */}
-          <div className="border border-slate-200 rounded-lg p-4 bg-white">
+          <div className="border border-slate-200 rounded-lg my-4 p-4 bg-white">
             <div className="flex items-center justify-between mb-4">
               <h4 className="text-sm font-bold text-slate-900">
                 Add Project Specific Assets
@@ -295,11 +325,11 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
               onValueChange={(v: any) => setMediaType(v as any)}
               className="w-full"
             >
-              <TabsList className="grid w-full grid-cols-2 mb-4">
-                <TabsTrigger value="upload" className="text-xs">
+              <TabsList className="grid w-full grid-cols-2 mb-4 border rounded-full">
+                <TabsTrigger value="upload" className="text-xs rounded-full">
                   Upload File
                 </TabsTrigger>
-                <TabsTrigger value="link" className="text-xs">
+                <TabsTrigger value="link" className="text-xs rounded-full">
                   External Link
                 </TabsTrigger>
               </TabsList>
@@ -308,8 +338,8 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
                 <label
                   htmlFor="application-file"
                   className="border-2 border-dashed border-slate-200 rounded-lg p-6
-               hover:border-[#4880FF] hover:bg-blue-50/10 transition-colors
-               text-center cursor-pointer group block"
+      hover:border-[#4880FF] hover:bg-blue-50/10 transition-colors
+      text-center cursor-pointer group block"
                 >
                   <input
                     type="file"
@@ -320,43 +350,84 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
                         setFile(e.target.files[0]);
                       }
                     }}
+                    accept="image/*,video/*,audio/*,.pdf,.doc,.docx"
                   />
 
-                  <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-blue-100 transition-colors">
-                    <Upload className="w-5 h-5 text-slate-500 group-hover:text-[#4880FF]" />
-                  </div>
+                  {/* Preview Area */}
+                  {file && previewUrl ? (
+                    <div className="space-y-3">
+                      {file.type.startsWith("image/") && (
+                        <img
+                          src={previewUrl}
+                          alt="Preview"
+                          className="mx-auto max-h-40 rounded-md object-cover shadow-sm"
+                        />
+                      )}
 
-                  <p className="text-sm font-medium text-slate-900 mb-1">
-                    {file ? file.name : "Click to upload or drag and drop"}
-                  </p>
+                      {file.type.startsWith("video/") && (
+                        <video
+                          src={previewUrl}
+                          controls
+                          className="mx-auto max-h-40 rounded-md shadow-sm"
+                        />
+                      )}
 
-                  <p className="text-xs text-slate-500">
-                    Video, Audio, or Images (Max 500MB)
-                  </p>
+                      {file.type.startsWith("audio/") && (
+                        <audio src={previewUrl} controls className="w-full" />
+                      )}
+
+                      {!file.type.startsWith("image/") &&
+                        !file.type.startsWith("video/") &&
+                        !file.type.startsWith("audio/") && (
+                          <div className="flex flex-col items-center gap-1 text-slate-700">
+                            <FileText className="w-8 h-8 text-slate-400" />
+                            <p className="text-sm font-medium">{file.name}</p>
+                            <p className="text-xs text-slate-400">
+                              {(file.size / 1024 / 1024).toFixed(2)} MB
+                            </p>
+                          </div>
+                        )}
+
+                      <p className="text-xs text-[#4880FF] font-medium">
+                        Click to replace file
+                      </p>
+                      {file && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setFile(null);
+                            setPreviewUrl(null);
+                          }}
+                          className="mt-0 text-xs text-red-500 hover:underline"
+                        >
+                          Remove file
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-blue-100 transition-colors">
+                        <Upload className="w-5 h-5 text-slate-500 group-hover:text-[#4880FF]" />
+                      </div>
+
+                      <p className="text-sm font-medium text-slate-900 mb-1">
+                        Click to upload or drag and drop
+                      </p>
+
+                      <p className="text-xs text-slate-500">
+                        Video, Audio, or Images (Max 500MB)
+                      </p>
+                    </>
+                  )}
                 </label>
-              </TabsContent>
-
-              <TabsContent value="link" className="mt-0">
-                <div className="space-y-3">
-                  <div className="relative">
-                    <LinkIcon className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                    <Input
-                      placeholder="Paste YouTube, Vimeo, or Drive link..."
-                      className="pl-9"
-                    />
-                  </div>
-                  <p className="text-xs text-slate-500 flex items-center gap-1">
-                    <Info className="w-3 h-3" /> Ensure the link is publicly
-                    accessible or has correct permissions.
-                  </p>
-                </div>
               </TabsContent>
             </Tabs>
           </div>
 
           {/* Availability & Logistics */}
-          <div>
-            <h4 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+          <div className="space-y-1 my-4">
+            <h4 className="text-sm font-bold text-slate-90 flex items-center gap-2">
               <MapPin className="w-4 h-4 text-[#4880FF]" />
               Availability & Logistics
             </h4>
@@ -427,7 +498,7 @@ export function ApplyJobDialog({ role, job, onClose }: ApplyJobDialogProps) {
           </div>
 
           {/* Cover Note */}
-          <div className="space-y-2">
+          <div className="space-y-1 my-4">
             <Label className="text-sm font-semibold text-slate-900">
               Cover Note
             </Label>
