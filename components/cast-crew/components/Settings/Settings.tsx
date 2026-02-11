@@ -12,6 +12,8 @@ import { CrewProfile } from "./settings/CrewProfile";
 import { PaymentDetails } from "./settings/PaymentDetails";
 import { ApiUserAccountResponse } from "../../lib/types/apiProfile";
 import { api } from "@/shared/lib/api/client";
+import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
+import { setProfile } from "../../redux/castCrewSlice";
 
 export function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -20,20 +22,29 @@ export function Settings() {
   const [initialProfile, setInitialProfile] =
     useState<ApiUserAccountResponse | null>(null);
   const [projects, setProjects] = useState<CrewProject[]>([]);
+  const { profile } = useAppSelector((state) => state.castCrew);
+  const dispatch = useAppDispatch();
 
   useEffect(() => {
-    const loadProfile = async () => {
+    async function loadProfile() {
       try {
-        const profile: any = await api.get("/accounts/user-account/");
-        console.log("PROFILE", profile);
-        setInitialProfile(profile);
-        setProfileType(profile.user_type);
-      } catch (error) {
-        console.error("Error loading profile:", error);
+        if (!profile) {
+          const res: any = await api.get("/accounts/user-account/");
+          const data = res.data;
+          dispatch(setProfile(data));
+          setInitialProfile(data);
+          setProfileType(data.user_type);
+        } else {
+          setInitialProfile(profile);
+          setProfileType(profile.user_type);
+        }
+      } catch (err) {
+        console.error("❌ Error loading profile:", err);
       }
-    };
+    }
+
     loadProfile();
-  }, []);
+  }, [profile, dispatch]);
 
   function handleSwitch() {
     setLoading(true);
