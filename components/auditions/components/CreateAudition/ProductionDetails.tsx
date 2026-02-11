@@ -13,10 +13,16 @@ import {
 } from "../ui/select";
 import { Checkbox } from "../ui/checkbox";
 import { Separator } from "../ui/separator";
-import { Calendar } from "lucide-react";
+import { Calendar, Clapperboard } from "lucide-react";
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "../ui/accordion";
 
 // Component: Production Details
 export default function ProductionDetails({
@@ -57,6 +63,7 @@ export default function ProductionDetails({
 
     fetchData();
   }, []);
+  
   const [cityList, setCityList] = useState<any[]>([]);
   useEffect(() => {
     async function fetchData() {
@@ -71,286 +78,311 @@ export default function ProductionDetails({
   );
 
   return (
-    <div className="space-y-6">
-      <div className="p-4 bg-orange-50 border-l-4 border-l-orange-600 rounded">
-        <div className="flex gap-2">
-          <Calendar className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-sm">
-              Production Schedule & Details
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Shooting dates, locations, and production specifics
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <Separator />
-
-      <div>
-        <h4 className="font-semibold mb-3">Shooting Location & Dates</h4>
-
-        <div className="grid grid-cols-2 gap-4 mb-4">
-          <div>
-            <Label htmlFor="shootingCity" className="text-sm">
-              Shooting City/Region
-            </Label>
-            <div>
-              <Select
-                value={formData.shootingCity}
-                // disabled={!formData.auditionState}
-                onValueChange={(value) => updateField("shootingCity", value)}
-              >
-                <SelectTrigger className="mt-2">
-                  <SelectValue placeholder={"Select city"} />
-                </SelectTrigger>
-
-                <SelectContent>
-                  {cityList?.map((city) => (
-                    <SelectItem key={city.name} value={city.name}>
-                      {city.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="shootingCountry" className="text-sm mt-4">
-                Country
-              </Label>
-              <Input
-                id="shootingCountry"
-                placeholder="e.g., India"
-                value={formData.shootingCountry}
-                onChange={(e) => updateField("shootingCountry", e.target.value)}
-                className="mt-2"
-              />
+    <Accordion type="single" collapsible>
+      <AccordionItem
+        value="production-section"
+        className="border rounded-lg px-0 shadow-sm border-b-4 border-b-orange-500 overflow-hidden bg-white"
+      >
+        <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+          <div className="flex flex-1 items-center justify-between mr-4">
+            <div className="flex items-center gap-2">
+              <Clapperboard className="w-5 h-5 text-orange-600" />
+              <span className="text-base font-semibold text-slate-800 text-[20px]">
+                Production Details
+              </span>
             </div>
           </div>
+        </AccordionTrigger>
 
-          <div>
-            <Label htmlFor="shootingLocation" className="text-sm">
-              Detailed Location Info
-            </Label>
-            <Textarea
-              id="shootingLocation"
-              placeholder="Specific studios, outdoor locations, or multiple location details..."
-              rows={2}
-              value={formData.shootingLocation}
-              onChange={(e) => updateField("shootingLocation", e.target.value)}
-              className="mt-2"
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 mb-5">
-          <Label className="text-sm font-semibold mb-2 block">
-            Travel Required To
-          </Label>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {travelOptions.map((option) => (
-              <label
-                key={option.id}
-                htmlFor={`travel-${option.id}`}
-                className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs cursor-pointer
-                   hover:bg-slate-50 transition-colors
-                   focus-within:ring-2 focus-within:ring-blue-500"
-              >
-                <Checkbox
-                  id={`travel-${option.id}`}
-                  checked={formData.travelRequired?.includes(option.id)}
-                  onCheckedChange={() =>
-                    toggleArrayField("travelRequired", option.id)
-                  }
-                />
-
-                <span className="leading-tight">{option.name}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <Separator />
-        <div className="mt-4 mb-5">
-          <h4 className="font-semibold mb-3">Shooting Schedule</h4>
-
-          <div className="grid grid-cols-3 gap-4 mb-4">
-            <div>
-              <Label htmlFor="shootingStartDate" className="text-sm">
-                Start Date
-              </Label>
-              <Input
-                id="shootingStartDate"
-                type="date"
-                value={formData.shootingStartDate}
-                onChange={(e) =>
-                  updateField("shootingStartDate", e.target.value)
-                }
-                className="mt-2"
-              />
-            </div>
-            <div>
-              <Label htmlFor="shootingEndDate" className="text-sm">
-                End Date
-              </Label>
-              <Input
-                id="shootingEndDate"
-                type="date"
-                value={formData.shootingEndDate}
-                onChange={(e) => updateField("shootingEndDate", e.target.value)}
-                className="mt-2"
-              />
-            </div>
-            <div>
-              <Label htmlFor="totalShootDays" className="text-sm">
-                Total Shoot Days
-              </Label>
-              <Input
-                id="totalShootDays"
-                type="number"
-                placeholder="e.g., 30"
-                value={formData.totalShootDays || ""}
-                onChange={(e) =>
-                  updateField("totalShootDays", parseInt(e.target.value))
-                }
-                className="mt-2"
-              />
-            </div>
-          </div>
-
-          {isCast ? (
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="workDaysPerWeek" className="text-sm">
-                  Work Days Per Week
-                </Label>
-                <Input
-                  id="workDaysPerWeek"
-                  placeholder="e.g., 5-6 days"
-                  value={formData.workDaysPerWeek || ""}
-                  onChange={(e) =>
-                    updateField("workDaysPerWeek", e.target.value)
-                  }
-                  className="mt-2"
-                />
-              </div>
-              <div>
-                <Label htmlFor="estimatedWrapDate" className="text-sm">
-                  Estimated Wrap Date
-                </Label>
-                <Input
-                  id="estimatedWrapDate"
-                  type="date"
-                  value={formData.estimatedWrapDate || ""}
-                  onChange={(e) =>
-                    updateField("estimatedWrapDate", e.target.value)
-                  }
-                  className="mt-2"
-                />
+        <AccordionContent className="p-4 pt-6">
+          <div className="space-y-6">
+            <div className="p-4 bg-orange-50 border-l-4 border-l-orange-600 rounded">
+              <div className="flex gap-2">
+                <Calendar className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-sm">
+                    Production Schedule & Details
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Shooting dates, locations, and production specifics
+                  </p>
+                </div>
               </div>
             </div>
-          ) : null}
-        </div>
 
-        {isCast && (
-          <>
-            <Separator />
-            <div className="mt-4 mb-5">
-              <h4 className="font-semibold mb-3">
-                Scene Content & Requirements
-              </h4>
+            {/* <Separator /> */}
+
+            <div>
+              <h4 className="font-semibold mb-3">Shooting Location & Dates</h4>
 
               <div className="grid grid-cols-2 gap-4 mb-4">
-                {/* Intimacy Level and Nudity Level Selectors */}
-                <Select
-                  value={formData.intimacyLevel}
-                  onValueChange={(v) => updateField("intimacyLevel", v)}
-                >
-                  <SelectTrigger id="intimacyLevel" className="mt-2">
-                    <SelectValue placeholder="Select level" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(content["Intimacy Level"] || []).map((level) => (
-                      <SelectItem key={level.id} value={level.id}>
-                        {level.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div>
+                  <Label htmlFor="shootingCity" className="text-sm">
+                    Shooting City/Region
+                  </Label>
+                  <div>
+                    <Select
+                      value={formData.shootingCity}
+                      // disabled={!formData.auditionState}
+                      onValueChange={(value) =>
+                        updateField("shootingCity", value)
+                      }
+                    >
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder={"Select city"} />
+                      </SelectTrigger>
 
-                <Select
-                  value={formData.nudityLevel}
-                  onValueChange={(v) => updateField("nudityLevel", v)}
-                >
-                  <SelectTrigger id="nudityLevel" className="mt-2">
-                    <SelectValue placeholder="Select level" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(content["Nudity Level"] || []).map((level) => (
-                      <SelectItem key={level.id} value={level.id}>
-                        {level.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Intimacy Coordinator and Stunt Work */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex items-center space-x-2 p-3 border rounded">
-                  <Checkbox
-                    id="intimacyCoordinator"
-                    checked={formData.intimacyCoordinator}
-                    onCheckedChange={(checked) =>
-                      updateField("intimacyCoordinator", checked)
-                    }
-                  />
-                  <label
-                    htmlFor="intimacyCoordinator"
-                    className="text-sm cursor-pointer font-medium"
-                  >
-                    Intimacy Coordinator on Set
-                  </label>
+                      <SelectContent>
+                        {cityList?.map((city) => (
+                          <SelectItem key={city.name} value={city.name}>
+                            {city.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="shootingCountry" className="text-sm mt-4">
+                      Country
+                    </Label>
+                    <Input
+                      id="shootingCountry"
+                      placeholder="e.g., India"
+                      value={formData.shootingCountry}
+                      onChange={(e) =>
+                        updateField("shootingCountry", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
                 </div>
 
-                <div className="flex items-center space-x-2 p-3 border rounded">
-                  <Checkbox
-                    id="specialEffects"
-                    checked={formData.specialEffects}
-                    onCheckedChange={(checked) =>
-                      updateField("specialEffects", checked)
+                <div>
+                  <Label htmlFor="shootingLocation" className="text-sm">
+                    Detailed Location Info
+                  </Label>
+                  <Textarea
+                    id="shootingLocation"
+                    placeholder="Specific studios, outdoor locations, or multiple location details..."
+                    rows={2}
+                    value={formData.shootingLocation}
+                    onChange={(e) =>
+                      updateField("shootingLocation", e.target.value)
                     }
+                    className="mt-2"
                   />
-                  <label
-                    htmlFor="specialEffects"
-                    className="text-sm cursor-pointer font-medium"
-                  >
-                    Special Effects / VFX
-                  </label>
                 </div>
               </div>
-              {/* Sensitive Content Warning */}
-              <div className="mt-4">
-                <Label htmlFor="sensitiveContent" className="text-sm">
-                  Sensitive Content Warning
+
+              <div className="mt-4 mb-5">
+                <Label className="text-sm font-semibold mb-2 block">
+                  Travel Required To
                 </Label>
-                <Textarea
-                  id="sensitiveContent"
-                  placeholder="Any triggering content, mature themes, or sensitive topics that talent should be aware of..."
-                  rows={2}
-                  value={formData.sensitiveContent}
-                  onChange={(e) =>
-                    updateField("sensitiveContent", e.target.value)
-                  }
-                  className="mt-2"
-                />
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {travelOptions.map((option) => (
+                    <label
+                      key={option.id}
+                      htmlFor={`travel-${option.id}`}
+                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs cursor-pointer
+                   hover:bg-slate-50 transition-colors
+                   focus-within:ring-2 focus-within:ring-blue-500"
+                    >
+                      <Checkbox
+                        id={`travel-${option.id}`}
+                        checked={formData.travelRequired?.includes(option.id)}
+                        onCheckedChange={() =>
+                          toggleArrayField("travelRequired", option.id)
+                        }
+                      />
+
+                      <span className="leading-tight">{option.name}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
+
+              <Separator />
+              <div className="mt-4 mb-5">
+                <h4 className="font-semibold mb-3">Shooting Schedule</h4>
+
+                <div className="grid grid-cols-3 gap-4 mb-4">
+                  <div>
+                    <Label htmlFor="shootingStartDate" className="text-sm">
+                      Start Date
+                    </Label>
+                    <Input
+                      id="shootingStartDate"
+                      type="date"
+                      value={formData.shootingStartDate}
+                      onChange={(e) =>
+                        updateField("shootingStartDate", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="shootingEndDate" className="text-sm">
+                      End Date
+                    </Label>
+                    <Input
+                      id="shootingEndDate"
+                      type="date"
+                      value={formData.shootingEndDate}
+                      onChange={(e) =>
+                        updateField("shootingEndDate", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="totalShootDays" className="text-sm">
+                      Total Shoot Days
+                    </Label>
+                    <Input
+                      id="totalShootDays"
+                      type="number"
+                      placeholder="e.g., 30"
+                      value={formData.totalShootDays || ""}
+                      onChange={(e) =>
+                        updateField("totalShootDays", parseInt(e.target.value))
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
+
+                {isCast ? (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="workDaysPerWeek" className="text-sm">
+                        Work Days Per Week
+                      </Label>
+                      <Input
+                        id="workDaysPerWeek"
+                        placeholder="e.g., 5-6 days"
+                        value={formData.workDaysPerWeek || ""}
+                        onChange={(e) =>
+                          updateField("workDaysPerWeek", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="estimatedWrapDate" className="text-sm">
+                        Estimated Wrap Date
+                      </Label>
+                      <Input
+                        id="estimatedWrapDate"
+                        type="date"
+                        value={formData.estimatedWrapDate || ""}
+                        onChange={(e) =>
+                          updateField("estimatedWrapDate", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* {isCast && (
+                <>
+                  <Separator />
+                  <div className="mt-4 mb-5">
+                    <h4 className="font-semibold mb-3">
+                      Scene Content & Requirements
+                    </h4>
+
+                    <div className="grid grid-cols-2 gap-4 mb-4">
+                      <Select
+                        value={formData.intimacyLevel}
+                        onValueChange={(v) => updateField("intimacyLevel", v)}
+                      >
+                        <SelectTrigger id="intimacyLevel" className="mt-2">
+                          <SelectValue placeholder="Select level" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(content["Intimacy Level"] || []).map((level) => (
+                            <SelectItem key={level.id} value={level.id}>
+                              {level.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <Select
+                        value={formData.nudityLevel}
+                        onValueChange={(v) => updateField("nudityLevel", v)}
+                      >
+                        <SelectTrigger id="nudityLevel" className="mt-2">
+                          <SelectValue placeholder="Select level" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(content["Nudity Level"] || []).map((level) => (
+                            <SelectItem key={level.id} value={level.id}>
+                              {level.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="flex items-center space-x-2 p-3 border rounded">
+                        <Checkbox
+                          id="intimacyCoordinator"
+                          checked={formData.intimacyCoordinator}
+                          onCheckedChange={(checked) =>
+                            updateField("intimacyCoordinator", checked)
+                          }
+                        />
+                        <label
+                          htmlFor="intimacyCoordinator"
+                          className="text-sm cursor-pointer font-medium"
+                        >
+                          Intimacy Coordinator on Set
+                        </label>
+                      </div>
+
+                      <div className="flex items-center space-x-2 p-3 border rounded">
+                        <Checkbox
+                          id="specialEffects"
+                          checked={formData.specialEffects}
+                          onCheckedChange={(checked) =>
+                            updateField("specialEffects", checked)
+                          }
+                        />
+                        <label
+                          htmlFor="specialEffects"
+                          className="text-sm cursor-pointer font-medium"
+                        >
+                          Special Effects / VFX
+                        </label>
+                      </div>
+                    </div>
+                    <div className="mt-4">
+                      <Label htmlFor="sensitiveContent" className="text-sm">
+                        Sensitive Content Warning
+                      </Label>
+                      <Textarea
+                        id="sensitiveContent"
+                        placeholder="Any triggering content, mature themes, or sensitive topics that talent should be aware of..."
+                        rows={2}
+                        value={formData.sensitiveContent}
+                        onChange={(e) =>
+                          updateField("sensitiveContent", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+                  </div>
+                </>
+              )} */}
             </div>
-          </>
-        )}
-      </div>
-    </div>
+          </div>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }

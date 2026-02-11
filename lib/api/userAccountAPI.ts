@@ -87,6 +87,7 @@ export interface SettingsTeamMember {
 }
 
 export interface UserAccountData {
+  user_type: string;
   id: string;
   registered_name: string;
   brand_name: string;

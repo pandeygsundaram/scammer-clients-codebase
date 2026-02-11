@@ -439,9 +439,9 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
         className="p-6 space-y-4"
       >
         {/* Calculation Note */}
-        <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
+        <div className="mb-6 bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
           <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-          <p className="text-xs text-blue-700 leading-relaxed font-normal">
+          <p className="text-[14px] text-blue-700 leading-relaxed">
             <span className="font-semibold">Calculation Note:</span> This sets
             the <span className="font-semibold">Base Price</span>. The Final
             Cost is calculated as: Base Price × Position Multiplier × Day
@@ -451,7 +451,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
 
         {/* Format Type - DISABLED in edit mode */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="block text-sm font-semibold text-slate-800">
             Format Type
           </label>
           <div className="relative">
@@ -490,7 +490,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
             >
               {/* Format Name */}
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
+                <label className="block text-sm font-semibold text-slate-800">
                   Format Name {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                 </label>
                 <input
@@ -500,7 +500,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all font-normal"
                   required
                 />
               </div>
@@ -508,7 +508,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
               {/* Dimensions Grid */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-sm font-semibold text-slate-700">
                     Length (cm) {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                   </label>
                   <input
@@ -525,7 +525,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-sm font-semibold text-slate-700">
                     Width (cm) {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                   </label>
                   <input
@@ -545,7 +545,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
               {/* Area and Price Grid */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-sm font-semibold text-slate-700">
                     Area (sq cm)
                   </label>
                   <input
@@ -557,7 +557,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-sm font-semibold text-slate-700">
                     Base Price (₹) {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                   </label>
                   <input
@@ -584,7 +584,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
             >
               {/* Price per sq cm */}
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
+                <label className="block text-sm font-semibold text-slate-700">
                   Price per Square Centimeter (₹/sq cm) {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
                 </label>
                 <input
@@ -621,7 +621,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
                     className="bg-white rounded-lg p-4 border border-slate-200 shadow-sm"
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm font-medium text-slate-700">
+                      <span className="text-sm font-semibold text-slate-700">
                         Dimension {index + 1}
                       </span>
                       <button
@@ -696,7 +696,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
 
         {/* Category */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="block text-sm font-semibold text-slate-700">
             Category {isEditMode && <span className="text-green-600 font-semibold">✓ Editable</span>}
           </label>
           <div className="relative">
@@ -739,7 +739,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
         {/* Format Image - Only for standard formats in create mode */}
         {formData.format_type === "standard" && !isEditMode && (
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="block text-sm font-semibold text-slate-700">
               Format Image (Optional)
             </label>
             {!formData.image ? (

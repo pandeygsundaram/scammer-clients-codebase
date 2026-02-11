@@ -1,4 +1,5 @@
-// components/workspace/positions/PositionsSection.tsx - UPDATED WITH INTER FONT
+// components/workspace/positions/PositionsSection.tsx - WITH FIXED FONT WEIGHTS
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -170,15 +171,16 @@ export default function PositionsSection({
           {editingPosition ? (
             <form onSubmit={handleUpdateSubmit} className="space-y-4">
               {/* Calculation Note */}
-              <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
+              <div className="mb-6 bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-                <p className="text-xs text-blue-700 leading-relaxed font-normal">
+                <p className="text-xs text-blue-700 leading-relaxed">
                   <span className="font-semibold">Calculation Note:</span> This multiplier applies to the <span className="font-semibold">Format Base Price</span>. Final Cost = Format Price × Position Multiplier × Day Multiplier.
                 </p>
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
+                {/* ✅ FIXED: Inline fontWeight style */}
+                <label className="block text-sm text-slate-700" style={{ fontWeight: 600 }}>
                   Position Name
                 </label>
                 <input
@@ -187,13 +189,14 @@ export default function PositionsSection({
                   onChange={(e) =>
                     setEditFormData({ ...editFormData, name: e.target.value })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] focus:outline-none focus:ring-offset-0 transition-all font-normal"
                   required
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
+                {/* ✅ FIXED: Inline fontWeight style */}
+                <label className="block text-sm text-slate-700" style={{ fontWeight: 600 }}>
                   Price Multiplier
                 </label>
                 <input
@@ -207,7 +210,7 @@ export default function PositionsSection({
                       price_multiplier: e.target.value,
                     })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] focus:outline-none focus:ring-offset-0 transition-all font-normal"
                   required
                 />
                 <p className="text-xs text-slate-500 font-normal">
@@ -265,7 +268,8 @@ export default function PositionsSection({
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
+                {/* ✅ FIXED: Inline fontWeight style */}
+                <label className="block text-sm text-slate-700" style={{ fontWeight: 600 }}>
                   Position Name
                 </label>
                 <input
@@ -275,13 +279,14 @@ export default function PositionsSection({
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] focus:outline-none focus:ring-offset-0 transition-all font-normal"
                   required
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
+                {/* ✅ FIXED: Inline fontWeight style */}
+                <label className="block text-sm text-slate-700" style={{ fontWeight: 600 }}>
                   Price Multiplier
                 </label>
                 <input
@@ -296,7 +301,7 @@ export default function PositionsSection({
                       price_multiplier: e.target.value,
                     })
                   }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] focus:outline-none focus:ring-offset-0 transition-all font-normal"
                   required
                 />
                 <p className="text-xs text-slate-500 font-normal">
@@ -415,9 +420,9 @@ export default function PositionsSection({
                         : `${((1 - position.price_multiplier) * 100).toFixed(0)}% price decrease`}
                     </p>
 
-                    <div className="bg-slate-50 p-3 rounded-lg text-xs font-normal text-slate-600 border border-slate-100 flex items-center justify-between">
-                      <span>Example: ₹100k <span className="text-slate-400">→</span></span>
-                      <span className="font-semibold text-slate-900">₹{(examplePrice / 1000).toFixed(0)}k</span>
+                    <div className="bg-slate-50 p-3 rounded-lg text-sm font-normal text-slate-600 border border-slate-100 flex items-center justify-between">
+                      <span>Example: ₹1,00,000 <span className="text-slate-400">→</span></span>
+                      <span className="font-semibold text-slate-900">₹{examplePrice.toLocaleString('en-IN')}</span>
                     </div>
                   </motion.div>
                 );

@@ -1,4 +1,4 @@
-// components/workspace/live-preview/LivePreviewSection.tsx - FIXED CUSTOM FORMAT PRICES
+// components/workspace/live-preview/LivePreviewSection.tsx - WITH COMPLETE DEBUG LOGGING
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,7 +7,10 @@ import { Newspaper, MapPin, Users, Tag, Plus, Star } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import { pricingRulesAPI } from "@/lib/api/pricingRules";
+import type { PublicationDetailsData } from "@/components/workspace/newspaper/PublicationDetails";
+import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
 import toast from "react-hot-toast";
+import { Separator } from "@/components/ui/separator";
 
 const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dayMapping: Record<string, string> = {
@@ -22,20 +25,68 @@ const dayMapping: Record<string, string> = {
 
 interface LivePreviewSectionProps {
   refreshTrigger?: number;
+  publicationData?: PublicationDetailsData;
 }
 
-export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSectionProps) {
+export default function LivePreviewSection({ 
+  refreshTrigger = 0, 
+  publicationData
+}: LivePreviewSectionProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [positions, setPositions] = useState<AdPosition[]>([]);
   const [selectedFormat, setSelectedFormat] = useState<AdFormat | null>(null);
   const [selectedPosition, setSelectedPosition] = useState<AdPosition | null>(null);
-  const [selectedDay, setSelectedDay] = useState<string>("Mon");
+  const [selectedDays, setSelectedDays] = useState<string[]>(["Mon"]);
   const [dailyPricing, setDailyPricing] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [gstRate, setGstRate] = useState<number>(5);
+  const [gstLoading, setGstLoading] = useState<boolean>(true);
+
+  const toggleDay = (day: string) => {
+    setSelectedDays((prev) => {
+      if (prev.includes(day)) {
+        return prev.length === 1 ? prev : prev.filter((d) => d !== day);
+      }
+      return [...prev, day];
+    });
+  };
+
+  const ui = {
+    h2: "text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight",
+    h3: "text-base font-medium text-slate-900 dark:text-white",
+    h4caps: "text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide",
+    body: "text-sm text-slate-600 dark:text-gray-300",
+    meta: "text-xs text-slate-500 dark:text-gray-400",
+    priceBig: "text-3xl font-bold text-slate-900 dark:text-white tracking-tight",
+    price: "text-sm font-semibold text-slate-900 dark:text-white",
+  };
+
+  const calculateTotalForDays = (
+    format: AdFormat,
+    position: AdPosition,
+    days: string[]
+  ) => {
+    return days.reduce((sum, day) => sum + calculatePrice(format, position, day), 0);
+  };
 
   useEffect(() => {
     loadData();
+    loadGST();
   }, [refreshTrigger]);
+
+  const loadGST = async () => {
+    try {
+      setGstLoading(true);
+      const profile = await agencyProfileAPI.getProfile();
+      const rate = profile?.campaign_tax ?? 5;
+      setGstRate(rate);
+    } catch (e) {
+      console.error("Failed to load GST:", e);
+      setGstRate(5);
+    } finally {
+      setGstLoading(false);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -45,6 +96,19 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
         adPositionsAPI.getAll(),
         pricingRulesAPI.getDailyPricing(),
       ]);
+
+      // 🔍 DEBUG: Log the raw API response
+      console.log('🔍 LIVE PREVIEW - RAW API RESPONSE:', formatsData);
+      console.log('🔍 LIVE PREVIEW - Total formats received:', formatsData.length);
+      
+      // 🔍 DEBUG: Log first format in detail
+      if (formatsData.length > 0) {
+        console.log('🔍 LIVE PREVIEW - First format ALL KEYS:', Object.keys(formatsData[0]));
+        console.log('🔍 LIVE PREVIEW - First format FULL OBJECT:', formatsData[0]);
+        console.log('🔍 LIVE PREVIEW - First format image field:', (formatsData[0] as any).image);
+        console.log('🔍 LIVE PREVIEW - First format image_url field:', (formatsData[0] as any).image_url);
+        console.log('🔍 LIVE PREVIEW - First format imageUrl field:', (formatsData[0] as any).imageUrl);
+      }
 
       setFormats(formatsData);
       setPositions(positionsData);
@@ -81,13 +145,10 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     }
   };
 
-  // ✅ FIXED: Calculate total price for custom dimensions
   const calculateCustomDimensionsTotalPrice = (format: AdFormat): number => {
     if (!format.custom_dimensions || format.custom_dimensions.length === 0) {
       return 0;
     }
-
-    // Sum all dimension prices (backend pre-calculates these)
     return format.custom_dimensions.reduce((total, dim) => {
       const dimPrice = typeof dim.price === 'string' ? parseFloat(dim.price) : (dim.price || 0);
       return total + dimPrice;
@@ -103,14 +164,11 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     const dayMultiplier = dailyPricing[dayName] || 1.0;
     const positionMultiplier = position.price_multiplier || 1.0;
     
-    // ✅ FIXED: Use correct base price for custom formats
     let basePrice = 0;
     
     if (format.format_type === "custom" || format.custom_dimensions?.length) {
-      // For custom formats, sum all dimension prices
       basePrice = calculateCustomDimensionsTotalPrice(format);
     } else {
-      // For standard formats, use base_price or price
       basePrice = format.base_price || format.price || 0;
     }
     
@@ -151,7 +209,9 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     if (format.area_sq_cm && format.area_sq_cm < 10) {
       return "Flexible";
     }
-    return `${format.length_cm || 0}cm × ${format.width_cm || 0}cm`;
+    return format.length_cm && format.width_cm
+      ? `${format.length_cm}cm × ${format.width_cm}cm`
+      : "—";
   };
 
   const formatArea = (format: AdFormat) => {
@@ -173,19 +233,36 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     return format.area_sq_cm ? `${format.area_sq_cm} sq cm` : "";
   };
 
-  // ✅ FIXED: Get display price for format card in Indian currency format
   const getFormatDisplayPrice = (format: AdFormat): string => {
     if (format.format_type === "custom" || format.custom_dimensions?.length) {
-      // Custom format: show total of all dimensions
-      const totalPrice = calculateCustomDimensionsTotalPrice(format);
+      const totalPrice =
+        selectedFormat && selectedPosition
+          ? calculateTotalForDays(selectedFormat, selectedPosition, selectedDays)
+          : 0;
       if (totalPrice === 0) {
-        return `₹${format.price || 0}/sq cm`;
+        const perSqCm =
+          typeof format.price === "string" ? parseFloat(format.price) : (format.price ?? 0);
+        return perSqCm > 0
+          ? `₹${Math.round(perSqCm).toLocaleString("en-IN")}/sq cm`
+          : "—";
       }
       return `₹${Math.round(totalPrice).toLocaleString('en-IN')}`;
     } else {
-      // Standard format: show base price
-      const price = format.base_price || format.price || 0;
-      return `₹${Math.round(price).toLocaleString('en-IN')}`;
+      const base =
+        typeof format.base_price === "string"
+          ? parseFloat(format.base_price)
+          : (format.base_price ?? null);
+
+      const normal =
+        typeof format.price === "string"
+          ? parseFloat(format.price)
+          : (format.price ?? null);
+
+      const price = base ?? normal;
+
+      return price && price > 0
+        ? `₹${Math.round(price).toLocaleString("en-IN")}`
+        : "—";
     }
   };
 
@@ -246,16 +323,13 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     }),
   };
 
-  const generatePositionLabel = (multiplier: number): string => {
-    const percentage = ((multiplier - 1) * 100).toFixed(0);
-    if (percentage === "0") return "Std";
-    return `${Number(percentage) >= 0 ? "+" : ""}${percentage}%`;
-  };
-
-  const totalPrice =
+  const baseCost =
     selectedFormat && selectedPosition
-      ? calculatePrice(selectedFormat, selectedPosition, selectedDay)
+      ? calculateTotalForDays(selectedFormat, selectedPosition, selectedDays)
       : 0;
+
+  const gstAmount = Math.round(baseCost * (gstRate / 100));
+  const totalPayable = baseCost + gstAmount;
 
   if (loading) {
     return (
@@ -266,7 +340,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     );
   }
 
-  // ✅ NEW: Render format card helper
   const renderFormatCard = (format: AdFormat) => (
     <button
       key={format.id}
@@ -280,19 +353,18 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
     >
       <div className="flex justify-between items-start gap-2">
         <div className="flex-1 min-w-0">
-          <div className="font-bold text-gray-900 dark:text-white text-sm mb-1 truncate">
+          <div className="text-sm font-medium text-slate-900 dark:text-white truncate">
             {getFormatName(format)}
           </div>
-          <div className="text-xs text-gray-600 dark:text-gray-400">
+          <div className="text-xs text-slate-500 dark:text-gray-400">
             {formatDimensions(format)}
           </div>
           {formatArea(format) && (
-            <div className="text-xs text-gray-500 dark:text-gray-500">
+            <div className="text-xs text-slate-400">
               {formatArea(format)}
             </div>
           )}
           
-          {/* Show custom dimensions details */}
           {format.custom_dimensions && format.custom_dimensions.length > 0 && (
             <div className="mt-2 space-y-1">
               {format.custom_dimensions.slice(0, 2).map((dim, idx) => {
@@ -317,30 +389,115 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
           )}
         </div>
         <div className="text-right flex-shrink-0">
-          {/* ✅ FIXED: Use helper function for display price */}
-          <div className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap">
-            {getFormatDisplayPrice(format)}
-          </div>
-          {/* Show price per sq cm for custom formats as secondary info */}
-          {(format.format_type === "custom" || format.custom_dimensions?.length) && (
-            <div className="text-xs text-gray-500 mt-1">
-              ₹{format.price}/sq cm
+          <div className="text-right">
+            <div className="text-sm font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+              {getFormatDisplayPrice(format)}
             </div>
-          )}
+          </div>
+
+          {(() => {
+            const isCustom =
+              format.format_type === "custom" || !!format.custom_dimensions?.length;
+
+            const perSqCm =
+              typeof format.price === "string"
+                ? parseFloat(format.price)
+                : (format.price ?? 0);
+
+            if (!isCustom || perSqCm <= 0) return null;
+
+            return (
+              <div className="text-xs text-gray-500 mt-1">
+                ₹{Math.round(perSqCm).toLocaleString("en-IN")}/sq cm
+              </div>
+            );
+          })()}
         </div>
       </div>
-      
-      {format.image && (
-        <div className="mt-3 pt-3 border-t border-gray-200">
-          <img 
-            src={format.image} 
-            alt={getFormatName(format)}
-            className="w-full h-24 object-cover rounded-lg border border-gray-200"
-          />
-        </div>
-      )}
     </button>
   );
+
+  const PreviewCard = () => {
+    if (!selectedFormat) return null;
+
+    const price =
+      selectedPosition ? calculateTotalForDays(selectedFormat, selectedPosition, selectedDays) : 0;
+
+    // 🔍 DEBUG: Comprehensive image field checking
+    const previewImg =
+      (selectedFormat as any).image ||
+      (selectedFormat as any).image_url ||
+      (selectedFormat as any).imageUrl ||
+      null;
+
+    // 🔍 DEBUG: Log all properties of selectedFormat
+    console.log('🔍 LIVE PREVIEW PreviewCard - ALL FORMAT KEYS:', Object.keys(selectedFormat));
+    console.log('🔍 LIVE PREVIEW PreviewCard - FULL FORMAT OBJECT:', selectedFormat);
+    console.log('🔍 LIVE PREVIEW PreviewCard - Checking ALL image fields:', {
+      image: (selectedFormat as any)?.image,
+      image_url: (selectedFormat as any)?.image_url,
+      imageUrl: (selectedFormat as any)?.imageUrl,
+      preview_image: (selectedFormat as any)?.preview_image,
+      previewImage: (selectedFormat as any)?.previewImage,
+    });
+    console.log('🔍 LIVE PREVIEW PreviewCard - Final previewImg value:', previewImg);
+    console.log('🔍 LIVE PREVIEW PreviewCard - Image typeof:', typeof previewImg);
+
+    return (
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden">
+        <div className="flex flex-col sm:flex-row">
+          {/* LEFT INFO */}
+          <div className="p-6 w-full sm:w-[34%]">
+            <div className="flex flex-col gap-2 mb-3">
+              <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">
+                {getFormatName(selectedFormat)}
+              </h3>
+
+              <span className="w-fit px-2.5 py-0.5 rounded-full text-xs font-medium border border-slate-200 dark:border-gray-700 text-slate-600 dark:text-gray-300">
+                {getCategoryName((selectedFormat as any).category) || "Standard"}
+              </span>
+            </div>
+
+            <div className="text-sm text-slate-600 dark:text-gray-300 space-y-1">
+              <div>{formatDimensions(selectedFormat)}</div>
+              {formatArea(selectedFormat) && <div>{formatArea(selectedFormat)}</div>}
+            </div>
+
+            <div className="mt-6">
+              <div className="text-3xl font-extrabold text-slate-900 dark:text-white">
+                ₹{Math.round(price).toLocaleString("en-IN")}
+              </div>
+              <div className="text-sm text-slate-500 dark:text-gray-400 mt-1">
+                Base Price
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT PREVIEW */}
+          <div className="w-full sm:w-[66%] bg-slate-100 dark:bg-gray-950 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-gray-800 flex items-center justify-center p-6 min-h-[240px]">
+            {previewImg ? (
+              <img
+                src={previewImg}
+                alt={getFormatName(selectedFormat)}
+                className="max-h-[220px] w-full object-contain"
+                onError={(e) => {
+                  console.error('❌ LIVE PREVIEW - Image failed to load:', previewImg);
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+            ) : (
+              <div className="text-center text-slate-400">
+                <div className="mx-auto mb-2 w-12 h-12 rounded-lg bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 flex items-center justify-center">
+                  <Newspaper className="w-6 h-6" />
+                </div>
+                <div className="font-medium">No Preview</div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -348,37 +505,36 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
       <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/10 dark:to-indigo-900/10 rounded-xl p-4 md:p-6 border-2 border-blue-200 dark:border-blue-800">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-3">
-              The Daily Tribune
+            <h2 className={ui.h2}>
+              {publicationData?.newspaperName?.trim() || "Publication"}
             </h2>
             <div className="flex flex-wrap gap-3 md:gap-4 text-xs md:text-sm text-gray-600 dark:text-gray-400">
               <div className="flex items-center gap-1.5">
                 <Newspaper className="w-4 h-4" />
-                <span>Daily Newspaper</span>
+                <span>{publicationData?.schedule || "—"}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <MapPin className="w-4 h-4" />
-                <span>English, Hindi</span>
+                <span>{publicationData?.language || "—"}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Tag className="w-4 h-4" />
-                <span>2.5L Circulation</span>
+                <span>{publicationData?.circulation || "—"}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Users className="w-4 h-4" />
-                <span>12 Editions</span>
+                <span>{publicationData?.readership
+                  ? `${publicationData.readership} Readership`
+                  : "—"}</span>
               </div>
             </div>
           </div>
-          <span className="px-4 py-2 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-sm font-bold rounded-lg border-2 border-green-300 dark:border-green-700 whitespace-nowrap self-start shadow-md">
+          <span className="px-3 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white">
             Live Preview
           </span>
         </div>
-        <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-          Leading national daily with strong readership across major metros.
-          Premium positioning for brand visibility with verified circulation and
-          ABC certified. Ideal for corporate announcements, product launches,
-          and mass-market campaigns.
+        <p className={ui.body}>
+          {publicationData?.description?.trim() || "No description provided."}
         </p>
       </div>
 
@@ -387,16 +543,15 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
         <div className="lg:col-span-1 bg-white dark:bg-gray-900 rounded-xl p-4 md:p-6 border-2 border-gray-200 dark:border-gray-800 max-h-[800px] overflow-y-auto">
           <div className="flex items-center gap-2 mb-4 sticky top-0 bg-white dark:bg-gray-900 pb-3 z-10">
             <Tag className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+            <h3 className="text-base font-medium text-slate-900 dark:text-white">
               Select Ad Format
             </h3>
           </div>
 
           <div className="space-y-5">
-            {/* Standard Formats */}
             {groupedFormats.standard.length > 0 && (
               <div>
-                <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+                <h4 className={ui.h4caps}>
                   Standard Formats
                 </h4>
                 <div className="space-y-2">
@@ -405,7 +560,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
               </div>
             )}
 
-            {/* Premium Jacket Ads */}
             {groupedFormats.premium.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-3">
@@ -420,7 +574,6 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
               </div>
             )}
 
-            {/* Special Ad Types */}
             {groupedFormats.special.length > 0 && (
               <div>
                 <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
@@ -443,161 +596,167 @@ export default function LivePreviewSection({ refreshTrigger = 0 }: LivePreviewSe
 
         {/* Position & Days */}
         <div className="lg:col-span-2 space-y-4 md:space-y-6">
-          {/* Position Selection */}
-          <div className="bg-white dark:bg-gray-900 rounded-xl p-4 md:p-6 border-2 border-gray-200 dark:border-gray-800">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
-              Position
-            </h3>
+          <PreviewCard />
+          
+          {/* Position + Days Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Position */}
+            <div className="bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-gray-800">
+                <h3 className={ui.h3}>
+                  Select Position
+                </h3>
+              </div>
 
-            <div className="space-y-3">
-              {positions.map((position) => {
-                const isSelected = selectedPosition?.id === position.id;
-                const displayLabel = position.label || generatePositionLabel(position.price_multiplier);
+              <div className="p-4 space-y-2 max-h-64 overflow-y-auto">
+                {positions.map((position) => {
+                  const isSelected = selectedPosition?.id === position.id;
 
-                return (
-                  <button
-                    key={position.id}
-                    onClick={() => setSelectedPosition(position)}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-all border-2 ${isSelected
-                        ? "bg-black dark:bg-gray-800 text-white border-black dark:border-gray-700 shadow-lg"
-                        : "bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-750 border-gray-200 dark:border-gray-700"
-                      }`}
-                  >
-                    <div className="flex justify-between items-center gap-2">
-                      <div className="flex-1 min-w-0">
-                        <div
-                          className={`font-bold text-sm truncate ${isSelected
-                              ? "text-white"
-                              : "text-gray-900 dark:text-white"
-                            }`}
-                        >
-                          {position.name}
-                        </div>
-                        <div
-                          className={`text-xs mt-1 ${isSelected
-                              ? "text-gray-300"
-                              : "text-gray-500 dark:text-gray-400"
-                            }`}
-                        >
-                          Multiplier: {position.price_multiplier}x
-                        </div>
-                      </div>
-                      {displayLabel && displayLabel !== "Std" && (
-                        <span
-                          className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${isSelected
-                              ? "bg-white text-gray-900"
-                              : "bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 border border-orange-300 dark:border-orange-700"
-                            }`}
-                        >
-                          {displayLabel}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+                  const label =
+                    position.label ||
+                    (() => {
+                      const m = position.price_multiplier ?? 1;
+                      const pct = Math.round((m - 1) * 100);
+                      return pct === 0 ? "Standard" : `+${pct}%`;
+                    })();
 
-              {positions.length === 0 && (
-                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                  <MapPin className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p>No positions available</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Days Selection */}
-          <div className="bg-white dark:bg-gray-900 rounded-xl p-4 md:p-6 border-2 border-gray-200 dark:border-gray-800">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
-              Days (1)
-            </h3>
-
-            <div className="space-y-2">
-              {daysOfWeek.map((day) => {
-                const price =
-                  selectedFormat && selectedPosition
-                    ? calculatePrice(selectedFormat, selectedPosition, day)
-                    : 0;
-                const isSelected = selectedDay === day;
-                const dayMultiplier = dailyPricing[dayMapping[day]] || 1.0;
-                const increase = ((dayMultiplier - 1) * 100).toFixed(0);
-
-                return (
-                  <button
-                    key={day}
-                    onClick={() => setSelectedDay(day)}
-                    className={`w-full px-4 py-3 rounded-lg transition-all text-left border-2 ${isSelected
-                        ? "bg-black dark:bg-gray-800 text-white border-black dark:border-gray-700 shadow-lg"
-                        : "bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-750 border-gray-200 dark:border-gray-700"
-                      }`}
-                  >
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <span
-                          className={`font-bold text-base ${isSelected
-                              ? "text-white"
-                              : "text-gray-900 dark:text-white"
-                            }`}
-                        >
-                          {day}
-                        </span>
-                        {increase !== "0" && (
-                          <span
-                            className={`ml-2 text-xs ${isSelected
-                                ? "text-gray-300"
-                                : "text-gray-500 dark:text-gray-400"
-                              }`}
-                          >
-                            {increase.startsWith("-")
-                              ? increase
-                              : `+${increase}`}
-                            %
-                          </span>
-                        )}
-                      </div>
-                      <span
-                        className={`font-bold text-base ${isSelected
-                            ? "text-white"
-                            : "text-gray-900 dark:text-white"
-                          }`}
-                      >
-                        ₹{Math.round(price).toLocaleString('en-IN')}
+                  return (
+                    <button
+                      key={position.id}
+                      onClick={() => setSelectedPosition(position)}
+                      className={[
+                        "w-full flex items-center justify-between",
+                        "px-3 py-2.5 rounded-md border transition-colors",
+                        isSelected
+                          ? "border-blue-500 bg-blue-50 text-blue-700"
+                          : "border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300",
+                        "dark:border-gray-800",
+                        isSelected
+                          ? "dark:bg-blue-900/20 dark:border-blue-500 dark:text-blue-200"
+                          : "dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800/60",
+                      ].join(" ")}
+                    >
+                      <span className="text-sm font-medium">{position.name}</span>
+                      <span className="text-xs text-slate-500 dark:text-gray-300">
+                        {label}
                       </span>
-                    </div>
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Days */}
+            <div className="bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-gray-800 flex items-center justify-between">
+                <h3 className={ui.meta}>
+                  Select Days
+                </h3>
+                <span className="text-xs text-slate-500 dark:text-gray-400">
+                  {selectedDays.length} selected
+                </span>
+              </div>
+
+              <div className="p-4 space-y-2 max-h-64 overflow-y-auto">
+                {daysOfWeek.map((day) => {
+                  const isSelected = selectedDays.includes(day);
+
+                  const price =
+                    selectedFormat && selectedPosition
+                      ? calculatePrice(selectedFormat, selectedPosition, day)
+                      : 0;
+
+                  return (
+                    <button
+                      key={day}
+                      onClick={() => toggleDay(day)}
+                      className={[
+                        "w-full flex items-center justify-between",
+                        "px-3 py-2.5 rounded-md border transition-colors",
+                        isSelected
+                          ? "border-[#4880FF] bg-[#2162fb] text-white"
+                          : "border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300",
+                        "dark:border-gray-800",
+                        isSelected
+                          ? "dark:bg-[#2162fb] dark:border-[#4880FF]"
+                          : "dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800/60",
+                      ].join(" ")}
+                    >
+                      <span className="text-sm font-medium">{day}</span>
+                      <span
+                        className={[
+                          "text-xs",
+                          isSelected ? "opacity-80" : "text-slate-500 dark:text-gray-300",
+                        ].join(" ")}
+                      >
+                        ₹{Math.round(price).toLocaleString("en-IN")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           {/* Total Price & Add Button */}
-          <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/10 dark:to-emerald-900/10 rounded-xl p-4 md:p-6 border-2 border-green-200 dark:border-green-800">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
-              <div>
-                <div className="text-sm text-gray-600 dark:text-gray-400 font-semibold mb-1">
-                  Total Price
+          <div className="bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 rounded-xl">
+            <div className="p-5">
+              <div className="space-y-4">
+                {/* Price Breakdown */}
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-600 font-medium">
+                      Base Cost ({selectedDays.length} day{selectedDays.length > 1 ? "s" : ""})
+                    </span>
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      ₹{Math.round(baseCost).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-600 font-medium dark:text-gray-300">
+                      GST ({gstLoading ? "…" : gstRate}%)
+                    </span>
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      ₹{Math.round(gstAmount).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+
+                  <Separator className="bg-slate-200 dark:bg-gray-800 my-2" />
                 </div>
-                <div className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">
-                  ₹{totalPrice.toLocaleString()}
-                </div>
-                <div className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                  1 day × {selectedPosition?.name || "Position"} ×{" "}
-                  {selectedFormat ? getFormatName(selectedFormat) : "Format"}
+
+                {/* Final Total Row */}
+                <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-4">
+                  <motion.button
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
+                    onClick={() =>
+                      toast.success(
+                        `Added ₹${Math.round(totalPayable).toLocaleString("en-IN")} to cart!`
+                      )
+                    }
+                    className="w-full sm:w-auto bg-[#4880FF] hover:bg-[#4880FF]/110 text-white h-12 px-8 text-base shadow-md hover:shadow-lg transition-all rounded-lg flex items-center justify-center gap-2 active:scale-95"
+                    disabled={!selectedFormat || !selectedPosition}
+                  >
+                    <Plus className="w-5 h-5" />
+                    Add to Plan
+                  </motion.button>
+
+                  <div className="text-right w-full sm:w-auto">
+                    <p className="text-xs text-slate-500 dark:text-gray-400 uppercase font-extrabold tracking-wide mb-1">
+                      Total Payable
+                    </p>
+                    <div className="flex items-baseline justify-end gap-2">
+                      <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
+                        ₹{Math.round(totalPayable).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
+                      Inclusive of GST
+                    </p>
+                  </div>
                 </div>
               </div>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() =>
-                  toast.success(
-                    `Added ₹${Math.round(totalPrice).toLocaleString('en-IN')} to cart!`
-                  )
-                }
-                className="bg-linear-to-r from-green-600 to-emerald-600 text-white px-6 py-4 rounded-lg font-bold flex items-center justify-center gap-2 hover:from-green-700 hover:to-emerald-700 transition-all text-base w-full sm:w-auto shadow-lg shadow-green-500/50"
-              >
-                <Plus className="w-5 h-5" />
-                Add ₹{Math.round(totalPrice).toLocaleString('en-IN')}
-              </motion.button>
             </div>
           </div>
         </div>

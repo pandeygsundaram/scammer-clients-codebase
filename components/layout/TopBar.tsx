@@ -2,9 +2,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
 import Image from "next/image";
 import {
   Bell,
@@ -23,7 +23,8 @@ import { useCart } from "@/contexts/CartContext";
 import { CartDrawer } from "@/components/newspaper/CartDrawer";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import { clearAuthData } from "@/lib/api/config";
+import { clearAuthData, getAuthToken, API_BASE_URL } from "@/lib/api/config";
+import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import toast from "react-hot-toast";
 import { Poppins } from "next/font/google";
 import { persistor } from "@/shared/store/store";
@@ -93,7 +94,7 @@ interface TopBarProps {
   showRevisionToggle?: boolean;
   revisionsOpen?: boolean;
   onToggleRevisions?: () => void;
-  onCloseSidebar?: () => void; // Changed from onToggleSidebar to onCloseSidebar
+  onCloseSidebar?: () => void;
   onCloseSubmenu?: () => void;
   onToggleSubmenu?: () => void;
   onSearch?: (query: string) => void;
@@ -102,6 +103,22 @@ interface TopBarProps {
   onFormatFilter?: (format: string) => void;
   onSortChange?: (sort: string) => void;
 }
+
+// ✅ Helper: check if a string looks like an email
+const isEmail = (str?: string | null): boolean =>
+  str ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str.trim()) : false;
+
+// ✅ Helper: check if a string looks like a phone number
+const isPhoneNumber = (str?: string | null): boolean =>
+  str ? /^[\d+\-\s()]{7,15}$/.test(str.trim()) : false;
+
+// ✅ Helper: extract a display name from an email address
+const nameFromEmail = (email: string): string =>
+  email
+    .split("@")[0]
+    .replace(/[._-]/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim();
 
 export function TopBar({
   sidebarExpanded = false,
@@ -133,6 +150,13 @@ export function TopBar({
   const [searchQuery, setSearchQuery] = useState("");
   const [showUserMenu, setShowUserMenu] = useState(false);
 
+  // ✅ Internal user profile state — fetched from API for consistency with ScriptTopbar
+  const {
+    name: displayName,
+    email: displayEmail,
+    role: displayRole,
+  } = useResolvedUser(userName ?? undefined);
+
   // Dropdown states
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [selectedLocation, setSelectedLocation] = useState("All Location");
@@ -143,12 +167,13 @@ export function TopBar({
   // Active filters for display
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
 
-  // Display name
-  const displayName = userName || "User";
-  const displayEmail = userEmail || "user@cineartery.com";
-  const userInitial = displayName.charAt(0).toUpperCase();
+  // ✅ Fetch user profile from API — same source as ScriptTopbar uses via session
 
-  // Get current page name
+  // ✅ Final display values: API profile > props > defaults
+  // This ensures consistency with ScriptTopbar which also gets data from the session/API
+
+  const userInitial = (displayName?.trim()?.[0] ?? "U").toUpperCase();
+
   const displayPageName = pageName || pageNames[pathname] || "Project";
   const displayMovieName = movieName || "Project";
 
@@ -156,13 +181,11 @@ export function TopBar({
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-
       if (currentScrollY > lastScrollY && currentScrollY > 100) {
         setIsVisible(false);
       } else {
         setIsVisible(true);
       }
-
       setLastScrollY(currentScrollY);
     };
 
@@ -271,6 +294,7 @@ export function TopBar({
     onSearch?.(value);
   };
 
+  // ✅ Logout — same as ScriptTopbar
   const handleLogout = async () => {
     try {
       setShowUserMenu(false);
@@ -281,21 +305,40 @@ export function TopBar({
       await persistor.purge(); // 👈 clears redux-persist storage
       console.log("✅ Redux persisted store cleared");
 
-      await signOut({ redirect: false });
-      console.log("✅ User logged out - NextAuth session cleared");
+      await handleSignOut();
       toast.success("Logged out successfully");
       router.push("/auth/login");
     } catch (error) {
       console.error("❌ Error during logout:", error);
-      toast.error("Logout failed. Please try again.");
+      toast.error("Logout encountered an issue, redirecting...");
+      router.push("/auth/login");
     }
   };
 
+  /*
+   * ============================================================
+   * Z-INDEX HIERARCHY (keep in sync across all components):
+   *
+   *   z-50  → Drawers, Sheets, Modals (shadcn/radix default)
+   *   z-[48] → TopBar user dropdown menu
+   *   z-[47] → TopBar user dropdown backdrop
+   *   z-[45] → TopBar first row (main nav bar)
+   *   z-[44] → CompareBar (bottom sticky bar)
+   *   z-[42] → TopBar filter dropdowns
+   *   z-[41] → TopBar filter dropdown backdrop
+   *   z-[40] → TopBar movable section (second/third rows)
+   *   z-[35] → Page-level filter dropdown backdrop
+   *   z-[30] → Page-level filter dropdowns
+   *   z-[1]  → Content header / filters section
+   *   z-0    → Cards grid / main content
+   * ============================================================
+   */
+
   return (
     <>
-      {/* Top Row */}
+      {/* Top Row — z-[45] */}
       <div
-        className={`${poppins.className} fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-30`}
+        className={`${poppins.className} fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-[45]`}
       >
         <div className="h-full px-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -349,6 +392,7 @@ export function TopBar({
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
             </button>
 
+            {/* ✅ User menu — now shows same data as ScriptTopbar */}
             <div className="relative user-menu-container">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
@@ -363,9 +407,9 @@ export function TopBar({
                   <div className="text-sm font-semibold text-foreground">
                     {displayName}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {displayEmail}
-                  </div>
+                  {/* <div className="text-xs text-muted-foreground">
+                    {displayRole}
+                  </div> */}
                 </div>
                 <ChevronDown
                   className={cn(
@@ -377,55 +421,77 @@ export function TopBar({
 
               <AnimatePresence>
                 {showUserMenu && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-card border border-border rounded-lg shadow-lg py-2 z-50"
-                  >
-                    <div className="px-4 py-3 border-b border-border">
-                      <div className="text-sm font-semibold text-foreground">
-                        {displayName}
+                  <>
+                    <div
+                      className="fixed inset-0 z-[47]"
+                      onClick={() => setShowUserMenu(false)}
+                    />
+                    <motion.div
+                      initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                      transition={{ duration: 0.15 }}
+                      className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-card border border-border rounded-lg shadow-lg py-2 z-[48]"
+                    >
+                      {/* ✅ Dropdown header — shows name + email (matching ScriptTopbar) */}
+                      <div className="px-4 py-3 border-b border-border">
+                        <div className="text-sm font-semibold text-foreground">
+                          {displayName}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          {displayEmail}
+                        </div>
+                        {/* {displayRole && (
+                          <div className="text-[10px] text-blue-600 bg-blue-50 dark:bg-blue-900/20 dark:text-blue-400 px-1.5 py-0.5 rounded mt-1.5 inline-block font-medium">
+                            {displayRole}
+                          </div>
+                        )} */}
                       </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {displayEmail}
+
+                      <div className="py-1">
+                        <button
+                          onClick={() => {
+                            setShowUserMenu(false);
+                            router.push("/profile");
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
+                        >
+                          <User className="w-4 h-4" />
+                          Profile Settings
+                        </button>
+                        <button
+                          onClick={() => {
+                            setShowUserMenu(false);
+                            router.push("/settings");
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
+                        >
+                          <Wallet className="w-4 h-4" />
+                          Settings
+                        </button>
+                        <button
+                          onClick={() => {
+                            setShowUserMenu(false);
+                            router.push("/billing");
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
+                        >
+                          <Wallet className="w-4 h-4" />
+                          Billing
+                        </button>
                       </div>
-                    </div>
 
-                    <div className="py-1">
-                      <button
-                        onClick={() => {
-                          setShowUserMenu(false);
-                          router.push("/profile");
-                        }}
-                        className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
-                      >
-                        <User className="w-4 h-4" />
-                        Profile Settings
-                      </button>
-                      <button
-                        onClick={() => {
-                          setShowUserMenu(false);
-                          router.push("/billing");
-                        }}
-                        className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
-                      >
-                        <Wallet className="w-4 h-4" />
-                        Billing
-                      </button>
-                    </div>
-
-                    <div className="border-t border-border pt-1">
-                      <button
-                        onClick={handleLogout}
-                        className="w-full px-4 py-2 text-left text-sm text-destructive hover:bg-destructive/10 transition-colors flex items-center gap-2"
-                      >
-                        <LogOut className="w-4 h-4" />
-                        Logout
-                      </button>
-                    </div>
-                  </motion.div>
+                      <div className="border-t border-border pt-1">
+                        <button
+                          onClick={handleLogout}
+                          className="w-full px-4 py-2 text-left text-sm text-destructive hover:bg-destructive/10 transition-colors flex items-center gap-2"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          Log out
+                        </button>
+                      </div>
+                    </motion.div>
+                  </>
                 )}
               </AnimatePresence>
             </div>
@@ -433,9 +499,9 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Movable Sections */}
+      {/* Movable Sections — z-[40] */}
       <motion.div
-        className={`${poppins.className} fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-50 shadow-sm`}
+        className={`${poppins.className} fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-[40] shadow-sm`}
         animate={{
           y: isVisible ? 0 : -400,
           left: sidebarExpanded ? 460 : 220,
@@ -455,10 +521,9 @@ export function TopBar({
         >
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              {/* Toggle Button to close sidebar submenu */}
               <button
                 className="cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-800"
-                onClick={() => onCloseSubmenu?.()} // Calls the sub menu close function
+                onClick={() => onCloseSubmenu?.()}
                 aria-label="Close Sidebar"
               >
                 <Image
@@ -558,7 +623,6 @@ export function TopBar({
               </button>
             </div>
 
-            {/* Active Filters Row */}
             <AnimatePresence>
               {activeFilters.length > 0 && (
                 <motion.div
@@ -634,14 +698,13 @@ function FilterDropdown({
       <AnimatePresence>
         {isOpen && (
           <>
-            <div className="fixed inset-0 z-40" onClick={onToggle} />
-
+            <div className="fixed inset-0 z-[41]" onClick={onToggle} />
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.15 }}
-              className="absolute top-full left-0 mt-1 min-w-[180px] bg-white dark:bg-card border border-border rounded-lg shadow-lg z-50 py-1 overflow-hidden"
+              className="absolute top-full left-0 mt-1 min-w-[180px] bg-white dark:bg-card border border-border rounded-lg shadow-lg z-[42] py-1 overflow-hidden"
             >
               {options.map((option) => (
                 <button
