@@ -17,6 +17,7 @@ interface AdFormatListProps {
 }
 
 // ── Helper: get category badge color ───────────────────────────
+// ✅ KEPT: This function is preserved for potential future use
 function getCategoryColor(category: string): string {
   const normalized = category.toLowerCase().trim();
   
@@ -176,6 +177,7 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
           {formats.map((format, index) => {
             // ═══════════════════════════════════════
             // CATEGORY DISPLAY
+            // ✅ KEPT: All category logic preserved
             // ═══════════════════════════════════════
             let categoryDisplay = "Uncategorized";
 
@@ -190,6 +192,7 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
 
             // ═══════════════════════════════════════
             // FORMAT TYPE / NAME
+            // ✅ KEPT: All format type logic preserved
             // ═══════════════════════════════════════
             const isCustom = format.format_type?.toLowerCase() === "custom";
             const formatType = isCustom ? "Custom" : "Standard";
@@ -201,10 +204,12 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
               displayName = format.name;
             }
 
+            // ✅ KEPT: Category color calculation preserved
             const categoryColor = getCategoryColor(categoryDisplay);
 
             // ═══════════════════════════════════════
             // DIMENSIONS
+            // ✅ KEPT: All dimensions logic preserved
             // ═══════════════════════════════════════
             const hasCustomDimensions =
               Array.isArray(format.custom_dimensions) &&
@@ -233,6 +238,7 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
 
             // ═══════════════════════════════════════
             // PRICE
+            // ✅ KEPT: All price logic preserved
             // ═══════════════════════════════════════
             let priceDisplay = 0;
             let priceLabel = "";
@@ -259,7 +265,7 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
                   <div className="flex items-start gap-3">
                     {/* Rank Badge */}
                     <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#F0F5FF] text-[#4880FF] flex items-center justify-center text-xs font-bold">
-                      #{index + 1}
+                      {index + 1}
                     </div>
                     
                     <div>
@@ -286,13 +292,8 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
                   </div>
                 </div>
 
-                {/* Category Badge */}
-                <div className="flex items-center gap-2 mb-3">
-                  <Tag className="w-3 h-3 text-slate-400" />
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium border ${categoryColor}`}>
-                    {categoryDisplay}
-                  </span>
-                </div>
+                {/* ❌ REMOVED: Category Badge Visual Display Only */}
+                {/* All category data and logic is still calculated above */}
 
                 {/* Price Section */}
                 <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
