@@ -6,12 +6,13 @@ import { useState, useRef, useEffect } from "react";
 // using standard <img> for small icons to simplify vertical alignment
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
-
+import { useResolvedUser } from "@/hooks/useResolvedUser";
 interface TopbarProps {
   name?: string | null;
 }
 
-export default function Topbar({ name = "Sam" }: TopbarProps) {
+export default function Topbar({ name }: TopbarProps) {
+  const { name: displayName } = useResolvedUser(name ?? undefined);
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
@@ -58,7 +59,7 @@ export default function Topbar({ name = "Sam" }: TopbarProps) {
           >
             <FaUserCircle className="text-2xl text-gray-700" />
             <div className="text-left">
-              <p className="font-medium text-sm">{name}</p>
+              <p className="font-medium text-sm">{displayName}</p>
               <p className="text-xs text-gray-500">Admin</p>
             </div>
           </button>
