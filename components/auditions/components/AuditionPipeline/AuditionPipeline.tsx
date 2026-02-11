@@ -53,7 +53,6 @@ function AuditionPipelineContent({
     selectedAuditionId ?? "all",
   );
   const [stats, setStats] = useState<any>({});
-  console.log("Selected Role in Pipeline:", stats);
   const [selectedApplication, setSelectedApplication] =
     useState<PipelineApplication | null>(null);
   const [maximizedStage, setMaximizedStage] = useState<string | null>(null);
@@ -96,8 +95,6 @@ function AuditionPipelineContent({
       console.error("Failed to update application status:", err);
     }
   };
-
-  console.log("STATS :", stats);
 
   const handleDrop = (id: string, newStatus: string) => {
     handleMove(id, newStatus);
