@@ -338,8 +338,8 @@ export function ApplyJobDialog({
                 <label
                   htmlFor="application-file"
                   className="border-2 border-dashed border-slate-200 rounded-lg p-6
-      hover:border-[#4880FF] hover:bg-blue-50/10 transition-colors
-      text-center cursor-pointer group block"
+    hover:border-[#4880FF] hover:bg-blue-50/10 transition-colors
+    text-center cursor-pointer group block"
                 >
                   <input
                     type="file"
@@ -350,12 +350,11 @@ export function ApplyJobDialog({
                         setFile(e.target.files[0]);
                       }
                     }}
-                    accept="image/*,video/*,audio/*,.pdf,.doc,.docx"
                   />
 
                   {/* Preview Area */}
                   {file && previewUrl ? (
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       {file.type.startsWith("image/") && (
                         <img
                           src={previewUrl}
@@ -381,29 +380,30 @@ export function ApplyJobDialog({
                         !file.type.startsWith("audio/") && (
                           <div className="flex flex-col items-center gap-1 text-slate-700">
                             <FileText className="w-8 h-8 text-slate-400" />
-                            <p className="text-sm font-medium">{file.name}</p>
+                            <p className="text-sm font-medium truncate max-w-[220px]">
+                              {file.name}
+                            </p>
                             <p className="text-xs text-slate-400">
                               {(file.size / 1024 / 1024).toFixed(2)} MB
                             </p>
                           </div>
                         )}
 
-                      <p className="text-xs text-[#4880FF] font-medium">
+                      <p className="text-xs mt-3 text-[#4880FF] font-medium">
                         Click to replace file
                       </p>
-                      {file && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setFile(null);
-                            setPreviewUrl(null);
-                          }}
-                          className="mt-0 text-xs text-red-500 hover:underline"
-                        >
-                          Remove file
-                        </button>
-                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setFile(null);
+                          setPreviewUrl(null);
+                        }}
+                        className="text-xs border border-dashed m-0 px-3 py-1 rounded-full border-red-500 text-red-500"
+                      >
+                        Remove file
+                      </button>
                     </div>
                   ) : (
                     <>
