@@ -52,6 +52,8 @@ const PAGE_SIZE = 10;
 export interface PipelineColumnProps {
   stageValue: string;
   stageLabel: string;
+  stats: any;
+  setStats: any;
   onDrop: (id: string, newStatus: string) => void;
   onSelect: (app: PipelineApplication) => void;
   onMove: (id: string, newStatus: string) => void;
@@ -66,6 +68,8 @@ export interface PipelineColumnProps {
 
 export function PipelineColumn({
   stageValue,
+  setStats,
+  stats,
   stageLabel,
   onDrop,
   onSelect,
@@ -98,6 +102,14 @@ export function PipelineColumn({
     page,
     role: selectedRole !== "all" ? selectedRole : undefined,
   });
+
+  useEffect(() => {
+    console.log("STATS", stats);
+    setStats((prev: Record<string, number>) => ({
+      ...prev,
+      [stageValue]: data?.results?.length ?? 0,
+    }));
+  }, [selectedRole, data, stageValue, setStats]);
 
   useEffect(() => {
     const results = data?.results ?? [];
