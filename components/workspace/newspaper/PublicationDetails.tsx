@@ -1,4 +1,4 @@
-// components/workspace/newspaper/PublicationDetails.tsx - UPDATED WITH INTER FONT
+// components/workspace/newspaper/PublicationDetails.tsx - WITH CHARACTER COUNTER
 
 "use client";
 
@@ -64,6 +64,10 @@ export function PublicationDetails({
   const [languagesLoading, setLanguagesLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+
+  // ✅ CHARACTER COUNTER FOR DESCRIPTION
+  const MAX_DESCRIPTION_LENGTH = 200;
+  const descriptionLength = formData.description?.length || 0;
 
   // Load languages from API
   useEffect(() => {
@@ -171,6 +175,14 @@ export function PublicationDetails({
     }));
   };
 
+  // ✅ DESCRIPTION HANDLER WITH CHARACTER LIMIT
+  const handleDescriptionChange = (value: string) => {
+    // Only update if within character limit
+    if (value.length <= MAX_DESCRIPTION_LENGTH) {
+      handleInputChange("description", value);
+    }
+  };
+
   const handleLanguageChange = (languageId: string) => {
     // Find the language by ID
     const selectedLang = languages.find((lang) => lang.id === languageId);
@@ -276,7 +288,7 @@ export function PublicationDetails({
         <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-1">
           Publication Details
         </h3>
-        <p className="text-sm font-normal text-slate-600 dark:text-gray-400">
+        <p className="text-sm font-normal text-slate-500 dark:text-gray-400">
           {isInitialSetup 
             ? "Fill in your publication information to complete the setup."
             : "Update your publication's profile information. All fields are optional."}
@@ -289,7 +301,7 @@ export function PublicationDetails({
           {/* Row 1: Newspaper Name & Est. Year */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2.5">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
                 Newspaper Name
               </label>
               <input
@@ -304,7 +316,7 @@ export function PublicationDetails({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2.5">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
                 Established Year
               </label>
               <input
@@ -324,7 +336,7 @@ export function PublicationDetails({
           {/* Row 2: Language & Schedule */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2.5">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
                 Language
               </label>
               <div className="relative">
@@ -359,7 +371,7 @@ export function PublicationDetails({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2.5">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
                 Schedule
               </label>
               <div className="relative">
@@ -388,7 +400,7 @@ export function PublicationDetails({
           {/* Row 3: Readership & Circulation */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2.5">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
                 Readership
               </label>
               <input
@@ -404,7 +416,7 @@ export function PublicationDetails({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2.5">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
                 Circulation
               </label>
               <input
@@ -420,21 +432,33 @@ export function PublicationDetails({
             </div>
           </div>
 
-          {/* Row 4: Description */}
+          {/* ✅ Row 4: Description WITH CHARACTER COUNTER */}
           <div>
-            <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2.5">
+            <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
               Description
             </label>
             <textarea
               value={formData.description}
-              onChange={(e) => handleInputChange("description", e.target.value)}
+              onChange={(e) => handleDescriptionChange(e.target.value)}
               placeholder="Leading Kannada newspaper with extensive reach across Karnataka. Specializing in breaking news, politics, and business coverage."
               rows={4}
+              maxLength={MAX_DESCRIPTION_LENGTH}
               className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white resize-none placeholder:text-slate-400 transition-all font-normal"
             />
-            <p className="text-xs font-normal text-slate-500 dark:text-gray-400 mt-2">
-              Brief description of your publication and its coverage areas
-            </p>
+            <div className="flex justify-between items-center mt-2">
+              <p className="text-xs font-normal text-slate-500 dark:text-gray-400">
+                Brief description of your publication and its coverage areas
+              </p>
+              <span className={`text-xs font-medium ${
+                descriptionLength >= MAX_DESCRIPTION_LENGTH 
+                  ? 'text-red-500' 
+                  : descriptionLength >= MAX_DESCRIPTION_LENGTH * 0.9
+                  ? 'text-amber-500'
+                  : 'text-slate-400 dark:text-gray-500'
+              }`}>
+                {descriptionLength}/{MAX_DESCRIPTION_LENGTH}
+              </span>
+            </div>
           </div>
 
           {/* Action Buttons */}
