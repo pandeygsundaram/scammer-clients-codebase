@@ -1,4 +1,4 @@
-// app/workspace/page.tsx - UPDATED WITH BOLD NAVIGATION TABS
+// app/workspace/page.tsx - COMPLETE WITH VERTICAL SEPARATORS
 
 "use client";
 
@@ -347,14 +347,14 @@ export default function WorkspacePage() {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                     <div>
                       <div className="flex items-center gap-3 mb-2">
-                        <h1 className="text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
+                        <h1 className="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
                           {publicationData.newspaperName || "Publication Name"}
                         </h1>
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#4880FF]/10 text-[#4880FF] border-0">
                           Verified Publication
                         </span>
                       </div>
-                      <p className="text-slate-500 dark:text-gray-400 text-sm max-w-2xl leading-relaxed font-normal">
+                      <p className="text-slate-600 dark:text-gray-400 text-sm leading-relaxed line-clamp-2">
                         {publicationData.description || "No description provided"}
                       </p>
                     </div>
@@ -366,7 +366,7 @@ export default function WorkspacePage() {
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Languages className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-medium">{publicationData.language}</span>
+                        <span className="font-semibold">{publicationData.language}</span>
                       </div>
                     )}
                     
@@ -375,7 +375,7 @@ export default function WorkspacePage() {
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Calendar className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-medium">{publicationData.schedule}</span>
+                        <span className="font-semibold">{publicationData.schedule}</span>
                       </div>
                     )}
                     
@@ -384,7 +384,7 @@ export default function WorkspacePage() {
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Users className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-medium">{publicationData.readership} Readership</span>
+                        <span className="font-semibold">{publicationData.readership} Readership</span>
                       </div>
                     )}
                     
@@ -393,25 +393,22 @@ export default function WorkspacePage() {
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Newspaper className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-medium">{publicationData.circulation} Circulation</span>
+                        <span className="font-semibold">{publicationData.circulation} Circulation</span>
                       </div>
                     )}
                     
                     {publicationData.establishedYear && (
-                      <>
-                        <span className="text-slate-300 dark:text-gray-700">•</span>
-                        <div className="flex items-center gap-2 text-slate-400 dark:text-gray-500">
-                          <div className="w-1 h-1 rounded-full bg-slate-300 dark:bg-gray-600" />
-                          <span className="font-normal">Est. {publicationData.establishedYear}</span>
-                        </div>
-                      </>
+                      <div className="flex items-center gap-2 text-slate-700 dark:text-gray-500">
+                        <div className="w-1 h-1 rounded-full bg-slate-500 dark:bg-gray-600" />
+                        <span className="font-semibold">Est. {publicationData.establishedYear}</span>
+                      </div>
                     )}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* ✅ UPDATED: Main Navigation Tabs - Matching your design */}
+            {/* Main Navigation Tabs */}
             <div className="px-6 border-t border-slate-100 bg-slate-50/50">
               <div className="flex gap-6">
                 <button
@@ -436,7 +433,6 @@ export default function WorkspacePage() {
                 </button>
               </div>
             </div>
-
           </motion.div>
 
           <AnimatePresence>
@@ -447,31 +443,31 @@ export default function WorkspacePage() {
                 exit={{ opacity: 0, y: -10 }}
                 className="bg-white dark:bg-gray-900 border-b-2 border-b border-slate-200 dark:border-slate-700 px-6 shadow-sm mb-6"
               >
+                {/* List of Ads Sub-tabs WITHOUT SEPARATORS */}
                 <div className="flex h-auto w-full items-center justify-between max-w-4xl mx-auto">
                   <button
-  onClick={() => setActiveListOfAdsSubTab("List of Ads")}
-  className={`relative h-14 px-4 text-sm font-medium transition-colors ${
-    activeListOfAdsSubTab === "List of Ads"
-      ? "text-[#4880FF]"
-      : "text-slate-500 hover:text-[#4880FF]"
-  }`}
->
-  <div className="flex items-center gap-2">
-    <Newspaper
-      size={16}
-      className={
-        activeListOfAdsSubTab === "List of Ads"
-          ? "text-[#4880FF]"
-          : "text-slate-400"
-      }
-    />
-    <span>List of Ads</span>
-  </div>
-
-  {activeListOfAdsSubTab === "List of Ads" && (
-    <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-  )}
-</button>
+                    onClick={() => setActiveListOfAdsSubTab("List of Ads")}
+                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
+                      activeListOfAdsSubTab === "List of Ads"
+                        ? "text-[#4880FF]"
+                        : "text-slate-500 hover:text-[#4880FF]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Newspaper
+                        size={16}
+                        className={
+                          activeListOfAdsSubTab === "List of Ads"
+                            ? "text-[#4880FF]"
+                            : "text-slate-400"
+                        }
+                      />
+                      <span>List of Ads</span>
+                    </div>
+                    {activeListOfAdsSubTab === "List of Ads" && (
+                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+                    )}
+                  </button>
                     
                   <button
                     onClick={() => setActiveListOfAdsSubTab("Manage Settings")}
@@ -490,18 +486,18 @@ export default function WorkspacePage() {
                             : "text-slate-400"
                         }`}
                       />
-                       <span>Manage Settings</span>
-                     {activeListOfAdsSubTab === "Manage Settings" && (
-    <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-  )}
+                      <span>Manage Settings</span>
                     </div>
+                    {activeListOfAdsSubTab === "Manage Settings" && (
+                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+                    )}
                   </button>
 
                   <button
                     onClick={() => setActiveListOfAdsSubTab("Live Preview")}
-                    className={`relative h-14 px-4 text-sm font-medium transition-colors  ${
+                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
                       activeListOfAdsSubTab === "Live Preview"
-                         ? "text-[#4880FF]"
+                        ? "text-[#4880FF]"
                         : "text-slate-500 hover:text-[#4880FF]"
                     }`}
                   >
@@ -515,10 +511,10 @@ export default function WorkspacePage() {
                         }`}
                       />
                       <span>Live Preview</span>
-                     {activeListOfAdsSubTab === "Live Preview" && (
-    <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-  )}
                     </div>
+                    {activeListOfAdsSubTab === "Live Preview" && (
+                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+                    )}
                   </button>
                 </div>
               </motion.div>
@@ -535,6 +531,7 @@ export default function WorkspacePage() {
                   className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 mb-6 shadow-sm"
                 >
                   <div className="flex items-center justify-between px-6 py-4">
+                    {/* ✅ UPDATED: Manage Settings Tabs WITH VERTICAL SEPARATORS */}
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => handleSubTabChange("Ad Formats")}
@@ -548,6 +545,9 @@ export default function WorkspacePage() {
                         <span>Ad Formats</span>
                       </button>
 
+                      {/* ✅ VERTICAL SEPARATOR */}
+                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
+
                       <button
                         onClick={() => handleSubTabChange("Positions")}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
@@ -560,6 +560,9 @@ export default function WorkspacePage() {
                         <span>Positions</span>
                       </button>
 
+                      {/* ✅ VERTICAL SEPARATOR */}
+                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
+
                       <button
                         onClick={() => handleSubTabChange("Pricing Rules")}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
@@ -571,6 +574,9 @@ export default function WorkspacePage() {
                         <DollarSign className="w-4 h-4" strokeWidth={2.5} />
                         <span>Pricing Rules</span>
                       </button>
+
+                      {/* ✅ VERTICAL SEPARATOR */}
+                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
 
                       <button
                         onClick={() => handleSubTabChange("GST Slab")}

@@ -598,7 +598,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
           <SheetHeader className="px-4 py-4 border-b border-slate-200 bg-white space-y-2">
             <div className="flex justify-between items-start gap-4">
               <div className="flex-1">
-                <SheetTitle className="text-2xl font-bold text-slate-900 mb-2 font-['Poppins']">
+                <SheetTitle className="text-3xl font-extrabold text-slate-900 mb-2 font-['Poppins']">
                   {newspaperDetails?.name || newspaper.name}
                 </SheetTitle>
                 <SheetDescription className="sr-only">
@@ -609,33 +609,33 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                 <div className="flex flex-wrap gap-2 mb-3">
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-medium">Est. 1930</span>
+                    <span className="text-xs text-slate-700 font-semibold">Est. 1930</span>
                   </div>
                   
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Globe className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.language || newspaper.language || 'English, Hindi'}</span>
+                    <span className="text-xs text-slate-700 font-semibold">{newspaperDetails?.language || newspaper.language || 'English, Hindi'}</span>
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.format || 'Daily'}</span>
+                    <span className="text-xs text-slate-700 font-semibold">{newspaperDetails?.format || 'Daily'}</span>
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <Users className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.readership || newspaper.readership || '4.2M'} Readership</span>
+                    <span className="text-xs text-slate-700 font-semibold">{newspaperDetails?.readership || newspaper.readership || '4.2M'} Readership</span>
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                     <NewspaperIcon className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="text-xs text-slate-700 font-medium">{newspaperDetails?.circulation || newspaper.circulation || '2.5L'} Circulation</span>
+                    <span className="text-xs text-slate-700 font-semibold">{newspaperDetails?.circulation || newspaper.circulation || '2.5L'} Circulation</span>
                   </div>
                 </div>
 
                 {/* Description */}
                 <div className="pl-3 border-l-2 border-slate-300 py-0.5">
-                  <p className="text-[12px] text-slate-600 leading-relaxed">
+                  <p className="text-[12px] text-slate-700 leading-relaxed">
                     {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros.'}
                   </p>
                 </div>

@@ -6,9 +6,11 @@ import { useSearchParams } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
+import { useResolvedUser } from "@/hooks/useResolvedUser";
 
 interface TopbarProps {
   name?: string;
+  
   projectName?: string;
   pageName?: string;
   movieId?: string;
@@ -29,7 +31,7 @@ type AuditionTopbarTab =
   | "collaboration";
 
 export default function ScriptTopbar({
-  name = "Sam",
+  name,
   projectName,
   pageName,
   movieId,
@@ -38,6 +40,7 @@ export default function ScriptTopbar({
   auditionTab,
 }: TopbarProps) {
   const [open, setOpen] = useState(false);
+    const { name: displayName } = useResolvedUser(name);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
 
@@ -182,7 +185,7 @@ export default function ScriptTopbar({
           >
             <FaUserCircle className="text-2xl text-gray-700" />
             <div>
-              <p className="font-medium text-sm">{name}</p>
+              <p className="font-medium text-sm">{displayName}</p>
               <p className="text-xs text-gray-500">Admin</p>
             </div>
           </button>
