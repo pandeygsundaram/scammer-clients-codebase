@@ -65,7 +65,7 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
   ];
 
   const pages = [
-    { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
+    // { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
     { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar" },
     { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts" },
   ];
