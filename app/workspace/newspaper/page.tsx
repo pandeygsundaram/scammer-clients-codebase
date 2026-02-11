@@ -1,4 +1,4 @@
-// app/workspace/page.tsx - UPDATED WITH INTER FONT
+// app/workspace/page.tsx - COMPLETE WITH VERTICAL SEPARATORS
 
 "use client";
 
@@ -46,7 +46,6 @@ type MainTabType = "List of Ads" | "Profile Setting";
 type SubTabType = "Ad Formats" | "Positions" | "Pricing Rules" | "GST Slab";
 type ListOfAdsSubTab = "List of Ads" | "Manage Settings" | "Live Preview";
 
-// ✅ SIMPLIFIED: Only 2 steps now (removed profile_settings)
 type SetupStep = "publication_profile" | "complete";
 
 export default function WorkspacePage() {
@@ -64,14 +63,10 @@ export default function WorkspacePage() {
     accountType: "Agency",
   });
 
-  // ✅ State to control showing the form
   const [showForm, setShowForm] = useState(false);
-
-  // ✅ SIMPLIFIED: Only publication_profile or complete
   const [currentStep, setCurrentStep] = useState<SetupStep>("complete");
   const [isLoadingSetup, setIsLoadingSetup] = useState(true);
 
-  // Publication profile data
   const [publicationData, setPublicationData] =
     useState<PublicationDetailsData>({
       newspaperName: "",
@@ -210,7 +205,6 @@ export default function WorkspacePage() {
     setPublicationData(details);
   };
 
-  // Show loading state
   if (isLoadingSetup) {
     return (
       <>
@@ -234,7 +228,6 @@ export default function WorkspacePage() {
     );
   }
 
-  // ✅ PUBLICATION PROFILE STEP - MATCHING FIGMA DESIGN
   if (currentStep === "publication_profile") {
     return (
       <>
@@ -246,7 +239,6 @@ export default function WorkspacePage() {
         />
         <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6">
-            {/* ✅ Welcome Card - Top Section (Figma Design) */}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -269,7 +261,6 @@ export default function WorkspacePage() {
               </div>
             </motion.div>
 
-            {/* ✅ Setup Required Card */}
             {!showForm && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
@@ -298,7 +289,6 @@ export default function WorkspacePage() {
               </motion.div>
             )}
 
-            {/* ✅ Publication Details Form */}
             {showForm && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -319,7 +309,6 @@ export default function WorkspacePage() {
     );
   }
 
-  // MAIN WORKSPACE INTERFACE (when setup complete)
   return (
     <>
       <AgencyTopBar
@@ -331,7 +320,6 @@ export default function WorkspacePage() {
 
       <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
-          {/* ✅ REDESIGNED: Publication Profile Card */}
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -339,7 +327,6 @@ export default function WorkspacePage() {
           >
             <div className="p-8">
               <div className="flex flex-col md:flex-row gap-8 items-start">
-                {/* Logo */}
                 <div className="w-24 h-24 rounded-2xl bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden">
                   {publicationData.logo ? (
                     <img
@@ -356,32 +343,30 @@ export default function WorkspacePage() {
                   )}
                 </div>
 
-                {/* Main Info */}
                 <div className="flex-1 min-w-0 py-1">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                     <div>
                       <div className="flex items-center gap-3 mb-2">
-                        <h1 className="text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
+                        <h1 className="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
                           {publicationData.newspaperName || "Publication Name"}
                         </h1>
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#4880FF]/10 text-[#4880FF] border-0">
                           Verified Publication
                         </span>
                       </div>
-                      <p className="text-slate-500 dark:text-gray-400 text-sm max-w-2xl leading-relaxed font-normal">
+                      <p className="text-slate-600 dark:text-gray-400 text-sm leading-relaxed line-clamp-2">
                         {publicationData.description || "No description provided"}
                       </p>
                     </div>
                   </div>
 
-                  {/* ✅ Styled Stats Row with Icons */}
                   <div className="flex flex-wrap items-center gap-y-3 gap-x-6 text-sm text-slate-600 dark:text-gray-400">
                     {publicationData.language && (
                       <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Languages className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-medium">{publicationData.language}</span>
+                        <span className="font-semibold">{publicationData.language}</span>
                       </div>
                     )}
                     
@@ -390,7 +375,7 @@ export default function WorkspacePage() {
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Calendar className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-medium">{publicationData.schedule}</span>
+                        <span className="font-semibold">{publicationData.schedule}</span>
                       </div>
                     )}
                     
@@ -399,7 +384,7 @@ export default function WorkspacePage() {
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Users className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-medium">{publicationData.readership} Readership</span>
+                        <span className="font-semibold">{publicationData.readership} Readership</span>
                       </div>
                     )}
                     
@@ -408,18 +393,15 @@ export default function WorkspacePage() {
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Newspaper className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-medium">{publicationData.circulation} Circulation</span>
+                        <span className="font-semibold">{publicationData.circulation} Circulation</span>
                       </div>
                     )}
                     
                     {publicationData.establishedYear && (
-                      <>
-                        <span className="text-slate-300 dark:text-gray-700">•</span>
-                        <div className="flex items-center gap-2 text-slate-400 dark:text-gray-500">
-                          <div className="w-1 h-1 rounded-full bg-slate-300 dark:bg-gray-600" />
-                          <span className="font-normal">Est. {publicationData.establishedYear}</span>
-                        </div>
-                      </>
+                      <div className="flex items-center gap-2 text-slate-700 dark:text-gray-500">
+                        <div className="w-1 h-1 rounded-full bg-slate-500 dark:bg-gray-600" />
+                        <span className="font-semibold">Est. {publicationData.establishedYear}</span>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -427,25 +409,24 @@ export default function WorkspacePage() {
             </div>
 
             {/* Main Navigation Tabs */}
-            <div className="border-t border-slate-100 dark:border-gray-800 px-6 bg-slate-50/50 dark:bg-gray-900/50">
+            <div className="px-6 border-t border-slate-100 bg-slate-50/50">
               <div className="flex gap-6">
                 <button
                   onClick={() => setActiveMainTab("List of Ads")}
-                  className={`py-3 text-sm font-medium transition-all border-b-2 -mb-[1px] ${
+                  className={`py-3 text-sm font-semibold transition-all border-b-2 -mb-[1px] ${
                     activeMainTab === "List of Ads"
-                      ? "text-[#4880FF] border-[#4880FF] font-semibold"
-                      : "text-slate-500 dark:text-gray-400 border-transparent hover:text-slate-900 dark:hover:text-gray-200 hover:border-slate-300 dark:hover:border-gray-600 font-normal"
+                      ? "text-blue-600 border-blue-600"
+                      : "text-slate-500 border-transparent hover:text-slate-900 hover:border-slate-300"
                   }`}
                 >
                   List of Ads
                 </button>
-
                 <button
                   onClick={() => setActiveMainTab("Profile Setting")}
-                  className={`py-3 text-sm font-medium transition-all border-b-2 -mb-[1px] ${
+                  className={`py-3 text-sm font-semibold transition-all border-b-2 -mb-[1px] ${
                     activeMainTab === "Profile Setting"
-                      ? "text-[#4880FF] border-[#4880FF] font-semibold"
-                      : "text-slate-500 dark:text-gray-400 border-transparent hover:text-slate-900 dark:hover:text-gray-200 hover:border-slate-300 dark:hover:border-gray-600 font-normal"
+                      ? "text-blue-600 border-blue-600"
+                      : "text-slate-500 border-transparent hover:text-slate-900 hover:border-slate-300"
                   }`}
                 >
                   Profile Setting
@@ -454,57 +435,92 @@ export default function WorkspacePage() {
             </div>
           </motion.div>
 
-          {/* ✅ List of Ads Sub-Navigation */}
           <AnimatePresence>
             {activeMainTab === "List of Ads" && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 mb-6 shadow-sm w-full p-5"
+                className="bg-white dark:bg-gray-900 border-b-2 border-b border-slate-200 dark:border-slate-700 px-6 shadow-sm mb-6"
               >
-                <div className="flex items-center gap-3">
+                {/* List of Ads Sub-tabs WITHOUT SEPARATORS */}
+                <div className="flex h-auto w-full items-center justify-between max-w-4xl mx-auto">
                   <button
                     onClick={() => setActiveListOfAdsSubTab("List of Ads")}
-                    className={`flex items-center gap-2.5 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
                       activeListOfAdsSubTab === "List of Ads"
-                        ? "bg-[#4880FF] text-white shadow-lg shadow-[#4880FF]/25 hover:bg-[#386fe5]"
-                        : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+                        ? "text-[#4880FF]"
+                        : "text-slate-500 hover:text-[#4880FF]"
                     }`}
                   >
-                    <List className="w-4.5 h-4.5" strokeWidth={2.5} />
-                    <span>List of Ads</span>
+                    <div className="flex items-center gap-2">
+                      <Newspaper
+                        size={16}
+                        className={
+                          activeListOfAdsSubTab === "List of Ads"
+                            ? "text-[#4880FF]"
+                            : "text-slate-400"
+                        }
+                      />
+                      <span>List of Ads</span>
+                    </div>
+                    {activeListOfAdsSubTab === "List of Ads" && (
+                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+                    )}
                   </button>
-
+                    
                   <button
                     onClick={() => setActiveListOfAdsSubTab("Manage Settings")}
-                    className={`flex items-center gap-2.5 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
                       activeListOfAdsSubTab === "Manage Settings"
-                        ? "bg-[#4880FF] text-white shadow-lg shadow-[#4880FF]/25 hover:bg-[#386fe5]"
-                        : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+                        ? "text-[#4880FF]"
+                        : "text-slate-500 hover:text-[#4880FF]"
                     }`}
                   >
-                    <Settings className="w-4.5 h-4.5" strokeWidth={2.5} />
-                    <span>Manage Settings</span>
+                    <div className="flex items-center gap-2">
+                      <Settings 
+                        size={16} 
+                        className={`transition-colors ${
+                          activeListOfAdsSubTab === "Manage Settings"
+                            ? "text-[#4880FF]"
+                            : "text-slate-400"
+                        }`}
+                      />
+                      <span>Manage Settings</span>
+                    </div>
+                    {activeListOfAdsSubTab === "Manage Settings" && (
+                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+                    )}
                   </button>
 
                   <button
                     onClick={() => setActiveListOfAdsSubTab("Live Preview")}
-                    className={`flex items-center gap-2.5 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
                       activeListOfAdsSubTab === "Live Preview"
-                        ? "bg-[#4880FF] text-white shadow-lg shadow-[#4880FF]/25 hover:bg-[#386fe5]"
-                        : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+                        ? "text-[#4880FF]"
+                        : "text-slate-500 hover:text-[#4880FF]"
                     }`}
                   >
-                    <Eye className="w-4.5 h-4.5" strokeWidth={2.5} />
-                    <span>Live Preview</span>
+                    <div className="flex items-center gap-2">
+                      <Eye 
+                        size={16} 
+                        className={`transition-colors ${
+                          activeListOfAdsSubTab === "Live Preview"
+                            ? "text-[#4880FF]"
+                            : "text-slate-400"
+                        }`}
+                      />
+                      <span>Live Preview</span>
+                    </div>
+                    {activeListOfAdsSubTab === "Live Preview" && (
+                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+                    )}
                   </button>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* ✅ Manage Settings Navigation */}
           <AnimatePresence>
             {activeMainTab === "List of Ads" &&
               activeListOfAdsSubTab === "Manage Settings" && (
@@ -515,6 +531,7 @@ export default function WorkspacePage() {
                   className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 mb-6 shadow-sm"
                 >
                   <div className="flex items-center justify-between px-6 py-4">
+                    {/* ✅ UPDATED: Manage Settings Tabs WITH VERTICAL SEPARATORS */}
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => handleSubTabChange("Ad Formats")}
@@ -528,6 +545,9 @@ export default function WorkspacePage() {
                         <span>Ad Formats</span>
                       </button>
 
+                      {/* ✅ VERTICAL SEPARATOR */}
+                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
+
                       <button
                         onClick={() => handleSubTabChange("Positions")}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
@@ -540,6 +560,9 @@ export default function WorkspacePage() {
                         <span>Positions</span>
                       </button>
 
+                      {/* ✅ VERTICAL SEPARATOR */}
+                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
+
                       <button
                         onClick={() => handleSubTabChange("Pricing Rules")}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
@@ -551,6 +574,9 @@ export default function WorkspacePage() {
                         <DollarSign className="w-4 h-4" strokeWidth={2.5} />
                         <span>Pricing Rules</span>
                       </button>
+
+                      {/* ✅ VERTICAL SEPARATOR */}
+                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
 
                       <button
                         onClick={() => handleSubTabChange("GST Slab")}
@@ -569,7 +595,6 @@ export default function WorkspacePage() {
               )}
           </AnimatePresence>
 
-          {/* Content Area */}
           <AnimatePresence mode="wait">
             {activeMainTab === "List of Ads" &&
               activeListOfAdsSubTab === "List of Ads" && (
@@ -593,7 +618,7 @@ export default function WorkspacePage() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <LivePreviewSection refreshTrigger={refreshKey} />
+                  <LivePreviewSection refreshTrigger={refreshKey} publicationData={publicationData} />
                 </motion.div>
               )}
 

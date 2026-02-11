@@ -625,7 +625,7 @@ export default function CreateAuditionExpert() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-medium">
       {/* Header Section */}
       <AuditionCreationHeader projectData={projectData} roles={roles} />
 
@@ -722,51 +722,45 @@ export default function CreateAuditionExpert() {
               <Separator className="my-6" />
               {/* Tabbed Interface */}
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList
-                  className={`grid w-full ${formData.roleFor === "Cast" ? (isJuniorArtist ? "grid-cols-3 lg:grid-cols-3" : "grid-cols-4 lg:grid-cols-4") : "grid-cols-3 lg:grid-cols-3"} mb-6 rounded-sm bg-slate-100/80`}
-                >
+                <TabsList className="flex w-full border-b rounded-none border-slate-200 bg-transparent p-0 mb-8">
                   <TabsTrigger
                     value="basic"
-                    className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+                    className="flex-1 inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
                   >
-                    {/* <TabsTrigger value="basic" className="text-xs lg:text-sm"> */}
-                    <Users className="w-4 h-4 mr-1" />
+                    <Users className="w-4 h-4 mr-2" />
                     Basic info
                   </TabsTrigger>
+
                   {!isJuniorArtist && formData.roleFor === "Cast" && (
                     <TabsTrigger
                       value="details"
-                      className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+                      className="flex-1 inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
                     >
-                      <FileText className="w-4 h-4 mr-1" />
+                      <FileText className="w-4 h-4 mr-2" />
                       Character Details
                     </TabsTrigger>
                   )}
+
                   <TabsTrigger
                     value="audition"
-                    className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+                    className="flex-1 inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
                   >
-                    <Video className="w-4 h-4 mr-1" />
-                    {"Audition & Production"}
+                    <Video className="w-4 h-4 mr-2" />
+                    Audition & Production
                   </TabsTrigger>
+
                   <TabsTrigger
                     value="compensation"
-                    className="text-xs lg:text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-sm transition-all"
+                    className="flex-1 inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
                   >
-                    <DollarSign className="w-4 h-4 mr-1" />
-                    Pay
+                    <DollarSign className="w-4 h-4 mr-2" />
+                    Compensation
                   </TabsTrigger>
-                  {/* {formData.roleFor === "Cast" && (
-                    <TabsTrigger value="legal" className="text-xs lg:text-sm">
-                      <Shield className="w-4 h-4 mr-1" />
-                      Legal
-                    </TabsTrigger>
-                  )} */}
                 </TabsList>
 
-                <ScrollArea className="h-9/12 pr-4">
+                <ScrollArea className="h-9/12 pr-4 pb-3 overflow-visible">
                   {/* BASIC INFORMATION TAB */}
-                  <TabsContent value="basic" className="space-y-6 mt-0">
+                  <TabsContent value="basic" className="space-y-2 mt-0">
                     {formData.roleFor === "Cast" ? (
                       <CastBasicInfo
                         formData={formData}
@@ -796,14 +790,30 @@ export default function CreateAuditionExpert() {
                   )}
 
                   {/* AUDITION TAB (Combined with Production for Crew) */}
-                  <TabsContent value="audition" className="space-y-6 mt-0">
+                  <TabsContent
+                    value="audition"
+                    className="space-y-4 mt-0 overflow-visible mb-2"
+                  >
+                    <div className="p-4 bg-slate-50 border-l-4 border-l-slate-600 rounded">
+                      <div className="flex gap-2">
+                        <Video className="w-5 h-5 text-slate-600 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold text-sm">
+                            Audition & Production Logistics
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Manage audition schedules, submission requirements,
+                            and production dates for this role
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                     <AuditionDetails
                       formData={formData}
                       updateField={updateField}
                       toggleArrayField={toggleArrayField}
                       roleFor={formData.roleFor}
                     />
-                    <Separator className="my-6" />
                     <ProductionDetails
                       formData={formData}
                       updateField={updateField}
@@ -825,7 +835,7 @@ export default function CreateAuditionExpert() {
                   )} */}
 
                   {/* COMPENSATION TAB */}
-                  <TabsContent value="compensation" className="space-y-6 mt-0">
+                  <TabsContent value="compensation" className="space-y-6 mt-0 mb-2">
                     <CompensationDetails
                       setPaymentTypes={setPaymentTypes}
                       paymentTypes={paymentTypes}

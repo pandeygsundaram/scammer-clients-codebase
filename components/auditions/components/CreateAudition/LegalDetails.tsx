@@ -52,7 +52,6 @@ import {
   Heart,
   Zap,
 } from "lucide-react";
-// import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
 

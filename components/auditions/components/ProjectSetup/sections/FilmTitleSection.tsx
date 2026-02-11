@@ -70,33 +70,37 @@ export function FilmTitleSection({
             <span className="text-[16px] font-semibold text-slate-900 leading-snug">
               Film/Project name
             </span>
+
             {isComplete && !isExpanded && (
               <Badge
                 variant="outline"
-                className="bg-emerald-50 text-emerald-700 border-emerald-300 text-[10px] font-medium px-1.5 py-0"
+                className="bg-emerald-50 text-emerald-700 border-emerald-300 text-[11px] font-medium px-2 py-0.5"
               >
                 Complete
               </Badge>
             )}
+
             {isExpanded && (
               <Badge
                 variant="outline"
-                className="bg-blue-50 text-blue-700 border-blue-300 text-[10px] font-medium px-1.5 py-0"
+                className="bg-blue-50 text-blue-700 border-blue-300 text-[11px] font-medium px-2 py-0.5"
               >
                 Active
               </Badge>
             )}
+
             {!isComplete && !isExpanded && (
               <Badge
                 variant="outline"
-                className="bg-red-50 text-red-700 border-red-300 text-[10px] font-medium px-1.5 py-0"
+                className="bg-red-50 text-red-700 border-red-300 text-[11px] font-medium px-2 py-0.5"
               >
                 Incomplete
               </Badge>
             )}
           </div>
+
           {data.filmTitle && !isExpanded && (
-            <div className="text-[14px] text-slate-600 mt-1 font-normal truncate leading-normal">
+            <div className="text-[14px] text-slate-600 mt-1.5 font-medium truncate leading-relaxed">
               {data.filmTitle}
             </div>
           )}
@@ -113,11 +117,11 @@ export function FilmTitleSection({
 
       {isExpanded && (
         <div className="px-5 pb-5 border-t border-slate-100 bg-slate-50/30">
-          <div className="pt-5 grid grid-cols-3 gap-4">
+          <div className="pt-3 grid grid-cols-3 gap-4">
             <div className="col-span-2">
               <Label
                 htmlFor="filmTitle"
-                className="text-[14px] font-medium text-slate-700 mb-2 block leading-normal"
+                className="text-sm font-semibold text-slate-700 mb-2 block leading-normal"
               >
                 Film/Project Name <span className="text-red-500">*</span>
               </Label>
@@ -126,7 +130,7 @@ export function FilmTitleSection({
                 placeholder="Enter full movie/project name"
                 value={data.filmTitle}
                 onChange={(e) => onFieldChange("filmTitle", e.target.value)}
-                className="h-11 text-[14px] border-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                className="h-11 text-[14px] font-normal border-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
               <p className="text-[11px] text-slate-500 mt-1.5 leading-tight">
                 {data.filmTitle.length} / 256 characters
@@ -135,7 +139,7 @@ export function FilmTitleSection({
             <div>
               <Label
                 htmlFor="posterImage"
-                className="text-[14px] font-medium text-slate-700 mb-2 block leading-normal"
+                className="text-sm font-semibold text-slate-700 mb-2 block leading-normal"
               >
                 Poster/Image
               </Label>

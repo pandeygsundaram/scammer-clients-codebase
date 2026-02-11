@@ -12,13 +12,19 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Separator } from "../ui/separator";
-import { Info } from "lucide-react";
+import { FileText, Info } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
 import {
   CHARACTER_TYPE_CHOICES,
   DIALOGUE_AMOUNT_CHOICES,
 } from "./CreateAudition";
 import JuniorArtistsBasic from "./JuniorArtistsBasic";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "../ui/accordion";
 
 export default function CastBasicInfo({
   formData,
@@ -163,49 +169,39 @@ export default function CastBasicInfo({
                 </SelectContent>
               </Select>
             </div>
+          </>
+        )}
 
-            <div>
-              <Label className="font-semibold">Scenes / Episodes</Label>
-              <Input
-                className="mt-2"
-                placeholder="e.g., 5 scenes, All episodes, 2-3 days"
-                value={formData.sceneCount}
-                onChange={(e) => updateField("sceneCount", e.target.value)}
-              />
+        {/* ACTOR ONLY */}
+        {!isJuniorArtist && (
+          <>
+            <div className="w-full">
+              <Label className="font-semibold flex flex-col items-start">
+                <p>Age Range (Playing Age)</p>
+                {/* <p className="text-xs text-muted-foreground">
+                  The age the actor appears on screen
+                </p> */}
+              </Label>
+              <div className="w-full grid grid-cols-2 gap-2 mt-2">
+                <Input
+                  type="number"
+                  placeholder="Min"
+                  value={formData.ageRangeMin}
+                  onChange={(e) => updateField("ageRangeMin", +e.target.value)}
+                />
+                <Input
+                  type="number"
+                  placeholder="Max"
+                  value={formData.ageRangeMax}
+                  onChange={(e) => updateField("ageRangeMax", +e.target.value)}
+                />
+              </div>
             </div>
+
+            <Separator />
           </>
         )}
       </div>
-
-      {/* ACTOR ONLY */}
-      {!isJuniorArtist && (
-        <>
-          <div className="w-full">
-            <Label className="font-semibold flex flex-col items-start">
-              <p>Age Range (Playing Age)</p>
-              <p className="text-xs text-muted-foreground">
-                The age the actor appears on screen
-              </p>
-            </Label>
-            <div className="w-full grid grid-cols-2 gap-2 mt-2">
-              <Input
-                type="number"
-                placeholder="Min"
-                value={formData.ageRangeMin}
-                onChange={(e) => updateField("ageRangeMin", +e.target.value)}
-              />
-              <Input
-                type="number"
-                placeholder="Max"
-                value={formData.ageRangeMax}
-                onChange={(e) => updateField("ageRangeMax", +e.target.value)}
-              />
-            </div>
-          </div>
-
-          <Separator />
-        </>
-      )}
 
       <div>
         <Label className="font-semibold">Character Description</Label>
@@ -222,80 +218,117 @@ export default function CastBasicInfo({
       </div>
 
       {!isJuniorArtist && (
-        <>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="characterType" className="font-semibold">
-                Character Type
-              </Label>
-              <Select
-                value={formData.characterType}
-                onValueChange={(v) => updateField("characterType", v)}
-              >
-                <SelectTrigger id="characterType" className="mt-2">
-                  <SelectValue placeholder="Select character type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(CHARACTER_TYPE_CHOICES).map(
-                    ([key, label]) => (
-                      <SelectItem key={key} value={key}>
-                        {label}
-                      </SelectItem>
-                    ),
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
+        <Accordion type="single" collapsible className="w-full mt-6 mb-1">
+          <AccordionItem
+            value="indepth"
+            className="border rounded-lg px-0 shadow-sm border-b-4 border-b-teal-500 overflow-hidden bg-white"
+          >
+            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-teal-600" />
+                <div className="text-left">
+                  <span className="text-base font-semibold text-slate-800">
+                    In-depth Role (Character) Info
+                  </span>
+                  <p className="text-xs text-muted-foreground font-normal">
+                    Optional details about character arc, relationships, and
+                    type
+                  </p>
+                </div>
+              </div>
+            </AccordionTrigger>
 
-            <div>
-              <Label htmlFor="dialogueType" className="font-semibold">
-                Dialogue Amount
-              </Label>
-              <Select
-                value={formData.dialogueType}
-                onValueChange={(v) => updateField("dialogueType", v)}
-              >
-                <SelectTrigger id="dialogueType" className="mt-2">
-                  <SelectValue placeholder="Select dialogue type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(DIALOGUE_AMOUNT_CHOICES).map(
-                    ([key, label]) => (
-                      <SelectItem key={key} value={key}>
-                        {label}
-                      </SelectItem>
-                    ),
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+            <AccordionContent className="p-4 pt-6">
+              {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="characterType" className="font-semibold">
+                      Character Type
+                    </Label>
+                    <Select
+                      value={formData.characterType}
+                      onValueChange={(v) => updateField("characterType", v)}
+                    >
+                      <SelectTrigger id="characterType" className="mt-2">
+                        <SelectValue placeholder="Select character type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(CHARACTER_TYPE_CHOICES).map(
+                          ([key, label]) => (
+                            <SelectItem key={key} value={key}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-          <div>
-            <Label className="font-semibold">
-              Relationship to Main Character
-            </Label>
-            <Input
-              className="mt-2"
-              placeholder="e.g., Best friend, Mentor, Rival, Love interest, Sibling"
-              value={formData.relationshipToProtagonist}
-              onChange={(e) =>
-                updateField("relationshipToProtagonist", e.target.value)
-              }
-            />
-          </div>
+                  <div>
+                    <Label htmlFor="dialogueType" className="font-semibold">
+                      Dialogue Amount
+                    </Label>
+                    <Select
+                      value={formData.dialogueType}
+                      onValueChange={(v) => updateField("dialogueType", v)}
+                    >
+                      <SelectTrigger id="dialogueType" className="mt-2">
+                        <SelectValue placeholder="Select dialogue type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(DIALOGUE_AMOUNT_CHOICES).map(
+                          ([key, label]) => (
+                            <SelectItem key={key} value={key}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <Label className="font-semibold">Scenes / Episodes</Label>
+                  <Input
+                    className="mt-2"
+                    placeholder="e.g., 5 scenes, All episodes, 2-3 days"
+                    value={formData.sceneCount}
+                    onChange={(e) => updateField("sceneCount", e.target.value)}
+                  />
+                </div>
+                <div className="mt-4">
+                  <Label className="font-semibold">
+                    Relationship to Main Character
+                  </Label>
+                  <Input
+                    className="mt-2"
+                    placeholder="e.g., Best friend, Mentor, Rival, Love interest, Sibling"
+                    value={formData.relationshipToProtagonist}
+                    onChange={(e) =>
+                      updateField("relationshipToProtagonist", e.target.value)
+                    }
+                  />
+                </div>
 
-          <div>
-            <Label className="font-semibold">Character Arc / Journey</Label>
-            <Textarea
-              rows={3}
-              className="mt-2"
-              value={formData.characterArc}
-              placeholder="How does this character change throughout the story? What transformation do they undergo?"
-              onChange={(e) => updateField("characterArc", e.target.value)}
-            />
-          </div>
-        </>
+                <div className="mt-4">
+                  <Label className="font-semibold">
+                    Character Arc / Journey
+                  </Label>
+                  <Textarea
+                    rows={3}
+                    className="mt-2"
+                    value={formData.characterArc}
+                    placeholder="How does this character change throughout the story? What transformation do they undergo?"
+                    onChange={(e) =>
+                      updateField("characterArc", e.target.value)
+                    }
+                  />
+                </div>
+              </>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       )}
 
       {/* JUNIOR ARTIST ONLY */}
