@@ -48,7 +48,17 @@ export function ApplyJobDialog({
   const [locationRequirement, setLocationRequirement] = useState(true);
   const [scheduleAvailable, setScheduleAvailable] = useState(true);
 
-  console.log("PROFILE", role);
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const handleSubmit = async () => {
     try {
@@ -144,18 +154,6 @@ export function ApplyJobDialog({
       </DialogContent>
     );
   }
-
-  useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
-
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
 
   return (
     <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto overflow-x-visible">
