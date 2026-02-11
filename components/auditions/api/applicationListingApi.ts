@@ -142,5 +142,5 @@ export const applicationListingApi = createApi({
 export const {
   useGetApplicationListingQuery,
   useUpdateApplicationStatusMutation,
-  useGetProjectRolesQuery, // Export the new hook
+  useGetProjectRolesQuery,
 } = applicationListingApi;
