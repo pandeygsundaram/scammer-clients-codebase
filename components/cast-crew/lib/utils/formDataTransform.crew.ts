@@ -8,8 +8,7 @@ export function transformCrewProfileToFormData(
     const data = transformBaseProfileToFormData(formData);
 
     // User
-    data.append("user_type", "cast");
-
+    data.append("user_type", "crew");
     data.append(
         "experience_level[experience_level]",
         formData.experience_level.experience_level

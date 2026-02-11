@@ -28,6 +28,8 @@ import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import toast from "react-hot-toast";
 import { Poppins } from "next/font/google";
 import { persistor } from "@/shared/store/store";
+import { useAppDispatch } from "@/shared/store/hooks";
+import { setProfile } from "../cast-crew/redux/castCrewSlice";
 
 const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
@@ -176,6 +178,7 @@ export function TopBar({
 
   const displayPageName = pageName || pageNames[pathname] || "Project";
   const displayMovieName = movieName || "Project";
+  const dispatch = useAppDispatch();
 
   // Scroll behavior
   useEffect(() => {
@@ -301,6 +304,8 @@ export function TopBar({
 
       clearAuthData();
       console.log("✅ User logged out - localStorage cleared");
+
+      dispatch(setProfile(null));
 
       await persistor.purge(); // 👈 clears redux-persist storage
       console.log("✅ Redux persisted store cleared");
