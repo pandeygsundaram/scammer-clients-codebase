@@ -33,7 +33,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 // Detailed Card Component - Updated for real data
-function AuditionCardDetailed({
+export default function AuditionCardDetailed({
   audition,
   isSelected,
   onToggleSelect,

@@ -34,23 +34,15 @@ import {
 } from "../ui/dropdown-menu";
 import {
   Search,
-  Filter,
   LayoutGrid,
   LayoutList,
   Calendar,
-  Clock,
-  Users,
-  Eye,
-  Edit,
-  Copy,
   Trash2,
   MoreVertical,
   Download,
   Share2,
   Archive,
-  Star,
   Send,
-  Pause,
   Play,
   CheckCircle2,
   XCircle,
@@ -61,10 +53,7 @@ import {
   Film,
   Camera,
   Clapperboard,
-  FileText,
   Mail,
-  Bell,
-  BarChart3,
   SlidersHorizontal,
   RefreshCw,
   Plus,
@@ -74,9 +63,17 @@ import {
   Bookmark,
   BookmarkCheck,
   Loader,
+  FileText,
+  Pause,
+  BarChart3,
+  Bell,
+  Users,
 } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
 import { NormalizedAudition } from "../../lib";
+import AuditionCardGrid from "./components/AuditionCardGrid";
+import AuditionCardList from "./components/AuditionCardList";
+import AuditionCardDetailed from "./components/AuditionCardDetailed";
 
 type ViewMode = "grid" | "list" | "detailed";
 type StatusFilter =
@@ -832,8 +829,3 @@ export default function AllAuditionsExpert({
     </div>
   );
 }
-
-
-
-
-
