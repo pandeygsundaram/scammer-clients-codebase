@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Clapperboard,
   Film,
+  X,
 } from "lucide-react";
 import RoleDetailsDrawer from "./RoleDetailsDrawer";
 import Image from "next/image";
@@ -117,6 +118,10 @@ export function JobDetailsPage({
     setBgSelection({ male: 0, female: 0, child: 0 });
   };
 
+  const handleCloseTab = () => {
+    window.close();
+  };
+
   const closeDrawer = () => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("role");
@@ -188,7 +193,7 @@ export function JobDetailsPage({
                 Share
               </Button>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               <div className="text-xs font-medium text-zinc-400 uppercase tracking-wider hidden sm:block">
                 {job?.audition_role?.[0]?.audition_end_date && (
                   <>
@@ -199,6 +204,15 @@ export function JobDetailsPage({
                   </>
                 )}
               </div>
+
+              <Button
+                onClick={handleCloseTab}
+                variant="ghost"
+                className="rounded-full h-9 w-9 p-0 hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900"
+                title="Close tab"
+              >
+                <X className="w-4 h-4" />
+              </Button>
             </div>
           </div>
         </div>
@@ -437,6 +451,7 @@ export function JobDetailsPage({
 
                       <div
                         // onClick={() => setExpandedRoles((pre) => !pre)}
+                        onClick={() => openDrawerWithRole(role.id)}
                         className="flex items-center gap-3"
                       >
                         <Button
