@@ -12,14 +12,26 @@ const auditionPersistConfig = {
   whitelist: ["selectedMovie"],
 };
 
+const castCrewPersistConfig = {
+  key: "castCrew",
+  storage,
+  whitelist: ["profile"],
+};
+
 const persistedAuditionReducer = persistReducer(
   auditionPersistConfig,
   auditionReducer,
 );
+
+const persistedCastCrewReducer = persistReducer(
+  castCrewPersistConfig,
+  castCrewReducer,
+);
+
 export const store = configureStore({
   reducer: {
     audition: persistedAuditionReducer,
-    castCrew: castCrewReducer,
+    castCrew: persistedCastCrewReducer,
     [applicationListingApi.reducerPath]: applicationListingApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>

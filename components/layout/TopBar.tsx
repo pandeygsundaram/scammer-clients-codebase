@@ -27,6 +27,7 @@ import { clearAuthData, getAuthToken, API_BASE_URL } from "@/lib/api/config";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import toast from "react-hot-toast";
 import { Poppins } from "next/font/google";
+import { persistor } from "@/shared/store/store";
 
 const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
@@ -150,8 +151,11 @@ export function TopBar({
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   // ✅ Internal user profile state — fetched from API for consistency with ScriptTopbar
- const { name: displayName, email: displayEmail, role: displayRole } =
-  useResolvedUser(userName ?? undefined);
+  const {
+    name: displayName,
+    email: displayEmail,
+    role: displayRole,
+  } = useResolvedUser(userName ?? undefined);
 
   // Dropdown states
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -167,7 +171,6 @@ export function TopBar({
 
   // ✅ Final display values: API profile > props > defaults
   // This ensures consistency with ScriptTopbar which also gets data from the session/API
-
 
   const userInitial = (displayName?.trim()?.[0] ?? "U").toUpperCase();
 
@@ -295,7 +298,13 @@ export function TopBar({
   const handleLogout = async () => {
     try {
       setShowUserMenu(false);
+
       clearAuthData();
+      console.log("✅ User logged out - localStorage cleared");
+
+      await persistor.purge(); // 👈 clears redux-persist storage
+      console.log("✅ Redux persisted store cleared");
+
       await handleSignOut();
       toast.success("Logged out successfully");
       router.push("/auth/login");
@@ -405,7 +414,7 @@ export function TopBar({
                 <ChevronDown
                   className={cn(
                     "w-4 h-4 text-muted-foreground transition-transform",
-                    showUserMenu && "rotate-180"
+                    showUserMenu && "rotate-180",
                   )}
                 />
               </button>
@@ -507,7 +516,7 @@ export function TopBar({
         <div
           className={cn(
             "px-6 py-3 flex items-center justify-between",
-            showFilters ? "border-b border-border" : ""
+            showFilters ? "border-b border-border" : "",
           )}
         >
           <div className="flex items-center gap-4">
@@ -674,14 +683,14 @@ function FilterDropdown({
           "flex items-center gap-2 h-9 px-3 bg-card border border-border rounded-lg text-sm transition-colors whitespace-nowrap",
           isOpen
             ? "border-blue-500 text-foreground shadow-sm"
-            : "text-muted-foreground hover:border-muted-foreground hover:text-foreground"
+            : "text-muted-foreground hover:border-muted-foreground hover:text-foreground",
         )}
       >
         <span>{label}</span>
         <ChevronDown
           className={cn(
             "w-3.5 h-3.5 transition-transform",
-            isOpen && "rotate-180"
+            isOpen && "rotate-180",
           )}
         />
       </button>
@@ -705,7 +714,7 @@ function FilterDropdown({
                     "w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors",
                     option === label
                       ? "text-blue-600 font-medium bg-blue-50"
-                      : "text-foreground"
+                      : "text-foreground",
                   )}
                 >
                   {option}

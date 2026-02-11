@@ -61,20 +61,21 @@ export default function ProductionJobs({
             {production.no_of_roles > 0 && (
               <Card
                 key={production.id}
-                className="group gap-0 relative flex h-full flex-row items-stretch border border-zinc-200 rounded-xl shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-zinc-300 transition-all duration-300 bg-white overflow-hidden"
+                className="group gap-0 relative flex h-full flex-row items-stretch rounded-xl shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-zinc-300 transition-all duration-300 bg-white overflow-hidden"
               >
                 {/* EDGE-TO-EDGE POSTER */}
-                <div className="transition-transform duration-700 flex p-3 w-[15%] min-h-max ">
+                <div className="w-44 shrink-0 rounded-lg overflow-hidden relative transition-all">
                   <Image
-                    alt={production.title || "POSTER"}
                     src={production.image}
+                    alt={production.title}
                     fill
-                    className="rounded-lg"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover/poster:scale-105"
                   />
+                  {/* <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" /> */}
                 </div>
 
                 {/* CONTENT (PADDING LIVES HERE) */}
-                <div className="flex pl-2 py-4 pt-5 xl:flex-row items-stretch flex-1">
+                <div className="flex pl-3 py-4 pt-5 xl:flex-row items-stretch flex-1">
                   {/* Left: Project Info & Poster */}
                   <div className="flex-1 flex gap-5 pr-4">
                     {/* Main Info Content */}
