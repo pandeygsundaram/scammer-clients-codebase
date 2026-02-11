@@ -104,7 +104,6 @@ export function PipelineColumn({
   });
 
   useEffect(() => {
-    console.log("STATS", stats);
     setStats((prev: Record<string, number>) => ({
       ...prev,
       [stageValue]: data?.results?.length ?? 0,
