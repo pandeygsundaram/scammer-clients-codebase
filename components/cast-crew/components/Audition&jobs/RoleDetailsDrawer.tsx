@@ -31,6 +31,7 @@ import { ActionButton } from "@/shared/components/ActionButton";
 import { ApplyJobDialog } from "./ApplyJobDialog";
 import { useState } from "react";
 import { Dialog, DialogTrigger } from "../../ui/dialog";
+import { useAppSelector } from "@/shared/store/hooks";
 
 type RoleDetailsDrawerProps = {
   setSelectedRole: any;
@@ -69,9 +70,10 @@ function RoleDetailsDrawer({
   const skills = role?.skill_requirements || {};
   const experienceReq = role?.experience_requirements || {};
   const payment = role?.payment || {};
+  const { profile } = useAppSelector((state) => state.castCrew);
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-3xl bg-white animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
+    <div className="fixed inset-y-0 right-0 z-50 w-[50vw] bg-white animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
       {/* Drawer Header */}
       <div className="shrink-0 h-16 px-6 border-b border-zinc-100 flex items-center justify-between bg-white/80 sticky top-0 z-10">
         <div className="flex items-center gap-3">
@@ -1268,7 +1270,7 @@ function RoleDetailsDrawer({
                   className="flex-1 px-8"
                 />
               </DialogTrigger>
-              <ApplyJobDialog role={role} job={job} />
+              <ApplyJobDialog profile={profile} role={role} job={job} />
             </Dialog>
           </div>
         </div>

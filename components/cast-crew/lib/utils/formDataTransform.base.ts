@@ -23,7 +23,7 @@ export function transformBaseProfileToFormData(
 
     // About
     data.append("about_user", formData.about_user);
-    data.append("image", formData.image);
+    // data.append("image", formData.image);
 
     // Qualification
     formData.qualification.forEach((q, i) => {
@@ -69,9 +69,7 @@ export function transformBaseProfileToFormData(
     return data;
 }
 
-
 // Initialize empty form data
-
 export function initializeEmptyFormData(): CastProfileFormData {
     return {
         user: {

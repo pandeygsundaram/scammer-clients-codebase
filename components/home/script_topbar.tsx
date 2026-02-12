@@ -10,7 +10,7 @@ import { useResolvedUser } from "@/hooks/useResolvedUser";
 
 interface TopbarProps {
   name?: string;
-  
+
   projectName?: string;
   pageName?: string;
   movieId?: string;
@@ -40,7 +40,7 @@ export default function ScriptTopbar({
   auditionTab,
 }: TopbarProps) {
   const [open, setOpen] = useState(false);
-    const { name: displayName } = useResolvedUser(name);
+  const { name: displayName } = useResolvedUser(name);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
 
