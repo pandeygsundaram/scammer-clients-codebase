@@ -127,12 +127,12 @@ export const applicationListingApi = createApi({
 
     updateApplicationStatus: build.mutation<
       ApplicationListingItem,
-      { id: string; status: ApplicationStatusValue | string }
+      { id: string; audition_status: ApplicationStatusValue | string }
     >({
-      query: ({ id, status }) => ({
+      query: ({ id, audition_status }) => ({
         url: `${APPLICATION_LISTING_BASE}/${id}/status/`,
         method: "PATCH",
-        body: { status },
+        body: { audition_status },
       }),
       invalidatesTags: () => [{ type: "ApplicationListing" }],
     }),
@@ -141,6 +141,6 @@ export const applicationListingApi = createApi({
 
 export const {
   useGetApplicationListingQuery,
-  useUpdateApplicationStatusMutation,
   useGetProjectRolesQuery,
+  useUpdateApplicationStatusMutation,
 } = applicationListingApi;

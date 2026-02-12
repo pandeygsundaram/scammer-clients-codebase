@@ -87,7 +87,10 @@ function AuditionPipelineContent({
 
   const handleMove = async (applicationId: string, newStatus: string) => {
     try {
-      await updateStatus({ id: applicationId, status: newStatus }).unwrap();
+      await updateStatus({
+        id: applicationId,
+        audition_status: newStatus,
+      }).unwrap();
       setSelectedApplication((prev) =>
         prev?.id === applicationId ? { ...prev, status: newStatus } : prev,
       );
