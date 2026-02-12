@@ -43,7 +43,7 @@ export function Settings() {
     }
 
     loadProfile();
-  }, [profile, dispatch]);
+  }, []);
 
   function handleSwitch() {
     setLoading(true);
@@ -104,14 +104,6 @@ export function Settings() {
               className="h-10 w-[240px] pl-9 pr-4 bg-white border border-zinc-200 rounded-xl text-sm shadow-sm outline-none transition-all placeholder:text-zinc-400 hover:border-zinc-300 focus:border-[#007FFF] focus:ring-4 focus:ring-[#007FFF]/10 text-zinc-700"
             />
           </div>
-          <Button
-            onClick={handleSwitch}
-            className="bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-xl px-6 h-10 font-semibold shadow-sm hover:shadow transition-all duration-200"
-          >
-            <SwitchCamera className="w-6 h-6 m-2" />
-            {/* Settings Save Changes */}
-            {/* {loading && <span className="text-black text-lg font-semibold">Switching</span>} */}
-          </Button>
         </div>
       </div>
 
