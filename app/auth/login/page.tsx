@@ -71,13 +71,9 @@ export default function LoginPage() {
           "✅ Existing user - redirecting to homepage (their respective dashboard)",
         );
         switch (accountType) {
-          case "Cast & Crew": {
-            api
-              .get("/accounts/user-account/")
-              .then((res) => dispatch(setProfile(res)));
+          case "Cast & Crew":
             window.location.href = "/cast-crew/settings";
             break;
-          }
 
           case "Producer":
             window.location.href = "/producer/dashboard";
