@@ -23,6 +23,8 @@ import { SkillsSection } from "./profile/SkillsSection";
 import CrewDocumentsSection from "./profile/CrewDocumentsSection";
 import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
 import { mapBackendToCrewForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
+import { setProfile } from "@/components/cast-crew/redux/castCrewSlice";
+import { useAppDispatch } from "@/shared/store/hooks";
 
 export function CrewProfile({
   initialProfile,
@@ -37,12 +39,19 @@ export function CrewProfile({
     initializeEmptyCrewFormData(),
   );
 
+  const dispatch = useAppDispatch();
+
   const handleFormDataChange = (updates: Partial<CrewProfileFormData>) => {
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
   const handleSubmit = async () => {
-    return handleSubmitProfile(formData, "crew");
+    try {
+      const res = await handleSubmitProfile(formData, "crew");
+      dispatch(setProfile(res));
+    } catch (error) {
+      console.error("Profile update failed", error);
+    }
   };
 
   useEffect(() => {
@@ -120,7 +129,10 @@ export function CrewProfile({
           formData={formData}
           onFormDataChange={handleFormDataChange}
         />
-        <ProfileVisibilityCard formData={formData} onFormDataChange={handleFormDataChange} />
+        <ProfileVisibilityCard
+          formData={formData}
+          onFormDataChange={handleFormDataChange}
+        />
       </div>
     </div>
   );

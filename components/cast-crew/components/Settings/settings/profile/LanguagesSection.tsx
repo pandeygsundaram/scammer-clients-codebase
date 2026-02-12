@@ -57,15 +57,9 @@ export function LanguagesSection({
   };
 
   return (
-    <ProfileSectionCard title="Languages & Accents">
+    <ProfileSectionCard title="Languages & Accents" description="Proficiency">
       <div className="space-y-4">
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-zinc-700 text-sm font-medium">
-              Languages & Proficiency
-            </label>
-          </div>
-
           <div className="flex flex-wrap gap-2">
             {formData.other_skills.language_skill.length === 0 && (
               <div className="text-sm text-zinc-400 italic py-1">
@@ -92,18 +86,21 @@ export function LanguagesSection({
             ))}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex w-full items-center gap-2">
             <TextField
               label=""
               value={newLanguage}
+              className="flex-1"
               onChange={(e) => setNewLanguage(e.target.value)}
               onKeyPress={(e) =>
                 e.key === "Enter" && (e.preventDefault(), addLanguage())
               }
               placeholder="Add a language..."
             />
+
             <SelectField
               label=""
+              className="rounded-md"
               options={[
                 { id: "Native", name: "Native" },
                 { id: "Fluent", name: "Fluent" },
@@ -112,12 +109,13 @@ export function LanguagesSection({
               value={newLanguageLevel}
               onValueChange={(e) => setNewLanguageLevel(e)}
             />
+
             <Button
               onClick={addLanguage}
               variant="outline"
-              className="rounded-lg border-zinc-200 h-10 px-4 hover:bg-zinc-50 hover:text-zinc-900"
+              className="h-9 shrink-0 rounded-md border-zinc-200 px-4 hover:bg-zinc-50 hover:text-zinc-900"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="h-4 w-4" />
             </Button>
           </div>
         </div>
