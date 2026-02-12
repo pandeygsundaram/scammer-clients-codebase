@@ -254,7 +254,7 @@ function AuditionPipelineContent({
 
       {selectedApplication && (
         <ApplicationDetailModal
-          application={selectedApplication}
+          subapplication={selectedApplication}
           onClose={() => setSelectedApplication(null)}
           onMove={handleMove}
           onInitiateAgreement={(id) => {}}

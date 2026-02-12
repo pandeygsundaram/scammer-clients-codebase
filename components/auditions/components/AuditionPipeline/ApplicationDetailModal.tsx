@@ -17,12 +17,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { Mail, Phone, MapPin, FileText, Video, ExternalLink, FileSignature } from "lucide-react";
+import {
+  Mail,
+  Phone,
+  MapPin,
+  FileText,
+  Video,
+  ExternalLink,
+  FileSignature,
+} from "lucide-react";
 import { STATUS_OPTIONS } from "./constants";
 import type { PipelineApplication } from "./types";
+import { mapRawToPipelineApplication } from "../../lib/utils/audition";
 
 export interface ApplicationDetailModalProps {
-  application: PipelineApplication | null;
+  subapplication: any | null;
   onClose: () => void;
   onMove: (id: string, newStatus: string) => void;
   onInitiateAgreement?: (applicationId: string) => void;
@@ -30,16 +39,24 @@ export interface ApplicationDetailModalProps {
 }
 
 export function ApplicationDetailModal({
-  application,
+  subapplication,
   onClose,
   onMove,
   onInitiateAgreement,
   getAgreementBadge,
 }: ApplicationDetailModalProps) {
+  let application;
+  if (!subapplication.applicantName)
+    application = mapRawToPipelineApplication(subapplication);
+  else application = subapplication;
+
   if (!application) return null;
 
-  const statusLabel = STATUS_OPTIONS.find((o) => o.value === application.status)?.label ?? application.status;
+  const statusLabel =
+    STATUS_OPTIONS.find((o) => o.value === application.status)?.label ??
+    application.status;
 
+  console.log("APPLI", application);
   return (
     <div
       className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
@@ -53,19 +70,20 @@ export function ApplicationDetailModal({
           <div className="flex items-start justify-between">
             <div className="flex items-start gap-4">
               <Avatar className="w-16 h-16">
-                <AvatarImage src={application.applicantPhoto} />
+                <AvatarImage
+                  className="rounded-sm object-cover"
+                  src={application.applicantPhoto}
+                />
                 <AvatarFallback>
                   {application.applicantName
                     .split(" ")
-                    .map((n) => n[0])
+                    .map((n: any) => n[0])
                     .join("")}
                 </AvatarFallback>
               </Avatar>
               <div>
                 <CardTitle>{application.applicantName}</CardTitle>
-                <CardDescription>
-                  {application.roleName} • {application.projectTitle}
-                </CardDescription>
+                <CardDescription>{application.roleName}</CardDescription>
               </div>
             </div>
             <Badge>{statusLabel}</Badge>
@@ -88,20 +106,25 @@ export function ApplicationDetailModal({
                 <span>{application.location}</span>
               </div>
               <div>
-                <span className="text-muted-foreground">Age:</span> {application.ageMin}-{application.ageMax} yrs
+                <span className="text-muted-foreground">Age:</span>{" "}
+                {application.ageMin}-{application.ageMax} yrs
               </div>
               <div>
-                <span className="text-muted-foreground">Gender:</span> {application.gender}
+                <span className="text-muted-foreground">Gender:</span>{" "}
+                {application.gender}
               </div>
               <div>
-                <span className="text-muted-foreground">Experience:</span> {application.experience}
+                <span className="text-muted-foreground">Experience:</span>{" "}
+                {application.experience}
               </div>
             </div>
           </div>
 
           <div>
             <h4 className="mb-3">Cover Letter</h4>
-            <p className="text-sm text-muted-foreground">{application.coverLetter || "—"}</p>
+            <p className="text-sm text-muted-foreground">
+              {application.coverLetter || "—"}
+            </p>
           </div>
 
           <div>
@@ -137,9 +160,13 @@ export function ApplicationDetailModal({
                   <FileText className="w-4 h-4" /> Download Resume
                 </a>
               )}
-              {!application.portfolioLink && !application.videoLink && !application.resume && (
-                <p className="text-sm text-muted-foreground">No links provided</p>
-              )}
+              {!application.portfolioLink &&
+                !application.videoLink &&
+                !application.resume && (
+                  <p className="text-sm text-muted-foreground">
+                    No links provided
+                  </p>
+                )}
             </div>
           </div>
 
@@ -148,31 +175,42 @@ export function ApplicationDetailModal({
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Applied:</span>
-                <span>{new Date(application.appliedDate).toLocaleDateString()}</span>
+                <span>
+                  {new Date(application.appliedDate).toLocaleDateString()}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Last Updated:</span>
-                <span>{new Date(application.lastUpdated).toLocaleDateString()}</span>
+                <span>
+                  {new Date(application.lastUpdated).toLocaleDateString()}
+                </span>
               </div>
             </div>
           </div>
 
-          {application.agreementStatus && getAgreementBadge?.(application.agreementStatus) && (
-            <div className="pb-4 border-b">
-              <h4 className="mb-3 flex items-center gap-2">
-                <FileSignature className="w-4 h-4 text-blue-600" />
-                Agreement Status
-              </h4>
-              <div className="flex items-center justify-between mb-4">
-                {getAgreementBadge(application.agreementStatus)}
-                {application.agreementStatus === "Not Initiated" && onInitiateAgreement && (
-                  <Button size="sm" onClick={() => onInitiateAgreement(application.id)} className="bg-blue-600 hover:bg-blue-700">
-                    <FileSignature className="w-4 h-4 mr-2" /> Generate Agreement
-                  </Button>
-                )}
+          {application.agreementStatus &&
+            getAgreementBadge?.(application.agreementStatus) && (
+              <div className="pb-4 border-b">
+                <h4 className="mb-3 flex items-center gap-2">
+                  <FileSignature className="w-4 h-4 text-blue-600" />
+                  Agreement Status
+                </h4>
+                <div className="flex items-center justify-between mb-4">
+                  {getAgreementBadge(application.agreementStatus)}
+                  {application.agreementStatus === "Not Initiated" &&
+                    onInitiateAgreement && (
+                      <Button
+                        size="sm"
+                        onClick={() => onInitiateAgreement(application.id)}
+                        className="bg-blue-600 hover:bg-blue-700"
+                      >
+                        <FileSignature className="w-4 h-4 mr-2" /> Generate
+                        Agreement
+                      </Button>
+                    )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
           <div className="flex gap-3 pt-4 border-t">
             {onInitiateAgreement && (
