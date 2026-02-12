@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Inter } from "next/font/google";
 import { Save, X, Loader2 } from "lucide-react";
@@ -64,9 +64,25 @@ export function PublicationDetails({
   const [languagesLoading, setLanguagesLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const lastInitialKeyRef = useRef<string>("");
+  
+
+const getInitialKey = (d?: PublicationDetailsData) =>
+  d
+    ? JSON.stringify([
+        d.newspaperName,
+        d.establishedYear,
+        d.language,
+        d.languageId,
+        d.schedule,
+        d.readership,
+        d.circulation,
+        d.description,
+        d.logo,
+      ])
+    : "";
 
   // ✅ CHARACTER COUNTER FOR DESCRIPTION
-  const MAX_DESCRIPTION_LENGTH = 200;
   const descriptionLength = formData.description?.length || 0;
 
   // Load languages from API
@@ -134,17 +150,28 @@ export function PublicationDetails({
       setLanguagesLoading(false);
     }
   };
+  
 
   // Update formData when initialData changes (from parent)
-  useEffect(() => {
-    if (initialData) {
-      console.log(
-        "📥 PublicationDetails received initialData from parent:",
-        initialData,
-      );
-      setFormData(initialData);
-    }
-  }, [initialData]);
+ useEffect(() => {
+  if (!initialData) return;
+
+  // ✅ if user has started editing, don't overwrite their typing
+  if (isDirtyRef.current) return;
+
+  const incomingKey = getInitialKey(initialData);
+  const currentKey = getInitialKey(formData);
+
+  // ✅ if already same, do nothing
+  if (incomingKey === currentKey) return;
+
+  // ✅ prevent loop if parent sends same content repeatedly
+  if (incomingKey === lastInitialKeyRef.current) return;
+
+  lastInitialKeyRef.current = incomingKey;
+  setFormData(initialData);
+  setHasChanges(false);
+}, [initialData]); // keep only initialData
 
   // Track changes
   useEffect(() => {
@@ -159,51 +186,37 @@ export function PublicationDetails({
   }, [formData, initialData]);
 
   // Real-time update effect
-  useEffect(() => {
-    if (onUpdate && !isInitialSetup) {
-      onUpdate(formData);
-    }
-  }, [formData, onUpdate, isInitialSetup]);
-
-  const handleInputChange = (
-    field: keyof PublicationDetailsData,
-    value: string,
-  ) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
+ useEffect(() => {
+  if (!onUpdate || isInitialSetup) return;
+  if (!hasChanges) return;          // ✅ only after user changes
+  onUpdate(formData);
+}, [formData, onUpdate, isInitialSetup, hasChanges]);
+const handleInputChange = (field: keyof PublicationDetailsData, value: string) => {
+  isDirtyRef.current = true;
+  setFormData((prev) => ({ ...prev, [field]: value }));
+};
 
   // ✅ DESCRIPTION HANDLER WITH CHARACTER LIMIT
   const handleDescriptionChange = (value: string) => {
     // Only update if within character limit
-    if (value.length <= MAX_DESCRIPTION_LENGTH) {
       handleInputChange("description", value);
-    }
   };
 
-  const handleLanguageChange = (languageId: string) => {
-    // Find the language by ID
-    const selectedLang = languages.find((lang) => lang.id === languageId);
+ const handleLanguageChange = (languageId: string) => {
+  isDirtyRef.current = true;
 
-    if (selectedLang) {
-      setFormData((prev) => ({
-        ...prev,
-        language: selectedLang.name,
-        languageId: selectedLang.id,
-      }));
-      console.log(
-        `Selected language: ${selectedLang.name} (${selectedLang.id})`,
-      );
-    } else {
-      setFormData((prev) => ({
-        ...prev,
-        language: "",
-        languageId: "",
-      }));
-    }
-  };
+  const selectedLang = languages.find((lang) => lang.id === languageId);
+
+  if (selectedLang) {
+    setFormData((prev) => ({
+      ...prev,
+      language: selectedLang.name,
+      languageId: selectedLang.id,
+    }));
+  } else {
+    setFormData((prev) => ({ ...prev, language: "", languageId: "" }));
+  }
+};
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -226,7 +239,6 @@ export function PublicationDetails({
         await agencyProfileAPI.updatePublicationDetails(apiPayload);
 
       console.log("✅ Profile updated successfully:", updatedProfile);
-
       // Extract language name and ID from response
       const languageName =
         updatedProfile.languages && updatedProfile.languages.length > 0
@@ -269,13 +281,13 @@ export function PublicationDetails({
       setIsSaving(false);
     }
   };
-
-  const handleDiscard = () => {
-    if (initialData) {
-      setFormData(initialData);
-      setHasChanges(false);
-    }
-  };
+const isDirtyRef = useRef(false);
+const handleDiscard = () => {
+  if (!initialData) return;
+  isDirtyRef.current = false;
+  setFormData(initialData);
+  setHasChanges(false);
+};
 
   return (
     <motion.div
@@ -442,22 +454,15 @@ export function PublicationDetails({
               onChange={(e) => handleDescriptionChange(e.target.value)}
               placeholder="Leading Kannada newspaper with extensive reach across Karnataka. Specializing in breaking news, politics, and business coverage."
               rows={4}
-              maxLength={MAX_DESCRIPTION_LENGTH}
               className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white resize-none placeholder:text-slate-400 transition-all font-normal"
             />
             <div className="flex justify-between items-center mt-2">
               <p className="text-xs font-normal text-slate-500 dark:text-gray-400">
                 Brief description of your publication and its coverage areas
               </p>
-              <span className={`text-xs font-medium ${
-                descriptionLength >= MAX_DESCRIPTION_LENGTH 
-                  ? 'text-red-500' 
-                  : descriptionLength >= MAX_DESCRIPTION_LENGTH * 0.9
-                  ? 'text-amber-500'
-                  : 'text-slate-400 dark:text-gray-500'
-              }`}>
-                {descriptionLength}/{MAX_DESCRIPTION_LENGTH}
-              </span>
+              <span className={`text-xs font-medium ...`}>
+  {descriptionLength}
+</span>
             </div>
           </div>
 

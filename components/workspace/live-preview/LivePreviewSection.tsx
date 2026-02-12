@@ -502,13 +502,13 @@ export default function LivePreviewSection({
   return (
     <div className="space-y-6">
       {/* Newspaper Header */}
-      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/10 dark:to-indigo-900/10 rounded-xl p-4 md:p-6 border-2 border-blue-200 dark:border-blue-800">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
-          <div>
-            <h2 className={ui.h2}>
+      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/10 dark:to-indigo-900/10 rounded-xl px-4 py-3 md:px-5 md:py-4 border-2 border-blue-200 dark:border-blue-800">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2 mb-3">
+          <div className="space-y-2">
+            <h1 className={ui.h2}>
               {publicationData?.newspaperName?.trim() || "Publication"}
-            </h2>
-            <div className="flex flex-wrap gap-3 md:gap-4 text-xs md:text-sm text-gray-600 dark:text-gray-400">
+            </h1>
+            <div className="flex flex-wrap gap-4 md:gap-6 text-xs md:text-sm text-gray-600 dark:text-gray-400">
               <div className="flex items-center gap-1.5">
                 <Newspaper className="w-4 h-4" />
                 <span>{publicationData?.schedule || "—"}</span>
@@ -529,15 +529,14 @@ export default function LivePreviewSection({
               </div>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white">
+          <span className="px-3 py-1 mt-3 rounded-md text-xs font-semibold bg-emerald-600 text-white flex-shrink-0">
             Live Preview
           </span>
         </div>
-        <p className={ui.body}>
+        <p className="text-sm text-slate-500 dark:text-gray-400 leading-relaxed line-clamp-2">
           {publicationData?.description?.trim() || "No description provided."}
         </p>
       </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
         {/* Select Ad Format */}
         <div className="lg:col-span-1 bg-white dark:bg-gray-900 rounded-xl p-4 md:p-6 border-2 border-gray-200 dark:border-gray-800 max-h-[800px] overflow-y-auto">
