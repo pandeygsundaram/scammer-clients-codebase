@@ -7,6 +7,7 @@ import type { BaseProfileFormData } from "./baseProfile";
 
 export interface CastProfileFormData extends BaseProfileFormData {
     playing_age_min: number;
+    image: string;
     playing_age_max: number;
     ethnicity: string;
     user_type: string;

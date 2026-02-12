@@ -6,8 +6,9 @@ import { Checkbox } from "@/components/cast-crew/ui/checkbox";
 import { Badge } from "@/components/cast-crew/ui/badge";
 import { Button } from "@/components/cast-crew/ui/button";
 import { Separator } from "@/components/cast-crew/ui/seperator";
-import { Settings } from "lucide-react";
+import { Settings, X } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
+import { ProfileSectionCard } from "@/components/cast-crew/lib/custom-ui/ProfileSectionCard";
 
 interface Props {
   formData: {
@@ -83,125 +84,132 @@ export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
   /* -------------------- UI -------------------- */
 
   return (
-    <Card className="p-5 rounded-xl border border-zinc-200 shadow-sm bg-white space-y-6">
-      {/* HEADER */}
-      <div className="flex items-center gap-2 pb-4 border-b border-zinc-100">
-        <h3 className="text-zinc-900 font-bold text-lg tracking-tight">
-          Equipment & Gear Operation
-        </h3>
-      </div>
-
-      {/* SELECTED EQUIPMENT */}
-      {formData.equipments?.length > 0 && (
-        <div className="p-3 bg-zinc-50 border rounded">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-zinc-700">
-              Selected Equipment ({formData.equipments.length})
-            </p>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 text-xs text-red-600"
-              onClick={clearAll}
-            >
-              Clear All
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {formData.equipments.map((id) => (
-              <Badge
-                key={id}
-                variant="secondary"
-                className="text-xs cursor-pointer"
+    <ProfileSectionCard title="Equipment & Gear Operation">
+      <Card className="p-5 rounded-xl border border-zinc-200 shadow-sm bg-white space-y-6">
+        {/* SELECTED EQUIPMENT */}
+        {formData.equipments?.length > 0 && (
+          <div className="p-3 border rounded">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-zinc-700">
+                Selected Equipment ({formData.equipments.length})
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 text-xs text-red-600"
+                onClick={clearAll}
               >
-                {getEquipmentNameById(id)}
-                <button
-                  onClick={() => toggleEquipment(id)}
-                  className="ml-1 hover:text-red-600"
+                Clear All
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {formData.equipments.map((id) => (
+                <div
+                  key={id}
+                  className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-sm text-sm shadow-sm group hover:border-zinc-300 transition-colors"
                 >
-                  ×
+                  <span className="font-medium text-zinc-900">
+                    {getEquipmentNameById(id)}
+                  </span>
+
+                  <button
+                    onClick={() => toggleEquipment(id)}
+                    className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                    aria-label={`Remove ${getEquipmentNameById(id)}`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* CATEGORY TABS */}
+        <div className="border-b border-zinc-200">
+          <div className="flex items-center overflow-x-auto no-scrollbar">
+            {categories.map((cat, index) => (
+              <div key={cat.id} className="flex items-center shrink-0">
+                <button
+                  onClick={() => setActiveCategoryId(cat.id)}
+                  className={`relative px-8 pb-2.5 text-sm font-semibold transition-all whitespace-nowrap ${
+                    activeCategoryId === cat.id
+                      ? "text-[#007FFF]"
+                      : "text-zinc-500 hover:text-zinc-900"
+                  }`}
+                >
+                  {cat.name}
+                  {activeCategoryId === cat.id && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#007FFF] rounded-t-full" />
+                  )}
                 </button>
-              </Badge>
+                {index < categories.length - 1 && (
+                  <div className="h-4 w-px bg-zinc-300" />
+                )}
+              </div>
             ))}
           </div>
         </div>
-      )}
 
-      {/* CATEGORY TABS */}
-      <div className="border-b border-zinc-200">
-        <div className="flex items-center overflow-x-auto no-scrollbar">
-          {categories.map((cat, index) => (
-            <div key={cat.id} className="flex items-center shrink-0">
-              <button
-                onClick={() => setActiveCategoryId(cat.id)}
-                className={`relative px-8 pb-2.5 text-sm font-semibold transition-all whitespace-nowrap ${
-                  activeCategoryId === cat.id
-                    ? "text-[#007FFF]"
-                    : "text-zinc-500 hover:text-zinc-900"
-                }`}
-              >
-                {cat.name}
-                {activeCategoryId === cat.id && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#007FFF] rounded-t-full" />
-                )}
-              </button>
-              {index < categories.length - 1 && (
-                <div className="h-4 w-px bg-zinc-300" />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+        {/* EQUIPMENT LIST */}
+        <div className="">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-zinc-900 font-medium text-sm">
+              {activeCategory?.name}
+            </h4>
+          </div>
 
-      {/* EQUIPMENT LIST */}
-      <div className="min-h-62">
-        <div className="flex items-center justify-between mb-3">
-          <h4 className="text-zinc-900 font-medium text-sm">
-            {activeCategory?.name}
-          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {activeCategory?.crew_equipment.map((eq) => {
+              const selected = isSelected(eq.id);
+
+              return (
+                <label
+                  key={eq.id}
+                  className={`relative flex items-center justify-between px-3 py-2 rounded-lg border transition-all cursor-pointer select-none ${
+                    selected
+                      ? "border-gray-100 bg-zinc-50/50 shadow-sm"
+                      : "border-zinc-200 bg-white hover:shadow-sm"
+                  }`}
+                >
+                  <span className="text-sm font-medium text-zinc-900">
+                    {eq.name}
+                  </span>
+
+                  <Checkbox
+                    checked={selected}
+                    onCheckedChange={() => toggleEquipment(eq.id)}
+                    className={`w-4 h-4 transition-colors ${
+                      selected
+                        ? "data-[state=checked]:bg-[#007FFF] data-[state=checked]:border-[#007FFF]"
+                        : ""
+                    }`}
+                  />
+                </label>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          {activeCategory?.crew_equipment.map((eq) => (
-            <label
-              key={eq.id}
-              className={`relative flex items-center justify-between p-3.5 rounded-xl border transition-all cursor-pointer select-none ${
-                isSelected(eq.id)
-                  ? "border-[#007FFF] bg-[#007FFF]/5 shadow-sm"
-                  : "border-zinc-200 bg-white hover:border-[#007FFF] hover:shadow-sm"
-              }`}
-            >
-              <span className="text-sm font-semibold text-zinc-900">
-                {eq.name}
-              </span>
-              <Checkbox
-                checked={isSelected(eq.id)}
-                onCheckedChange={() => toggleEquipment(eq.id)}
-                className="w-5 h-5"
-              />
-            </label>
-          ))}
-        </div>
-      </div>
+        <Separator />
 
-      <Separator />
-
-      {/* INFO */}
-      <div className="bg-blue-50/50 rounded-lg border border-blue-100 p-3 flex items-start gap-2.5">
-        <div className="bg-blue-100 rounded-full p-1 mt-0.5">
-          <Settings className="w-3.5 h-3.5 text-[#007FFF]" />
+        {/* INFO */}
+        <div className="bg-blue-50/50 rounded-lg border border-blue-100 p-3 flex items-start gap-2.5">
+          <div className="bg-blue-100 rounded-full p-1 mt-0.5">
+            <Settings className="w-3.5 h-3.5 text-[#007FFF]" />
+          </div>
+          <div>
+            <h5 className="text-[#007FFF] font-medium text-xs uppercase tracking-wide mb-0.5">
+              Equipment Proficiency
+            </h5>
+            <p className="text-blue-700/80 text-sm leading-relaxed">
+              Select the professional gear you are certified to operate. This
+              helps productions match you with the right technical requirements.
+            </p>
+          </div>
         </div>
-        <div>
-          <h5 className="text-[#007FFF] font-medium text-xs uppercase tracking-wide mb-0.5">
-            Equipment Proficiency
-          </h5>
-          <p className="text-blue-700/80 text-sm leading-relaxed">
-            Select the professional gear you are certified to operate. This
-            helps productions match you with the right technical requirements.
-          </p>
-        </div>
-      </div>
-    </Card>
+      </Card>
+    </ProfileSectionCard>
   );
 }
