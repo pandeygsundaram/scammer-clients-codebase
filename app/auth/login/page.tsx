@@ -5,6 +5,9 @@
 import { useState, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { api } from "@/shared/lib/api/client";
+import { useAppDispatch } from "@/shared/store/hooks";
+import { setProfile } from "@/components/cast-crew/redux/castCrewSlice";
 
 export default function LoginPage() {
   const [step, setStep] = useState<"phone" | "otp">("phone");
@@ -19,7 +22,7 @@ export default function LoginPage() {
   const { data: session, status } = useSession();
   const [hasRedirected, setHasRedirected] = useState(false);
   const [accountType, setaccountType] = useState("");
-
+  const dispatch = useAppDispatch();
   // Store token in localStorage when session is authenticated
   useEffect(() => {
     if (status === "authenticated" && session) {
@@ -68,9 +71,13 @@ export default function LoginPage() {
           "✅ Existing user - redirecting to homepage (their respective dashboard)",
         );
         switch (accountType) {
-          case "Cast & Crew":
+          case "Cast & Crew": {
+            api
+              .get("/accounts/user-account/")
+              .then((res) => dispatch(setProfile(res)));
             window.location.href = "/cast-crew/settings";
             break;
+          }
 
           case "Producer":
             window.location.href = "/producer/dashboard";
