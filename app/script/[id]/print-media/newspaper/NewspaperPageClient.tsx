@@ -346,7 +346,7 @@ const url = `${API_BASE_URL}/api/newspaper/newsagency-listing?${params.toString(
         animate={{ marginLeft: sidebarExpanded ? 480 : 220 }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
-        <div className="pt-35">
+        <div className="pt-30">
           {/* Content Header */}
           <div className="bg-white dark:bg-card px-6 py-4 border-b border-[rgba(0,0,0,0.1)] dark:border-border relative z-[1]">
             <div className="flex flex-col gap-1">
