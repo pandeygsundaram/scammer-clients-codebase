@@ -292,20 +292,17 @@ export function TopBar({
   };
 
   // ✅ Logout — same as ScriptTopbar
-  const handleLogout = async () => {
-    try {
-      setShowUserMenu(false);
-      clearAuthData();
-      await handleSignOut();
-      toast.success("Logged out successfully");
-      router.push("/auth/login");
-    } catch (error) {
-      console.error("❌ Error during logout:", error);
-      toast.error("Logout encountered an issue, redirecting...");
-      router.push("/auth/login");
-    }
-  };
+ const handleLogout = async () => {
+  try {
+    setShowUserMenu(false);
 
+    await handleSignOut();          // ✅ same as ScriptTopbar
+    router.push("/auth/login");     // ✅ same as ScriptTopbar
+  } catch (e) {
+    console.error("Logout error", e);
+    router.push("/auth/login");
+  }
+};
   /*
    * ============================================================
    * Z-INDEX HIERARCHY (keep in sync across all components):

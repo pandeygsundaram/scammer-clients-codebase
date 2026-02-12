@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Inter } from "next/font/google";
 import {
@@ -201,9 +201,20 @@ export default function WorkspacePage() {
     toast.success("Publication profile created! Your workspace is ready.");
   };
 
-  const handlePublicationUpdate = (details: PublicationDetailsData) => {
-    setPublicationData(details);
-  };
+const isSamePublication = (a: PublicationDetailsData, b: PublicationDetailsData) =>
+  a.newspaperName === b.newspaperName &&
+  a.establishedYear === b.establishedYear &&
+  a.language === b.language &&
+  a.languageId === b.languageId &&
+  a.schedule === b.schedule &&
+  a.readership === b.readership &&
+  a.circulation === b.circulation &&
+  a.description === b.description &&
+  a.logo === b.logo;
+
+const handlePublicationUpdate = useCallback((details: PublicationDetailsData) => {
+  setPublicationData((prev) => (isSamePublication(prev, details) ? prev : details));
+}, []);
 
   if (isLoadingSetup) {
     return (

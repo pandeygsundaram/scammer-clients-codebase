@@ -255,63 +255,84 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
 
             return (
               <motion.div
-                key={format.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.03 }}
-                className="p-5 rounded-xl border border-slate-100 bg-white shadow-sm hover:shadow-md hover:border-[#D6E4FF] transition-all"
-              >
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex items-start gap-3">
-                    {/* Rank Badge */}
-                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#F0F5FF] text-[#4880FF] flex items-center justify-center text-xs font-bold">
-                      {index + 1}
-                    </div>
-                    
-                    <div>
-                      {/* Format Name */}
-                      <h4 className="text-base font-medium text-slate-900">
-                        {displayName}
-                      </h4>
-                      
-                      {/* Dimensions */}
-                      <p className="text-xs text-slate-500 mt-1 font-normal">
-                        {dimensionsDisplay}
-                        {totalArea > 0 && (
-                          <span className="text-slate-400"> • {totalArea.toFixed(2)} sq cm</span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
+  key={format.id}
+  initial={{ opacity: 0, y: 10 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ delay: index * 0.03 }}
+  className="p-5 rounded-xl border border-slate-100 bg-white shadow-sm hover:shadow-md hover:border-[#D6E4FF] transition-all"
+>
+  {/* TOP (same spacing as before) */}
+  <div className="flex justify-between items-start mb-3">
+    <div className="flex items-start gap-3">
+      {/* Rank Badge (same size as before) */}
+      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#F0F5FF] text-[#4880FF] flex items-center justify-center text-xs font-bold">
+        {index + 1}
+      </div>
 
-                  <div className="flex items-center gap-2">
-                    {/* Format Type Badge */}
-                    <span className="text-[10px] font-medium border border-[#D6E4FF] text-slate-600 bg-[#F0F5FF] px-2 py-0.5 rounded whitespace-nowrap">
-                      {formatType}
-                    </span>
-                  </div>
-                </div>
+      <div>
+        {/* Name (same typography as before) */}
+        <h4 className="text-base font-bold text-slate-900">
+          {displayName}
+        </h4>
 
-                {/* ❌ REMOVED: Category Badge Visual Display Only */}
-                {/* All category data and logic is still calculated above */}
+        {/* Dimensions (same typography as before) */}
+        <p className="text-sm text-slate-600 mt-1 font-normal">
+          {dimensionsDisplay}
+          {totalArea > 0 && (
+            <span className="text-slate-600">
+              {" "}
+              • {totalArea.toFixed(2)} sq cm
+            </span>
+          )}
+        </p>
+      </div>
+    </div>
 
-                {/* Price Section */}
-                <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-normal text-slate-600">
-                      {isCustom ? "Total Price" : "Base Price"}
-                    </span>
-                    <span className="text-sm font-semibold text-slate-900">
-                      ₹{Math.round(priceDisplay).toLocaleString("en-IN")}
-                    </span>
-                  </div>
-                  {isCustom && (
-                    <p className="text-[10px] text-slate-500 mt-1 font-normal">
-                      {priceLabel}
-                    </p>
-                  )}
-                </div>
-              </motion.div>
+    {/* Type badge (same as before) */}
+    <div className="flex items-center gap-2">
+      <span className="text-[10px] font-medium border border-[#D6E4FF] text-slate-600 bg-[#F0F5FF] px-2 py-0.5 rounded whitespace-nowrap">
+        {formatType}
+      </span>
+    </div>
+  </div>
+
+  {/* Divider like screenshot but subtle */}
+  <div className="h-px bg-slate-100 my-3" />
+
+  {/* BOTTOM (price row) */}
+  <div className="flex items-center justify-between">
+    {/* Price big, but not too big (match card scale) */}
+    <div className="text-lg font-semibold text-slate-900">
+      <span className={inter.className}>₹</span>
+      {Math.round(priceDisplay).toLocaleString("en-IN")}
+    </div>
+    {/* Time optional (kept small to match original card) */}
+    {format.created_at && (
+      <div className="flex items-center gap-2 text-slate-500 font-normal">
+        <svg
+          className="w-3 h-3"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M8 7V3M16 7V3M4 11H20M6 5H18C19.1046 5 20 5.89543 20 7V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V7C4 5.89543 4.89543 5 6 5Z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+
+        <span className="text-[12px]">
+          {new Date(format.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+        </span>
+      </div>
+    )}
+  </div>
+</motion.div>
             );
           })}
         </div>
