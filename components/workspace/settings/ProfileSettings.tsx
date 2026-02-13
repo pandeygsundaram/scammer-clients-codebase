@@ -136,8 +136,8 @@ export default function ProfileSettings({
   ]);
 
   // ── character counter for About Company Bio
-  const MAX_BIO_LENGTH = 100;
-  const bioLength = formData.about_company?.length || 0;
+const bioLength = formData.about_company?.length || 0;
+
 
   // ── completion
   const completionPercentage = React.useMemo(() => {
@@ -211,11 +211,9 @@ export default function ProfileSettings({
     }));
 
   // Handler for About Company Bio with character limit
-  const handleBioChange = (value: string) => {
-    if (value.length <= MAX_BIO_LENGTH) {
-      set('about_company', value);
-    }
-  };
+ const handleBioChange = (value: string) => {
+  set('about_company', value);
+};
 
   // ─── save
   const handleSave = async () => {
@@ -424,23 +422,15 @@ export default function ProfileSettings({
                       onChange={e => handleBioChange(e.target.value)} 
                       placeholder="Describe your agency… in 100 words" 
                       rows={3}
-                      maxLength={MAX_BIO_LENGTH}
                       className="w-full px-3 py-2 text-sm rounded-md border border-zinc-200 bg-transparent shadow-sm transition-colors placeholder:text-zinc-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#007FFF] resize-none" 
                     />
                     <div className="flex justify-between items-center mt-1">
                       <p className="text-xs text-zinc-400">
                         Brief description of your agency
                       </p>
-                      <span className={cn(
-                        'text-xs font-medium',
-                        bioLength >= MAX_BIO_LENGTH 
-                          ? 'text-red-500' 
-                          : bioLength >= MAX_BIO_LENGTH * 0.9
-                          ? 'text-amber-500'
-                          : 'text-zinc-400'
-                      )}>
-                        {bioLength}/{MAX_BIO_LENGTH}
-                      </span>
+                     <span className="text-xs font-medium text-zinc-400">
+  {bioLength} characters
+</span>
                     </div>
                   </div>
 

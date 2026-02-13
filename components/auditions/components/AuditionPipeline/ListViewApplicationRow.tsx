@@ -29,23 +29,25 @@ import {
 import { cn } from "../ui/utils";
 import { STATUS_OPTIONS } from "./constants";
 import { APPLICATION_CARD_ITEM_TYPE } from "./ApplicationCard";
-import type { PipelineApplication } from "./types";
+import { mapRawToPipelineApplication } from "../../lib/utils/audition";
 
 export interface ListViewApplicationRowProps {
-  application: PipelineApplication;
-  onSelect: (app: PipelineApplication) => void;
+  subapplication: any;
+  onSelect: (app: any) => void;
   onMove: (id: string, newStatus: string) => void;
   isSelected?: boolean;
   onToggleSelect?: (appId: string) => void;
 }
 
 export function ListViewApplicationRow({
-  application,
+  subapplication,
   onSelect,
   onMove,
   isSelected,
   onToggleSelect,
 }: ListViewApplicationRowProps) {
+  const application = mapRawToPipelineApplication(subapplication) || null;
+
   const [{ isDragging }, drag] = useDrag(() => ({
     type: APPLICATION_CARD_ITEM_TYPE,
     item: { id: application.id, status: application.status },
@@ -61,7 +63,7 @@ export function ListViewApplicationRow({
     >
       <div
         className={cn(
-          "flex items-center gap-1.5 px-5 py-3.5 bg-white hover:bg-slate-50/80 transition-all cursor-pointer group relative",
+          "flex items-center gap-16 justify-start px-5 py-3.5 bg-white hover:bg-slate-50/80 transition-all cursor-pointer group relative",
           "border-b border-slate-100/80",
           isSelected && "bg-blue-50/40 hover:bg-blue-50/60 border-blue-100",
         )}
@@ -76,7 +78,7 @@ export function ListViewApplicationRow({
           />
         )}
 
-        <div className="flex items-center gap-3.5 w-[260px] shrink-0">
+        <div className="flex items-center gap-3.5 shrink-0">
           <Avatar className="w-10 h-10 border-2 border-slate-200 shadow-sm ring-1 ring-slate-100">
             <AvatarImage src={application.applicantPhoto} />
             <AvatarFallback className="bg-gradient-to-br from-slate-100 to-slate-50 text-slate-700 font-semibold text-sm">
@@ -89,7 +91,9 @@ export function ListViewApplicationRow({
             </div>
             <div className="flex items-center gap-2 text-[11px] text-slate-500">
               <span className="font-medium">
-                {application.ageMin}-{application.ageMax} yrs
+                {application.ageMin && application.ageMax
+                  ? `${application.ageMin}-${application.ageMax} yrs`
+                  : "—"}
               </span>
               <span className="w-1 h-1 rounded-full bg-slate-300" />
               <span className="capitalize">{application.gender}</span>
@@ -97,31 +101,35 @@ export function ListViewApplicationRow({
           </div>
         </div>
 
-        <div className="w-[100px] shrink-0 text-[13px] text-slate-600 flex items-center gap-2">
+        <div className=" shrink-0 text-[13px] text-slate-600 flex items-center gap-2">
           <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>
-            {application.experience?.match(/(\d+)/)?.[0]
-              ? `${application.experience.match(/(\d+)/)?.[0]} Yrs`
-              : application.experience}
+            {typeof application.experience === "string" &&
+            /\d+/.test(application.experience)
+              ? `${application.experience.match(/\d+/)?.[0]}`
+              : String(application.experience ?? "—")}
+            {" yrs"}
           </span>
         </div>
 
-        <div className="w-[200px] shrink-0 text-[13px] text-slate-600 flex items-center gap-2.5">
+        <div className=" shrink-0 text-[13px] text-slate-600 flex items-center gap-2.5">
           <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
-          <span className="truncate">{application.location}</span>
+          <span className="truncate">{application.location || "—"}</span>
         </div>
 
-        <div className="w-[150px] shrink-0 text-[12px] text-slate-500 flex items-center gap-2">
+        <div className=" shrink-0 text-[12px] text-slate-500 flex items-center gap-2">
           <Clock className="w-3.5 h-3.5 text-slate-400" />
           <span>
-            {new Date(application.appliedDate).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-            })}
+            {application.appliedDate
+              ? new Date(application.appliedDate).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                })
+              : "—"}
           </span>
         </div>
 
-        <div className="flex-1 flex items-center gap-2 justify-end">
+        <div className="flex-1 flex items-center gap-2">
           <Select
             value={application.status}
             onValueChange={(value) => onMove(application.id, value)}
