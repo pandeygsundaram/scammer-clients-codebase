@@ -28,6 +28,8 @@ import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import toast from "react-hot-toast";
 import { Poppins } from "next/font/google";
 import { persistor } from "@/shared/store/store";
+import { useAppDispatch } from "@/shared/store/hooks";
+import { setProfile } from "../cast-crew/redux/castCrewSlice";
 
 const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
@@ -176,6 +178,7 @@ export function TopBar({
 
   const displayPageName = pageName || pageNames[pathname] || "Project";
   const displayMovieName = movieName || "Project";
+  const dispatch = useAppDispatch();
 
   // Scroll behavior
   useEffect(() => {
@@ -295,26 +298,17 @@ export function TopBar({
   };
 
   // ✅ Logout — same as ScriptTopbar
-  const handleLogout = async () => {
-    try {
-      setShowUserMenu(false);
+ const handleLogout = async () => {
+  try {
+    setShowUserMenu(false);
 
-      clearAuthData();
-      console.log("✅ User logged out - localStorage cleared");
-
-      await persistor.purge(); // 👈 clears redux-persist storage
-      console.log("✅ Redux persisted store cleared");
-
-      await handleSignOut();
-      toast.success("Logged out successfully");
-      router.push("/auth/login");
-    } catch (error) {
-      console.error("❌ Error during logout:", error);
-      toast.error("Logout encountered an issue, redirecting...");
-      router.push("/auth/login");
-    }
-  };
-
+    await handleSignOut();          // ✅ same as ScriptTopbar
+    router.push("/auth/login");     // ✅ same as ScriptTopbar
+  } catch (e) {
+    console.error("Logout error", e);
+    router.push("/auth/login");
+  }
+};
   /*
    * ============================================================
    * Z-INDEX HIERARCHY (keep in sync across all components):

@@ -12,7 +12,6 @@ import * as React from "react";
 import { Button } from "../../../ui/button";
 import { Input } from "../../../ui/input";
 import { Label } from "../../../ui/label";
-import { Textarea } from "../../../ui/textarea";
 import {
   Select,
   SelectContent,
@@ -35,14 +34,12 @@ import { api } from "@/shared/lib/api/client";
 import { projectSetupService } from "@/components/auditions/lib";
 import Image from "next/image";
 
-/* ================= TYPES ================= */
-
 interface Option {
   id: string;
   name: string;
 }
 
-interface CrewProject {
+export interface CrewProject {
   id: string;
   title: string;
   role: string;
@@ -57,10 +54,7 @@ interface CrewProject {
   image?: string;
 }
 
-/* ================= COMPONENT ================= */
-
-export function CrewProjects() {
-  const [projects, setProjects] = useState<CrewProject[]>([]);
+export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
   const [projectTypes, setProjectTypes] = useState<Option[]>([]);
   const [roleCategories, setRoleCategories] = useState<Option[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -91,46 +85,11 @@ export function CrewProjects() {
 
   console.log("FORM_DATA", formData);
 
-  /* ================= LOAD DATA ================= */
-
   useEffect(() => {
     fetchProjects();
     loadProjectTypes();
     loadRoleCategories();
   }, []);
-
-  const fetchProjects = async () => {
-    const res: any = await api.get("/accounts/filmography/");
-    const data = res.results;
-
-    setProjects(
-      data.map((item: any) => ({
-        id: item.id,
-        title: item.project_title,
-        role: item.character_name,
-
-        // ✅ FIXED
-        projectType: item.category?.name ?? "",
-
-        roleCategory: item.role_category?.name ?? "",
-
-        month: item.month,
-        year: String(item.year),
-
-        productionHouse: item.production,
-        platform: item.project_link,
-        description: item.stats,
-
-        // status is string here, keep safe anyway
-        status:
-          typeof item.status === "string"
-            ? item.status
-            : (item.status?.name ?? ""),
-
-        image: item.image,
-      })),
-    );
-  };
 
   const loadProjectTypes = async () => {
     const res: any = await projectSetupService.loadProjectTypes();
@@ -143,8 +102,6 @@ export function CrewProjects() {
     );
     setRoleCategories(res.results || []);
   };
-
-  /* ================= FORM HELPERS ================= */
 
   const resetForm = () => {
     setFormData({
@@ -164,8 +121,6 @@ export function CrewProjects() {
     setIsOpen(false);
   };
 
-  /* ================= SUBMIT ================= */
-
   const submitProject = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -182,7 +137,7 @@ export function CrewProjects() {
     fd.append("status", formData.status);
 
     if (formData.file) {
-      fd.append("file", formData.file);
+      fd.append("image", formData.file);
     }
 
     if (editingId) {
@@ -194,14 +149,10 @@ export function CrewProjects() {
     resetForm();
   };
 
-  /* ================= DELETE ================= */
-
   const deleteProject = async (id: string) => {
     await api.delete(`/accounts/filmography/${id}/`);
-    setProjects((prev) => prev.filter((p) => p.id !== id));
+    setProjects((prev: any) => prev.filter((p: any) => p.id !== id));
   };
-
-  /* ================= EDIT ================= */
 
   const editProject = (p: CrewProject) => {
     setFormData({
@@ -221,7 +172,7 @@ export function CrewProjects() {
     setIsOpen(true);
   };
 
-  const filteredProjects = projects.filter((p) => {
+  const filteredProjects = projects.filter((p: any) => {
     const matchesSearch =
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -236,13 +187,12 @@ export function CrewProjects() {
   });
 
   const availableYears = Array.from(
-    new Set(projects.map((p) => p.year).filter(Boolean)),
+    new Set(projects.map((p: any) => p.year).filter(Boolean)),
   ).sort((a, b) => Number(b) - Number(a));
 
-  /* ================= UI ================= */
-
   return (
-    <Card className="shadow-sm border-zinc-200 rounded-xl">
+    <Card className="w-[78vw] shadow-sm border-zinc-200 rounded-xl">
+      {/* // <Card className="shadow-sm border-zinc-200 rounded-xl"> */}
       {/* HEADER */}
       <CardHeader className="flex flex-row items-center justify-between pb-4">
         <div className="space-y-1">
@@ -325,7 +275,7 @@ export function CrewProjects() {
                     <SelectContent>
                       <SelectItem value="all">All Years</SelectItem>
 
-                      {availableYears.map((year) => (
+                      {availableYears.map((year: any) => (
                         <SelectItem key={year} value={year}>
                           {year}
                         </SelectItem>
@@ -651,40 +601,38 @@ export function CrewProjects() {
       {/* LIST */}
       <CardContent>
         <div className="flex flex-col gap-4 mt-6">
-          {filteredProjects.map((p) => (
+          {filteredProjects.map((p: any) => (
             <div
               key={p.id}
-              className="group flex items-center p-4 bg-white border border-zinc-200 rounded-2xl shadow-sm hover:shadow-md transition-all"
+              className="group flex items-center p-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm hover:shadow-md transition-all"
             >
               {/* DATE */}
               {/* <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100"> */}
-              <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100">
+              <div className="flex flex-col items-center min-w-20 pr-5 pl-3 border-r border-zinc-100">
                 <span className="text-[10px] text-center font-bold text-zinc-400 uppercase tracking-wider">
                   {p.month}
                 </span>
-                <span className="text-2xl font-bold text-zinc-900 leading-none">
+                <span className="text-xl font-semibold text-zinc-900 leading-none">
                   {p.year}
                 </span>
               </div>
 
               {/* INFO */}
               <div className="flex-1 px-6">
-                <h3 className="text-lg font-bold text-zinc-900 mb-0.5 group-hover:text-[#007FFF] transition-colors">
+                <h3 className="text-lg font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
                   {p.title}
                 </h3>
-                <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-                  <p className="text-sm text-zinc-500 font-medium">
-                    {p.projectType}
-                  </p>
-                  <span className="text-gray-500 text-xs">•</span>
-                  <p className="text-sm text-zinc-500 font-medium">{p.role}</p>
+                <div className="flex flex-wrap font-medium text-sm items-center gap-x-1">
+                  <p className="text-zinc-500">{p.projectType}</p>
+                  <span className="text-gray-500 text-sm">•</span>
+                  <p className="text-zinc-500">{p.role}</p>
                 </div>
               </div>
 
               {/* META */}
               <div className="flex items-center mr-6">
                 <div className="text-right flex flex-col items-end">
-                  <span className="block text-xs font-bold text-zinc-900 leading-tight">
+                  <span className="block text-xs font-semibold text-zinc-900 leading-tight">
                     {p.productionHouse}
                   </span>
                   <span className="block text-[10px] text-zinc-400 font-medium uppercase tracking-wide mt-1">
@@ -700,9 +648,11 @@ export function CrewProjects() {
 
               {/* IMAGE */}
               <div className="h-16 w-24 rounded-lg overflow-hidden border border-zinc-100">
-                <img
-                  src={p.image ?? "#"}
+                <Image
+                  src={p.image || "/avatar-placeholder.png"}
                   alt={p.title}
+                  width={112}
+                  height={112}
                   className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
                 />
               </div>

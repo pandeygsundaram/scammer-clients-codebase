@@ -293,7 +293,7 @@ export default function ProductionJobs({
 
                         <Link
                           href={`/cast-crew/audition-jobs/${production.id}`}
-                          target="_blank"
+                          // target="_blank"
                           rel="noopener noreferrer"
                           className="group cursor-pointer relative h-8 px-3 text-[rgb(66,66,77)] bg-transparent hover:text-zinc-900 text-xs font-bold transition-colors flex items-center gap-1.5 text-[14px]"
                         >
