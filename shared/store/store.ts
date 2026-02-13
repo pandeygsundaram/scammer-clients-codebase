@@ -5,6 +5,7 @@ import { applicationListingApi } from "@/components/auditions/api/applicationLis
 
 import storage from "redux-persist/lib/storage";
 import { persistReducer, persistStore } from "redux-persist";
+import { auditionApi } from "@/components/cast-crew/lib/api";
 
 const auditionPersistConfig = {
   key: "audition",
@@ -32,12 +33,13 @@ export const store = configureStore({
   reducer: {
     audition: persistedAuditionReducer,
     castCrew: persistedCastCrewReducer,
+    [auditionApi.reducerPath]: auditionApi.reducer,
     [applicationListingApi.reducerPath]: applicationListingApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: false,
-    }).concat(applicationListingApi.middleware),
+    }).concat(applicationListingApi.middleware, auditionApi.middleware),
 });
 
 export const persistor = persistStore(store);
