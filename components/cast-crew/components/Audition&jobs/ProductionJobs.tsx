@@ -357,6 +357,7 @@ export default function ProductionJobs({
       ) : (
         <div className="flex flex-col gap-3">
           {filteredProductions?.map((role: any) => {
+            console.log("FOR img", role);
             return (
               <Card
                 key={role.id}
@@ -371,14 +372,14 @@ export default function ProductionJobs({
                 }}
               >
                 {/* Poster Image */}
-                <div className="w-full md:w-30 aspect-2/3 shrink-0 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-100 shadow-sm relative group-hover:shadow-md transition-all">
+                <div className="w-44 shrink-0 rounded-lg overflow-hidden relative transition-all">
                   <Image
-                    src={role.image}
+                    src={role.project_setup.image}
                     alt={role.project_setup?.project_name || "Project Poster"}
                     fill
                     className="w-full h-full object-cover transition-transform duration-700 group-hover/poster:scale-105"
                   />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" />
+                  {/* <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" /> */}
                 </div>
 
                 {/* Middle Content */}
