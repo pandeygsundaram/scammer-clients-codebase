@@ -104,7 +104,6 @@ export function PipelineColumn({
   });
 
   useEffect(() => {
-    console.log("STATS", stats);
     setStats((prev: Record<string, number>) => ({
       ...prev,
       [stageValue]: data?.results?.length ?? 0,
@@ -112,14 +111,13 @@ export function PipelineColumn({
   }, [selectedRole, data, stageValue, setStats]);
 
   useEffect(() => {
-    const results = data?.results ?? [];
-    const normalized = results.map(normalizeApplication);
+    const results: any = data?.results ?? [];
     if (page === 1) {
-      setAccumulated(normalized);
+      setAccumulated(results);
     } else {
       setAccumulated((prev) => {
         const existingIds = new Set(prev.map((a) => a.id));
-        const toAdd = normalized.filter((a) => !existingIds.has(a.id));
+        const toAdd = results.filter((a: any) => !existingIds.has(a.id));
         return toAdd.length ? [...prev, ...toAdd] : prev;
       });
     }
@@ -166,44 +164,46 @@ export function PipelineColumn({
   }));
 
   const searchFiltered = accumulated.filter(
-    (app) =>
-      app.applicantName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.roleName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      app.location.toLowerCase().includes(searchTerm.toLowerCase()),
+    (app: any) =>
+      app.user_details.user.full_name
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()),
+    // app.roleName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    // app.location.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
-  const quickFiltered = searchFiltered.filter((app) => {
-    switch (quickFilter) {
-      case "rated":
-        return (app.rating ?? 0) >= 4;
-      case "young":
-        return (app.ageMin ?? app.ageMax ?? 0) <= 25;
-      case "experienced":
-        return (
-          app.experience?.toLowerCase().includes("advanced") ||
-          app.experience?.toLowerCase().includes("expert")
-        );
-      default:
-        return true;
-    }
-  });
+  // const quickFiltered = searchFiltered.filter((app) => {
+  //   switch (quickFilter) {
+  //     case "rated":
+  //       return (app.rating ?? 0) >= 4;
+  //     case "young":
+  //       return (app.ageMin ?? app.ageMax ?? 0) <= 25;
+  //     case "experienced":
+  //       return (
+  //         app.experience?.toLowerCase().includes("advanced") ||
+  //         app.experience?.toLowerCase().includes("expert")
+  //       );
+  //     default:
+  //       return true;
+  //   }
+  // });
 
-  const sortedApps = [...quickFiltered].sort((a, b) => {
-    switch (sortBy) {
-      case "date":
-        return (
-          new Date(b.appliedDate).getTime() - new Date(a.appliedDate).getTime()
-        );
-      case "rating":
-        return (b.rating ?? 0) - (a.rating ?? 0);
-      case "name":
-        return a.applicantName.localeCompare(b.applicantName);
-      case "age":
-        return (a.ageMin ?? 0) - (b.ageMin ?? 0);
-      default:
-        return 0;
-    }
-  });
+  // const sortedApps = [...quickFiltered].sort((a, b) => {
+  //   switch (sortBy) {
+  //     case "date":
+  //       return (
+  //         new Date(b.appliedDate).getTime() - new Date(a.appliedDate).getTime()
+  //       );
+  //     case "rating":
+  //       return (b.rating ?? 0) - (a.rating ?? 0);
+  //     case "name":
+  //       return a.applicantName.localeCompare(b.applicantName);
+  //     case "age":
+  //       return (a.ageMin ?? 0) - (b.ageMin ?? 0);
+  //     default:
+  //       return 0;
+  //   }
+  // });
 
   const toggleCardSelection = (appId: string) => {
     setSelectedCards((prev) =>
@@ -212,7 +212,8 @@ export function PipelineColumn({
         : [...prev, appId],
     );
   };
-  const selectAll = () => setSelectedCards(sortedApps.map((a) => a.id));
+
+  const selectAll = () => setSelectedCards(searchFiltered.map((a) => a.id));
   const deselectAll = () => setSelectedCards([]);
   const bulkMoveSelected = (newStatus: string) => {
     selectedCards.forEach((id) => onMove(id, newStatus));
@@ -278,7 +279,7 @@ export function PipelineColumn({
                 accentBadgeClass,
               )}
             >
-              {sortedApps.length}
+              {searchFiltered.length}
             </Badge>
           </div>
         </Card>
@@ -315,7 +316,7 @@ export function PipelineColumn({
                   accentBadgeClass,
                 )}
               >
-                {sortedApps.length}
+                {searchFiltered.length}
               </Badge>
             </div>
             <div className="flex items-center gap-1">
@@ -584,13 +585,13 @@ export function PipelineColumn({
         </CardHeader>
 
         <CardContent className="px-2 pb-2">
-          {sortedApps.length > 0 && (
+          {searchFiltered.length > 0 && (
             <div className="flex items-center gap-2 px-2 pb-2">
               <Checkbox
                 id={`select-all-${stageValue}`}
                 checked={
-                  selectedCards.length === sortedApps.length &&
-                  sortedApps.length > 0
+                  selectedCards.length === searchFiltered.length &&
+                  searchFiltered.length > 0
                 }
                 onCheckedChange={(checked) =>
                   checked ? selectAll() : deselectAll()
@@ -600,7 +601,7 @@ export function PipelineColumn({
                 htmlFor={`select-all-${stageValue}`}
                 className="text-[10px] text-muted-foreground cursor-pointer"
               >
-                Select all ({sortedApps.length})
+                Select all ({searchFiltered.length})
               </label>
             </div>
           )}
@@ -613,19 +614,20 @@ export function PipelineColumn({
             {isMaximized ? (
               <div className="h-full overflow-y-auto">
                 <div className="pb-4">
-                  <div className="flex items-center gap-1.5 px-4 py-2 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-sm bg-slate-50/90">
-                    <div className="w-4 shrink-0" />
-                    <div className="w-[260px] shrink-0">Applicant</div>
-                    <div className="w-[100px] shrink-0">Experience</div>
-                    <div className="w-[200px] shrink-0">Location</div>
-                    <div className="w-[150px] shrink-0">Date</div>
+                  <div className="flex items-center gap-3 px-5 py-2 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-sm bg-slate-50/90">
+                    <div className="w-8 shrink-0" />
+                    <div className="w-[390px] shrink-0">Applicant</div>
+                    <div className="w-[180px] shrink-0">Experience</div>
+                    <div className="w-[180px] shrink-0">Location</div>
+                    <div className="w-[120px] shrink-0">Date</div>
                     <div className="flex-1">Action</div>
                   </div>
+
                   <div className="bg-white divide-y divide-slate-100 border-b border-slate-100">
-                    {sortedApps.map((app) => (
+                    {searchFiltered.map((app) => (
                       <ListViewApplicationRow
                         key={app.id}
-                        application={app}
+                        subapplication={app}
                         onSelect={onSelect}
                         onMove={onMove}
                         isSelected={selectedCards.includes(app.id)}
@@ -633,7 +635,7 @@ export function PipelineColumn({
                       />
                     ))}
                   </div>
-                  {sortedApps.length === 0 && accumulated.length > 0 && (
+                  {searchFiltered.length === 0 && accumulated.length > 0 && (
                     <div className="text-center py-8 text-xs text-muted-foreground">
                       <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
                       <p>No matches found</p>
@@ -662,7 +664,7 @@ export function PipelineColumn({
             ) : (
               <ScrollArea className="h-full">
                 <div className="space-y-2 pr-2">
-                  {sortedApps.map((app) =>
+                  {searchFiltered.map((app) =>
                     viewMode === "detailed" ? (
                       <DraggableApplicationCard
                         key={app.id}
@@ -687,7 +689,7 @@ export function PipelineColumn({
                       />
                     ),
                   )}
-                  {sortedApps.length === 0 && accumulated.length > 0 && (
+                  {searchFiltered.length === 0 && accumulated.length > 0 && (
                     <div className="text-center py-8 text-xs text-muted-foreground">
                       <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
                       <p>No matches found</p>

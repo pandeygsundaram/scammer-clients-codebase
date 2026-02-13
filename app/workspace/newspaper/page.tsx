@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Inter } from "next/font/google";
 import {
@@ -201,9 +201,20 @@ export default function WorkspacePage() {
     toast.success("Publication profile created! Your workspace is ready.");
   };
 
-  const handlePublicationUpdate = (details: PublicationDetailsData) => {
-    setPublicationData(details);
-  };
+const isSamePublication = (a: PublicationDetailsData, b: PublicationDetailsData) =>
+  a.newspaperName === b.newspaperName &&
+  a.establishedYear === b.establishedYear &&
+  a.language === b.language &&
+  a.languageId === b.languageId &&
+  a.schedule === b.schedule &&
+  a.readership === b.readership &&
+  a.circulation === b.circulation &&
+  a.description === b.description &&
+  a.logo === b.logo;
+
+const handlePublicationUpdate = useCallback((details: PublicationDetailsData) => {
+  setPublicationData((prev) => (isSamePublication(prev, details) ? prev : details));
+}, []);
 
   if (isLoadingSetup) {
     return (
@@ -325,9 +336,9 @@ export default function WorkspacePage() {
             animate={{ opacity: 1, y: 0 }}
             className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden mb-6 shadow-sm w-full"
           >
-            <div className="p-8">
+            <div className="p-6">
               <div className="flex flex-col md:flex-row gap-8 items-start">
-                <div className="w-24 h-24 rounded-2xl bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden">
+                <div className="w-36 h-36 rounded-2xl bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden">
                   {publicationData.logo ? (
                     <img
                       src={publicationData.logo}
@@ -350,7 +361,7 @@ export default function WorkspacePage() {
                         <h1 className="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
                           {publicationData.newspaperName || "Publication Name"}
                         </h1>
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#4880FF]/10 text-[#4880FF] border-0">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#4880FF]/10 text-[#4880FF] border-0">
                           Verified Publication
                         </span>
                       </div>

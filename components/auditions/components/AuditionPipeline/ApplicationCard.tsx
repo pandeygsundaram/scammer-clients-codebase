@@ -37,7 +37,7 @@ import type { PipelineApplication } from "./types";
 const ITEM_TYPE = "application_card";
 
 export interface DraggableCardProps {
-  application: PipelineApplication;
+  application: any;
   onSelect: (app: PipelineApplication) => void;
   onMove: (id: string, newStatus: string) => void;
   isSelected?: boolean;
@@ -78,18 +78,15 @@ export function DraggableApplicationCard({
 
             <div className="flex items-start gap-3">
               <Avatar className="w-10 h-10 flex-shrink-0 ring-2 ring-gray-100">
-                <AvatarImage src={application.applicantPhoto} />
+                <AvatarImage src={application.user_details.image} />
                 <AvatarFallback className="text-xs font-medium">
-                  {application.applicantName
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
+                  {application.user_details?.screen_name}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0 space-y-0.5">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="font-semibold text-sm truncate leading-snug">
-                    {application.applicantName}
+                    {application.user_details?.screen_name}
                   </h4>
                   <Popover>
                     <PopoverTrigger asChild>
@@ -111,7 +108,7 @@ export function DraggableApplicationCard({
                             Send Message
                           </h3>
                           <Badge variant="outline" className="text-xs">
-                            {application.applicantName}
+                            {application.applicant.screen_name}
                           </Badge>
                         </div>
                         <Separator />
@@ -153,7 +150,8 @@ export function DraggableApplicationCard({
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <span>
-                    {application.ageMin}-{application.ageMax} yrs
+                    {application.use_details.playing_age_min}-
+                    {application.use_details.playing_age_max} yrs
                   </span>
                   <span className="text-gray-300">•</span>
                   <span>{application.gender}</span>
@@ -298,7 +296,7 @@ export function CompactApplicationCard({
       style={{ opacity: isDragging ? 0.5 : 1 }}
     >
       <Card
-        className="cursor-move hover:shadow-md transition-all hover:bg-slate-50 bg-white group border-l-2 border-l-transparent hover:border-l-blue-500"
+        className="cursor-move mt-3 hover:shadow-md transition-all hover:bg-slate-50 bg-white group border-l-2 border-l-transparent hover:border-l-blue-500"
         onClick={() => onSelect(application)}
       >
         <CardContent className="p-2 flex items-center gap-2">
@@ -306,18 +304,15 @@ export function CompactApplicationCard({
             <GripVertical className="w-3.5 h-3.5" />
           </div>
           <Avatar className="w-8 h-8 flex-shrink-0 ring-1 ring-slate-100">
-            <AvatarImage src={application.applicantPhoto} />
+            <AvatarImage src={application.user_details.image} />
             <AvatarFallback className="text-[10px] font-medium">
-              {application.applicantName
-                .split(" ")
-                .map((n) => n[0])
-                .join("")}
+              {application.user_details?.screen_name}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0 flex flex-col justify-center">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-xs truncate text-slate-900 text-[12px] font-bold">
-                {application.applicantName}
+                {application.user_details?.screen_name}
               </h4>
               <Popover>
                 <PopoverTrigger asChild>
@@ -337,7 +332,7 @@ export function CompactApplicationCard({
                     <div className="flex items-center justify-between">
                       <h3 className="font-semibold text-sm">Send Message</h3>
                       <Badge variant="outline" className="text-xs">
-                        {application.applicantName}
+                        {application.applicant?.screen_name}
                       </Badge>
                     </div>
                     <Separator />
@@ -380,13 +375,15 @@ export function CompactApplicationCard({
             <div className="mt-0.5">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
                 <span className="text-[11px] flex items-center gap-1">
-                  {application.experience?.match(/(\d+)/)?.[0]
+                  {/* {application.experience?.match(/(\d+)/)?.[0]
                     ? `${application.experience.match(/(\d+)/)?.[0]} Yrs`
-                    : application.experience}
+                    : application.experience} */}
+                  {application.user_details.cast_experiences.total_experience}
+                  {" yrs"}
                 </span>
                 <span>•</span>
                 <span className="truncate text-[12px]">
-                  {application.location}
+                  {application.user_details.city}
                 </span>
               </div>
             </div>
