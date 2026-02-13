@@ -4,6 +4,7 @@
   import { motion, AnimatePresence } from 'framer-motion';
   import { usePathname } from 'next/navigation';
   import Link from 'next/link';
+  import { useRouter } from "next/navigation";
   import {
     ChevronDown,
     ChevronLeft,
@@ -29,6 +30,7 @@
   import { SvgIcon } from '@/components/SvgIcon';
   import { sidebarIcons } from '@/lib/sidebarIcons';
   import { Poppins } from 'next/font/google';
+import Image from 'next/image';
 
   const poppins = Poppins({
     weight: ['400', '500', '600', '700', '800'],
@@ -97,6 +99,7 @@
     setSubmenuOpen,
   }: SidebarProps) {
     const pathname = usePathname();
+      const router = useRouter();
     const departmentOpen = submenuOpen;
 
     const [openFilters, setOpenFilters] = useState<Record<string, boolean>>({});
@@ -206,16 +209,21 @@
           {/* Logo - Height: ~54px */}
           <div className="h-[54px] flex items-center justify-center px-5">
             <div className="flex items-center gap-2.5">
-              <img 
-                src="/cineartery-logo.svg" 
-                alt="CineArtery" 
-                className="h-[34px] w-[124.8px] object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  const textLogo = e.currentTarget.nextElementSibling;
-                  if (textLogo) textLogo.classList.remove('hidden');
-                }}
-              />
+             <Image
+  src="/cineartery-logo.svg"
+  alt="CineArtery"
+  width={125}
+  height={34}
+  priority
+  onClick={() => router.push("/")}
+  className="h-[34px] w-[124.8px] object-contain cursor-pointer"
+  onError={(e) => {
+    const target = e.currentTarget as HTMLImageElement;
+    target.style.display = "none";
+    const textLogo = target.nextElementSibling as HTMLElement | null;
+    if (textLogo) textLogo.classList.remove("hidden");
+  }}
+/>
               {/* Fallback Text Logo */}
               <div className="hidden text-[20px] font-extrabold">
                 <span className="text-[#4880FF]">Cine</span>

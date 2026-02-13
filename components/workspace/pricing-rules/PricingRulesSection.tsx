@@ -36,6 +36,8 @@ export default function PricingRulesSection({
   const [editingFestival, setEditingFestival] = useState<FestivalPeriod | null>(
     null,
   );
+const [dailyDraft, setDailyDraft] = useState<Record<string, number>>({});
+const [dailyDirty, setDailyDirty] = useState(false);
 
   const [festivalForm, setFestivalForm] = useState({
     name: "",
@@ -94,6 +96,7 @@ export default function PricingRulesSection({
         });
       }
 
+
       // ✅ FIXED: Initialize missing days with default 1.0 multiplier
       DAYS_OF_WEEK.forEach((day) => {
         if (!dailyMap[day.key]) {
@@ -106,6 +109,12 @@ export default function PricingRulesSection({
 
       console.log("Processed daily pricing map:", dailyMap);
       setDailyPricing(dailyMap);
+      const draft: Record<string, number> = {};
+DAYS_OF_WEEK.forEach((day) => {
+  draft[day.key] = dailyMap[day.key]?.price_multiplier ?? 1.0;
+});
+setDailyDraft(draft);
+setDailyDirty(false);
       setFestivals(festivalData);
     } catch (error) {
       console.error("Error loading pricing rules:", error);
@@ -115,77 +124,41 @@ export default function PricingRulesSection({
     }
   };
 
-  const handleDailyMultiplierChange = async (
-    displayDay: string,
-    value: string,
-  ) => {
-    const multiplier = parseFloat(value) || 1.0;
 
-    const dayConfig = DAYS_OF_WEEK.find((d) => d.key === displayDay);
-    if (!dayConfig) {
-      toast.error("Invalid day selected");
-      return;
-    }
 
-    const backendDay = dayConfig.backendKey;
+  const handleSaveDailyPricing = async () => {
+  try {
+    setUpdating("saving");
 
-    setUpdating(displayDay);
+    for (const day of DAYS_OF_WEEK) {
+      const newMultiplier = dailyDraft[day.key] ?? 1.0;
+      const existing = dailyPricing[day.key];
 
-    try {
-      const existing = dailyPricing[displayDay];
-
-      // Optimistically update UI
-      setDailyPricing((prev) => ({
-        ...prev,
-        [displayDay]: {
-          ...prev[displayDay],
-          price_multiplier: multiplier,
-        },
-      }));
+      // skip if not changed
+      if ((existing?.price_multiplier ?? 1.0) === newMultiplier) continue;
 
       if (existing?.id) {
-        console.log(
-          `Updating existing record for ${displayDay} (ID: ${existing.id})`,
-        );
         await dailyPricingAPI.update(existing.id, {
-          price_multiplier: multiplier,
+          price_multiplier: newMultiplier,
         });
-        toast.success(`${dayConfig.label} pricing updated`);
       } else {
-        console.log(`Creating new record for ${displayDay} (${backendDay})`);
-        const created = await dailyPricingAPI.create({
-          day: backendDay,
-          price_multiplier: multiplier,
+        await dailyPricingAPI.create({
+          day: day.backendKey,
+          price_multiplier: newMultiplier,
           media_type: "newsagency",
         });
-
-        toast.success(`${dayConfig.label} pricing created`);
-
-        setDailyPricing((prev) => ({
-          ...prev,
-          [displayDay]: {
-            ...created,
-            id: created.id,
-            day: backendDay,
-            price_multiplier: multiplier,
-          },
-        }));
       }
-    } catch (error) {
-      console.error("Error updating daily pricing:", error);
-
-      if (error instanceof Error && error.message.includes("duplicate key")) {
-        console.log("Duplicate key error - reloading data to sync state");
-        toast.error("Record already exists. Refreshing...");
-      } else {
-        toast.error("Failed to update pricing");
-      }
-
-      await loadData();
-    } finally {
-      setUpdating(null);
     }
-  };
+
+    toast.success("Daily pricing saved");
+    await loadData(); // reload ids + latest
+  } catch (error) {
+    console.error("Save daily pricing error:", error);
+    toast.error("Failed to save daily pricing");
+  } finally {
+    setUpdating(null);
+  }
+};
 
   const handleAddFestival = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -383,6 +356,7 @@ export default function PricingRulesSection({
       </div>
     );
   }
+  
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -407,80 +381,117 @@ export default function PricingRulesSection({
           </div>
 
           {/* Days List - FIXED LAYOUT */}
-          <div className="space-y-3">
-            {DAYS_OF_WEEK.map((day, index) => {
-              const pricing = dailyPricing[day.key] || {
-                price_multiplier: 1.0,
-              };
-              const multiplier = pricing.price_multiplier || 1.0;
-              const isUpdating = updating === day.key;
+          {/* Days List - FIXED LAYOUT */}
+<div className="space-y-3">
+  {DAYS_OF_WEEK.map((day, index) => {
+    const pricing = dailyPricing[day.key] || { price_multiplier: 1.0 };
+    const multiplier =
+      dailyDraft[day.key] ?? (pricing.price_multiplier || 1.0);
+    const isUpdating = updating === "saving";
 
-              return (
-                <motion.div
-                  key={day.key}
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.03 }}
-                  className="bg-slate-50 rounded-lg p-4 border border-slate-200 hover:border-[#D6E4FF] transition-all"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-base font-semibold text-slate-900">
-                      {day.label}
-                    </span>
-                    <span
-                      className={`px-2.5 py-1 rounded text-xs font-medium ${
-                        multiplier === 1.0
-                          ? "bg-slate-100 text-slate-700 border border-slate-200"
-                          : multiplier < 1.0
-                            ? "bg-red-50 text-red-600 border border-red-200"
-                            : "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                      }`}
-                    >
-                      {getMultiplierLabel(multiplier)}
-                    </span>
-                  </div>
+    return (
+      <motion.div
+        key={day.key}
+        initial={{ opacity: 0, y: 5 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: index * 0.03 }}
+        className="bg-white rounded-lg p-4 border border-slate-200 hover:border-[#D6E4FF] transition-all"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-base font-semibold text-slate-900">
+            {day.label}
+          </span>
+          <span
+            className={`px-2.5 py-1 rounded text-xs font-medium ${
+              multiplier === 1.0
+                ? "bg-slate-100 text-slate-700 border border-slate-200"
+                : multiplier < 1.0
+                  ? "bg-red-50 text-red-600 border border-red-200"
+                  : "bg-emerald-50 text-emerald-600 border border-emerald-200"
+            }`}
+          >
+            {getMultiplierLabel(multiplier)}
+          </span>
+        </div>
 
-                  {/* ✅ FIXED: Inline Multiplier Layout */}
-                  <div className="mb-3">
-                    <div className="flex items-center gap-3">
-                      <label className="text-sm text-slate-600 font-medium whitespace-nowrap" style={{ fontWeight: 500 }}>
-                        Multiplier:
-                      </label>
-                      <div className="relative flex-1">
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0.5"
-                          max="5"
-                          value={multiplier}
-                          onChange={(e) => {
-                            handleDailyMultiplierChange(day.key, e.target.value);
-                          }}
-                          disabled={isUpdating}
-                          className="flex h-10 w-full rounded-md bg-white px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] focus:outline-none focus:ring-offset-0 transition-all disabled:opacity-50 border border-slate-300"
-                        />
-                        {isUpdating && (
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                            <div className="w-4 h-4 border-2 border-[#4880FF] border-t-transparent rounded-full animate-spin"></div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+        <div className="mb-3">
+          <div className="flex items-center gap-3">
+            <label
+              className="text-sm text-slate-600 font-medium whitespace-nowrap"
+              style={{ fontWeight: 500 }}
+            >
+              Multiplier:
+            </label>
 
-                  {/* ✅ FIXED: Indian Number Format */}
-                  <div className="p-3 border border-slate-200 rounded-lg bg-white">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-slate-600">Example: ₹1,00,000 →</span>
-                      <span className="font-semibold text-slate-900">
-                        ₹{(100000 * multiplier).toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
+            <div className="relative flex-1">
+              <input
+                type="number"
+                step="0.01"
+                min="0.5"
+                max="5"
+                value={dailyDraft[day.key] ?? multiplier}
+                onChange={(e) => {
+                  const v = parseFloat(e.target.value);
+                  setDailyDraft((prev) => ({
+                    ...prev,
+                    [day.key]: isNaN(v) ? 1.0 : v,
+                  }));
+                  setDailyDirty(true);
+                }}
+                disabled={updating === "saving"}
+                className="flex h-10 w-full rounded-md bg-white px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] focus:outline-none focus:ring-offset-0 transition-all disabled:opacity-50 border border-slate-300"
+              />
+
+              {isUpdating && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <div className="w-4 h-4 border-2 border-[#4880FF] border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              )}
+            </div>
           </div>
+        </div>
+
+        <div className="p-3 border border-slate-200 rounded-lg bg-slate-50">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-600">Example: ₹1,00,000 →</span>
+            <span className="font-semibold text-slate-900">
+              ₹{(100000 * multiplier).toLocaleString("en-IN")}
+            </span>
+          </div>
+        </div>
+      </motion.div>
+    );
+  })}
+</div>
+
+{/* ✅ Save Bar */}
+<div className="pt-4 mt-6 border-t border-slate-200 flex items-center justify-end gap-3">
+  <button
+    type="button"
+    onClick={() => {
+      const draft: Record<string, number> = {};
+      DAYS_OF_WEEK.forEach((day) => {
+        draft[day.key] = dailyPricing[day.key]?.price_multiplier ?? 1.0;
+      });
+      setDailyDraft(draft);
+      setDailyDirty(false);
+      toast("Changes discarded");
+    }}
+    disabled={!dailyDirty || updating === "saving"}
+    className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50"
+  >
+    Discard
+  </button>
+
+  <button
+    type="button"
+    onClick={handleSaveDailyPricing}
+    disabled={!dailyDirty || updating === "saving"}
+    className="px-5 py-2 rounded-lg bg-[#4880FF] text-white font-semibold hover:bg-[#386fe5] disabled:opacity-50"
+  >
+    {updating === "saving" ? "Saving..." : "Save Changes"}
+  </button>
+</div>
         </div>
       </div>
 

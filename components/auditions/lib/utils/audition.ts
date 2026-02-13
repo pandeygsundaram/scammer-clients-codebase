@@ -392,11 +392,8 @@ export function prepareAuditionFormData(
     }
 
     return formData;
+
 }
-
-
-
-
 export function appendPaymentData(
     formData: FormData,
     role: RoleData,
@@ -462,4 +459,60 @@ export function appendPaymentData(
         if (role.collegeCredit)
             formData.append("payment[college_credit_available]", "true");
     }
+}
+
+export function mapRawToPipelineApplication(api: any) {
+    return {
+        id: api.id,
+        status: api.application_status,
+
+        applicantName:
+            api.user_details?.screen_name ||
+            api.user_details?.user?.full_name ||
+            "—",
+
+        applicantPhoto: api.user_details?.image || "",
+
+        applicantEmail: api.user_details?.user?.email ?? "—",
+        applicantPhone: api.user_details?.user?.mobile ?? "—",
+
+        roleName:
+            api.user_details?.user?.sub_department?.name ||
+            api.user_details?.user?.department?.name ||
+            "—",
+
+        projectTitle: "—", // API me nahi hai abhi
+
+        location:
+            api.user_details?.location ||
+            api.user_details?.city ||
+            "—",
+
+        ageMin: api.user_details?.playing_age_min,
+        ageMax: api.user_details?.playing_age_max,
+
+        gender: api.user_details?.user?.gender ?? "—",
+
+        experience:
+            api.user_details?.cast_experiences?.total_experience ||
+            // api.user_details?.cast_experiences?.total_experience ||
+            "—",
+
+        coverLetter: api.note || "—",
+
+        portfolioLink: null,
+        videoLink: null,
+
+        resume: api.application_file?.[0]?.file_url || null,
+
+        appliedDate:
+            api.application_history?.[0]?.created_at ||
+            api.user_details?.created_at,
+
+        lastUpdated:
+            api.application_history?.[api.application_history.length - 1]?.created_at ||
+            api.user_details?.created_at,
+
+        agreementStatus: "Not Initiated",
+    };
 }
