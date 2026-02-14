@@ -1,6 +1,4 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -19,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { TalentProfile } from "../../lib/utils/types";
 import {
   Search,
   Filter,
@@ -32,7 +29,24 @@ import {
   Calendar,
   ExternalLink,
   UserCog,
-  Loader,
+  Send,
+  MessageSquare,
+  CheckCircle2,
+  ArrowLeft,
+  MoreVertical,
+  Paperclip,
+  Smile,
+  Users,
+  Car,
+  Home,
+  Plane,
+  Clock,
+  DollarSign,
+  XCircle,
+  LayoutGrid,
+  List,
+  UserPlus,
+  Database,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import {
@@ -48,707 +62,934 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "../ui/accordion";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { toast } from "sonner";
+import { api } from "@/shared/lib/api/client";
+import TalentProfile from "./TalentProfile";
+import GridCard from "./GridCard";
+import ListCard from "./ListCard";
+import { useGetTalentsQuery } from "../../api/talentDatabaseApi";
+import { useIntersection } from "../../lib/hooks";
 
-// TODO: Import Redux actions for talent management once talentSlice is created
-// import { fetchTalents, setTalentFilters } from "../redux/talentSlice";
-// const dispatch = useAppDispatch();
-// const { talents, loading, error, filters } = useAppSelector(state => state.talent);
+type SubDepartment = {
+  id: string;
+  name: string;
+  description: string;
+};
+
+type Department = {
+  id: string;
+  name: string;
+  description: string;
+  is_active: boolean;
+  sub_departments: SubDepartment[];
+};
 
 export default function TalentDatabase() {
-  // TODO: Replace with Redux integration:
-  // const dispatch = useAppDispatch();
-  // const { talents, loading, error, filters, setFilters } = useAppSelector(
-  //   (state) => state.talent
-  // );
+  const [talents, setTalents] = useState<any[]>([]);
 
-  // For now, using local state with TODO for API integration
-  const [talents, setTalents] = useState<TalentProfile[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  async function fetchDepartments(): Promise<Department[]> {
+    const res: any = await api.get("/department");
+    return res;
+  }
+
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [isDeptLoading, setIsDeptLoading] = useState(false);
+
+  const [filterDepartment, setFilterDepartment] = useState<string>("all");
+  const [filterSubcategory, setFilterSubcategory] = useState<string>("");
+  const [page, setPage] = useState(1);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterType, setFilterType] = useState<string>("all");
-  const [filterDepartment, setFilterDepartment] = useState<string>("all");
-  const [selectedTalent, setSelectedTalent] = useState<TalentProfile | null>(
-    null,
-  );
+  const [filterType, setFilterType] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  // TODO: Implement talent data fetching from API
-  // useEffect(() => {
-  //   dispatch(fetchTalents()).catch((err) => {
-  //     setError("Failed to load talents: " + err.message);
-  //   });
-  // }, [dispatch]);
+  useEffect(() => {
+    let mounted = true;
+    setIsDeptLoading(true);
 
-  // TODO: Fetch talents from API using:
-  // import { TalentActionHandler } from "../lib/actions";
-  // const result = await TalentActionHandler.fetchAllTalents(filters);
-  // if (result.success) {
-  //   setTalents(result.data.results);
-  // }
+    fetchDepartments()
+      .then(
+        (data) => mounted && setDepartments(data.filter((d) => d.is_active)),
+      )
+      .catch(console.error)
+      .finally(() => mounted && setIsDeptLoading(false));
 
-  const filteredTalents = talents.filter((talent) => {
-    const matchesSearch =
-      talent.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      talent.skills.some((skill) =>
-        skill.toLowerCase().includes(searchTerm.toLowerCase()),
-      );
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-    const matchesType = filterType === "all" || talent.type === filterType;
-    const matchesDepartment =
-      filterDepartment === "all" || talent.department === filterDepartment;
+  useEffect(() => {
+    setFilterSubcategory("");
+  }, [filterDepartment]);
 
-    return matchesSearch && matchesType && matchesDepartment;
+  // Initialize selectedTalent with enhanced persistence
+  const [selectedTalent, setSelectedTalent] = useState<any>(null);
+
+  const [showContactedOnly, setShowContactedOnly] = useState(() => {
+    const session = sessionStorage.getItem("filmcast_showContactedOnly");
+    const local = localStorage.getItem("filmcast_showContactedOnly");
+    return (session || local) === "true";
   });
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <Loader className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  // Add Talent State
+  const [isAddTalentOpen, setIsAddTalentOpen] = useState(false);
+  const [newTalentForm, setNewTalentForm] = useState({
+    name: "",
+    type: "Cast",
+    department: "Acting",
+    location: "",
+  });
 
-  if (error) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <Card className="border-destructive">
-          <CardContent className="pt-6">
-            <p className="text-destructive">{error}</p>
-          </CardContent>
-        </Card>
-      </div>
+  // Track contacted talents with enhanced persistence
+  const [contactedIds, setContactedIds] = useState<number[]>(() => {
+    const session = sessionStorage.getItem("filmcast_contactedIds");
+    const local = localStorage.getItem("filmcast_contactedIds");
+    const saved = session || local;
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  // Save state to both localStorage and sessionStorage for maximum persistence
+  useEffect(() => {
+    if (selectedTalent) {
+      const id = selectedTalent.id.toString();
+      localStorage.setItem("filmcast_selectedTalentId", id);
+      sessionStorage.setItem("filmcast_selectedTalentId", id);
+    } else {
+      localStorage.removeItem("filmcast_selectedTalentId");
+      sessionStorage.removeItem("filmcast_selectedTalentId");
+    }
+  }, [selectedTalent]);
+
+  useEffect(() => {
+    localStorage.setItem("filmcast_searchTerm", searchTerm);
+    sessionStorage.setItem("filmcast_searchTerm", searchTerm);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    localStorage.setItem("filmcast_filterType", filterType);
+    sessionStorage.setItem("filmcast_filterType", filterType);
+  }, [filterType]);
+
+  useEffect(() => {
+    localStorage.setItem("filmcast_filterDepartment", filterDepartment);
+    sessionStorage.setItem("filmcast_filterDepartment", filterDepartment);
+    // Reset subcategory when department changes
+    setFilterSubcategory("");
+  }, [filterDepartment]);
+
+  useEffect(() => {
+    localStorage.setItem("filmcast_filterSubcategory", filterSubcategory);
+    sessionStorage.setItem("filmcast_filterSubcategory", filterSubcategory);
+  }, [filterSubcategory]);
+
+  useEffect(() => {
+    localStorage.setItem("filmcast_viewMode", viewMode);
+    sessionStorage.setItem("filmcast_viewMode", viewMode);
+  }, [viewMode]);
+
+  useEffect(() => {
+    const value = showContactedOnly.toString();
+    localStorage.setItem("filmcast_showContactedOnly", value);
+    sessionStorage.setItem("filmcast_showContactedOnly", value);
+  }, [showContactedOnly]);
+
+  useEffect(() => {
+    const value = JSON.stringify(contactedIds);
+    localStorage.setItem("filmcast_contactedIds", value);
+    sessionStorage.setItem("filmcast_contactedIds", value);
+  }, [contactedIds]);
+
+  // Contact Dialog State
+  const [isContactOpen, setIsContactOpen] = useState(false);
+  const [contactForm, setContactForm] = useState({
+    category: "Cast",
+    subCategory: "",
+    role: "",
+    productionType: "",
+    pay: "",
+    location: "",
+    shootDateFrom: "",
+    shootDateTo: "",
+    respondBy: "",
+    subject: "",
+    message: "",
+    // New fields
+    jobDescription: "",
+    roleDescription: "",
+    characterArc: "",
+    scenesEpisodes: "",
+    relationship: "",
+    characterType: "",
+    dialogueAmount: "",
+    paymentBasis: "",
+    paymentAmount: "",
+    address: "",
+    city: "",
+    pinCode: "",
+    state: "",
+    googleMapLink: "",
+    auditionType: "",
+    auditionDeadline: "",
+    auditionScript: "",
+    auditionInstructions: "",
+    auditionFileName: "",
+  });
+
+  // Chat State with enhanced persistence
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [chatMessage, setChatMessage] = useState("");
+  const [messages, setMessages] = useState<
+    Array<{
+      id: string;
+      text: string;
+      sender: "me" | "them";
+      time: string;
+      type?: "offer" | "text";
+      offerData?: {
+        category: string;
+        subCategory: string;
+        role: string;
+        subject: string;
+        productionType: string;
+        pay: string;
+        location: string;
+        shootDateFrom: string;
+        shootDateTo: string;
+        respondBy: string;
+        jobDescription: string;
+        roleDescription: string;
+        message: string;
+        characterArc: string;
+        scenesEpisodes: string;
+        relationship: string;
+        characterType: string;
+        dialogueAmount: string;
+        paymentBasis: string;
+        paymentAmount: string;
+        address: string;
+        city: string;
+        pinCode: string;
+        state: string;
+        googleMapLink: string;
+        auditionType: string;
+        auditionDeadline: string;
+        auditionScript: string;
+        auditionInstructions: string;
+        auditionFileName: string;
+      };
+    }>
+  >(() => {
+    const session = sessionStorage.getItem("filmcast_messages");
+    const local = localStorage.getItem("filmcast_messages");
+    const saved = session || local;
+    if (saved) return JSON.parse(saved);
+
+    // Demo message with map link for testing
+    return [
+      {
+        id: "demo-1",
+        text: "",
+        sender: "me" as const,
+        time: "10:30 AM",
+        type: "offer" as const,
+        offerData: {
+          category: "Cast",
+          subCategory: "Lead Role",
+          role: "Bharat",
+          subject: "Aarav Kapoor",
+          productionType: "feature_film",
+          pay: "",
+          location: "Mumbai, Maharashtra",
+          shootDateFrom: "2026-02-26",
+          shootDateTo: "2026-02-30",
+          respondBy: "2026-01-29",
+          jobDescription: "",
+          roleDescription: "",
+          message: "",
+          characterArc: "",
+          scenesEpisodes: "",
+          relationship: "",
+          characterType: "Stylized",
+          dialogueAmount: "Moderate",
+          paymentBasis: "Complete Movie / Project",
+          paymentAmount: "25000",
+          address:
+            "Aarav Kapoor is a versatile and dedicated Acting professional based in Mumbai,",
+          city: "Mumbai",
+          pinCode: "560061",
+          state: "Karnataka",
+          googleMapLink:
+            "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3771.9876543210123!2d72.8776559!3d19.0759837!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be7c6306644edc1%3A0x5da4ed8f8d648c69!2sMumbai%2C%20Maharashtra!5e0!3m2!1sen!2sin!4v1234567890123",
+          auditionType: "",
+          auditionDeadline: "",
+          auditionScript: "",
+          auditionInstructions: "",
+          auditionFileName: "",
+        },
+      },
+    ];
+  });
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+
+  // Save messages to both storages for persistence
+  useEffect(() => {
+    const value = JSON.stringify(messages);
+    localStorage.setItem("filmcast_messages", value);
+    sessionStorage.setItem("filmcast_messages", value);
+  }, [messages]);
+
+  // Scroll to bottom of chat when messages change
+  useEffect(() => {
+    if (isChatOpen && chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }, [messages, isChatOpen]);
+
+  // Restoration check on mount (debugging for Figma Make)
+  useEffect(() => {
+    const hasPersistedData =
+      sessionStorage.getItem("filmcast_selectedTalentId") ||
+      localStorage.getItem("filmcast_selectedTalentId") ||
+      sessionStorage.getItem("filmcast_searchTerm") ||
+      sessionStorage.getItem("filmcast_contactedIds");
+
+    if (hasPersistedData) {
+      console.log(
+        "✅ TalentDatabase: State successfully restored from storage",
+      );
+    }
+  }, []);
+
+  // const filteredTalents = talents.filter((talent) => {
+  //   const matchesSearch =
+  //     talent.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  //     talent.skills.some((skill) =>
+  //       skill.toLowerCase().includes(searchTerm.toLowerCase()),
+  //     );
+
+  //   const matchesType = filterType === "all" || talent.type === filterType;
+  //   const matchesDepartment =
+  //     filterDepartment === "all" || talent.department === filterDepartment;
+  //   const matchesSubcategory =
+  //     filterSubcategory === "all" || talent.department === filterSubcategory;
+  //   const matchesContacted =
+  //     !showContactedOnly || contactedIds.includes(talent.id);
+
+  //   return (
+  //     matchesSearch &&
+  //     matchesType &&
+  //     matchesDepartment &&
+  //     matchesSubcategory &&
+  //     matchesContacted
+  //   );
+  // });
+
+  const filteredTalents = talents.filter((t) => {
+    if (filterDepartment !== "all" && t.department_id !== filterDepartment)
+      return false;
+
+    if (
+      filterSubcategory !== "all" &&
+      t.sub_department_id !== filterSubcategory
+    )
+      return false;
+
+    return true;
+  });
+
+  const handleAddTalent = () => {
+    if (!newTalentForm.name || !newTalentForm.location) {
+      toast.error("Please fill in Name and Location");
+      return;
+    }
+
+    const newTalent = {
+      id: Math.max(...talents.map((t) => t.id)) + 1,
+      name: newTalentForm.name,
+      type: newTalentForm.type as "Cast" | "Crew",
+      department: newTalentForm.department,
+      photo: `https://i.pravatar.cc/150?u=${Date.now()}`, // Random avatar
+      rating: 0,
+      experience: "0 years",
+      location: newTalentForm.location,
+      skills: [],
+      totalApplications: 0,
+      selectedCount: 0,
+      // Default values for required fields
+      email: "",
+      phone: "",
+      availability: "Available",
+      unionMembership: [],
+      dailyRate: "",
+      languages: ["English"],
+      bio: "",
+      attachments: [],
+    };
+
+    setTalents([newTalent, ...talents]);
+    setIsAddTalentOpen(false);
+    setSelectedTalent(newTalent);
+    setNewTalentForm({
+      name: "",
+      type: "Cast",
+      department: "Acting",
+      location: "",
+    });
+    toast.success(`${newTalent.name} added to database`);
+  };
+
+  const handleContactChange = (field: string, value: string) => {
+    setContactForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleContactSubmit = () => {
+    // Basic validation
+    if (!contactForm.subject || !contactForm.message || !contactForm.role) {
+      toast.error(
+        "Please fill in the required fields (Role, Subject, Message)",
+      );
+      return;
+    }
+
+    // Simulate API call
+    toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
+      loading: "Sending offer...",
+      success: () => {
+        setIsContactOpen(false);
+        if (selectedTalent) {
+          if (!contactedIds.includes(selectedTalent.id)) {
+            setContactedIds((prev) => [...prev, selectedTalent.id]);
+          }
+
+          const newOfferMessage = {
+            id: Date.now().toString(),
+            text: `Offer for ${contactForm.role}`,
+            sender: "me" as const,
+            time: new Date().toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            type: "offer" as const,
+            offerData: {
+              category: contactForm.category,
+              subCategory: contactForm.subCategory,
+              role: contactForm.role,
+              subject: contactForm.subject,
+              productionType: contactForm.productionType,
+              pay: contactForm.pay,
+              location: contactForm.location,
+              shootDateFrom: contactForm.shootDateFrom,
+              shootDateTo: contactForm.shootDateTo,
+              respondBy: contactForm.respondBy,
+              jobDescription: contactForm.jobDescription,
+              roleDescription: contactForm.roleDescription,
+              message: contactForm.message,
+              characterArc: contactForm.characterArc,
+              scenesEpisodes: contactForm.scenesEpisodes,
+              relationship: contactForm.relationship,
+              characterType: contactForm.characterType,
+              dialogueAmount: contactForm.dialogueAmount,
+              paymentBasis: contactForm.paymentBasis,
+              paymentAmount: contactForm.paymentAmount,
+              address: contactForm.address,
+              city: contactForm.city,
+              pinCode: contactForm.pinCode,
+              state: contactForm.state,
+              googleMapLink: contactForm.googleMapLink,
+              auditionType: contactForm.auditionType,
+              auditionDeadline: contactForm.auditionDeadline,
+              auditionScript: contactForm.auditionScript,
+              auditionInstructions: contactForm.auditionInstructions,
+              auditionFileName: contactForm.auditionFileName,
+            },
+          };
+
+          setMessages((prev) => [...prev, newOfferMessage]);
+        }
+
+        // Reset form
+        setContactForm({
+          category: "Cast",
+          subCategory: "",
+          role: "",
+          productionType: "",
+          pay: "",
+          location: "",
+          shootDateFrom: "",
+          shootDateTo: "",
+          respondBy: "",
+          subject: "",
+          message: "",
+          jobDescription: "",
+          roleDescription: "",
+          characterArc: "",
+          scenesEpisodes: "",
+          relationship: "",
+          characterType: "",
+          dialogueAmount: "",
+          paymentBasis: "",
+          paymentAmount: "",
+          address: "",
+          city: "",
+          pinCode: "",
+          state: "",
+          googleMapLink: "",
+          auditionType: "",
+          auditionDeadline: "",
+          auditionScript: "",
+          auditionInstructions: "",
+          auditionFileName: "",
+        });
+        return `Offer sent! You can now message ${selectedTalent?.name}.`;
+      },
+      error: "Failed to send message",
+    });
+  };
+
+  const handleSendMessage = () => {
+    if (!chatMessage.trim()) return;
+
+    const newMessage = {
+      id: Date.now().toString(),
+      text: chatMessage,
+      sender: "me" as const,
+      time: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    };
+
+    setMessages((prev) => [...prev, newMessage]);
+    setChatMessage("");
+
+    // Simulate reply
+    setTimeout(() => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          text: "Thanks for reaching out! I'll review the details and get back to you shortly.",
+          sender: "them",
+          time: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        },
+      ]);
+    }, 2000);
+  };
+
+  const handleViewFullProfile = () => {
+    if (!selectedTalent) return;
+    toast.success(`Opening full profile for ${selectedTalent.name}`);
+    // Simulate opening a new tab/window
+    window.open(`#/talent/${selectedTalent.id}`, "_blank");
+  };
+
+  const openChat = () => {
+    if (selectedTalent) {
+      setIsChatOpen(true);
+      // If we opened chat but it's empty (maybe re-opened), ensure at least the offer is there if contacted
+      if (contactedIds.includes(selectedTalent.id) && messages.length === 0) {
+        setMessages([
+          {
+            id: "1",
+            text: "OFFER SENT\n\n(View details in 'Offers' tab)",
+            sender: "me",
+            time: new Date().toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          },
+        ]);
+      }
+    }
+  };
+
+  const queryParams = useMemo(
+    () => ({
+      page,
+      search: searchTerm || undefined,
+      user_type: filterType !== "all" ? filterType.toLowerCase() : undefined,
+      department: filterDepartment !== "all" ? filterDepartment : undefined,
+      subdepartment:
+        filterSubcategory !== "all" ? filterSubcategory : undefined,
+    }),
+    [page, searchTerm, filterType, filterDepartment, filterSubcategory],
+  );
+
+  const { data, isFetching, isLoading } = useGetTalentsQuery(queryParams);
+
+  useEffect(() => {
+    if (!data?.results) return;
+
+    setTalents((prev) =>
+      page === 1 ? data.results : [...prev, ...data.results],
     );
-  }
+  }, [data, page]);
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setPage(1);
+    setTalents([]);
+  }, [searchTerm, filterType, filterDepartment, filterSubcategory]);
+
+  const loadMore = useCallback(() => {
+    if (!isFetching && data?.links?.next) {
+      setPage((p) => p + 1);
+    }
+  }, [isFetching, data?.links.next]);
+
+  const loadMoreRef = useIntersection(loadMore);
+
+  console.log("SELECTED TALENT", selectedTalent);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-7xl">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-gradient-to-br from-white to-zinc-50/30">
         <div>
-          <h2>Talent Database</h2>
-          <p className="text-muted-foreground mt-1">
+          <h2 className="text-2xl font-semibold text-zinc-900">
+            Talent Database
+          </h2>
+          <p className="text-sm text-zinc-500 mt-0.5">
             Browse and manage all cast and crew profiles
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">Export List</Button>
-          <Button>Add New Talent</Button>
+          <Button
+            onClick={() => setIsAddTalentOpen(true)}
+            className="h-11 px-5 bg-[#007FFF] hover:bg-[#0066CC]"
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Add New Talent
+          </Button>
         </div>
       </div>
 
       {/* Search and Filters */}
       <Card>
         <CardContent className="pt-6">
-          <div className="flex gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by name or skills..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+          <div className="space-y-4">
+            {/* Active Chats Filter Badge */}
+            {showContactedOnly && (
+              <div className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap border border-green-200 w-fit">
+                <CheckCircle2 className="w-4 h-4" />
+                Filtering Active Chats
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-5 w-5 p-0 hover:bg-green-200 rounded-full ml-1"
+                  onClick={() => setShowContactedOnly(false)}
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            )}
+
+            {/* First Row: Search, Cast Filter, Active Chats, Grid/List */}
+            <div className="flex gap-3 items-center">
+              <div className="flex-1 relative min-w-[250px]">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by name or skills..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10 h-10"
+                />
+              </div>
+              <Select value={filterType} onValueChange={setFilterType}>
+                <SelectTrigger className="w-[150px] h-10">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="Cast">Cast</SelectItem>
+                  <SelectItem value="Crew">Crew</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button
+                variant={showContactedOnly ? "default" : "outline"}
+                onClick={() => setShowContactedOnly(!showContactedOnly)}
+                className={
+                  showContactedOnly
+                    ? "bg-green-700 hover:bg-green-800 text-white border-transparent h-10"
+                    : "text-muted-foreground h-10"
+                }
+              >
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Active Chats
+                {contactedIds.length > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="ml-2 h-5 px-1.5 bg-white/20 text-current"
+                  >
+                    {contactedIds.length}
+                  </Badge>
+                )}
+              </Button>
+
+              <Tabs
+                value={viewMode}
+                onValueChange={(v) => setViewMode(v as "grid" | "list")}
+              >
+                <TabsList className="h-10">
+                  <TabsTrigger value="grid" className="gap-2">
+                    <LayoutGrid className="w-4 h-4" />
+                    Grid
+                  </TabsTrigger>
+                  <TabsTrigger value="list" className="gap-2">
+                    <List className="w-4 h-4" />
+                    List
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
-            <Select value={filterType} onValueChange={setFilterType}>
-              <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder="Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="Cast">Cast</SelectItem>
-                <SelectItem value="Crew">Crew</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={filterDepartment}
-              onValueChange={setFilterDepartment}
-            >
-              <SelectTrigger className="w-[180px]">
-                <Filter className="w-4 h-4 mr-2" />
-                <SelectValue placeholder="Department" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Departments</SelectItem>
-                <SelectItem value="Acting">Acting</SelectItem>
-                <SelectItem value="Direction">Direction</SelectItem>
-                <SelectItem value="Cinematography">Cinematography</SelectItem>
-                <SelectItem value="Production">Production</SelectItem>
-                <SelectItem value="Costume">Costume</SelectItem>
-                <SelectItem value="Makeup">Makeup</SelectItem>
-                <SelectItem value="Sound">Sound</SelectItem>
-                <SelectItem value="Editing">Editing</SelectItem>
-              </SelectContent>
-            </Select>
-            <Tabs
-              value={viewMode}
-              onValueChange={(v) => setViewMode(v as "grid" | "list")}
-            >
-              <TabsList>
-                <TabsTrigger value="grid">Grid</TabsTrigger>
-                <TabsTrigger value="list">List</TabsTrigger>
-              </TabsList>
-            </Tabs>
+
+            {/* Second Row: Department Filter Buttons (API driven) */}
+            <div className="flex gap-2 items-center overflow-x-auto pb-2">
+              <div className="flex items-center gap-2 pr-4 border-r border-zinc-300">
+                <span className="font-bold text-zinc-900 leading-none text-[20px]">
+                  {filteredTalents.length.toLocaleString()}
+                </span>
+                <span className="text-sm text-zinc-500 whitespace-nowrap">
+                  talents
+                </span>
+              </div>
+
+              <span className="text-sm text-zinc-600 font-medium whitespace-nowrap">
+                Departments:
+              </span>
+
+              <Button
+                variant={filterDepartment === "all" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilterDepartment("all")}
+                className={
+                  filterDepartment === "all"
+                    ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap"
+                    : "h-8 whitespace-nowrap"
+                }
+              >
+                All
+              </Button>
+
+              {isDeptLoading && (
+                <span className="text-xs text-zinc-500 ml-2">Loading…</span>
+              )}
+
+              {departments.map((dept) => (
+                <Button
+                  key={dept.id}
+                  variant={filterDepartment === dept.id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setFilterDepartment(dept.id)}
+                  className={
+                    filterDepartment === dept.id
+                      ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap"
+                      : "h-8 whitespace-nowrap"
+                  }
+                >
+                  {dept.name}
+                </Button>
+              ))}
+            </div>
+
+            {/* Third Row: Sub-department Filters */}
+            {filterDepartment !== "all" && (
+              <div className="flex gap-2 items-center overflow-x-auto pb-3 pt-3 border-t border-zinc-200 bg-gradient-to-r from-zinc-50/50 to-transparent px-1">
+                <span className="text-xs text-zinc-500 font-semibold mr-2 whitespace-nowrap tracking-wide uppercase">
+                  Roles:
+                </span>
+
+                <Button
+                  variant={filterSubcategory === "all" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setFilterSubcategory("")}
+                  className={
+                    filterSubcategory === "all"
+                      ? "bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
+                      : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
+                  }
+                >
+                  All Roles
+                </Button>
+
+                {departments
+                  .find((d) => d.id === filterDepartment)
+                  ?.sub_departments.map((sub) => (
+                    <Button
+                      key={sub.id}
+                      variant={
+                        filterSubcategory === sub.id ? "default" : "outline"
+                      }
+                      size="sm"
+                      onClick={() => setFilterSubcategory(sub.id)}
+                      className={
+                        filterSubcategory === sub.id
+                          ? "bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
+                          : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
+                      }
+                    >
+                      {sub.name}
+                    </Button>
+                  ))}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardDescription>Total Talent</CardDescription>
-            <CardTitle className="text-3xl">{talents.length}</CardTitle>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* Stat 1: Filtered Results - Shows current view */}
+        <Card className="relative overflow-hidden border-l-4 border-l-[#007FFF] hover:shadow-lg transition-all">
+          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-[#007FFF]/10 to-transparent rounded-bl-full"></div>
+          <CardHeader className="pb-2 pt-4">
+            <div className="flex items-center justify-between mb-1">
+              <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+                Current Results
+              </CardDescription>
+              <Filter className="w-3.5 h-3.5 text-[#007FFF]" />
+            </div>
+            <CardTitle className="text-3xl font-bold text-zinc-900">
+              {filteredTalents.length}
+            </CardTitle>
+            <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
+              <span className="font-medium">
+                {Math.round((filteredTalents.length / talents.length) * 100)}%
+              </span>
+              <span>of {talents.length} total</span>
+            </div>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardDescription>Cast Members</CardDescription>
-            <CardTitle className="text-3xl">
-              {talents.filter((t) => t.type === "Cast").length}
+
+        {/* Stat 2: Premium Talent - High rated (4+ stars) */}
+        <Card className="relative overflow-hidden border-l-4 border-l-amber-500 hover:shadow-lg transition-all">
+          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-amber-500/10 to-transparent rounded-bl-full"></div>
+          <CardHeader className="pb-2 pt-4">
+            <div className="flex items-center justify-between mb-1">
+              <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+                Premium Talent
+              </CardDescription>
+              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+            </div>
+            <CardTitle className="text-3xl font-bold text-zinc-900">
+              {filteredTalents.filter((t) => t.rating >= 4).length}
             </CardTitle>
+            <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
+              <span className="font-medium">4+ Star</span>
+              <span>• Highly Rated</span>
+            </div>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardDescription>Crew Members</CardDescription>
-            <CardTitle className="text-3xl">
-              {talents.filter((t) => t.type === "Crew").length}
+
+        {/* Stat 3: Active Conversations - Clickable filter */}
+        <Card
+          className={`relative overflow-hidden border-l-4 cursor-pointer transition-all ${
+            showContactedOnly
+              ? "border-l-emerald-600 ring-2 ring-emerald-500 bg-emerald-50/30 shadow-lg"
+              : "border-l-emerald-500 hover:shadow-lg hover:bg-emerald-50/20"
+          }`}
+          onClick={() => setShowContactedOnly(!showContactedOnly)}
+        >
+          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-emerald-500/10 to-transparent rounded-bl-full"></div>
+          <CardHeader className="pb-2 pt-4">
+            <div className="flex items-center justify-between mb-1">
+              <CardDescription
+                className={`text-[10px] font-semibold uppercase tracking-wide ${showContactedOnly ? "text-emerald-700" : "text-zinc-600"}`}
+              >
+                Active Chats
+              </CardDescription>
+              <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+            </div>
+            <CardTitle className="text-3xl font-bold text-emerald-600">
+              {contactedIds.length}
             </CardTitle>
+            <div className="text-[10px] mt-0.5 flex items-center gap-1">
+              <span
+                className={
+                  showContactedOnly
+                    ? "text-emerald-700 font-medium"
+                    : "text-zinc-500"
+                }
+              >
+                {showContactedOnly
+                  ? "Filtered • Click to show all"
+                  : "Click to filter view"}
+              </span>
+            </div>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardDescription>Avg. Rating</CardDescription>
-            <CardTitle className="text-3xl">
-              {talents.length > 0
-                ? (
-                    talents.reduce((sum, t) => sum + t.rating, 0) /
-                    talents.length
-                  ).toFixed(1)
-                : 0}
+
+        {/* Stat 4: Available Talent - Not yet contacted */}
+        <Card className="relative overflow-hidden border-l-4 border-l-blue-500 hover:shadow-lg transition-all">
+          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-blue-500/10 to-transparent rounded-bl-full"></div>
+          <CardHeader className="pb-2 pt-4">
+            <div className="flex items-center justify-between mb-1">
+              <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+                Available
+              </CardDescription>
+              <Users className="w-3.5 h-3.5 text-blue-600" />
+            </div>
+            <CardTitle className="text-3xl font-bold text-zinc-900">
+              {
+                filteredTalents.filter((t) => !contactedIds.includes(t.id))
+                  .length
+              }
             </CardTitle>
+            <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
+              <span className="font-medium">Not Contacted</span>
+              <span>• Ready to reach</span>
+            </div>
           </CardHeader>
         </Card>
       </div>
 
       {/* Talent Grid/List */}
       {viewMode === "grid" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredTalents.map((talent) => (
-            <Card
-              key={talent.id}
-              className="cursor-pointer hover:shadow-lg transition-shadow"
-              onClick={() => setSelectedTalent(talent)}
-            >
-              <CardHeader>
-                <div className="flex items-start gap-4">
-                  <Avatar className="w-16 h-16">
-                    <AvatarImage src={talent.photo} />
-                    <AvatarFallback>
-                      {talent.name
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <CardTitle className="text-lg truncate">
-                      {talent.name}
-                    </CardTitle>
-                    <CardDescription className="mt-1">
-                      <span className="inline-flex items-center gap-2">
-                        <Badge variant="outline" className="text-xs">
-                          {talent.type}
-                        </Badge>
-                        <span className="inline-flex items-center gap-1">
-                          <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                          <span className="text-xs">{talent.rating}</span>
-                        </span>
-                      </span>
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="text-sm space-y-2">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Briefcase className="w-4 h-4" />
-                    <span>{talent.department}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <MapPin className="w-4 h-4" />
-                    <span className="truncate">{talent.location}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Award className="w-4 h-4" />
-                    <span>{talent.experience} experience</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1">
-                  {talent.skills.slice(0, 3).map((skill) => (
-                    <Badge key={skill} variant="secondary" className="text-xs">
-                      {skill}
-                    </Badge>
-                  ))}
-                  {talent.skills.length > 3 && (
-                    <Badge variant="secondary" className="text-xs">
-                      +{talent.skills.length - 3}
-                    </Badge>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <GridCard
+          talents={talents}
+          setSelectedTalent={setSelectedTalent}
+          isLoading={isLoading}
+        />
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="divide-y">
-              {filteredTalents.map((talent) => (
-                <div
-                  key={talent.id}
-                  className="p-4 hover:bg-muted/50 cursor-pointer transition-colors"
-                  onClick={() => setSelectedTalent(talent)}
-                >
-                  <div className="flex items-center gap-4">
-                    <Avatar className="w-12 h-12">
-                      <AvatarImage src={talent.photo} />
-                      <AvatarFallback>
-                        {talent.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")}
-                      </AvatarFallback>
-                    </Avatar>
+        <ListCard
+          talents={talents}
+          setSelectedTalent={setSelectedTalent}
+          isLoading={isLoading}
+        />
+      )}
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4>{talent.name}</h4>
-                        <Badge variant="outline" className="text-xs">
-                          {talent.type}
-                        </Badge>
-                      </div>
-                      <div className="text-sm text-muted-foreground mt-1">
-                        {talent.department} • {talent.location}
-                      </div>
-                    </div>
+      {/* Intersection Trigger */}
+      <div ref={loadMoreRef} className="h-10" />
 
-                    <div className="flex items-center gap-6 text-sm">
-                      <div className="text-center">
-                        <div className="text-muted-foreground">Experience</div>
-                        <div className="font-medium">{talent.experience}</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-muted-foreground">
-                          Applications
-                        </div>
-                        <div className="font-medium">
-                          {talent.totalApplications}
-                        </div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-muted-foreground">Selected</div>
-                        <div className="font-medium">
-                          {talent.selectedCount}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                        <span className="font-medium">{talent.rating}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+      {isFetching && (
+        <p className="text-center py-4 text-sm text-muted-foreground">
+          Loading more talents...
+        </p>
       )}
 
       {/* Talent Detail Sheet */}
-      {selectedTalent && (
-        <Sheet
-          open={!!selectedTalent}
-          onOpenChange={() => setSelectedTalent(null)}
-        >
-          <SheetContent
-            side="right"
-            className="w-[90vw] sm:max-w-3xl overflow-y-auto p-0"
-          >
-            <SheetHeader className="p-6 border-b">
-              <div className="flex items-start gap-6">
-                <Avatar className="w-24 h-24">
-                  <AvatarImage src={selectedTalent.photo} />
-                  <AvatarFallback className="text-2xl">
-                    {selectedTalent.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <SheetTitle className="text-2xl">
-                        {selectedTalent.name}
-                      </SheetTitle>
-                      <SheetDescription className="mt-2">
-                        <span className="inline-flex items-center gap-2">
-                          <Badge>{selectedTalent.type}</Badge>
-                          <Badge variant="outline">
-                            {selectedTalent.department}
-                          </Badge>
-                        </span>
-                      </SheetDescription>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-                      <span className="text-xl font-medium">
-                        {selectedTalent.rating}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </SheetHeader>
-            <div className="p-6">
-              <Accordion
-                type="multiple"
-                defaultValue={["professional", "logistics", "skills"]}
-                className="space-y-4"
-              >
-                {/* Section 1: Professional Details */}
-                <AccordionItem
-                  value="professional"
-                  className="border rounded-lg px-4 shadow-sm"
-                >
-                  <AccordionTrigger className="hover:no-underline">
-                    <div className="flex items-center gap-2">
-                      <Briefcase className="w-5 h-5 text-primary/80" />
-                      <span className="text-base font-semibold">
-                        Professional Overview
-                      </span>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pt-2 pb-4">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/30 rounded-lg">
-                      <div>
-                        <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                          Union
-                        </div>
-                        <div className="font-medium">
-                          {selectedTalent.unionMembership?.length
-                            ? selectedTalent.unionMembership.join(", ")
-                            : "None"}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                          Daily Rate
-                        </div>
-                        <div className="font-medium">
-                          {selectedTalent.dailyRate || "Negotiable"}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                          Location
-                        </div>
-                        <div
-                          className="font-medium truncate"
-                          title={selectedTalent.location}
-                        >
-                          {selectedTalent.location}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                          Experience
-                        </div>
-                        <div className="font-medium">
-                          {selectedTalent.experience}
-                        </div>
-                      </div>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-
-                {/* Section 2: Physical Attributes (Cast Only) */}
-                {selectedTalent.type === "Cast" && (
-                  <AccordionItem
-                    value="physical"
-                    className="border rounded-lg px-4 shadow-sm"
-                  >
-                    <AccordionTrigger className="hover:no-underline">
-                      <div className="flex items-center gap-2">
-                        <UserCog className="w-5 h-5 text-primary/80" />
-                        <span className="text-base font-semibold">
-                          Physical Attributes
-                        </span>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-2 pb-4">
-                      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm border p-4 rounded-lg bg-background">
-                        <div>
-                          <span className="text-muted-foreground block text-xs">
-                            Height
-                          </span>
-                          <span className="font-medium">
-                            {selectedTalent.height || "N/A"}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs">
-                            Weight
-                          </span>
-                          <span className="font-medium">
-                            {selectedTalent.weight || "N/A"}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs">
-                            Eye Color
-                          </span>
-                          <span className="font-medium">
-                            {selectedTalent.eyeColor || "N/A"}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs">
-                            Hair Color
-                          </span>
-                          <span className="font-medium">
-                            {selectedTalent.hairColor || "N/A"}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs">
-                            Complexion
-                          </span>
-                          <span className="font-medium">
-                            {selectedTalent.complexion || "N/A"}
-                          </span>
-                        </div>
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-
-                {/* Section 3: Logistics & Preferences */}
-                <AccordionItem
-                  value="logistics"
-                  className="border rounded-lg px-4 shadow-sm"
-                >
-                  <AccordionTrigger className="hover:no-underline">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-5 h-5 text-primary/80" />
-                      <span className="text-base font-semibold">
-                        Logistics & Preferences
-                      </span>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pt-2 pb-4">
-                    <div className="grid grid-cols-2 md:grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center gap-2 border p-3 rounded bg-background">
-                        <div
-                          className={`w-2.5 h-2.5 rounded-full ${selectedTalent.passportValid ? "bg-green-500" : "bg-gray-300"}`}
-                        />
-                        <span className="font-medium">Valid Passport</span>
-                      </div>
-                      <div className="flex items-center gap-2 border p-3 rounded bg-background">
-                        <div
-                          className={`w-2.5 h-2.5 rounded-full ${selectedTalent.willingToTravel ? "bg-green-500" : "bg-gray-300"}`}
-                        />
-                        <span className="font-medium">Willing to Travel</span>
-                      </div>
-                      <div className="col-span-2 border p-3 rounded bg-background">
-                        <span className="text-muted-foreground mr-2">
-                          Dietary Preferences:
-                        </span>
-                        <span className="font-medium">
-                          {selectedTalent.dietaryPreference || "Any"}
-                        </span>
-                      </div>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-
-                {/* Section 4: Skills & Languages */}
-                <AccordionItem
-                  value="skills"
-                  className="border rounded-lg px-4 shadow-sm"
-                >
-                  <AccordionTrigger className="hover:no-underline">
-                    <div className="flex items-center gap-2">
-                      <Award className="w-5 h-5 text-primary/80" />
-                      <span className="text-base font-semibold">
-                        Skills & Languages
-                      </span>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pt-2 pb-4">
-                    <div className="space-y-4">
-                      <div>
-                        <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2">
-                          Technical Skills
-                        </h4>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedTalent.skills.map((skill) => (
-                            <Badge key={skill} variant="secondary">
-                              {skill}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2">
-                          Languages Spoken
-                        </h4>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedTalent.languages?.map((lang) => (
-                            <Badge
-                              key={lang}
-                              variant="outline"
-                              className="border-blue-200 text-blue-700 bg-blue-50"
-                            >
-                              {lang}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-
-                {/* Section 5: Contact & Socials */}
-                <AccordionItem
-                  value="contact"
-                  className="border rounded-lg px-4 shadow-sm"
-                >
-                  <AccordionTrigger className="hover:no-underline">
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-5 h-5 text-primary/80" />
-                      <span className="text-base font-semibold">
-                        Contact Information
-                      </span>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pt-2 pb-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm bg-muted/30 p-4 rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <Mail className="w-4 h-4 text-muted-foreground" />
-                        <a
-                          href={`mailto:${selectedTalent.email}`}
-                          className="text-blue-600 hover:underline"
-                        >
-                          {selectedTalent.email}
-                        </a>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Phone className="w-4 h-4 text-muted-foreground" />
-                        <span>{selectedTalent.phone}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-muted-foreground" />
-                        <span>{selectedTalent.location}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-muted-foreground" />
-                        <span>
-                          Age: {selectedTalent.age} ({selectedTalent.gender})
-                        </span>
-                      </div>
-                    </div>
-                    {selectedTalent.portfolioLink && (
-                      <div className="mt-4 pt-4 border-t">
-                        <a
-                          href={selectedTalent.portfolioLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-blue-600 hover:underline"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                          View Portfolio Website
-                        </a>
-                      </div>
-                    )}
-                  </AccordionContent>
-                </AccordionItem>
-
-                {/* Section 6: Statistics */}
-                <AccordionItem
-                  value="stats"
-                  className="border rounded-lg px-4 shadow-sm"
-                >
-                  <AccordionTrigger className="hover:no-underline">
-                    <div className="flex items-center gap-2">
-                      <Star className="w-5 h-5 text-primary/80" />
-                      <span className="text-base font-semibold">
-                        Performance Statistics
-                      </span>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pt-2 pb-4">
-                    <div className="grid grid-cols-3 gap-4">
-                      <div className="p-4 text-center border rounded bg-background">
-                        <div className="text-2xl font-medium">
-                          {selectedTalent.totalApplications}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          Applications
-                        </div>
-                      </div>
-                      <div className="p-4 text-center border rounded bg-background">
-                        <div className="text-2xl font-medium">
-                          {selectedTalent.selectedCount}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          Selections
-                        </div>
-                      </div>
-                      <div className="p-4 text-center border rounded bg-background">
-                        <div className="text-2xl font-medium">
-                          {selectedTalent.totalApplications > 0
-                            ? (
-                                (selectedTalent.selectedCount /
-                                  selectedTalent.totalApplications) *
-                                100
-                              ).toFixed(0)
-                            : 0}
-                          %
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          Success Rate
-                        </div>
-                      </div>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-
-              {/* Actions Footer */}
-              <div className="flex gap-3 pt-6 mt-2">
-                <Button className="flex-1">
-                  <Mail className="w-4 h-4 mr-2" />
-                  Contact Talent
-                </Button>
-                <Button variant="outline" className="flex-1">
-                  View Full Profile
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setSelectedTalent(null)}
-                >
-                  Close
-                </Button>
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
-      )}
+      {selectedTalent && <TalentProfile setSelectedTalent={setSelectedTalent} selectedTalent={selectedTalent} />}
     </div>
   );
 }
