@@ -2,6 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import auditionReducer from "@/components/auditions/redux/auditionSlice";
 import castCrewReducer from "@/components/cast-crew/redux/castCrewSlice";
 import { applicationListingApi } from "@/components/auditions/api/applicationListingApi";
+import { talentApi } from "@/components/auditions/api/talentDatabaseApi"
 
 import storage from "redux-persist/lib/storage";
 import { persistReducer, persistStore } from "redux-persist";
@@ -32,12 +33,13 @@ export const store = configureStore({
   reducer: {
     audition: persistedAuditionReducer,
     castCrew: persistedCastCrewReducer,
+    [talentApi.reducerPath]: talentApi.reducer,
     [applicationListingApi.reducerPath]: applicationListingApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: false,
-    }).concat(applicationListingApi.middleware),
+    }).concat(applicationListingApi.middleware, talentApi.middleware),
 });
 
 export const persistor = persistStore(store);

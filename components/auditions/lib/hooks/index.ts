@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -164,3 +164,22 @@ export const useAuditionActions = () => {
     handleDelete,
   };
 };
+
+export function useIntersection(callback: () => void) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!ref.current) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && callback(),
+      { threshold: 0.7 },
+    );
+
+    observer.observe(ref.current);
+
+    return () => observer.disconnect();
+  }, [callback]);
+
+  return ref;
+}
