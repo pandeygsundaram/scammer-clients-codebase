@@ -1,4 +1,5 @@
 import { api } from "@/shared/lib/api/client";
+import { useEffect, useRef } from "react";
 
 export const getLocation = (job: any) => {
   const role = job?.audition_role?.[0];
@@ -30,4 +31,23 @@ export const fetchJobDetails = async (jobId: string) => {
       production: jobId,
     },
   );
+}
+
+export function useIntersection(callback: () => void) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!ref.current) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && callback(),
+      { threshold: 0.7 },
+    );
+
+    observer.observe(ref.current);
+
+    return () => observer.disconnect();
+  }, [callback]);
+
+  return ref;
 }
