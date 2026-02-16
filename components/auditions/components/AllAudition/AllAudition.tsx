@@ -1,7 +1,7 @@
 "use client";
 
 import { JSX, useEffect, useState } from "react";
-import { useAuditions } from "../../lib/hooks";
+import { useAuditions, useAuditionTab } from "../../lib/hooks";
 import {
   Card,
   CardContent,
@@ -111,6 +111,8 @@ export default function AllAuditionsExpert({
   const [showFilters, setShowFilters] = useState(false);
   const [featuredAuditions, setFeaturedAuditions] = useState<string[]>([]);
   const [auditionsAll, setauditionsAll] = useState<any[]>([]);
+
+  const { setAuditionTab } = useAuditionTab();
 
   // Reload auditions when filters change
   useEffect(() => {
@@ -309,7 +311,10 @@ export default function AllAuditionsExpert({
             <BarChart3 className="w-4 h-4" />
             Analytics
           </Button>
-          <Button className="bg-blue-600 hover:bg-blue-700">
+          <Button
+            onClick={() => setAuditionTab("create")}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
             <Plus className="w-4 h-4 mr-2" />
             Create New Audition
           </Button>
@@ -409,7 +414,7 @@ export default function AllAuditionsExpert({
       </div>
 
       {/* Audition Health Overview */}
-      <Card className="border-2 border-blue-100 bg-blue-50/30">
+      {/* <Card className="border-2 border-blue-100 bg-blue-50/30">
         <CardContent className="p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -441,7 +446,7 @@ export default function AllAuditionsExpert({
             </Button>
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
 
       {/* Filters and Actions Bar */}
       <Card>
@@ -531,14 +536,14 @@ export default function AllAuditionsExpert({
                 >
                   <LayoutGrid className="w-4 h-4" />
                 </Button>
-                <Button
+                {/* <Button
                   variant={viewMode === "list" ? "default" : "ghost"}
                   size="sm"
                   onClick={() => setViewMode("list")}
                   className="rounded-none border-x"
                 >
                   <LayoutList className="w-4 h-4" />
-                </Button>
+                </Button> */}
                 <Button
                   variant={viewMode === "detailed" ? "default" : "ghost"}
                   size="sm"
@@ -705,8 +710,7 @@ export default function AllAuditionsExpert({
       {/* Results Count with Quick Actions */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Showing {filteredAndSortedAuditions.length} of {auditions.length}{" "}
-          auditions
+          Showing {auditionsAll.length} of {auditionsAll.length} auditions
         </p>
         <div className="flex gap-2">
           {selectedAuditions.length === 0 && (
@@ -766,7 +770,7 @@ export default function AllAuditionsExpert({
             </div>
           )}
 
-          {viewMode === "list" && (
+          {/* {viewMode === "list" && (
             <div className="space-y-3">
               {filteredAndSortedAuditions.map((audition: any) => (
                 <AuditionCardList
@@ -782,11 +786,11 @@ export default function AllAuditionsExpert({
                 />
               ))}
             </div>
-          )}
+          )} */}
 
           {viewMode === "detailed" && (
             <div className="space-y-4">
-              {filteredAndSortedAuditions.map((audition: any) => (
+              {auditionsAll.map((audition: any) => (
                 <AuditionCardDetailed
                   key={audition.id}
                   audition={audition}
