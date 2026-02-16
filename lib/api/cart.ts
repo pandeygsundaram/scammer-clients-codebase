@@ -244,7 +244,6 @@ export const cartAPI = {
       }
 
       const data = await response.json();
-      console.log('📦 Full Cart API response:', JSON.stringify(data, null, 2));
 
       let rawItems: any[] = [];
       if (data?.data?.items && Array.isArray(data.data.items)) {
