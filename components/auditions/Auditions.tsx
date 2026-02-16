@@ -35,7 +35,7 @@ type AuditionsPageProps = {
 
 export default function AuditionsPage({ user }: AuditionsPageProps) {
   const searchParams = useSearchParams();
-  const { selectedMovie } = useAppSelector((state) => state.audition);
+  const { selectedAuditionId } = useAppSelector((state) => state.audition);
 
   const activeTab: AuditionTab = useMemo(() => {
     return (searchParams.get("tab") as AuditionTab) ?? "dashboard";
@@ -50,7 +50,9 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
         {activeTab === "create" && <CreateAudition />}
         {activeTab === "all" && <AllAudition />}
         {activeTab === "projectsetup" && <ProjectSetup />}
-        {activeTab === "pipeline" && <AuditionPipeline />}
+        {activeTab === "pipeline" && (
+          <AuditionPipeline selectedAuditionId={selectedAuditionId} />
+        )}
         {activeTab === "talent" && <TalentDatabase />}
         {activeTab === "collaboration" && <Collaboration />}
       </div>
