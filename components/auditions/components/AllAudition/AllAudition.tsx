@@ -72,7 +72,7 @@ import {
 import { api } from "@/shared/lib/api/client";
 import { NormalizedAudition } from "../../lib";
 import AuditionCardGrid from "./components/AuditionCardGrid";
-import AuditionCardList from "./components/AuditionCardList";
+// import AuditionCardList from "./components/AuditionCardList";
 import AuditionCardDetailed from "./components/AuditionCardDetailed";
 
 type ViewMode = "grid" | "list" | "detailed";
