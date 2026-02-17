@@ -10,11 +10,9 @@ export const handleSubmitProfile = async (formData: any, userType: UserType) => 
 
         const response: any = await saveProfile(submitData);
 
-        console.log(response)
-
         if (response.ok) {
             console.log("Profile submitted successfully");
-            return { result: "Profile submitted successfully" };
+            return response;
         } else {
             return { error: "Try again" };
         }

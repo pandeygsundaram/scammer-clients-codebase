@@ -15,21 +15,26 @@ import { FilmStatusSection } from "./sections/FilmStatusSection";
 import { unknown } from "zod";
 import { api } from "@/shared/lib/api/client";
 import { selectMovie } from "../../redux/auditionSlice";
+import ContactDetails from "./sections/ContactDetails";
 
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
-  console.log("film", data);
+
   return {
-    filmTitle: data.movie.title || "",
-    projectType: data.project_type || { id: "", code: "", name: "" },
-    genre: data.category || [],
-    projectDescription: data.description || "",
-    industry: data.film_industry || [],
-    language: data.language || [],
-    filmStatus: data.status,
-    posterImage: data.image,
+    filmTitle:
+      data?.project_name ?? // backend response
+      data?.title ??
+      "", // redux prefill
+    projectType: data?.project_type || null,
+    genre: data?.category || [],
+    projectDescription: data?.description || "",
+    industry: data?.film_industry || [],
+    language: data?.language || [],
+    filmStatus: data?.status || "",
+    posterImage: data?.image || null,
   };
 }
+
 export interface ProjectData {
   filmTitle: string;
   posterImage: null | File;
@@ -39,6 +44,8 @@ export interface ProjectData {
   industry: Array<{ id: string; code: string; name: string }>; // Store full objects
   language: Array<{ id: string; name: string }>; // Store full objects
   filmStatus: any; // Store full object
+  producerName: any;
+  directorName: any;
 }
 
 interface ProjectSetupProps {
@@ -89,7 +96,11 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
     industry: [],
     language: [],
     filmStatus: "",
+    producerName: "",
+    directorName: "",
   });
+
+  console.log("PROJECT_DATA", projectData);
 
   const [originalData, setOriginalData] = useState<ProjectData | null>(null);
   const [apiData, setApiData] = useState<any>([]);
@@ -321,6 +332,8 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         return projectData.industry && projectData.industry.length > 0;
       case "language":
         return projectData.language && projectData.language.length > 0;
+      case "production":
+        return projectData.language && projectData.language.length > 0;
       default:
         return false;
     }
@@ -376,11 +389,11 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         return;
       }
 
-      if (!selectedMovie?.movie?.id) {
-        setErrorState((prev) => ({ ...prev, save: "No movie selected" }));
-        return;
-      }
-      console.log("Saving project for movie ID:", selectedMovie);
+      // if (!selectedMovie?.movie?.id) {
+      //   setErrorState((prev) => ({ ...prev, save: "No movie selected" }));
+      //   return;
+      // }
+      // console.log("Saving project for movie ID:", selectedMovie);
 
       const payload: any = buildProjectSetupForm(
         projectData, // Use the main state
@@ -388,14 +401,17 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
       );
       let response = null;
       if (selectedMovie.is_completed) {
+        console.log("UPDATING...");
         response = await projectSetupService.saveProjectAgain(
           payload,
           selectedMovie.id,
         );
       } else {
+        console.log("FIRST TIME SAVING...");
         response = await projectSetupService.saveProject(payload);
       }
 
+      console.log("response is:", response);
       setOriginalData(projectData);
       setIsSaved(true);
 
@@ -403,11 +419,7 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
         onProjectSaved();
       }
 
-      const data = (await api.get(
-        `/audition-projects/project-setup-details/${selectedMovie.id}/`,
-      )) as ProjectSetupResponse;
-
-      dispatch(selectMovie(data));
+      dispatch(selectMovie(response));
 
       console.log("Project saved successfully:", response);
     } catch (error: any) {
@@ -421,18 +433,15 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-6xl font-medium mx-auto">
       {/* Professional Header with Progress */}
       <div className="mb-10">
-        <div className="flex items-start justify-between bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex items-start border bg-white rounded-2xl shadow-sm justify-between p-5">
           <div>
             <h2 className="flex items-center gap-4 text-slate-900 text-[26px] font-bold tracking-tight leading-tight">
-              <div className="flex items-center justify-center w-12 h-12 bg-linear-to-br from-[#4880FF] to-[#3a66cc] rounded-2xl shadow-lg shadow-[#4880FF]/25 ring-1 ring-white/50">
-                <Film className="w-6 h-6 text-white" />
-              </div>
               Project Setup
             </h2>
-            <p className="text-[15px] text-slate-500 mt-1 ml-16 leading-normal font-medium">
+            <p className="text-[15px] text-slate-500 mt-1 leading-normal font-medium">
               Complete project information for streamlined audition creation
             </p>
           </div>
@@ -514,8 +523,12 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           onToggle={() => toggleSection("description")}
           isComplete={isSectionComplete("description")}
           characterCount={characterCount}
-          descriptionPlaceholder={apiData?.descriptionPlaceholder}
-          descriptionHint={apiData?.descriptionHint}
+          descriptionPlaceholder={
+            "Provide a compelling synopsis of your film, including the main plot, themes, and unique selling points..."
+          }
+          descriptionHint={
+            "Describe the story, characters, themes, and what makes this film unique"
+          }
         />
 
         {/* Film Industry Section */}
@@ -551,6 +564,16 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           isComplete={isSectionComplete("filmStatus")}
           isLoading={loadingState.statuses}
           statuses={FILM_STATUS}
+          error={errorState.statuses}
+        />
+
+        <ContactDetails
+          projectData={projectData}
+          updateField={updateField}
+          isSectionExpanded={() => isSectionExpanded("production")}
+          toggleSection={() => toggleSection("production")}
+          isSectionComplete={() => isSectionComplete("production")}
+          isLoading={loadingState.statuses}
           error={errorState.statuses}
         />
       </div>

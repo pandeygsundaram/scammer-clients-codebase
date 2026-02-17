@@ -43,11 +43,11 @@ export function FilmStatusSection({
     >
       <button
         onClick={onToggle}
-        className="w-full flex items-center gap-4 p-4 hover:bg-slate-50/70 transition-colors text-left"
+        className="w-full flex items-center gap-4 p-5 hover:bg-slate-50/70 transition-colors text-left"
       >
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2.5">
-            <span className="text-[15px] font-semibold text-slate-900 leading-snug">
+            <span className="text-[16px] font-semibold text-slate-900 leading-snug">
               {"Project Status"}
             </span>
             {isComplete && !isExpanded && (
@@ -92,7 +92,7 @@ export function FilmStatusSection({
 
       {isExpanded && (
         <div className="px-6 pb-6 border-t-2 border-slate-100 bg-gradient-to-b from-slate-50/40 to-transparent">
-          <div className="pt-6">
+          <div className="pt-3">
             <Label
               htmlFor="filmStatus"
               className="text-[14px] font-semibold text-slate-800 mb-2.5 block leading-relaxed"
