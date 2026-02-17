@@ -4,6 +4,7 @@ import { apiClient } from "@/shared/lib/api/client";
 export const auditionApi = createApi({
     reducerPath: "auditionApi",
     baseQuery: fakeBaseQuery(),
+    tagTypes: ["Auditions"],
     endpoints: (builder) => ({
         updateDeadline: builder.mutation<any, { auditionId?: string; date: string }>({
             async queryFn({ auditionId, date }) {
