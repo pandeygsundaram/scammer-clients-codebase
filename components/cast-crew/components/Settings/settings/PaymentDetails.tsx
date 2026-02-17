@@ -26,7 +26,10 @@ import {
 } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
 import { SelectField } from "@/components/cast-crew/lib/custom-ui/SelectField";
-import { savePayments } from "@/components/cast-crew/lib/hooks/hooks";
+import {
+  savePayments,
+  saveVisibility,
+} from "@/components/cast-crew/lib/hooks/hooks";
 
 const VISIBILITY_OPTIONS = [
   {
@@ -35,8 +38,8 @@ const VISIBILITY_OPTIONS = [
     icon: Building2,
   },
   {
-    id: "only_producer",
-    name: "Only Producer",
+    id: "producer",
+    name: "Producer",
     icon: Shield,
   },
 ] as const;
@@ -103,8 +106,8 @@ export function PaymentDetails() {
       const data = res;
       if (!data) return;
 
-      const payment = data.payment_details;
-      const billing = data.billing_details;
+      const payment = data.payment_details ?? {};
+      const billing = data.billing_details ?? {};
 
       /* ================= BILL RATES ================= */
       const perProject = payment.bill_rates.find(
@@ -257,7 +260,7 @@ export function PaymentDetails() {
     tdsType: "yes",
     businessType: "",
     billingEmail: "",
-    invoiceFormat: "standard",
+    invoiceFormat: "standard_invoice",
 
     // address
     addressLine1: "",
@@ -294,18 +297,20 @@ export function PaymentDetails() {
     const fd = new FormData();
 
     /* ---- BILL RATES ---- */
-    const billRates: any[] = [];
+    const billRates = [];
 
-    billRates.push({
-      billing_type: "per_project",
-      total_project_amount: projectAmount,
-      duration_days: projectDays,
-      has_daily_allowance: projectAllowance.enabled,
-      daily_allowance_amount: projectAllowance.amount,
-      rate_is_negotiable: negotiableProject,
-    });
+    if (projectAmount || projectDays) {
+      billRates.push({
+        billing_type: "per_project",
+        total_project_fee: projectAmount,
+        duration_days: projectDays,
+        has_daily_allowance: projectAllowance.enabled,
+        daily_allowance_amount: projectAllowance.amount,
+        rate_is_negotiable: negotiableProject,
+      });
+    }
 
-    if (showPerDay) {
+    if (showPerDay && perDayRate) {
       billRates.push({
         billing_type: "per_day",
         daily_rate: perDayRate,
@@ -315,10 +320,10 @@ export function PaymentDetails() {
       });
     }
 
-    if (showPerMonth) {
+    if (showPerMonth && monthlyRate) {
       billRates.push({
         billing_type: "per_month",
-        monthly_retainer_amount: monthlyRate,
+        monthly_retainer: monthlyRate,
         has_daily_allowance: monthAllowance.enabled,
         daily_allowance_amount: monthAllowance.amount,
         retainer_is_negotiable: negotiableProject,
@@ -392,23 +397,31 @@ export function PaymentDetails() {
 
     // Root level preferences
     fd.append("is_preferred_bank_transfer", String(preferredBankTransfer));
+    fd.append("payment_details[visibility]", showToDirector);
 
     // 🔍 DEBUG
     for (const pair of fd.entries()) {
       console.log(pair[0], pair[1]);
     }
 
-    const res = await savePayments(fd);
-    console.log(res);
+    await savePayments(fd);
   };
+
+  async function handleVisibility(val: string) {
+    const fd = new FormData();
+    fd.append("payment_details[visibility]", val);
+    await saveVisibility(fd);
+    setShowToDirector(val);
+  }
+
   return (
     <div className="grid grid-cols-3 gap-6">
       {/* Left & Middle Columns - Form Fields */}
       <div className="col-span-2 space-y-8">
         {/* SECTION 1: Commercials & Work Preferences */}
-        <Card className="rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden bg-white">
+        <Card className="rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden ">
           <details className="group" open>
-            <summary className="flex items-center justify-between p-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden bg-white hover:bg-gray-50/50 transition-colors">
+            <summary className="flex items-center justify-between p-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden  hover:bg-gray-50/50 transition-colors">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#007FFF]/10 flex items-center justify-center text-[#007FFF]">
                   <IndianRupee className="w-5 h-5" />
@@ -433,9 +446,11 @@ export function PaymentDetails() {
                   </span>
                   <Select
                     value={showToDirector}
-                    onValueChange={(val) => setShowToDirector(val)}
+                    onValueChange={(val) => {
+                      handleVisibility(val);
+                    }}
                   >
-                    <SelectTrigger className="h-8 w-35 bg-white border-zinc-200 text-xs font-medium focus:ring-[#007FFF]/10 focus:border-[#007FFF] shadow-sm">
+                    <SelectTrigger className="h-8 w-35  border-zinc-200 text-xs font-medium focus:ring-[#007FFF]/10 focus:border-[#007FFF] shadow-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -490,7 +505,7 @@ export function PaymentDetails() {
                         className={`px-4 py-2 text-sm font-semibold rounded-lg transition-all border ${
                           paymentMode === "per-project"
                             ? "bg-[#007FFF] border-[#007FFF] text-white shadow-sm"
-                            : "bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
+                            : " border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
                         }`}
                       >
                         Per Project
@@ -503,7 +518,7 @@ export function PaymentDetails() {
                             className={`px-4 py-2 text-sm font-semibold rounded-lg transition-all border ${
                               paymentMode === "per-day"
                                 ? "bg-[#007FFF] border-[#007FFF] text-white shadow-sm"
-                                : "bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
+                                : " border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
                             }`}
                           >
                             Per Day
@@ -515,7 +530,7 @@ export function PaymentDetails() {
                               if (paymentMode === "per-day")
                                 setPaymentMode("per-project");
                             }}
-                            className="absolute -top-2 -right-1.5 bg-white text-zinc-400 hover:text-red-500 rounded-full p-0.5 border border-zinc-200 shadow-sm transition-all z-10 hover:scale-110"
+                            className="absolute -top-2 -right-1.5  text-zinc-400 hover:text-red-500 rounded-full p-0.5 border border-zinc-200 shadow-sm transition-all z-10 hover:scale-110"
                             title="Remove Per Day option"
                           >
                             <X className="w-3 h-3" />
@@ -541,7 +556,7 @@ export function PaymentDetails() {
                             className={`px-4 py-2 text-sm font-semibold rounded-lg transition-all border ${
                               paymentMode === "per-month"
                                 ? "bg-[#007FFF] border-[#007FFF] text-white shadow-sm"
-                                : "bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
+                                : " border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
                             }`}
                           >
                             Per Month
@@ -553,7 +568,7 @@ export function PaymentDetails() {
                               if (paymentMode === "per-month")
                                 setPaymentMode("per-project");
                             }}
-                            className="absolute -top-2 -right-1.5 bg-white text-zinc-400 hover:text-red-500 rounded-full p-0.5 border border-zinc-200 shadow-sm transition-all z-10 hover:scale-110"
+                            className="absolute -top-2 -right-1.5  text-zinc-400 hover:text-red-500 rounded-full p-0.5 border border-zinc-200 shadow-sm transition-all z-10 hover:scale-110"
                             title="Remove Per Month option"
                           >
                             <X className="w-3 h-3" />
@@ -590,7 +605,7 @@ export function PaymentDetails() {
                                   setProjectAmount(e.target.value)
                                 }
                                 placeholder=""
-                                className="pl-9 h-10 bg-white border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
+                                className="pl-9 h-10  border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                               />
                             </div>
                           </div>
@@ -603,7 +618,7 @@ export function PaymentDetails() {
                               value={projectDays}
                               onChange={(e) => setProjectDays(e.target.value)}
                               placeholder="Days"
-                              className="h-10 bg-white border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
+                              className="h-10  border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                             />
                           </div>
                           <div className="space-y-2">
@@ -694,7 +709,7 @@ export function PaymentDetails() {
                                 value={monthlyRate}
                                 onChange={(e) => setMonthlyRate(e.target.value)}
                                 placeholder="0"
-                                className="pl-9 h-10 bg-white border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
+                                className="pl-9 h-10  border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                               />
                             </div>
                           </div>
@@ -786,7 +801,7 @@ export function PaymentDetails() {
                                 value={perDayRate}
                                 onChange={(e) => setPerDayRate(e.target.value)}
                                 placeholder="0"
-                                className="pl-9 h-10 bg-white border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
+                                className="pl-9 h-10  border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                               />
                             </div>
                           </div>
@@ -879,10 +894,33 @@ export function PaymentDetails() {
                               Diem/Batta applies).
                             </p>
                           </div>
-                          <div className="px-2 py-1 bg-white rounded-md border border-zinc-200 text-[10px] font-semibold text-zinc-500 shadow-sm">
+                          <div className="px-2 py-1  rounded-md border border-zinc-200 text-[10px] font-semibold text-zinc-500 shadow-sm">
                             {shootingDayTags.length} Added
                           </div>
                         </div>
+
+                        {/* Active Tags Grid */}
+                        {shootingDayTags.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mb-6 animate-in fade-in slide-in-from-top-1 duration-200">
+                            {shootingDayTags.map((tag) => (
+                              <div
+                                key={tag}
+                                className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors"
+                              >
+                                <span className="font-medium text-zinc-900">
+                                  {tag}
+                                </span>
+
+                                <button
+                                  onClick={() => removeTag(tag)}
+                                  className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
 
                         {/* Input with Icon */}
                         <div className="flex gap-2 mb-4">
@@ -896,7 +934,7 @@ export function PaymentDetails() {
                                 (e.preventDefault(), addTag())
                               }
                               placeholder="Add custom requirement..."
-                              className="bg-white pl-9 h-10 border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all shadow-sm rounded-lg text-zinc-900 placeholder:text-zinc-400 hover:border-zinc-300"
+                              className=" pl-9 h-10 border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all shadow-sm rounded-lg text-zinc-900 placeholder:text-zinc-400 hover:border-zinc-300"
                             />
                           </div>
                           <Button
@@ -906,26 +944,6 @@ export function PaymentDetails() {
                             Add
                           </Button>
                         </div>
-
-                        {/* Active Tags Grid */}
-                        {shootingDayTags.length > 0 && (
-                          <div className="flex flex-wrap gap-2 mb-6 animate-in fade-in slide-in-from-top-1 duration-200">
-                            {shootingDayTags.map((tag) => (
-                              <span
-                                key={tag}
-                                className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 bg-white text-zinc-700 rounded-full text-xs font-semibold border border-zinc-200 shadow-sm hover:border-red-200 hover:bg-red-50 transition-colors group cursor-default"
-                              >
-                                {tag}
-                                <button
-                                  onClick={() => removeTag(tag)}
-                                  className="h-5 w-5 rounded-full flex items-center justify-center text-zinc-300 group-hover:text-red-500 transition-colors focus:outline-none"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
 
                         {/* Categorized Suggestions */}
                         <div className="space-y-4 pt-2 border-t border-zinc-200/60">
@@ -954,7 +972,7 @@ export function PaymentDetails() {
                                           suggestion,
                                         ])
                                       }
-                                      className="px-2.5 py-1 bg-white border border-zinc-200 rounded-md text-xs font-medium text-zinc-600 hover:border-[#007FFF] hover:text-[#007FFF] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all"
+                                      className="px-2.5 py-1  border border-zinc-200 rounded-md text-xs font-medium text-zinc-600 hover:border-[#007FFF] hover:text-[#007FFF] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all"
                                     >
                                       + {suggestion}
                                     </button>
@@ -985,7 +1003,7 @@ export function PaymentDetails() {
                                           suggestion,
                                         ])
                                       }
-                                      className="px-2.5 py-1 bg-white border border-zinc-200 rounded-md text-xs font-medium text-zinc-600 hover:border-[#007FFF] hover:text-[#007FFF] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all"
+                                      className="px-2.5 py-1  border border-zinc-200 rounded-md text-xs font-medium text-zinc-600 hover:border-[#007FFF] hover:text-[#007FFF] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all"
                                     >
                                       + {suggestion}
                                     </button>
@@ -1008,7 +1026,7 @@ export function PaymentDetails() {
                           setAdditionalRequirements(e.target.value)
                         }
                         placeholder="Any specific requirements regarding shooting days, travel, etc..."
-                        className="rounded-lg border-zinc-200 min-h-[80px] text-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 bg-white shadow-sm hover:border-zinc-300 placeholder:text-zinc-400 text-zinc-900"
+                        className="rounded-lg border-zinc-200 min-h-[80px] text-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 shadow-sm hover:border-zinc-300 placeholder:text-zinc-400 text-zinc-900"
                       />
                     </div>
                   </div>
@@ -1025,7 +1043,7 @@ export function PaymentDetails() {
                   <div className="space-y-6">
                     {/* Internship */}
                     <div
-                      className={`p-5 rounded-xl border transition-all duration-200 ${internshipOpen ? "bg-[#007FFF]/5 border-[#007FFF]/30 shadow-sm" : "bg-white border-zinc-200"}`}
+                      className={`p-5 rounded-xl border transition-all duration-200 ${internshipOpen ? "bg-[#007FFF]/5 border-[#007FFF]/30 shadow-sm" : " border-zinc-200"}`}
                     >
                       {/* Header Row: Title & Toggle */}
                       <div className="flex items-start justify-between gap-4">
@@ -1054,7 +1072,7 @@ export function PaymentDetails() {
                             onClick={() => setInternshipOpen(true)}
                             className={`px-5 py-2 text-xs font-bold rounded-md transition-all shadow-sm ${
                               internshipOpen
-                                ? "bg-white text-[#007FFF] ring-1 ring-black/5"
+                                ? " text-[#007FFF] ring-1 ring-black/5"
                                 : "text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50 shadow-none"
                             }`}
                           >
@@ -1064,7 +1082,7 @@ export function PaymentDetails() {
                             onClick={() => setInternshipOpen(false)}
                             className={`px-5 py-2 text-xs font-bold rounded-md transition-all shadow-sm ${
                               !internshipOpen
-                                ? "bg-white text-zinc-900 ring-1 ring-black/5"
+                                ? " text-zinc-900 ring-1 ring-black/5"
                                 : "text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50 shadow-none"
                             }`}
                           >
@@ -1076,14 +1094,14 @@ export function PaymentDetails() {
                       {/* Full Width Note */}
                       {internshipOpen && (
                         <div className="mt-4 pt-4 border-t border-[#007FFF]/20 animate-in fade-in slide-in-from-top-2">
-                          <div className="flex items-start gap-3 bg-white/60 p-3 rounded-lg border border-[#007FFF]/20">
+                          <div className="flex items-start gap-3 /60 p-3 rounded-lg border border-[#007FFF]/20">
                             <AlertCircle className="w-5 h-5 text-[#007FFF] shrink-0 mt-0.5" />
                             <div className="text-sm text-zinc-700 font-medium text-[12px]">
                               <span className="font-bold text-[#007FFF]">
                                 Note:
                               </span>{" "}
-                              Selecting &quot;Yes&quot; waives your professional fee.
-                              However, standard industry practice requires
+                              Selecting &quot;Yes&quot; waives your professional
+                              fee. However, standard industry practice requires
                               Production to{" "}
                               <span className="font-bold text-[#111827]">
                                 cover all logistics
@@ -1126,7 +1144,7 @@ export function PaymentDetails() {
                         value={form.paymentCycle}
                         onValueChange={(v) => updateForm("paymentCycle", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200 bg-white font-medium">
+                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
                           <SelectValue placeholder="Select terms" />
                         </SelectTrigger>
 
@@ -1148,7 +1166,7 @@ export function PaymentDetails() {
                         value={form.otPolicy}
                         onValueChange={(v) => updateForm("otPolicy", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200 bg-white font-medium">
+                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
                           <SelectValue placeholder="Select OT policy" />
                         </SelectTrigger>
 
@@ -1170,7 +1188,7 @@ export function PaymentDetails() {
                         value={form.taxation}
                         onValueChange={(v) => updateForm("taxation", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200 bg-white font-medium">
+                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
                           <SelectValue placeholder="Select tax status" />
                         </SelectTrigger>
 
@@ -1195,7 +1213,7 @@ export function PaymentDetails() {
                           updateForm("cancellationTerms", e.target.value)
                         }
                         placeholder="Mention cancellation fees, travel/stay requirements (if outstation), food preferences, or specific payment milestones..."
-                        className="rounded-lg border-zinc-200 min-h-[80px] text-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow bg-white text-zinc-900 placeholder:text-zinc-400 hover:border-zinc-300 shadow-sm"
+                        className="rounded-lg border-zinc-200 min-h-[80px] text-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow  text-zinc-900 placeholder:text-zinc-400 hover:border-zinc-300 shadow-sm"
                       />
                     </div>
                   </div>
@@ -1213,7 +1231,7 @@ export function PaymentDetails() {
             </h2>
           </div>
 
-          <Card className="rounded-xl border border-zinc-200 shadow-sm bg-white overflow-hidden">
+          <Card className="rounded-xl border border-zinc-200 shadow-sm  overflow-hidden">
             <div className="divide-y divide-zinc-100">
               {/* Bank Account Details Section */}
               <div className="p-6">
@@ -1256,7 +1274,7 @@ export function PaymentDetails() {
                             updateForm("billingName", e.target.value)
                           }
                           placeholder="Full name as per bank records"
-                          className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                          className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                         />
                       </div>
 
@@ -1274,7 +1292,7 @@ export function PaymentDetails() {
                             updateForm("bankName", e.target.value)
                           }
                           placeholder="e.g., HDFC Bank, ICICI Bank"
-                          className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                          className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                         />
                       </div>
 
@@ -1293,7 +1311,7 @@ export function PaymentDetails() {
                             updateForm("accountNumber", e.target.value)
                           }
                           placeholder="Enter account number"
-                          className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                          className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                         />
                       </div>
 
@@ -1309,7 +1327,7 @@ export function PaymentDetails() {
                           id="confirmAccount"
                           type="text"
                           placeholder="Re-enter account number"
-                          className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                          className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                         />
                       </div>
 
@@ -1327,7 +1345,7 @@ export function PaymentDetails() {
                             updateForm("ifscCode", e.target.value)
                           }
                           placeholder="e.g., HDFC0001234"
-                          className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                          className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                         />
                       </div>
 
@@ -1341,7 +1359,7 @@ export function PaymentDetails() {
                         <Input
                           id="branchName"
                           placeholder="e.g., Bandra West"
-                          className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                          className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                         />
                       </div>
                     </div>
@@ -1398,7 +1416,7 @@ export function PaymentDetails() {
                         placeholder="username@bank"
                         value={form.upiId}
                         onChange={(e) => updateForm("upiId", e.target.value)}
-                        className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                        className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                       />
                       <p className="text-xs text-zinc-500 font-medium">
                         Enter your VPA (Virtual Payment Address) for direct UPI
@@ -1461,7 +1479,7 @@ export function PaymentDetails() {
                       <Input
                         id="phonePayNumber"
                         placeholder="+91 98765 43210"
-                        className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                        className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                       />
                     </div>
 
@@ -1475,7 +1493,7 @@ export function PaymentDetails() {
                       <Input
                         id="paytmNumber"
                         placeholder="+91 98765 43210"
-                        className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                        className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                       />
                     </div>
 
@@ -1493,7 +1511,7 @@ export function PaymentDetails() {
                         id="paypalEmail"
                         type="email"
                         placeholder="email@example.com"
-                        className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                        className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                       />
                     </div>
 
@@ -1510,7 +1528,7 @@ export function PaymentDetails() {
                       <Input
                         id="razorpayId"
                         placeholder="Account ID"
-                        className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
+                        className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-shadow"
                       />
                     </div>
 
@@ -1535,9 +1553,9 @@ export function PaymentDetails() {
             </h2>
           </div>
 
-          <Card className="rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden bg-white">
+          <Card className="rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden ">
             <div
-              className="flex items-center justify-between p-6 cursor-pointer bg-white hover:bg-gray-50/50 transition-colors"
+              className="flex items-center justify-between p-6 cursor-pointer  hover:bg-gray-50/50 transition-colors"
               onClick={() => setShowTaxBilling(!showTaxBilling)}
             >
               <div className="flex items-center gap-3">
@@ -1551,18 +1569,11 @@ export function PaymentDetails() {
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
-                className={`relative w-10 h-5 rounded-full transition-colors ${
-                  showTaxBilling ? "bg-[#4880FF]" : "bg-[#E5E7EB]"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
-                    showTaxBilling ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </button>
+              <Switch
+                checked={showTaxBilling}
+                onCheckedChange={setShowTaxBilling}
+                className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
+              />
             </div>
 
             {showTaxBilling && (
@@ -1593,7 +1604,7 @@ export function PaymentDetails() {
                         updateForm("billingName", e.target.value)
                       }
                       placeholder="Registered Name for Billing"
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
@@ -1610,7 +1621,7 @@ export function PaymentDetails() {
                       value={form.panNumber}
                       onChange={(e) => updateForm("panNumber", e.target.value)}
                       placeholder="ABCDE1234F"
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
@@ -1626,7 +1637,7 @@ export function PaymentDetails() {
                       value={form.gstNumber}
                       onChange={(e) => updateForm("gstNumber", e.target.value)}
                       placeholder="22AAAAA0000A1Z5"
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
@@ -1642,7 +1653,7 @@ export function PaymentDetails() {
                       value={form.tanNumber}
                       onChange={(e) => updateForm("tanNumber", e.target.value)}
                       placeholder="PDES03028F"
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
@@ -1657,7 +1668,7 @@ export function PaymentDetails() {
                       value={form.tdsType}
                       onValueChange={(v) => updateForm("tdsType", v)}
                     >
-                      <SelectTrigger className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:ring-0 focus:border-[#007FFF] focus:ring-offset-0 transition-colors hover:border-zinc-300">
+                      <SelectTrigger className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:ring-0 focus:border-[#007FFF] focus:ring-offset-0 transition-colors hover:border-zinc-300">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-lg border-zinc-200">
@@ -1681,7 +1692,7 @@ export function PaymentDetails() {
                       value={form.businessType}
                       onValueChange={(v) => updateForm("businessType", v)}
                     >
-                      <SelectTrigger className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:ring-0 focus:border-[#007FFF] focus:ring-offset-0 transition-colors hover:border-zinc-300">
+                      <SelectTrigger className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:ring-0 focus:border-[#007FFF] focus:ring-offset-0 transition-colors hover:border-zinc-300">
                         <SelectValue placeholder="Select business type" />
                       </SelectTrigger>
 
@@ -1710,7 +1721,7 @@ export function PaymentDetails() {
                         updateForm("addressLine1", e.target.value)
                       }
                       placeholder="Building, Street, Area"
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
@@ -1728,7 +1739,7 @@ export function PaymentDetails() {
                         updateForm("addressLine2", e.target.value)
                       }
                       placeholder="Landmark, etc."
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
@@ -1744,17 +1755,11 @@ export function PaymentDetails() {
                       value={form.city}
                       onChange={(e) => updateForm("city", e.target.value)}
                       placeholder="Mumbai"
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label
-                      htmlFor="state"
-                      className="text-zinc-900 font-semibold text-sm"
-                    >
-                      State *
-                    </Label>
                     <SelectField
                       label="State"
                       options={states}
@@ -1775,7 +1780,7 @@ export function PaymentDetails() {
                       value={form.pincode}
                       onChange={(e) => updateForm("pincode", e.target.value)}
                       placeholder="400001"
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
@@ -1813,7 +1818,7 @@ export function PaymentDetails() {
                         updateForm("billingEmail", e.target.value)
                       }
                       placeholder="billing@example.com"
-                      className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
+                      className="rounded-lg border-zinc-200 h-10  text-zinc-900 placeholder:text-zinc-400 shadow-sm focus-visible:border-[#007FFF] focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors hover:border-zinc-300"
                     />
                   </div>
 
@@ -1828,7 +1833,7 @@ export function PaymentDetails() {
                       value={form.invoiceFormat}
                       onValueChange={(v) => updateForm("invoiceFormat", v)}
                     >
-                      <SelectTrigger className="rounded-lg border-zinc-200 h-10 bg-white text-zinc-900 shadow-sm focus:ring-0 focus:border-[#007FFF] focus:ring-offset-0 transition-colors hover:border-zinc-300">
+                      <SelectTrigger className="rounded-lg border-zinc-200 h-10  text-zinc-900 shadow-sm focus:ring-0 focus:border-[#007FFF] focus:ring-offset-0 transition-colors hover:border-zinc-300">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-lg border-zinc-200">
@@ -1940,7 +1945,9 @@ export function PaymentDetails() {
               <span>Set clear payment structures to avoid confusion</span>
             </li>
             <li className="flex gap-2">
-              <span>Use &quot;Show to director&quot; to control rate visibility</span>
+              <span>
+                Use &quot;Show to director&quot; to control rate visibility
+              </span>
             </li>
             <li className="flex gap-2">
               <span className="text-[#4880FF]">•</span>
@@ -1968,7 +1975,7 @@ export function PaymentDetails() {
           </p>
         </Card>
       </div>
-      <Button className="w-full" onClick={handleSubmit}>
+      <Button className="col-span-1" onClick={handleSubmit}>
         Save Payment Details
       </Button>
     </div>

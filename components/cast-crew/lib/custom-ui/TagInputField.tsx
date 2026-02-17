@@ -25,7 +25,7 @@ export function TagInputField({
         {values.map((v) => (
           <span
             key={v}
-            className="px-3 space-x-3 py-1 bg-white border rounded-lg"
+            className="px-3 space-x-3 py-1 bg-white border rounded-xl"
           >
             {v}
             <button onClick={() => onRemove(v)}>✕</button>
@@ -38,7 +38,7 @@ export function TagInputField({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={placeholder}
-          className="flex-1 h-10 border rounded-lg px-3"
+          className="flex-1 h-10 border rounded-xl px-3"
         />
         <button
           onClick={() => {

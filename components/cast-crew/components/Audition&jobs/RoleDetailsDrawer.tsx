@@ -31,11 +31,13 @@ import { ActionButton } from "@/shared/components/ActionButton";
 import { ApplyJobDialog } from "./ApplyJobDialog";
 import { useState } from "react";
 import { Dialog, DialogTrigger } from "../../ui/dialog";
+import { useAppSelector } from "@/shared/store/hooks";
 
 type RoleDetailsDrawerProps = {
+  setSelectedRole: any;
   job: any;
   role: any;
-  toggleRole: (roleId: string) => void;
+  // toggleRole: (roleId: string) => void;
   applicationStep: any;
   setApplicationStep: React.Dispatch<React.SetStateAction<any>>;
   bgSelection: any;
@@ -48,9 +50,10 @@ type RoleDetailsDrawerProps = {
 };
 
 function RoleDetailsDrawer({
+  setSelectedRole,
   job,
   role,
-  toggleRole,
+  // toggleRole,
   applicationStep,
   setApplicationStep,
   bgSelection,
@@ -61,12 +64,18 @@ function RoleDetailsDrawer({
 }: RoleDetailsDrawerProps) {
   const [apply, setApply] = useState<boolean>(false);
 
-  console.log("ROLE APPLYING FOR", role);
+  const character = role?.character || {};
+  const physical = role?.physical_requirements || {};
+  const contentReq = role?.content_requirements || {};
+  const skills = role?.skill_requirements || {};
+  const experienceReq = role?.experience_requirements || {};
+  const payment = role?.payment || {};
+  const { profile } = useAppSelector((state) => state.castCrew);
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-4xl bg-white shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
+    <div className="fixed inset-y-0 right-0 z-50 w-[50vw] bg-white animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200 font-['Inter']">
       {/* Drawer Header */}
-      <div className="shrink-0 h-16 px-6 border-b border-zinc-100 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
+      <div className="shrink-0 h-16 px-6 border-b border-zinc-100 flex items-center justify-between bg-white/80 sticky top-0 z-10">
         <div className="flex items-center gap-3">
           <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
             Role Details
@@ -80,7 +89,10 @@ function RoleDetailsDrawer({
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => toggleRole(role.id)}
+          onClick={() => {
+            setSelectedRole();
+            // toggleRole(role.id);
+          }}
           className="h-8 w-8 rounded-full text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
         >
           <X className="w-5 h-5" />
@@ -101,7 +113,7 @@ function RoleDetailsDrawer({
               team. You will be notified via email for next steps.
             </p>
             <Button
-              onClick={() => toggleRole(role.id)}
+              onClick={() => setSelectedRole()}
               className="rounded-full px-8"
             >
               Close Details
@@ -173,9 +185,11 @@ function RoleDetailsDrawer({
                             Character Arc / Journey
                           </span>
                           <p className="font-medium text-zinc-900 leading-normal text-sm">
-                            {isBackground
-                              ? "N/A - Background artist role for crowd and atmosphere."
-                              : "Starts as a timid observer but evolves into a key decision maker by the season finale. Requires portraying gradual confidence growth."}
+                            {character.character_arc
+                              ? character.character_arc
+                              : isBackground
+                                ? "N/A - Background artist role for crowd and atmosphere."
+                                : "Not specified"}
                           </p>
                         </div>
                       </div>
@@ -186,9 +200,11 @@ function RoleDetailsDrawer({
                             Relationship to Main Character
                           </span>
                           <p className="text-sm font-medium text-zinc-900 leading-normal">
-                            {isBackground
-                              ? "None direct. Atmosphere interaction only."
-                              : "Childhood best friend turned business rival. High emotional stakes in shared scenes."}
+                            {character.main_char_relation
+                              ? character.main_char_relation
+                              : isBackground
+                                ? "None direct. Atmosphere interaction only."
+                                : "Not specified"}
                           </p>
                         </div>
                       </div>
@@ -199,9 +215,11 @@ function RoleDetailsDrawer({
                             Scenes & Episodes
                           </span>
                           <p className="text-sm font-medium text-zinc-900 leading-normal">
-                            {isBackground
-                              ? "5 Shoot Days Required"
-                              : "15 Scenes across Episodes 1, 3, and 5."}
+                            {character.scenes
+                              ? character.scenes
+                              : isBackground
+                                ? "Shoot days / scenes as scheduled"
+                                : "Not specified"}
                           </p>
                         </div>
                       </div>
@@ -213,9 +231,11 @@ function RoleDetailsDrawer({
                           </span>
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-medium text-zinc-900 leading-normal">
-                              {isBackground
-                                ? "Silent / Crowd Noise"
-                                : "Heavy (Monologues included)"}
+                              {character.dialogue_amount
+                                ? character.dialogue_amount
+                                : isBackground
+                                  ? "Silent / Crowd Noise"
+                                  : "Not specified"}
                             </span>
                             {!isBackground && (
                               <Badge
@@ -300,33 +320,59 @@ function RoleDetailsDrawer({
                     {[
                       {
                         label: "Height",
-                        val: isBackground ? "Any" : "5'7\" - 6'0\"",
+                        val:
+                          physical.height_min && physical.height_max
+                            ? `${physical.height_min} - ${physical.height_max} ft`
+                            : "Any",
                       },
                       {
                         label: "Build",
-                        val: isBackground ? "Any" : "Athletic",
+                        val:
+                          physical.body_type?.length > 0
+                            ? physical.body_type
+                                .map((b: any) => b.name)
+                                .join(", ")
+                            : physical.weight_build_note || "Any",
                       },
                       {
                         label: "Ethnicity",
-                        val: "North Indian",
+                        val:
+                          physical.ethnicity?.length > 0
+                            ? physical.ethnicity
+                                .map((e: any) => e.name)
+                                .join(", ")
+                            : "Any",
                       },
                       {
                         label: "Skin Tone",
-                        val: isBackground ? "Any" : "Wheatish",
+                        val:
+                          physical.skin_tone?.length > 0
+                            ? physical.skin_tone
+                                .map((s: any) => s.name)
+                                .join(", ")
+                            : "Any",
                       },
                       {
                         label: "Hair",
-                        val: isBackground ? "Natural" : "Black/Wavy",
+                        val:
+                          physical.hair_type?.name ||
+                          physical.hair_color ||
+                          "Any",
                       },
                       {
                         label: "Eyes",
-                        val: isBackground ? "Any" : "Dark Brown",
+                        val: physical.eye_color || "Any",
                       },
                       {
                         label: "Facial Hair",
-                        val: "Clean Shaven",
+                        val:
+                          physical.hair_facial?.name ||
+                          "No specific requirement",
                       },
-                      { label: "Distinctive", val: "None" },
+                      {
+                        label: "Distinctive",
+                        val: physical.distinctive_feature || "None",
+                      },
                     ].map((item, i) => (
                       <div key={i}>
                         <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
@@ -357,7 +403,11 @@ function RoleDetailsDrawer({
                           Languages
                         </span>
                         <p className="text-sm font-medium text-zinc-900 leading-relaxed">
-                          {(role.languages || ["Hindi", "English"]).join(", ")}
+                          {skills.language_skills?.length
+                            ? skills.language_skills
+                                .map((l: any) => l.name)
+                                .join(", ")
+                            : "No specific language requirement"}
                         </p>
                       </div>
                       <div>
@@ -365,9 +415,15 @@ function RoleDetailsDrawer({
                           Performance Skills
                         </span>
                         <p className="text-sm font-medium text-zinc-900 leading-relaxed">
-                          {["Method Acting", "Swimming", "Horse Riding"].join(
-                            ", ",
-                          )}
+                          {[
+                            ...(skills.acting_skills || []),
+                            ...(skills.physical_skills || []),
+                            ...(skills.musical_skills || []),
+                          ]
+                            .map((s: any) => s.name)
+                            .join(", ") ||
+                            skills.other_talents ||
+                            "Not specified"}
                         </p>
                       </div>
                     </div>
@@ -388,7 +444,9 @@ function RoleDetailsDrawer({
                           Experience Level
                         </span>
                         <span className="text-sm font-medium text-zinc-900">
-                          Intermediate
+                          {experienceReq.experience_level?.name ||
+                            role.experience_level ||
+                            "Not specified"}
                         </span>
                       </div>
                       <div className="flex justify-between items-baseline border-b border-zinc-50 pb-2">
@@ -396,7 +454,7 @@ function RoleDetailsDrawer({
                           Education
                         </span>
                         <span className="text-sm font-medium text-zinc-900">
-                          Diploma/Workshops
+                          {experienceReq.training || "Not specified"}
                         </span>
                       </div>
                       <div className="flex justify-between items-baseline border-b border-zinc-50 pb-2">
@@ -404,7 +462,11 @@ function RoleDetailsDrawer({
                           Previous Work
                         </span>
                         <span className="text-sm font-medium text-zinc-900">
-                          Film, TVC, Theatre
+                          {experienceReq.work_type?.length
+                            ? experienceReq.work_type
+                                .map((w: any) => w.name)
+                                .join(", ")
+                            : "Not specified"}
                         </span>
                       </div>
                     </div>
@@ -448,7 +510,7 @@ function RoleDetailsDrawer({
                     </div>
                   )}
 
-                  {Object.keys(role.content || {}).length !== 0 && (
+                  {contentReq.length !== 0 && (
                     <div className="p-8 bg-zinc-50/30">
                       <div className="flex items-center gap-3 mb-6">
                         <div className="p-2 bg-rose-50 text-rose-600 rounded-full border border-rose-100">
@@ -464,7 +526,7 @@ function RoleDetailsDrawer({
                             Intimacy
                           </span>
                           <span className="text-sm font-medium text-zinc-900">
-                            Moderate
+                            {contentReq.intimacy_level?.name || "Not specified"}
                           </span>
                         </div>
                         <div>
@@ -472,14 +534,18 @@ function RoleDetailsDrawer({
                             Nudity
                           </span>
                           <span className="text-sm font-medium text-zinc-900">
-                            None
+                            {contentReq.nudity_level?.name || "Not specified"}
                           </span>
                         </div>
                       </div>
-                      {role.content?.note && (
+                      {(contentReq.sensitive_content ||
+                        contentReq.special_requirements) && (
                         <div className="text-xs text-zinc-500 leading-relaxed border-t border-zinc-100 pt-3">
-                          <span className="font-bold text-zinc-700">Note:</span>{" "}
-                          {role.content?.note}
+                          <span className="font-bold text-zinc-700">
+                            Sensitive content:
+                          </span>{" "}
+                          {contentReq.sensitive_content ||
+                            contentReq.special_requirements}
                         </div>
                       )}
                     </div>
@@ -813,16 +879,15 @@ function RoleDetailsDrawer({
                           Start
                         </span>
                         <div className="text-lg font-bold text-zinc-900">
-                          Nov 15
-                        </div>
-                        <div className="text-[10px] font-medium text-zinc-400">
-                          2025
+                          {role.shooting_start_date || "TBD"}
                         </div>
                       </div>
                       <div className="relative flex items-center justify-center">
                         <div className="w-full h-px bg-zinc-200 absolute top-1/2 left-0" />
                         <span className="relative z-10 bg-white px-2 text-[10px] font-bold text-zinc-400 uppercase">
-                          45 Days
+                          {role.total_days
+                            ? `${role.total_days} Days`
+                            : "Duration TBD"}
                         </span>
                       </div>
                       <div className="space-y-1">
@@ -830,10 +895,7 @@ function RoleDetailsDrawer({
                           End
                         </span>
                         <div className="text-lg font-bold text-zinc-900">
-                          Jan 10
-                        </div>
-                        <div className="text-[10px] font-medium text-zinc-400">
-                          2026
+                          {role.shooting_end_date || "TBD"}
                         </div>
                       </div>
                     </div>
@@ -848,13 +910,15 @@ function RoleDetailsDrawer({
                         </div>
                         <div>
                           <span className="text-sm font-bold text-zinc-900 block">
-                            Film City, Goregaon East
+                            {role.location_info || "Shooting Location"}
                           </span>
                           <span className="text-xs text-zinc-500 block mb-1.5">
-                            Mumbai, Maharashtra
+                            {[role.shooting_city, role.shooting_country]
+                              .filter(Boolean)
+                              .join(", ") || "Location details to be shared"}
                           </span>
                           <a
-                            href="https://www.google.com/maps/search/?api=1&query=Film+City+Goregaon+East+Mumbai"
+                            href="https://www.google.com/maps/search/?api=1"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
@@ -916,24 +980,30 @@ function RoleDetailsDrawer({
                     Compensation
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] h-5 bg-emerald-50 border-emerald-200 text-emerald-700"
-                    >
-                      Negotiable
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] h-5 bg-zinc-50 border-zinc-200 text-zinc-500"
-                    >
-                      TDS Applicable
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] h-5 bg-zinc-50 border-zinc-200 text-zinc-500"
-                    >
-                      GST Bill Req
-                    </Badge>
+                    {payment.rate_negotiable && (
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] h-5 bg-emerald-50 border-emerald-200 text-emerald-700"
+                      >
+                        Negotiable
+                      </Badge>
+                    )}
+                    {payment.tds_applicable && (
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] h-5 bg-zinc-50 border-zinc-200 text-zinc-500"
+                      >
+                        TDS Applicable
+                      </Badge>
+                    )}
+                    {payment.gst_bill_required && (
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] h-5 bg-zinc-50 border-zinc-200 text-zinc-500"
+                      >
+                        GST Bill Req
+                      </Badge>
+                    )}
                   </div>
                 </div>
 
@@ -952,10 +1022,10 @@ function RoleDetailsDrawer({
                         </div>
                         <div>
                           <span className="text-2xl font-bold text-emerald-900 tracking-tight block">
-                            {role.payment.total_amount}
+                            {payment.total_amount || "To be discussed"}
                           </span>
                           <span className="text-[12px] text-emerald-600 font-medium">
-                            {/* Per Call Sheet */}
+                            {payment.payment_basis?.name || ""}
                           </span>
                         </div>
                       </div>
@@ -970,10 +1040,12 @@ function RoleDetailsDrawer({
                         </div>
                         <div>
                           <span className="text-2xl font-bold text-zinc-700 block tracking-tight">
-                            {role.payment?.travel_allowances_amount}
+                            {payment.travel_allowances_amount ||
+                              payment.travel_allowances?.name ||
+                              "Not provided"}
                           </span>
                           <span className="text-[12px] text-zinc-500 font-medium">
-                            Per Day (Travel)
+                            Travel
                           </span>
                         </div>
                       </div>
@@ -982,36 +1054,36 @@ function RoleDetailsDrawer({
                     {/* Row 2: Breakdown */}
                     <div className="grid grid-cols-2 gap-3">
                       {/* Advance */}
-                      {role.payment?.advance && (
+                      {payment.advance_payment && (
                         <div className="bg-white rounded-lg p-3 border border-zinc-200 border-dashed flex items-center justify-between shadow-sm">
                           <div className="flex flex-col">
                             <span className="text-[12px] font-bold text-zinc-400 uppercase tracking-wider">
-                              Advance (25%)
+                              Advance
                             </span>
                             <span className="text-[10px] text-zinc-400">
-                              Upon Signing
+                              {payment.advance_payment?.name || "Upon signing"}
                             </span>
                           </div>
-                          <span className="text-sm font-bold text-zinc-700">
-                            ₹5,000
-                          </span>
+                          {/* <span className="text-sm font-bold text-zinc-700">
+                            {payment.advance_payment_amount || "-"}
+                          </span> */}
                         </div>
                       )}
 
                       {/* Balance */}
-                      {role.payment.balance && (
+                      {payment.balance_payment && (
                         <div className="bg-white rounded-lg p-3 border border-zinc-200 border-dashed flex items-center justify-between shadow-sm">
                           <div className="flex flex-col">
                             <span className="text-[12px] font-bold text-zinc-400 uppercase tracking-wider">
-                              Balance (75%)
+                              Balance
                             </span>
                             <span className="text-[10px] text-zinc-400">
-                              On Wrap
+                              {payment.balance_payment?.name || "On wrap"}
                             </span>
                           </div>
-                          <span className="text-sm font-bold text-zinc-700">
-                            ₹15,000
-                          </span>
+                          {/* <span className="text-sm font-bold text-zinc-700">
+                            {payment.balance_payment_amount || "-"}
+                          </span> */}
                         </div>
                       )}
                     </div>
@@ -1026,122 +1098,134 @@ function RoleDetailsDrawer({
                         <Clock className="w-3 h-3 text-zinc-400" /> Rate Cards
                       </h5>
                       <div className="space-y-2">
-                        {role.payment?.over_time_rate && (
+                        {payment.over_time_rate && (
                           <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
                             <span className="text-zinc-500">Overtime Rate</span>
                             <span className="font-medium text-zinc-900">
-                              {role.payment?.over_time_rate?.name}
+                              {payment.over_time_rate?.name}
                             </span>
                           </div>
                         )}
-                        {role.payment?.holiday_rate && (
+                        {payment.holiday_rate && (
                           <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
                             <span className="text-zinc-500">
                               Holiday / Weekend
                             </span>
                             <span className="font-medium text-zinc-900">
-                              {role.payment?.holiday_rate?.name}
+                              {payment.holiday_rate?.name}
                             </span>
                           </div>
                         )}
-                        {role.payment?.night_shift && (
+                        {payment.night_shift && (
                           <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
                             <span className="text-zinc-500">
                               Night Shoot Premium
                             </span>
                             <span className="font-medium text-zinc-900">
-                              {role.payment?.night_shift?.name}
+                              {payment.night_shift?.name}
                             </span>
                           </div>
                         )}
                       </div>
                     </div>
 
-                    {role.payment?.additional_compensation.length > 0 && (
+                    {payment.additional_compensation?.length > 0 && (
                       <div className="space-y-3">
                         <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide flex items-center gap-1.5">
                           <Plus className="w-3 h-3 text-zinc-400" /> Additional
                           Comp
                         </h5>
                         <div className="space-y-2">
-                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                            <span className="text-zinc-500">Rehearsal Pay</span>
-                            <span className="font-medium text-zinc-900">
-                              ₹1,000 / day
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                            <span className="text-zinc-500">Fitting Fee</span>
-                            <span className="font-medium text-zinc-900">
-                              ₹500 / session
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed">
-                            <span className="text-zinc-500">
-                              Outstation Travel
-                            </span>
-                            <span className="font-medium text-zinc-900">
-                              Expenses Covered
-                            </span>
-                          </div>
+                          {payment.additional_compensation.map(
+                            (item: any, idx: number) => (
+                              <div
+                                key={idx}
+                                className="flex justify-between text-sm py-1 border-b border-zinc-50 border-dashed"
+                              >
+                                <span className="text-zinc-500">
+                                  {item.name}
+                                </span>
+                                <span className="font-medium text-zinc-900">
+                                  {item.amount || "-"}
+                                </span>
+                              </div>
+                            ),
+                          )}
                         </div>
                       </div>
                     )}
                   </div>
 
-                  {Object.keys(role.payment || {}).length === 0 && (
+                  {Object.keys(payment || {}).length === 0 && (
                     <Separator className="bg-zinc-100" />
                   )}
 
                   {/* Benefits & Notes */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    {role.payment?.additional_compensation.length > 0 && (
-                      <div className="space-y-3">
-                        <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
-                          Essential Benefits
-                        </h5>
-                        <div className="flex flex-col gap-2">
-                          <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
-                            <Utensils className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-[14px]">
-                              <span className="font-semibold text-zinc-900">
-                                Food:
-                              </span>{" "}
-                              Meals Provided (Standard)
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
-                            <Car className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-[14px]">
-                              <span className="font-semibold text-zinc-900">
-                                Transport:
-                              </span>{" "}
-                              Pick-Up / Drop
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
-                            <Home className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-[14px]">
-                              <span className="font-semibold text-zinc-900">
-                                Accommodation:
-                              </span>{" "}
-                              Hotel Arranged
-                            </span>
-                          </div>
+                    <div className="space-y-3">
+                      <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
+                        Essential Benefits
+                      </h5>
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
+                          <Utensils className="w-3.5 h-3.5 text-emerald-600" />
+                          <span className="text-[14px]">
+                            <span className="font-semibold text-zinc-900">
+                              Food:
+                            </span>{" "}
+                            {payment.food_on_set?.name || "Not provided"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
+                          <Car className="w-3.5 h-3.5 text-emerald-600" />
+                          <span className="text-[14px]">
+                            <span className="font-semibold text-zinc-900">
+                              Transport:
+                            </span>{" "}
+                            {payment.transport?.name || "Not provided"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
+                          <Home className="w-3.5 h-3.5 text-emerald-600" />
+                          <span className="text-[14px]">
+                            <span className="font-semibold text-zinc-900">
+                              Accommodation:
+                            </span>{" "}
+                            {payment.accommodation?.name || "Not provided"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+                          <span className="text-[14px]">
+                            <span className="font-semibold text-zinc-900">
+                              Insurance:
+                            </span>{" "}
+                            {payment.insurance_provided
+                              ? "Provided"
+                              : "Not provided"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100">
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+                          <span className="text-[14px]">
+                            <span className="font-semibold text-zinc-900">
+                              Certificate:
+                            </span>{" "}
+                            {payment.certificate_provided
+                              ? "Provided"
+                              : "Not provided"}
+                          </span>
                         </div>
                       </div>
-                    )}
-                    {role.payment?.notes?.length > 0 && (
+                    </div>
+                    {payment.payment_description && (
                       <div className="space-y-3">
                         <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
                           Payment Terms & Notes
                         </h5>
                         <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-100">
                           <p className="text-zinc-500 leading-relaxed text-[14px]">
-                            Payment will be processed via bank transfer within
-                            15 days of shoot completion. Invoice must include
-                            GST number. 20% advance payment will be made upon
-                            contract signing.
+                            {payment.payment_description}
                           </p>
                         </div>
                       </div>
@@ -1157,7 +1241,7 @@ function RoleDetailsDrawer({
         <div className="shrink-0 p-4 border-t border-zinc-100/50 bg-white/80 backdrop-blur-sm shadow-sm z-10">
           <div className="flex items-center gap-3">
             {/* Save Button - Gentle outline */}
-            <div className="flex items-center w-[30%] justify-between gap-3">
+            <div className="flex items-center w-[30%] justify-around gap-3">
               <ActionButton
                 label="Save"
                 icon={<Bookmark className="w-4 h-4 opacity-70" />}
@@ -1186,7 +1270,7 @@ function RoleDetailsDrawer({
                   className="flex-1 px-8"
                 />
               </DialogTrigger>
-              <ApplyJobDialog role={role} job={job} />
+              <ApplyJobDialog profile={profile} role={role} job={job} />
             </Dialog>
           </div>
         </div>

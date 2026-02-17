@@ -9,38 +9,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../ui/select";
-import {
-  Search,
-  Heart,
-  List,
-  Grid,
-  Clapperboard,
-  FileUser,
-  Waypoints,
-  RefreshCw,
-} from "lucide-react";
+import { List, Grid, RefreshCw, X } from "lucide-react";
 import { JobDetailsPage } from "./JobDetails";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setActiveTab } from "@/components/cast-crew/redux/castCrewSlice";
 import ProductionJobs from "./ProductionJobs";
 import { api } from "@/shared/lib/api/client";
+import { setViewMode } from "@/components/cast-crew/redux/castCrewSlice";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+// import { InterestCard } from "./InterestCard";
 // import { MyApplications } from "./MyApplications";
 
 export default function Auditionjobs() {
-  const [viewMode, setViewMode] = useState<"productions" | "roles">(
-    "productions",
-  );
+  const dispatch = useAppDispatch();
+  const { activeTab, viewMode } = useAppSelector((state) => state.castCrew);
+
   const [locationFilter, setLocationFilter] = useState("any");
   const [jobTypeFilter, setJobTypeFilter] = useState("all");
   const [genderFilter, setGenderFilter] = useState("any");
   const [ageFilter, setAgeFilter] = useState("any");
-  const dispatch = useAppDispatch();
-  const activeTab = useAppSelector((state) => state.castCrew.activeTab);
-  const [showJobDetails, setShowJobDetails] = useState(false);
-  const [selectedJob, setSelectedJob] = useState<any>(null);
-  const [selectedRoleFromProduction, setSelectedRoleFromProduction] = useState<
-    string | null
-  >(null);
   const [productions, setProductions] = useState<any>({});
 
   useEffect(() => {
@@ -67,171 +55,133 @@ export default function Auditionjobs() {
     fetchProductions();
   }, [viewMode, productions]);
 
-  if (showJobDetails && selectedJob) {
-    return (
-      <JobDetailsPage
-        job={selectedJob}
-        onBack={() => {
-          setShowJobDetails(false);
-          setSelectedJob(null);
-          setSelectedRoleFromProduction(null);
-        }}
-        selectedRoleId={selectedRoleFromProduction}
-      />
-    );
-  }
-
   return (
     <div className="w-full mx-auto space-y-4 font-sans text-zinc-900 pb-20">
       {/* Header & Title */}
-      <div className="bg-white p-5 rounded-md border border-zinc-200 shadow-sm flex flex-col space-y-1.5">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
+      <div className="flex items-center justify-between bg-white border border-zinc-200 rounded-xl px-8 py-6 shadow-sm">
+        <div>
+          <h1
+            className="text-3xl font-bold text-zinc-900 tracking-tight mb-1"
+            style={{ fontFamily: "Poppins, sans-serif" }}
+          >
             Auditions & Jobs
           </h1>
-          <div className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800 gap-1.5 shadow-sm">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-600"></span>
-            </span>
-            Live Casting
+          <div
+            className="flex items-center gap-3 mt-2"
+            style={{ fontFamily: "Poppins, sans-serif" }}
+          >
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+              </span>
+              Live
+            </div>
+            <p className="text-zinc-500 text-[15px] font-medium">
+              Browse <span className="text-zinc-900 font-bold">10 roles</span>{" "}
+              across{" "}
+              <span className="text-zinc-900 font-bold">5 productions</span>
+            </p>
           </div>
         </div>
-        <p className="text-zinc-500 text-[15px] font-medium max-w-2xl">
-          Discover{" "}
-          <span className="font-bold text-zinc-900">
-            {/* {filteredProductions.reduce(
-              (acc, p) => acc + (p.roles?.length || 0),
-              0,
-            )} */}
-          </span>{" "}
-          open roles matching your profile across{" "}
-          <span className="font-bold text-zinc-900">
-            {/* {filteredProductions.length} */}
-          </span>{" "}
-          productions.
-        </p>
+      </div>
+      {/* Main Tabs */}
+      <div className="w-full grid grid-flow-col px-1.5 col-span-3 bg-white border items-center border-zinc-200 rounded-md h-auto flex-wrap gap-1 mb-4">
+        <button
+          onClick={() => dispatch(setActiveTab("all-jobs"))}
+          className={`px-4 py-2 text-sm font-medium transition-all ${
+            activeTab === "all-jobs"
+              ? "border-b-2 border-black text-black"
+              : "text-zinc-600 hover:bg-zinc-100"
+          }`}
+          style={{ fontFamily: "Poppins, sans-serif" }}
+        >
+          All Jobs
+        </button>
+
+        <button
+          onClick={() => dispatch(setActiveTab("interested"))}
+          className={`px-4 py-2 text-sm font-medium transition-all ${
+            activeTab === "interested"
+              ? "border-b-2 border-black text-black"
+              : "text-zinc-600 hover:bg-zinc-100"
+          }`}
+          style={{ fontFamily: "Poppins, sans-serif" }}
+        >
+          Interested in You
+        </button>
+
+        <button
+          onClick={() => dispatch(setActiveTab("applications"))}
+          className={`px-4 py-2 text-sm font-medium transition-all ${
+            activeTab === "applications"
+              ? "border-b-2 border-black text-black"
+              : "text-zinc-600 hover:bg-zinc-100"
+          }`}
+          style={{ fontFamily: "Poppins, sans-serif" }}
+        >
+          My Applications
+        </button>
       </div>
 
-      {/* Main Tabs */}
-      <div className="rounded-md border">
-        <div className="flex h-12 bg-white/80 rounded-t-md backdrop-blur-sm border-b overflow-hidden">
-          <button
-            onClick={() => dispatch(setActiveTab("all-jobs"))}
-            className={`flex-1 flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
-              activeTab === "all-jobs"
-                ? "border-b-2 border-black"
-                : "text-zinc-500 hover:text-zinc-900 border-b-2 border-transparent hover:border-zinc-300"
-            }`}
-          >
-            <Clapperboard className={`w-5 h-5 text-zinc-400`} strokeWidth={2} />
-            All Jobs
-          </button>
+      {/* Filter Bar */}
+      <Card className="border border-zinc-200 rounded-xl shadow-sm bg-white">
+        <div className="p-6" style={{ fontFamily: "Inter, sans-serif" }}>
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+            <div className="flex items-center gap-4 shrink-0">
+              <h3 className="font-bold text-zinc-900 text-lg">
+                {viewMode === "productions"
+                  ? `${3} Project${1 !== 1 ? "s" : ""} • ${10} Role${1 !== 1 ? "s" : ""} Available`
+                  : `${10} Role${1 !== 1 ? "s" : ""} Available`}
+              </h3>
+              <div className="hidden xl:block w-px h-8 bg-zinc-200"></div>
+            </div>
 
-          <button
-            onClick={() => dispatch(setActiveTab("interested"))}
-            className={`flex-1 flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
-              activeTab === "interested"
-                ? "border-b-2 border-black"
-                : "text-zinc-500 hover:text-zinc-900 border-b-2 border-transparent hover:border-zinc-300"
-            }`}
-          >
-            <Waypoints className={`w-5 h-5 text-zinc-400`} strokeWidth={2} />
-            Interested
-          </button>
-
-          <button
-            onClick={() => dispatch(setActiveTab("applications"))}
-            className={`flex-1 flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
-              activeTab === "applications"
-                ? "border-b-2 border-black"
-                : "text-zinc-500 hover:text-zinc-900 border-b-2 border-transparent hover:border-zinc-300"
-            }`}
-          >
-            <FileUser className={`w-5 h-5 text-zinc-400`} strokeWidth={2} />
-            My Applications
-          </button>
-
-          <button
-            onClick={() => dispatch(setActiveTab("saved-jobs"))}
-            className={`flex-1 flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
-              activeTab === "saved-jobs"
-                ? "border-b-2 border-black"
-                : "text-zinc-500 hover:text-zinc-900 border-b-2 border-transparent hover:border-zinc-300"
-            }`}
-          >
-            <Heart className={`w-5 h-5 text-zinc-400`} strokeWidth={2} />
-            Saved Jobs
-          </button>
-        </div>
-
-        {/* Filter Bar */}
-        <div className="bg-white/80 backdrop-blur-sm p-6 flex items-center rounded-b-md flex-col md:flex-row gap-6 mx-auto">
-          <div className="flex-1 w-full grid grid-cols-2 md:grid-cols-4 gap-6">
-            {/* Location */}
-            <div className="relative group">
-              <label className="absolute -top-3 left-4 bg-white/90 px-2 py-0.5 text-xs font-bold text-zinc-500 uppercase tracking-wider backdrop-blur-sm rounded-full border border-zinc-200/50">
-                Location
-              </label>
+            <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
               <Select value={locationFilter} onValueChange={setLocationFilter}>
-                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-linear-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
-                  <SelectValue placeholder="All Locations" />
+                <SelectTrigger className="w-full md:w-[160px] rounded-[14px] border-zinc-200 bg-white h-11 text-sm font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500/20 shadow-sm hover:border-zinc-300 transition-colors">
+                  <SelectValue placeholder="Location" />
                 </SelectTrigger>
-                <SelectContent className="border-zinc-100/50 bg-white/95 backdrop-blur-sm shadow-xl">
+                <SelectContent>
                   <SelectItem value="any">All Locations</SelectItem>
                   <SelectItem value="mumbai">Mumbai</SelectItem>
                   <SelectItem value="hyderabad">Hyderabad</SelectItem>
                   <SelectItem value="chennai">Chennai</SelectItem>
+                  <SelectItem value="kolkata">Kolkata</SelectItem>
+                  <SelectItem value="bengaluru">Bengaluru</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
 
-            {/* Job Type */}
-            <div className="relative group">
-              <label className="absolute -top-3 left-4 bg-white/90 px-2 py-0.5 text-xs font-bold text-zinc-500 uppercase tracking-wider backdrop-blur-sm rounded-full border border-zinc-200/50">
-                Job Type
-              </label>
               <Select value={jobTypeFilter} onValueChange={setJobTypeFilter}>
-                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-linear-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
-                  <SelectValue placeholder="All Types" />
+                <SelectTrigger className="w-full md:w-[160px] rounded-[14px] border-zinc-200 bg-white h-11 text-sm font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500/20 shadow-sm hover:border-zinc-300 transition-colors">
+                  <SelectValue placeholder="Job Type" />
                 </SelectTrigger>
-                <SelectContent className="border-zinc-100/50 bg-white/95 backdrop-blur-sm shadow-xl">
+                <SelectContent>
                   <SelectItem value="all">All Types</SelectItem>
-                  <SelectItem value="lead">Lead Role</SelectItem>
-                  <SelectItem value="supporting">Supporting</SelectItem>
-                  <SelectItem value="voice">Voiceover</SelectItem>
+                  <SelectItem value="feature">Feature Film</SelectItem>
+                  <SelectItem value="web-series">Web Series</SelectItem>
+                  <SelectItem value="commercial">Commercial</SelectItem>
+                  <SelectItem value="dubbing">Dubbing</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
 
-            {/* Gender */}
-            <div className="relative group">
-              <label className="absolute -top-3 left-4 bg-white/90 px-2 py-0.5 text-xs font-bold text-zinc-500 uppercase tracking-wider backdrop-blur-sm rounded-full border border-zinc-200/50">
-                Gender
-              </label>
               <Select value={genderFilter} onValueChange={setGenderFilter}>
-                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-linear-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
-                  <SelectValue placeholder="Any Gender" />
+                <SelectTrigger className="w-full md:w-[140px] rounded-[14px] border-zinc-200 bg-white h-11 text-sm font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500/20 shadow-sm hover:border-zinc-300 transition-colors">
+                  <SelectValue placeholder="Gender" />
                 </SelectTrigger>
-                <SelectContent className="border-zinc-100/50 bg-white/95 backdrop-blur-sm shadow-xl">
+                <SelectContent>
                   <SelectItem value="any">Any Gender</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
                   <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
                   <SelectItem value="non-binary">Non-Binary</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
 
-            {/* Age */}
-            <div className="relative group">
-              <label className="absolute -top-3 left-4 bg-white/90 px-2 py-0.5 text-xs font-bold text-zinc-500 uppercase tracking-wider backdrop-blur-sm rounded-full border border-zinc-200/50">
-                Age
-              </label>
               <Select value={ageFilter} onValueChange={setAgeFilter}>
-                <SelectTrigger className="h-14 rounded-sm border border-zinc-200/50 bg-linear-to-r from-white to-zinc-50/50 hover:from-zinc-50 hover:shadow-md focus:ring-2 focus:ring-zinc-200/50 focus:border-zinc-300 font-medium text-sm transition-all duration-200 group-hover:shadow-sm">
-                  <SelectValue placeholder="Any Age" />
+                <SelectTrigger className="w-full md:w-[130px] rounded-[14px] border-zinc-200 bg-white h-11 text-sm font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500/20 shadow-sm hover:border-zinc-300 transition-colors">
+                  <SelectValue placeholder="Age" />
                 </SelectTrigger>
-                <SelectContent className="border-zinc-100/50 bg-white/95 backdrop-blur-sm shadow-xl">
+                <SelectContent>
                   <SelectItem value="any">Any Age</SelectItem>
                   <SelectItem value="18-25">18-25</SelectItem>
                   <SelectItem value="25-35">25-35</SelectItem>
@@ -242,51 +192,169 @@ export default function Auditionjobs() {
             </div>
           </div>
 
-          <Button className="w-full md:w-auto flex gap-2 p-2 h-10 px-5 bg-linear-to-r from-slate-900 via-zinc-900 to-slate-900/90 hover:from-slate-800 hover:to-slate-800/90 text-white rounded-md font-bold text-sm shadow-xl shadow-slate-900/20 hover:shadow-2xl hover:shadow-slate-900/30 hover:-translate-y-0.5 transition-all duration-200 border-0">
-            <Search className="w-5 h-5 mr-0" />
-            Search Jobs
-          </Button>
-        </div>
-      </div>
+          {/* Active Filters */}
+          {(locationFilter !== "any" ||
+            jobTypeFilter !== "all" ||
+            genderFilter !== "any" ||
+            ageFilter !== "any") && (
+            <div className="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-zinc-100">
+              {locationFilter !== "any" && (
+                <Badge
+                  variant="outline"
+                  className="rounded-full border-blue-200 bg-blue-50 text-blue-700 pl-3 pr-1 py-1 h-8 gap-1 font-medium hover:bg-blue-100 transition-colors"
+                >
+                  {locationFilter.charAt(0).toUpperCase() +
+                    locationFilter.slice(1)}
+                  <button
+                    onClick={() => setLocationFilter("any")}
+                    className="p-0.5 hover:bg-blue-200 rounded-full transition-colors text-blue-600"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </Badge>
+              )}
+              {jobTypeFilter !== "all" && (
+                <Badge
+                  variant="outline"
+                  className="rounded-full border-blue-200 bg-blue-50 text-blue-700 pl-3 pr-1 py-1 h-8 gap-1 font-medium hover:bg-blue-100 transition-colors"
+                >
+                  {jobTypeFilter === "web-series"
+                    ? "Web Series"
+                    : jobTypeFilter.charAt(0).toUpperCase() +
+                      jobTypeFilter.slice(1)}
+                  <button
+                    onClick={() => setJobTypeFilter("all")}
+                    className="p-0.5 hover:bg-blue-200 rounded-full transition-colors text-blue-600"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </Badge>
+              )}
+              {genderFilter !== "any" && (
+                <Badge
+                  variant="outline"
+                  className="rounded-full border-blue-200 bg-blue-50 text-blue-700 pl-3 pr-1 py-1 h-8 gap-1 font-medium hover:bg-blue-100 transition-colors"
+                >
+                  {genderFilter.charAt(0).toUpperCase() + genderFilter.slice(1)}
+                  <button
+                    onClick={() => setGenderFilter("any")}
+                    className="p-0.5 hover:bg-blue-200 rounded-full transition-colors text-blue-600"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </Badge>
+              )}
+              {ageFilter !== "any" && (
+                <Badge
+                  variant="outline"
+                  className="rounded-full border-blue-200 bg-blue-50 text-blue-700 pl-3 pr-1 py-1 h-8 gap-1 font-medium hover:bg-blue-100 transition-colors"
+                >
+                  {ageFilter}
+                  <button
+                    onClick={() => setAgeFilter("any")}
+                    className="p-0.5 hover:bg-blue-200 rounded-full transition-colors text-blue-600"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </Badge>
+              )}
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-1">
-        <div className="inline-flex items-center gap-2 px-4 py-2 backdrop-blur-sm rounded-sm text-sm font-medium text-zinc-600 shadow-sm">
-          {/* <div className="w-2 h-2 bg-linear-to-r from-zinc-400 to-zinc-500 rounded-full animate-pulse" /> */}
-          Showing jobs in
-          <span className="font-bold bg-linear-to-r from-zinc-900 to-zinc-800 bg-clip-text text-transparent">
-            All Locations
-          </span>
+              <button
+                onClick={() => {
+                  setLocationFilter("any");
+                  setJobTypeFilter("all");
+                  setGenderFilter("any");
+                  setAgeFilter("any");
+                }}
+                className="text-blue-600 hover:text-blue-700 text-xs font-medium flex items-center gap-1.5 transition-colors ml-1"
+              >
+                <X className="w-3 h-3" /> Clear filters
+              </button>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* Middle Bar */}
+      <div className="bg-white border border-zinc-200 rounded-lg shadow-sm px-6 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-0">
+        {/* LEFT: Tabs */}
+        <div
+          className="flex items-center gap-6 overflow-x-auto"
+          style={{ fontFamily: "Inter, sans-serif" }}
+        >
+          <button
+            // onClick={() => setShowSavedOnly(false)}
+            className={`text-sm transition-all py-4 px-2 border-b-2 whitespace-nowrap ${
+              true
+                ? "font-bold text-zinc-900 border-zinc-900"
+                : "font-medium text-zinc-500 border-transparent hover:text-zinc-900"
+            }`}
+          >
+            Recommended Jobs
+          </button>
+
+          <button
+            // onClick={() => setShowSavedOnly(true)}
+            className={`text-sm transition-all py-4 px-2 border-b-2 whitespace-nowrap ${
+              false
+                ? "font-bold text-zinc-900 border-zinc-900"
+                : "font-medium text-zinc-500 border-transparent hover:text-zinc-900"
+            }`}
+          >
+            Saved Jobs
+          </button>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="flex p-1 bg-zinc-100 rounded-md border border-zinc-200">
+        {/* RIGHT: View Mode + Sort + Refresh */}
+        <div className="flex items-center justify-between md:justify-end gap-6 pb-4 md:pb-0">
+          {/* View Mode Toggle */}
+          <div className="flex items-center gap-1 bg-zinc-100 p-1 rounded-lg border border-zinc-200">
             <button
-              onClick={() => setViewMode("productions")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-sm text-xs font-bold transition-all ${viewMode === "productions" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-700"}`}
+              onClick={() => dispatch(setViewMode("productions"))}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                viewMode === "productions"
+                  ? "bg-white text-zinc-900 shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-900"
+              }`}
             >
               <List className="w-4 h-4" />
               Productions
             </button>
+
             <button
-              onClick={() => setViewMode("roles")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-sm text-xs font-bold transition-all ${viewMode === "roles" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-700"}`}
+              onClick={() => dispatch(setViewMode("roles"))}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                viewMode === "roles"
+                  ? "bg-white text-zinc-900 shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-900"
+              }`}
             >
               <Grid className="w-4 h-4" />
               Roles
             </button>
           </div>
 
-          <Select defaultValue="relevant">
-            <SelectTrigger className="w-35 h-8.5 bg-white border-zinc-200 rounded-md text-xs font-bold shadow-sm focus:ring-0">
-              <SelectValue placeholder="Sort by" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="relevant">Most Relevant</SelectItem>
-              <SelectItem value="recent">Newest First</SelectItem>
-              <SelectItem value="salary">Highest Paid</SelectItem>
-            </SelectContent>
-          </Select>
-          <div className="flex p-1 bg-zinc-100 rounded-md border border-zinc-200">
+          {/* Sort */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-zinc-400 font-medium">Sort by</span>
+            <Select
+              value={"most-relevant"}
+              onValueChange={() => "most-relevant"}
+            >
+              <SelectTrigger className="w-auto p-1 px-2 h-auto border-none bg-transparent rounded-sm text-sm font-semibold text-zinc-900">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="most-relevant">Most Relevant</SelectItem>
+                <SelectItem value="newest">Newest First</SelectItem>
+                <SelectItem value="ending-soon">Ending Soon</SelectItem>
+                <SelectItem value="highest-pay">Highest Pay</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Refresh */}
+          <div className="flex items-center bg-zinc-100 p-1 rounded-lg border border-zinc-200">
             <button
               onClick={() => {
                 setProductions((prev: any) => {
@@ -295,11 +363,7 @@ export default function Auditionjobs() {
                   return updated;
                 });
               }}
-              className="flex items-center gap-2 px-3 py-1.5
-    rounded-sm text-xs font-bold
-    bg-white text-zinc-900 shadow-sm
-    transition-all duration-150
-    active:scale-95 active:shadow-inner"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-white text-zinc-900 shadow-sm transition-all duration-150 active:scale-95 active:shadow-inner"
             >
               <RefreshCw className="w-4 h-4" />
               Refresh
@@ -307,19 +371,14 @@ export default function Auditionjobs() {
           </div>
         </div>
       </div>
-
       {/* Productions List */}
       {activeTab === "all-jobs" && (
         <ProductionJobs
-          setSelectedJob={setSelectedJob}
-          setSelectedRoleFromProduction={setSelectedRoleFromProduction}
-          setShowJobDetails={setShowJobDetails}
           filteredProductions={productions[viewMode]}
           viewMode={viewMode}
         />
       )}
-
-      {/* {activeTab === "applications" && <MyApplications />} */}
+      {/* {activeTab === "interested" && <InterestCard />} */}
     </div>
   );
 }
