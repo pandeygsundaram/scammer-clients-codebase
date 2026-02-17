@@ -16,6 +16,7 @@ import {
   clearSelectedAudition,
   toggleSelectAudition,
 } from "@/components/auditions/redux/auditionSlice";
+import { api } from "@/shared/lib/api/client";
 
 export const useAuditions = () => {
   const dispatch = useAppDispatch();
@@ -182,4 +183,51 @@ export function useIntersection(callback: () => void) {
   }, [callback]);
 
   return ref;
+}
+
+export async function handleForm(
+  payload: any,
+  selectedTalent: string,
+  project: any,
+) {
+  const formData = new FormData();
+
+  formData.append("receiver", selectedTalent);
+  formData.append("role_category", payload.role_category);
+  formData.append("project_type", project.project_type.id);
+  formData.append("payment_basis", payload.payment_basis);
+
+  formData.append("category", payload.category);
+  formData.append("title", payload.title);
+  formData.append("subject", payload.subject);
+  formData.append("description", payload.description);
+  formData.append("message", payload.message);
+  formData.append("character_arc", payload.character_arc);
+  formData.append("main_char_relation", payload.main_char_relation);
+  formData.append("character_type", payload.character_type);
+  formData.append("dialogue_amount", payload.dialogue_amount);
+  formData.append("has_character_info", "true");
+
+  formData.append("has_audition_data", "true");
+  formData.append("audition_format", payload.audition_format);
+  formData.append("submission_deadline", payload.submission_deadline);
+  formData.append("audition_script", payload.audition_script);
+
+  formData.append("total_amount", payload.total_amount);
+  formData.append("address", "Address 1");
+  formData.append("city", payload.city);
+  formData.append("state", payload.state);
+  formData.append("pincode", payload.pincode);
+  formData.append("map_location", payload.map_location);
+
+  formData.append("shoot_date_from", payload.shoot_date_from);
+  formData.append("shoot_date_to", payload.shoot_date_to);
+  formData.append("responded_by", payload.responded_by);
+
+  const res: any = await api.uploadFile(
+    "/audition-projects/send-offer/",
+    formData,
+  );
+
+  return res.data;
 }
