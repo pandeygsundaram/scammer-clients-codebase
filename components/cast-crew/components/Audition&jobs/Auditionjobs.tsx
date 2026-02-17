@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -18,6 +18,10 @@ import { api } from "@/shared/lib/api/client";
 import { setViewMode } from "@/components/cast-crew/redux/castCrewSlice";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useGetAuditionsQuery } from "../../lib/api";
+import { useIntersection } from "../../lib/hooks/hooks";
+import Listing from "./Listing";
+import { ProductionCardSkeleton, RoleCardSkeleton } from "./Skeletons";
 // import { InterestCard } from "./InterestCard";
 // import { MyApplications } from "./MyApplications";
 
@@ -31,32 +35,43 @@ export default function Auditionjobs() {
   const [ageFilter, setAgeFilter] = useState("any");
   const [productions, setProductions] = useState<any>({});
 
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<any[]>([]);
+
+  const { data, isFetching, isLoading, refetch } = useGetAuditionsQuery(
+    {
+      viewMode,
+      page,
+    },
+    { refetchOnMountOrArgChange: true },
+  );
+
+  const hasNextPage = Boolean(data?.links?.next);
+
   useEffect(() => {
-    async function fetchProductions() {
-      if (productions[viewMode]) return;
+    if (!data?.results) return;
 
-      try {
-        const url =
-          viewMode === "roles"
-            ? "/audition-projects/audition-role-listing/"
-            : "/audition-projects/audition-listing/";
+    setItems((prev) => {
+      if (page === 1) return data.results;
+      return [...prev, ...data.results];
+    });
+  }, [data, page]);
 
-        const data: any = await api.get(url);
+  useEffect(() => {
+    setItems([]);
+    setPage(1);
+  }, [viewMode]);
 
-        setProductions((prev: any) => ({
-          ...prev,
-          [viewMode]: data?.results ?? [],
-        }));
-      } catch (error) {
-        console.error("Failed to fetch productions", error);
-      }
-    }
+  const loadMore = useCallback(() => {
+    if (isFetching) return;
+    if (!hasNextPage) return;
+    setPage((p) => p + 1);
+  }, [isFetching, data?.links?.next]);
 
-    fetchProductions();
-  }, [viewMode, productions]);
+  const loaderRef = useIntersection(loadMore);
 
   return (
-    <div className="w-full mx-auto space-y-4 font-sans text-zinc-900 pb-20">
+    <div className="w-full mx-auto space-y-4 font-sans text-zinc-900">
       {/* Header & Title */}
       <div className="flex items-center justify-between bg-white border border-zinc-200 rounded-xl px-8 py-6 shadow-sm">
         <div>
@@ -310,7 +325,11 @@ export default function Auditionjobs() {
           {/* View Mode Toggle */}
           <div className="flex items-center gap-1 bg-zinc-100 p-1 rounded-lg border border-zinc-200">
             <button
-              onClick={() => dispatch(setViewMode("productions"))}
+              onClick={() => {
+                setItems([]);
+                setPage(1);
+                dispatch(setViewMode("productions"));
+              }}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
                 viewMode === "productions"
                   ? "bg-white text-zinc-900 shadow-sm"
@@ -322,7 +341,11 @@ export default function Auditionjobs() {
             </button>
 
             <button
-              onClick={() => dispatch(setViewMode("roles"))}
+              onClick={() => {
+                setItems([]);
+                setPage(1);
+                dispatch(setViewMode("roles"));
+              }}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
                 viewMode === "roles"
                   ? "bg-white text-zinc-900 shadow-sm"
@@ -357,11 +380,7 @@ export default function Auditionjobs() {
           <div className="flex items-center bg-zinc-100 p-1 rounded-lg border border-zinc-200">
             <button
               onClick={() => {
-                setProductions((prev: any) => {
-                  const updated = { ...prev };
-                  delete updated[viewMode];
-                  return updated;
-                });
+                refetch();
               }}
               className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-white text-zinc-900 shadow-sm transition-all duration-150 active:scale-95 active:shadow-inner"
             >
@@ -371,13 +390,26 @@ export default function Auditionjobs() {
           </div>
         </div>
       </div>
+
       {/* Productions List */}
-      {activeTab === "all-jobs" && (
-        <ProductionJobs
-          filteredProductions={productions[viewMode]}
-          viewMode={viewMode}
-        />
-      )}
+      {activeTab === "all-jobs" &&
+        (viewMode === "roles" ? (
+          <Listing filteredProductions={items} viewMode={viewMode} />
+        ) : (
+          <ProductionJobs filteredProductions={items} viewMode={viewMode} />
+        ))}
+
+      <div ref={loaderRef} className="h-1 w-full" />
+
+      {/* Optional loading hint */}
+      {(isFetching || isLoading) &&
+        (viewMode === "roles" ? (
+          <RoleCardSkeleton />
+        ) : (
+          
+          <ProductionCardSkeleton />
+        ))}
+
       {/* {activeTab === "interested" && <InterestCard />} */}
     </div>
   );
