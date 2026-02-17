@@ -6,8 +6,8 @@ type AuditionParams = {
     viewMode: "productions" | "roles";
 };
 
-export const auditionApi = createApi({
-    reducerPath: "auditionApi",
+export const auditionApiCastCrew = createApi({
+    reducerPath: "auditionApiCastCrew",
     baseQuery: fakeBaseQuery(),
     endpoints: (builder) => ({
         getAuditions: builder.query<any, AuditionParams>({
@@ -31,4 +31,4 @@ export const auditionApi = createApi({
     }),
 });
 
-export const { useGetAuditionsQuery } = auditionApi;
+export const { useGetAuditionsQuery } = auditionApiCastCrew;
