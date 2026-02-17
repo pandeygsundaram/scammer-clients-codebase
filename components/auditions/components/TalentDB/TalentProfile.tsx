@@ -38,6 +38,7 @@ import {
 } from "../../api/talentDatabaseApi";
 import { toast } from "sonner";
 import { Input } from "../ui/input";
+import OfferLeeter from "./OfferLeeter";
 
 interface TalentProps {
   selectedTalent: any;
@@ -50,13 +51,14 @@ export default function TalentProfile({
 }: TalentProps) {
   const [userData, setUserData] = useState<any>(null);
 
+  const [isContactOpen, setIsContactOpen] = useState(false);
+
   const { data, isLoading, isFetching } = useGetTalentByUserIdQuery(
     { user: selectedTalent.id },
     { skip: !selectedTalent?.id },
   );
 
   useEffect(() => {
-    console.log("DATA", data);
     setUserData(data);
   }, [data]);
 
@@ -661,7 +663,7 @@ export default function TalentProfile({
                                           <span className="text-zinc-500">
                                             {film.department}
                                           </span>
-                                          {film.awards.length > 0 && (
+                                          {film?.awards?.length > 0 && (
                                             <>
                                               <span className="text-zinc-300">
                                                 •
@@ -1620,7 +1622,7 @@ export default function TalentProfile({
           <Button
             variant="outline"
             className="flex-1 h-10 text-base font-semibold border-zinc-300 hover:bg-zinc-50 whitespace-nowrap text-[14px]"
-            // onClick={() => setIsContactOpen(true)}
+            onClick={() => setIsContactOpen(true)}
           >
             Contact/Send Offer
           </Button>
@@ -1641,6 +1643,13 @@ export default function TalentProfile({
             Close
           </Button>
         </div>
+        {OfferLeeter && (
+          <OfferLeeter
+            isContactOpen={isContactOpen}
+            setIsContactOpen={setIsContactOpen}
+            selectedTalent={userData}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

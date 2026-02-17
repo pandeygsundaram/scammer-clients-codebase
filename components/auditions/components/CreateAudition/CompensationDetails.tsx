@@ -61,6 +61,23 @@ import {
   AccordionTrigger,
 } from "../ui/accordion";
 
+export const CATEGORY_CHOICES = {
+  payment_basis: "Payment Basis",
+  advance_payment: "Advance Payment",
+  balance_payment: "Balance Payment",
+  travel_allowances: "Travel Allowances",
+  food_on_set: "Food On Set",
+  holiday_rate: "Holiday Rate",
+  over_time_rate: "Over Time Rate",
+  transport: "Transport",
+  accommodation: "Accommodation",
+  payment_type: "Payment Type",
+  rate_per: "Rate Per",
+  payment_schedule: "Payment Schedule",
+  additional_compensation: "Additional Compensation",
+  daily_allowances: "Daily Allowances",
+} as const;
+
 // Component: Compensation Details
 export default function CompensationDetails({
   formData,
@@ -77,22 +94,6 @@ export default function CompensationDetails({
     Partial<Record<PaymentCategory, any[]>>
   >({});
 
-  const CATEGORY_CHOICES = {
-    payment_basis: "Payment Basis",
-    advance_payment: "Advance Payment",
-    balance_payment: "Balance Payment",
-    travel_allowances: "Travel Allowances",
-    food_on_set: "Food On Set",
-    holiday_rate: "Holiday Rate",
-    over_time_rate: "Over Time Rate",
-    transport: "Transport",
-    accommodation: "Accommodation",
-    payment_type: "Payment Type",
-    rate_per: "Rate Per",
-    payment_schedule: "Payment Schedule",
-    additional_compensation: "Additional Compensation",
-    daily_allowances: "Daily Allowances",
-  } as const;
   type PaymentCategory = keyof typeof CATEGORY_CHOICES;
 
   useEffect(() => {
