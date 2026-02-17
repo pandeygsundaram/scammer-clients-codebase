@@ -989,7 +989,12 @@ export default function TalentDatabase() {
       )}
 
       {/* Talent Detail Sheet */}
-      {selectedTalent && <TalentProfile setSelectedTalent={setSelectedTalent} selectedTalent={selectedTalent} />}
+      {selectedTalent && (
+        <TalentProfile
+          setSelectedTalent={setSelectedTalent}
+          selectedTalent={selectedTalent}
+        />
+      )}
     </div>
   );
 }
