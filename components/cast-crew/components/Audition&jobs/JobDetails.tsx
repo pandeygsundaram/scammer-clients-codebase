@@ -167,6 +167,8 @@ export function JobDetailsPage({
       year: "numeric",
     });
 
+  console.log("FOR image 2", job);
+
   return (
     <div className="fixed inset-0 bg-white z-50 overflow-y-auto text-zinc-900">
       {/* Header */}
@@ -226,12 +228,15 @@ export function JobDetailsPage({
           {/* Poster */}
           <div className="w-full md:w-60 shrink-0">
             <div className="aspect-2/3 rounded-xl overflow-hidden shadow-lg border border-zinc-200 relative group">
-              <Image
-                src={""}
-                alt="Project Poster"
-                fill
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
+              {job?.image && (
+                <Image
+                  src={job?.image}
+                  alt={"Project Poster"}
+                  fill
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover/poster:scale-105"
+                />
+              )}
+              {/* <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" /> */}
             </div>
 
             {/* Mobile: Apply Button below poster */}
