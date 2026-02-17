@@ -32,6 +32,14 @@ export const API_ENDPOINTS = {
     socialMediaAd: `${API_BASE_URL}/api/social-media/social-media-ad/`,
     packageDetail: (id: string) => `${API_BASE_URL}/api/social-media/social-media-ad/${id}/`,
   },
+    // ============================================
+  // Hoarding ENDPOINTS
+  // ============================================
+    hoardingProducer: {
+    billboardListing: `${API_BASE_URL}/api/hoarding/producer/billboard-listing/`,
+    hoardingDetail: (id: string) => `${API_BASE_URL}/api/hoarding/producer/hoardings/${id}/`,
+    compare: `${API_BASE_URL}/api/hoarding/producer/hoardings/compare/`,
+  },
 
   // ============================================
   // WEB PORTALS ENDPOINTS
