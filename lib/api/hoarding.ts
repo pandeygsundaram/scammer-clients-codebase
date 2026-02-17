@@ -1,4 +1,4 @@
-// lib/api/hoarding.ts - WITH IMPROVED ERROR HANDLING
+// lib/api/hoarding.ts - WITH IMPROVED ERROR HANDLING + 422 VALIDATION ERROR SURFACING
 
 'use client';
 
@@ -64,17 +64,17 @@ export interface CreateBillboardPayload {
 }
 
 export interface PhysicalSpecsPayload {
-  width: number;
-  height: number;
+  width: number | string;
+  height: number | string;
   media_type: string;
   material_type?: string;
   frame_type?: string;
-  hoarding_details: {
+  hoarding_details?: {
     lighting_type?: string;
     hoarding_type?: string;
     light_type?: string;
-    num_of_lights?: number;
-    pixel_pitch?: number;
+    num_of_lights?: number | string;
+    pixel_pitch?: number | string;
     led_source?: string;
     color_temp?: string;
     light_display?: string;
@@ -122,6 +122,43 @@ export interface PricingPayload {
   };
 }
 
+// ─── Helper: extract human-readable error from any API error body ─────
+// Handles DRF field-level validation errors (422), nested errors, and plain messages
+
+function extractErrorMessage(errorData: any, fallback: string): string {
+  if (!errorData) return fallback;
+
+  // Simple top-level message fields
+  if (typeof errorData.message === 'string' && errorData.message) return errorData.message;
+  if (typeof errorData.error === 'string' && errorData.error) return errorData.error;
+  if (typeof errorData.detail === 'string' && errorData.detail) return errorData.detail;
+
+  // DRF-style field errors: { field: ["err1"] } or { data: { field: [...] } }
+  const fieldErrors = errorData.data || errorData.errors || errorData;
+  if (typeof fieldErrors === 'object' && fieldErrors !== null) {
+    const messages: string[] = [];
+    for (const [key, value] of Object.entries(fieldErrors)) {
+      if (Array.isArray(value)) {
+        messages.push(`${key}: ${value.join(', ')}`);
+      } else if (typeof value === 'string') {
+        messages.push(`${key}: ${value}`);
+      } else if (typeof value === 'object' && value !== null) {
+        // Nested object (e.g. hoarding_details: { lighting_type: ["required"] })
+        for (const [subKey, subVal] of Object.entries(value as Record<string, any>)) {
+          if (Array.isArray(subVal)) {
+            messages.push(`${key}.${subKey}: ${subVal.join(', ')}`);
+          } else if (typeof subVal === 'string') {
+            messages.push(`${key}.${subKey}: ${subVal}`);
+          }
+        }
+      }
+    }
+    if (messages.length > 0) return messages.join(' | ');
+  }
+
+  return fallback;
+}
+
 export const hoardingAPI = {
   // ============================================
   // FIELD OPTIONS
@@ -133,9 +170,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.category, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch categories');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -150,9 +185,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.specialFeatures, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch special features');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -167,9 +200,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.mediaType, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch media types');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -184,9 +215,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.materials, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch materials');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -201,9 +230,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.frameType, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch frame types');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -218,9 +245,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.areaType, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch area types');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -235,9 +260,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.shelterType, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch shelter types');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -252,9 +275,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.metroAdFormat, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch metro ad formats');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -269,9 +290,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.fields.railwayAdFormat, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch railway ad formats');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -290,9 +309,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.location.cities, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch cities');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -307,9 +324,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.location.states, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch states');
-      
       const data = await response.json();
       return data.data.results;
     } catch (error) {
@@ -325,10 +340,7 @@ export const hoardingAPI = {
   async getBillboards() {
     try {
       const token = await getAuthToken();
-      
-      if (!token) {
-        throw new Error('Not authenticated');
-      }
+      if (!token) throw new Error('Not authenticated');
 
       console.log('📡 Fetching billboards from:', HOARDING_API_ENDPOINTS.billboard.list);
       
@@ -341,69 +353,41 @@ export const hoardingAPI = {
       });
       
       console.log('📥 Billboard API response status:', response.status);
-      
-      // Handle 500 errors gracefully
+
       if (response.status === 500) {
-        console.error('❌ Backend error (500): The billboard list endpoint has a server error');
-        console.error('💡 This is a backend issue. Returning empty list for now.');
-        
-        // Return empty structure that matches expected format
+        console.error('❌ Backend error (500)');
         return {
-          status_code: 500,
-          status: false,
+          status_code: 500, status: false,
           message: 'Backend server error - please contact support',
-          data: {
-            results: [],
-            count: 0,
-            total_count: 0,
-          }
+          data: { results: [], count: 0, total_count: 0 },
         };
       }
       
       if (!response.ok) {
         let errorMessage = 'Failed to fetch billboards';
-        
         try {
           const errorData = await response.json();
           console.error('❌ Billboard API Error:', errorData);
-          
-          if (errorData.message) {
-            errorMessage = errorData.message;
-          } else if (errorData.error) {
-            errorMessage = errorData.error;
-          } else if (errorData.detail) {
-            errorMessage = errorData.detail;
-          }
-        } catch (parseError) {
+          errorMessage = extractErrorMessage(errorData, errorMessage);
+        } catch {
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
-        
         throw new Error(errorMessage);
       }
       
       const data = await response.json();
       console.log('✅ Billboards fetched successfully:', data);
-      
       return data;
       
     } catch (error: any) {
       console.error('❌ Error in getBillboards:', error);
-      
-      // If it's a network error, return empty structure
       if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
-        console.error('💡 Network error - returning empty list');
         return {
-          status_code: 0,
-          status: false,
+          status_code: 0, status: false,
           message: 'Network error - please check your connection',
-          data: {
-            results: [],
-            count: 0,
-            total_count: 0,
-          }
+          data: { results: [], count: 0, total_count: 0 },
         };
       }
-      
       throw error;
     }
   },
@@ -411,7 +395,6 @@ export const hoardingAPI = {
   async createBillboard(payload: CreateBillboardPayload) {
     try {
       const token = await getAuthToken();
-      
       console.log('📡 Creating billboard with payload:', payload);
       
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.create, {
@@ -424,15 +407,15 @@ export const hoardingAPI = {
       });
       
       if (!response.ok) {
-        const error = await response.json();
-        console.error('❌ Create billboard error:', error);
-        throw new Error(error.message || error.error || 'Failed to create billboard');
+        let errorData: any = {};
+        try { errorData = await response.json(); } catch {}
+        console.error(`❌ Create billboard error (${response.status}):`, JSON.stringify(errorData, null, 2));
+        throw new Error(extractErrorMessage(errorData, 'Failed to create billboard'));
       }
       
       const data = await response.json();
       console.log('✅ Billboard created:', data);
       return data;
-      
     } catch (error: any) {
       console.error('❌ Error creating billboard:', error);
       throw error;
@@ -442,7 +425,6 @@ export const hoardingAPI = {
   async updateBasicDetails(id: string, payload: any) {
     try {
       const token = await getAuthToken();
-      
       console.log('📡 Updating basic details:', payload);
       
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.updateBasicDetails(id), {
@@ -455,8 +437,10 @@ export const hoardingAPI = {
       });
       
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update basic details');
+        let errorData: any = {};
+        try { errorData = await response.json(); } catch {}
+        console.error(`❌ Update basic details error (${response.status}):`, JSON.stringify(errorData, null, 2));
+        throw new Error(extractErrorMessage(errorData, 'Failed to update basic details'));
       }
       
       return await response.json();
@@ -470,7 +454,8 @@ export const hoardingAPI = {
     try {
       const token = await getAuthToken();
       
-      console.log('📡 Updating physical specs:', payload);
+      // Log the exact payload being sent so we can debug 422s
+      console.log('📡 Updating physical specs — full payload:', JSON.stringify(payload, null, 2));
       
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.updatePhysicalSpecs(id), {
         method: 'PATCH',
@@ -482,11 +467,20 @@ export const hoardingAPI = {
       });
       
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update physical specs');
+        // ── CRITICAL: Read and log the FULL error body for 422s ──
+        let errorData: any = {};
+        try {
+          errorData = await response.json();
+        } catch {
+          // body might not be JSON
+        }
+        console.error(`❌ Physical specs error (HTTP ${response.status}):`, JSON.stringify(errorData, null, 2));
+        throw new Error(extractErrorMessage(errorData, `Failed to update physical specs (HTTP ${response.status})`));
       }
       
-      return await response.json();
+      const data = await response.json();
+      console.log('✅ Physical specs updated:', data);
+      return data;
     } catch (error: any) {
       console.error('❌ Error updating physical specs:', error);
       throw error;
@@ -496,8 +490,7 @@ export const hoardingAPI = {
   async updateLocation(id: string, payload: LocationDetailsPayload) {
     try {
       const token = await getAuthToken();
-      
-      console.log('📡 Updating location:', payload);
+      console.log('📡 Updating location:', JSON.stringify(payload, null, 2));
       
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.updateLocation(id), {
         method: 'PATCH',
@@ -509,8 +502,10 @@ export const hoardingAPI = {
       });
       
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update location');
+        let errorData: any = {};
+        try { errorData = await response.json(); } catch {}
+        console.error(`❌ Location error (${response.status}):`, JSON.stringify(errorData, null, 2));
+        throw new Error(extractErrorMessage(errorData, `Failed to update location (HTTP ${response.status})`));
       }
       
       return await response.json();
@@ -523,8 +518,7 @@ export const hoardingAPI = {
   async updatePricing(id: string, payload: PricingPayload) {
     try {
       const token = await getAuthToken();
-      
-      console.log('📡 Updating pricing:', payload);
+      console.log('📡 Updating pricing:', JSON.stringify(payload, null, 2));
       
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.updatePricing(id), {
         method: 'PATCH',
@@ -536,8 +530,10 @@ export const hoardingAPI = {
       });
       
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update pricing');
+        let errorData: any = {};
+        try { errorData = await response.json(); } catch {}
+        console.error(`❌ Pricing error (${response.status}):`, JSON.stringify(errorData, null, 2));
+        throw new Error(extractErrorMessage(errorData, `Failed to update pricing (HTTP ${response.status})`));
       }
       
       return await response.json();
@@ -552,7 +548,6 @@ export const hoardingAPI = {
       const token = await getAuthToken();
       const formData = new FormData();
       
-      // Based on your API docs: media_files[0][type]:image
       files.forEach((file, index) => {
         formData.append(`media_files[${index}][type]`, 'image');
         formData.append(`media_files[${index}][file]`, file);
@@ -569,8 +564,10 @@ export const hoardingAPI = {
       });
       
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to upload media');
+        let errorData: any = {};
+        try { errorData = await response.json(); } catch {}
+        console.error(`❌ Media upload error (${response.status}):`, errorData);
+        throw new Error(extractErrorMessage(errorData, 'Failed to upload media'));
       }
       
       return await response.json();
@@ -590,9 +587,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.fetchBasicDetails(id), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch basic details');
-      
       return await response.json();
     } catch (error) {
       console.error('Error fetching basic details:', error);
@@ -606,9 +601,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.fetchPhysicalSpecs(id), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch physical specs');
-      
       return await response.json();
     } catch (error) {
       console.error('Error fetching physical specs:', error);
@@ -622,9 +615,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.fetchLocation(id), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch location');
-      
       return await response.json();
     } catch (error) {
       console.error('Error fetching location:', error);
@@ -638,9 +629,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.fetchPricing(id), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch pricing');
-      
       return await response.json();
     } catch (error) {
       console.error('Error fetching pricing:', error);
@@ -654,9 +643,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.fetchMedia(id), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch media');
-      
       return await response.json();
     } catch (error) {
       console.error('Error fetching media:', error);
@@ -670,9 +657,7 @@ export const hoardingAPI = {
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.fetchReview(id), {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
       if (!response.ok) throw new Error('Failed to fetch review');
-      
       return await response.json();
     } catch (error) {
       console.error('Error fetching review:', error);
@@ -689,15 +674,50 @@ export const hoardingAPI = {
       const token = await getAuthToken();
       const response = await fetch(HOARDING_API_ENDPOINTS.billboard.delete(id), {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
       });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete billboard');
+
+      if (response.status === 204) {
+        return { success: true, message: 'Billboard deleted successfully' };
       }
-      
-      return await response.json();
+
+      if (response.ok) {
+        try { return await response.json(); } catch {
+          return { success: true, message: 'Billboard deleted successfully' };
+        }
+      }
+
+      if (response.status === 500) {
+        let errorBody: any = {};
+        try {
+          const text = await response.text();
+          try { errorBody = JSON.parse(text); } catch {
+            if (text.includes('delete_success_message')) {
+              console.warn('⚠️ Backend bug: delete succeeded but response serialization failed.');
+              return { success: true, message: 'Billboard deleted successfully' };
+            }
+          }
+        } catch {}
+
+        const errorMsg = errorBody?.message || errorBody?.detail || errorBody?.error || '';
+        if (typeof errorMsg === 'string' && errorMsg.includes('delete_success_message')) {
+          console.warn('⚠️ Backend bug: delete succeeded but response serialization failed.');
+          return { success: true, message: 'Billboard deleted successfully' };
+        }
+        throw new Error(errorMsg || 'Server error while deleting billboard');
+      }
+
+      let errorMessage = 'Failed to delete billboard';
+      try {
+        const errorData = await response.json();
+        errorMessage = extractErrorMessage(errorData, errorMessage);
+      } catch {
+        errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
     } catch (error: any) {
       console.error('❌ Error deleting billboard:', error);
       throw error;
@@ -711,13 +731,15 @@ export const hoardingAPI = {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-      
+      if (response.status === 204) return { success: true, message: 'Pricing removed successfully' };
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to remove pricing');
+        let errorMessage = 'Failed to remove pricing';
+        try { const err = await response.json(); errorMessage = extractErrorMessage(err, errorMessage); } catch {}
+        throw new Error(errorMessage);
       }
-      
-      return await response.json();
+      try { return await response.json(); } catch {
+        return { success: true, message: 'Pricing removed successfully' };
+      }
     } catch (error: any) {
       console.error('❌ Error removing pricing:', error);
       throw error;
@@ -731,13 +753,15 @@ export const hoardingAPI = {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-      
+      if (response.status === 204) return { success: true, message: 'Media removed successfully' };
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to remove media');
+        let errorMessage = 'Failed to remove media';
+        try { const err = await response.json(); errorMessage = extractErrorMessage(err, errorMessage); } catch {}
+        throw new Error(errorMessage);
       }
-      
-      return await response.json();
+      try { return await response.json(); } catch {
+        return { success: true, message: 'Media removed successfully' };
+      }
     } catch (error: any) {
       console.error('❌ Error removing media:', error);
       throw error;
