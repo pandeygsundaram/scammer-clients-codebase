@@ -12,10 +12,18 @@ import { Badge } from "../ui/badge";
 import {
   Award,
   Briefcase,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
   ExternalLink,
+  Mail,
   MapPin,
   MessageSquare,
+  Phone,
+  Plus,
   Share2,
+  Smile,
   Star,
   UserCog,
   X,
@@ -39,6 +47,23 @@ import {
 import { toast } from "sonner";
 import { Input } from "../ui/input";
 import OfferLeeter from "./OfferLeeter";
+import { Card, CardContent } from "../ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
+import { cn } from "../ui/utils";
+import {
+  ABOUT_FIELDS,
+  EXPERIENCE_FIELDS,
+  getLanguages,
+  LANGUAGE_LEVEL_MAP,
+  PHYSICAL_FIELDS,
+} from "./constants";
 
 interface TalentProps {
   selectedTalent: any;
@@ -64,6 +89,14 @@ export default function TalentProfile({
 
   const billing_details = userData?.billing_details;
 
+  console.log("userData", userData);
+
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const [addToCart, setAddToCart] = useState<any>("daily");
+  const [isInCart, seIsInCart] = useState<any>(null);
+  const [rating, setRating] = useState<number>(0);
+
   return (
     <Sheet
       open={!!userData}
@@ -75,6 +108,74 @@ export default function TalentProfile({
         side="right"
         className="w-[90vw] sm:max-w-3xl flex flex-col p-0 h-full bg-white"
       >
+        <Dialog open={isLightboxOpen} onOpenChange={setIsLightboxOpen}>
+          <DialogContent className="max-w-full w-full p-0 bg-black/95 border-none text-white overflow-hidden">
+            <DialogHeader className="sr-only">
+              <DialogTitle>Photo View</DialogTitle>
+              <DialogDescription>
+                Viewing photo {currentPhotoIndex + 1} of{" "}
+                {userData?.gallery.length}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="relative w-full h-[80vh] flex items-center justify-center">
+              {/* <button
+                onClick={() => setIsLightboxOpen(false)}
+                className="absolute top-4 right-4 z-50 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-6 h-6" />
+              </button> */}
+
+              {userData?.gallery.length > 0 ||
+                (userData?.image && (
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    {userData?.gallery.length > 1 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          userData?.gallery.length > 0 &&
+                            setCurrentPhotoIndex((prev) =>
+                              prev === 0
+                                ? userData?.gallery.length - 1
+                                : prev - 1,
+                            );
+                        }}
+                        className="absolute left-4 z-40 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                      >
+                        <ChevronLeft className="w-8 h-8" />
+                      </button>
+                    )}
+
+                    <img
+                      src={
+                        userData?.gallery[currentPhotoIndex] || userData?.image
+                      }
+                      alt={`Gallery photo ${currentPhotoIndex + 1}`}
+                      className="max-w-full max-h-full object-contain select-none"
+                    />
+
+                    {userData?.gallery.length > 1 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentPhotoIndex((prev) =>
+                            prev === userData?.gallery.length - 1
+                              ? 0
+                              : prev + 1,
+                          );
+                        }}
+                        className="absolute right-4 z-40 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                      >
+                        <ChevronRight className="w-8 h-8" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </div>
+          </DialogContent>
+        </Dialog>
+
         <SheetHeader className="sr-only">
           <SheetTitle>{userData?.user.full_name} - Talent Profile</SheetTitle>
           <SheetDescription>
@@ -92,8 +193,8 @@ export default function TalentProfile({
                 <div
                   className="w-64 h-80 flex-shrink-0 overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
                   onClick={() => {
-                    // setCurrentPhotoIndex(0);
-                    // setIsLightboxOpen(true);
+                    setCurrentPhotoIndex(0);
+                    setIsLightboxOpen(true);
                   }}
                 >
                   <img
@@ -102,7 +203,7 @@ export default function TalentProfile({
                       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&h=800&fit=crop"
                     }
                     className="w-full h-full object-cover"
-                    alt={userData?.name || "Talent"}
+                    alt={userData?.user.full_name || "Talent"}
                   />
                 </div>
 
@@ -110,17 +211,17 @@ export default function TalentProfile({
                 <div className="flex-1 space-y-2">
                   {/* Portrait / Full Body Shots */}
                   <div className="grid grid-cols-4 gap-2">
-                    {userData?.gallery.map((i: any) => (
+                    {userData?.gallery.map((img: any, i: any) => (
                       <div
                         key={`portrait-${i}`}
                         className="aspect-[3/4] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
                         onClick={() => {
-                          //   setCurrentPhotoIndex(i);
-                          //   setIsLightboxOpen(true);
+                          setCurrentPhotoIndex(i);
+                          setIsLightboxOpen(true);
                         }}
                       >
                         <img
-                          src={`https://images.unsplash.com/photo-${i === 1 ? "1500648767791-00dcc994a43e" : i === 2 ? "1494790108377-be9c29b29330" : i === 3 ? "1534528741775-53994a69daeb" : "1507003211169-0a1dd7228f2d"}?w=400&h=533&fit=crop`}
+                          src={img}
                           className="w-full h-full object-cover"
                           alt="Portrait"
                         />
@@ -130,17 +231,17 @@ export default function TalentProfile({
 
                   {/* Landscape Shots */}
                   <div className="grid grid-cols-2 gap-2">
-                    {userData?.gallery.map((i: any) => (
+                    {userData?.gallery.map((img: any, i: any) => (
                       <div
                         key={`landscape-${i}`}
                         className="aspect-[16/10] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
                         onClick={() => {
-                          //   setCurrentPhotoIndex(i + 4);
-                          // setIsLightboxOpen(true);
+                          setCurrentPhotoIndex(i + 4);
+                          setIsLightboxOpen(true);
                         }}
                       >
                         <img
-                          src={`https://images.unsplash.com/photo-${i === 1 ? "1542596594-649edbc13630" : "1544005313-94ddf0286df2"}?w=600&h=375&fit=crop`}
+                          src={img}
                           className="w-full h-full object-cover"
                           alt="Landscape"
                         />
@@ -148,9 +249,11 @@ export default function TalentProfile({
                     ))}
                   </div>
 
-                  <button className="text-sm text-[#5B8DEF] hover:underline text-left font-medium">
-                    View All Photos (24)
-                  </button>
+                  {userData?.gallery.length > 3 && (
+                    <button className="text-sm text-[#5B8DEF] hover:underline text-left font-medium">
+                      View All Photos
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -174,7 +277,8 @@ export default function TalentProfile({
                     </Badge>
                     <span className="text-zinc-400">·</span>
                     <span className="text-[#5B8DEF] font-medium">
-                      {userData?.user?.department}
+                      {userData?.user?.department &&
+                        userData?.user?.department.name}
                     </span>
                     <span className="text-zinc-400">·</span>
                     <div className="flex items-center gap-1.5">
@@ -196,7 +300,7 @@ export default function TalentProfile({
                     <div className="flex items-center gap-2 text-zinc-700">
                       <UserCog className="w-4 h-4 text-zinc-500" />
                       <span className="font-medium">Gender:</span>
-                      <span>{userData?.user.gender}</span>
+                      <span>{userData?.user?.gender}</span>
                     </div>
                   </div>
                 </div>
@@ -248,9 +352,11 @@ export default function TalentProfile({
                         }
                       }
                     >
-                      {/* {contactedIds.includes(userData?.id ?? -1)
-                        ? "Open Chat"
-                        : "Send Msg"} */}
+                      {/* {contactedIds.includes(userData?.id ?? -1) */}
+                      {/* ? "Open Chat" */}
+                      {/* :  */}
+                      Send Msg
+                      {/* } */}
                     </Button>
                   </div>
                 </div>
@@ -298,293 +404,296 @@ export default function TalentProfile({
                         About
                       </h3>
 
-                      <div className="mt-6 space-y-7">
-                        <p className="text-sm leading-relaxed text-zinc-700 bg-zinc-50/50 p-5 rounded-md border border-zinc-200/60">
-                          {`${userData?.name} is a versatile and dedicated ${userData?.department} professional based in ${userData?.location}. With over ${userData?.experience} of industry experience, they have honed their craft in various challenging roles. Known for a strong work ethic, adaptability, and a collaborative spirit.`}
-                        </p>
+                      <Card className="border-slate-200 shadow-sm">
+                        <CardContent className="p-5 space-y-5">
+                          {/* Description */}
+                          <p className="text-sm leading-relaxed text-slate-600">
+                            {`${userData?.name} is a versatile and dedicated ${userData?.department} professional based in ${userData?.location}. With over ${userData?.experience} of industry experience, they have honed their craft in various challenging roles. Known for a strong work ethic, adaptability, and a collaborative spirit.`}
+                          </p>
 
-                        <div className="bg-white border border-zinc-200/80 rounded-lg p-6">
-                          <h4 className="text-xs font-bold text-zinc-600 uppercase tracking-wide mb-5">
-                            Personal Details
-                          </h4>
-                          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-x-8 gap-y-6">
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Gender
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                {userData?.user?.gender}
-                              </div>
-                            </div>
-                            {userData?.type === "Cast" && (
-                              <div className="group">
-                                <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                  Playing Age
+                          {/* Physical / Personal Attributes */}
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-4 gap-x-8 pt-2 border-t border-slate-100">
+                            {ABOUT_FIELDS.map((field) => {
+                              if (field.showIf && !field.showIf(userData))
+                                return null;
+
+                              const value = field.get(userData);
+
+                              // Skip empty fields
+                              if (
+                                !value ||
+                                (Array.isArray(value) && value.length === 0)
+                              ) {
+                                return null;
+                              }
+
+                              // Union & Memberships (badges)
+                              if (field.isBadges) {
+                                return (
+                                  <div key={field.key} className="col-span-2">
+                                    <span className="text-[11px] font-bold uppercase text-slate-400 block mb-1">
+                                      {field.label}
+                                    </span>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {value.map((u: string) => (
+                                        <Badge
+                                          key={u}
+                                          variant="secondary"
+                                          className="bg-slate-100 text-slate-700 text-xs font-medium"
+                                        >
+                                          {u}
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              // Normal fields
+                              return (
+                                <div key={field.key}>
+                                  <span className="text-[11px] font-bold uppercase text-slate-400 block mb-1">
+                                    {field.label}
+                                  </span>
+                                  <span className="text-sm font-medium text-slate-900">
+                                    {value}
+                                  </span>
                                 </div>
-                                <div className="text-sm text-zinc-900 font-medium">
-                                  {userData?.playing_age_min} -{" "}
-                                  {userData?.playing_age_max} Years
-                                </div>
-                              </div>
-                            )}
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Ethnicity
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                {userData?.ethnicity}
-                              </div>
-                            </div>
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Nationality
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                Indian
-                              </div>
-                            </div>
+                              );
+                            })}
                           </div>
-                        </div>
-                      </div>
+                        </CardContent>
+                      </Card>
                     </section>
 
                     {/* Physical Attributes (Cast Only) */}
-                    {userData?.typuser_type === "Cast" && (
-                      <section id="physical">
+                    {userData?.user_type === "cast" && (
+                      <section>
                         <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
                           Physical Attributes
                         </h3>
 
-                        <div className="mt-6 bg-white border border-zinc-200/80 rounded-lg p-6">
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-6">
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Height
+                        <Card className="border-slate-200 shadow-sm overflow-hidden">
+                          <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 border-slate-100">
+                            {PHYSICAL_FIELDS.map((field) => {
+                              const value = field.get(userData);
+
+                              // 👇 Skip if value is missing / empty / placeholder
+                              if (!value || value === "N/A") return null;
+
+                              return (
+                                <div
+                                  key={field.key}
+                                  className="p-4 bg-slate-50/30"
+                                >
+                                  <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                                    {field.label}
+                                  </span>
+                                  <span className="font-semibold text-slate-900">
+                                    {value}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </Card>
+                      </section>
+                    )}
+
+                    {/* Social Media & Links */}
+                    {userData?.website && (
+                      <section id="social-media">
+                        <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
+                          Social Media & Links
+                        </h3>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {/* Portfolio Website */}
+                          {userData?.website && (
+                            <Button
+                              variant="outline"
+                              className="h-12 justify-start gap-3 bg-white hover:bg-slate-50 border-slate-200"
+                              onClick={() =>
+                                window.open(userData.website, "_blank")
+                              }
+                            >
+                              <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
+                                <ExternalLink className="w-4 h-4 text-slate-600" />
                               </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                {userData?.height || "N/A"}
+                              <div className="text-left">
+                                <div className="text-sm font-medium text-slate-900">
+                                  Portfolio Website
+                                </div>
+                                <div className="text-[10px] text-slate-500">
+                                  View Work
+                                </div>
+                              </div>
+                            </Button>
+                          )}
+
+                          {/* Instagram */}
+                          {userData?.instagram && (
+                            <Button
+                              variant="outline"
+                              className="h-12 justify-start gap-3 bg-white hover:bg-pink-50 border-slate-200 hover:border-pink-200 group"
+                              onClick={() =>
+                                window.open(
+                                  userData.instagram.startsWith("http")
+                                    ? userData.instagram
+                                    : `https://instagram.com/${userData.instagram.replace("@", "")}`,
+                                  "_blank",
+                                )
+                              }
+                            >
+                              <div className="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center group-hover:bg-pink-100">
+                                <ExternalLink className="w-4 h-4 text-pink-600" />
+                              </div>
+                              <div className="text-left">
+                                <div className="text-sm font-medium text-slate-900 group-hover:text-pink-700">
+                                  Instagram
+                                </div>
+                                <div className="text-[10px] text-slate-500 group-hover:text-pink-600">
+                                  @{userData.instagram.replace("@", "")}
+                                </div>
+                              </div>
+                            </Button>
+                          )}
+
+                          {userData?.whatsapp_number && (
+                            <Button
+                              variant="outline"
+                              className="h-12 justify-start gap-3 bg-white hover:bg-pink-50 border-slate-200 hover:border-pink-200 group"
+                              onClick={() =>
+                                window.open(
+                                  userData.instagram.startsWith("http")
+                                    ? userData.instagram
+                                    : `https://instagram.com/${userData.instagram.replace("@", "")}`,
+                                  "_blank",
+                                )
+                              }
+                            >
+                              <div className="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center group-hover:bg-pink-100">
+                                <ExternalLink className="w-4 h-4 text-pink-600" />
+                              </div>
+                              <div className="text-left">
+                                <div className="text-sm font-medium text-slate-900 group-hover:text-pink-700">
+                                  Instagram
+                                </div>
+                                <div className="text-[10px] text-slate-500 group-hover:text-pink-600">
+                                  @{userData.instagram.replace("@", "")}
+                                </div>
+                              </div>
+                            </Button>
+                          )}
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Union & Membership */}
+                    {userData?.union?.length && (
+                      <section id="union">
+                        <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
+                          Union & Membership
+                        </h3>
+
+                        <div className="bg-white border border-zinc-200 rounded-xl shadow-sm">
+                          {/* Union Affiliations */}
+                          <div className="p-5 border-b border-zinc-100">
+                            <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
+                              Union Affiliations
+                            </h4>
+
+                            <div className="space-y-2 mb-4">
+                              {userData?.union?.length ? (
+                                userData.union.map(
+                                  (u: { code: string; name: string }) => (
+                                    <div
+                                      key={u.code}
+                                      className="flex items-center gap-2 text-sm"
+                                    >
+                                      <Badge
+                                        variant="outline"
+                                        className="bg-blue-50 border-blue-200 text-blue-700 text-xs font-semibold"
+                                      >
+                                        {u.code}
+                                      </Badge>
+                                      <span className="text-zinc-600">
+                                        {u.name}
+                                      </span>
+                                    </div>
+                                  ),
+                                )
+                              ) : (
+                                <span className="text-sm text-zinc-500">
+                                  No union affiliations
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Membership Details */}
+                            <div className="grid grid-cols-3 gap-4">
+                              <div>
+                                <div className="text-xs text-zinc-500 mb-1">
+                                  Membership ID
+                                </div>
+                                <div className="text-xs font-mono font-semibold text-zinc-900 bg-zinc-50 px-2 py-1 rounded">
+                                  {userData?.membershipId || "—"}
+                                </div>
+                              </div>
+
+                              <div>
+                                <div className="text-xs text-zinc-500 mb-1">
+                                  Status
+                                </div>
+                                <Badge
+                                  className={
+                                    userData?.membershipStatus === "Active"
+                                      ? "bg-green-500 text-white text-xs"
+                                      : "bg-zinc-400 text-white text-xs"
+                                  }
+                                >
+                                  {userData?.membershipStatus || "Unknown"}
+                                </Badge>
+                              </div>
+
+                              <div>
+                                <div className="text-xs text-zinc-500 mb-1">
+                                  Category
+                                </div>
+                                <div className="text-sm font-semibold text-zinc-900">
+                                  {userData?.membershipCategory || "—"}
+                                </div>
                               </div>
                             </div>
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Weight
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                {userData?.weight || "N/A"}
-                              </div>
-                            </div>
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Body Type
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                Athletic
-                              </div>
-                            </div>
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Complexion
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                {userData?.complexion || "Fair"}
-                              </div>
-                            </div>
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Eye Colour
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                {userData?.eyeColor || "N/A"}
-                              </div>
-                            </div>
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Hair Colour
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                {userData?.hairColor || "N/A"}
-                              </div>
-                            </div>
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Hair Length
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                Medium
-                              </div>
-                            </div>
-                            <div className="group">
-                              <div className="text-xs font-semibold text-zinc-500 mb-2 uppercase tracking-wide">
-                                Hair Type
-                              </div>
-                              <div className="text-sm text-zinc-900 font-medium">
-                                Wavy
-                              </div>
+                          </div>
+
+                          {/* Industry Affiliations */}
+                          <div className="p-5 border-b border-zinc-100">
+                            <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
+                              Industry Affiliations
+                            </h4>
+
+                            <div className="flex flex-wrap gap-2">
+                              {userData?.industry?.length ? (
+                                userData.industry.map((i: string) => (
+                                  <Badge
+                                    key={i}
+                                    variant="outline"
+                                    className="bg-amber-50 border-amber-200 text-amber-700 text-xs"
+                                  >
+                                    {i}
+                                  </Badge>
+                                ))
+                              ) : (
+                                <span className="text-xs text-zinc-500">
+                                  Not specified
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
                       </section>
                     )}
-
-                    {/* Social Media & Links */}
-                    <section id="social-media">
-                      <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
-                        Social Media & Links
-                      </h3>
-
-                      <div className="mt-6 bg-white border border-zinc-200/80 rounded-lg p-6">
-                        <ul className="space-y-3.5">
-                          {userData?.website && (
-                            <li>
-                              <a
-                                href={userData?.website}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-[#007FFF] hover:text-[#0066CC] transition-colors flex items-center gap-3 group py-1"
-                              >
-                                <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-[#007FFF]/10 flex items-center justify-center transition-colors">
-                                  <ExternalLink className="w-4 h-4" />
-                                </div>
-                                <div className="flex items-baseline gap-2">
-                                  <span className="text-sm font-semibold group-hover:underline">
-                                    Portfolio Website
-                                  </span>
-                                </div>
-                              </a>
-                            </li>
-                          )}
-                          <li>
-                            <a
-                              href="#"
-                              className="text-[#007FFF] hover:text-[#0066CC] transition-colors flex items-center gap-3 group py-1"
-                            >
-                              <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-[#007FFF]/10 flex items-center justify-center transition-colors">
-                                <X className="w-4 h-4" />
-                              </div>
-                              <div className="flex items-baseline gap-2">
-                                <span className="text-sm font-semibold group-hover:underline">
-                                  Instagram
-                                </span>
-                                <span className="text-xs text-zinc-500">
-                                  @username
-                                </span>
-                              </div>
-                            </a>
-                          </li>
-                          <li>
-                            <a
-                              href="#"
-                              className="text-[#007FFF] hover:text-[#0066CC] transition-colors flex items-center gap-3 group py-1"
-                            >
-                              <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-[#007FFF]/10 flex items-center justify-center transition-colors">
-                                <ExternalLink className="w-4 h-4" />
-                              </div>
-                              <div className="flex items-baseline gap-2">
-                                <span className="text-sm font-semibold group-hover:underline">
-                                  LinkedIn Profile
-                                </span>
-                              </div>
-                            </a>
-                          </li>
-                        </ul>
-                      </div>
-                    </section>
-
-                    {/* Union & Membership */}
-                    <section id="union">
-                      <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
-                        Union & Membership
-                      </h3>
-
-                      <div className="mt-5 space-y-6">
-                        {/* Union Affiliations */}
-                        <div>
-                          <div className="text-sm font-semibold text-zinc-900 mb-2">
-                            Unions
-                          </div>
-                          <ul className="space-y-1 text-sm text-zinc-700">
-                            <li>{userData?.union}</li>
-                            <li>
-                              • Federation of Western India Cine Employees
-                            </li>
-                          </ul>
-                        </div>
-
-                        {/* Membership Details */}
-                        <div>
-                          <div className="text-sm font-semibold text-zinc-900 mb-2">
-                            Membership Details
-                          </div>
-                          <div className="space-y-1.5 text-sm text-zinc-700">
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                ID:
-                              </span>{" "}
-                              CINTAA-2023-4782
-                            </div>
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                Card Number:
-                              </span>{" "}
-                              CT-4782-MH
-                            </div>
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                Status:
-                              </span>{" "}
-                              Active
-                            </div>
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                Category:
-                              </span>{" "}
-                              Lead Actor
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Industry Affiliations */}
-                        <div>
-                          <div className="text-sm font-semibold text-zinc-900 mb-2">
-                            Industry
-                          </div>
-                          <div className="text-sm text-zinc-700">
-                            Bollywood (Hindi) · Tollywood (Tamil) · Sandalwood
-                            (Karnataka)
-                          </div>
-                        </div>
-
-                        {/* Agent/Manager Details */}
-                        <div>
-                          <div className="text-sm font-semibold text-zinc-900 mb-2">
-                            Agent / Manager
-                          </div>
-                          <div className="text-sm text-zinc-700 space-y-1">
-                            <div className="font-semibold text-zinc-900">
-                              Rajesh Sharma
-                            </div>
-                            <div>Talent Manager</div>
-                            <div className="flex gap-3 text-[#007FFF]">
-                              <a
-                                href="tel:+919876543210"
-                                className="hover:underline"
-                              >
-                                +91 98765 43210
-                              </a>
-                              <a
-                                href="mailto:rajesh@talentmanagement.com"
-                                className="hover:underline"
-                              >
-                                Email
-                              </a>
-                            </div>
-                            <div className="text-zinc-600 text-xs pt-1">
-                              Prime Talent Management Pvt. Ltd., Mumbai
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </section>
                   </div>
                 </TabsContent>
 
@@ -597,327 +706,198 @@ export default function TalentProfile({
                         Filmography
                       </h3>
 
-                      <Tabs defaultValue="feature" className="w-full mt-5">
-                        <TabsList className="h-auto bg-transparent w-full justify-start gap-6 p-0 border-b border-zinc-200">
-                          <TabsTrigger
-                            value="feature"
-                            className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent px-0 text-sm font-semibold text-zinc-600 data-[state=active]:text-zinc-900 shadow-none"
-                          >
-                            Feature Film
-                          </TabsTrigger>
-                          <TabsTrigger
-                            value="tv"
-                            className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent px-0 text-sm font-semibold text-zinc-600 data-[state=active]:text-zinc-900 shadow-none"
-                          >
-                            Television
-                          </TabsTrigger>
-                          <TabsTrigger
-                            value="theater"
-                            className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent px-0 text-sm font-semibold text-zinc-600 data-[state=active]:text-zinc-900 shadow-none"
-                          >
-                            Theater
-                          </TabsTrigger>
-                          <TabsTrigger
-                            value="shorts"
-                            className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent px-0 text-sm font-semibold text-zinc-600 data-[state=active]:text-zinc-900 shadow-none"
-                          >
-                            Short Film
-                          </TabsTrigger>
-                        </TabsList>
+                      <Card className="border-slate-200 shadow-sm overflow-hidden mt-3">
+                        <Tabs defaultValue="feature" className="w-full">
+                          <div className="bg-slate-50/50 border-b px-4">
+                            <TabsList className="h-12 bg-transparent w-full justify-start gap-6 p-0">
+                              <TabsTrigger
+                                value="feature"
+                                className="h-12 rounded-none border-b-2 border-transparent data-[state=active]:border-slate-900 data-[state=active]:bg-transparent px-0 font-medium text-slate-500 data-[state=active]:text-slate-900 shadow-none"
+                              >
+                                Feature Film
+                              </TabsTrigger>
+                              <TabsTrigger
+                                value="tv"
+                                className="h-12 rounded-none border-b-2 border-transparent data-[state=active]:border-slate-900 data-[state=active]:bg-transparent px-0 font-medium text-slate-500 data-[state=active]:text-slate-900 shadow-none"
+                              >
+                                Television
+                              </TabsTrigger>
+                              <TabsTrigger
+                                value="theater"
+                                className="h-12 rounded-none border-b-2 border-transparent data-[state=active]:border-slate-900 data-[state=active]:bg-transparent px-0 font-medium text-slate-500 data-[state=active]:text-slate-900 shadow-none"
+                              >
+                                Theater
+                              </TabsTrigger>
+                              <TabsTrigger
+                                value="shorts"
+                                className="h-12 rounded-none border-b-2 border-transparent data-[state=active]:border-slate-900 data-[state=active]:bg-transparent px-0 font-medium text-slate-500 data-[state=active]:text-slate-900 shadow-none"
+                              >
+                                Short Film
+                              </TabsTrigger>
+                            </TabsList>
+                          </div>
 
-                        <div className="mt-6">
-                          <TabsContent value="feature" className="m-0">
-                            <div className="space-y-4">
-                              {userData?.filmography?.map(
-                                (film: any, i: any) => (
-                                  <div
-                                    key={i}
-                                    className="border border-zinc-200 rounded-xl overflow-hidden hover:border-zinc-300 hover:shadow-sm transition-all bg-white"
-                                  >
-                                    <div className="flex items-center gap-3 px-3 py-2.5">
-                                      {/* Year with Label - Compact */}
-                                      <div className="flex-shrink-0 w-14">
-                                        <div className="text-[8px] uppercase tracking-wider text-zinc-400 mb-1 font-medium">
-                                          Release
-                                        </div>
-                                        <div className="text-lg font-bold text-zinc-900 leading-none">
-                                          {film.year}
-                                        </div>
-                                      </div>
-
-                                      {/* Vertical Divider */}
-                                      <div className="h-12 w-px bg-zinc-200 flex-shrink-0"></div>
-
-                                      {/* Title & Complete Info in Single Line */}
-                                      <div className="flex-1 min-w-0">
-                                        <div className="font-bold text-[15px] text-zinc-900 mb-1 leading-tight">
-                                          {film.title}
-                                        </div>
-                                        <div className="flex items-center gap-2 text-xs text-zinc-600">
-                                          <span className="font-medium">
-                                            {film.role}
-                                          </span>
-                                          <span className="text-zinc-300">
-                                            •
-                                          </span>
-                                          <span className="text-zinc-500">
-                                            {film.department}
-                                          </span>
-                                          {film?.awards?.length > 0 && (
-                                            <>
-                                              <span className="text-zinc-300">
-                                                •
-                                              </span>
-                                              <span className="flex items-center gap-1 text-orange-500 font-semibold">
-                                                <Award className="w-3.5 h-3.5" />
-                                                <span className="text-[11px]">
-                                                  {film.awards[0]}
-                                                </span>
-                                              </span>
-                                            </>
-                                          )}
-                                        </div>
-                                      </div>
-
-                                      {/* Production Company, Type & Watch - Stacked Vertically */}
-                                      <div className="flex-shrink-0 text-right min-w-[140px]">
-                                        <div className="font-bold text-sm text-zinc-900 mb-0.5">
-                                          {film.production}
-                                        </div>
-                                        <div className="text-[9px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">
-                                          Feature Film
-                                        </div>
-                                        <a
-                                          href="#"
-                                          className="text-xs font-semibold text-[#007FFF] hover:text-[#0066CC] hover:underline inline-flex items-center gap-1 justify-end transition-colors"
+                          <CardContent className="p-0">
+                            {/* Feature Films */}
+                            <TabsContent value="feature" className="m-0">
+                              <div className="max-h-[280px] overflow-y-auto">
+                                <div className="divide-y border-slate-100">
+                                  {userData?.filmography?.length ? (
+                                    userData.filmography.map(
+                                      (film: any, i: number) => (
+                                        <div
+                                          key={i}
+                                          className="p-4 flex justify-between items-center hover:bg-slate-50 transition-colors"
                                         >
-                                          <span>Watch</span>
-                                          <ExternalLink className="w-3 h-3" />
-                                        </a>
-                                      </div>
+                                          <div>
+                                            <div className="font-medium text-slate-900 text-sm">
+                                              {film.title}
+                                            </div>
+                                            <div className="text-xs text-slate-500 mt-0.5">
+                                              {film.role} • {film.department}
+                                              {film?.awards?.length
+                                                ? ` • ${film.awards[0]}`
+                                                : ""}
+                                            </div>
+                                          </div>
+                                          <Badge
+                                            variant="secondary"
+                                            className="font-mono text-[10px] bg-slate-100 text-slate-500 border-slate-200 shadow-none"
+                                          >
+                                            {film.year}
+                                          </Badge>
+                                        </div>
+                                      ),
+                                    )
+                                  ) : (
+                                    <div className="p-6 text-center text-sm text-slate-500">
+                                      No feature films added yet
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </TabsContent>
 
-                                      {/* Thumbnail */}
-                                      <div className="flex-shrink-0">
-                                        <div className="w-[72px] h-[48px] bg-gradient-to-br from-zinc-800 to-zinc-900 rounded-md overflow-hidden shadow-sm border border-zinc-700">
-                                          <div className="w-full h-full flex items-center justify-center text-[9px] text-zinc-400 font-semibold tracking-wide">
-                                            PREVIEW
+                            {/* Television */}
+                            <TabsContent value="tv" className="m-0">
+                              <div className="max-h-[280px] overflow-y-auto">
+                                <div className="divide-y border-slate-100">
+                                  {userData?.tv?.length ? (
+                                    userData.tv.map((show: any, i: number) => (
+                                      <div
+                                        key={i}
+                                        className="p-4 flex justify-between items-center hover:bg-slate-50 transition-colors"
+                                      >
+                                        <div>
+                                          <div className="font-medium text-slate-900 text-sm">
+                                            {show.title}
+                                          </div>
+                                          <div className="text-xs text-slate-500 mt-0.5">
+                                            {show.role} • {show.department}
+                                            {show?.awards?.length
+                                              ? ` • ${show.awards[0]}`
+                                              : ""}
                                           </div>
                                         </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                ),
-                              )}
-                            </div>
-                          </TabsContent>
-
-                          <TabsContent value="tv" className="m-0">
-                            <div className="space-y-4">
-                              {[].map((show: any, i: number) => (
-                                <div
-                                  key={i}
-                                  className="border border-zinc-200 rounded-lg overflow-hidden hover:border-zinc-300 transition-colors"
-                                >
-                                  <div className="flex items-center gap-4 p-4">
-                                    {/* Year Badge */}
-                                    <div className="flex-shrink-0">
-                                      <div className="text-center">
-                                        <div className="text-[10px] uppercase tracking-wide text-zinc-400 mb-0.5">
-                                          Release
-                                        </div>
-                                        <div className="text-2xl font-bold text-zinc-900">
+                                        <Badge
+                                          variant="secondary"
+                                          className="font-mono text-[10px] bg-slate-100 text-slate-500 border-slate-200 shadow-none"
+                                        >
                                           {show.year}
-                                        </div>
+                                        </Badge>
                                       </div>
+                                    ))
+                                  ) : (
+                                    <div className="p-6 text-center text-sm text-slate-500">
+                                      No TV credits yet
                                     </div>
+                                  )}
+                                </div>
+                              </div>
+                            </TabsContent>
 
-                                    {/* Main Content */}
-                                    <div className="flex-1 min-w-0">
-                                      <h4 className="text-base font-bold text-zinc-900 mb-1">
-                                        {show.title}
-                                      </h4>
-                                      <div className="flex items-center gap-2 text-sm text-zinc-600">
-                                        <span>{show.role}</span>
-                                        <span className="text-zinc-400">•</span>
-                                        <span>{show.department}</span>
-                                        {show.awards.length > 0 && (
-                                          <>
-                                            <span className="text-zinc-400">
-                                              •
-                                            </span>
-                                            <span className="flex items-center gap-1.5 text-orange-600 font-semibold">
-                                              <Award className="w-3.5 h-3.5" />
-                                              {show.awards[0]}
-                                            </span>
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {/* Right Side - Production & Watch */}
-                                    <div className="flex items-center gap-3 flex-shrink-0">
-                                      <div className="text-right">
-                                        <div className="text-sm font-bold text-zinc-900 mb-0.5">
-                                          {show.production}
-                                        </div>
-                                        <div className="text-[10px] uppercase tracking-wide text-zinc-400 mb-1.5">
-                                          {show.type}
-                                        </div>
-                                        <a
-                                          href="#"
-                                          className="text-xs font-semibold text-[#007FFF] hover:text-[#0066CC] hover:underline inline-flex items-center gap-1"
+                            {/* Theater */}
+                            <TabsContent value="theater" className="m-0">
+                              <div className="max-h-[280px] overflow-y-auto">
+                                <div className="divide-y border-slate-100">
+                                  {userData?.theater?.length ? (
+                                    userData.theater.map(
+                                      (play: any, i: number) => (
+                                        <div
+                                          key={i}
+                                          className="p-4 flex justify-between items-center hover:bg-slate-50 transition-colors"
                                         >
-                                          Watch{" "}
-                                          <ExternalLink className="w-3 h-3" />
-                                        </a>
-                                      </div>
-                                      <div className="w-20 h-12 bg-zinc-100 rounded flex items-center justify-center text-xs text-zinc-400">
-                                        Preview
-                                      </div>
+                                          <div>
+                                            <div className="font-medium text-slate-900 text-sm">
+                                              {play.title}
+                                            </div>
+                                            <div className="text-xs text-slate-500 mt-0.5">
+                                              {play.role} • {play.venue}
+                                              {play?.awards?.length
+                                                ? ` • ${play.awards[0]}`
+                                                : ""}
+                                            </div>
+                                          </div>
+                                          <Badge
+                                            variant="secondary"
+                                            className="font-mono text-[10px] bg-slate-100 text-slate-500 border-slate-200 shadow-none"
+                                          >
+                                            {play.year}
+                                          </Badge>
+                                        </div>
+                                      ),
+                                    )
+                                  ) : (
+                                    <div className="p-6 text-center text-sm text-slate-500">
+                                      No theater credits yet
                                     </div>
-                                  </div>
+                                  )}
                                 </div>
-                              ))}
-                            </div>
-                          </TabsContent>
+                              </div>
+                            </TabsContent>
 
-                          <TabsContent value="theater" className="m-0">
-                            <div className="space-y-4">
-                              {[].map((play: any, i) => (
-                                <div
-                                  key={i}
-                                  className="border border-zinc-200 rounded-lg overflow-hidden hover:border-zinc-300 transition-colors"
-                                >
-                                  <div className="flex items-center gap-4 p-4">
-                                    {/* Year Badge */}
-                                    <div className="flex-shrink-0">
-                                      <div className="text-center">
-                                        <div className="text-[10px] uppercase tracking-wide text-zinc-400 mb-0.5">
-                                          Release
-                                        </div>
-                                        <div className="text-2xl font-bold text-zinc-900">
-                                          {play.year}
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    {/* Main Content */}
-                                    <div className="flex-1 min-w-0">
-                                      <h4 className="text-base font-bold text-zinc-900 mb-1">
-                                        {play.title}
-                                      </h4>
-                                      <div className="flex items-center gap-2 text-sm text-zinc-600">
-                                        <span>{play.role}</span>
-                                        <span className="text-zinc-400">•</span>
-                                        <span>{play.department}</span>
-                                        {play.awards.length > 0 && (
-                                          <>
-                                            <span className="text-zinc-400">
-                                              •
-                                            </span>
-                                            <span className="flex items-center gap-1.5 text-orange-600 font-semibold">
-                                              <Award className="w-3.5 h-3.5" />
-                                              {play.awards[0]}
-                                            </span>
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {/* Right Side - Venue Info */}
-                                    <div className="flex items-center gap-3 flex-shrink-0">
-                                      <div className="text-right">
-                                        <div className="text-sm font-bold text-zinc-900 mb-0.5">
-                                          {play.venue}
-                                        </div>
-                                        <div className="text-[10px] uppercase tracking-wide text-zinc-400 mb-1.5">
-                                          Theater
-                                        </div>
-                                        <div className="text-xs text-zinc-500">
-                                          {play.location}
-                                        </div>
-                                      </div>
-                                      <div className="w-20 h-12 bg-zinc-100 rounded flex items-center justify-center text-xs text-zinc-400">
-                                        Preview
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </TabsContent>
-
-                          <TabsContent value="shorts" className="m-0">
-                            <div className="space-y-4">
-                              {[].map((film: any, i) => (
-                                <div
-                                  key={i}
-                                  className="border border-zinc-200 rounded-lg overflow-hidden hover:border-zinc-300 transition-colors"
-                                >
-                                  <div className="flex items-center gap-4 p-4">
-                                    {/* Year Badge */}
-                                    <div className="flex-shrink-0">
-                                      <div className="text-center">
-                                        <div className="text-[10px] uppercase tracking-wide text-zinc-400 mb-0.5">
-                                          Release
-                                        </div>
-                                        <div className="text-2xl font-bold text-zinc-900">
-                                          {film.year}
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    {/* Main Content */}
-                                    <div className="flex-1 min-w-0">
-                                      <h4 className="text-base font-bold text-zinc-900 mb-1">
-                                        {film.title}
-                                      </h4>
-                                      <div className="flex items-center gap-2 text-sm text-zinc-600">
-                                        <span>{film.role}</span>
-                                        <span className="text-zinc-400">•</span>
-                                        <span>{film.department}</span>
-                                        {film.awards.length > 0 && (
-                                          <>
-                                            <span className="text-zinc-400">
-                                              •
-                                            </span>
-                                            <span className="flex items-center gap-1.5 text-orange-600 font-semibold">
-                                              <Award className="w-3.5 h-3.5" />
-                                              {film.awards[0]}
-                                            </span>
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {/* Right Side - Festival Info */}
-                                    <div className="flex items-center gap-3 flex-shrink-0">
-                                      <div className="text-right">
-                                        <div className="text-sm font-bold text-zinc-900 mb-0.5">
-                                          {film.note}
-                                        </div>
-                                        <div className="text-[10px] uppercase tracking-wide text-zinc-400 mb-1.5">
-                                          Short Film
-                                        </div>
-                                        <a
-                                          href="#"
-                                          className="text-xs font-semibold text-[#007FFF] hover:text-[#0066CC] hover:underline inline-flex items-center gap-1"
+                            {/* Short Films */}
+                            <TabsContent value="shorts" className="m-0">
+                              <div className="max-h-[280px] overflow-y-auto">
+                                <div className="divide-y border-slate-100">
+                                  {userData?.shorts?.length ? (
+                                    userData.shorts.map(
+                                      (film: any, i: number) => (
+                                        <div
+                                          key={i}
+                                          className="p-4 flex justify-between items-center hover:bg-slate-50 transition-colors"
                                         >
-                                          Watch{" "}
-                                          <ExternalLink className="w-3 h-3" />
-                                        </a>
-                                      </div>
-                                      <div className="w-20 h-12 bg-zinc-100 rounded flex items-center justify-center text-xs text-zinc-400">
-                                        Preview
-                                      </div>
+                                          <div>
+                                            <div className="font-medium text-slate-900 text-sm">
+                                              {film.title}
+                                            </div>
+                                            <div className="text-xs text-slate-500 mt-0.5">
+                                              {film.role} • {film.note}
+                                              {film?.awards?.length
+                                                ? ` • ${film.awards[0]}`
+                                                : ""}
+                                            </div>
+                                          </div>
+                                          <Badge
+                                            variant="secondary"
+                                            className="font-mono text-[10px] bg-slate-100 text-slate-500 border-slate-200 shadow-none"
+                                          >
+                                            {film.year}
+                                          </Badge>
+                                        </div>
+                                      ),
+                                    )
+                                  ) : (
+                                    <div className="p-6 text-center text-sm text-slate-500">
+                                      No short films yet
                                     </div>
-                                  </div>
+                                  )}
                                 </div>
-                              ))}
-                            </div>
-                          </TabsContent>
-                        </div>
-                      </Tabs>
+                              </div>
+                            </TabsContent>
+                          </CardContent>
+                        </Tabs>
+                      </Card>
                     </section>
 
                     {/* Combined Experience, Education & Skills */}
@@ -927,7 +907,7 @@ export default function TalentProfile({
                       </h3>
 
                       {/* Experience & Education Cards */}
-                      <div className="mt-5 grid grid-cols-2 gap-6">
+                      <div className="mt-3 grid grid-cols-2 gap-6">
                         {/* Professional Experience Card */}
                         <div className="border border-zinc-200 rounded-lg p-5 bg-white">
                           <div className="flex items-center gap-2 mb-4">
@@ -939,92 +919,71 @@ export default function TalentProfile({
 
                           <div className="space-y-4">
                             {/* Years & Level */}
-                            <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
-                              <span className="text-sm text-zinc-600">
-                                Years of Experience
-                              </span>
-                              <span className="text-sm font-bold text-zinc-900">
-                                {userData?.experience}
-                              </span>
-                            </div>
+                            {EXPERIENCE_FIELDS.map((field) => {
+                              const value = field.get(userData);
 
-                            <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
-                              <span className="text-sm text-zinc-600">
-                                Experience Level
-                              </span>
-                              <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-0">
-                                Professional
-                              </Badge>
-                            </div>
+                              if (!value) return null;
+
+                              return (
+                                <div
+                                  key={field.key}
+                                  className="flex items-center justify-between pb-3 border-b border-zinc-100"
+                                >
+                                  <span className="text-sm text-zinc-600">
+                                    {field.label}
+                                  </span>
+
+                                  {field.isBadge ? (
+                                    <Badge className={field.badgeClass}>
+                                      {value}
+                                    </Badge>
+                                  ) : (
+                                    <span className="text-sm font-bold text-zinc-900">
+                                      {value}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
 
                             {/* Languages */}
-                            <div>
-                              <div className="text-sm text-zinc-600 mb-3">
-                                Languages
-                              </div>
-                              <div className="flex flex-wrap gap-2">
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-zinc-200 rounded-[14px]">
-                                  <span className="font-bold text-zinc-900 text-[12px]">
-                                    Hindi
-                                  </span>
-                                  <span className="text-zinc-300 text-[10px]">
-                                    |
-                                  </span>
-                                  <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wide">
-                                    NATIVE
-                                  </span>
-                                  <X className="w-2.5 h-2.5 text-zinc-400 cursor-pointer hover:text-zinc-600" />
+                            {getLanguages(userData)?.length > 0 && (
+                              <div>
+                                <div className="text-sm text-zinc-600 mb-3">
+                                  Languages
                                 </div>
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-zinc-200 rounded-[14px]">
-                                  <span className="font-bold text-zinc-900 text-[12px]">
-                                    English
-                                  </span>
-                                  <span className="text-zinc-300 text-[10px]">
-                                    |
-                                  </span>
-                                  <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wide">
-                                    FLUENT
-                                  </span>
-                                  <X className="w-2.5 h-2.5 text-zinc-400 cursor-pointer hover:text-zinc-600" />
-                                </div>
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-zinc-200 rounded-[14px]">
-                                  <span className="font-bold text-zinc-900 text-[12px]">
-                                    Tamil
-                                  </span>
-                                  <span className="text-zinc-300 text-[10px]">
-                                    |
-                                  </span>
-                                  <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wide">
-                                    FLUENT
-                                  </span>
-                                  <X className="w-2.5 h-2.5 text-zinc-400 cursor-pointer hover:text-zinc-600" />
-                                </div>
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-zinc-200 rounded-[14px]">
-                                  <span className="font-bold text-zinc-900 text-[12px]">
-                                    Kannada
-                                  </span>
-                                  <span className="text-zinc-300 text-[10px]">
-                                    |
-                                  </span>
-                                  <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wide">
-                                    CONVERSATIONAL
-                                  </span>
-                                  <X className="w-2.5 h-2.5 text-zinc-400 cursor-pointer hover:text-zinc-600" />
-                                </div>
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-zinc-200 rounded-[14px]">
-                                  <span className="font-bold text-zinc-900 text-[12px]">
-                                    Telugu
-                                  </span>
-                                  <span className="text-zinc-300 text-[10px]">
-                                    |
-                                  </span>
-                                  <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wide">
-                                    CONVERSATIONAL
-                                  </span>
-                                  <X className="w-2.5 h-2.5 text-zinc-400 cursor-pointer hover:text-zinc-600" />
+
+                                <div className="flex flex-wrap gap-2">
+                                  {getLanguages(userData).map(
+                                    (
+                                      lang: { name: string; level: string },
+                                      i: number,
+                                    ) => (
+                                      <div
+                                        key={i}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-zinc-200 rounded-[14px]"
+                                      >
+                                        <span className="font-bold text-zinc-900 text-[12px]">
+                                          {lang.name}
+                                        </span>
+
+                                        <span className="text-zinc-300 text-[10px]">
+                                          |
+                                        </span>
+
+                                        <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wide">
+                                          {LANGUAGE_LEVEL_MAP[lang.level] ||
+                                            lang.level?.toUpperCase()}
+                                        </span>
+
+                                        {/* Optional remove icon (if editable) */}
+                                        {/* <X className="w-2.5 h-2.5 text-zinc-400 cursor-pointer hover:text-zinc-600" /> */}
+                                      </div>
+                                    ),
+                                  )}
                                 </div>
                               </div>
-                            </div>
+                            )}
                           </div>
                         </div>
 
@@ -1337,13 +1296,299 @@ export default function TalentProfile({
                       <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
                         Compensation
                       </h3>
-                      <div className="mt-1 text-xs text-zinc-500 mb-5">
-                        Negotiable · TDS Applicable · GST Bill Required
+                      {/* Manager & Agency */}
+                      <div className="p-5">
+                        <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
+                          Manager & Agency
+                        </h4>
+
+                        <div className="space-y-3">
+                          <div>
+                            <div className="text-sm font-semibold text-zinc-900">
+                              {userData?.manager?.name || "—"}
+                            </div>
+                            <div className="text-xs text-zinc-500 mt-0.5">
+                              {userData?.manager?.role || "Agent / Manager"}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
+                            {userData?.manager?.phone && (
+                              <div className="flex items-center gap-1.5">
+                                <Phone className="w-3 h-3 text-zinc-400" />
+                                <a href={`tel:${userData.manager.phone}`}>
+                                  {userData.manager.phone}
+                                </a>
+                              </div>
+                            )}
+
+                            {userData?.manager?.email && (
+                              <div className="flex items-center gap-1.5">
+                                <Mail className="w-3 h-3 text-zinc-400" />
+                                <a href={`mailto:${userData.manager.email}`}>
+                                  {userData.manager.email}
+                                </a>
+                              </div>
+                            )}
+                          </div>
+
+                          {(userData?.manager?.agency ||
+                            userData?.manager?.location) && (
+                            <div className="flex items-center gap-1.5 text-xs">
+                              <Briefcase className="w-3 h-3 text-zinc-400" />
+                              <span className="text-zinc-900 font-medium">
+                                {userData?.manager?.agency}
+                              </span>
+                              {userData?.manager?.location && (
+                                <span className="text-zinc-500">
+                                  • {userData.manager.location}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+                        {/* Per Day */}
+                        <div className="bg-white border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="text-xs font-semibold text-slate-900">
+                              Daily Hire
+                            </span>
+                            {userData?.billing_details?.rates?.daily
+                              ?.negotiable && (
+                              <Badge
+                                variant="outline"
+                                className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
+                              >
+                                Negotiable
+                              </Badge>
+                            )}
+                          </div>
+
+                          <div className="bg-slate-50 rounded-lg p-3 mb-3">
+                            <div className="text-3xl font-bold text-slate-900">
+                              ₹
+                              {(
+                                (userData?.billing_details?.rates?.daily
+                                  ?.rate || 0) +
+                                (userData?.billing_details?.rates?.daily
+                                  ?.allowance || 0)
+                              ).toLocaleString("en-IN")}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-1">
+                              per day
+                            </div>
+                          </div>
+
+                          <div className="text-xs text-slate-600 mb-3">
+                            Rate ₹
+                            {(
+                              userData?.billing_details?.rates?.daily?.rate || 0
+                            ).toLocaleString("en-IN")}{" "}
+                            + Allowance ₹
+                            {(
+                              userData?.billing_details?.rates?.daily
+                                ?.allowance || 0
+                            ).toLocaleString("en-IN")}{" "}
+                            <span className="text-slate-500">(may vary)</span>
+                          </div>
+
+                          <Button
+                            onClick={() => addToCart("daily")}
+                            disabled={isInCart === "daily"}
+                            className="w-full"
+                            size="sm"
+                            variant={
+                              isInCart === "daily" ? "secondary" : "default"
+                            }
+                          >
+                            {isInCart === "daily" ? (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                                Added to Cart
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                                Add to Cart
+                              </>
+                            )}
+                          </Button>
+                        </div>
+
+                        {/* Per Month */}
+                        <div className="bg-white border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="text-xs font-semibold text-slate-900">
+                              Monthly Package
+                            </span>
+                            {userData?.billing_details?.rates?.monthly
+                              ?.negotiable && (
+                              <Badge
+                                variant="outline"
+                                className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
+                              >
+                                Negotiable
+                              </Badge>
+                            )}
+                          </div>
+
+                          <div className="bg-slate-50 rounded-lg p-3 mb-3">
+                            <div className="text-3xl font-bold text-slate-900">
+                              ₹
+                              {(
+                                userData?.billing_details?.rates?.monthly
+                                  ?.total || 0
+                              ).toLocaleString("en-IN")}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-1">
+                              for{" "}
+                              {userData?.billing_details?.rates?.monthly
+                                ?.days || 30}{" "}
+                              days (₹
+                              {Math.round(
+                                (userData?.billing_details?.rates?.monthly
+                                  ?.total || 0) /
+                                  (userData?.billing_details?.rates?.monthly
+                                    ?.days || 30),
+                              ).toLocaleString("en-IN")}
+                              /day)
+                            </div>
+                          </div>
+
+                          <div className="text-xs text-slate-600 mb-3">
+                            Allowance ₹
+                            {(
+                              userData?.billing_details?.rates?.monthly
+                                ?.allowance_per_day || 0
+                            ).toLocaleString("en-IN")}
+                            /day{" "}
+                            <span className="text-slate-500">
+                              (may be included or extra)
+                            </span>
+                          </div>
+
+                          <Button
+                            onClick={() => addToCart("monthly")}
+                            disabled={isInCart === "monthly"}
+                            className="w-full"
+                            size="sm"
+                            variant={
+                              isInCart === "monthly" ? "secondary" : "default"
+                            }
+                          >
+                            {isInCart === "monthly" ? (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                                Added to Cart
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                                Add to Cart
+                              </>
+                            )}
+                          </Button>
+                        </div>
+
+                        {/* Per Project */}
+                        <div className="bg-white border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="text-xs font-semibold text-slate-900">
+                              Complete Project
+                            </span>
+                            {userData?.billing_details?.rates?.project
+                              ?.negotiable && (
+                              <Badge
+                                variant="outline"
+                                className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
+                              >
+                                Negotiable
+                              </Badge>
+                            )}
+                          </div>
+
+                          <div className="bg-slate-50 rounded-lg p-3 mb-3">
+                            <div className="text-3xl font-bold text-slate-900">
+                              ₹
+                              {(
+                                userData?.billing_details?.rates?.project
+                                  ?.total || 0
+                              ).toLocaleString("en-IN")}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-1">
+                              for{" "}
+                              {userData?.billing_details?.rates?.project
+                                ?.days || 45}{" "}
+                              days (₹
+                              {Math.round(
+                                (userData?.billing_details?.rates?.project
+                                  ?.total || 0) /
+                                  (userData?.billing_details?.rates?.project
+                                    ?.days || 45),
+                              ).toLocaleString("en-IN")}
+                              /day)
+                            </div>
+                          </div>
+
+                          <div className="text-xs text-slate-600 mb-3">
+                            Allowance ₹
+                            {(
+                              userData?.billing_details?.rates?.project
+                                ?.allowance_per_day || 0
+                            ).toLocaleString("en-IN")}
+                            /day{" "}
+                            <span className="text-slate-500">
+                              (may be included or extra)
+                            </span>
+                          </div>
+
+                          <Button
+                            onClick={() => addToCart("project")}
+                            disabled={isInCart === "project"}
+                            className="w-full"
+                            size="sm"
+                            variant={
+                              isInCart === "project" ? "secondary" : "default"
+                            }
+                          >
+                            {isInCart === "project" ? (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                                Added to Cart
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                                Add to Cart
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       </div>
 
-                      {/* ⬆️ Keeping all rate cards & other sections dummy (API doesn’t provide these) */}
-                      {/* Everything in Compensation + Entourage remains unchanged */}
-                      {/* ... unchanged content ... */}
+                      {/* Internship Note */}
+                      {userData?.billing_details?.internship_available && (
+                        <div className="bg-white border border-slate-200 rounded-lg p-4 relative overflow-hidden">
+                          <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500"></div>
+                          <div className="relative ml-3">
+                            <div className="absolute -right-4 -top-2 opacity-5">
+                              <Briefcase className="w-24 h-24 text-amber-600" />
+                            </div>
+                            <div className="relative z-10">
+                              <div className="text-sm font-semibold text-slate-900 mb-1">
+                                Internship Opportunity
+                              </div>
+                              <div className="text-xs text-slate-600 leading-relaxed">
+                                Available for unpaid internships or student
+                                projects if production covers logistics (Travel,
+                                Food & Accommodation).
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </section>
 
                     {/* Entourage & Logistics */}
@@ -1352,7 +1597,63 @@ export default function TalentProfile({
                         Entourage & Logistics
                       </h3>
 
-                      {/* ... unchanged content ... */}
+                      <Card className="border-slate-200 shadow-sm mt-3">
+                        <div className="grid md:grid-cols-2 divide-x divide-slate-200">
+                          {/* Personal Staff */}
+                          <div className="p-4">
+                            <h4 className="text-xs font-semibold text-slate-600 mb-2.5">
+                              Personal Staff
+                            </h4>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {userData?.personal_staff?.length ? (
+                                userData.personal_staff.map(
+                                  (staff: string, i: number) => (
+                                    <Badge
+                                      key={i}
+                                      variant="outline"
+                                      className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50 px-2 py-0.5 text-xs"
+                                    >
+                                      {staff}
+                                    </Badge>
+                                  ),
+                                )
+                              ) : (
+                                <span className="text-xs text-slate-400">
+                                  No staff specified
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Facilities & Logistics */}
+                          <div className="p-4">
+                            <h4 className="text-xs font-semibold text-slate-600 mb-2.5">
+                              Facilities & Logistics
+                            </h4>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {userData?.facilities_logistics?.length ? (
+                                userData.facilities_logistics.map(
+                                  (item: string, i: number) => (
+                                    <Badge
+                                      key={i}
+                                      variant="outline"
+                                      className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50 px-2 py-0.5 text-xs"
+                                    >
+                                      {item}
+                                    </Badge>
+                                  ),
+                                )
+                              ) : (
+                                <span className="text-xs text-slate-400">
+                                  No facilities listed
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
                     </section>
 
                     {/* Payment Receiving Details */}
@@ -1361,96 +1662,198 @@ export default function TalentProfile({
                         Payment Details
                       </h3>
 
-                      <div className="mt-5 grid md:grid-cols-2 gap-8">
-                        {/* Bank Info */}
-                        <div className="space-y-3">
-                          <div className="text-sm font-semibold text-zinc-900 mb-3">
-                            Bank Account
-                          </div>
-                          <div className="space-y-2 text-sm text-zinc-700">
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                Account Name:
-                              </span>{" "}
-                              {billing_details?.account_holder_name ? (
-                                billing_details.account_holder_name
-                              ) : (
-                                <span className="underline">John Doe</span>
-                              )}
-                            </div>
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                Bank:
-                              </span>{" "}
-                              {billing_details?.bank_name || (
-                                <span className="underline">HDFC Bank</span>
-                              )}
-                            </div>
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                Account No.:
-                              </span>{" "}
-                              {billing_details?.account_number ? (
-                                `**** ${billing_details.account_number.slice(-4)}`
-                              ) : (
-                                <span className="underline">**** 4582</span>
-                              )}
-                            </div>
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                IFSC Code:
-                              </span>{" "}
-                              {billing_details?.ifsc_code || (
-                                <span className="underline">HDFC0001234</span>
-                              )}
-                            </div>
-                            <div>
-                              <span className="font-semibold text-zinc-900">
-                                GST Billing:
-                              </span>{" "}
-                              {billing_details?.gst_number ? (
-                                billing_details?.is_gst_verified ? (
-                                  "Available (Verified)"
-                                ) : (
-                                  "Available (Not Verified)"
-                                )
-                              ) : (
-                                <span className="underline">Available</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                      <Card className="border-slate-200 shadow-sm mt-3">
+                        <CardContent className="p-0">
+                          <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x border-slate-100">
+                            {/* Bank Info */}
+                            <div className="p-5 space-y-4">
+                              <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider">
+                                Bank Account Details
+                              </h4>
 
-                        {/* Digital Payment */}
-                        <div className="space-y-3">
-                          <div>
-                            <div className="text-sm font-semibold text-zinc-900 mb-2">
-                              UPI ID
+                              <div className="space-y-3">
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-slate-500">
+                                    Account Name
+                                  </span>
+                                  <span className="text-sm font-medium">
+                                    {userData?.user?.full_name || "—"}
+                                  </span>
+                                </div>
+
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-slate-500">
+                                    Bank Name
+                                  </span>
+                                  <span className="text-sm font-medium">
+                                    {userData?.billing_details?.bank_name ||
+                                      "—"}
+                                  </span>
+                                </div>
+
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-slate-500">
+                                    Account No.
+                                  </span>
+                                  <span className="text-sm font-mono bg-slate-100 px-2 py-0.5 rounded">
+                                    {userData?.billing_details?.account_number
+                                      ? `**** ${userData.billing_details.account_number.slice(-4)}`
+                                      : "—"}
+                                  </span>
+                                </div>
+
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-slate-500">
+                                    IFSC Code
+                                  </span>
+                                  <span className="text-sm">
+                                    {userData?.billing_details?.ifsc_code ||
+                                      "—"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="pt-4 mt-2 border-t border-dashed">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-sm text-slate-500">
+                                    GST Billing
+                                  </span>
+
+                                  {userData?.billing_details?.gst_available ? (
+                                    <Badge
+                                      variant="outline"
+                                      className="border-green-200 bg-green-50 text-green-700"
+                                    >
+                                      Available
+                                    </Badge>
+                                  ) : (
+                                    <Badge
+                                      variant="outline"
+                                      className="border-red-200 bg-red-50 text-red-700"
+                                    >
+                                      Not Available
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                            <code className="text-sm font-mono text-zinc-700">
-                              {billing_details?.upi_id || (
-                                <span className="underline">
-                                  username@okhdfcbank
-                                </span>
-                              )}
-                            </code>
+
+                            {/* Digital Payment */}
+                            <div className="pt-5 px-5 flex flex-col justify-between">
+                              <div className="space-y-4">
+                                <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider">
+                                  Digital Payment
+                                </h4>
+
+                                {/* UPI */}
+                                <div>
+                                  <span className="text-xs text-slate-500 block mb-1 font-bold">
+                                    UPI ID
+                                  </span>
+
+                                  <div className="flex items-center gap-2">
+                                    <code className="bg-slate-100 px-2 py-1.5 rounded text-xs font-mono flex-1 border">
+                                      {userData?.billing_details?.upi_id ||
+                                        `${userData?.user?.email?.split("@")[0]}@okhdfcbank`}
+                                    </code>
+
+                                    <Button
+                                      size="icon"
+                                      variant="outline"
+                                      className="h-9 w-9"
+                                      onClick={() => {
+                                        const upiId =
+                                          userData?.billing_details?.upi_id ||
+                                          `${userData?.user?.email?.split("@")[0]}@okhdfcbank`;
+
+                                        navigator.clipboard.writeText(upiId);
+                                        toast.success(
+                                          "UPI ID copied to clipboard!",
+                                        );
+                                      }}
+                                    >
+                                      <Copy className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+
+                                {/* Payment Gateways */}
+                                <div>
+                                  <span className="text-xs text-slate-500 block mb-1 text-[12px] font-bold">
+                                    Payment Gateway
+                                  </span>
+
+                                  <div className="flex gap-2">
+                                    {userData?.billing_details?.gateways?.includes(
+                                      "razorpay",
+                                    ) && (
+                                      <button
+                                        onClick={() =>
+                                          window.open(
+                                            "/payment-gateway-settings",
+                                            "_blank",
+                                          )
+                                        }
+                                        className="hover:opacity-80 transition-opacity"
+                                      >
+                                        <Badge
+                                          variant="secondary"
+                                          className="inline-flex items-center gap-1.5"
+                                        >
+                                          Razorpay
+                                          <ExternalLink className="w-3 h-3" />
+                                        </Badge>
+                                      </button>
+                                    )}
+
+                                    {userData?.billing_details?.gateways?.includes(
+                                      "stripe",
+                                    ) && (
+                                      <button
+                                        onClick={() =>
+                                          window.open(
+                                            "/payment-gateway-settings",
+                                            "_blank",
+                                          )
+                                        }
+                                        className="hover:opacity-80 transition-opacity"
+                                      >
+                                        <Badge
+                                          variant="secondary"
+                                          className="inline-flex items-center gap-1.5"
+                                        >
+                                          Stripe
+                                          <ExternalLink className="w-3 h-3" />
+                                        </Badge>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* QR */}
+                              <div className="mt-4 pt-4 border-t border-dashed flex items-center gap-4">
+                                <div className="w-16 h-16 bg-white border border-slate-200 rounded flex items-center justify-center p-2">
+                                  {/* <QRCode
+                                    value={`upi://pay?pa=${
+                                      userData?.billing_details?.upi_id ||
+                                      `${userData?.user?.email?.split("@")[0]}@okhdfcbank`
+                                    }&pn=${encodeURIComponent(userData?.user?.full_name || "")}`}
+                                    size={48}
+                                    level="L"
+                                  /> */}
+                                </div>
+
+                                <div className="text-xs text-slate-500">
+                                  Scan QR Code for
+                                  <br />
+                                  Instant Payment
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <div className="text-sm font-semibold text-zinc-900 mb-2">
-                              Payment Gateway
-                            </div>
-                            <div className="text-sm text-zinc-700">
-                              {billing_details?.is_digital_invoice ? (
-                                "Digital Invoice Enabled"
-                              ) : (
-                                <span className="underline">
-                                  Razorpay · Stripe
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                        </CardContent>
+                      </Card>
                     </section>
                   </div>
                 </TabsContent>
@@ -1458,50 +1861,61 @@ export default function TalentProfile({
                 {/* REVIEW TAB */}
                 <TabsContent value="review" className="m-0">
                   <div className="space-y-10">
-                    {/* Entourage & Logistics */}
                     <section className="flex flex-col items-center justify-center py-20 text-center">
                       <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mb-5 ring-1 ring-zinc-100 shadow-sm">
                         <MessageSquare className="w-8 h-8 text-zinc-400" />
                       </div>
+
                       <h3 className="text-xl font-bold text-zinc-900 mb-2">
                         No reviews yet
                       </h3>
+
                       <p className="text-zinc-500 max-w-[320px] mx-auto mb-8 text-sm leading-relaxed">
                         Be the first to share your professional experience
                         working with {userData?.name || "this talent"}.
                       </p>
 
-                      <details className="w-full max-w-md group relative">
-                        <summary className="list-none [&::-webkit-details-marker]:hidden flex justify-center cursor-pointer focus:outline-none">
-                          <div className="bg-[#007FFF] hover:bg-[#0066CC] text-white h-11 px-8 rounded-md font-semibold text-sm transition-all shadow-sm hover:shadow-md flex items-center gap-2 active:scale-95">
-                            <span>Write a Review</span>
-                            <span className="hidden group-open:inline ml-1 opacity-50 text-xs font-normal border-l border-white/20 pl-2">
-                              Cancel
-                            </span>
-                          </div>
-                        </summary>
+                      {/* Write Review Modal */}
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <button className="bg-[#007FFF] hover:bg-[#0066CC] text-white h-11 px-8 rounded-md font-semibold text-sm transition-all shadow-sm hover:shadow-md flex items-center gap-2 active:scale-95">
+                            Write a Review
+                          </button>
+                        </DialogTrigger>
 
-                        <div className="mt-6 text-left bg-white border border-zinc-200 rounded-xl p-6 shadow-lg shadow-zinc-200/50 animate-in fade-in slide-in-from-top-2 duration-200 ring-1 ring-black/5 relative z-10">
+                        <DialogContent className="max-w-lg w-full bg-white border border-zinc-200 rounded-xl p-6 shadow-lg shadow-zinc-200/50 ring-1 ring-black/5">
+                          <DialogHeader className="mb-4">
+                            <DialogTitle className="font-bold text-zinc-900">
+                              New Review
+                            </DialogTitle>
+                          </DialogHeader>
+
+                          {/* ⭐ Rating */}
                           <div className="flex items-center justify-between mb-6">
-                            <div>
-                              <h4 className="font-bold text-zinc-900">
-                                New Review
-                              </h4>
-                              <p className="text-xs text-zinc-500 mt-0.5">
-                                Share your honest feedback
-                              </p>
-                            </div>
+                            <p className="text-xs text-zinc-500">
+                              Share your honest feedback
+                            </p>
+
                             <div className="flex gap-0.5">
-                              {[1, 2, 3, 4, 5].map((i) => (
-                                <Star
-                                  key={i}
-                                  className="w-5 h-5 text-zinc-200 hover:text-amber-400 hover:fill-amber-400 cursor-pointer transition-colors"
-                                />
-                              ))}
+                              {[1, 2, 3, 4, 5].map((i) => {
+                                const isActive = i <= rating;
+                                return (
+                                  <Star
+                                    key={i}
+                                    onClick={() => setRating(i)}
+                                    className={cn(
+                                      "w-5 h-5 cursor-pointer transition-colors",
+                                      isActive
+                                        ? "text-amber-400 fill-amber-400"
+                                        : "text-zinc-200 hover:text-amber-400 hover:fill-amber-400",
+                                    )}
+                                  />
+                                );
+                              })}
                             </div>
                           </div>
 
-                          <div className="space-y-4">
+                          <div className="space-y-4 text-left">
                             <div className="space-y-1.5">
                               <Label
                                 htmlFor="project-name"
@@ -1544,6 +1958,7 @@ export default function TalentProfile({
                                   </SelectContent>
                                 </Select>
                               </div>
+
                               <div className="space-y-1.5">
                                 <Label className="text-xs font-semibold text-zinc-700">
                                   Verification
@@ -1590,17 +2005,15 @@ export default function TalentProfile({
                               >
                                 Submit Review
                               </Button>
+
                               <p className="text-[10px] text-zinc-400 text-center mt-3">
                                 Reviews are moderated to ensure community
                                 guidelines.
                               </p>
                             </div>
                           </div>
-                        </div>
-                      </details>
-                      <div className="hidden">
-                        <li>��� Personal Spot Boy</li>
-                      </div>
+                        </DialogContent>
+                      </Dialog>
                     </section>
                   </div>
                 </TabsContent>
@@ -1643,6 +2056,7 @@ export default function TalentProfile({
             Close
           </Button>
         </div>
+
         {OfferLeeter && (
           <OfferLeeter
             isContactOpen={isContactOpen}
