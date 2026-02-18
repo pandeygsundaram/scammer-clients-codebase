@@ -17,9 +17,11 @@ import {
 export interface AuditionState {
   // Data
   auditions: AuditionRole[];
+  auditionTab: null;
   selectedAudition: AuditionRole | null;
   statistics: AuditionStatistics | null;
   selectedMovie: any;
+  selectedAuditionId: string;
 
   // Filters & Sorting
   filters: AuditionFilterOptions;
@@ -39,6 +41,8 @@ const initialState: AuditionState = {
   auditions: [],
   selectedAudition: null,
   selectedMovie: null,
+  auditionTab: null,
+  selectedAuditionId: "",
   statistics: null,
   filters: {},
   sort: { sortBy: "createdAt", order: "desc" },
@@ -250,6 +254,14 @@ const auditionSlice = createSlice({
       state.error = null;
     },
 
+    setSelectedAuditionId: (state, action) => {
+      state.selectedAuditionId = action.payload;
+    },
+
+    setAuditionTab: (state, action) => {
+      state.auditionTab = action.payload;
+    },
+
     // Selection Management
     selectAudition: (state, action: PayloadAction<string>) => {
       const audition = state.auditions.find((a) => a.id === action.payload);
@@ -409,9 +421,11 @@ export const {
   setPagination,
   selectAudition,
   selectMovie,
+  setSelectedAuditionId,
   clearSelectedMovie,
   clearSelectedAudition,
   toggleSelectAudition,
+  setAuditionTab,
   selectMultipleAuditions,
   clearSelection,
   clearError,

@@ -16,6 +16,7 @@ import {
   clearSelectedAudition,
   toggleSelectAudition,
 } from "@/components/auditions/redux/auditionSlice";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/shared/lib/api/client";
 
 export const useAuditions = () => {
@@ -185,6 +186,21 @@ export function useIntersection(callback: () => void) {
   return ref;
 }
 
+export const useAuditionTab = () => {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const setAuditionTab = useCallback(
+    (tab: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("tab", tab);
+      router.push(`?${params.toString()}`);
+    },
+    [router, searchParams],
+  );
+
+  return { setAuditionTab };
+};
 export async function handleForm(
   payload: any,
   selectedTalent: string,
