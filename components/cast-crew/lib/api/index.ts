@@ -6,6 +6,16 @@ type AuditionParams = {
     viewMode: "productions" | "roles";
 };
 
+type OfferListingParams = {
+    page?: number;
+    status?: string;
+};
+
+type UpdateOfferStatusPayload = {
+    id: string;
+    formData: FormData; // for file upload support
+};
+
 export const auditionApi = createApi({
     reducerPath: "auditionApi",
     baseQuery: fakeBaseQuery(),
@@ -28,7 +38,39 @@ export const auditionApi = createApi({
             },
         }),
 
+        // 🔥 GET: Interested In You
+        getOfferListings: builder.query<any, OfferListingParams>({
+            keepUnusedDataFor: 0,
+            async queryFn({ page = 1, status }) {
+                try {
+                    const res = await apiClient.getWithParams(
+                        "/audition-projects/offer-listing/",
+                        { page, status },
+                    );
+                    return { data: res };
+                } catch (error: any) {
+                    return { error };
+                }
+            },
+        }),
+
+        // 🔥 PATCH: Update Offer Status (counter offer / accept / reject)
+        updateOfferStatus: builder.mutation<any, UpdateOfferStatusPayload>({
+            async queryFn({ id, formData }) {
+                try {
+                    const res = await apiClient.patch(
+                        `/audition-projects/offer-listing/${id}/status/`,
+                        formData,
+                    );
+                    return { data: res };
+                } catch (error: any) {
+                    return { error };
+                }
+            },
+        }),
     }),
 });
 
-export const { useGetAuditionsQuery } = auditionApi;
+export const { useGetAuditionsQuery,
+    useGetOfferListingsQuery,
+    useUpdateOfferStatusMutation, } = auditionApi;
