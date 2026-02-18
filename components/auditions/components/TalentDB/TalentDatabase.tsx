@@ -662,7 +662,7 @@ export default function TalentDatabase() {
   console.log("SELECTED TALENT", selectedTalent);
 
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6 w-full">
       {/* Header */}
       <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-gradient-to-br from-white to-zinc-50/30">
         <div>
@@ -765,8 +765,8 @@ export default function TalentDatabase() {
             </div>
 
             {/* Second Row: Department Filter Buttons (API driven) */}
-            <div className="flex gap-2 items-center overflow-x-auto pb-2">
-              <div className="flex items-center gap-2 pr-4 border-r border-zinc-300">
+            <div className="flex flex-wrap gap-2 items-center overflow-x-hidden pb-2">
+              <div className="flex items-center gap-2 pr-4 border-r border-zinc-300 shrink-0">
                 <span className="font-bold text-zinc-900 leading-none text-[20px]">
                   {filteredTalents.length.toLocaleString()}
                 </span>
@@ -775,7 +775,7 @@ export default function TalentDatabase() {
                 </span>
               </div>
 
-              <span className="text-sm text-zinc-600 font-medium whitespace-nowrap">
+              <span className="text-sm text-zinc-600 font-medium whitespace-nowrap shrink-0">
                 Departments:
               </span>
 
@@ -785,15 +785,17 @@ export default function TalentDatabase() {
                 onClick={() => setFilterDepartment("all")}
                 className={
                   filterDepartment === "all"
-                    ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap"
-                    : "h-8 whitespace-nowrap"
+                    ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0"
+                    : "h-8 whitespace-nowrap shrink-0"
                 }
               >
                 All
               </Button>
 
               {isDeptLoading && (
-                <span className="text-xs text-zinc-500 ml-2">Loading…</span>
+                <span className="text-xs text-zinc-500 ml-2 shrink-0">
+                  Loading…
+                </span>
               )}
 
               {departments.map((dept) => (
@@ -804,8 +806,8 @@ export default function TalentDatabase() {
                   onClick={() => setFilterDepartment(dept.id)}
                   className={
                     filterDepartment === dept.id
-                      ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap"
-                      : "h-8 whitespace-nowrap"
+                      ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0"
+                      : "h-8 whitespace-nowrap shrink-0"
                   }
                 >
                   {dept.name}
