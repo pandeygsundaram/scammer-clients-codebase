@@ -45,9 +45,6 @@ export function CrewProfile({
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
-  console.log("FORMDATA", formData);
-  console.log("INIT", initialProfile);
-
   const handleSubmit = async () => {
     try {
       const res = await handleSubmitProfile(formData, "crew");

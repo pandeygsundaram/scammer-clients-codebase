@@ -162,7 +162,6 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
     setProjects((prev: any[]) => [...prev, mappedProject]);
     resetForm();
   };
-  console.log("projects", projects);
 
   const deleteProject = async (id: string) => {
     await api.delete(`/accounts/filmography/${id}/`);
