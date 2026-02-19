@@ -14,6 +14,7 @@ import {
   MapPin,
   MoreVertical,
   Trash2,
+  User,
 } from "lucide-react";
 import { Badge } from "../../ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -40,6 +41,7 @@ import { useAuditionTab } from "@/components/auditions/lib/hooks";
 export default function AuditionCardGrid({
   audition,
   isSelected,
+  setauditionsAll,
   onToggleSelect,
   getStatusBadge,
   getPriorityBadge,
@@ -177,15 +179,15 @@ export default function AuditionCardGrid({
         <div className="mb-4 space-y-2 text-sm">
           {/* Location not in API → hard-coded */}
           <div className="flex items-center gap-2 text-muted-foreground">
-            <MapPin className="w-4 h-4" />
-            <span>Location TBD</span>
+            <User className="w-4 h-4" />
+            <span>{audition?.experience_level}</span>
           </div>
 
           {/* Payment */}
           <div className="flex items-center gap-2 text-muted-foreground">
             <DollarSign className="w-4 h-4" />
             <span>
-              {audition.payment?.total_amount
+              {audition?.payment?.total_amount
                 ? `₹${Number(audition.payment.total_amount).toLocaleString()}`
                 : "Payment TBD"}
             </span>
@@ -217,7 +219,7 @@ export default function AuditionCardGrid({
 
           {/* Selected not available → hard-coded */}
           <div>
-            <div className="font-bold text-purple-600">0</div>
+            <div className="font-bold text-purple-600">0 - Hard</div>
             <div className="text-xs text-muted-foreground">Selected</div>
           </div>
         </div>
@@ -242,6 +244,7 @@ export default function AuditionCardGrid({
 
           {deadline && (
             <ExtendDeadline
+              setauditionsAll={setauditionsAll}
               auditionId={audition.id}
               setDeadline={setDeadline}
             />

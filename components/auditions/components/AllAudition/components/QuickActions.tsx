@@ -50,8 +50,6 @@ export default function QuickActions({
 
     // if (!confirmed) return;
 
-    console.log("deleting..");
-
     try {
       await deleteAudition({ auditionId: audition }).unwrap();
       // Optional: toast.success("Audition deleted");
