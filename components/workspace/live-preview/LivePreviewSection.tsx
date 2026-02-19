@@ -22,15 +22,17 @@ const dayMapping: Record<string, string> = {
   Sat: "Saturday",
   Sun: "Sunday",
 };
-
+type MediaType = "newsagency" | "magazine";
 interface LivePreviewSectionProps {
   refreshTrigger?: number;
   publicationData?: PublicationDetailsData;
+  mediaType?: MediaType;
 }
 
 export default function LivePreviewSection({ 
   refreshTrigger = 0, 
-  publicationData
+  publicationData,
+    mediaType = "newsagency",
 }: LivePreviewSectionProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [positions, setPositions] = useState<AdPosition[]>([]);
@@ -77,7 +79,7 @@ export default function LivePreviewSection({
   const loadGST = async () => {
     try {
       setGstLoading(true);
-      const profile = await agencyProfileAPI.getProfile();
+      const profile = await agencyProfileAPI.getProfile(mediaType);
       const rate = profile?.campaign_tax ?? 5;
       setGstRate(rate);
     } catch (e) {
@@ -92,9 +94,9 @@ export default function LivePreviewSection({
     try {
       setLoading(true);
       const [formatsData, positionsData, dailyData] = await Promise.all([
-        adFormatsAPI.getAll(),
-        adPositionsAPI.getAll(),
-        pricingRulesAPI.getDailyPricing(),
+        adFormatsAPI.getAll(mediaType),
+        adPositionsAPI.getAll(mediaType),
+        pricingRulesAPI.getDailyPricing(mediaType),
       ]);
 
       // 🔍 DEBUG: Log the raw API response

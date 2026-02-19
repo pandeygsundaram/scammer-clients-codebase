@@ -1,4 +1,4 @@
-// app/workspace/inventory/hoardings/page.tsx
+// app/workspace/hoardings/page.tsx
 
 'use client';
 
@@ -16,23 +16,27 @@ import { HoardingPublicationDetails } from '@/components/workspace/hoardings/Hoa
 import { HoardingGSTConfiguration } from '@/components/workspace/hoardings/HoardingGSTConfiguration';
 import type { HoardingPublicationDetailsData } from '@/components/workspace/hoardings/HoardingPublicationDetails';
 
-import type { Billboard } from '@/types/billboard';
+import { mapApiBillboard, type Billboard } from '@/types/billboard';
 import { hoardingAPI } from '@/lib/api/hoarding';
 import { hoardingAgencyProfileAPI } from '@/lib/api/PublicationProfiles/hoardingAgencyProfile';
-import { userAccountAPI } from '@/lib/api/userAccountAPI';
 import { getUserInfo } from '@/lib/utils/getUserInfo';
 import toast from 'react-hot-toast';
 import type { HoardingAgencyProfile } from '@/lib/api/PublicationProfiles/hoardingAgencyProfile';
-import ProfileSettings from '@/components/workspace/settings/ProfileSettings';
 
-type SetupStep = 'profile_settings' | 'agency_profile' | 'complete';
+// ─── Flow matches newspaper exactly: ────────────────
+// "agency_profile" = no profile or incomplete → show setup
+// "complete"       = profile exists → show main workspace
+// Profile settings are handled during onboarding (/workspace/settings?initial=true)
+// and are NOT re-checked here (same as newspaper).
+
+type SetupStep = 'agency_profile' | 'complete';
 type MainTabType = 'Billboard Inventory' | 'Profile Setting';
 type ProfileSubTab = 'agency_profile' | 'gst_config';
 
 export default function HoardingsPage() {
   const [userInfo, setUserInfo] = useState({ name: 'User', email: 'user@example.com', role: 'Admin', accountType: 'Hoarding Agency' });
   const [currentStep, setCurrentStep] = useState<SetupStep>('complete');
-  const [isInitializing, setIsInitializing] = useState(true);
+  const [isLoadingSetup, setIsLoadingSetup] = useState(true);
   const [agencyProfile, setAgencyProfile] = useState<HoardingAgencyProfile | null>(null);
   const [publicationData, setPublicationData] = useState<HoardingPublicationDetailsData>({
     agencyName: '', establishedYear: '', portfolioValue: '', description: '', logo: '',
@@ -41,7 +45,7 @@ export default function HoardingsPage() {
 
   const [activeMainTab, setActiveMainTab] = useState<MainTabType>('Billboard Inventory');
   const [profileSubTab, setProfileSubTab] = useState<ProfileSubTab>('agency_profile');
-  const [showSetupForm, setShowSetupForm] = useState(false);
+  const [showForm, setShowForm] = useState(false);
 
   const [billboards, setBillboards] = useState<Billboard[]>([]);
   const [isLoadingBillboards, setIsLoadingBillboards] = useState(false);
@@ -58,47 +62,63 @@ export default function HoardingsPage() {
   const [typeFilter, setTypeFilter] = useState('');
   const [sortBy, setSortBy] = useState('recent');
 
-  // ─── Initialize ────────────────────────────────────
+  // ─── Initialize (matches newspaper pattern exactly) ─
 
-  useEffect(() => { initializeWorkspace(); loadUserInfo(); }, []);
+  useEffect(() => {
+    initializeWorkspace();
+    const info = getUserInfo();
+    setUserInfo({
+      name: info.name || 'User',
+      email: info.email || 'user@example.com',
+      role: info.role || 'Admin',
+      accountType: 'Hoarding Agency',
+    });
+  }, []);
+
   useEffect(() => {
     if (currentStep === 'complete' && activeMainTab === 'Billboard Inventory') loadBillboards();
   }, [currentStep, activeMainTab]);
 
-  const loadUserInfo = async () => {
-    try {
-      const info = getUserInfo();
-      const profileData = await userAccountAPI.getProfile();
-      setUserInfo({
-        name: profileData.user.full_name || info.name || 'User',
-        email: profileData.user.email || info.email || 'user@example.com',
-        role: info.role || 'Admin', accountType: 'Hoarding Agency',
-      });
-    } catch { const info = getUserInfo(); setUserInfo({ name: info.name || 'User', email: info.email || 'user@example.com', role: info.role || 'Admin', accountType: 'Hoarding Agency' }); }
-  };
-
   const initializeWorkspace = async () => {
     try {
-      setIsInitializing(true);
-      const profileSettings = await userAccountAPI.getProfile();
-      if (!(profileSettings.user.full_name && profileSettings.user.mobile && profileSettings.user.email)) {
-        setCurrentStep('profile_settings'); setIsInitializing(false); return;
-      }
+      setIsLoadingSetup(true);
+
+      // Check agency profile (same as newspaper checks publication profile)
+      // Profile settings are already handled during onboarding — NOT rechecked here
       const profile = await hoardingAgencyProfileAPI.getProfile();
-      if (!profile || !profile.id) { setCurrentStep('agency_profile'); setIsInitializing(false); return; }
-      const hasName = profile.name && profile.name.trim() !== '';
-      if (!hasName) { setCurrentStep('agency_profile'); setIsInitializing(false); return; }
+
+      if (!profile || !profile.id) {
+        console.log('ℹ️ No agency profile - showing agency setup');
+        setCurrentStep('agency_profile');
+        setIsLoadingSetup(false);
+        return;
+      }
+
+      const hasRequiredFields = profile.name && profile.name.trim() !== '';
+
+      if (!hasRequiredFields) {
+        console.log('ℹ️ Agency profile incomplete - showing agency setup');
+        setCurrentStep('agency_profile');
+        setIsLoadingSetup(false);
+        return;
+      }
+
       await loadAgencyProfile();
       setCurrentStep('complete');
     } catch (error) {
-      console.error('Failed to initialize workspace:', error);
+      console.error('Error initializing workspace:', error);
       setCurrentStep('agency_profile');
-    } finally { setIsInitializing(false); }
+    } finally {
+      setIsLoadingSetup(false);
+    }
   };
 
   const convertProfileToData = (p: HoardingAgencyProfile): HoardingPublicationDetailsData => ({
-    agencyName: p.name || '', establishedYear: p.estd_year || '',
-    portfolioValue: p.portfolio_value || '', description: p.description || '', logo: p.image || '',
+    agencyName: p.name || '',
+    establishedYear: p.estd_year || '',
+    portfolioValue: p.portfolio_value || '',
+    description: p.description || '',
+    logo: p.image || '',
     coverageCities: p.coverage_city?.map(c => c.id) || [],
     coverageStates: p.coverage_state?.map(s => s.id) || [],
     gstRate: typeof p.campaign_tax === 'string' ? parseFloat(p.campaign_tax) : (p.campaign_tax || 18),
@@ -108,19 +128,16 @@ export default function HoardingsPage() {
   const loadAgencyProfile = async () => {
     try {
       const profile = await hoardingAgencyProfileAPI.getProfile();
-      if (profile) { setAgencyProfile(profile); setPublicationData(convertProfileToData(profile)); }
-    } catch (error) { console.error('Failed to load agency profile:', error); }
+      if (profile) {
+        setAgencyProfile(profile);
+        setPublicationData(convertProfileToData(profile));
+      }
+    } catch (error) {
+      console.error('Failed to load agency profile:', error);
+    }
   };
 
   // ─── Billboard Loading ─────────────────────────────
-
-  const formatImpressions = (value: number | string | undefined | null): string => {
-    const num = typeof value === 'string' ? parseInt(value) : (value || 0);
-    if (!num || num === 0) return '0/day';
-    if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace('.0', '')}M/day`;
-    if (num >= 1_000) return `${Math.round(num / 1_000)}K/day`;
-    return `${num}/day`;
-  };
 
   const mapBackendStatus = (s: string): 'available' | 'booked' | 'maintenance' => {
     const v = (s || '').toLowerCase();
@@ -130,6 +147,9 @@ export default function HoardingsPage() {
     return 'available';
   };
 
+// Replace the loadBillboards function in page.tsx with this version
+// It adds the 4 missing fields: description, dailyImpression, monthlyImpression, yearlyImpression
+
   const loadBillboards = async () => {
     try {
       setIsLoadingBillboards(true);
@@ -137,40 +157,15 @@ export default function HoardingsPage() {
       const arr = response?.data?.results || [];
       if (!Array.isArray(arr)) { setBillboards([]); return; }
 
-      const converted: Billboard[] = arr.map((bb: any) => {
-        const loc = bb.location_details;
-        const price = bb.price_details;
-        const w = parseFloat(bb.width || '0');
-        const h = parseFloat(bb.height || '0');
-        const basePrice = parseFloat(bb.base_price || '0');
-
-        return {
-          id: bb.id, code: bb.billbord_unique || bb.id.slice(0, 8).toUpperCase(),
-          name: bb.name || 'Untitled Billboard',
-          location: loc?.area || '', address: loc?.address_1 || '',
-          city: loc?.city?.name || (typeof loc?.city === 'string' ? loc.city : ''),
-          state: loc?.state?.name || (typeof loc?.state === 'string' ? loc.state : ''),
-          pinCode: loc?.pincode || '',
-          latitude: parseFloat(loc?.latitude || '0'), longitude: parseFloat(loc?.longitude || '0'),
-          size: (w > 0 && h > 0) ? `${w}x${h} ft` : '', width: w, height: h,
-          totalArea: parseFloat(bb.total_area || '0'),
-          type: loc?.area_type?.name || '', litType: '—', heightFromGround: 0, viewsPerDay: '—',
-          pricePerDay: basePrice, pricePerMonth: price?.base_rental_total || (basePrice * 30),
-          discount: price?.discount_percentage || 0,
-          gstRate: price?.tax_percentage || 0, grandTotal: price?.grand_total || 0,
-          status: mapBackendStatus(bb.current_status),
-          createdAt: bb.created_at
-            ? new Date(bb.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
-            : new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase(),
-          imageUrl: bb.media_files?.[0]?.file || undefined,
-        };
-      });
-      setBillboards(converted);
+      const converted: Billboard[] = arr.map(mapApiBillboard);
+setBillboards(converted);
     } catch (error: any) {
       console.error('Failed to load billboards:', error);
       toast.error(error.message || 'Failed to load billboards');
       setBillboards([]);
-    } finally { setIsLoadingBillboards(false); }
+    } finally {
+      setIsLoadingBillboards(false);
+    }
   };
 
   // ─── Handlers ──────────────────────────────────────
@@ -178,17 +173,23 @@ export default function HoardingsPage() {
   const handlePublicationSave = async (data: HoardingPublicationDetailsData) => {
     try {
       await hoardingAgencyProfileAPI.updatePublicationDetails({
-        name: data.agencyName, description: data.description,
-        portfolio_value: data.portfolioValue, estd_year: data.establishedYear,
-        campaign_tax: data.gstRate, is_active: data.isActive,
-        coverage_city: data.coverageCities, coverage_state: data.coverageStates,
+        name: data.agencyName,
+        description: data.description,
+        portfolio_value: data.portfolioValue,
+        estd_year: data.establishedYear,
+        campaign_tax: data.gstRate,
+        is_active: data.isActive,
+        coverage_city: data.coverageCities,
+        coverage_state: data.coverageStates,
       });
-      // Reload fresh profile from backend to ensure all fields are up to date
+      // Reload fresh profile from backend
       await loadAgencyProfile();
       setPublicationData(data);
       setCurrentStep('complete');
       toast.success('Agency profile saved successfully!');
-    } catch (error: any) { toast.error(error.message || 'Failed to save agency profile'); }
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to save agency profile');
+    }
   };
 
   const handlePublicationUpdate = useCallback((data: HoardingPublicationDetailsData) => {
@@ -198,7 +199,10 @@ export default function HoardingsPage() {
     });
   }, []);
 
-  const handleGSTSave = (gstRate: number) => { loadAgencyProfile(); loadBillboards(); };
+  const handleGSTSave = (gstRate: number) => {
+    loadAgencyProfile();
+    loadBillboards();
+  };
 
   const handleEdit = (b: Billboard) => { setEditBillboardId(b.id); setIsDrawerOpen(true); };
   const handleView = (b: Billboard) => { setSelectedBillboard(b); setIsDetailsOpen(true); };
@@ -220,7 +224,10 @@ export default function HoardingsPage() {
 
   const filteredBillboards = useMemo(() => {
     let r = [...billboards];
-    if (searchQuery) { const q = searchQuery.toLowerCase(); r = r.filter(b => b.name.toLowerCase().includes(q) || b.location.toLowerCase().includes(q) || b.code.toLowerCase().includes(q)); }
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      r = r.filter(b => b.name.toLowerCase().includes(q) || b.location.toLowerCase().includes(q) || b.code.toLowerCase().includes(q));
+    }
     if (statusFilter) r = r.filter(b => b.status === statusFilter);
     if (cityFilter) r = r.filter(b => b.city.toLowerCase() === cityFilter.toLowerCase());
     if (typeFilter) r = r.filter(b => b.litType.toLowerCase().replace(/\s+/g, '-') === typeFilter);
@@ -241,7 +248,7 @@ export default function HoardingsPage() {
 
   // ─── Loading ───────────────────────────────────────
 
-  if (isInitializing) {
+  if (isLoadingSetup) {
     return (
       <>
         <AgencyTopBar userName={userInfo.name} userEmail={userInfo.email} userRole={userInfo.role} accountType={userInfo.accountType} />
@@ -257,22 +264,7 @@ export default function HoardingsPage() {
     );
   }
 
-  // ─── Profile Settings Setup ────────────────────────
-
-  if (currentStep === 'profile_settings') {
-    return (
-      <>
-        <AgencyTopBar userName={userInfo.name} userEmail={userInfo.email} userRole={userInfo.role} accountType={userInfo.accountType} />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50">
-          <div className="p-4 md:p-6">
-            <ProfileSettings onComplete={() => setCurrentStep('agency_profile')} isInitialSetup={true} />
-          </div>
-        </main>
-      </>
-    );
-  }
-
-  // ─── Agency Profile Setup (like newspaper setup) ───
+  // ─── Agency Profile Setup (matches newspaper publication_profile step exactly) ───
 
   if (currentStep === 'agency_profile') {
     return (
@@ -280,7 +272,7 @@ export default function HoardingsPage() {
         <AgencyTopBar userName={userInfo.name} userEmail={userInfo.email} userRole={userInfo.role} accountType={userInfo.accountType} />
         <main className="flex-1 overflow-y-auto pt-16 bg-gray-50">
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6">
-            {/* Welcome banner */}
+            {/* Welcome banner (same as newspaper) */}
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
               className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm"
             >
@@ -297,8 +289,8 @@ export default function HoardingsPage() {
               </div>
             </motion.div>
 
-            {/* Setup CTA or Form */}
-            {!showSetupForm ? (
+            {/* Setup CTA or Form (same pattern as newspaper) */}
+            {!showForm ? (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
                 className="bg-white rounded-2xl border border-gray-200 p-16 shadow-sm text-center"
               >
@@ -311,7 +303,7 @@ export default function HoardingsPage() {
                 <p className="text-sm text-gray-600 leading-relaxed max-w-lg mx-auto mb-8">
                   Configure your hoarding agency details to begin managing billboard inventory and accepting bookings.
                 </p>
-                <button onClick={() => setShowSetupForm(true)}
+                <button onClick={() => setShowForm(true)}
                   className="inline-flex items-center gap-2.5 px-8 py-3.5 bg-[#4880FF] hover:bg-[#386fe5] text-white rounded-full font-medium text-sm shadow-lg shadow-[#4880FF]/25 transition-all hover:-translate-y-0.5"
                 >
                   <Building2 className="w-5 h-5" strokeWidth={2.5} />
@@ -341,7 +333,7 @@ export default function HoardingsPage() {
           {/* ── Agency Profile Card (mirrors newspaper publication card) ── */}
           {agencyProfile && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6 shadow-sm w-full"
+              className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-3 shadow-sm w-full"
             >
               <div className="p-6">
                 <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -376,7 +368,7 @@ export default function HoardingsPage() {
                       </div>
                     </div>
 
-                    {/* Metadata row (like newspaper language/schedule/readership) */}
+                    {/* Metadata row */}
                     <div className="flex flex-wrap items-center gap-y-3 gap-x-6 text-sm text-slate-600">
                       <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 group-hover:bg-[#4880FF]/10 transition-colors">
@@ -436,7 +428,7 @@ export default function HoardingsPage() {
             {activeMainTab === 'Billboard Inventory' && (
               <motion.div key="inventory" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                 {/* Header */}
-                <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 mb-6">
+                <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 mb-3">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
                       <h1 className="text-2xl font-bold text-[#0F172A]">Billboard Inventory</h1>
@@ -452,7 +444,7 @@ export default function HoardingsPage() {
 
                 <BillboardStats {...stats} />
 
-                <div className="my-6">
+                <div className="my-3">
                   <BillboardFilters searchQuery={searchQuery} onSearchChange={setSearchQuery} viewMode={viewMode} onViewModeChange={setViewMode}
                     statusFilter={statusFilter} onStatusFilterChange={setStatusFilter} cityFilter={cityFilter} onCityFilterChange={setCityFilter}
                     formatFilter={formatFilter} onFormatFilterChange={setFormatFilter} typeFilter={typeFilter} onTypeFilterChange={setTypeFilter}
@@ -475,7 +467,7 @@ export default function HoardingsPage() {
             {activeMainTab === 'Profile Setting' && (
               <motion.div key="profile" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                 {/* ── Sub-tabs bar (matches newspaper Manage Settings) ── */}
-                <div className="bg-white rounded-xl border border-gray-200 mb-6 shadow-sm">
+                <div className="bg-white rounded-xl border border-gray-200 mb-3 shadow-sm">
                   <div className="flex items-center px-6 py-4">
                     <div className="flex items-center gap-3">
                       <button onClick={() => setProfileSubTab('agency_profile')}
@@ -489,7 +481,6 @@ export default function HoardingsPage() {
                         <span>Agency Profile</span>
                       </button>
 
-                      {/* Vertical separator */}
                       <div className="h-5 w-px bg-slate-200" />
 
                       <button onClick={() => setProfileSubTab('gst_config')}
@@ -525,7 +516,7 @@ export default function HoardingsPage() {
       </main>
 
       <CreateBillboardDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} editBillboardId={editBillboardId} />
-      <BillboardDetailsDrawer billboard={selectedBillboard} isOpen={isDetailsOpen} onClose={() => setIsDetailsOpen(false)} />
+      <BillboardDetailsDrawer billboard={selectedBillboard} isOpen={isDetailsOpen} onClose={() => setIsDetailsOpen(false)}  onEdit={handleEdit} />
     </>
   );
 }

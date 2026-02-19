@@ -22,10 +22,13 @@ const DAYS_OF_WEEK = [
 
 interface PricingRulesSectionProps {
   refreshTrigger?: number;
+    mediaType?: MediaType;
 }
+type MediaType = "newsagency" | "magazine";
 
 export default function PricingRulesSection({
   refreshTrigger,
+    mediaType = "newsagency",
 }: PricingRulesSectionProps) {
   const [dailyPricing, setDailyPricing] = useState<
     Record<string, DailyPricing>
@@ -65,11 +68,11 @@ const [dailyDirty, setDailyDirty] = useState(false);
   const loadData = async () => {
     try {
       setLoading(true);
+const [daily, festivalData] = await Promise.all([
+  dailyPricingAPI.getAll(mediaType),
+  festivalPeriodsAPI.getAll(mediaType),
+]);
 
-      const [daily, festivalData] = await Promise.all([
-        dailyPricingAPI.getAll(),
-        festivalPeriodsAPI.getAll(),
-      ]);
 
       console.log("Loaded daily pricing:", daily);
       console.log("Loaded festival periods:", festivalData);
@@ -145,8 +148,8 @@ setDailyDirty(false);
         await dailyPricingAPI.create({
           day: day.backendKey,
           price_multiplier: newMultiplier,
-          media_type: "newsagency",
-        });
+          media_type: mediaType,
+        }, mediaType);
       }
     }
 
@@ -185,7 +188,7 @@ setDailyDirty(false);
         end_date: festivalForm.end_date,
         price_increase: parseFloat(festivalForm.price_increase),
         active: true,
-        media_type: "newsagency",
+       media_type: mediaType,
       });
 
       const created = await festivalPeriodsAPI.create({
@@ -194,8 +197,10 @@ setDailyDirty(false);
         end_date: festivalForm.end_date,
         price_increase: parseFloat(festivalForm.price_increase),
         active: true,
-        media_type: "newsagency",
-      });
+      media_type: mediaType,
+      },
+    mediaType
+    );
 
       console.log("📥 Received created festival:", created);
 
