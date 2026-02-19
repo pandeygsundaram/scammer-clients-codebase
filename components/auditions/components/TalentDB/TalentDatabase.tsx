@@ -664,7 +664,7 @@ export default function TalentDatabase() {
   return (
     <div className="space-y-6 w-full">
       {/* Header */}
-      <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-gradient-to-br from-white to-zinc-50/30">
+      <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-linear-to-br from-white to-zinc-50/30">
         <div>
           <h2 className="text-2xl font-semibold text-zinc-900">
             Talent Database
@@ -817,7 +817,7 @@ export default function TalentDatabase() {
 
             {/* Third Row: Sub-department Filters */}
             {filterDepartment !== "all" && (
-              <div className="flex gap-2 items-center overflow-x-auto pb-3 pt-3 border-t border-zinc-200 bg-gradient-to-r from-zinc-50/50 to-transparent px-1">
+              <div className="flex gap-2 items-center overflow-x-auto pb-3 pt-3 border-t border-zinc-200 bg-linear-to-r from-zinc-50/50 to-transparent px-1">
                 <span className="text-xs text-zinc-500 font-semibold mr-2 whitespace-nowrap tracking-wide uppercase">
                   Roles:
                 </span>
@@ -828,7 +828,7 @@ export default function TalentDatabase() {
                   onClick={() => setFilterSubcategory("")}
                   className={
                     filterSubcategory === "all"
-                      ? "bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
+                      ? "bg-linear-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
                       : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
                   }
                 >
@@ -847,7 +847,7 @@ export default function TalentDatabase() {
                       onClick={() => setFilterSubcategory(sub.id)}
                       className={
                         filterSubcategory === sub.id
-                          ? "bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
+                          ? "bg-linear-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
                           : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
                       }
                     >
@@ -864,7 +864,7 @@ export default function TalentDatabase() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Stat 1: Filtered Results - Shows current view */}
         <Card className="relative overflow-hidden border-l-4 border-l-[#007FFF] hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-[#007FFF]/10 to-transparent rounded-bl-full"></div>
+          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-[#007FFF]/10 to-transparent rounded-bl-full"></div>
           <CardHeader className="pb-2 pt-4">
             <div className="flex items-center justify-between mb-1">
               <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
@@ -886,7 +886,7 @@ export default function TalentDatabase() {
 
         {/* Stat 2: Premium Talent - High rated (4+ stars) */}
         <Card className="relative overflow-hidden border-l-4 border-l-amber-500 hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-amber-500/10 to-transparent rounded-bl-full"></div>
+          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-amber-500/10 to-transparent rounded-bl-full"></div>
           <CardHeader className="pb-2 pt-4">
             <div className="flex items-center justify-between mb-1">
               <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
@@ -913,7 +913,7 @@ export default function TalentDatabase() {
           }`}
           onClick={() => setShowContactedOnly(!showContactedOnly)}
         >
-          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-emerald-500/10 to-transparent rounded-bl-full"></div>
+          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-emerald-500/10 to-transparent rounded-bl-full"></div>
           <CardHeader className="pb-2 pt-4">
             <div className="flex items-center justify-between mb-1">
               <CardDescription
@@ -944,7 +944,7 @@ export default function TalentDatabase() {
 
         {/* Stat 4: Available Talent - Not yet contacted */}
         <Card className="relative overflow-hidden border-l-4 border-l-blue-500 hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-blue-500/10 to-transparent rounded-bl-full"></div>
+          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-blue-500/10 to-transparent rounded-bl-full"></div>
           <CardHeader className="pb-2 pt-4">
             <div className="flex items-center justify-between mb-1">
               <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
