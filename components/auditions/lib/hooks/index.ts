@@ -18,6 +18,7 @@ import {
 } from "@/components/auditions/redux/auditionSlice";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/shared/lib/api/client";
+import { RoleData } from "../../components/CreateAudition/CreateAudition";
 
 export const useAuditions = () => {
   const dispatch = useAppDispatch();
@@ -335,3 +336,100 @@ export function normalizeAuditionDetailToListItem(detail: any): AuditionListItem
     created_at: undefined,
   };
 }
+
+export function normalizeAuditionResponse(apiData: any): RoleData {
+  return {
+    id: apiData.id,
+    roleFor: apiData.type === "cast_actor" ? "Cast" : "Crew",
+    roleType: apiData.type,
+
+    characterName: apiData.title,
+    role_category: apiData.role_category?.id ?? null,
+
+    experienceLevel: apiData.experience_level ?? "",
+    numberOfOpenings: apiData.num_of_opening ?? 0,
+    characterDescription: apiData.description ?? "",
+
+    ageRangeMin: apiData.age_from ?? 0,
+    ageRangeMax: apiData.age_to ?? 0,
+
+    auditionFormat: apiData.audition_format ?? "",
+    auditionLocation: apiData.audition_address ?? "",
+    auditionCity: apiData.audition_city ?? "",
+    auditionState: apiData.audition_state ?? "",
+    auditionPinCode: apiData.audition_pin ?? "",
+    auditionTime: apiData.audition_time ?? "",
+    auditionStartDate: apiData.audition_start_date ?? "",
+    auditionEndDate: apiData.audition_end_date ?? "",
+    callbackDate: apiData.callback_date ?? "",
+
+    shootingCity: apiData.shooting_city ?? "",
+    shootingCountry: apiData.shooting_country ?? "",
+    shootingStartDate: apiData.shooting_start_date ?? "",
+    shootingEndDate: apiData.shooting_end_date ?? "",
+    totalShootDays: apiData.total_days ?? 0,
+
+    unionAffiliation: apiData.union_affiliation ?? "",
+    unionJurisdiction: apiData.union_jurisdiction ?? "",
+
+    rateAmount: apiData.payment?.total_amount ?? "",
+    rateNegotiable: apiData.payment?.rate_negotiable ?? false,
+    gstBillRequired: apiData.payment?.gst_bill_required ? "yes" : "no",
+    tdsApplicable: apiData.payment?.tds_applicable ? "yes" : "no",
+    paymentBasis: apiData.payment?.payment_basis ?? null,
+
+    characterType: apiData.character?.character_type ?? "",
+    dialogueType: apiData.character?.dialogue_amount ?? "",
+    characterArc: apiData.character?.character_arc ?? "",
+    relationshipToProtagonist: apiData.character?.main_char_relation ?? "",
+
+    heightMin: apiData.physical_requirements?.height_min ?? "",
+    heightMax: apiData.physical_requirements?.height_max ?? "",
+    build:
+      apiData.physical_requirements?.body_type?.map((b: any) => b.name) ?? [],
+    skinTone:
+      apiData.physical_requirements?.skin_tone?.map((s: any) => s.name) ?? [],
+    ethnicity:
+      apiData.physical_requirements?.ethnicity?.map((e: any) => e.name) ?? [],
+    hairType: apiData.physical_requirements?.hair_type?.name ?? "",
+    facialHair: apiData.physical_requirements?.hair_facial?.name ?? "",
+
+    actingSkills:
+      apiData.skill_requirements?.acting_skills?.map((s: any) => s.name) ?? [],
+    physicalSkills:
+      apiData.skill_requirements?.physical_skills?.map((s: any) => s.name) ?? [],
+    musicalSkills:
+      apiData.skill_requirements?.musical_skills?.map((s: any) => s.name) ?? [],
+    languageFluency:
+      apiData.skill_requirements?.language_skills?.map((l: any) => l.name) ?? [],
+
+    intimacyLevel: apiData.content_requirements?.intimacy_level?.name ?? "",
+    nudityLevel: apiData.content_requirements?.nudity_level?.name ?? "",
+    intimacyCoordinator:
+      apiData.content_requirements?.intimacy_coordination ?? false,
+    specialEffects: apiData.content_requirements?.special_effect ?? false,
+
+    insuranceProvided: apiData.payment?.insurance_provided ?? false,
+    certificateProvided: apiData.payment?.certificate_provided ?? false,
+    collegeCredit: apiData.payment?.college_credit_available ?? false,
+
+    pickUp: {
+      pickup_address: apiData.pickup_dropdown?.pickup_address ?? "",
+      pick_up_city: apiData.pickup_dropdown?.pick_up_city ?? "",
+      pick_up_state: apiData.pickup_dropdown?.pick_up_state ?? "",
+      pick_up_pincode: apiData.pickup_dropdown?.pick_up_pincode ?? "",
+      pick_up_google_map_location:
+        apiData.pickup_dropdown?.pick_up_google_map_location ?? "",
+      pick_up_time: apiData.pickup_dropdown?.pick_up_time ?? "",
+
+      drop_off_address: apiData.pickup_dropdown?.drop_off_address ?? "",
+      drop_off_city: apiData.pickup_dropdown?.drop_off_city ?? "",
+      drop_off_state: apiData.pickup_dropdown?.drop_off_state ?? "",
+      drop_off_pincode: apiData.pickup_dropdown?.drop_off_pincode ?? "",
+      drop_off_google_map_location:
+        apiData.pickup_dropdown?.drop_off_google_map_location ?? "",
+      drop_off_time: apiData.pickup_dropdown?.drop_off_time ?? "",
+    },
+  };
+}
+
