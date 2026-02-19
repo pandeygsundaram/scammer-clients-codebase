@@ -251,6 +251,7 @@ export default function AuditionCardGrid({
           )}
 
           <QuickActions
+            setAuditionTab={setAuditionTab}
             audition={audition.id}
             setDeadline={setDeadline}
             setViewMode={setViewMode}

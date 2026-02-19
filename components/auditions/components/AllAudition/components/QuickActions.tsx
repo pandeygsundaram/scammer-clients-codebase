@@ -21,19 +21,22 @@ import {
 } from "lucide-react";
 import React from "react";
 import { useDeleteAuditionMutation } from "@/components/auditions/api/auditionApi";
-import { useAppSelector } from "@/shared/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { routerServerGlobal } from "next/dist/server/lib/router-utils/router-server-context";
 import { useRouter } from "next/navigation";
+import { setAuditionMode } from "@/components/auditions/redux/auditionSlice";
 
 interface QuickActionsProps {
   IMdetail?: boolean;
   audition: string;
+  setAuditionTab: any;
   setViewMode: (val: boolean) => void;
   setDeadline: (val: boolean) => void;
 }
 
 export default function QuickActions({
   IMdetail,
+  setAuditionTab,
   audition,
   setViewMode,
   setDeadline,
@@ -41,6 +44,7 @@ export default function QuickActions({
   const [deleteAudition, { isLoading: isDeleting }] =
     useDeleteAuditionMutation();
 
+  const dispatch = useAppDispatch();
   const { selectedMovie } = useAppSelector((state) => state.audition);
 
   async function handleDelete() {
@@ -57,6 +61,12 @@ export default function QuickActions({
       console.error("❌ Failed to delete audition", error);
       // Optional: toast.error("Failed to delete audition");
     }
+  }
+
+  function handleCreate() {
+    console.log("create-create");
+    setAuditionTab("create");
+    dispatch(setAuditionMode({ id: audition, status: true }));
   }
 
   async function shareLink() {
@@ -102,7 +112,7 @@ export default function QuickActions({
             View Details
           </DropdownMenuItem>
 
-          <DropdownMenuItem>
+          <DropdownMenuItem onClick={() => handleCreate()}>
             <Edit className="w-4 h-4 mr-2" />
             Edit Audition
           </DropdownMenuItem>
