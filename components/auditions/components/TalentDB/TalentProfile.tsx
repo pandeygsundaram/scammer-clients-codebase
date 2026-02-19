@@ -191,7 +191,7 @@ export default function TalentProfile({
               <div className="flex gap-2">
                 {/* Large Featured Photo */}
                 <div
-                  className="w-64 h-80 flex-shrink-0 overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
+                  className="w-64 h-80 shrink-0 overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
                   onClick={() => {
                     setCurrentPhotoIndex(0);
                     setIsLightboxOpen(true);

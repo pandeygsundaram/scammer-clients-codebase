@@ -333,7 +333,7 @@ export const InterestCard = ({
                     <p className="text-zinc-900 leading-relaxed text-[14px]">
                       Aarav Malhotra is a 28-year-old ambitious lawyer
                       navigating the complexities of corporate law in Mumbai.
-                      He's intellectually sharp, emotionally guarded, and
+                      He&apos;s intellectually sharp, emotionally guarded, and
                       struggles with balancing his career aspirations with
                       personal relationships. The role requires strong dialogue
                       delivery, emotional depth, and the ability to portray
@@ -681,7 +681,7 @@ export const InterestCard = ({
                                   PERSONAL MESSAGE
                                 </h4>
                                 <p className="text-xs text-zinc-700 leading-relaxed">
-                                  "{interest.description}"
+                                  &quot;{interest.description}&quot;
                                 </p>
                               </div>
                             </div>
@@ -771,7 +771,7 @@ export const InterestCard = ({
                                       <span className="font-bold">
                                         Acceptance Confirmed
                                       </span>{" "}
-                                      - You've agreed to accept this offer
+                                      - You&apos;ve agreed to accept this offer
                                     </p>
                                   </div>
 
@@ -1055,7 +1055,7 @@ export const InterestCard = ({
                                       <span className="font-bold">
                                         Counter Offer Selected
                                       </span>{" "}
-                                      - You're proposing
+                                      - You&apos;re proposing
                                       {counterAmount &&
                                         ` ₹${counterAmount} ${counterRateType === "perday" ? "per day" : counterRateType === "perweek" ? "per week" : counterRateType === "permonth" ? "per month" : "total"}`}
                                       {selectedRequirements.length > 0 &&
