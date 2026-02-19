@@ -31,9 +31,10 @@ interface AdFormatFormProps {
   onSuccess?: () => void;
   editingFormat?: AdFormat | null;
   onCancelEdit?: () => void;
+   mediaType?: MediaType;
 }
-
-export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }: AdFormatFormProps) {
+type MediaType = "newsagency" | "magazine";
+export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit, mediaType = "newsagency" }: AdFormatFormProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [formData, setFormData] = useState({
     format_type: "standard" as "standard" | "custom",
@@ -120,7 +121,7 @@ export default function AdFormatForm({ onSuccess, editingFormat, onCancelEdit }:
       const token = await getAuthToken();
 
       const urls = [
-        `${API_ENDPOINTS.adCategory.getAll}?media_type=newsagency&page_size=100`,
+        `${API_ENDPOINTS.adCategory.getAll}?media_type=${mediaType}&page_size=100`,
         `${API_ENDPOINTS.adCategory.getAll}?page_size=100`,
         API_ENDPOINTS.adCategory.getAll,
       ];

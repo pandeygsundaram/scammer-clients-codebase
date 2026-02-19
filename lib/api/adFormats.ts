@@ -26,6 +26,7 @@ export interface AdFormat {
   created_at?: string;
   updated_at?: string;
 }
+type MediaType = "newsagency" | "magazine";
 
 export interface AdFormatCreateNormal {
   name: string;
@@ -61,7 +62,7 @@ export interface AdFormatUpdate {
 }
 
 export const adFormatsAPI = {
-  async getAll(): Promise<AdFormat[]> {
+  async getAll(mediaType: MediaType = "newsagency"): Promise<AdFormat[]> {
     try {
       const token = await getAuthToken();
       if (!token) {
@@ -72,7 +73,8 @@ export const adFormatsAPI = {
       console.log('🔍 Fetching ad formats...');
 
       const urls = [
-        `${API_ENDPOINTS.adFormat.getAll}?page_size=100`,
+         `${API_ENDPOINTS.adFormat.getAll}?media_type=${mediaType}&page_size=100`,
+  `${API_ENDPOINTS.adFormat.getAll}?media_type=${mediaType}`,
         API_ENDPOINTS.adFormat.getAll,
       ];
 
@@ -178,7 +180,7 @@ export const adFormatsAPI = {
     }
   },
 
-  async create(format: AdFormatCreate): Promise<AdFormat> {
+  async create(format: AdFormatCreate, mediaType: MediaType = "newsagency"): Promise<AdFormat> {
     const token = await getAuthToken();
     const formData = new FormData();
 
@@ -189,7 +191,7 @@ export const adFormatsAPI = {
       formData.append("area_sq_cm", format.area_sq_cm.toString());
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
-      formData.append("media_type", "newsagency");
+      formData.append("media_type", mediaType);
 
       if (format.image) {
         formData.append("image", format.image);

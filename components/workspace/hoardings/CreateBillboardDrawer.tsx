@@ -3,16 +3,21 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, ChevronRight, Save, ChevronDown, Loader2, Upload, Trash2 } from 'lucide-react';
+import { X, Check, ChevronRight, Save, ChevronDown, Loader2, Upload, Trash2, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { hoardingAPI, HoardingFieldOption } from '@/lib/api/hoarding';
 import { toast } from 'react-hot-toast';
+import {Poppins} from 'next/font/google';
 
 interface CreateBillboardDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   editBillboardId?: string | null;
 }
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['300','400','500','600','700'],
+});
 
 const STEPS = [
   { id: 1, title: 'Basic', subtitle: 'Information' },
@@ -596,12 +601,18 @@ export function CreateBillboardDrawer({ isOpen, onClose, editBillboardId }: Crea
   const removePhoto = (i: number) => setFormData(p => ({ ...p, uploadedPhotos: p.uploadedPhotos.filter((_, idx) => idx !== i) }));
 
   // Reusable CSS
-  const inputCls = "w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#4880FF]";
+ const inputCls =
+"w-full px-3 py-2 bg-[#f3f3f5] border border-slate-200 rounded-lg text-sm leading-[1.2] focus:outline-none focus:ring-2 focus:ring-[#4880FF]/30";
+
   const selectCls = inputCls + " appearance-none pr-10";
   const SelectIcon = () => <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />;
-  const FormLabel = ({ children, req }: { children: React.ReactNode; req?: boolean }) => (
-    <label className="block text-sm font-medium text-[#0F172A] mb-1">{children}{req && ' *'}</label>
-  );
+const FormLabel = ({ children, req }: { children: React.ReactNode; req?: boolean }) => (
+  <label className="block text-sm font-semibold text-[#0F172A]">
+    {children}{req && ' *'}
+  </label>
+);
+
+
   // ─── STEP 2 DYNAMIC FORMS PER MEDIA TYPE ───────────
 
   const renderStep2TypeSpecific = () => {
@@ -613,23 +624,35 @@ export function CreateBillboardDrawer({ isOpen, onClose, editBillboardId }: Crea
         <div>
           <h3 className="text-lg font-semibold text-[#0F172A] mb-4">LIT Type *</h3>
           <div className="space-y-3">
-            {[
-              { value: 'non_lit', label: 'Non-LIT', desc: 'Daylight visibility only • Base price' },
-              { value: 'front_lit', label: 'Front LIT', desc: 'External lights • Base + 30%' },
-              { value: 'back_lit', label: 'Back LIT', desc: 'Internal lighting • Base + 50%' },
-              { value: 'led', label: 'LED Display / Digital', desc: 'Digital programmable • Base + 200%' },
-            ].map(opt => (
-              <div key={opt.value} onClick={() => updateField('litType', opt.value)}
-                className={cn("p-4 border rounded-lg cursor-pointer transition-all", formData.litType === opt.value ? "border-[#4880FF] bg-blue-50 ring-2 ring-[#4880FF]" : "border-slate-200 hover:border-blue-300")}>
-                <div className="flex items-start gap-3">
-                  <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5", formData.litType === opt.value ? "border-[#4880FF] bg-[#4880FF]" : "border-slate-300")}>
-                    {formData.litType === opt.value && <div className="w-2 h-2 rounded-full bg-white" />}
-                  </div>
-                  <div><p className="font-medium text-[#0F172A]">{opt.label}</p><p className="text-sm text-slate-500">{opt.desc}</p></div>
-                </div>
-              </div>
-            ))}
-          </div>
+  {([
+    ['company_owned', 'Company Owned'],
+    ['partner_vendor', 'Partner/Vendor'],
+    ['third_party_agreement', 'Third Party Agreement'],
+  ] as const).map(([val, label]) => (
+    <label
+      key={val}
+      className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 cursor-pointer hover:border-blue-300"
+      onClick={() => updateField('ownershipType', val)}
+    >
+      <div
+        className={cn(
+          "w-4 h-4 rounded-full border-2 flex items-center justify-center",
+          formData.ownershipType === val
+            ? "border-[#4880FF] bg-[#4880FF]"
+            : "border-slate-300"
+        )}
+      >
+        {formData.ownershipType === val && (
+          <div className="w-2 h-2 rounded-full bg-white" />
+        )}
+      </div>
+      <span className="text-sm text-[#0F172A] font-normal">
+        {label}
+      </span>
+    </label>
+  ))}
+</div>
+
         </div>
 
         {formData.litType === 'front_lit' && (
@@ -831,39 +854,39 @@ export function CreateBillboardDrawer({ isOpen, onClose, editBillboardId }: Crea
           <div>
             <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Billboard Identity</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div><FormLabel req>Billboard ID</FormLabel><input type="text" value={formData.billboardId} onChange={e => updateField('billboardId', e.target.value)} className={inputCls} /><p className="text-xs text-[#4880FF] mt-1">Auto-generated, editable</p></div>
-              <div><FormLabel req>Billboard Name/Title</FormLabel><input type="text" value={formData.name} onChange={e => updateField('name', e.target.value)} placeholder="e.g., MG Road Signal Point" className={inputCls} /></div>
+              <div><FormLabel req >Billboard ID</FormLabel><input type="text" value={formData.billboardId} onChange={e => updateField('billboardId', e.target.value)} className={inputCls} /><p className="text-xs text-slate-500 mt-1">Auto-generated, editable</p></div>
+              <div><FormLabel req>Billboard Name/Title</FormLabel><input type="text" value={formData.name} onChange={e => updateField('name', e.target.value)} placeholder="e.g., MG Road Signal Point" className={inputCls} /><p className="text-xs text-slate-500 mt-1">Use landmark/location name</p></div>
             </div>
             <div className="mt-4"><FormLabel req>Description</FormLabel><textarea value={formData.description} onChange={e => updateField('description', e.target.value)} placeholder="Describe location, visibility, nearby landmarks..." rows={3} maxLength={500} className={inputCls + ' resize-none'} /><p className="text-xs text-slate-500 mt-1">{500 - formData.description.length} characters remaining</p></div>
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Ownership Details</h3>
-            <div className="space-y-3">{([['company_owned', 'Company Owned'], ['partner_vendor', 'Partner/Vendor'], ['third_party_agreement', 'Third Party Agreement']] as const).map(([val, label]) => (
+            <h3 className="text-[16px] font-semibold text-[#0F172A] mb-2">Ownership Details</h3>
+            <div className="space-y-3 font-semibold">{([['company_owned', 'Company Owned'], ['partner_vendor', 'Partner/Vendor'], ['third_party_agreement', 'Third Party Agreement']] as const).map(([val, label]) => (
               <label key={val} className="flex items-center gap-3 cursor-pointer" onClick={() => updateField('ownershipType', val)}>
-                <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", formData.ownershipType === val ? "border-[#4880FF] bg-[#4880FF]" : "border-slate-300")}>{formData.ownershipType === val && <div className="w-2 h-2 rounded-full bg-white" />}</div>
+                <div className={cn("w-4 h-4  rounded-full border-2 flex items-center justify-center", formData.ownershipType === val ? "border-[#4880FF] bg-[#4880FF]" : "border-slate-300 bg-transparent")}>{formData.ownershipType === val && <div className="w-2 h-2 rounded-full bg-white" />}</div>
                 <span className="text-sm text-[#0F172A]">{label}</span>
               </label>
             ))}</div>
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Billboard Category</h3>
-            <p className="text-sm text-slate-500 mb-3">Primary Use (select all that apply)</p>
+            <h3 className="text-[16px] font-semibold text-[#0F172A] mb-2">Billboard Category</h3>
+            <p className="font-semibold text-[14px] text-[#0F172A] mb-3">Primary Use (select all that apply)</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{categories.map(cat => (
               <label key={cat.id} className="flex items-center gap-3 cursor-pointer" onClick={() => toggleArrayItem('primaryUse', cat.id)}>
-                <div className={cn("w-5 h-5 rounded border-2 flex items-center justify-center", formData.primaryUse.includes(cat.id) ? "border-[#4880FF] bg-[#4880FF]" : "border-slate-300")}>{formData.primaryUse.includes(cat.id) && <Check className="w-3 h-3 text-white" />}</div>
-                <span className="text-sm text-[#0F172A]">{cat.name}</span>
+                <div className={cn("w-4 h-4 rounded border-2 flex items-center justify-center", formData.primaryUse.includes(cat.id) ? "border-[#4880FF] bg-[#4880FF]" : "border-slate-300 bg-[#f3f3f5]")}>{formData.primaryUse.includes(cat.id) && <Check className="w-3 h-3 text-white" />}</div>
+                <span className="text-sm text-[#0F172A] font-semibold">{cat.name}</span>
               </label>
             ))}</div>
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Special Features</h3>
+            <h3 className="text-[16px] font-semibold text-[#0F172A] mb-2">Special Features</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{specialFeaturesList.map(feat => (
               <label key={feat.id} className="flex items-center gap-3 cursor-pointer" onClick={() => toggleArrayItem('specialFeatures', feat.id)}>
-                <div className={cn("w-5 h-5 rounded border-2 flex items-center justify-center", formData.specialFeatures.includes(feat.id) ? "border-[#4880FF] bg-[#4880FF]" : "border-slate-300")}>{formData.specialFeatures.includes(feat.id) && <Check className="w-3 h-3 text-white" />}</div>
-                <span className="text-sm text-[#0F172A]">{feat.name}</span>
+                <div className={cn("w-4 h-4  rounded border-2 flex items-center justify-center", formData.specialFeatures.includes(feat.id) ? "border-[#4880FF] bg-[#4880FF]" : "border-slate-300 bg-[#f3f3f5]")}>{formData.specialFeatures.includes(feat.id) && <Check className="w-3 h-3 text-white" />}</div>
+                <span className="text-sm font-semibold text-[#0F172A]">{feat.name}</span>
               </label>
             ))}</div>
           </div>
@@ -954,138 +977,737 @@ export function CreateBillboardDrawer({ isOpen, onClose, editBillboardId }: Crea
       );
 
     // ── STEP 4: Pricing ──
-    case 4:
-      return (
-        <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
+   // ── STEP 4: Pricing & Availability ──
+// ── STEP 4: Pricing & Availability ──
+case 4:
+
+  return (
+    <motion.div
+      key="step4"
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+      className="space-y-6"
+    >
+
+      {/* BASE PRICING */}
+      <div>
+        <h3 className="font-medium text-[#0F172A] mb-4">Base Pricing</h3>
+
+        <FormLabel req>Price per Day (₹)</FormLabel>
+        <input
+          type="number"
+          value={formData.pricePerDay}
+          onChange={(e)=>updateField("pricePerDay",Number(e.target.value))}
+          className={inputCls}
+        />
+
+        <div className="flex items-center gap-2 mt-2">
+          <span className="px-2 py-1 text-xs border border-green-200 text-green-700 rounded">
+            Base rate for all tiers
+          </span>
+          <span className="text-xs text-slate-600">
+            Market rate: ₹4,800 - ₹5,500/day
+          </span>
+        </div>
+      </div>
+
+      {/* DURATION BASED PRICING TABLE */}
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-medium text-[#0F172A]">
+            Duration-based Pricing
+          </h3>
+
+          <button
+            type="button"
+            onClick={()=>{
+              const u=[...formData.pricingTiers,{
+                days:0,
+                discount:0
+              }];
+              updateField("pricingTiers",u);
+            }}
+            className="px-3 py-1.5 border rounded text-sm flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4"/> Add Custom Tier
+          </button>
+        </div>
+
+        <div className="border border-slate-200 rounded-lg overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="text-left p-3">Days</th>
+                <th className="text-left p-3">Discount %</th>
+                <th className="text-left p-3">Rate/Day</th>
+                <th className="text-left p-3">Total Amount</th>
+                <th className="text-left p-3 w-20">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {formData.pricingTiers.map((tier,i)=>{
+
+                const rate=formData.pricePerDay*(1-tier.discount/100);
+                const total=rate*tier.days;
+
+                return(
+                  <tr key={i} className="border-t border-slate-100">
+
+                    <td className="p-3">
+                      <input
+                        type="number"
+                        value={tier.days}
+                        onChange={(e)=>{
+                          const u=[...formData.pricingTiers];
+                          u[i].days=Number(e.target.value);
+                          updateField("pricingTiers",u);
+                        }}
+                        className="w-20 px-2 py-1 border rounded"
+                      />
+                    </td>
+
+                    <td className="p-3">
+                      <input
+                        type="number"
+                        value={tier.discount}
+                        onChange={(e)=>{
+                          const u=[...formData.pricingTiers];
+                          u[i].discount=Number(e.target.value);
+                          updateField("pricingTiers",u);
+                        }}
+                        className="w-16 px-2 py-1 border rounded"
+                      />
+                    </td>
+
+                    <td className="p-3">
+                      <div className="font-medium text-[#4880FF]">
+                        ₹{Math.round(rate).toLocaleString()}
+                      </div>
+                      {tier.discount>0&&(
+                        <div className="text-xs line-through text-slate-400">
+                          ₹{formData.pricePerDay.toLocaleString()}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className="p-3">
+                      <div className="font-bold">
+                        ₹{Math.round(total).toLocaleString()}
+                      </div>
+                      {tier.discount>0&&(
+                        <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded mt-1 inline-block">
+                          Save ₹{Math.round(formData.pricePerDay*tier.days-total).toLocaleString()}
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="p-3">
+                      <button
+                        onClick={()=>{
+                          const u=formData.pricingTiers.filter((_,idx)=>idx!==i);
+                          updateField("pricingTiers",u);
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4 text-red-500"/>
+                      </button>
+                    </td>
+
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-600 bg-blue-50 p-3 rounded-lg">
+          💡 Rate/Day = Base Rate × (1 - Discount%). Total Amount = Days × Discounted Rate.
+        </div>
+      </div>
+
+      {/* ADDITIONAL CHARGES */}
+     {/* ADDITIONAL CHARGES */}
+<div>
+  <h3 className="font-medium text-[#0F172A] mb-4">
+    Additional Charges
+  </h3>
+
+  <div className="space-y-4">
+
+    {/* PRINTING CHARGES */}
+    <div className="p-4 border border-slate-200 rounded-lg">
+      <p className="font-medium text-[#0F172A]">Printing Charges</p>
+
+      <div className="grid grid-cols-2 gap-4 mt-3">
+        <div>
+          <FormLabel>Material Cost (₹/sq ft)</FormLabel>
+          <input
+            type="number"
+            value={formData.materialCostPerSqFt}
+            onChange={(e)=>updateField("materialCostPerSqFt",Number(e.target.value))}
+            className={inputCls}
+          />
+        </div>
+
+        <div>
+          <FormLabel>Total Printing Cost</FormLabel>
+          <div className="flex items-center gap-2">
+            <input
+              value={`₹${Math.round(printingCost).toLocaleString()}`}
+              disabled
+              className={inputCls+" bg-slate-50"}
+            />
+            <span className="text-xs text-slate-500 whitespace-nowrap">
+              ({totalArea} sq ft)
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* INSTALLATION CHARGES */}
+    <div className="p-4 border border-slate-200 rounded-lg">
+      <p className="font-medium text-[#0F172A]">Installation Charges</p>
+
+      <div className="grid grid-cols-2 gap-4 mt-3">
+        <div>
+          <FormLabel>Base Installation Fee (₹)</FormLabel>
+          <input
+            type="number"
+            value={formData.installationFee}
+            onChange={(e)=>updateField("installationFee",Number(e.target.value))}
+            className={inputCls}
+          />
+        </div>
+
+        <div>
+          <FormLabel>Installation Type</FormLabel>
+          <select
+            value={formData.installationType}
+            onChange={(e)=>updateField("installationType",e.target.value)}
+            className={selectCls}
+          >
+            <option value="standard">Standard</option>
+            <option value="express">Express</option>
+            <option value="premium">Premium</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    {/* MAINTENANCE CHARGES */}
+    <div className="p-4 border border-slate-200 rounded-lg">
+      <p className="font-medium text-[#0F172A]">
+        Maintenance Charges (Optional)
+      </p>
+
+      <div className="grid grid-cols-2 gap-4 mt-3">
+        <div>
+          <FormLabel>Monthly Maintenance (₹)</FormLabel>
+          <input
+            type="number"
+            value={formData.monthlyMaintenance}
+            onChange={(e)=>updateField("monthlyMaintenance",Number(e.target.value))}
+            className={inputCls}
+          />
+        </div>
+
+        <div className="flex items-end">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.includeMaintenanceInPackage}
+              onChange={(e)=>updateField("includeMaintenanceInPackage",e.target.checked)}
+              className="w-4 h-4"
+            />
+            <span className="text-sm">Include in package</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+    
+      {/* CALCULATOR CARD */}
+<div className="bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200 rounded-lg p-5 shadow-sm">
+  <h4 className="font-medium text-[#0F172A] mb-3 flex items-center gap-2">
+    <span className="text-xl">🧮</span>
+    Total Cost Calculator (30 days example)
+  </h4>
+
+  <div className="space-y-2 text-sm">
+
+    {/* Base Rental */}
+    <div className="flex justify-between">
+      <span className="text-slate-700">
+      Base rental (30 days @ ₹{Math.round(formData.pricePerDay * (1 - discount30 / 100)).toLocaleString()}/day)
+
+      </span>
+      <span className="font-medium">
+       ₹{Math.round(formData.pricePerDay * (1 - discount30/100)).toLocaleString()}
+
+      </span>
+    </div>
+
+    {/* Discount */}
+    {discount30 > 0 && (
+      <div className="flex justify-between text-xs text-green-700">
+        <span>Discount ({discount30}% off)</span>
+        <span>
+          -₹{Math.round((formData.pricePerDay * 30) - baseRental30).toLocaleString()}
+        </span>
+      </div>
+    )}
+
+    {/* Printing */}
+    <div className="flex justify-between">
+      <span className="text-slate-700">
+        Printing ({totalArea} sq ft @ ₹{formData.materialCostPerSqFt}/sq ft)
+      </span>
+      <span className="font-medium">
+        ₹{Math.round(printingCost).toLocaleString()}
+      </span>
+    </div>
+
+    {/* Installation */}
+    <div className="flex justify-between">
+      <span className="text-slate-700">Installation</span>
+      <span className="font-medium">
+        ₹{Math.round(formData.installationFee).toLocaleString()}
+      </span>
+    </div>
+
+    {/* Maintenance */}
+    {formData.includeMaintenanceInPackage && (
+      <div className="flex justify-between">
+        <span className="text-slate-700">Maintenance (1 month)</span>
+        <span className="font-medium">
+          ₹{Math.round(formData.monthlyMaintenance).toLocaleString()}
+        </span>
+      </div>
+    )}
+
+    {/* SUBTOTAL */}
+    <div className="border-t border-blue-300 pt-2 mt-2">
+      <div className="flex justify-between">
+        <span className="text-slate-700">Subtotal</span>
+        <span className="font-medium">
+          ₹{Math.round(subtotal).toLocaleString()}
+        </span>
+      </div>
+
+      <div className="flex justify-between">
+        <span className="text-slate-700">GST (18%)</span>
+        <span className="font-medium">
+          ₹{Math.round(gst).toLocaleString()}
+        </span>
+      </div>
+
+      <div className="flex justify-between font-bold text-lg mt-2 pt-2 border-t border-blue-300">
+        <span className="text-[#0F172A]">Grand Total</span>
+        <span className="text-[#4880FF]">
+          ₹{Math.round(grandTotal).toLocaleString()}
+        </span>
+      </div>
+    </div>
+    
+  </div>
+  
+</div>
+ <div>
+        <h3 className="font-medium text-[#0F172A] mb-4">
+          Availability Management
+        </h3>
+
+        <div className="grid grid-cols-2 gap-4">
+
           <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Base Pricing</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div><FormLabel req>Price Per Day (₹)</FormLabel><input type="number" value={formData.pricePerDay} onChange={e => updateField('pricePerDay', Number(e.target.value))} className={inputCls} /></div>
-              <div><FormLabel>Min Booking (Days)</FormLabel><input type="number" value={formData.minimumBookingDuration} onChange={e => updateField('minimumBookingDuration', e.target.value)} className={inputCls} /></div>
-              <div><FormLabel>Max Booking (Days)</FormLabel><input type="number" value={formData.maximumBookingDuration} onChange={e => updateField('maximumBookingDuration', e.target.value)} className={inputCls} /></div>
-            </div>
+            <FormLabel>Minimum Booking Duration</FormLabel>
+            <input
+              type="number"
+              value={formData.minimumBookingDuration}
+              onChange={(e)=>updateField("minimumBookingDuration",e.target.value)}
+              className={inputCls}
+            />
           </div>
+
           <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Duration-Based Discounts</h3>
-            <div className="space-y-3">{formData.pricingTiers.map((tier, i) => (
-              <div key={i} className="flex items-center gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-                <span className="text-sm font-medium text-[#0F172A] min-w-[80px]">{tier.days} Days</span>
-                <input type="number" value={tier.discount} min={0} max={100} onChange={e => { const u = [...formData.pricingTiers]; u[i].discount = Number(e.target.value); updateField('pricingTiers', u); }} className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#4880FF]" />
-                <span className="text-sm text-slate-500">% off</span>
-                <span className="text-sm font-medium text-[#0F172A] min-w-[100px] text-right">₹{Math.round(formData.pricePerDay * (1 - tier.discount / 100) * tier.days).toLocaleString()}</span>
-              </div>
-            ))}</div>
+            <FormLabel>Maximum Booking Duration</FormLabel>
+            <input
+              type="number"
+              value={formData.maximumBookingDuration}
+              onChange={(e)=>updateField("maximumBookingDuration",e.target.value)}
+              className={inputCls}
+            />
           </div>
-          <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Additional Charges</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div><FormLabel>Material Cost (₹/sq ft)</FormLabel><input type="number" value={formData.materialCostPerSqFt} onChange={e => updateField('materialCostPerSqFt', Number(e.target.value))} className={inputCls} /></div>
-              <div><FormLabel>Installation Fee (₹)</FormLabel><input type="number" value={formData.installationFee} onChange={e => updateField('installationFee', Number(e.target.value))} className={inputCls} /></div>
-              <div><FormLabel>Installation Type</FormLabel><select value={formData.installationType} onChange={e => updateField('installationType', e.target.value)} className={selectCls}><option value="standard">Standard</option><option value="express">Express</option><option value="premium">Premium</option></select></div>
-              <div><FormLabel>Monthly Maintenance (₹)</FormLabel><input type="number" value={formData.monthlyMaintenance} onChange={e => updateField('monthlyMaintenance', Number(e.target.value))} className={inputCls} /></div>
-            </div>
-            <label className="flex items-center gap-3 mt-4 cursor-pointer"><input type="checkbox" checked={formData.includeMaintenanceInPackage} onChange={e => updateField('includeMaintenanceInPackage', e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-[#4880FF] focus:ring-[#4880FF]" /><span className="text-sm text-[#0F172A]">Include maintenance in package price</span></label>
-          </div>
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-5">
-            <h4 className="font-semibold text-[#0F172A] mb-3">30-Day Booking Estimate</h4>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-slate-600">Base Rental (30 days, {discount30}% off)</span><span className="font-medium">₹{Math.round(baseRental30).toLocaleString()}</span></div>
-              <div className="flex justify-between"><span className="text-slate-600">Printing ({totalArea} sq ft)</span><span className="font-medium">₹{printingCost.toLocaleString()}</span></div>
-              <div className="flex justify-between"><span className="text-slate-600">Installation</span><span className="font-medium">₹{formData.installationFee.toLocaleString()}</span></div>
-              {formData.includeMaintenanceInPackage && <div className="flex justify-between"><span className="text-slate-600">Maintenance</span><span className="font-medium">₹{formData.monthlyMaintenance.toLocaleString()}</span></div>}
-              <div className="border-t border-slate-200 pt-2 flex justify-between"><span className="text-slate-600">GST (18%)</span><span className="font-medium">₹{Math.round(gst).toLocaleString()}</span></div>
-              <div className="border-t border-slate-300 pt-2 flex justify-between text-base font-bold"><span>Grand Total</span><span className="text-[#4880FF]">₹{Math.round(grandTotal).toLocaleString()}</span></div>
-            </div>
-          </div>
-        </motion.div>
-      );
+
+        </div>
+      </div>
+
+    </motion.div>
+  );
 
     // ── STEP 5: Photos ──
-    case 5:
-      return (
-        <motion.div key="step5" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
-          <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Billboard Photos</h3>
-            <p className="text-sm text-slate-500 mb-4">Upload high-quality photos. Max 5MB per image.</p>
-            <label className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-[#4880FF] hover:bg-blue-50/50 transition-all">
-              <Upload className="w-10 h-10 text-slate-400 mb-3" />
-              <p className="text-sm font-medium text-[#0F172A]">Click to upload photos</p>
-              <p className="text-xs text-slate-500 mt-1">PNG, JPG, WEBP up to 5MB</p>
-              <input type="file" multiple accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-            </label>
-            {formData.uploadedPhotos.length > 0 && (
-              <div className="mt-4">
-                <p className="text-sm font-medium text-[#0F172A] mb-3">{formData.uploadedPhotos.length} photo(s) uploaded</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">{formData.uploadedPhotos.map((file, i) => (
-                  <div key={i} className="relative group rounded-lg overflow-hidden border border-slate-200">
-                    <img src={URL.createObjectURL(file)} alt={`Photo ${i + 1}`} className="w-full h-32 object-cover" />
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <button type="button" onClick={() => removePhoto(i)} className="p-2 bg-red-500 text-white rounded-full hover:bg-red-600"><Trash2 className="w-4 h-4" /></button>
-                    </div>
-                    <p className="text-xs text-slate-600 p-2 truncate">{file.name}</p>
-                  </div>
-                ))}</div>
+ case 5:
+  return (
+    <motion.div
+      key="step5"
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+      className="space-y-6"
+    >
+
+      {/* PRIMARY PHOTOS */}
+      <div>
+        <h3 className="font-medium text-[#0F172A] mb-4">
+          Primary Billboard Photos
+        </h3>
+
+        <label className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center hover:border-[#4880FF] transition-colors cursor-pointer block">
+          <div className="text-4xl mb-3">📸</div>
+          <div className="font-medium mb-1">Drag and drop images here</div>
+          <div className="text-sm text-slate-600 mb-3">or click to browse</div>
+
+          <div className="inline-flex px-3 py-1.5 border border-slate-200 rounded text-sm">
+            Choose Files
+          </div>
+
+          <div className="text-xs text-slate-500 mt-3">
+            Recommended: 1920x1080px • JPG, PNG • Max 5MB per file
+          </div>
+
+          <input
+            type="file"
+            multiple
+            accept="image/*"
+            onChange={handlePhotoUpload}
+            className="hidden"
+          />
+        </label>
+
+        {/* PREVIEW GRID */}
+        {formData.uploadedPhotos.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-4">
+            {formData.uploadedPhotos.map((file, i) => (
+              <div key={i} className="relative group rounded-lg overflow-hidden border border-slate-200">
+                <img
+                  src={URL.createObjectURL(file)}
+                  className="w-full h-32 object-cover"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => removePhoto(i)}
+                  className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
-            )}
+            ))}
           </div>
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-5">
-            <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={formData.enableARView} onChange={e => updateField('enableARView', e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-[#4880FF] focus:ring-[#4880FF]" /><div><span className="text-sm font-medium text-[#0F172A]">Enable AR View</span><p className="text-xs text-slate-500">Allow clients to preview in AR (coming soon)</p></div></label>
+        )}
+      </div>
+
+      {/* PHOTO GUIDELINES */}
+      <div>
+        <h3 className="font-medium text-[#0F172A] mb-4">
+          Photo Guidelines
+        </h3>
+
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          {[
+            '☑ High resolution (min 1280x720)',
+            '☑ Good lighting (no shadows/glare)',
+            '☑ No obstructions in frame',
+            '☑ Shows full billboard',
+            '☑ Context/surroundings visible',
+            '☑ Multiple angles provided'
+          ].map((g,idx)=>(
+            <div key={idx} className="flex items-center gap-2 p-2 bg-slate-50 rounded">
+              <span className="text-slate-700">{g}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* AR VIEW */}
+      <div>
+        <h3 className="font-medium text-[#0F172A] mb-4">
+          AR View Setup
+        </h3>
+
+        <label className="flex items-center gap-2 cursor-pointer mb-4">
+          <input
+            type="checkbox"
+            checked={formData.enableARView}
+            onChange={e => updateField('enableARView', e.target.checked)}
+            className="w-4 h-4"
+          />
+          <span className="font-medium">Enable AR View feature</span>
+        </label>
+
+        <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+          <div className="flex items-start gap-3">
+            <div className="text-2xl">📱</div>
+            <div className="flex-1">
+              <div className="font-medium text-[#0F172A] mb-1">
+                AR View Benefits
+              </div>
+              <ul className="text-sm text-slate-700 space-y-1">
+                <li>• Clients can visualize their creative in real location</li>
+                <li>• Increases booking conversion by 65%</li>
+                <li>• Provides immersive preview experience</li>
+                <li>• Reduces site visit requirements</li>
+              </ul>
+            </div>
           </div>
-        </motion.div>
-      );
+        </div>
+      </div>
+
+      {/* VIDEO TOUR */}
+      <div>
+        <h3 className="font-medium text-[#0F172A] mb-4">
+          Video Tour (Optional)
+        </h3>
+
+        <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center">
+          <div className="text-3xl mb-2">🎥</div>
+          <div className="text-sm text-slate-600 mb-3">
+            Upload a video walkthrough or 360° view
+          </div>
+
+          <div className="inline-flex px-3 py-1.5 border border-slate-200 rounded text-sm">
+            Upload Video
+          </div>
+
+          <div className="text-xs text-slate-500 mt-2">
+            MP4, MOV • Max 100MB • Recommended: 30-60 seconds
+          </div>
+        </div>
+      </div>
+
+    </motion.div>
+  );
 
     // ── STEP 6: Review ──
-    case 6:
-      return (
-        <motion.div key="step6" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
+ case 6:
+  return (
+    <motion.div
+      key="step6"
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+      className="space-y-6"
+    >
+
+      {/* SUCCESS HEADER */}
+      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+        <div className="flex items-center gap-3">
+          <div className="text-2xl">✅</div>
           <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Review Summary</h3>
-            <div className="space-y-4">
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-                <h4 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">Basic Info</h4>
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div><span className="text-slate-500">Name:</span> <span className="font-medium text-[#0F172A]">{formData.name || '—'}</span></div>
-                  <div><span className="text-slate-500">ID:</span> <span className="font-medium text-[#0F172A]">{formData.billboardId}</span></div>
-                  <div><span className="text-slate-500">Status:</span> <span className="font-medium text-[#0F172A]">{formData.status.replace(/_/g, ' ')}</span></div>
-                  <div><span className="text-slate-500">Ownership:</span> <span className="font-medium text-[#0F172A]">{formData.ownershipType.replace(/_/g, ' ')}</span></div>
-                </div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-                <h4 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">Specifications</h4>
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div><span className="text-slate-500">Size:</span> <span className="font-medium text-[#0F172A]">{formData.width}×{formData.height} ft ({totalArea} sq ft)</span></div>
-                  <div><span className="text-slate-500">Media Type:</span> <span className="font-medium text-[#0F172A]">{formData.mediaTypeName || '—'}</span></div>
-                </div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-                <h4 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">Location</h4>
-                <p className="text-sm text-[#0F172A]">{[formData.streetAddress1, formData.areaLocality].filter(Boolean).join(', ') || '—'}</p>
-                <p className="text-xs text-slate-500 mt-1">PIN: {formData.pinCode || '—'}</p>
-              </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-                <h4 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">Pricing</h4>
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div><span className="text-slate-500">Per Day:</span> <span className="font-medium text-[#0F172A]">₹{formData.pricePerDay.toLocaleString()}</span></div>
-                  <div><span className="text-slate-500">Photos:</span> <span className="font-medium text-[#0F172A]">{formData.uploadedPhotos.length} uploaded</span></div>
-                </div>
-              </div>
+            <div className="font-medium text-green-900">
+              All required fields completed
+            </div>
+            <div className="text-sm text-green-700">
+              Your billboard is ready to be published
             </div>
           </div>
-          <div>
-            <h3 className="text-lg font-semibold text-[#0F172A] mb-4">Publish Options</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-[#0F172A] mb-2">Visibility</label>
-                <div className="flex gap-3">{(['private', 'public'] as const).map(v => (
-                  <button key={v} type="button" onClick={() => updateField('visibility', v)} className={cn("px-4 py-2 rounded-lg text-sm font-medium border transition-colors", formData.visibility === v ? "border-[#4880FF] bg-blue-50 text-[#4880FF]" : "border-slate-200 text-slate-600 hover:border-slate-300")}>{v === 'private' ? '🔒 Private' : '🌐 Public'}</button>
-                ))}</div>
-              </div>
-              <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={formData.notifyClients} onChange={e => updateField('notifyClients', e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-[#4880FF] focus:ring-[#4880FF]" /><span className="text-sm text-[#0F172A]">Notify all clients about this listing</span></label>
-              <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={formData.makeFeatured} onChange={e => updateField('makeFeatured', e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-[#4880FF] focus:ring-[#4880FF]" /><span className="text-sm text-[#0F172A]">Make this a featured listing</span></label>
+        </div>
+      </div>
+
+      {/* SUMMARY GRID */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        {/* BASIC */}
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+          <h4 className="font-medium text-[#0F172A] mb-3">
+            Basic Information ✓
+          </h4>
+
+          <div className="space-y-2 text-sm">
+            <div>
+              <span className="text-slate-600">Billboard ID:</span>{" "}
+              <span className="font-medium">{formData.billboardId}</span>
+            </div>
+
+            <div>
+              <span className="text-slate-600">Name:</span>{" "}
+              <span className="font-medium">{formData.name || "—"}</span>
+            </div>
+
+            <div>
+              <span className="text-slate-600">Status:</span>{" "}
+              <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded text-xs">
+                {formData.status.replace(/_/g," ")}
+              </span>
             </div>
           </div>
-        </motion.div>
-      );
+        </div>
+
+        {/* SPECIFICATIONS */}
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+          <h4 className="font-medium text-[#0F172A] mb-3">
+            Specifications ✓
+          </h4>
+
+          <div className="space-y-2 text-sm">
+            <div>
+              <span className="text-slate-600">Dimensions:</span>{" "}
+              <span className="font-medium">
+                {formData.width}×{formData.height} ft
+              </span>
+            </div>
+
+            <div>
+              <span className="text-slate-600">Media Type:</span>{" "}
+              <span className="font-medium">
+                {formData.mediaTypeName || "—"}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-slate-600">Total Area:</span>{" "}
+              <span className="font-medium">
+                {totalArea} sq ft
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* LOCATION */}
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+          <h4 className="font-medium text-[#0F172A] mb-3">
+            Location ✓
+          </h4>
+
+          <div className="space-y-2 text-sm">
+            <div>
+              <span className="text-slate-600">City:</span>{" "}
+              <span className="font-medium">
+                {cities.find(c=>c.id===formData.city)?.name || "—"}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-slate-600">Area:</span>{" "}
+              <span className="font-medium">
+                {formData.areaLocality || "—"}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-slate-600">Impressions:</span>{" "}
+              <span className="font-medium">
+                {formData.dailyImpressions.toLocaleString()}/day
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* PRICING */}
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+          <h4 className="font-medium text-[#0F172A] mb-3">
+            Pricing ✓
+          </h4>
+
+          <div className="space-y-2 text-sm">
+            <div>
+              <span className="text-slate-600">Base Rate:</span>{" "}
+              <span className="font-medium">
+                ₹{formData.pricePerDay.toLocaleString()}/day
+              </span>
+            </div>
+
+            <div>
+              <span className="text-slate-600">30-day Rental:</span>{" "}
+              <span className="font-medium">
+                ₹{Math.round(baseRental30).toLocaleString()}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-slate-600">Total (30 days):</span>{" "}
+              <span className="font-bold text-[#4880FF]">
+                ₹{Math.round(grandTotal).toLocaleString()}
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* PUBLISH OPTIONS */}
+      <div>
+        <h3 className="font-medium text-[#0F172A] mb-3">
+          Publishing Options
+        </h3>
+
+        <div className="space-y-4">
+
+          {/* VISIBILITY */}
+          <div className="flex gap-3">
+            {(["private","public"] as const).map(v=>(
+              <button
+                key={v}
+                type="button"
+                onClick={()=>updateField("visibility",v)}
+                className={cn(
+                  "px-4 py-2 rounded-lg text-sm border",
+                  formData.visibility===v
+                    ? "border-[#4880FF] bg-blue-50 text-[#4880FF]"
+                    : "border-slate-200 text-slate-600"
+                )}
+              >
+                {v==="private" ? "🔒 Private" : "🌐 Public"}
+              </button>
+            ))}
+          </div>
+
+          {/* CHECKBOXES */}
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.makeFeatured}
+              onChange={(e)=>updateField("makeFeatured",e.target.checked)}
+              className="w-4 h-4"
+            />
+            <span className="text-sm">
+              Make this a featured billboard
+            </span>
+          </label>
+
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.notifyClients}
+              onChange={(e)=>updateField("notifyClients",e.target.checked)}
+              className="w-4 h-4"
+            />
+            <span className="text-sm">
+              Notify all registered clients
+            </span>
+          </label>
+
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.postOnSocialMedia}
+              onChange={(e)=>updateField("postOnSocialMedia",e.target.checked)}
+              className="w-4 h-4"
+            />
+            <span className="text-sm">
+              Post on social media
+            </span>
+          </label>
+
+        </div>
+      </div>
+
+    </motion.div>
+  );
 
     default: return null;
     }
@@ -1099,8 +1721,17 @@ export function CreateBillboardDrawer({ isOpen, onClose, editBillboardId }: Crea
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50" />
 
         {/* Drawer */}
-        <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-          className="fixed right-0 top-0 bottom-0 w-full max-w-[95vw] sm:max-w-[90vw] md:max-w-3xl lg:max-w-4xl xl:max-w-5xl bg-white border-l border-slate-200 shadow-2xl z-50 flex flex-col">
+       <motion.div
+  initial={{ x: '100%' }}
+  animate={{ x: 0 }}
+  exit={{ x: '100%' }}
+  transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+  className={cn(
+    poppins.className,
+    "fixed right-0 top-0 bottom-0 w-full max-w-[95vw] sm:max-w-[90vw] md:max-w-3xl lg:max-w-4xl xl:max-w-5xl bg-white border-l border-slate-200 shadow-2xl z-50 flex flex-col"
+  )}
+>
+
 
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white flex-shrink-0">
@@ -1111,34 +1742,62 @@ export function CreateBillboardDrawer({ isOpen, onClose, editBillboardId }: Crea
             <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-lg transition-colors"><X className="w-5 h-5 text-slate-600" /></button>
           </div>
 
-          {/* Step Indicators */}
-          <div className="px-6 py-3 border-b border-slate-200 bg-slate-50/50 flex-shrink-0 overflow-x-auto">
-            <div className="flex items-center gap-1 min-w-max">
-              {STEPS.map((step, index) => {
-                const done = completedSteps.includes(step.id);
-                const active = currentStep === step.id;
-                return (
-                  <div key={step.id} className="flex items-center">
-                    <button onClick={() => { if (done || step.id < currentStep) setCurrentStep(step.id); }}
-                      disabled={!done && step.id > currentStep}
-                      className={cn("flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all",
-                        active && "bg-[#4880FF] text-white shadow-sm",
-                        done && !active && "bg-green-50 text-green-700 hover:bg-green-100 cursor-pointer",
-                        !active && !done && "text-slate-400 cursor-not-allowed")}>
-                      <div className={cn("w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border-2",
-                        active && "border-white/50 bg-white/20 text-white",
-                        done && !active && "border-green-400 bg-green-100 text-green-700",
-                        !active && !done && "border-slate-300 text-slate-400")}>
-                        {done && !active ? <Check className="w-3 h-3" /> : step.id}
-                      </div>
-                      <span className="hidden sm:inline whitespace-nowrap">{step.title}</span>
-                    </button>
-                    {index < STEPS.length - 1 && <ChevronRight className="w-4 h-4 text-slate-300 mx-1 flex-shrink-0" />}
-                  </div>
-                );
-              })}
+         {/* Progress Indicator (Figma Style) */}
+<div className="px-6 py-4 border-b border-slate-200 bg-slate-50">
+  <div className="flex items-center justify-between mb-2">
+    {STEPS.map((step, index) => {
+      const stepIndex = index + 1;
+      const done = completedSteps.includes(step.id);
+      const active = currentStep === step.id;
+
+      return (
+        <div key={step.id} className="flex items-center flex-1">
+          <div className="flex flex-col items-center flex-1">
+            <div
+              className={cn(
+                "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors",
+                active && "bg-[#4880FF] text-white",
+                done && !active && "bg-green-500 text-white",
+                !active && !done && "bg-slate-200 text-slate-500"
+              )}
+            >
+              {done ? "✓" : stepIndex}
+            </div>
+
+            <div
+              className={cn(
+                "text-xs mt-2 text-center font-medium hidden md:block",
+                active ? "text-[#4880FF]" : "text-slate-500"
+              )}
+            >
+              {step.title} {step.subtitle}
             </div>
           </div>
+
+          {index < STEPS.length - 1 && (
+            <div
+              className={cn(
+                "h-0.5 flex-1 mx-2",
+                completedSteps.includes(step.id)
+                  ? "bg-green-500"
+                  : "bg-slate-200"
+              )}
+            />
+          )}
+        </div>
+      );
+    })}
+  </div>
+
+  {/* Progress bar */}
+  <div className="w-full h-1 bg-slate-200 rounded">
+    <div
+      className="h-1 bg-[#4880FF] rounded transition-all"
+      style={{ width: `${(currentStep / STEPS.length) * 100}%` }}
+    />
+  </div>
+</div>
+
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto p-6 pb-24">
