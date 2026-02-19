@@ -47,7 +47,6 @@ function mapBaseFromBackend(api: ApiUserAccountResponse): Partial<BaseProfileFor
     imdb_profile: "", // not in your API; leave empty or add if backend adds it
     youtube_channel: api.youtube_channel ?? "",
     linkedin_page: api.linkedin_page ?? "",
-    gallery: api.gallery,
     website: api.website ?? "",
     agency_showreel: api.agency_showreel ?? "",
     other_link: api.other_link ?? "",
@@ -85,6 +84,7 @@ export function mapBackendToCastForm(api: ApiUserAccountResponse): CastProfileFo
         ? (api.cast_experiences as any).acting_level
         : [],
     },
+    gallery: api.gallery,
     images: [],
   };
 }

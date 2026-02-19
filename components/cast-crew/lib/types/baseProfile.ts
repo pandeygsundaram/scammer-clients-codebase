@@ -62,5 +62,4 @@ export interface BaseProfileFormData {
     website: string;
     agency_showreel: string;
     other_link: string;
-    gallery: any;
 }

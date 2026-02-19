@@ -30,7 +30,7 @@ export function DocumentsSection({
   onFormDataChange,
 }: DocumentsSectionProps) {
   const isCast = "images" in formData;
-  const mediaFiles = formData.gallery || [];
+  const mediaFiles = "gallery" in formData ? formData.gallery : [];
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;

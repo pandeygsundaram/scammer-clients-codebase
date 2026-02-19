@@ -48,7 +48,7 @@ export interface ApiUserAccountResponse {
   union: ApiUnion | null;
   qualification: unknown[];
   skills: ApiSkills | null;
-  gallery: unknown[];
+  gallery: any[];
   equipments: ApiEquipments | null;
   certificates: ApiCertificates | null;
   documents: ApiDocument[];
