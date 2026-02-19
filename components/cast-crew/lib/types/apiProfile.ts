@@ -8,7 +8,7 @@ export interface ApiUserAccountResponse {
   whatsapp_number: string | null;
   playing_age_min: number | null;
   playing_age_max: number | null;
-  ethnicity: string | null;
+  ethnicity: string | null | any;
   registered_name: string | null;
   brand_name: string | null;
   established_year: string | null;
@@ -94,7 +94,7 @@ export interface ApiUser {
 }
 
 export interface ApiPhysicalAttribute {
-  [key: string]: unknown;
+  [key: string]: any;
 }
 
 export interface ApiCastExperiences {

@@ -30,9 +30,8 @@ export function DocumentsSection({
   onFormDataChange,
 }: DocumentsSectionProps) {
   const isCast = "images" in formData;
-  const mediaFiles: MediaItem[] = isCast
-    ? formData.images
-    : (formData as CrewProfileFormData).documents;
+  console.log("FORM1", formData);
+  const mediaFiles = formData.gallery || [];
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -88,7 +87,7 @@ export function DocumentsSection({
             </span>
             <div className="flex items-baseline gap-1 bg-zinc-100 px-3 py-1 rounded-full">
               <span className="text-zinc-900 font-bold">
-                {mediaFiles.length}
+                {mediaFiles.length > 0 ? mediaFiles.length : 0}
               </span>
               <span className="text-zinc-400 text-xs font-medium">/ 15</span>
             </div>
@@ -149,24 +148,24 @@ export function DocumentsSection({
           </label>
 
           {/* Uploaded Images */}
-          {mediaFiles.map((item: MediaItem, idx: number) => {
-            const { src, label } = getMediaPreview(item);
+          {mediaFiles?.map((item: any, idx: number) => {
+            const { id, image } = item;
             return (
               <div
                 key={idx}
                 className="aspect-3/4 relative rounded-2xl bg-linear-to-br from-zinc-100 to-zinc-50 border border-zinc-200 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-300 transition-all"
               >
-                {src ? (
+                {image ? (
                   <img
-                    src={src}
-                    alt={label || `Upload ${idx}`}
+                    src={image}
+                    alt={id || `Upload ${idx}`}
                     className="w-full h-full object-cover"
                   />
                 ) : (
                   <>
                     <User className="w-10 h-10 text-zinc-300 mb-2" />
                     <p className="text-xs text-zinc-500 text-center px-2">
-                      {label}
+                      {id}
                     </p>
                   </>
                 )}
