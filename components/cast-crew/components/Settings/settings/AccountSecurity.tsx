@@ -163,7 +163,7 @@ export function AccountSecurity() {
   ];
 
   return (
-    <div className="w-[78vw] space-y-6">
+    <div className="w-full space-y-6">
       {/* Email & Phone Verification */}
       <Card className="p-6 space-y-6">
         <div>

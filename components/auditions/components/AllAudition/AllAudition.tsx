@@ -188,6 +188,8 @@ export default function AllAuditionsExpert({
     fetchData();
   }, []);
 
+  console.log("AUDIT ALL", auditionsAll);
+
   // Filter and sort auditions based on UI state
   const filteredAndSortedAuditions = auditions
     .slice()
@@ -757,6 +759,7 @@ export default function AllAuditionsExpert({
               {auditionsAll.map((audition: any) => (
                 <AuditionCardGrid
                   key={audition.id}
+                  setauditionsAll={setauditionsAll}
                   audition={audition}
                   isSelected={selectedAuditions.includes(audition.id)}
                   onToggleSelect={() => toggleSelectAudition(audition.id)}
@@ -794,6 +797,7 @@ export default function AllAuditionsExpert({
                 <AuditionCardDetailed
                   key={audition.id}
                   audition={audition}
+                  setauditionsAll={setauditionsAll}
                   isSelected={selectedAuditions.includes(audition.id)}
                   onToggleSelect={() => toggleSelectAudition(audition.id)}
                   getStatusBadge={getStatusBadge}
