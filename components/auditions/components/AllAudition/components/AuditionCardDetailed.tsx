@@ -112,6 +112,7 @@ export default function AuditionCardDetailed({
               </div>
               <QuickActions
                 IMdetail={true}
+                setAuditionTab={setAuditionTab}
                 audition={audition.id}
                 setDeadline={setDeadline}
                 setViewMode={setViewMode}
