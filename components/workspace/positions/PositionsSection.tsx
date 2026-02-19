@@ -14,13 +14,17 @@ const inter = Inter({
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-inter",
 });
+type MediaType = "newsagency" | "magazine";
+
 
 interface PositionsSectionProps {
   refreshTrigger?: number;
+    mediaType?: MediaType;
 }
 
 export default function PositionsSection({
   refreshTrigger,
+    mediaType = "newsagency",
 }: PositionsSectionProps) {
   const [positions, setPositions] = useState<AdPosition[]>([]);
   const [formData, setFormData] = useState({
@@ -42,7 +46,7 @@ export default function PositionsSection({
 
   const loadPositions = async () => {
     try {
-      const data = await adPositionsAPI.getAll();
+     const data = await adPositionsAPI.getAll(mediaType);
       console.log("Loaded positions:", data);
       setPositions(data);
     } catch (error) {
@@ -74,12 +78,15 @@ export default function PositionsSection({
 
       console.log("Creating position with multiplier:", multiplier, "label:", autoLabel);
 
-      await adPositionsAPI.create({
-        name: formData.name,
-        price_multiplier: multiplier,
-        label: autoLabel,
-        description: null,
-      });
+     await adPositionsAPI.create(
+  {
+    name: formData.name,
+    price_multiplier: multiplier,
+    label: autoLabel,
+    description: null,
+  },
+  mediaType
+);
 
       toast.success("Position added successfully!");
       setFormData({ name: "", price_multiplier: "1.0" });

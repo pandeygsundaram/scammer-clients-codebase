@@ -6,6 +6,7 @@ export interface Billboard {
   id: string;
   code: string;
   name: string;
+  description: string;          // ✅ added
   location: string;
   address: string;
   city: string;
@@ -16,19 +17,24 @@ export interface Billboard {
   size: string;
   width: number;
   height: number;
-  totalArea: number;       // total_area from backend
-  type: string;            // area_type name (Mall/Shopping Complex, etc.)
-  litType: string;         // lighting type (not in list API)
+  totalArea: number;
+  type: string;
+  litType: string;
+  mediaType?: string;             // ✅ added
   heightFromGround: number;
-  viewsPerDay: string;
+  viewsPerDay: string;           // formatted string e.g. "250K"
+  dailyImpression: number;       // ✅ raw number from location_details.daily_impression
+  monthlyImpression: number;     // ✅ raw number from location_details.monthly_impression
+  yearlyImpression: number;      // ✅ raw number from location_details.yearly_impression
   pricePerDay: number;
   pricePerMonth: number;
   discount: number;
-  gstRate: number;         // tax_percentage from price_details
-  grandTotal: number;      // grand_total from price_details
+  gstRate: number;
+  grandTotal: number;
   status: BillboardStatus;
   createdAt: string;
   imageUrl?: string;
+  images?: string[];             // ✅ all media_files urls
 }
 
 export interface BillboardFormData {
@@ -107,3 +113,71 @@ export const BILLBOARD_STATUS_CONFIG = {
     dotClass: 'bg-amber-500',
   },
 } as const;
+
+// ─── API → Billboard mapper ───────────────────────────────────────────────────
+// Call this wherever you transform raw API results into Billboard objects
+
+function formatImpressions(n: number): string {
+  if (!n) return '0';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
+  return n.toLocaleString();
+}
+
+function mapStatus(raw: string): BillboardStatus {
+  const lower = raw?.toLowerCase() ?? '';
+  if (lower === 'available') return 'available';
+  if (lower.includes('maintenance')) return 'maintenance';
+  return 'booked';
+}
+
+export function mapApiBillboard(item: any): Billboard {
+  const loc = item.location_details ?? {};
+  const price = item.price_details ?? {};
+  const dailyImpression: number = loc.daily_impression ?? 0;
+  const monthlyImpression: number = loc.monthly_impression ?? 0;
+  const yearlyImpression: number = loc.yearly_impression ?? 0;
+
+  // ✅ Extract all media_files URLs directly from the list item
+  const images: string[] = (item.media_files ?? [])
+    .map((f: any) => f.file)
+    .filter(Boolean);
+
+  const width = parseFloat(item.width ?? '0');
+  const height = parseFloat(item.height ?? '0');
+
+  return {
+    id: item.id,
+    code: item.id.slice(0, 8).toUpperCase(),
+    name: item.name,
+    description: item.description ?? '',
+    location: `${loc.address_1 ?? ''}, ${loc.city?.name ?? ''}`,
+    address: loc.address_1 ?? '',
+    city: loc.city?.name ?? '',
+    state: loc.state?.name ?? '',
+    pinCode: loc.pincode ?? '',
+    latitude: parseFloat(loc.latitude ?? '0'),
+    longitude: parseFloat(loc.longitude ?? '0'),
+    width,
+    height,
+    totalArea: parseFloat(item.total_area ?? '0'),
+    size: `${width}×${height} ft`,
+    type: loc.area_type?.name ?? '',
+   litType: item.media?.name ?? '',
+mediaType: item.media?.name ?? '',
+    heightFromGround: 0,
+    dailyImpression,
+    monthlyImpression,
+    yearlyImpression,
+    viewsPerDay: formatImpressions(dailyImpression),   // ✅ formatted from real data
+    pricePerDay: parseFloat(item.base_price ?? '0'),
+    pricePerMonth: price.base_rental_total ?? 0,
+    discount: price.discount_percentage ?? 0,
+    gstRate: price.tax_percentage ?? 18,
+    grandTotal: price.grand_total ?? 0,
+    status: mapStatus(item.current_status),
+    createdAt: item.created_at,
+    imageUrl: images[0],
+    images,                                            // ✅ full array
+  };
+}
