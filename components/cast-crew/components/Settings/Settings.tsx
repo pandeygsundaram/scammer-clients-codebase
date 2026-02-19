@@ -28,7 +28,7 @@ export function Settings() {
   useEffect(() => {
     async function loadProfile() {
       try {
-        if (!profile) {
+        if (!initialProfile) {
           const res: any = await api.get("/accounts/user-account/");
           setInitialProfile(res);
           setProfileType(res.user_type);

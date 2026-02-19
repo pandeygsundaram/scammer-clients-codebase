@@ -127,6 +127,7 @@ export function initializeEmptyFormData(): CastProfileFormData {
         youtube_channel: "",
         linkedin_page: "",
         website: "",
+        gallery: [],
         agency_showreel: "",
         other_link: "",
         images: [],
