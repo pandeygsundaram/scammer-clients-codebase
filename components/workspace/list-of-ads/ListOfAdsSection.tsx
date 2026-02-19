@@ -41,7 +41,7 @@ const inter = Inter({
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-inter",
 });
-type MediaType = "newsagency" | "magazines";
+type MediaType = "newsagency" | "magazine";
 
 interface ListOfAdsSectionProps {
   onEditFormat?: (format: AdFormat) => void;
