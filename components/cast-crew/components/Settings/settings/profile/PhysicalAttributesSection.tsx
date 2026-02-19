@@ -23,6 +23,18 @@ interface AttributeCategory {
   attributes: AttributeOption[];
 }
 
+export const VISIBLE_TATTOO_OPTIONS = [
+  { id: "yes", name: "Yes" },
+  { id: "no", name: "No" },
+  { id: "can_cover", name: "Can Cover" },
+];
+
+export const PIERCING_OPTIONS = [
+  { id: "ear_only", name: "Ear Only" },
+  { id: "none", name: "None" },
+  { id: "multiple", name: "Multiple" },
+];
+
 export function PhysicalAttributesSection({
   formData,
   onFormDataChange,
@@ -143,7 +155,9 @@ export function PhysicalAttributesSection({
               name: o.label,
             }))}
             value={formData.physical_attribute.hair_length}
-            onValueChange={(value) => handlePhysicalChange("hair_length", value)}
+            onValueChange={(value) =>
+              handlePhysicalChange("hair_length", value)
+            }
           />
 
           <SelectField
@@ -204,7 +218,7 @@ export function PhysicalAttributesSection({
           </div>
 
           {formData.physical_attribute.has_costume_details && (
-            <div className="p-4 pt-0 border-t border-dashed border-zinc-200 animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="p-4 pt-3 border-t border-dashed border-zinc-200 animate-in fade-in slide-in-from-top-1 duration-200">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <TextField
                   label="Chest / Bust (in)"
@@ -256,9 +270,9 @@ export function PhysicalAttributesSection({
                 />
                 <SelectField
                   label="Visible Tattoos"
-                  options={(attributesMap["Tattoos"] || []).map((o) => ({
+                  options={VISIBLE_TATTOO_OPTIONS.map((o) => ({
                     id: o.id,
-                    name: o.label,
+                    name: o.name,
                   }))}
                   value={formData.physical_attribute.visible_tatoo}
                   onValueChange={(value) =>
@@ -269,9 +283,9 @@ export function PhysicalAttributesSection({
                 <div className="col-span-2">
                   <SelectField
                     label="Piercings"
-                    options={(attributesMap["Piercing"] || []).map((o) => ({
+                    options={PIERCING_OPTIONS.map((o) => ({
                       id: o.id,
-                      name: o.label,
+                      name: o.name,
                     }))}
                     value={formData.physical_attribute.piercing}
                     onValueChange={(value) =>
