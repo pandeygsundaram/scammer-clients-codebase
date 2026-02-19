@@ -12,10 +12,56 @@ import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import { toast } from "sonner";
 import { Card, CardContent } from "../../ui/card";
+import Image from "next/image";
+import { Dialog, DialogContent, DialogTrigger } from "../../ui/dialog";
 
 export default function Business({ userData }: any) {
   const [addToCart, setAddToCart] = useState<any>("daily");
   const [isInCart, seIsInCart] = useState<any>(null);
+  const [isQrOpen, setIsQrOpen] = useState(false);
+
+  const entourage = {
+    personalStaff: userData?.payment_details?.logistics || [],
+    facilitiesLogistics: [], // backend doesn’t send facilities separately yet
+  };
+
+  const normalizedRates = (userData?.payment_details?.bill_rates || []).reduce(
+    (acc: any, rate: any) => {
+      if (rate.billing_type === "per_day") {
+        acc.daily = {
+          rate: Number(rate.daily_rate || 0),
+          allowance: rate.has_daily_allowance ? 0 : 0, // backend doesn't send amount yet
+          negotiable: rate.rate_is_negotiable,
+        };
+      }
+
+      if (rate.billing_type === "per_month") {
+        acc.monthly = {
+          total: Number(rate.monthly_retainer || 0),
+          days: rate.duration_days || 30,
+          allowance_per_day: rate.has_daily_allowance ? 0 : 0,
+          negotiable: rate.retainer_is_negotiable,
+        };
+      }
+
+      if (rate.billing_type === "per_project") {
+        acc.project = {
+          total: Number(rate.total_project_fee || 0),
+          days: rate.duration_days || 45,
+          allowance_per_day: rate.has_daily_allowance ? 0 : 0,
+          negotiable: rate.rate_is_negotiable,
+        };
+      }
+
+      return acc;
+    },
+    {} as {
+      daily?: any;
+      monthly?: any;
+      project?: any;
+    },
+  );
+
   return (
     <div className="space-y-10">
       {/* Work Preferences & Compensation */}
@@ -74,6 +120,7 @@ export default function Business({ userData }: any) {
             )}
           </div>
         </div>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
           {/* Per Day */}
           <div className="bg-white border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
@@ -81,7 +128,7 @@ export default function Business({ userData }: any) {
               <span className="text-xs font-semibold text-slate-900">
                 Daily Hire
               </span>
-              {userData?.billing_details?.rates?.daily?.negotiable && (
+              {normalizedRates?.daily?.negotiable && (
                 <Badge
                   variant="outline"
                   className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
@@ -95,8 +142,8 @@ export default function Business({ userData }: any) {
               <div className="text-3xl font-bold text-slate-900">
                 ₹
                 {(
-                  (userData?.billing_details?.rates?.daily?.rate || 0) +
-                  (userData?.billing_details?.rates?.daily?.allowance || 0)
+                  (normalizedRates?.daily?.rate || 0) +
+                  (normalizedRates?.daily?.allowance || 0)
                 ).toLocaleString("en-IN")}
               </div>
               <div className="text-xs text-slate-500 mt-1">per day</div>
@@ -141,7 +188,7 @@ export default function Business({ userData }: any) {
               <span className="text-xs font-semibold text-slate-900">
                 Monthly Package
               </span>
-              {userData?.billing_details?.rates?.monthly?.negotiable && (
+              {normalizedRates?.monthly?.negotiable && (
                 <Badge
                   variant="outline"
                   className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
@@ -154,16 +201,13 @@ export default function Business({ userData }: any) {
             <div className="bg-slate-50 rounded-lg p-3 mb-3">
               <div className="text-3xl font-bold text-slate-900">
                 ₹
-                {(
-                  userData?.billing_details?.rates?.monthly?.total || 0
-                ).toLocaleString("en-IN")}
+                {(normalizedRates?.monthly?.total || 0).toLocaleString("en-IN")}
               </div>
               <div className="text-xs text-slate-500 mt-1">
-                for {userData?.billing_details?.rates?.monthly?.days || 30} days
-                (₹
+                for {normalizedRates?.monthly?.days || 30} days ( ₹
                 {Math.round(
-                  (userData?.billing_details?.rates?.monthly?.total || 0) /
-                    (userData?.billing_details?.rates?.monthly?.days || 30),
+                  (normalizedRates?.monthly?.total || 0) /
+                    (normalizedRates?.monthly?.days || 30),
                 ).toLocaleString("en-IN")}
                 /day)
               </div>
@@ -206,7 +250,7 @@ export default function Business({ userData }: any) {
               <span className="text-xs font-semibold text-slate-900">
                 Complete Project
               </span>
-              {userData?.billing_details?.rates?.project?.negotiable && (
+              {normalizedRates?.project?.negotiable && (
                 <Badge
                   variant="outline"
                   className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
@@ -219,16 +263,13 @@ export default function Business({ userData }: any) {
             <div className="bg-slate-50 rounded-lg p-3 mb-3">
               <div className="text-3xl font-bold text-slate-900">
                 ₹
-                {(
-                  userData?.billing_details?.rates?.project?.total || 0
-                ).toLocaleString("en-IN")}
+                {(normalizedRates?.project?.total || 0).toLocaleString("en-IN")}
               </div>
               <div className="text-xs text-slate-500 mt-1">
-                for {userData?.billing_details?.rates?.project?.days || 45} days
-                (₹
+                for {normalizedRates?.project?.days || 45} days ( ₹
                 {Math.round(
-                  (userData?.billing_details?.rates?.project?.total || 0) /
-                    (userData?.billing_details?.rates?.project?.days || 45),
+                  (normalizedRates?.project?.total || 0) /
+                    (normalizedRates?.project?.days || 45),
                 ).toLocaleString("en-IN")}
                 /day)
               </div>
@@ -303,8 +344,8 @@ export default function Business({ userData }: any) {
               </h4>
 
               <div className="flex flex-wrap gap-1.5">
-                {userData?.personal_staff?.length ? (
-                  userData.personal_staff.map((staff: string, i: number) => (
+                {entourage.personalStaff.length ? (
+                  entourage.personalStaff.map((staff: string, i: number) => (
                     <Badge
                       key={i}
                       variant="outline"
@@ -328,8 +369,8 @@ export default function Business({ userData }: any) {
               </h4>
 
               <div className="flex flex-wrap gap-1.5">
-                {userData?.facilities_logistics?.length ? (
-                  userData.facilities_logistics.map(
+                {entourage.facilitiesLogistics.length ? (
+                  entourage.facilitiesLogistics.map(
                     (item: string, i: number) => (
                       <Badge
                         key={i}
@@ -507,17 +548,39 @@ export default function Business({ userData }: any) {
                 </div>
 
                 {/* QR */}
-                <div className="mt-4 pt-4 border-t border-dashed flex items-center gap-4">
-                  <div className="w-16 h-16 bg-white border border-slate-200 rounded flex items-center justify-center p-2">
-                    {/* <QRCode
-                                    value={`upi://pay?pa=${
-                                      userData?.billing_details?.upi_id ||
-                                      `${userData?.user?.email?.split("@")[0]}@okhdfcbank`
-                                    }&pn=${encodeURIComponent(userData?.user?.full_name || "")}`}
-                                    size={48}
-                                    level="L"
-                                  /> */}
-                  </div>
+                <div className="mt-4 pt-4 border-t border-dashed rounded-none flex items-center gap-4">
+                  <Dialog open={isQrOpen} onOpenChange={setIsQrOpen}>
+                    <DialogTrigger asChild>
+                      <button
+                        type="button"
+                        className="w-16 h-16 bg-white border rounded-none border-slate-200 flex items-center justify-center cursor-zoom-in hover:shadow-sm transition"
+                      >
+                        <Image
+                          src={userData?.billing_details?.qr_code}
+                          alt="UPI QR Code"
+                          width={112}
+                          height={112}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    </DialogTrigger>
+
+                    <DialogContent className="max-w-[90vw] sm:max-w-md p-0 bg-transparent border-0 shadow-none">
+                      <div className="relative bg-blue-900 rounded-none pb-2">
+                        <Image
+                          src={userData?.billing_details?.qr_code}
+                          alt="UPI QR Code Large"
+                          width={600}
+                          height={600}
+                          className="w-full h-auto object-contain rounded-none"
+                        />
+
+                        <div className="mt-2 text-center text-xs text-white font-medium">
+                          Scan to pay instantly
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
 
                   <div className="text-xs text-slate-500">
                     Scan QR Code for

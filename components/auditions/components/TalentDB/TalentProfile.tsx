@@ -79,24 +79,73 @@ export default function TalentProfile({
   setSelectedTalent,
 }: TalentProps) {
   const [userData, setUserData] = useState<any>(null);
-
   const [isContactOpen, setIsContactOpen] = useState(false);
+  const [orientedGallery, setOrientedGallery] = useState<
+    { image: string; orientation: "portrait" | "landscape"; index: number }[]
+  >([]);
+
+  useEffect(() => {
+    if (!userData?.gallery?.length) return;
+
+    const loadImages = async () => {
+      const results = await Promise.all(
+        userData.gallery.map(
+          (img: any, index: number) =>
+            new Promise((resolve) => {
+              const image = new window.Image();
+              image.src = img.image;
+
+              image.onload = () => {
+                resolve({
+                  ...img,
+                  index,
+                  orientation:
+                    image.height > image.width ? "portrait" : "landscape",
+                });
+              };
+
+              image.onerror = () => {
+                resolve({
+                  ...img,
+                  index,
+                  orientation: "landscape", // fallback
+                });
+              };
+            }),
+        ),
+      );
+
+      setOrientedGallery(results as any);
+    };
+
+    loadImages();
+  }, [userData?.gallery]);
 
   const { data, isLoading, isFetching } = useGetTalentByUserIdQuery(
     { user: selectedTalent.id },
     { skip: !selectedTalent?.id },
   );
 
+  const portraitPhotos = orientedGallery.filter(
+    (img) => img.orientation === "portrait",
+  );
+
+  const landscapePhotos = orientedGallery.filter(
+    (img) => img.orientation === "landscape",
+  );
+
   useEffect(() => {
     setUserData(data);
   }, [data]);
 
-  const billing_details = userData?.billing_details;
-
-  console.log("userData", userData);
-
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+
+  const lightboxImages = React.useMemo(() => {
+    const main = userData?.image ? [userData.image] : [];
+    const gallery = (userData?.gallery || []).map((g: any) => g.image);
+    return [...main, ...gallery].filter(Boolean);
+  }, [userData]);
 
   return (
     <Sheet
@@ -110,7 +159,7 @@ export default function TalentProfile({
         className="w-[90vw] sm:max-w-3xl flex flex-col p-0 h-full bg-white"
       >
         <Dialog open={isLightboxOpen} onOpenChange={setIsLightboxOpen}>
-          <DialogContent className="max-w-full w-full p-0 bg-black/95 border-none text-white overflow-hidden">
+          <DialogContent className="!max-w-[50vw] w-[50vw] p-0 bg-black/95 border-none text-white overflow-hidden">
             <DialogHeader className="sr-only">
               <DialogTitle>Photo View</DialogTitle>
               <DialogDescription>
@@ -120,59 +169,43 @@ export default function TalentProfile({
             </DialogHeader>
 
             <div className="relative w-full h-[80vh] flex items-center justify-center">
-              {/* <button
-                onClick={() => setIsLightboxOpen(false)}
-                className="absolute top-4 right-4 z-50 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
-                aria-label="Close"
-              >
-                <X className="w-6 h-6" />
-              </button> */}
+              {lightboxImages.length > 0 && (
+                <div className="relative w-full h-full rounded-lg flex items-center justify-center">
+                  {lightboxImages.length > 1 && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCurrentPhotoIndex((prev) =>
+                          prev === 0 ? lightboxImages.length - 1 : prev - 1,
+                        );
+                      }}
+                      className="absolute left-4 z-40 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                    >
+                      <ChevronLeft className="w-8 h-8" />
+                    </button>
+                  )}
 
-              {userData?.gallery.length > 0 ||
-                (userData?.image && (
-                  <div className="relative w-full h-full flex items-center justify-center">
-                    {userData?.gallery.length > 1 && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          userData?.gallery.length > 0 &&
-                            setCurrentPhotoIndex((prev) =>
-                              prev === 0
-                                ? userData?.gallery.length - 1
-                                : prev - 1,
-                            );
-                        }}
-                        className="absolute left-4 z-40 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
-                      >
-                        <ChevronLeft className="w-8 h-8" />
-                      </button>
-                    )}
+                  <img
+                    src={lightboxImages[currentPhotoIndex]}
+                    alt={`Gallery photo ${currentPhotoIndex + 1}`}
+                    className="max-w-full max-h-full object-contain select-none"
+                  />
 
-                    <img
-                      src={
-                        userData?.gallery[currentPhotoIndex] || userData?.image
-                      }
-                      alt={`Gallery photo ${currentPhotoIndex + 1}`}
-                      className="max-w-full max-h-full object-contain select-none"
-                    />
-
-                    {userData?.gallery.length > 1 && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setCurrentPhotoIndex((prev) =>
-                            prev === userData?.gallery.length - 1
-                              ? 0
-                              : prev + 1,
-                          );
-                        }}
-                        className="absolute right-4 z-40 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
-                      >
-                        <ChevronRight className="w-8 h-8" />
-                      </button>
-                    )}
-                  </div>
-                ))}
+                  {lightboxImages.length > 1 && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCurrentPhotoIndex((prev) =>
+                          prev === lightboxImages.length - 1 ? 0 : prev + 1,
+                        );
+                      }}
+                      className="absolute right-4 z-40 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+                    >
+                      <ChevronRight className="w-8 h-8" />
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </DialogContent>
         </Dialog>
@@ -192,17 +225,14 @@ export default function TalentProfile({
               <div className="flex gap-2">
                 {/* Large Featured Photo */}
                 <div
-                  className="w-64 h-80 flex-shrink-0 overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
+                  className="w-64 h-80 flex-shrink-0 overflow-hidden cursor-pointer hover:border-[#5B8DEF] transition-colors"
                   onClick={() => {
                     setCurrentPhotoIndex(0);
                     setIsLightboxOpen(true);
                   }}
                 >
                   <img
-                    src={
-                      userData?.image ||
-                      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&h=800&fit=crop"
-                    }
+                    src={userData?.image}
                     className="w-full h-full object-cover"
                     alt={userData?.user.full_name || "Talent"}
                   />
@@ -211,44 +241,48 @@ export default function TalentProfile({
                 {/* Photo Gallery Grid */}
                 <div className="flex-1 space-y-2">
                   {/* Portrait / Full Body Shots */}
-                  <div className="grid grid-cols-4 gap-2">
-                    {userData?.gallery.map((img: any, i: any) => (
-                      <div
-                        key={`portrait-${i}`}
-                        className="aspect-[3/4] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
-                        onClick={() => {
-                          setCurrentPhotoIndex(i);
-                          setIsLightboxOpen(true);
-                        }}
-                      >
-                        <img
-                          src={img}
-                          className="w-full h-full object-cover"
-                          alt="Portrait"
-                        />
-                      </div>
-                    ))}
-                  </div>
+                  {portraitPhotos.length > 0 && (
+                    <div className="grid grid-cols-4 gap-2">
+                      {portraitPhotos.map((img: any, i: number) => (
+                        <div
+                          key={`portrait-${i}`}
+                          className="aspect-[3/4] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
+                          onClick={() => {
+                            setCurrentPhotoIndex(img.index);
+                            setIsLightboxOpen(true);
+                          }}
+                        >
+                          <img
+                            src={img.image}
+                            className="w-full h-full object-cover"
+                            alt="Portrait"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Landscape Shots */}
-                  <div className="grid grid-cols-2 gap-2">
-                    {userData?.gallery.map((img: any, i: any) => (
-                      <div
-                        key={`landscape-${i}`}
-                        className="aspect-[16/10] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
-                        onClick={() => {
-                          setCurrentPhotoIndex(i + 4);
-                          setIsLightboxOpen(true);
-                        }}
-                      >
-                        <img
-                          src={img}
-                          className="w-full h-full object-cover"
-                          alt="Landscape"
-                        />
-                      </div>
-                    ))}
-                  </div>
+                  {landscapePhotos.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {landscapePhotos.map((img: any, i: number) => (
+                        <div
+                          key={`landscape-${i}`}
+                          className="aspect-[16/10] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
+                          onClick={() => {
+                            setCurrentPhotoIndex(img.index);
+                            setIsLightboxOpen(true);
+                          }}
+                        >
+                          <img
+                            src={img.image}
+                            className="w-full h-full object-cover"
+                            alt="Landscape"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {userData?.gallery.length > 3 && (
                     <button className="text-sm text-[#5B8DEF] hover:underline text-left font-medium">
@@ -315,8 +349,7 @@ export default function TalentProfile({
                 </div>
 
                 {/* Right: Social Media & Action Buttons */}
-                <div className="flex flex-col gap-4 min-w-[180px]">
-                  {/* Social Media Section */}
+                {/* <div className="flex flex-col gap-4 min-w-[180px]">
                   <div className="flex items-center gap-3">
                     <button className="w-8 h-8 rounded-full bg-zinc-600 flex items-center justify-center hover:bg-zinc-700 transition-colors">
                       <Share2 className="w-3.5 h-3.5 text-white" />
@@ -342,7 +375,6 @@ export default function TalentProfile({
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
                   <div className="flex flex-col gap-2">
                     <Button
                       variant="outline"
@@ -351,24 +383,12 @@ export default function TalentProfile({
                       Add to List
                     </Button>
                     <Button
-                      className="w-full bg-[#5B8DEF] hover:bg-[#4A7BD8] text-white font-semibold"
-                      onClick={() =>
-                        // contactedIds.includes(userData?.id ?? -1)
-                        //   ? openChat()
-                        //   : setIsContactOpen(true)
-                        {
-                          return;
-                        }
-                      }
-                    >
-                      {/* {contactedIds.includes(userData?.id ?? -1) */}
-                      {/* ? "Open Chat" */}
-                      {/* :  */}
+                      className="w-full bg-[#5B8DEF] hover:bg-[#4A7BD8] text-white font-semibold">
+                      
                       Send Msg
-                      {/* } */}
                     </Button>
                   </div>
-                </div>
+                </div> */}
               </div>
             </div>
 
