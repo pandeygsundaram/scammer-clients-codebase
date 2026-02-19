@@ -11,9 +11,11 @@ const inter = Inter({
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-inter",
 });
+type MediaType = "newsagency" | "magazine";
 
 interface AdFormatListProps {
   refreshTrigger?: number;
+    mediaType?: MediaType;
 }
 
 // ── Helper: get category badge color ───────────────────────────
@@ -49,7 +51,7 @@ function getCategoryColor(category: string): string {
   return 'bg-slate-100 text-slate-700 border-slate-200';
 }
 
-export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
+export default function AdFormatList({ refreshTrigger,  mediaType = "newsagency", }: AdFormatListProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -64,7 +66,12 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
       console.log("AdFormatList: Loading formats...");
       setLoading(true);
 
-      const data = await adFormatsAPI.getRecent(10);
+const data = await adFormatsAPI.getRecent(10);
+
+const filtered = data.filter(
+  (f) => (f.media_type || "newsagency") === mediaType
+);
+
       console.log("AdFormatList: Loaded", data.length, "formats");
 
       // Log first format to debug structure
@@ -77,19 +84,20 @@ export default function AdFormatList({ refreshTrigger }: AdFormatListProps) {
       }
 
       // Sort by ID descending (newest first)
-      const sorted = [...data].sort((a, b) => {
-        const idA = String(a.id);
-        const idB = String(b.id);
-        
-        const numA = Number(idA);
-        const numB = Number(idB);
-        
-        if (!isNaN(numA) && !isNaN(numB)) {
-          return numB - numA;
-        }
-        
-        return idB.localeCompare(idA);
-      });
+   const sorted = [...filtered].sort((a, b) => {
+  const idA = String(a.id);
+  const idB = String(b.id);
+
+  const numA = Number(idA);
+  const numB = Number(idB);
+
+  if (!isNaN(numA) && !isNaN(numB)) {
+    return numB - numA;
+  }
+
+  return idB.localeCompare(idA);
+});
+
 
       console.log("AdFormatList: Sorted", sorted.length, "formats");
       setFormats(sorted);

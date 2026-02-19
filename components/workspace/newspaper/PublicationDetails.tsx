@@ -27,6 +27,8 @@ export interface PublicationDetailsData {
   description: string;
   logo: string;
 }
+type MediaType = "newsagency" | "magazine";
+
 
 interface Language {
   id: string;
@@ -38,6 +40,7 @@ interface PublicationDetailsProps {
   onUpdate?: (details: PublicationDetailsData) => void;
   initialData?: PublicationDetailsData;
   isInitialSetup?: boolean;
+    mediaType?: MediaType;
 }
 
 export function PublicationDetails({
@@ -45,6 +48,7 @@ export function PublicationDetails({
   onUpdate,
   initialData,
   isInitialSetup = false,
+   mediaType = "newsagency",
 }: PublicationDetailsProps) {
   const [formData, setFormData] = useState<PublicationDetailsData>(
     initialData || {
@@ -236,7 +240,7 @@ const handleInputChange = (field: keyof PublicationDetailsData, value: string) =
       console.log("📤 Submitting publication details:", apiPayload);
 
       const updatedProfile =
-        await agencyProfileAPI.updatePublicationDetails(apiPayload);
+        await agencyProfileAPI.updatePublicationDetails(apiPayload, mediaType);
 
       console.log("✅ Profile updated successfully:", updatedProfile);
       // Extract language name and ID from response
