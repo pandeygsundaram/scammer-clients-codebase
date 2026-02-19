@@ -37,7 +37,7 @@ export const accountServicesAPI = {
           headers: {
             'Content-Type': 'application/json',
           },
-          cache: 'no-store', // Disable caching for fresh data
+          cache: 'no-store',
         }
       );
 
@@ -69,72 +69,101 @@ export const ACCOUNT_TYPE_IDS = {
 };
 
 /**
- * Map service names/tags to their corresponding workspace routes
- * This determines where users go after completing onboarding based on what service they selected
+ * Map service names/tags to their corresponding workspace routes.
+ * This determines where users go after completing onboarding.
+ *
+ * Flow:
+ *   Newspaper selected  → /workspace  (newspaper workspace)
+ *   Hoarding selected   → /workspace/hoardings  (hoarding workspace)
  */
 export const getWorkspaceRouteForService = (serviceName: string, tags: string[] = []): string => {
   const normalizedName = serviceName.toLowerCase().trim();
   const normalizedTags = tags.map(tag => tag.toLowerCase().trim());
-  
+
   console.log('Getting workspace route for service:', serviceName);
   console.log('Normalized name:', normalizedName);
   console.log('Tags:', tags);
-  
-  // Check tags first for specific identifiers
+
+  // ─── Check tags first ──────────────────────────────
+
   // PRO = Web Portal workspace
   if (normalizedTags.includes('pro')) {
     console.log('Service has PRO tag → routing to web-portal workspace');
     return '/workspace/web-portal';
   }
-  
-  // AD = Agency workspace (if you have one)
+
+  // AD = Agency workspace
   if (normalizedTags.includes('ad') || normalizedTags.includes('agency')) {
     console.log('Service has AD/Agency tag → routing to agency workspace');
     return '/workspace/agency';
   }
-  
-  // Check service name patterns
+
+  // Hoarding / Billboard / Outdoor tags
+  if (
+    normalizedTags.includes('hoarding') ||
+    normalizedTags.includes('billboard') ||
+    normalizedTags.includes('outdoor') ||
+    normalizedTags.includes('ooh')
+  ) {
+    console.log('Service has hoarding/outdoor tag → routing to hoarding workspace');
+    return '/workspace/hoardings';
+  }
+
+  // ─── Check service name patterns ───────────────────
+
   const serviceRouteMap: { [key: string]: string } = {
-    // Web Portal / PRO services
+    // ── Hoarding / Billboard / Outdoor services ──
+    'hoarding': '/workspace/hoardings',
+    'hoardings': '/workspace/hoardings',
+    'billboard': '/workspace/hoardings',
+    'billboards': '/workspace/hoardings',
+    'outdoor advertising': '/workspace/hoardings',
+    'outdoor marketing': '/workspace/hoardings',
+    'outdoor media': '/workspace/hoardings',
+    'ooh': '/workspace/hoardings',
+    'ooh media': '/workspace/hoardings',
+    'out of home': '/workspace/hoardings',
+    'transit media': '/workspace/hoardings',
+
+    // ── Web Portal / PRO services ──
     'pro ad agency': '/workspace/web-portal',
     'pro ad': '/workspace/web-portal',
     'web portal': '/workspace/web-portal',
     'webportal': '/workspace/web-portal',
     'digital marketing': '/workspace/web-portal',
-    
-    // Agency services
+
+    // ── Agency services ──
     'ad agency': '/workspace/agency',
     'advertising agency': '/workspace/agency',
     'marketing agency': '/workspace/agency',
-    
-    // Traditional marketing (default workspace)
+
+    // ── Traditional / Newspaper (default workspace) ──
+    'newspaper': '/workspace',
     'print marketing': '/workspace',
     'broadcast marketing': '/workspace',
-    'outdoor marketing': '/workspace',
-    'transit media': '/workspace',
-    
-    // Social media
+
+    // ── Social media ──
     'social media': '/workspace/social-media',
     'influencer': '/workspace',
-    
-    // Default for marketing
+
+    // ── Fallback ──
     'marketing': '/workspace',
   };
-  
+
   // Try exact match first
   if (serviceRouteMap[normalizedName]) {
     console.log('Exact match found → routing to:', serviceRouteMap[normalizedName]);
     return serviceRouteMap[normalizedName];
   }
-  
-  // Try partial match
+
+  // Try partial match (check if the service name contains any key)
   for (const [key, route] of Object.entries(serviceRouteMap)) {
     if (normalizedName.includes(key)) {
       console.log(`Partial match found (${key}) → routing to:`, route);
       return route;
     }
   }
-  
+
   // Default route
   console.log('No specific match → routing to default workspace');
   return '/workspace';
@@ -142,31 +171,38 @@ export const getWorkspaceRouteForService = (serviceName: string, tags: string[] 
 
 /**
  * Get workspace route based on service tags
- * Alternative function that focuses primarily on tags
  */
 export const getWorkspaceRouteByTags = (tags: string[]): string => {
   const normalizedTags = tags.map(tag => tag.toLowerCase().trim());
-  
+
   console.log('Getting workspace route by tags:', tags);
-  
-  // Priority order matters!
+
   if (normalizedTags.includes('pro')) {
     return '/workspace/web-portal';
   }
-  
+
   if (normalizedTags.includes('ad') || normalizedTags.includes('agency')) {
     return '/workspace/agency';
   }
-  
+
+  if (
+    normalizedTags.includes('hoarding') ||
+    normalizedTags.includes('billboard') ||
+    normalizedTags.includes('outdoor') ||
+    normalizedTags.includes('ooh')
+  ) {
+    return '/workspace/hoardings';
+  }
+
   if (normalizedTags.includes('digital') || normalizedTags.includes('webportal')) {
     return '/workspace/web-portal';
   }
-  
+
   if (normalizedTags.includes('print') || normalizedTags.includes('broadcast')) {
     return '/workspace';
   }
-  
-  // Default
+
   return '/workspace';
 };
+
 export { userProfileAPI };
