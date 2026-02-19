@@ -41,11 +41,13 @@ const inter = Inter({
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-inter",
 });
+type MediaType = "newsagency" | "magazines";
 
 interface ListOfAdsSectionProps {
   onEditFormat?: (format: AdFormat) => void;
   onSwitchToManageSettings?: () => void;
   refreshTrigger?: number;
+    mediaType?: MediaType;
 }
 
 interface DeleteDialogState {
@@ -58,6 +60,7 @@ export default function ListOfAdsSection({
   onEditFormat,
   onSwitchToManageSettings,
   refreshTrigger = 0,
+   mediaType = "newsagency",
 }: ListOfAdsSectionProps) {
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [filteredFormats, setFilteredFormats] = useState<AdFormat[]>([]);
@@ -84,7 +87,7 @@ export default function ListOfAdsSection({
   const loadFormats = async () => {
     try {
       setLoading(true);
-      const data = await adFormatsAPI.getAll();
+      const data = await adFormatsAPI.getAll(mediaType);
       setFormats(data);
       setFilteredFormats(data);
     } catch (error) {
