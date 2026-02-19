@@ -4,7 +4,7 @@ import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setActiveTab } from "@/components/cast-crew/redux/castCrewSlice";
 import Alljobs from "./Alljobs";
 import MyApplications from "./MyApplications";
-import InterestCard from "./InterestCard";
+// import InterestCard from "./InterestCard";
 import IntrestedInYou from "./IntrestedInYou";
 
 export default function Auditionjobs() {
