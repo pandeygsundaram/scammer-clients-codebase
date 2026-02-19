@@ -16,8 +16,8 @@ type UpdateOfferStatusPayload = {
     formData: FormData; // for file upload support
 };
 
-export const auditionApi = createApi({
-    reducerPath: "auditionApi",
+export const auditionApiCastCrew = createApi({
+    reducerPath: "auditionApiCastCrew",
     baseQuery: fakeBaseQuery(),
     endpoints: (builder) => ({
         getAuditions: builder.query<any, AuditionParams>({
@@ -73,4 +73,4 @@ export const auditionApi = createApi({
 
 export const { useGetAuditionsQuery,
     useGetOfferListingsQuery,
-    useUpdateOfferStatusMutation, } = auditionApi;
+    useUpdateOfferStatusMutation, } = auditionApiCastCrew;

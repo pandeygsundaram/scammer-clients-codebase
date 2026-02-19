@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,76 +10,140 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Archive,
   Calendar,
-  Copy,
   Download,
   Edit,
   Eye,
   MoreVertical,
-  Pause,
   Send,
   Share2,
   Trash2,
 } from "lucide-react";
 import React from "react";
+import { useDeleteAuditionMutation } from "@/components/auditions/api/auditionApi";
+import { useAppSelector } from "@/shared/store/hooks";
+import { routerServerGlobal } from "next/dist/server/lib/router-utils/router-server-context";
+import { useRouter } from "next/navigation";
 
-export default function QuickActions() {
+interface QuickActionsProps {
+  IMdetail?: boolean;
+  audition: string;
+  setViewMode: (val: boolean) => void;
+  setDeadline: (val: boolean) => void;
+}
+
+export default function QuickActions({
+  IMdetail,
+  audition,
+  setViewMode,
+  setDeadline,
+}: QuickActionsProps) {
+  const [deleteAudition, { isLoading: isDeleting }] =
+    useDeleteAuditionMutation();
+
+  const { selectedMovie } = useAppSelector((state) => state.audition);
+
+  async function handleDelete() {
+    // const confirmed = window.confirm(
+    //   "Are you sure you want to delete this audition? This action cannot be undone.",
+    // );
+
+    // if (!confirmed) return;
+
+    console.log("deleting..");
+
+    try {
+      await deleteAudition({ auditionId: audition }).unwrap();
+      // Optional: toast.success("Audition deleted");
+    } catch (error) {
+      console.error("❌ Failed to delete audition", error);
+      // Optional: toast.error("Failed to delete audition");
+    }
+  }
+
+  async function shareLink() {
+    if (!selectedMovie?.id || !audition) return;
+
+    const url = `${window.location.origin}/cast-crew/audition-jobs/${selectedMovie.id}?role=${audition}`;
+
+    if (navigator.share) {
+      await navigator.share({
+        title: "Audition Link",
+        text: "Check out this audition",
+        url,
+      });
+
+      console.log("URL", url);
+    } else {
+      await navigator.clipboard.writeText(url);
+      // toast.success("Link copied");
+    }
+  }
+
   return (
+    <div className={`${IMdetail ? "w-[3%]" : "w-full"}`}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="w-full">
+          <Button
+            variant="outline"
+            size="sm"
+            className={`${!IMdetail && "w-full"}`}
+          >
             <MoreVertical className="w-3.5 h-3.5 mr-1.5" />
-            Actions
+            {!IMdetail && "Actions"}
           </Button>
         </DropdownMenuTrigger>
+
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuLabel className="text-xs">
             Quick Actions
           </DropdownMenuLabel>
-          <DropdownMenuItem>
+
+          <DropdownMenuItem onClick={() => setViewMode(true)}>
             <Eye className="w-4 h-4 mr-2" />
             View Details
           </DropdownMenuItem>
+
           <DropdownMenuItem>
             <Edit className="w-4 h-4 mr-2" />
             Edit Audition
           </DropdownMenuItem>
+
           <DropdownMenuItem>
             <Send className="w-4 h-4 mr-2" />
             Message Applicants
           </DropdownMenuItem>
-          <DropdownMenuItem>
+
+          <DropdownMenuItem onClick={() => setDeadline(true)}>
             <Calendar className="w-4 h-4 mr-2" />
             Extend Deadline
           </DropdownMenuItem>
+
           <DropdownMenuSeparator />
-          <DropdownMenuItem>
-            <Copy className="w-4 h-4 mr-2" />
-            Duplicate Audition
-          </DropdownMenuItem>
-          <DropdownMenuItem>
+
+          <DropdownMenuItem onClick={() => shareLink()}>
             <Share2 className="w-4 h-4 mr-2" />
             Share Link
           </DropdownMenuItem>
+
           <DropdownMenuItem>
             <Download className="w-4 h-4 mr-2" />
             Export Applications
           </DropdownMenuItem>
+
           <DropdownMenuSeparator />
-          <DropdownMenuItem>
-            <Pause className="w-4 h-4 mr-2" />
-            Pause Audition
-          </DropdownMenuItem>
-          <DropdownMenuItem>
-            <Archive className="w-4 h-4 mr-2" />
-            Archive
-          </DropdownMenuItem>
-          <DropdownMenuItem className="text-red-600">
+
+          {/* Delete */}
+          <DropdownMenuItem
+            onClick={() => handleDelete()}
+            disabled={isDeleting}
+            className="text-red-600 focus:text-red-600 data-[disabled]:opacity-60"
+          >
             <Trash2 className="w-4 h-4 mr-2" />
-            Delete
+            {isDeleting ? "Deleting…" : "Delete"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+    </div>
   );
 }

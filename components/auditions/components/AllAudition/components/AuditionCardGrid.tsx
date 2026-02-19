@@ -1,3 +1,5 @@
+"use client";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@radix-ui/react-checkbox";
 import {
@@ -25,6 +27,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import QuickActions from "./QuickActions";
+import RoleDetailsDrawer from "@/components/cast-crew/components/Audition&jobs/RoleDetailsDrawer";
+import { useEffect, useState } from "react";
+import { api } from "@/shared/lib/api/client";
+import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
+import { setSelectedAuditionId } from "@/components/auditions/redux/auditionSlice";
+import { useRouter, useSearchParams } from "next/navigation";
+import ExtendDeadline from "./ExtendDeadline";
+import { useAuditionTab } from "@/components/auditions/lib/hooks";
 
 // Grid Card Component - Updated for real data
 export default function AuditionCardGrid({
@@ -37,9 +47,25 @@ export default function AuditionCardGrid({
   onToggleFeatured,
   onNavigateToPipeline,
 }: any) {
-  /* -----------------------------
-     Derived values from real API
-  ------------------------------ */
+  const [viewMode, setViewMode] = useState(false);
+  const [deadline, setDeadline] = useState(false);
+  const [role, setRole] = useState(null);
+
+  const { setAuditionTab } = useAuditionTab();
+
+  const fetchRoleDetails = async (roleId: string) => {
+    return api.getWithParams("/audition-projects/audition-role-listing/", {
+      role: roleId,
+    });
+  };
+
+  useEffect(() => {
+    async function fetchRole() {
+      const res: any = await fetchRoleDetails(audition.id);
+      setRole(res);
+    }
+    viewMode === true && fetchRole();
+  }, [viewMode]);
 
   const isCrew = audition.type?.toLowerCase().includes("crew");
 
@@ -50,10 +76,6 @@ export default function AuditionCardGrid({
   const totalApplications = audition.no_of_application ?? 0;
   const shortlisted = audition.shortlisted ?? 0;
 
-  /* -----------------------------
-     Health status (logic unchanged)
-     Uses only real fields
-  ------------------------------ */
   const getHealthStatus = () => {
     if (!endDate) {
       return {
@@ -91,6 +113,8 @@ export default function AuditionCardGrid({
   };
 
   const health = getHealthStatus();
+
+  const dispatch = useAppDispatch();
 
   return (
     <Card
@@ -203,13 +227,31 @@ export default function AuditionCardGrid({
           <Button
             size="sm"
             className="w-full bg-blue-600 hover:bg-blue-700"
-            onClick={() => onNavigateToPipeline?.(audition.id)}
+            onClick={() => {
+              setAuditionTab("pipeline");
+              dispatch(setSelectedAuditionId(audition.id));
+            }}
           >
             <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
             Go to Pipeline
           </Button>
 
-          <QuickActions />
+          {viewMode && (
+            <RoleDetailsDrawer setViewMode={setViewMode} role={role} />
+          )}
+
+          {deadline && (
+            <ExtendDeadline
+              auditionId={audition.id}
+              setDeadline={setDeadline}
+            />
+          )}
+
+          <QuickActions
+            audition={audition.id}
+            setDeadline={setDeadline}
+            setViewMode={setViewMode}
+          />
         </div>
       </CardContent>
     </Card>
