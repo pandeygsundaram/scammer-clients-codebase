@@ -1,13 +1,39 @@
 import React from "react";
 import { Card, CardContent } from "../../ui/card";
-import { ABOUT_FIELDS, PHYSICAL_FIELDS } from "../constants";
+import { ABOUT_FIELDS, PHYSICAL_FIELDS, SOCIAL_LINKS } from "../constants";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
-import { ExternalLink } from "lucide-react";
 
 export default function Overview({ userData }: any) {
+  const hasValue = (v: any) => {
+    if (v === null || v === undefined) return false;
+    if (typeof v === "string" && v.trim() === "") return false;
+    if (Array.isArray(v) && v.length === 0) return false;
+    return true;
+  };
+
+  const visibleLinks = SOCIAL_LINKS.filter((item) => {
+    const url = item.getUrl(userData);
+    return hasValue(url);
+  });
+
+  const unions = userData?.union
+    ? Array.isArray(userData.union)
+      ? userData.union
+      : [userData.union]
+    : [];
+
+  const hasUnionData = unions.some(
+    (u: any) =>
+      u?.primary_membership ||
+      u?.membership_number ||
+      u?.status ||
+      u?.role ||
+      u?.agent_details,
+  );
+
   return (
-    <div className="space-y-12">
+    <div className="space-y-6">
       {/* Professional Bio & Basic Details */}
       <section id="about" className="max-w-5xl">
         <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
@@ -28,12 +54,9 @@ export default function Overview({ userData }: any) {
 
                 const value = field.get(userData);
 
-                // Skip empty fields
-                if (!value || (Array.isArray(value) && value.length === 0)) {
-                  return null;
-                }
+                if (value === null || value === undefined) return null;
+                if (Array.isArray(value) && value.length === 0) return null;
 
-                // Union & Memberships (badges)
                 if (field.isBadges) {
                   return (
                     <div key={field.key} className="col-span-2">
@@ -55,7 +78,6 @@ export default function Overview({ userData }: any) {
                   );
                 }
 
-                // Normal fields
                 return (
                   <div key={field.key}>
                     <span className="text-[11px] font-bold uppercase text-slate-400 block mb-1">
@@ -84,12 +106,16 @@ export default function Overview({ userData }: any) {
               {PHYSICAL_FIELDS.map((field) => {
                 const value = field.get(userData);
 
-                // 👇 Skip if value is missing / empty / placeholder
-                if (!value || value === "N/A") return null;
+                // 👇 Proper skip logic (null-safe)
+                if (value === null || value === undefined || value === "")
+                  return null;
 
                 return (
-                  <div key={field.key} className="p-4 bg-slate-50/30">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                  <div
+                    key={field.key}
+                    className="p-4 bg-slate-50/30 hover:bg-slate-100/60 transition-colors"
+                  >
+                    <span className="text-[10px] uppercase font-bold tracking-wide text-slate-400 block mb-1">
                       {field.label}
                     </span>
                     <span className="font-semibold text-slate-900">
@@ -104,189 +130,139 @@ export default function Overview({ userData }: any) {
       )}
 
       {/* Social Media & Links */}
-      {userData?.website && (
+      {visibleLinks.length > 0 && (
         <section id="social-media">
           <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
             Social Media & Links
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Portfolio Website */}
-            {userData?.website && (
-              <Button
-                variant="outline"
-                className="h-12 justify-start gap-3 bg-white hover:bg-slate-50 border-slate-200"
-                onClick={() => window.open(userData.website, "_blank")}
-              >
-                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
-                  <ExternalLink className="w-4 h-4 text-slate-600" />
-                </div>
-                <div className="text-left">
-                  <div className="text-sm font-medium text-slate-900">
-                    Portfolio Website
-                  </div>
-                  <div className="text-[10px] text-slate-500">View Work</div>
-                </div>
-              </Button>
-            )}
+            {visibleLinks.map((item) => {
+              const url = item.getUrl(userData);
+              const Icon = item.icon;
+              const sub =
+                typeof item.subLabel === "function"
+                  ? item.subLabel(userData)
+                  : item.subLabel;
 
-            {/* Instagram */}
-            {userData?.instagram && (
-              <Button
-                variant="outline"
-                className="h-12 justify-start gap-3 bg-white hover:bg-pink-50 border-slate-200 hover:border-pink-200 group"
-                onClick={() =>
-                  window.open(
-                    userData.instagram.startsWith("http")
-                      ? userData.instagram
-                      : `https://instagram.com/${userData.instagram.replace("@", "")}`,
-                    "_blank",
-                  )
-                }
-              >
-                <div className="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center group-hover:bg-pink-100">
-                  <ExternalLink className="w-4 h-4 text-pink-600" />
-                </div>
-                <div className="text-left">
-                  <div className="text-sm font-medium text-slate-900 group-hover:text-pink-700">
-                    Instagram
+              return (
+                <Button
+                  key={item.key}
+                  variant="outline"
+                  className={`h-12 justify-start gap-3 bg-white border-slate-200 group ${item.hoverBg} ${item.hoverBorder}`}
+                  onClick={() => window.open(url, "_blank")}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${item.accentBg} ${item.accentHoverBg}`}
+                  >
+                    <Icon className={`w-4 h-4 ${item.accentColor}`} />
                   </div>
-                  <div className="text-[10px] text-slate-500 group-hover:text-pink-600">
-                    @{userData.instagram.replace("@", "")}
-                  </div>
-                </div>
-              </Button>
-            )}
 
-            {userData?.whatsapp_number && (
-              <Button
-                variant="outline"
-                className="h-12 justify-start gap-3 bg-white hover:bg-pink-50 border-slate-200 hover:border-pink-200 group"
-                onClick={() =>
-                  window.open(
-                    userData.instagram.startsWith("http")
-                      ? userData.instagram
-                      : `https://instagram.com/${userData.instagram.replace("@", "")}`,
-                    "_blank",
-                  )
-                }
-              >
-                <div className="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center group-hover:bg-pink-100">
-                  <ExternalLink className="w-4 h-4 text-pink-600" />
-                </div>
-                <div className="text-left">
-                  <div className="text-sm font-medium text-slate-900 group-hover:text-pink-700">
-                    Instagram
+                  <div className="text-left">
+                    <div className="text-sm font-medium text-slate-900">
+                      {item.label}
+                    </div>
+                    {hasValue(sub) && (
+                      <div className="text-[10px] text-slate-500">{sub}</div>
+                    )}
                   </div>
-                  <div className="text-[10px] text-slate-500 group-hover:text-pink-600">
-                    @{userData.instagram.replace("@", "")}
-                  </div>
-                </div>
-              </Button>
-            )}
+                </Button>
+              );
+            })}
           </div>
         </section>
       )}
 
       {/* Union & Membership */}
       {userData?.union?.length && (
-        <section id="union">
-          <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
-            Union & Membership
-          </h3>
+        <div className="bg-white border border-zinc-200 rounded-xl shadow-sm">
+          {/* Union Affiliations */}
+          {hasUnionData && (
+            <section id="union">
+              <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
+                Union & Membership
+              </h3>
 
-          <div className="bg-white border border-zinc-200 rounded-xl shadow-sm">
-            {/* Union Affiliations */}
-            {userData.union && (
-              <div className="p-5 border-b border-zinc-100">
-                <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
-                  Union Affiliations
-                </h4>
+              <div className="bg-white border border-zinc-200 rounded-xl shadow-sm">
+                <div className="p-5 border-b border-zinc-100">
+                  <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
+                    Union Affiliations
+                  </h4>
 
-                <div className="space-y-2 mb-4">
-                  {userData?.union?.length ? (
-                    userData.union.map((u: any) => (
+                  {/* Union Badges */}
+                  <div className="space-y-2 mb-4">
+                    {unions.some((u: any) => u?.primary_membership) ? (
+                      unions
+                        .filter((u: any) => u?.primary_membership)
+                        .map((u: any) => (
+                          <div
+                            key={u.id}
+                            className="flex items-center gap-2 text-sm"
+                          >
+                            <Badge
+                              variant="outline"
+                              className="bg-blue-50 border-blue-200 text-blue-700 text-xs font-semibold"
+                            >
+                              <span className="text-zinc-600">
+                                {u.primary_membership}
+                              </span>
+                            </Badge>
+                          </div>
+                        ))
+                    ) : (
+                      <span className="text-sm text-zinc-500">
+                        No union affiliations
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Membership Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {unions.map((u: any) => (
                       <div
                         key={u.id}
-                        className="flex items-center gap-2 text-sm"
+                        className="border rounded-lg p-3 bg-zinc-50 space-y-2"
                       >
-                        <Badge
-                          variant="outline"
-                          className="bg-blue-50 border-blue-200 text-blue-700 text-xs font-semibold"
-                        >
-                          <span className="text-zinc-600">
-                            {u.primary_membership}
-                          </span>
-                        </Badge>
+                        <div>
+                          <div className="text-xs text-zinc-500 mb-1">
+                            Membership ID
+                          </div>
+                          <div className="text-xs font-mono font-semibold text-zinc-900">
+                            {u?.membership_number || "—"}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="text-xs text-zinc-500 mb-1">
+                            Status
+                          </div>
+                          <Badge
+                            className={
+                              u?.status === "active"
+                                ? "bg-green-500 text-white text-xs"
+                                : "bg-zinc-400 text-white text-xs"
+                            }
+                          >
+                            {u?.status || "Unknown"}
+                          </Badge>
+                        </div>
+
+                        <div>
+                          <div className="text-xs text-zinc-500 mb-1">
+                            Category
+                          </div>
+                          <div className="text-sm font-semibold text-zinc-900">
+                            {u?.role || "—"}
+                          </div>
+                        </div>
                       </div>
-                    ))
-                  ) : (
-                    <span className="text-sm text-zinc-500">
-                      No union affiliations
-                    </span>
-                  )}
-                </div>
-
-                {/* Membership Details */}
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <div className="text-xs text-zinc-500 mb-1">
-                      Membership ID
-                    </div>
-                    <div className="text-xs font-mono font-semibold text-zinc-900 bg-zinc-50 px-2 py-1 rounded">
-                      {userData?.union?.membership_number || "—"}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-xs text-zinc-500 mb-1">Status</div>
-                    <Badge
-                      className={
-                        userData?.union?.status === "active"
-                          ? "bg-green-500 text-white text-xs"
-                          : "bg-zinc-400 text-white text-xs"
-                      }
-                    >
-                      {userData?.union?.status || "Unknown"}
-                    </Badge>
-                  </div>
-
-                  <div>
-                    <div className="text-xs text-zinc-500 mb-1">Category</div>
-                    <div className="text-sm font-semibold text-zinc-900">
-                      {userData?.union?.role || "—"}
-                    </div>
+                    ))}
                   </div>
                 </div>
               </div>
-            )}
-
-            {/* Industry Affiliations */}
-            {/* <div className="p-5 border-b border-zinc-100">
-                            <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
-                              Industry Affiliations
-                            </h4>
-
-                            <div className="flex flex-wrap gap-2">
-                              {userData?.industry?.length ? (
-                                userData.industry.map((i: string) => (
-                                  <Badge
-                                    key={i}
-                                    variant="outline"
-                                    className="bg-amber-50 border-amber-200 text-amber-700 text-xs"
-                                  >
-                                    {i}
-                                  </Badge>
-                                ))
-                              ) : (
-                                <span className="text-xs text-zinc-500">
-                                  Not specified
-                                </span>
-                              )}
-                            </div>
-                          </div> */}
-          </div>
-        </section>
+            </section>
+          )}
+        </div>
       )}
     </div>
   );

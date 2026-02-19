@@ -124,7 +124,7 @@ export default function GridCard({
     //   })}
     // </div>
 
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 font-medium md:grid-cols-2 lg:grid-cols-4 gap-4">
       {talents.map((talent: any) => {
         const name = talent.screen_name?.trim() || "Unnamed";
 
@@ -156,17 +156,28 @@ export default function GridCard({
         return (
           <Card
             key={talent.id}
-            className="group overflow-hidden hover:shadow-lg transition-all duration-300 border cursor-pointer"
+            className="group overflow-hidden gap-0 hover:shadow-lg transition-all duration-300 border cursor-pointer"
             onClick={() => setSelectedTalent(talent)}
           >
             {/* Image */}
-            <div className="relative w-full h-64 bg-zinc-100 overflow-hidden">
+            <div className="relative w-full h-64 bg-zinc-100 overflow-hidden group">
               <img
                 src={photo}
                 alt={name}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 loading="lazy"
               />
+
+              <Badge
+                variant="secondary"
+                className={`absolute top-2.5 right-2.5 z-50 text-[12px] px-2 py-0.5 shadow-sm backdrop-blur-sm ${
+                  type === "Cast"
+                    ? "bg-blue-100/90 text-blue-700 border-blue-200"
+                    : "bg-purple-100/90 text-purple-700 border-purple-200"
+                }`}
+              >
+                {type}
+              </Badge>
             </div>
 
             <CardContent className="p-3">
@@ -174,20 +185,9 @@ export default function GridCard({
               <div className="flex items-start justify-between gap-2 mb-1">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                    <h3 className="font-semibold text-lg text-zinc-900 leading-tight truncate">
+                    <h3 className="font-medium text-lg text-zinc-900 leading-tight truncate">
                       {name}
                     </h3>
-
-                    <Badge
-                      variant="secondary"
-                      className={`text-[10px] px-2 py-0.5 flex-shrink-0 ${
-                        type === "Cast"
-                          ? "bg-blue-100 text-blue-700 border-blue-200"
-                          : "bg-purple-100 text-purple-700 border-purple-200"
-                      }`}
-                    >
-                      {type}
-                    </Badge>
                   </div>
                 </div>
               </div>
