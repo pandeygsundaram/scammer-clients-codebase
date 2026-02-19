@@ -247,3 +247,91 @@ export async function handleForm(
 
   return res.data;
 }
+
+export type AuditionListItem = {
+  id: string;
+  type: string;
+  title: string;
+  experience_level: string;
+  num_of_opening: number;
+  description: string | null;
+  project_setup: {
+    id: string;
+    project_name: string;
+    movie: {
+      id: string;
+      title: string;
+    };
+    created_at?: string; // optional (not present in detail API)
+  };
+  payment: {
+    id: string;
+    payment_basis: {
+      id: string;
+      name: string;
+      code: string;
+      description: string | null;
+    };
+    total_amount: string;
+    rate_negotiable: boolean;
+    payment_description: string | null;
+  };
+  audition_end_date: string | null;
+  no_of_application?: number;
+  shortlisted?: number;
+  created_at?: string;
+};
+
+
+export function normalizeAuditionDetailToListItem(detail: any): AuditionListItem {
+  return {
+    id: detail.id,
+
+    // normalize type (API gives enum like cast_actor)
+    type:
+      detail.type === "cast_actor"
+        ? "Cast / Actor"
+        : detail.type === "crew_technician"
+          ? "Crew / Technician"
+          : detail.type || "",
+
+    title: detail.title,
+
+    // normalize experience_level (API gives enum)
+    experience_level:
+      detail.experience_requirements.experience_level.name,
+
+    num_of_opening: detail.num_of_opening,
+    description: detail.description ?? null,
+
+    project_setup: {
+      id: detail.project_setup?.id,
+      project_name: detail.project_setup?.project_name,
+      movie: {
+        id: detail.project_setup?.movie?.id,
+        title: detail.project_setup?.movie?.title,
+      },
+      // detail API doesn’t provide created_at – keep old value if exists
+    },
+
+    payment: {
+      id: detail.payment?.id,
+      payment_basis: {
+        id: detail.payment?.payment_basis?.id,
+        name: detail.payment?.payment_basis?.name,
+        code: detail.payment?.payment_basis?.code,
+        description: detail.payment?.payment_basis?.description ?? null,
+      },
+      total_amount: detail.payment?.total_amount,
+      rate_negotiable: detail.payment?.rate_negotiable ?? false,
+      payment_description: detail.payment?.payment_description ?? null,
+    },
+
+    audition_end_date: detail.audition_end_date ?? null,
+
+    // These fields exist only in list API, not detail API → preserve previous values
+    no_of_application: undefined,
+    shortlisted: undefined,
+    created_at: undefined,
+  };
+}
