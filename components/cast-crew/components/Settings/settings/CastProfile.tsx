@@ -46,9 +46,6 @@ export function CastProfile({
     setFormData((prev: any) => ({ ...prev, ...updates }));
   };
 
-  console.log("INIT", initialProfile);
-  console.log("FORMDATA", formData);
-
   const handleSubmit = async () => {
     try {
       const res = await handleSubmitProfile(formData, "cast");
