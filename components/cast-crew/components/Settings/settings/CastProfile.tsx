@@ -61,6 +61,8 @@ export function CastProfile({
     }
   }, [initialProfile]);
 
+  console.log("Current Cast Profile settings Form Data:", initialProfile);
+
   return (
     <div className="grid grid-cols-3 gap-6">
       {/* Left & Middle Columns - Form Fields */}
@@ -71,7 +73,7 @@ export function CastProfile({
           onFormDataChange={handleFormDataChange}
         />
         <PhysicalAttributesSection
-          formData={formData as CastProfileFormData}
+          formData={formData}
           onFormDataChange={handleFormDataChange}
         />
         <SkillsSection

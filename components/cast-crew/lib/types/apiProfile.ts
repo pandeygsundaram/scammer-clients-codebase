@@ -54,7 +54,6 @@ export interface ApiUserAccountResponse {
   documents: ApiDocument[];
   // Cast-only (may be null for crew)
 }
-
 export interface ApiBillingDetails {
   id: string;
   registered_company: string | null;
@@ -80,7 +79,6 @@ export interface ApiBillingDetails {
   upi_id: string;
   qr_code: string | null;
 }
-
 export interface ApiUser {
   id: string;
   email: string | null;
@@ -92,11 +90,9 @@ export interface ApiUser {
   gender: string;
   dob: string | null;
 }
-
 export interface ApiPhysicalAttribute {
   [key: string]: any;
 }
-
 export interface ApiCastExperiences {
   id: string;
   experience_level: string;
@@ -104,7 +100,6 @@ export interface ApiCastExperiences {
   total_experience: number;
   key_skills: string | null;
 }
-
 export interface ApiUnion {
   id: string;
   primary_membership: string;
@@ -113,7 +108,6 @@ export interface ApiUnion {
   role: string;
   agent_details: string;
 }
-
 export interface ApiSkills {
   id: string;
   special_skills: Record<string, unknown>;
@@ -123,20 +117,17 @@ export interface ApiSkills {
   software_experience: Array<{ id: string; name: string }>;
   other_software: string | null;
 }
-
 export interface ApiEquipments {
   id: string;
   equipments: Array<{ id: string; name: string }>;
   other_equipments: string | null;
 }
-
 export interface ApiCertificates {
   id: string;
   certification: unknown[];
   license: string;
   passport: string;
 }
-
 export interface ApiDocument {
   id: string;
   name: string;
