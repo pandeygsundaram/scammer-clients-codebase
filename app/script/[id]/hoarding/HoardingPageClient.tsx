@@ -36,6 +36,7 @@ import categoryMetroPillar from '@/public/hoarding/category-metro-pillar.jpg';
 import categoryMetroStation from '@/public/hoarding/category-metro-station.jpg';
 import categoryRailway from '@/public/hoarding/category-railway.jpg';
 import { StaticImageData } from 'next/image';
+import { HoardingGridView } from '@/components/hoarding/HoardingGridView';
 
 interface HoardingPageClientProps {
   movieId: string;
@@ -171,7 +172,7 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
   const [apiMediaTypes, setApiMediaTypes] = useState<ProducerMediaType[]>([]);
 
   // UI states
-  const [selectedMediaTypeId, setSelectedMediaTypeId] = useState('all');
+const [selectedMediaTypeIds, setSelectedMediaTypeIds] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedHoarding, setSelectedHoarding] = useState<ProducerHoardingUI | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -255,9 +256,11 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
     }
 
     // Media type category filter
-    if (selectedMediaTypeId !== 'all') {
-      result = result.filter((h) => h.mediaTypeId === selectedMediaTypeId);
-    }
+ if (selectedMediaTypeIds.length > 0) {
+  result = result.filter((h) =>
+    selectedMediaTypeIds.includes(h.mediaTypeId)
+  );
+}
 
     if (selectedStatus) {
       result = result.filter((h) => h.status.toLowerCase() === selectedStatus.toLowerCase());
@@ -282,7 +285,7 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
     }
 
     return result;
-  }, [hoardings, searchQuery, selectedMediaTypeId, selectedStatus, selectedPrice, selectedImpressions, selectedLitType, selectedSpecs]);
+  }, [hoardings, searchQuery, selectedMediaTypeIds, selectedStatus, selectedPrice, selectedImpressions, selectedLitType, selectedSpecs]);
 
   // ─── Group by media type ──────────────────────────
 
@@ -313,10 +316,20 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
 
   const activeChips: { label: string; onRemove: () => void }[] = [];
   if (selectedCityName) activeChips.push({ label: selectedCityName, onRemove: () => handleCityChange('') });
-  if (selectedMediaTypeId !== 'all') {
-    const mt = apiMediaTypes.find((m) => m.id === selectedMediaTypeId);
-    activeChips.push({ label: mt?.name || 'Category', onRemove: () => setSelectedMediaTypeId('all') });
+  selectedMediaTypeIds.forEach((id) => {
+  const mt = apiMediaTypes.find((m) => m.id === id);
+
+  if (mt) {
+    activeChips.push({
+      label: mt.name,
+      onRemove: () =>
+        setSelectedMediaTypeIds((prev) =>
+          prev.filter((x) => x !== id)
+        ),
+    });
   }
+});
+
   if (selectedPrice) {
     const priceLabels: Record<string, string> = { '0-5000': 'Under ₹5k', '5000-15000': '₹5k - ₹15k', '15000-30000': '₹15k - ₹30k', '30000-50000': '₹30k+' };
     activeChips.push({ label: priceLabels[selectedPrice] || selectedPrice, onRemove: () => setSelectedPrice('') });
@@ -331,7 +344,7 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
 
   const clearAllFilters = () => {
     setSelectedCityName(''); setSelectedCityIds([]);
-    setSelectedMediaTypeId('all');
+  setSelectedMediaTypeIds([]);
     setSelectedPrice(''); setSelectedStatus('');
     setSelectedImpressions(''); setSelectedLitType('');
     setSelectedSpecs(''); setSearchQuery('');
@@ -358,7 +371,7 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
         animate={{ marginLeft: sidebarExpanded ? 480 : 220 }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       >
-        <div className="pt-[108px]">
+        <div className="pt-30">
           <main className="relative">
 
             {/* ─── Results Header ─── */}
@@ -376,11 +389,11 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
               <div className="flex items-center gap-4 overflow-x-auto pb-3 -mx-6 px-6 scrollbar-hide mb-3">
                 {/* "All" option */}
                 <button
-                  onClick={() => setSelectedMediaTypeId('all')}
+                onClick={() => setSelectedMediaTypeIds([])}
                   className="flex flex-col items-center gap-2 min-w-[80px] group"
                 >
                   <div className={`w-16 h-16 rounded-full p-0.5 border-2 transition-all shadow-sm group-hover:shadow-md ${
-                    selectedMediaTypeId === 'all'
+                   selectedMediaTypeIds.length === 0
                       ? 'border-[#4880FF]'
                       : 'border-transparent group-hover:border-zinc-200'
                   }`}>
@@ -391,13 +404,13 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
                         fill
                         className="object-cover transition-transform duration-500 group-hover:scale-110"
                       />
-                      {selectedMediaTypeId === 'all' && (
+                      {selectedMediaTypeIds.length === 0 && (
                         <div className="absolute inset-0 bg-[#4880FF]/10" />
                       )}
                     </div>
                   </div>
                   <span className={`text-xs font-medium whitespace-nowrap ${
-                    selectedMediaTypeId === 'all' ? 'text-[#4880FF]' : 'text-zinc-700'
+                    selectedMediaTypeIds.length === 0 ? 'text-[#4880FF]' : 'text-zinc-700'
                   }`}>
                     All Ad Format
                   </span>
@@ -407,13 +420,19 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
                 {apiMediaTypes.map((mt) => (
                   <button
                     key={mt.id}
-                    onClick={() => setSelectedMediaTypeId(
-                      selectedMediaTypeId === mt.id ? 'all' : mt.id
-                    )}
+                  onClick={() =>
+  setSelectedMediaTypeIds((prev) => {
+    if (prev.includes(mt.id)) {
+      return prev.filter((id) => id !== mt.id); // remove
+    }
+    return [...prev, mt.id]; // add
+  })
+}
+
                     className="flex flex-col items-center gap-2 min-w-[80px] group"
                   >
                     <div className={`w-16 h-16 rounded-full p-0.5 border-2 transition-all shadow-sm group-hover:shadow-md ${
-                      selectedMediaTypeId === mt.id
+                    selectedMediaTypeIds.includes(mt.id)
                         ? 'border-[#4880FF]'
                         : 'border-transparent group-hover:border-zinc-200'
                     }`}>
@@ -424,13 +443,13 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
                           fill
                           className="object-cover transition-transform duration-500 group-hover:scale-110"
                         />
-                        {selectedMediaTypeId === mt.id && (
+                        {selectedMediaTypeIds.includes(mt.id) && (
                           <div className="absolute inset-0 bg-[#4880FF]/10" />
                         )}
                       </div>
                     </div>
                     <span className={`text-xs font-medium whitespace-nowrap ${
-                      selectedMediaTypeId === mt.id ? 'text-[#4880FF]' : 'text-zinc-700'
+                      selectedMediaTypeIds.includes(mt.id) ? 'text-[#4880FF]' : 'text-zinc-700'
                     }`}>
                       {mt.name}
                     </span>
@@ -633,40 +652,12 @@ function HoardingPageContent({ movieId, movieName, userName, userEmail }: Hoardi
               {/* Content - Grouped by Media Type */}
               {!isLoading && !error && (
                 <>
-                  {Object.entries(groupedByMediaType).map(([mediaTypeName, items]) => (
-                    <div key={mediaTypeName} className="mb-8">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                          <h3 className="text-base font-bold text-zinc-900">{mediaTypeName}</h3>
-                          <span className="text-xs font-medium text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded">
-                            {items.length} {items.length === 1 ? 'location' : 'locations'}
-                          </span>
-                        </div>
-                        <button className="flex items-center gap-1 text-[#4880FF] text-sm font-medium hover:text-[#3a6be0] transition-colors">
-                          View All <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      <div
-                        className={`grid gap-4 ${
-                          sidebarExpanded
-                            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-                            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                        }`}
-                      >
-                        {items.map((h, index) => (
-                          <motion.div
-                            key={h.id}
-                            initial={{ opacity: 0, y: 16 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: index * 0.04, duration: 0.3 }}
-                          >
-                            <HoardingCard hoarding={h} onClick={() => setSelectedHoarding(h)} />
-                          </motion.div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+              <HoardingGridView
+  hoardings={filteredHoardings}
+  viewMode={viewMode}
+  sidebarExpanded={sidebarExpanded}
+  onSelect={(h) => setSelectedHoarding(h)}
+/>
 
                   {/* Empty */}
                   {filteredHoardings.length === 0 && (

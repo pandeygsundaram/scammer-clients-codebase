@@ -8,7 +8,7 @@ export const HOARDING_API_ENDPOINTS = {
   fields: {
     category: `${API_BASE_URL}/api/hoarding/fields/category/`,
     specialFeatures: `${API_BASE_URL}/api/hoarding/fields/special-features/`,
-    mediaType: `${API_BASE_URL}/api/hoarding/fields/media-type/`,
+    mediaType: `${API_BASE_URL}/api/hoarding/fields/media-type/?paginate=false`,
     materials: `${API_BASE_URL}/api/hoarding/fields/materials/`,
     frameType: `${API_BASE_URL}/api/hoarding/fields/frame-type/`,
     areaType: `${API_BASE_URL}/api/hoarding/fields/area-type/`,
@@ -195,19 +195,36 @@ export const hoardingAPI = {
   },
 
   async getMediaTypes(): Promise<HoardingFieldOption[]> {
-    try {
-      const token = await getAuthToken();
-      const response = await fetch(HOARDING_API_ENDPOINTS.fields.mediaType, {
+  try {
+    const token = await getAuthToken();
+
+    const response = await fetch(
+      HOARDING_API_ENDPOINTS.fields.mediaType,
+      {
         headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error('Failed to fetch media types');
-      const data = await response.json();
-      return data.data.results;
-    } catch (error) {
-      console.error('Error fetching media types:', error);
-      throw error;
+      }
+    );
+
+    if (!response.ok) throw new Error('Failed to fetch media types');
+
+    const data = await response.json();
+
+    // 🔥 Support BOTH paginated + non-paginated responses
+    if (Array.isArray(data?.data)) {
+      return data.data;
     }
-  },
+
+    if (Array.isArray(data?.data?.results)) {
+      return data.data.results;
+    }
+
+    console.warn('Unexpected media type response shape:', data);
+    return [];
+  } catch (error) {
+    console.error('Error fetching media types:', error);
+    throw error;
+  }
+},
 
   async getMaterials(): Promise<HoardingFieldOption[]> {
     try {

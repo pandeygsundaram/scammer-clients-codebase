@@ -323,9 +323,9 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
 
             {/* Count ── line ── Grid/List */}
             <div className="mt-4 flex items-center">
-              <div className="h-8 px-4 rounded-full bg-[#F5F6FA] dark:bg-[#1A1A2E] border border-[#E8E8EF] dark:border-border text-[12px] font-medium flex items-center whitespace-nowrap flex-shrink-0">
-                <span className="text-[#030213] dark:text-white font-bold mr-1.5">{totalCount}</span>
-                <span className="text-[#717182] font-normal">Premium Placements Available</span>
+              <div className="h-8 px-4 rounded-full bg-white dark:bg-[#1A1A2E] border border-[#E8E8EF] dark:border-border text-[12px] font-medium flex items-center whitespace-nowrap flex-shrink-0">
+                <span className="text-[#030213] dark:text-white  text-[14px] font-bold mr-1.5">{totalCount}</span>
+                <span className="text-[#030213] font-semibold text-[11  px]">Premium Placements Available</span>
               </div>
               <div className="flex-1 h-px bg-[#E8E8EF] dark:bg-border mx-4" />
               <div className="hidden lg:flex items-center p-1 bg-[#F5F6FA] dark:bg-[#1A1A2E] rounded-lg border border-[#E8E8EF] dark:border-border flex-shrink-0">
@@ -353,7 +353,7 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B0B0C0]" />
                 <input type="text" placeholder="Search Newspaper Advertis..."
                   value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                  className="w-full h-10 pl-10 pr-8 text-[13px] bg-white dark:bg-[#1A1A2E] border border-[#E8E8EF] dark:border-border rounded-full placeholder:text-[#B0B0C0] focus:outline-none focus:ring-1 focus:ring-[#007FFF] font-normal text-[#030213] dark:text-white" />
+                  className="w-full h-10 pl-10 pr-8 text-[16px] bg-[#ececf0]/30 dark:bg-[#1A1A2E] border border-[#E8E8EF] dark:border-border rounded-xl placeholder:text-[#B0B0C0] focus:outline-none focus:ring-1 focus:ring-[#007FFF] font-normal text-[#717182] dark:text-white" />
                 {searchQuery && (
                   <button onClick={() => setSearchQuery('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 p-0.5 hover:bg-[#F5F6FA] rounded-full">
                     <X className="w-3.5 h-3.5 text-[#717182]" />
@@ -370,12 +370,12 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
                     setSortDropdownOpen(false);
                     setLocationDropdownOpen(prev => !prev);
                   }}
-                  className={cn("flex items-center gap-2 h-10 px-4 text-[13px] border rounded-full transition-colors bg-white dark:bg-card font-medium",
+                  className={cn("flex items-center gap-2 h-10 px-4 text-[13px] border rounded-xl transition-colors bg-white dark:bg-card font-medium",
                     selectedLocations.length > 0 ? "border-[#030213] text-[#030213]" : "border-[#E8E8EF] text-[#717182] hover:border-[#030213] hover:text-[#030213]")}>
-                  <MapPin className="w-4 h-4" />
-                  <span>Location</span>
+                  <MapPin className="w-4 h-4 text-black font-semibold" />
+                  <span className='text-black font-semibold'>Location</span>
                   {selectedLocations.length > 0 && (
-                    <span className="ml-0.5 px-1.5 py-0.5 text-[10px] bg-[#030213] text-white rounded-full font-bold leading-none">{selectedLocations.length}</span>
+                    <span className="ml-0.5 px-1.5 py-0.5 text-[10px] bg-[#030213] text-white rounded-xl font-bold leading-none">{selectedLocations.length}</span>
                   )}
                 </button>
                 {locationDropdownOpen && (
@@ -418,10 +418,10 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
                     setSortDropdownOpen(false);
                     setLanguageDropdownOpen(prev => !prev);
                   }}
-                  className={cn("flex items-center gap-2 h-10 px-4 text-[13px] border rounded-full transition-colors bg-white dark:bg-card font-medium",
+                  className={cn("flex items-center gap-2 h-10 px-4 text-[13px] border rounded-xl transition-colors bg-white dark:bg-card font-medium",
                     selectedLanguages.length > 0 ? "border-[#030213] text-[#030213]" : "border-[#E8E8EF] text-[#717182] hover:border-[#030213] hover:text-[#030213]")}>
-                  <Languages className="w-4 h-4" />
-                  <span>Language</span>
+                  <Languages className="w-4 h-4 text-black font-semibold" />
+                  <span className="text-black font-semibold">Language</span>
                   {selectedLanguages.length > 0 && (
                     <span className="ml-0.5 px-1.5 py-0.5 text-[10px] bg-[#030213] text-white rounded-full font-bold leading-none">{selectedLanguages.length}</span>
                   )}
@@ -465,10 +465,10 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
                     setSortDropdownOpen(false);
                     setFormatDropdownOpen(prev => !prev);
                   }}
-                  className={cn("flex items-center gap-2 h-10 px-4 text-[13px] border rounded-full transition-colors bg-white dark:bg-card font-medium",
+                  className={cn("flex items-center gap-2 h-10 px-4 text-[13px] border rounded-xl transition-colors bg-white dark:bg-card font-medium",
                     selectedFormats.length > 0 ? "border-[#030213] text-[#030213]" : "border-[#E8E8EF] text-[#717182] hover:border-[#030213] hover:text-[#030213]")}>
-                  <Columns3 className="w-4 h-4" />
-                  <span>Format</span>
+                  <Columns3 className="w-4 h-4 text-black font-semibold" />
+                  <span className="text-black font-semibold">Format</span>
                   {selectedFormats.length > 0 && (
                     <span className="ml-0.5 px-1.5 py-0.5 text-[10px] bg-[#030213] text-white rounded-full font-bold leading-none">{selectedFormats.length}</span>
                   )}
@@ -512,8 +512,8 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
                     setFormatDropdownOpen(false);
                     setSortDropdownOpen(prev => !prev);
                   }}
-                  className="flex items-center gap-2 h-10 px-4 text-[13px] border border-[#E8E8EF] rounded-full bg-white dark:bg-card text-[#717182] hover:border-[#030213] hover:text-[#030213] font-medium transition-colors">
-                  <span>Sort by: {sortOption}</span>
+                  className="flex items-center gap-2 h-10 px-4 text-[13px] border border-[#E8E8EF] rounded-xl bg-white dark:bg-card text-[#717182] hover:border-[#030213] hover:text-[#030213] font-medium transition-colors">
+                  <span className='text-black font-normal'>Sort by: {sortOption}</span>
                   <ChevronDown className="w-4 h-4" />
                 </button>
                 {sortDropdownOpen && (

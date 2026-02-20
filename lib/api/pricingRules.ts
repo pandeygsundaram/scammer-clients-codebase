@@ -11,6 +11,7 @@ export interface DailyPricing {
   created_at?: string;
   updated_at?: string;
 }
+type MediaType = "newsagency" | "magazine";
 
 export interface FestivalPeriod {
   id?: string | number;
@@ -84,12 +85,12 @@ const DAY_MAP_API_TO_UI: Record<string, string> = {
 export const pricingRulesAPI = {
   /* ------------------- DAILY PRICING ------------------- */
 
-  async getAllDays(): Promise<DailyPricing[]> {
+  async getAllDays(mediaType: MediaType = "newsagency"): Promise<DailyPricing[]> {
     try {
       const token = await getAuthToken();
       const urls = [
-        `${API_ENDPOINTS.adDay.getAll}?media_type=newsagency&page_size=100`,
-        `${API_ENDPOINTS.adDay.getAll}?media_type=newsagency`,
+        `${API_ENDPOINTS.adDay.getAll}?media_type=${mediaType}&page_size=100`,
+        `${API_ENDPOINTS.adDay.getAll}?media_type=${mediaType}`,
         `${API_ENDPOINTS.adDay.getAll}?page_size=100`,
         API_ENDPOINTS.adDay.getAll,
       ];
@@ -162,13 +163,13 @@ export const pricingRulesAPI = {
     }
   },
 
-  getDailyPricing(): Promise<DailyPricing[]> {
-    return this.getAllDays();
+  getDailyPricing(mediaType: MediaType = "newsagency"): Promise<DailyPricing[]> {
+    return this.getAllDays(mediaType);
   },
 
   /* ---------------- CREATE DAY ------------------ */
 
-  async createDay(day: DailyPricingCreate): Promise<DailyPricing> {
+  async createDay(day: DailyPricingCreate, mediaType: MediaType = "newsagency"): Promise<DailyPricing> {
     const apiDay =
       DAY_MAP_UI_TO_API[day.day_of_week] ||
       day.day_of_week.substring(0, 3).toLowerCase();
@@ -178,7 +179,7 @@ export const pricingRulesAPI = {
     const body = {
       day: apiDay,
       price_multiplier: day.multiplier,
-      media_type: "newsagency",
+    media_type: mediaType,
     };
 
     const result = await apiRequest<Record<string, unknown>>(API_ENDPOINTS.adDay.create, {
@@ -221,7 +222,8 @@ export const pricingRulesAPI = {
 
   async upsertDailyPricing(
     day: string,
-    multiplier: number
+    multiplier: number,
+      mediaType: MediaType = "newsagency"
   ): Promise<DailyPricing> {
     return this.createDay({ day_of_week: day, multiplier });
   },
@@ -234,12 +236,12 @@ export const pricingRulesAPI = {
 
   /* ------------------- FESTIVAL PERIODS ------------------- */
 
-  async getAllSpecialDays(): Promise<FestivalPeriod[]> {
+  async getAllSpecialDays(mediaType: MediaType = "newsagency"): Promise<FestivalPeriod[]> {
     try {
       const token = await getAuthToken();
       const urls = [
-        `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=newsagency&page_size=100`,
-        `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=newsagency`,
+        `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=${mediaType}&page_size=100`,
+        `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=${mediaType}`,
         `${API_ENDPOINTS.adSpecialDay.getAll}?page_size=100`,
         API_ENDPOINTS.adSpecialDay.getAll,
       ];
@@ -278,11 +280,11 @@ export const pricingRulesAPI = {
     }
   },
 
-  getFestivalPeriods(): Promise<FestivalPeriod[]> {
-    return this.getAllSpecialDays();
+  getFestivalPeriods(  mediaType: MediaType = "newsagency"): Promise<FestivalPeriod[]> {
+    return this.getAllSpecialDays(mediaType);
   },
 
-  createFestivalPeriod(specialDay: FestivalPeriodCreate) {
+  createFestivalPeriod(specialDay: FestivalPeriodCreate,   mediaType: MediaType = "newsagency") {
     return apiRequest<FestivalPeriod>(API_ENDPOINTS.adSpecialDay.create, {
       method: "POST",
       body: JSON.stringify({
@@ -290,7 +292,7 @@ export const pricingRulesAPI = {
         start_date: specialDay.start_date,
         end_date: specialDay.end_date,
         price_multiplier: 1 + specialDay.price_increase / 100,
-        media_type: "newsagency",
+        media_type: mediaType,
       }),
     });
   },

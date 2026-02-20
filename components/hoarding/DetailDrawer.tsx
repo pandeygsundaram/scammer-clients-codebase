@@ -3,11 +3,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   X, Heart, Share2, Eye, MapPin, Calendar, Clock,
-  Phone, Mail, MessageCircle, ChevronRight, FileText,
-  ShoppingCart, Check, Loader2, Star, Zap, Ruler, Wind,
+  Phone, Mail, MessageCircle, ChevronRight, ChevronDown,
+  ShoppingCart, Check, Loader2, Star, Zap, Ruler,
+  ChevronLeft, Building2, Lightbulb, Wallet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ProducerHoardingUI } from '@/types/hoarding-producer';
@@ -38,6 +39,7 @@ export function DetailDrawer({ hoarding, onClose, onCompare }: DetailDrawerProps
   const [loadingDetail, setLoadingDetail] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [addingToCart, setAddingToCart] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
 
   const { addBillboardToCart, isBillboardInCart, isLoading: cartLoading } = useCart();
   const isInCart = isBillboardInCart(hoarding.id);
@@ -61,8 +63,6 @@ export function DetailDrawer({ hoarding, onClose, onCompare }: DetailDrawerProps
         setSelectedDurationDays(durations[0].days);
       }
     } catch (error) {
-      // Backend may 500 if billboard has no pricing/duration configured
-      // Fall back to listing data — we can still show card info
       console.warn('Detail API failed, using listing data as fallback:', error);
       setDetail(null);
     } finally {
@@ -70,7 +70,7 @@ export function DetailDrawer({ hoarding, onClose, onCompare }: DetailDrawerProps
     }
   };
 
-  // Derived data — fallback to listing prop when detail API failed
+  // Derived data
   const loc = detail?.location_details || null;
   const price = detail?.price_details && !('error' in detail.price_details) ? detail.price_details : null;
   const hoardDetails = detail?.hoarding_details || null;
@@ -90,18 +90,93 @@ export function DetailDrawer({ hoarding, onClose, onCompare }: DetailDrawerProps
     galleryImages.push(hoarding.image);
   }
 
-  // Current selected duration label
+  // Current selected duration
   const selectedDuration = durationPricing.find(d => d.days === selectedDurationDays);
+
+  // Calculate pricing based on selected duration
+  const calculatePricing = () => {
+    if (!price) return null;
+    
+    let finalPrice = { ...price };
+    
+    // If a different duration is selected, recalculate
+    if (selectedDurationDays && selectedDurationDays !== price.example_days && selectedDuration) {
+      const discountPerc = parseFloat(selectedDuration.discount_percentage);
+      const baseRentalTotal = price.base_rental * selectedDurationDays;
+      const subTotal = baseRentalTotal + price.printing_total + price.installation + price.maintenance;
+      const discount = (subTotal * discountPerc) / 100;
+      const afterDiscount = subTotal - discount;
+      const taxAmount = (afterDiscount * price.tax_percentage) / 100;
+      const grandTotal = afterDiscount + taxAmount;
+      
+      finalPrice = {
+        ...price,
+        example_days: selectedDurationDays,
+        base_rental_total: baseRentalTotal,
+        discount_percentage: discountPerc,
+        discount: discount,
+        sub_total: subTotal,
+        tax_amount: taxAmount,
+        grand_total: grandTotal,
+      };
+    }
+    
+    return finalPrice;
+  };
+
+  const calculatedPrice = calculatePricing();
+
+  // Navigation handlers
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % galleryImages.length);
+  };
+
+  const prevImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+  };
+
+  // Get upsell message
+  const getUpsellMessage = () => {
+    if (!selectedDurationDays) return null;
+    
+    const currentIndex = durationPricing.findIndex(d => d.days === selectedDurationDays);
+    if (currentIndex === -1 || currentIndex === durationPricing.length - 1) {
+      return "You've unlocked the best price! 🎉";
+    }
+    
+    const nextTier = durationPricing[currentIndex + 1];
+    const nextDiscount = parseFloat(nextTier.discount_percentage);
+    const currentDiscount = parseFloat(durationPricing[currentIndex].discount_percentage);
+    const savingsIncrease = nextDiscount - currentDiscount;
+    
+    // Calculate actual savings amount
+    if (price) {
+      const baseAmount = price.base_rental * nextTier.days + price.printing_total + price.installation + price.maintenance;
+      const additionalSavings = (baseAmount * savingsIncrease) / 100;
+      const daysLabel = nextTier.days >= 365 ? '1 Year' : nextTier.days >= 30 ? `${Math.round(nextTier.days / 30)} Months` : `${nextTier.days} Days`;
+      return `Save ₹${Math.round(additionalSavings).toLocaleString('en-IN')} more with ${daysLabel} (${nextDiscount}% OFF)`;
+    }
+    
+    return null;
+  };
+
+  const tabs = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'location', label: 'Location' },
+    { id: 'owner-profile', label: 'Owner Profile' },
+    { id: 'reviews', label: 'Reviews' },
+  ];
 
   return (
     <>
       {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
-        animate={{ opacity: 0.5 }}
+        animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-foreground/50 z-40"
         onClick={onClose}
+       className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
+
       />
 
       {/* Drawer */}
@@ -110,57 +185,71 @@ export function DetailDrawer({ hoarding, onClose, onCompare }: DetailDrawerProps
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-        className="fixed top-0 right-0 bottom-0 w-full max-w-[1100px] bg-card z-50 shadow-2xl overflow-hidden flex flex-col lg:flex-row"
+        className="fixed top-0 right-0 bottom-0 w-full max-w-[1100px] bg-white z-[70] shadow-2xl overflow-hidden flex flex-col lg:flex-row"
       >
         {/* ─── Left Panel ─── */}
-        <div className="flex-1 min-w-0 overflow-y-auto p-4 lg:p-8 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="flex-1 min-w-0 overflow-y-auto border-b lg:border-b-0 lg:border-r border-gray-200">
           {/* Header */}
-          <div className="flex items-start justify-between mb-6">
-            <div className="flex-1 min-w-0 pr-4">
-              <p className="text-sm text-muted-foreground mb-1">
-                Billboard ID: #{hoarding.id.slice(0, 8).toUpperCase()}
-              </p>
-              <h2 className="text-xl lg:text-2xl font-bold text-foreground">{detail?.name || hoarding.name}</h2>
-              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
-                <MapPin className="w-4 h-4" />
-                {loc ? `${loc.address_1}, ${loc.area}, ${loc.city.name}` : hoarding.location}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className={cn(
-                "hidden sm:inline-flex px-3 py-1 text-sm font-medium rounded-full border",
-                hoarding.available
-                  ? "bg-success-light text-success border-success/20"
-                  : "bg-amber-50 text-amber-700 border-amber-200"
-              )}>
-                {detail?.current_status || hoarding.status}
-              </span>
-              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <Heart className="w-5 h-5 text-muted-foreground" />
-              </button>
-              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <Share2 className="w-5 h-5 text-muted-foreground" />
-              </button>
-              <button onClick={onClose} className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <X className="w-5 h-5 text-muted-foreground" />
-              </button>
+          <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-4 lg:px-6 py-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-gray-500 mb-1">
+                  Billboard ID: #{hoarding.id.slice(0, 8).toUpperCase()}
+                </p>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                  {detail?.name || hoarding.name}
+                </h2>
+                <div className="flex items-start gap-2 text-sm text-gray-600">
+                  <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5 text-gray-400" />
+                  <span className="line-clamp-2">
+                    {loc ? `${loc.address_1}, ${loc.area}, ${loc.city.name}` : hoarding.location}
+                  </span>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className={cn(
+                  "hidden sm:inline-flex px-3 py-1.5 text-xs font-semibold rounded-full border",
+                  hoarding.available
+                    ? "bg-green-50 text-green-700 border-green-200"
+                    : "bg-amber-50 text-amber-700 border-amber-200"
+                )}>
+                  {detail?.current_status || hoarding.status}
+                </span>
+                <button
+                  onClick={() => setIsSaved(!isSaved)}
+                  className={cn(
+                    "p-2 rounded-lg transition-colors",
+                    isSaved ? "text-red-500 bg-red-50" : "text-gray-400 hover:bg-gray-100"
+                  )}
+                >
+                  <Heart className={cn("w-5 h-5", isSaved && "fill-current")} />
+                </button>
+                <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-400">
+                  <Share2 className="w-5 h-5" />
+                </button>
+                <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-500">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Loading */}
-          {loadingDetail && (
-            <div className="flex items-center justify-center py-16">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-          )}
-
-          {!loadingDetail && (
-            <>
-              {/* Image Gallery */}
-              {galleryImages.length > 0 ? (
-                <>
-                  <div className="relative mb-4 rounded-xl overflow-hidden">
-                    <div className="w-full aspect-video lg:aspect-[16/10] relative bg-muted">
+          {/* Content */}
+          <div className="p-4 lg:p-6">
+            {loadingDetail ? (
+              <div className="flex items-center justify-center py-20">
+                <div className="text-center">
+                  <Loader2 className="w-10 h-10 animate-spin text-blue-600 mx-auto mb-3" />
+                  <p className="text-sm text-gray-500">Loading details...</p>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Image Gallery */}
+                {galleryImages.length > 0 ? (
+                  <div className="mb-6">
+                    <div className="relative aspect-video lg:aspect-[16/10] rounded-2xl overflow-hidden bg-gray-100 group mb-4">
                       <Image
                         src={galleryImages[currentImageIndex]}
                         alt={hoarding.name}
@@ -168,500 +257,591 @@ export function DetailDrawer({ hoarding, onClose, onCompare }: DetailDrawerProps
                         className="object-cover"
                         priority
                       />
-                    </div>
-                    <button className="absolute top-4 right-4 flex items-center gap-2 px-3 py-1.5 bg-card rounded-lg text-sm font-medium shadow-lg">
-                      <Eye className="w-4 h-4" /> AR View
-                    </button>
-                    {galleryImages.length > 1 && (
-                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1 bg-foreground/70 text-primary-foreground rounded-full text-sm">
-                        {currentImageIndex + 1} / {galleryImages.length}
-                      </div>
-                    )}
-                  </div>
+                      
+                      {/* AR View Button */}
+                      <button className="absolute top-4 right-4 px-4 py-2 bg-white/95 backdrop-blur-sm hover:bg-white text-gray-900 rounded-xl flex items-center gap-2 transition-all shadow-lg text-sm font-medium">
+                        <Eye className="w-4 h-4" />
+                        AR View
+                      </button>
 
-                  {galleryImages.length > 1 && (
-                    <div className="flex justify-center gap-3 mb-8">
-                      {galleryImages.map((img, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => setCurrentImageIndex(idx)}
-                          className={cn(
-                            "w-24 h-18 lg:w-28 lg:h-20 rounded-lg overflow-hidden border-2 transition-all relative",
-                            currentImageIndex === idx
-                              ? "border-primary ring-2 ring-primary/30"
-                              : "border-transparent opacity-70 hover:opacity-100"
-                          )}
-                        >
-                          <Image src={img} alt="" fill className="object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="w-full aspect-video rounded-xl bg-muted flex items-center justify-center mb-8">
-                  <Eye className="w-12 h-12 text-muted-foreground/30" />
-                </div>
-              )}
-
-              {/* Stats Row */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                <div className="bg-muted/50 rounded-xl p-4">
-                  <p className="text-xs lg:text-sm text-muted-foreground mb-1">Daily Rate</p>
-                  <p className="text-base lg:text-xl font-bold text-foreground">
-                    {hoarding.price > 0 ? `${formatCurrency(hoarding.price)}/day` : '—'}
-                  </p>
-                </div>
-                <div className="bg-muted/50 rounded-xl p-4">
-                  <p className="text-xs lg:text-sm text-muted-foreground mb-1">Impressions</p>
-                  <p className="text-base lg:text-xl font-bold text-foreground">
-                    {loc?.daily_impression ? formatImpression(loc.daily_impression) + '/day' : '—'}
-                  </p>
-                </div>
-                <div className="bg-muted/50 rounded-xl p-4">
-                  <p className="text-xs lg:text-sm text-muted-foreground mb-1">Type</p>
-                  <p className="text-base lg:text-xl font-bold text-foreground">
-                    {hoardDetails?.lighting_type || hoarding.litType || '—'}
-                  </p>
-                </div>
-                <div className="bg-muted/50 rounded-xl p-4">
-                  <p className="text-xs lg:text-sm text-muted-foreground mb-1">Size</p>
-                  <p className="text-base lg:text-xl font-bold text-foreground">{hoarding.size || '—'}</p>
-                </div>
-              </div>
-
-              {/* Tabs */}
-              <div className="flex border-b border-border mb-6 overflow-x-auto scrollbar-hide">
-                {['Overview', 'Location', 'Owner Profile', 'Specifications'].map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setSelectedTab(tab.toLowerCase().replace(' ', '-'))}
-                    className={cn(
-                      "px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
-                      selectedTab === tab.toLowerCase().replace(' ', '-')
-                        ? "border-primary text-primary"
-                        : "border-transparent text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </div>
-
-              {/* Tab Content */}
-              {selectedTab === 'overview' && (
-                <div className="space-y-6">
-                  <div>
-                    <h4 className="font-semibold text-foreground mb-2">About this Billboard</h4>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {detail?.description || hoarding.description || 'No description provided.'}
-                    </p>
-                  </div>
-
-                  {specialFeatures.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold text-foreground mb-3">Special Features</h4>
-                      <div className="grid grid-cols-2 gap-3">
-                        {specialFeatures.map((f) => (
-                          <div key={f.id} className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-success" />
-                            <span className="text-sm text-foreground">{f.name}</span>
+                      {/* Image Navigation */}
+                      {galleryImages.length > 1 && (
+                        <>
+                          <button
+                            onClick={prevImage}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 p-2.5 bg-white/95 backdrop-blur-sm hover:bg-white text-gray-900 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-all"
+                          >
+                            <ChevronLeft className="w-5 h-5" />
+                          </button>
+                          <button
+                            onClick={nextImage}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 bg-white/95 backdrop-blur-sm hover:bg-white text-gray-900 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-all"
+                          >
+                            <ChevronRight className="w-5 h-5" />
+                          </button>
+                          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 bg-black/70 backdrop-blur-sm text-white text-xs font-medium rounded-full border border-white/10">
+                            {currentImageIndex + 1} / {galleryImages.length}
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Traffic & Impressions */}
-                  {loc && (
-                    <div>
-                      <h4 className="font-semibold text-foreground mb-3">Traffic & Visibility</h4>
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div className="bg-muted/50 rounded-lg p-3">
-                          <p className="text-[10px] text-muted-foreground">Daily</p>
-                          <p className="text-sm font-semibold">{formatImpression(loc.daily_impression)}</p>
-                        </div>
-                        <div className="bg-muted/50 rounded-lg p-3">
-                          <p className="text-[10px] text-muted-foreground">Monthly</p>
-                          <p className="text-sm font-semibold">{formatImpression(loc.monthly_impression)}</p>
-                        </div>
-                        <div className="bg-muted/50 rounded-lg p-3">
-                          <p className="text-[10px] text-muted-foreground">Yearly</p>
-                          <p className="text-sm font-semibold">{formatImpression(loc.yearly_impression)}</p>
-                        </div>
-                        <div className="bg-muted/50 rounded-lg p-3">
-                          <p className="text-[10px] text-muted-foreground">Traffic Density</p>
-                          <p className="text-sm font-semibold capitalize">{loc.traffic_density}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {selectedTab === 'location' && (
-                <div className="flex flex-col items-center justify-center py-8 bg-muted rounded-xl">
-                  <MapPin className="w-16 h-16 text-muted-foreground mb-4" />
-                  <h4 className="font-semibold text-foreground mb-2">Location Details</h4>
-                  {loc ? (
-                    <>
-                      <p className="text-sm text-muted-foreground mb-1">{loc.address_1}{loc.address_2 ? `, ${loc.address_2}` : ''}</p>
-                      <p className="text-sm text-muted-foreground">Lat: {loc.latitude}, Lng: {loc.longitude}</p>
-                      <div className="grid grid-cols-3 gap-4 mt-6 w-full px-6">
-                        <div className="bg-card rounded-lg p-4">
-                          <p className="text-xs text-muted-foreground">City</p>
-                          <p className="font-semibold text-foreground">{loc.city.name}</p>
-                        </div>
-                        <div className="bg-card rounded-lg p-4">
-                          <p className="text-xs text-muted-foreground">State</p>
-                          <p className="font-semibold text-foreground">{loc.state.name}</p>
-                        </div>
-                        <div className="bg-card rounded-lg p-4">
-                          <p className="text-xs text-muted-foreground">Area Type</p>
-                          <p className="font-semibold text-foreground">{loc.area_type.name}</p>
-                        </div>
-                      </div>
-                      {loc.landmark && (
-                        <p className="text-sm text-muted-foreground mt-4">Landmark: {loc.landmark}</p>
+                        </>
                       )}
-                    </>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">Location details not available</p>
-                  )}
-                </div>
-              )}
-
-              {selectedTab === 'owner-profile' && (
-                <div className="bg-muted rounded-xl p-6">
-                  <div className="flex items-center gap-4 mb-6">
-                    {detail?.media?.image ? (
-                      <div className="w-16 h-16 rounded-xl overflow-hidden">
-                        <Image src={detail.media.image} alt={detail.media.name} width={64} height={64} className="object-cover w-full h-full" />
-                      </div>
-                    ) : (
-                      <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-primary/60 to-primary flex items-center justify-center text-primary-foreground font-bold text-lg">
-                        {hoarding.companyShort}
-                      </div>
-                    )}
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-semibold text-foreground">{detail?.media?.name || hoarding.company}</h3>
-                        <span className="px-2 py-0.5 bg-success-light text-success text-xs font-medium rounded border border-success/20 flex items-center gap-1">
-                          <Check className="w-3 h-3" /> Verified
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground mt-1">Response time: &lt; 2 hours</p>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-3 mb-4">
-                    <button className="flex items-center justify-center gap-2 px-4 py-3 border border-border rounded-lg text-sm font-medium hover:bg-card transition-colors">
-                      <Phone className="w-4 h-4" /> Call Now
-                    </button>
-                    <button className="flex items-center justify-center gap-2 px-4 py-3 border border-border rounded-lg text-sm font-medium hover:bg-card transition-colors">
-                      <MessageCircle className="w-4 h-4" /> Chat Now
-                    </button>
-                    <button className="flex items-center justify-center gap-2 px-4 py-3 border border-border rounded-lg text-sm font-medium hover:bg-card transition-colors">
-                      <Mail className="w-4 h-4" /> Email
-                    </button>
-                    <button className="flex items-center justify-center gap-2 px-4 py-3 border border-border rounded-lg text-sm font-medium hover:bg-card transition-colors">
-                      📱 WhatsApp
-                    </button>
-                  </div>
-
-                  <button className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors">
-                    View Agency Portfolio <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-
-              {selectedTab === 'specifications' && (
-                <div className="space-y-6">
-                  {/* Physical Specs */}
-                  <div>
-                    <h4 className="font-semibold text-foreground mb-3">Physical Specifications</h4>
-                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                      {[
-                        { label: 'Width', value: detail?.width ? `${detail.width} ft` : '—' },
-                        { label: 'Height', value: detail?.height ? `${detail.height} ft` : '—' },
-                        { label: 'Total Area', value: detail?.total_area ? `${detail.total_area} sq ft` : '—' },
-                        { label: 'Material', value: detail?.material_type?.name || '—' },
-                        { label: 'Frame Type', value: detail?.frame_type?.name || '—' },
-                      ].map((item) => (
-                        <div key={item.label} className="bg-muted/50 rounded-lg p-3">
-                          <p className="text-[10px] text-muted-foreground">{item.label}</p>
-                          <p className="text-sm font-semibold text-foreground">{item.value}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Hoarding Details */}
-                  {hoardDetails && (
-                    <div>
-                      <h4 className="font-semibold text-foreground mb-3">Hoarding Details</h4>
-                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                        {[
-                          { label: 'Lighting Type', value: hoardDetails.lighting_type },
-                          { label: 'Hoarding Type', value: hoardDetails.hoarding_type },
-                          { label: 'Light Type', value: hoardDetails.light_type },
-                          { label: 'Height from Ground', value: hoardDetails.height_from_ground ? `${hoardDetails.height_from_ground} ft` : '—' },
-                          { label: 'Viewing Distance', value: hoardDetails.viewing_distance ? `${hoardDetails.viewing_distance} m` : '—' },
-                          { label: 'Viewing Angle', value: hoardDetails.viewing_angle || '—' },
-                        ].map((item) => (
-                          <div key={item.label} className="bg-muted/50 rounded-lg p-3">
-                            <p className="text-[10px] text-muted-foreground">{item.label}</p>
-                            <p className="text-sm font-semibold text-foreground capitalize">{item.value || '—'}</p>
-                          </div>
+                    {/* Thumbnails */}
+                    {galleryImages.length > 1 && (
+                      <div className="flex justify-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                        {galleryImages.map((img, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => setCurrentImageIndex(idx)}
+                            className={cn(
+                              "relative w-20 h-14 lg:w-24 lg:h-16 rounded-lg overflow-hidden flex-shrink-0 border-2 transition-all",
+                              currentImageIndex === idx
+                                ? "border-blue-500 ring-2 ring-blue-200 opacity-100"
+                                : "border-transparent opacity-60 hover:opacity-100"
+                            )}
+                          >
+                            <Image src={img} alt="" fill className="object-cover" />
+                          </button>
                         ))}
                       </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="w-full aspect-video rounded-2xl bg-gray-100 flex items-center justify-center mb-6">
+                    <Eye className="w-12 h-12 text-gray-300" />
+                  </div>
+                )}
 
-        {/* ─── Right Panel — Pricing ─── */}
-        <div className="w-full lg:w-[400px] xl:w-[420px] flex-shrink-0 bg-background p-4 lg:p-6 overflow-y-auto">
-          <h3 className="text-lg lg:text-xl font-bold text-foreground mb-2">Commercial Rate Cards</h3>
-          <p className="text-sm text-muted-foreground mb-4 lg:mb-6">Real-time pricing & availability</p>
-
-          {loadingDetail ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          ) : price ? (
-            <>
-              {/* Duration Savings */}
-              {durationPricing.length > 0 && (
-                <div className="bg-card rounded-xl p-4 mb-4 border border-border">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Clock className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="font-semibold text-foreground">Duration Savings</h4>
-                      <p className="text-xs text-muted-foreground">Select a plan to apply discount</p>
+                {/* Quick Stats Bar */}
+                <div className="flex items-center justify-between gap-4 py-4 px-4 bg-gray-50 border-y border-gray-200 mb-6 -mx-4 lg:-mx-6">
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Daily Rate</div>
+                    <div className="text-lg font-bold text-gray-900">
+                      {hoarding.price > 0 ? `${formatCurrency(hoarding.price)}/day` : '—'}
                     </div>
                   </div>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Impressions</div>
+                    <div className="text-lg font-bold text-gray-900">
+                      {loc?.daily_impression ? formatImpression(loc.daily_impression) : '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Type</div>
+                    <div className="text-lg font-bold text-gray-900">
+                      {hoardDetails?.lighting_type || hoarding.litType || '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-500 mb-1">Size</div>
+                    <div className="text-lg font-bold text-gray-900">{hoarding.size || '—'}</div>
+                  </div>
+                </div>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
-                    {durationPricing.map((dp) => (
+                {/* Tabs */}
+                <div className="border-b border-gray-200 mb-6 -mx-4 lg:-mx-6 px-4 lg:px-6">
+                  <div className="flex gap-6 overflow-x-auto scrollbar-hide">
+                    {tabs.map((tab) => (
                       <button
-                        key={dp.id}
-                        onClick={() => setSelectedDurationDays(dp.days)}
+                        key={tab.id}
+                        onClick={() => setSelectedTab(tab.id)}
                         className={cn(
-                          "relative p-2 lg:p-3 rounded-lg border-2 transition-all text-center",
-                          selectedDurationDays === dp.days
-                            ? "border-primary bg-primary/5"
-                            : "border-border hover:border-muted-foreground/30"
+                          "px-1 py-3 text-base font-medium whitespace-nowrap transition-colors relative",
+                          selectedTab === tab.id
+                            ? "text-blue-600"
+                            : "text-gray-600 hover:text-gray-900"
                         )}
                       >
-                        <p className="text-base lg:text-lg font-bold text-foreground">{parseFloat(dp.discount_percentage)}%</p>
-                        <p className="text-[10px] lg:text-xs text-foreground font-medium">
-                          {dp.days >= 30 ? `${Math.round(dp.days / 30)} Month${dp.days >= 60 ? 's' : ''}` : `${dp.days} Days`}
-                        </p>
-                        <p className="text-[9px] lg:text-[10px] text-muted-foreground">{dp.days} days</p>
-                        {selectedDurationDays === dp.days && (
-                          <Check className="w-3 h-3 lg:w-4 lg:h-4 text-primary absolute bottom-1 right-1 lg:bottom-2 lg:right-2" />
+                        {tab.label}
+                        {selectedTab === tab.id && (
+                          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" />
                         )}
                       </button>
                     ))}
                   </div>
                 </div>
-              )}
 
-              {/* Selected Plan */}
-              <div className="bg-card rounded-xl p-4 mb-4 border border-border">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-primary font-medium">Selected Plan</span>
-                  <Calendar className="w-4 h-4 text-primary" />
+                {/* Tab Content */}
+                <div className="pb-6">
+                  {selectedTab === 'overview' && (
+                    <div className="space-y-8">
+                      {/* Location */}
+                      <div className="flex items-start gap-3 text-gray-600">
+                        <MapPin className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <div className="text-base font-medium text-gray-900 mb-1">
+                            {loc ? `${loc.address_1}, ${loc.area}, ${loc.city.name}, ${loc.state.name}` : hoarding.location}
+                          </div>
+                          {loc?.landmark && (
+                            <div className="text-sm text-gray-500">
+                              Near: {loc.landmark}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Two Column Layout */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* Specifications */}
+                        <div className="bg-gray-50 rounded-xl p-5">
+                          <h3 className="text-base font-semibold text-gray-900 mb-4">Specifications</h3>
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm text-gray-600">Dimensions</span>
+                              <span className="text-sm font-semibold text-gray-900">{hoarding.size || '—'}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm text-gray-600">LIT Type</span>
+                              <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium">
+                                {hoardDetails?.lighting_type || hoarding.litType || '—'}
+                              </span>
+                            </div>
+                            {hoardDetails?.viewing_angle && (
+                              <div className="flex justify-between items-center">
+                                <span className="text-sm text-gray-600">Orientation</span>
+                                <span className="text-sm font-semibold text-gray-900">Horizontal</span>
+                              </div>
+                            )}
+                            {hoardDetails?.height_from_ground && (
+                              <div className="flex justify-between items-center">
+                                <span className="text-sm text-gray-600">Height</span>
+                                <span className="text-sm font-semibold text-gray-900">{hoardDetails.height_from_ground} ft</span>
+                              </div>
+                            )}
+                            {detail?.material_type?.name && (
+                              <div className="flex justify-between items-center">
+                                <span className="text-sm text-gray-600">Material</span>
+                                <span className="text-sm font-semibold text-gray-900">{detail.material_type.name}</span>
+                              </div>
+                            )}
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm text-gray-600">Condition</span>
+                              <div className="flex items-center gap-0.5">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400"
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Visibility & Traffic */}
+                        <div className="bg-blue-50 rounded-xl p-5">
+                          <h3 className="text-base font-semibold text-gray-900 mb-4">Visibility & Traffic</h3>
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm text-gray-600">Daily Impressions</span>
+                              <span className="text-sm font-semibold text-gray-900">
+                                {loc?.daily_impression ? formatImpression(loc.daily_impression) : '—'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm text-gray-600">Traffic Density</span>
+                              <span className="text-sm font-semibold text-gray-900 capitalize">
+                                {loc?.traffic_density || '—'}
+                              </span>
+                            </div>
+                            {hoardDetails?.viewing_angle && (
+                              <div className="flex justify-between items-center">
+                                <span className="text-sm text-gray-600">Viewing Angle</span>
+                                <span className="text-sm font-semibold text-gray-900">{hoardDetails.viewing_angle}°</span>
+                              </div>
+                            )}
+                            {hoardDetails?.viewing_distance && (
+                              <div className="flex justify-between items-center">
+                                <span className="text-sm text-gray-600">Visibility Distance</span>
+                                <span className="text-sm font-semibold text-gray-900">{hoardDetails.viewing_distance}m</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedTab === 'location' && (
+                    <div className="space-y-4">
+                      <div className="bg-gray-100 rounded-2xl h-64 lg:h-80 flex items-center justify-center">
+                        <div className="text-center text-gray-500">
+                          <MapPin className="w-12 h-12 mx-auto mb-3 text-gray-400" />
+                          <p className="font-semibold text-base mb-1">Interactive Map View</p>
+                          {loc && (
+                            <p className="text-sm">
+                              Lat: {loc.latitude}, Lng: {loc.longitude}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      
+                      {loc && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <div className="bg-gray-50 rounded-xl p-4">
+                            <p className="text-sm text-gray-500 mb-1">City</p>
+                            <p className="text-base font-semibold text-gray-900">{loc.city.name}</p>
+                          </div>
+                          <div className="bg-gray-50 rounded-xl p-4">
+                            <p className="text-sm text-gray-500 mb-1">State</p>
+                            <p className="text-base font-semibold text-gray-900">{loc.state.name}</p>
+                          </div>
+                          <div className="bg-gray-50 rounded-xl p-4">
+                            <p className="text-sm text-gray-500 mb-1">Area Type</p>
+                            <p className="text-base font-semibold text-gray-900">{loc.area_type.name}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {selectedTab === 'owner-profile' && (
+                    <div className="bg-gray-50 border border-gray-200 rounded-2xl p-6">
+                      <div className="flex items-start gap-4 mb-6">
+                        {detail?.media?.image ? (
+                          <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-blue-500 to-purple-600">
+                            <Image 
+                              src={detail.media.image} 
+                              alt={detail.media.name} 
+                              width={64} 
+                              height={64} 
+                              className="object-cover w-full h-full" 
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-xl flex-shrink-0 shadow-lg">
+                            {hoarding.companyShort}
+                          </div>
+                        )}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <h3 className="text-lg font-semibold text-gray-900">{detail?.media?.name || hoarding.company}</h3>
+                            <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-semibold rounded flex items-center gap-1">
+                              ✓ Verified
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 mb-2">
+                            <div className="flex items-center gap-1">
+                              <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                              <span className="text-sm font-semibold text-gray-900">4.5</span>
+                              <span className="text-sm text-gray-500">(128 reviews)</span>
+                            </div>
+                          </div>
+                          <p className="text-sm text-gray-600">Response time: &lt; 2 hours</p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 mb-4">
+                        <button className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+                          <Phone className="w-4 h-4" />
+                          Call Now
+                        </button>
+                        <button className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+                          <MessageCircle className="w-4 h-4" />
+                          Chat Now
+                        </button>
+                        <button className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+                          <Mail className="w-4 h-4" />
+                          Email
+                        </button>
+                        <button className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+                          📱 WhatsApp
+                        </button>
+                      </div>
+
+                      <button className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors shadow-md">
+                        View Agency Portfolio
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+
+                  {selectedTab === 'reviews' && (
+                    <div className="text-center py-12 text-gray-500">
+                      <p className="text-base">No reviews yet</p>
+                    </div>
+                  )}
                 </div>
-                <p className="text-xl lg:text-2xl font-bold text-foreground mb-2">
-                  {price.example_days} Days
-                </p>
-                {selectedDuration && parseFloat(selectedDuration.discount_percentage) > 0 && (
-                  <p className="text-xs lg:text-sm text-primary flex items-center gap-1">
-                    💡 {parseFloat(selectedDuration.discount_percentage)}% discount applied for {selectedDuration.days} days
-                  </p>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* ─── Right Panel — Pricing ─── */}
+        <div className="w-full lg:w-[500px] flex-shrink-0 bg-gray-50 overflow-y-auto">
+          <div className="p-6 space-y-6">
+            {/* Header */}
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-1">Commercial Rate Cards</h2>
+              <p className="text-sm text-gray-500">Real-time pricing & availability</p>
+            </div>
+
+            {loadingDetail ? (
+              <div className="flex items-center justify-center py-16">
+                <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+              </div>
+            ) : price ? (
+              <>
+                {/* Duration Savings */}
+                {durationPricing.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
+                        <Clock className="w-6 h-6 text-blue-600" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-bold text-gray-900">Duration Savings</h3>
+                        <p className="text-sm text-gray-500">Select a plan to apply discount</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-3 mb-6">
+                      {durationPricing.map((dp, index) => {
+                        const isActive = selectedDurationDays === dp.days;
+                        const discount = parseFloat(dp.discount_percentage);
+                        const daysLabel = dp.days >= 365 
+                          ? '1 Year' 
+                          : dp.days >= 30 
+                          ? `${Math.round(dp.days / 30)} Month${dp.days >= 60 ? 's' : ''}` 
+                          : `${dp.days} Days`;
+                        
+                        // Popular for 30 days, Best Value for highest discount
+                        const isPopular = dp.days === 30;
+                        const isBestValue = index === durationPricing.length - 1 && durationPricing.length > 1;
+                        
+                        return (
+                          <button
+                            key={dp.id}
+                            onClick={() => setSelectedDurationDays(dp.days)}
+                            className={cn(
+                              "relative p-3 rounded-xl border-2 transition-all text-center flex flex-col items-center justify-center min-h-[100px]",
+                              isActive
+                                ? "border-blue-600 bg-blue-50"
+                                : "border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50/30"
+                            )}
+                          >
+                            {isPopular && (
+                              <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
+                                Popular
+                              </span>
+                            )}
+                            {isBestValue && (
+                              <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
+                                Best Value
+                              </span>
+                            )}
+                            
+                            <div className={cn(
+                              "text-2xl font-bold mb-1",
+                              isActive ? "text-blue-600" : "text-gray-900"
+                            )}>
+                              {discount}%
+                            </div>
+                            <div className="text-xs font-semibold text-gray-700 mb-0.5">
+                              {daysLabel}
+                            </div>
+                            <div className="text-[10px] text-gray-400">{dp.days} days</div>
+                            {isActive && (
+                              <Check className="w-4 h-4 text-blue-600 mt-1" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Selected Plan Info */}
+                    <div className="bg-gradient-to-br from-blue-50 to-sky-50 border border-blue-100 rounded-xl p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <div className="text-sm text-blue-700 font-semibold mb-1">Selected Plan</div>
+                          <div className="text-2xl font-bold text-blue-950">
+                            {calculatedPrice?.example_days || price.example_days} Days
+                          </div>
+                        </div>
+                        <div className="bg-white/80 p-2 rounded-lg">
+                          <Calendar className="w-5 h-5 text-blue-600" />
+                        </div>
+                      </div>
+                      {getUpsellMessage() && (
+                        <>
+                          <div className="border-t border-blue-200/50 my-3" />
+                          <div className="flex items-start gap-2 text-sm text-blue-800 font-medium">
+                            <Lightbulb className="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-600" />
+                            <span>{getUpsellMessage()}</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 )}
+
+                {/* Cost Summary */}
+                <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                  <div className="flex items-center gap-2 mb-5">
+                    <Wallet className="w-5 h-5 text-gray-400" />
+                    <h3 className="text-lg font-bold text-gray-900">Cost Summary</h3>
+                  </div>
+
+                  {/* Campaign Duration Dropdown */}
+                  <div className="mb-5">
+                    <label className="text-sm font-medium text-gray-700 mb-2 block">Campaign Duration</label>
+                    <div className="relative">
+                      <select
+                        value={selectedDurationDays || price.example_days}
+                        onChange={(e) => setSelectedDurationDays(Number(e.target.value))}
+                        className="w-full appearance-none bg-gray-50 border border-gray-200 text-gray-900 text-base font-medium rounded-xl pl-4 pr-10 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer"
+                      >
+                        {durationPricing.map((dp) => {
+                          const label = dp.days >= 365 
+                            ? `1 Year - ${parseFloat(dp.discount_percentage)}% OFF` 
+                            : dp.days >= 30 
+                            ? `${Math.round(dp.days / 30)} Month${dp.days >= 60 ? 's' : ''} - ${parseFloat(dp.discount_percentage)}% OFF`
+                            : `${dp.days} Days`;
+                          return (
+                            <option key={dp.id} value={dp.days}>
+                              {dp.days} Days ({label})
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                    </div>
+                  </div>
+
+                  {/* Cost Breakdown */}
+                  <div className="space-y-3 mb-5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">
+                        Base Cost ({calculatedPrice?.example_days || price.example_days} days)
+                      </span>
+                      <span className="font-semibold text-gray-900">
+                        {formatCurrency(calculatedPrice?.base_rental_total || price.base_rental_total)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Printing & Production</span>
+                      <span className="font-semibold text-gray-900">{formatCurrency(price.printing_total)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Installation & Mounting</span>
+                      <span className="font-semibold text-gray-900">{formatCurrency(price.installation)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Maintenance</span>
+                      <span className="font-semibold text-gray-900">{formatCurrency(price.maintenance)}</span>
+                    </div>
+                    
+                    {(calculatedPrice?.discount || 0) > 0 && (
+                      <div className="flex justify-between items-center text-sm bg-green-50 px-3 py-2 rounded-lg border border-green-100">
+                        <span className="text-green-700 font-semibold flex items-center gap-1">
+                          <Zap className="w-4 h-4 fill-green-600" />
+                          Duration Savings ({calculatedPrice?.discount_percentage || 0}%)
+                        </span>
+                        <span className="text-green-700 font-bold">
+                          -{formatCurrency(calculatedPrice?.discount || 0)}
+                        </span>
+                      </div>
+                    )}
+                    
+                    <div className="border-t border-gray-200 pt-3 flex justify-between text-sm">
+                      <span className="text-gray-600">GST ({price.tax_percentage}%)</span>
+                      <span className="font-semibold text-gray-900">
+                        {formatCurrency(calculatedPrice?.tax_amount || price.tax_amount)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Total */}
+                  <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                    <div className="flex justify-between items-start mb-3">
+                      <span className="text-base font-semibold text-gray-700">Total Campaign Cost</span>
+                      <span className="bg-green-100 text-green-700 text-[11px] font-bold px-2 py-1 rounded-full border border-green-200 flex items-center gap-1">
+                        ✓ All Inclusive
+                      </span>
+                    </div>
+                    <div className="mb-3">
+                      {(calculatedPrice?.discount || 0) > 0 && (
+                        <div className="text-lg text-gray-400 line-through mb-1">
+                          {formatCurrency((calculatedPrice?.grand_total || 0) + (calculatedPrice?.discount || 0))}
+                        </div>
+                      )}
+                      <div className="text-4xl font-extrabold text-gray-900">
+                        {formatCurrency(calculatedPrice?.grand_total || price.grand_total)}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 border-t border-gray-200 pt-3">
+                      <span>Includes {price.tax_percentage}% GST</span>
+                      <span>Includes Production & Install</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="space-y-3">
+                  <button className="w-full py-3 border-2 border-dashed border-gray-300 text-gray-700 rounded-xl font-semibold hover:border-gray-400 hover:bg-white transition-all flex items-center justify-center gap-2 text-sm">
+                    <Wallet className="w-4 h-4" />
+                    Add to Budget List
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <button className="py-3 border-2 border-blue-200 text-blue-600 bg-blue-50 rounded-xl font-semibold hover:bg-blue-100 transition-colors text-sm">
+                      + Add to Campaign
+                    </button>
+                    <button className="py-3 border border-gray-200 text-gray-700 bg-white rounded-xl font-semibold hover:bg-gray-50 transition-colors text-sm">
+                      Custom Quote
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={async () => {
+                      setAddingToCart(true);
+                      await addBillboardToCart(hoarding.id, hoarding.name);
+                      setAddingToCart(false);
+                    }}
+                    disabled={addingToCart || cartLoading || isInCart}
+                    className={cn(
+                      "w-full py-4 rounded-xl font-bold text-base transition-all flex items-center justify-center gap-2 shadow-lg",
+                      isInCart
+                        ? "bg-green-600 text-white cursor-default"
+                        : "bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.98]"
+                    )}
+                  >
+                    {addingToCart ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Adding...
+                      </>
+                    ) : isInCart ? (
+                      <>
+                        <Check className="w-5 h-5" />
+                        Added to Cart
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="w-5 h-5" />
+                        Add to Cart
+                      </>
+                    )}
+                  </button>
+
+                  {/* Compare Widget */}
+                  <div className="bg-white rounded-xl p-4 border border-gray-200 flex items-center justify-between">
+                    <span className="text-sm text-gray-600 font-medium">Need to compare?</span>
+                    <button
+                      onClick={() => onCompare?.(hoarding.id)}
+                      className="px-4 py-2 bg-gray-50 text-gray-700 text-sm font-semibold rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors"
+                    >
+                      Add to Compare
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center">
+                <p className="text-base text-gray-600 mb-2">Pricing not available</p>
+                <p className="text-sm text-gray-500">Contact agency for a custom quote</p>
               </div>
-
-              {/* Cost Summary */}
-              <div className="bg-card rounded-xl p-4 mb-4 border border-border">
-                <div className="flex items-center gap-2 mb-4">
-                  <FileText className="w-5 h-5 text-muted-foreground" />
-                  <h4 className="font-semibold text-foreground">Cost Summary</h4>
-                </div>
-
-                <div className="space-y-3 mb-4">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Campaign Duration</span>
-                    <span className="text-sm text-foreground">{price.example_days} Days</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Base Rental ({price.example_days} days)</span>
-                    <span className="text-sm font-medium text-foreground">{formatCurrency(price.base_rental_total)}</span>
-                  </div>
-                  {price.discount > 0 && (
-                    <div className="flex justify-between text-success">
-                      <span className="text-sm">Discount ({price.discount_percentage}%)</span>
-                      <span className="text-sm font-medium">-{formatCurrency(price.discount)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Printing & Production</span>
-                    <span className="text-sm font-medium text-foreground">{formatCurrency(price.printing_total)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Installation & Mounting</span>
-                    <span className="text-sm font-medium text-foreground">{formatCurrency(price.installation)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Maintenance</span>
-                    <span className="text-sm font-medium text-foreground">{formatCurrency(price.maintenance)}</span>
-                  </div>
-                  <div className="border-t border-dashed border-border pt-3 flex justify-between">
-                    <span className="text-sm text-muted-foreground">Subtotal</span>
-                    <span className="text-sm font-medium text-foreground">{formatCurrency(price.sub_total)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">GST ({price.tax_percentage}%)</span>
-                    <span className="text-sm font-medium text-foreground">{formatCurrency(price.tax_amount)}</span>
-                  </div>
-                </div>
-
-                <div className="bg-muted rounded-lg p-3 lg:p-4">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <p className="text-sm font-medium text-foreground">Total Campaign Cost</p>
-                    <span className="px-2 py-0.5 bg-success-light text-success text-[10px] lg:text-xs font-medium rounded border border-success/20 flex items-center gap-1 flex-shrink-0">
-                      <Check className="w-3 h-3" /> All Inclusive
-                    </span>
-                  </div>
-                  <p className="text-2xl lg:text-3xl font-bold text-foreground mb-1">{formatCurrency(price.grand_total)}</p>
-                  <div className="flex flex-wrap gap-2 lg:gap-3">
-                    <span className="text-[10px] lg:text-xs text-muted-foreground">Includes {price.tax_percentage}% GST</span>
-                    <span className="text-[10px] lg:text-xs text-muted-foreground">Includes Production & Install</span>
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : fallbackPrice ? (
-            <>
-              {/* Listing-level pricing fallback (no duration details available) */}
-              <div className="bg-card rounded-xl p-4 mb-4 border border-border">
-                <div className="flex items-center gap-2 mb-4">
-                  <FileText className="w-5 h-5 text-muted-foreground" />
-                  <h4 className="font-semibold text-foreground">Estimated Cost</h4>
-                </div>
-
-                <div className="space-y-3 mb-4">
-                  {fallbackPrice.exampleDays > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Duration</span>
-                      <span className="text-sm text-foreground">{fallbackPrice.exampleDays} Days</span>
-                    </div>
-                  )}
-                  {fallbackPrice.baseRentalTotal > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Base Rental</span>
-                      <span className="text-sm font-medium text-foreground">{formatCurrency(fallbackPrice.baseRentalTotal)}</span>
-                    </div>
-                  )}
-                  {fallbackPrice.discount > 0 && (
-                    <div className="flex justify-between text-success">
-                      <span className="text-sm">Discount ({fallbackPrice.discountPercentage}%)</span>
-                      <span className="text-sm font-medium">-{formatCurrency(fallbackPrice.discount)}</span>
-                    </div>
-                  )}
-                  {fallbackPrice.printingTotal > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Printing</span>
-                      <span className="text-sm font-medium text-foreground">{formatCurrency(fallbackPrice.printingTotal)}</span>
-                    </div>
-                  )}
-                  {fallbackPrice.installation > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Installation</span>
-                      <span className="text-sm font-medium text-foreground">{formatCurrency(fallbackPrice.installation)}</span>
-                    </div>
-                  )}
-                  {fallbackPrice.taxAmount > 0 && (
-                    <div className="border-t border-dashed border-border pt-3 flex justify-between">
-                      <span className="text-sm text-muted-foreground">GST ({fallbackPrice.taxPercentage}%)</span>
-                      <span className="text-sm font-medium text-foreground">{formatCurrency(fallbackPrice.taxAmount)}</span>
-                    </div>
-                  )}
-                </div>
-
-                {fallbackPrice.grandTotal > 0 && (
-                  <div className="bg-muted rounded-lg p-3 lg:p-4">
-                    <p className="text-sm font-medium text-foreground mb-1">Grand Total</p>
-                    <p className="text-2xl font-bold text-foreground">{formatCurrency(fallbackPrice.grandTotal)}</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
-                <p className="text-xs text-amber-700">Duration-based pricing is not yet configured for this billboard. Contact agency for exact rates.</p>
-              </div>
-            </>
-          ) : (
-            <div className="bg-card rounded-xl p-6 mb-4 border border-border text-center">
-              <p className="text-sm text-muted-foreground">Pricing not available for this billboard.</p>
-              <p className="text-xs text-muted-foreground mt-1">Contact agency for a custom quote.</p>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div className="space-y-3">
-            <button className="w-full px-4 py-3 border-2 border-dashed border-border rounded-lg text-sm font-medium text-foreground hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2">
-              <FileText className="w-4 h-4" /> Add to Budget List
-            </button>
-
-            <div className="grid grid-cols-2 gap-3">
-              <button className="px-4 py-3 border border-primary text-primary rounded-lg text-sm font-medium hover:bg-primary/5 transition-colors">
-                + Add to Campaign
-              </button>
-              <button className="px-4 py-3 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors">
-                Custom Quote
-              </button>
-            </div>
-
-            <button
-              onClick={async () => {
-                setAddingToCart(true);
-                await addBillboardToCart(hoarding.id, hoarding.name);
-                setAddingToCart(false);
-              }}
-              disabled={addingToCart || cartLoading || isInCart}
-              className={cn(
-                "w-full px-4 py-4 rounded-lg text-sm font-bold transition-colors flex items-center justify-center gap-2",
-                isInCart
-                  ? "bg-green-600 text-white cursor-default"
-                  : "bg-primary text-primary-foreground hover:bg-primary/90"
-              )}
-            >
-              {addingToCart ? (
-                <><Loader2 className="w-5 h-5 animate-spin" /> Adding...</>
-              ) : isInCart ? (
-                <><Check className="w-5 h-5" /> Added to Cart</>
-              ) : (
-                <><ShoppingCart className="w-5 h-5" /> Add to Cart</>
-              )}
-            </button>
-
-            <div className="flex items-center justify-between px-4 py-3 bg-muted rounded-lg">
-              <span className="text-sm text-muted-foreground">Need to compare?</span>
-              <button
-                onClick={() => onCompare?.(hoarding.id)}
-                className="text-sm font-medium text-foreground hover:text-primary transition-colors"
-              >
-                Add to Compare
-              </button>
-            </div>
+            )}
           </div>
         </div>
       </motion.div>
