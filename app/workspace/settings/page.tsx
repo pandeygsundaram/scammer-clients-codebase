@@ -13,6 +13,12 @@ export default function SettingsPage() {
   const searchParams = useSearchParams();
   const isInitial = searchParams.get("initial") === "true";
 
+  // ✅ Read ?next= param at the page level so handleProfileComplete can use it.
+  // ProfileSettings also reads it internally, but since settings/page.tsx owns
+  // the onComplete callback and calls window.location.href itself, we need it
+  // here too — otherwise ?next= is ignored and the user always goes to /workspace.
+  const nextRoute = searchParams.get("next");
+
   const [userInfo, setUserInfo] = useState({
     name: "User",
     email: "user@cineartery.com",
@@ -25,23 +31,23 @@ export default function SettingsPage() {
     setUserInfo(info);
   }, []);
 
-  /**
-   * After profile settings saved → redirect to the correct workspace
-   * based on the service the user selected during onboarding.
-   *
-   * Flow:
-   *   Onboarding stores selectedMarketingServices in sessionStorage
-   *   → Settings page reads it here
-   *   → Routes to correct workspace:
-   *       Newspaper service  → /workspace  (newspaper workspace)
-   *       Hoarding service   → /workspace/hoardings  (hoarding workspace)
-   *       Default            → /workspace
-   */
   const handleProfileComplete = () => {
+    // ── Priority 1: ?next= param ──────────────────────────────────────────
+    // When a workspace redirected here (e.g. transit-media, hoardings) because
+    // profile settings were incomplete, they pass ?next=/workspace/transit-media.
+    // Always honour that over the onboarding service routing below.
+    if (nextRoute) {
+      console.log("✅ Profile settings complete → redirecting to ?next=", nextRoute);
+      window.location.href = nextRoute;
+      return;
+    }
+
+    // ── Priority 2: Onboarding service-based routing ──────────────────────
+    // Only used when coming from the onboarding flow (?initial=true) without
+    // a ?next= param — i.e. first-time setup from the marketing services page.
     let targetRoute = "/workspace"; // default = newspaper workspace
 
     try {
-      // 1. Check selected services from onboarding
       const servicesStr = sessionStorage.getItem("selectedMarketingServices");
       if (servicesStr) {
         const services = JSON.parse(servicesStr);
@@ -61,7 +67,7 @@ export default function SettingsPage() {
       console.error("Error reading selected services:", err);
     }
 
-    console.log("✅ Profile settings complete, redirecting to:", targetRoute);
+    console.log("✅ Profile settings complete → redirecting to:", targetRoute);
     window.location.href = targetRoute;
   };
 
