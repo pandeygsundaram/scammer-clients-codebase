@@ -79,6 +79,8 @@ export function PhysicalAttributesSection({
     fetchAttributes();
   }, []);
 
+  console.log("Physical Attributes Form Data:", formData);
+
   return (
     <ProfileSectionCard title="Physical Attributes">
       <div className="space-y-6">
