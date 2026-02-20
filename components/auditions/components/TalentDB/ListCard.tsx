@@ -24,7 +24,7 @@ export default function ListCard({
 }) {
   return (
     <Card>
-      <CardContent className="p-0">
+      <CardContent className="p-0 font-medium">
         <div className="flex flex-col gap-2 animate-in fade-in duration-500 p-3">
           {talents.map((talent) => {
             const name = talent.screen_name || "Unnamed";
@@ -61,14 +61,14 @@ export default function ListCard({
               `}
                 onClick={() => setSelectedTalent(talent)}
               >
-                <div className="flex items-center gap-3 px-3 py-2.5">
+                <div className="flex items-center gap-3 px-2.5 py-2.5">
                   {/* Square Image */}
-                  <div className="relative w-16 h-16 bg-zinc-100 overflow-hidden flex-shrink-0 ring-2 ring-zinc-200/50 rounded-[14px]">
+                  <div className="relative w-16 h-16 rounded-md bg-zinc-100 overflow-hidden flex-shrink-0 ring-2 ring-zinc-200/50">
                     <img
                       src={photo}
                       alt={name}
                       loading="lazy"
-                      className="w-full h-full object-cover object-center transition-all duration-500 group-hover:scale-110 group-hover:brightness-105 rounded-[10px]"
+                      className="w-full h-full rounded-md object-cover object-center transition-all duration-500 group-hover:scale-110 group-hover:brightness-105"
                     />
                   </div>
 

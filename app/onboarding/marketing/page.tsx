@@ -1,4 +1,4 @@
-// app/onboarding/marketing/page.tsx - UPDATED WITH PROFILE SETTINGS FLOW
+// app/onboarding/marketing/page.tsx
 
 "use client";
 
@@ -11,7 +11,6 @@ import {
   AccountService,
   ACCOUNT_TYPE_IDS,
   formatServiceTags,
-  getWorkspaceRouteForService,
 } from "@/lib/api/accountServices";
 import { userProfileAPI } from "@/lib/api/userProfile";
 
@@ -127,13 +126,15 @@ export default function MarketingServicesPage() {
       sessionStorage.setItem("onboardingCompleted", "true");
       sessionStorage.setItem("isNewUser", "false");
 
-      // 5. ✅ REDIRECT TO WORKSPACE (not specific service workspace)
-      // The workspace page will handle checking profile settings and publication profile
-      // If needed in the future, you can use getWorkspaceRouteForService() to route to specific workspaces
-      console.log("✅ Onboarding complete, redirecting to workspace...");
+      // 5. ✅ ALWAYS go to settings first (for both newspaper and hoarding)
+      // The settings page will then redirect to the correct workspace after completion.
+      // If settings are already done, the settings page handles that too.
+      const targetRoute = "/workspace/settings?initial=true";
+
+      console.log("✅ Onboarding complete, redirecting to:", targetRoute);
 
       // Use window.location to ensure clean navigation
-      window.location.href = "/workspace/settings?initial=true";
+      window.location.href = targetRoute;
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
       setIsSaving(false);
