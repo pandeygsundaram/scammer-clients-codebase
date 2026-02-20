@@ -123,7 +123,7 @@ export const getWorkspaceRouteForService = (serviceName: string, tags: string[] 
     'ooh': '/workspace/hoardings',
     'ooh media': '/workspace/hoardings',
     'out of home': '/workspace/hoardings',
-    'transit media': '/workspace/hoardings',
+    'transit media': '/workspace/transit-media',
 
     // ── Web Portal / PRO services ──
     'pro ad agency': '/workspace/web-portal',
