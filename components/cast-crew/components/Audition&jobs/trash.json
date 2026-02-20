@@ -1,0 +1,641 @@
+[
+  {
+    "id": "856ce6b3-8b3b-48f1-a391-bfb7779dab19",
+    "application_status": "pending",
+    "from_offer": false,
+    "audition_role": {
+      "id": "6f47224b-25ab-4fac-a909-ac13e49ce137",
+      "project_setup": {
+        "id": "fae47ab5-ce65-464c-acce-ebcdb7266000",
+        "production_house": {
+          "id": "43e9330c-a820-49cc-b9eb-9e8b8bd831cc",
+          "name": "8888888888",
+          "profile_picture": null
+        },
+        "project_name": "Singam",
+        "movie": {
+          "id": "c6e90c2e-6324-41f5-b275-a12e4b926164",
+          "title": "NEw Project"
+        },
+        "pay_range": {
+          "min": "10000.00",
+          "max": "10000.00"
+        },
+        "image": "https://kalakshetra-dev-static-files.s3.amazonaws.com/media/project_setup/72376097-6f3c-45a3-8294-9e24327f866d.webp",
+        "project_type": {
+          "id": "15df01a2-4d9d-44a1-893f-d943e122792b",
+          "name": "Feature Film",
+          "code": "feature_film"
+        },
+        "category": [
+          {
+            "id": "3e0ef23b-1410-4538-9756-3638084a1bd5",
+            "name": "Action",
+            "code": "action"
+          },
+          {
+            "id": "4b281738-3f28-4ec6-a14a-31535994f2d8",
+            "name": "Adventure",
+            "code": "adventure"
+          },
+          {
+            "id": "a25816bc-dde2-408b-a610-ccda8bcbe589",
+            "name": "Political",
+            "code": "political"
+          },
+          {
+            "id": "cec651e4-c55b-43ca-9e52-75ad34140752",
+            "name": "Romance",
+            "code": "romance"
+          },
+          {
+            "id": "4583a866-7592-410b-be57-cd507a5d03a4",
+            "name": "Thriller",
+            "code": "thriller"
+          }
+        ],
+        "description": "Singam (transl. Lion) is a 2010 Indian Tamil-language action drama film written and directed by Hari. Produced by K. E. Gnanavel Raja's Studio Green and Reliance BIG Entertainment, and distributed by Sun Pictures, it is the first installment in the Singam film series. The film stars Suriya in the main lead role, alongside Anushka Shetty, Prakash Raj, and Vivek.",
+        "film_industry": [
+          {
+            "id": "aab344b7-168d-4485-a6e2-bd68bf2b929c",
+            "name": "Tamil (Kollywood)",
+            "code": "kollywood"
+          }
+        ],
+        "language": [
+          {
+            "id": "2b6dba4b-ff67-4fb2-9b97-b2acc0b37a91",
+            "name": "English"
+          }
+        ],
+        "status": "pre_production",
+        "producer_name": null,
+        "director_name": null,
+        "no_of_roles": 1
+      },
+      "subdepartment": null,
+      "role_category": {
+        "id": "0c8cb487-460d-436c-9984-88a058016775",
+        "name": "Supporting Lead",
+        "children": []
+      },
+      "type": "Cast / Actor",
+      "title": "Das",
+      "num_of_opening": 1,
+      "description": "This is supporting Role who act as right hand of the Police officer",
+      "audition_format": "In-Person Audition",
+      "audition_start_date": "2026-02-13",
+      "audition_end_date": "2026-02-14",
+      "callback_date": "2026-02-22",
+      "shooting_city": "Kochi",
+      "shooting_country": null,
+      "location_info": "It will be around Kochi",
+      "payment": {
+        "id": "98cdb1b7-78d3-4c77-af48-5d96545bd974",
+        "rate_per": null,
+        "total_amount": "10000.00",
+        "over_time_rate": {
+          "id": "0b33d69a-3f34-4a87-af81-69a9fc303098",
+          "name": "Not Applicable",
+          "code": "not_applicable",
+          "description": null
+        },
+        "holiday_rate": {
+          "id": "33562c3d-12c8-4411-bab3-ad2bd3416e3c",
+          "name": "1.5* rate",
+          "code": "1_5_rate",
+          "description": null
+        },
+        "additional_compensation": [],
+        "travel_allowances_amount": "1000.00",
+        "daily_allowances": null
+      }
+    },
+    "source_offer": null,
+    "note": "",
+    "application_file": [],
+    "external_link": null,
+    "location_requirement": true,
+    "schedule": true,
+    "created_at": "2026-02-20T12:08:44.105320+05:30",
+    "application_history": [
+      {
+        "id": "e8d28fd5-525e-4bb3-af81-02fd4db7f7be",
+        "from_status": null,
+        "to_status": "pending",
+        "note": "Application submitted",
+        "created_at": "2026-02-20T12:08:44.116603+05:30"
+      }
+    ]
+  },
+  {
+    "id": "cc0d726d-e207-4544-90d4-3952a21151ad",
+    "application_status": null,
+    "from_offer": false,
+    "audition_role": {
+      "id": "10d9fbe9-c3d0-441d-ae17-0b594f2faeb8",
+      "project_setup": {
+        "id": "2d89afcc-eb61-417f-9d3f-16c0fbeb6d69",
+        "production_house": {
+          "id": "2ac476ae-469d-41ce-8bfb-b23c59921e44",
+          "name": "7411361004",
+          "profile_picture": null
+        },
+        "project_name": "Dodmane Hudga 2",
+        "movie": {
+          "id": "cf04fe25-902c-48e5-8788-eedd86c1d3be",
+          "title": "Dodmane Hudga"
+        },
+        "pay_range": {
+          "min": "600000.00",
+          "max": "90000000.00"
+        },
+        "image": null,
+        "project_type": {
+          "id": "754eb6d8-fc82-456d-b4cc-7260c75aa5ca",
+          "name": "Documentary",
+          "code": "documentary"
+        },
+        "category": [
+          {
+            "id": "c8a90770-9855-41e6-8d7a-42209517bdc9",
+            "name": "Biographical Documentary",
+            "code": "biographical_documentary"
+          },
+          {
+            "id": "efee3560-47c6-4f4b-b285-72525fdcf14a",
+            "name": "Historical Documentary",
+            "code": "historical_documentary"
+          }
+        ],
+        "description": "Appu films",
+        "film_industry": [
+          {
+            "id": "a50ce531-1b62-457d-ad5f-0fbf0b7b3710",
+            "name": "Kannada (Sandalwood)",
+            "code": "sandalwood"
+          },
+          {
+            "id": "d8f915e2-0cda-46ac-9bd9-3790e6cae500",
+            "name": "Hindi (Bollywood)",
+            "code": "bollywood"
+          }
+        ],
+        "language": [
+          {
+            "id": "2b6dba4b-ff67-4fb2-9b97-b2acc0b37a91",
+            "name": "English"
+          }
+        ],
+        "status": "production",
+        "producer_name": null,
+        "director_name": null,
+        "no_of_roles": 4
+      },
+      "subdepartment": {
+        "id": "2ac8fe3c-9483-4587-8f39-b53e83f11b3a",
+        "name": "Focus Puller"
+      },
+      "role_category": null,
+      "type": "Crew / Technician",
+      "title": "Co-Director",
+      "num_of_opening": 10,
+      "description": null,
+      "audition_format": "Self Tape Submission",
+      "audition_start_date": "2026-02-25",
+      "audition_end_date": "2030-06-10",
+      "callback_date": "2026-02-28",
+      "shooting_city": "Bengaluru",
+      "shooting_country": "India",
+      "location_info": null,
+      "payment": {
+        "id": "9f9d5fcf-9762-49f7-a729-4ddb97f447a8",
+        "rate_per": null,
+        "total_amount": "600000.00",
+        "over_time_rate": null,
+        "holiday_rate": null,
+        "additional_compensation": [],
+        "travel_allowances_amount": "5000.00",
+        "daily_allowances": null
+      }
+    },
+    "source_offer": null,
+    "note": "",
+    "application_file": [],
+    "external_link": null,
+    "location_requirement": true,
+    "schedule": true,
+    "created_at": "2026-02-12T13:32:20.906073+05:30",
+    "application_history": [
+      {
+        "id": "2f4535eb-a9fb-4a67-9e57-96a0ef719070",
+        "from_status": "pending",
+        "to_status": null,
+        "note": null,
+        "created_at": "2026-02-13T08:58:30.853728+05:30"
+      },
+      {
+        "id": "58d982fc-1bf3-4da3-ba66-7c4836f90fc9",
+        "from_status": null,
+        "to_status": "pending",
+        "note": "Application submitted",
+        "created_at": "2026-02-12T13:32:20.912024+05:30"
+      }
+    ]
+  },
+  {
+    "id": "2da05e29-7562-42b8-a4cc-dda657e1c0fd",
+    "application_status": null,
+    "from_offer": false,
+    "audition_role": {
+      "id": "3ef73079-b4f2-434c-bb4d-818a078bdc20",
+      "project_setup": {
+        "id": "2d89afcc-eb61-417f-9d3f-16c0fbeb6d69",
+        "production_house": {
+          "id": "2ac476ae-469d-41ce-8bfb-b23c59921e44",
+          "name": "7411361004",
+          "profile_picture": null
+        },
+        "project_name": "Dodmane Hudga 2",
+        "movie": {
+          "id": "cf04fe25-902c-48e5-8788-eedd86c1d3be",
+          "title": "Dodmane Hudga"
+        },
+        "pay_range": {
+          "min": "600000.00",
+          "max": "90000000.00"
+        },
+        "image": null,
+        "project_type": {
+          "id": "754eb6d8-fc82-456d-b4cc-7260c75aa5ca",
+          "name": "Documentary",
+          "code": "documentary"
+        },
+        "category": [
+          {
+            "id": "c8a90770-9855-41e6-8d7a-42209517bdc9",
+            "name": "Biographical Documentary",
+            "code": "biographical_documentary"
+          },
+          {
+            "id": "efee3560-47c6-4f4b-b285-72525fdcf14a",
+            "name": "Historical Documentary",
+            "code": "historical_documentary"
+          }
+        ],
+        "description": "Appu films",
+        "film_industry": [
+          {
+            "id": "a50ce531-1b62-457d-ad5f-0fbf0b7b3710",
+            "name": "Kannada (Sandalwood)",
+            "code": "sandalwood"
+          },
+          {
+            "id": "d8f915e2-0cda-46ac-9bd9-3790e6cae500",
+            "name": "Hindi (Bollywood)",
+            "code": "bollywood"
+          }
+        ],
+        "language": [
+          {
+            "id": "2b6dba4b-ff67-4fb2-9b97-b2acc0b37a91",
+            "name": "English"
+          }
+        ],
+        "status": "production",
+        "producer_name": null,
+        "director_name": null,
+        "no_of_roles": 4
+      },
+      "subdepartment": null,
+      "role_category": {
+        "id": "4c12d99a-6a21-41d9-9b84-64c976032dcc",
+        "name": "Lead / Protagonist",
+        "children": []
+      },
+      "type": "Cast / Actor",
+      "title": "Sachin Tendulkar",
+      "num_of_opening": 1,
+      "description": "Sachin Tendulkar, the \"God of Cricket,\" is a legendary Indian batsman revered globally for his unparalleled skill, breaking records with over 100 international centuries and becoming cricket's all-time leading run-scorer in Tests and ODIs, inspiring millions through his humility, discipline, and elegant, precise strokeplay during his illustrious career, earning him accolades like the Bharat Ratna.",
+      "audition_format": "In-Person Audition",
+      "audition_start_date": "2026-01-29",
+      "audition_end_date": "2028-09-05",
+      "callback_date": "2026-02-01",
+      "shooting_city": "Bengaluru",
+      "shooting_country": "India",
+      "location_info": "Kantirava studio",
+      "payment": {
+        "id": "415d31a5-85f9-46e7-a696-61d67ff4f72f",
+        "rate_per": null,
+        "total_amount": "90000000.00",
+        "over_time_rate": {
+          "id": "0b33d69a-3f34-4a87-af81-69a9fc303098",
+          "name": "Not Applicable",
+          "code": "not_applicable",
+          "description": null
+        },
+        "holiday_rate": {
+          "id": "a6deed31-a1f6-4869-b08d-523e2b9422d6",
+          "name": "Double Rate",
+          "code": "double_rate",
+          "description": null
+        },
+        "additional_compensation": [],
+        "travel_allowances_amount": "5000.00",
+        "daily_allowances": null
+      }
+    },
+    "source_offer": null,
+    "note": "",
+    "application_file": [
+      {
+        "file": "https://kalakshetra-dev-static-files.s3.amazonaws.com/application_file/055dc68f60b3f53ac936d649b4eca7a2.jpg"
+      }
+    ],
+    "external_link": null,
+    "location_requirement": true,
+    "schedule": true,
+    "created_at": "2026-02-12T13:30:41.066331+05:30",
+    "application_history": [
+      {
+        "id": "55cdb49d-63d4-46e9-9656-afe8a8c96c40",
+        "from_status": "pending",
+        "to_status": null,
+        "note": null,
+        "created_at": "2026-02-12T14:34:12.385007+05:30"
+      },
+      {
+        "id": "ef122926-0e0e-441d-8495-4a44015ae360",
+        "from_status": null,
+        "to_status": "pending",
+        "note": "Application submitted",
+        "created_at": "2026-02-12T13:30:41.074967+05:30"
+      }
+    ]
+  },
+  {
+    "id": "82918ecc-5c43-472b-8351-6cfa5bb92f33",
+    "application_status": "pending",
+    "from_offer": false,
+    "audition_role": {
+      "id": "448d071e-db4f-4909-8911-d23f7a85a91f",
+      "project_setup": {
+        "id": "c3df62e0-3397-4224-ac05-59c0916ef4a1",
+        "production_house": {
+          "id": "aa400e08-7961-4f9a-8034-22322d66ed3c",
+          "name": "8527780703",
+          "profile_picture": null
+        },
+        "project_name": "Test Setup",
+        "movie": {
+          "id": "0a421aec-5c6d-414d-bc61-2da414dae542",
+          "title": "Test"
+        },
+        "pay_range": {
+          "min": "400.00",
+          "max": "400.00"
+        },
+        "image": "https://kalakshetra-dev-static-files.s3.amazonaws.com/media/project_setup/c5241104-d26c-43a4-9bff-1f4e1eb361d8.webp",
+        "project_type": {
+          "id": "15df01a2-4d9d-44a1-893f-d943e122792b",
+          "name": "Feature Film",
+          "code": "feature_film"
+        },
+        "category": [
+          {
+            "id": "3e0ef23b-1410-4538-9756-3638084a1bd5",
+            "name": "Action",
+            "code": "action"
+          },
+          {
+            "id": "06899e30-7cd9-41a1-b91d-328197803562",
+            "name": "Biographical (Biopic)",
+            "code": "biographical"
+          },
+          {
+            "id": "8842f1a9-7a1a-45c6-bbaf-f239e25bc585",
+            "name": "Comedy",
+            "code": "comedy"
+          }
+        ],
+        "description": "This is to test the film",
+        "film_industry": [
+          {
+            "id": "a50ce531-1b62-457d-ad5f-0fbf0b7b3710",
+            "name": "Kannada (Sandalwood)",
+            "code": "sandalwood"
+          },
+          {
+            "id": "e937f941-c00d-4a72-a87a-0f379f236f16",
+            "name": "Marathi (Marathi Cinema)",
+            "code": "marathi_cinema"
+          },
+          {
+            "id": "7eaa9048-3436-4788-a801-a14fedc95c48",
+            "name": "Gujarati (Dhollywood)",
+            "code": "dhollywood"
+          },
+          {
+            "id": "3e955412-9eef-4aaf-b5da-4bff3164b686",
+            "name": "Bhojpuri (Bhojiwood Cinema)",
+            "code": "bhojiwood"
+          },
+          {
+            "id": "27ef4c70-c4b6-4708-98f6-d68c58a3f3cf",
+            "name": "Konkani (Konkani Cinema)",
+            "code": "konkani_cinema"
+          }
+        ],
+        "language": [
+          {
+            "id": "2b6dba4b-ff67-4fb2-9b97-b2acc0b37a91",
+            "name": "English"
+          }
+        ],
+        "status": "planning",
+        "producer_name": null,
+        "director_name": null,
+        "no_of_roles": 1
+      },
+      "subdepartment": null,
+      "role_category": {
+        "id": "4c12d99a-6a21-41d9-9b84-64c976032dcc",
+        "name": "Lead / Protagonist",
+        "children": []
+      },
+      "type": "Cast / Actor",
+      "title": "John",
+      "num_of_opening": 1,
+      "description": "Test",
+      "audition_format": "Virtual / Online (Zoom, etc.)",
+      "audition_start_date": "2026-02-07",
+      "audition_end_date": "2026-02-18",
+      "callback_date": "2026-03-05",
+      "shooting_city": "Bengaluru",
+      "shooting_country": "test",
+      "location_info": "Test",
+      "payment": {
+        "id": "00adbc5a-46ea-43e4-8cb7-c53f3dd15c37",
+        "rate_per": null,
+        "total_amount": "400.00",
+        "over_time_rate": {
+          "id": "499f6254-513d-405f-8e31-1a45d961ab16",
+          "name": "1.5* Hourly rate",
+          "code": "1_5_hourly_rate",
+          "description": null
+        },
+        "holiday_rate": {
+          "id": "33562c3d-12c8-4411-bab3-ad2bd3416e3c",
+          "name": "1.5* rate",
+          "code": "1_5_rate",
+          "description": null
+        },
+        "additional_compensation": [],
+        "travel_allowances_amount": "600.00",
+        "daily_allowances": null
+      }
+    },
+    "source_offer": null,
+    "note": "",
+    "application_file": [],
+    "external_link": null,
+    "location_requirement": true,
+    "schedule": true,
+    "created_at": "2026-02-12T09:57:21.560153+05:30",
+    "application_history": [
+      {
+        "id": "3b884a9e-ebb4-4d9d-871a-269ee9cc9f7d",
+        "from_status": null,
+        "to_status": "pending",
+        "note": "Application submitted",
+        "created_at": "2026-02-12T09:57:21.578163+05:30"
+      }
+    ]
+  },
+  {
+    "id": "6e8e6c77-4657-4e5b-869a-435dfd92586b",
+    "application_status": null,
+    "from_offer": false,
+    "audition_role": {
+      "id": "01ad7267-4dab-40ef-a451-f6d33fb07fa1",
+      "project_setup": {
+        "id": "2d89afcc-eb61-417f-9d3f-16c0fbeb6d69",
+        "production_house": {
+          "id": "2ac476ae-469d-41ce-8bfb-b23c59921e44",
+          "name": "7411361004",
+          "profile_picture": null
+        },
+        "project_name": "Dodmane Hudga 2",
+        "movie": {
+          "id": "cf04fe25-902c-48e5-8788-eedd86c1d3be",
+          "title": "Dodmane Hudga"
+        },
+        "pay_range": {
+          "min": "600000.00",
+          "max": "90000000.00"
+        },
+        "image": null,
+        "project_type": {
+          "id": "754eb6d8-fc82-456d-b4cc-7260c75aa5ca",
+          "name": "Documentary",
+          "code": "documentary"
+        },
+        "category": [
+          {
+            "id": "c8a90770-9855-41e6-8d7a-42209517bdc9",
+            "name": "Biographical Documentary",
+            "code": "biographical_documentary"
+          },
+          {
+            "id": "efee3560-47c6-4f4b-b285-72525fdcf14a",
+            "name": "Historical Documentary",
+            "code": "historical_documentary"
+          }
+        ],
+        "description": "Appu films",
+        "film_industry": [
+          {
+            "id": "a50ce531-1b62-457d-ad5f-0fbf0b7b3710",
+            "name": "Kannada (Sandalwood)",
+            "code": "sandalwood"
+          },
+          {
+            "id": "d8f915e2-0cda-46ac-9bd9-3790e6cae500",
+            "name": "Hindi (Bollywood)",
+            "code": "bollywood"
+          }
+        ],
+        "language": [
+          {
+            "id": "2b6dba4b-ff67-4fb2-9b97-b2acc0b37a91",
+            "name": "English"
+          }
+        ],
+        "status": "production",
+        "producer_name": null,
+        "director_name": null,
+        "no_of_roles": 4
+      },
+      "subdepartment": null,
+      "role_category": {
+        "id": "4c12d99a-6a21-41d9-9b84-64c976032dcc",
+        "name": "Lead / Protagonist",
+        "children": []
+      },
+      "type": "Cast / Actor",
+      "title": "MS Dhoni",
+      "num_of_opening": 1,
+      "description": null,
+      "audition_format": "In-Person Audition",
+      "audition_start_date": "2026-01-28",
+      "audition_end_date": "2026-02-05",
+      "callback_date": "2026-03-07",
+      "shooting_city": "Bengaluru",
+      "shooting_country": "India",
+      "location_info": null,
+      "payment": {
+        "id": "f6eb20f0-9a12-4c64-92c8-a192fb2568a0",
+        "rate_per": null,
+        "total_amount": "90000000.00",
+        "over_time_rate": {
+          "id": "499f6254-513d-405f-8e31-1a45d961ab16",
+          "name": "1.5* Hourly rate",
+          "code": "1_5_hourly_rate",
+          "description": null
+        },
+        "holiday_rate": {
+          "id": "33562c3d-12c8-4411-bab3-ad2bd3416e3c",
+          "name": "1.5* rate",
+          "code": "1_5_rate",
+          "description": null
+        },
+        "additional_compensation": [],
+        "travel_allowances_amount": "5000.00",
+        "daily_allowances": null
+      }
+    },
+    "source_offer": null,
+    "note": "",
+    "application_file": [],
+    "external_link": null,
+    "location_requirement": true,
+    "schedule": true,
+    "created_at": "2026-02-04T18:15:17.973810+05:30",
+    "application_history": [
+      {
+        "id": "61fdc98e-53a2-4a00-bd37-5f889e21851f",
+        "from_status": "pending",
+        "to_status": null,
+        "note": null,
+        "created_at": "2026-02-10T11:47:08.870587+05:30"
+      },
+      {
+        "id": "52db183a-89da-43d4-be91-c952f06170a7",
+        "from_status": null,
+        "to_status": "pending",
+        "note": "Application submitted",
+        "created_at": "2026-02-04T18:15:17.989884+05:30"
+      }
+    ]
+  }
+]

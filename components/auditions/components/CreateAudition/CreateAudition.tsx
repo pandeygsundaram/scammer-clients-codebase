@@ -465,6 +465,8 @@ export default function CreateAuditionExpert() {
         const res = await api.get(`/audition-projects/audition/${id}`);
         const normalized = normalizeAuditionResponse(res);
 
+        console.log("Fetched Audition for Editing:", res);
+
         setFormData((prev) => ({
           ...prev,
           ...normalized,
@@ -550,6 +552,8 @@ export default function CreateAuditionExpert() {
     };
     setRoles((prev) => [...prev, duplicated]);
   };
+
+  console.log("Current formData: ", formData);
 
   const handlePublishAll = async () => {
     if (roles.length === 0) {

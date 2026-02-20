@@ -1254,7 +1254,7 @@ function RoleDetailsDrawer({
               </>
             )}
           </div>
-          {applicationStep !== "success" && viewMode && (
+          {applicationStep !== "success" && (
             <div className="shrink-0 p-4 border-t border-zinc-100/50 bg-white/80 backdrop-blur-sm shadow-sm z-10">
               <div className="flex items-center gap-3">
                 {/* Save Button - Gentle outline */}
