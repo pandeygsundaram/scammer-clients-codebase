@@ -65,8 +65,6 @@ export default function AuditionCardDetailed({
         text: "Check out this audition",
         url,
       });
-
-      console.log("URL", url);
     } else {
       await navigator.clipboard.writeText(url);
       // toast.success("Link copied");
