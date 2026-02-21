@@ -2,12 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "../../../ui/button";
-
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "../../../ui/accordion";
 import { BasicInfoSection } from "./profile/BasicInfoSection";
 import { LanguagesSection } from "./profile/LanguagesSection";
 import { UnionMembershipSection } from "./profile/UnionMembership";
 import { SocialLinksSection } from "./profile/SocialLinksSection";
-
 import ProfilePhotoCard from "./profile/ProfilePhotoCard";
 import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 
@@ -47,31 +51,15 @@ export function CrewProfile({
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
-  // const handleSubmit = async () => {
-  //   try {
-  //     const res = await handleSubmitProfile(formData, "crew");
-  //     dispatch(setProfile(res));
-  //   } catch (error) {
-  //     console.error("Profile update failed", error);
-  //   }
-  // };
-
   const handleSubmit = async () => {
-    if (isSaving) return; // prevent double clicks
+    if (isSaving) return;
 
     try {
       setIsSaving(true);
-
       const res = await handleSubmitProfile(formData, "crew");
       dispatch(setProfile(res));
-
-      // optional: success feedback
-      // toast.success("Profile saved successfully");
     } catch (error) {
       console.error("Profile update failed", error);
-
-      // optional: user-facing error
-      // toast.error("Failed to save profile. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -84,58 +72,153 @@ export function CrewProfile({
   }, [initialProfile]);
 
   return (
-    <div className="grid grid-cols-3 gap-6">
-      {/* Left & Middle Columns */}
-      <div className="col-span-2 space-y-6">
-        {/* Shared */}
-        <BasicInfoSection
-          userType="crew"
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Left & Middle Columns - Collapsible Sections */}
+      <div className="lg:col-span-2 space-y-4">
+        <Accordion
+          type="multiple" // change to "single" if you want only one open at a time
+          defaultValue={["basic-info"]}
+          className="space-y-4"
+        >
+          <AccordionItem
+            value="basic-info"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Basic Information
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <BasicInfoSection
+                userType="crew"
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
 
-        <SkillsSection
-          userType="crew"
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+          <AccordionItem
+            value="skills"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Core Skills
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <SkillsSection
+                userType="crew"
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
 
-        <CrewTechnicalSkillsSection
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+          <AccordionItem
+            value="technical"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Technical Skills
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <CrewTechnicalSkillsSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
 
-        <CrewEquipmentSection
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+          <AccordionItem
+            value="equipment"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Equipment
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <CrewEquipmentSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
 
-        <CrewCertificationsSection
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+          <AccordionItem
+            value="certifications"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Certifications
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <CrewCertificationsSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
 
-        <LanguagesSection
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+          <AccordionItem
+            value="languages"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Languages
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <LanguagesSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
 
-        <UnionMembershipSection
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+          <AccordionItem
+            value="union"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Union Membership
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <UnionMembershipSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
 
-        <SocialLinksSection
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+          <AccordionItem
+            value="social"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Social Links
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <SocialLinksSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
 
-        <CrewDocumentsSection
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
+          <AccordionItem
+            value="documents"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
+              Documents
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 pt-2">
+              <CrewDocumentsSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
 
-        {/* Submit */}
+        {/* Save Button */}
         <div className="flex gap-4 pt-6 border-t border-zinc-200">
           <Button
             onClick={handleSubmit}
@@ -148,8 +231,8 @@ export function CrewProfile({
         </div>
       </div>
 
-      {/* Right Column */}
-      <div className="col-span-1 space-y-6">
+      {/* Right Column - Profile Photo & Quick Info */}
+      <div className="lg:col-span-1 flex flex-col gap-5">
         <ProfilePhotoCard
           formData={formData}
           onFormDataChange={handleFormDataChange}
