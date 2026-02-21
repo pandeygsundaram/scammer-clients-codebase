@@ -70,11 +70,11 @@ export function ApplicationDetailsDialogEnhanced({
     }, 2000);
   };
 
-  const handleAcceptOffer = () => {
-    // Call parent handler to update status
-    if (onAcceptOffer) {
-      onAcceptOffer(application.id);
-    }
+  // const handleAcceptOffer = () => {
+  //   // Call parent handler to update status
+  //   if (onAcceptOffer) {
+  //     onAcceptOffer(application.id);
+  //   }
 
     setActionSuccess(
       "Congratulations! Offer accepted. Redirecting to contract signing...",
@@ -661,10 +661,11 @@ export function ApplicationDetailsDialogEnhanced({
                     Accept Offer?
                   </h3>
                   <p className="text-sm text-zinc-600 mb-3">
-                    Congratulations! You're about to accept the offer for{" "}
+                    Congratulations! You&apos;re about to accept the offer for{" "}
                     <strong>{application.roleName}</strong> in{" "}
                     <strong>{application.productionTitle}</strong>.
                   </p>
+
                   {application.offerDetails && (
                     <div className="bg-emerald-50 border border-emerald-200 rounded-[12px] p-3 space-y-1">
                       <div className="text-xs text-emerald-700 font-semibold">
@@ -702,7 +703,10 @@ export function ApplicationDetailsDialogEnhanced({
                 </Button>
                 <Button
                   className="flex-1 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-[12px] h-10 font-semibold shadow-md"
-                  onClick={handleAcceptOffer}
+                  onClick={() => {
+                    // handleAcceptOffer()
+                    return
+                  }}
                 >
                   <CheckCircle2 className="w-4 h-4 mr-2" />
                   Accept Offer
