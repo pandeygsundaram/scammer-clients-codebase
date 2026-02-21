@@ -26,7 +26,7 @@ export interface FestivalPeriod {
   created_at?: string;
   updated_at?: string;
 }
-
+type MediaType = "newsagency" | "magazine";
 export interface FestivalPeriodCreate {
   name: string;
   start_date: string;
@@ -78,7 +78,7 @@ export const festivalPeriodsAPI = {
   /**
    * Get all festival periods
    */
-  async getAll(): Promise<FestivalPeriod[]> {
+  async getAll(mediaType: MediaType = "newsagency"): Promise<FestivalPeriod[]> {
     try {
       const token = await getAuthToken();
 
@@ -89,7 +89,7 @@ export const festivalPeriodsAPI = {
 
       console.log("🔍 Fetching festival periods from API...");
 
-      const url = `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=newsagency`;
+     const url = `${API_ENDPOINTS.adSpecialDay.getAll}?media_type=${mediaType}`;
       console.log(`📍 URL: ${url}`);
 
       const response = await fetch(url, {
@@ -212,7 +212,7 @@ export const festivalPeriodsAPI = {
   /**
    * Create new festival period
    */
-  async create(period: FestivalPeriodCreate): Promise<FestivalPeriod> {
+  async create(period: FestivalPeriodCreate, mediaType: MediaType = "newsagency"): Promise<FestivalPeriod> {
     try {
       console.log("Creating festival period (input):", period);
 
@@ -226,7 +226,7 @@ export const festivalPeriodsAPI = {
         end_date: period.end_date,
         price_multiplier: priceMultiplier, // Send as multiplier
         is_active: period.active !== false, // Backend uses is_active
-        media_type: "newsagency",
+     media_type: mediaType,
       };
       
       console.log("📤 Sending to backend:", requestBody);

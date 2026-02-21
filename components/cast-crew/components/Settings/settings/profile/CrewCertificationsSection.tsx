@@ -87,7 +87,7 @@ export function CrewCertificationsSection({
       title="Certifications & Licenses"
       description="Licenses"
     >
-      <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm">
+      <Card className="p-0 rounded-xl border-none shadow-none">
         <div className="space-y-6">
           {/* -------- Professional Certifications -------- */}
           <div className="space-y-2">

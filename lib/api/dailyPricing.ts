@@ -1,6 +1,10 @@
 // lib/api/dailyPricing.ts
 import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
+
+
+type MediaType = "newsagency" | "magazine";
+
 export interface DailyPricing {
   id?: string;
   day: string;
@@ -41,7 +45,7 @@ export const dailyPricingAPI = {
   /**
    * Get all daily pricing rules
    */
-  async getAll(): Promise<DailyPricing[]> {
+  async getAll(mediaType: MediaType = "newsagency"): Promise<DailyPricing[]> {
     try {
       const token = await getAuthToken();
 
@@ -52,7 +56,7 @@ export const dailyPricingAPI = {
 
       console.log("🔍 Fetching daily pricing from API...");
 
-      const url = `${API_ENDPOINTS.adDay.getAll}?media_type=newsagency`;
+ const url = `${API_ENDPOINTS.adDay.getAll}?media_type=${mediaType}`;
       console.log(`📍 URL: ${url}`);
 
       const response = await fetch(url, {
@@ -118,7 +122,7 @@ export const dailyPricingAPI = {
   /**
    * Create new daily pricing rule
    */
-  async create(pricing: DailyPricingCreate): Promise<DailyPricing> {
+  async create(pricing: DailyPricingCreate,  mediaType: MediaType = "newsagency"): Promise<DailyPricing> {
     try {
       console.log("Creating daily pricing:", pricing);
 
@@ -126,7 +130,11 @@ export const dailyPricingAPI = {
         API_ENDPOINTS.adDay.create,
         {
           method: "POST",
-          body: JSON.stringify(pricing),
+          body: JSON.stringify(
+            {
+            ...pricing,
+            media_type: mediaType
+          }),
         }
       );
 
@@ -153,6 +161,7 @@ export const dailyPricingAPI = {
   async update(
     id: string,
     pricing: DailyPricingUpdate
+    
   ): Promise<DailyPricing> {
     try {
       console.log(`Updating daily pricing ${id}:`, pricing);
@@ -200,7 +209,7 @@ export const dailyPricingAPI = {
    * Upsert daily pricing (create if doesn't exist, update if exists)
    * This handles the duplicate key constraint by checking first
    */
-  async upsert(day: string, multiplier: number): Promise<DailyPricing> {
+  async upsert(day: string, multiplier: number,  mediaType: MediaType = "newsagency"): Promise<DailyPricing> {
     try {
       console.log(`🔄 Upserting pricing for day: ${day}, multiplier: ${multiplier}`);
       
@@ -213,15 +222,18 @@ export const dailyPricingAPI = {
         console.log(`✏️ Found existing record (ID: ${existing.id}), updating...`);
         return await this.update(existing.id, {
           price_multiplier: multiplier,
-        });
+        }, 
+      );
       } else {
         // Create new
         console.log(`➕ No existing record found, creating new...`);
         return await this.create({
           day,
           price_multiplier: multiplier,
-          media_type: "newsagency",
-        });
+          media_type: mediaType
+        },
+       mediaType
+      );
       }
     } catch (error) {
       console.error("❌ Error upserting daily pricing:", error);

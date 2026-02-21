@@ -31,6 +31,7 @@ export interface AuditionState {
   // UI State
   loading: boolean;
   error: string | null;
+  auditionMode: { id: string, status: boolean };
   selectedIds: string[];
   isCreating: boolean;
   isUpdating: boolean;
@@ -42,6 +43,7 @@ const initialState: AuditionState = {
   selectedAudition: null,
   selectedMovie: null,
   auditionTab: null,
+  auditionMode: { id: "", status: false },
   selectedAuditionId: "",
   statistics: null,
   filters: {},
@@ -245,6 +247,11 @@ const auditionSlice = createSlice({
     selectMovie: (state, action) => {
       state.selectedMovie = action.payload;
     },
+
+    setAuditionMode: (state, action) => {
+      state.auditionMode = action.payload;
+    },
+
     clearSelectedMovie: (state) => {
       state.selectedMovie = null;
     },
@@ -428,6 +435,7 @@ export const {
   setAuditionTab,
   selectMultipleAuditions,
   clearSelection,
+  setAuditionMode,
   clearError,
 } = auditionSlice.actions;
 

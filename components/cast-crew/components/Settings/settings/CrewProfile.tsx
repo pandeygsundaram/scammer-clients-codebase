@@ -25,6 +25,7 @@ import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProf
 import { mapBackendToCrewForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
 import { setProfile } from "@/components/cast-crew/redux/castCrewSlice";
 import { useAppDispatch } from "@/shared/store/hooks";
+import { Loader2 } from "lucide-react";
 
 export function CrewProfile({
   initialProfile,
@@ -34,6 +35,7 @@ export function CrewProfile({
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
   >("onboarding");
+  const [isSaving, setIsSaving] = useState(false);
 
   const [formData, setFormData] = useState<CrewProfileFormData>(
     initializeEmptyCrewFormData(),
@@ -45,12 +47,33 @@ export function CrewProfile({
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
+  // const handleSubmit = async () => {
+  //   try {
+  //     const res = await handleSubmitProfile(formData, "crew");
+  //     dispatch(setProfile(res));
+  //   } catch (error) {
+  //     console.error("Profile update failed", error);
+  //   }
+  // };
+
   const handleSubmit = async () => {
+    if (isSaving) return; // prevent double clicks
+
     try {
+      setIsSaving(true);
+
       const res = await handleSubmitProfile(formData, "crew");
       dispatch(setProfile(res));
+
+      // optional: success feedback
+      // toast.success("Profile saved successfully");
     } catch (error) {
       console.error("Profile update failed", error);
+
+      // optional: user-facing error
+      // toast.error("Failed to save profile. Please try again.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -116,9 +139,11 @@ export function CrewProfile({
         <div className="flex gap-4 pt-6 border-t border-zinc-200">
           <Button
             onClick={handleSubmit}
-            className="flex-1 h-11 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-sm"
+            disabled={isSaving}
+            className="flex-1 h-11 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Save Profile
+            {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+            {isSaving ? "Saving..." : "Save Profile"}
           </Button>
         </div>
       </div>

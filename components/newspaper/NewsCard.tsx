@@ -132,10 +132,10 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
         <div className="p-4 flex flex-1 items-center gap-6 min-w-0 relative">
           {/* Main Info */}
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-2xl leading-tight text-foreground mb-1 truncate" style={{ fontWeight: 600 }}>
+            <h3 className="font-semibold text-[20px] leading-tight text-foreground mb-1 truncate" style={{ fontWeight: 600 }}>
               {newspaper.name}
             </h3>
-            <p className="text-sm font-semibold text-muted-foreground line-clamp-1 mb-3" style={{ fontWeight: 600 }}>
+            <p className="text-[14px] font-normal text-muted-foreground font-[#717182] line-clamp-1 mb-3" style={{ fontWeight: 400 }}>
               {newspaper.description || `${formatDisplay} publication with extensive reach`}
             </p>
             

@@ -14,6 +14,8 @@ import { ApiUserAccountResponse } from "../../lib/types/apiProfile";
 import { api } from "@/shared/lib/api/client";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setProfile } from "../../redux/castCrewSlice";
+import { Inter } from "next/font/google";
+const inter = Inter({ subsets: ["latin"] });
 
 export function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -83,7 +85,9 @@ export function Settings() {
   };
 
   return (
-    <div className="space-y-8 rounded-md max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-zinc-50/50 min-h-screen">
+    <div
+      className={`space-y-8 ${inter.className} rounded-md max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-zinc-50/50 min-h-screen`}
+    >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white border border-zinc-200 shadow-sm rounded-2xl p-6">
         <div>
