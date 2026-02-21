@@ -95,7 +95,7 @@ export function Settings() {
             preferences
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        {/* <div className="flex items-center gap-3">
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors pointer-events-none" />
             <input
@@ -104,7 +104,7 @@ export function Settings() {
               className="h-10 w-[240px] pl-9 pr-4 bg-white border border-zinc-200 rounded-xl text-sm shadow-sm outline-none transition-all placeholder:text-zinc-400 hover:border-zinc-300 focus:border-[#007FFF] focus:ring-4 focus:ring-[#007FFF]/10 text-zinc-700"
             />
           </div>
-        </div>
+        </div> */}
       </div>
 
       {/* Settings Tabs */}
