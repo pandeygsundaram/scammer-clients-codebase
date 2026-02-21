@@ -18,7 +18,7 @@ export interface AdPositionCreate {
   price_multiplier: number;
   label?: string | null;
 }
-
+type MediaType = "newsagency" | "magazine";
 export interface AdPositionUpdate {
   name?: string;
   description?: string | null;
@@ -55,7 +55,8 @@ const FALLBACK_POSITIONS: AdPosition[] = [
 ];
 
 export const adPositionsAPI = {
-  async getAll(): Promise<AdPosition[]> {
+  async getAll(mediaType: MediaType = "newsagency"): Promise<AdPosition[]>
+ {
     try {
       const token = await getAuthToken();
       
@@ -68,8 +69,8 @@ export const adPositionsAPI = {
 
       // Try different URL variations
       const urls = [
-        `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency&page_size=100`,
-        `${API_ENDPOINTS.adPosition.getAll}?media_type=newsagency`,
+        `${API_ENDPOINTS.adPosition.getAll}?media_type=${mediaType}&page_size=100`,
+  `${API_ENDPOINTS.adPosition.getAll}?media_type=${mediaType}`,
         `${API_ENDPOINTS.adPosition.getAll}?page_size=100`,
         API_ENDPOINTS.adPosition.getAll,
       ];
@@ -163,12 +164,12 @@ export const adPositionsAPI = {
     }
   },
 
-  async create(position: AdPositionCreate): Promise<AdPosition> {
+  async create(position: AdPositionCreate,   mediaType: MediaType = "newsagency"): Promise<AdPosition> {
     return apiRequest<AdPosition>(API_ENDPOINTS.adPosition.create, {
       method: "POST",
       body: JSON.stringify({
         ...position,
-        media_type: "newsagency",
+      media_type: mediaType,
       }),
     });
   },

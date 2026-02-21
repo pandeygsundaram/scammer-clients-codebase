@@ -13,6 +13,7 @@ import {
   Send,
   Share2,
   Star,
+  User,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export default function AuditionCardDetailed({
   audition,
   isSelected,
   onToggleSelect,
+  setauditionsAll,
   isFeatured,
 }: any) {
   const [viewMode, setViewMode] = useState(false);
@@ -63,8 +65,6 @@ export default function AuditionCardDetailed({
         text: "Check out this audition",
         url,
       });
-
-      console.log("URL", url);
     } else {
       await navigator.clipboard.writeText(url);
       // toast.success("Link copied");
@@ -110,6 +110,7 @@ export default function AuditionCardDetailed({
               </div>
               <QuickActions
                 IMdetail={true}
+                setAuditionTab={setAuditionTab}
                 audition={audition.id}
                 setDeadline={setDeadline}
                 setViewMode={setViewMode}
@@ -130,11 +131,15 @@ export default function AuditionCardDetailed({
 
               <div className="flex items-center gap-2 text-sm">
                 <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <MapPin className="w-5 h-5 text-purple-600" />
+                  <User className="w-5 h-5 text-purple-600" />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Location</div>
-                  <div className="font-medium line-clamp-1">TBD</div>
+                  <div className="text-xs text-muted-foreground">
+                    Experience
+                  </div>
+                  <div className="font-medium line-clamp-1">
+                    {audition?.experience_level}
+                  </div>
                 </div>
               </div>
 
@@ -255,6 +260,7 @@ export default function AuditionCardDetailed({
 
           {deadline && (
             <ExtendDeadline
+              setauditionsAll={setauditionsAll}
               auditionId={audition.id}
               setDeadline={setDeadline}
             />

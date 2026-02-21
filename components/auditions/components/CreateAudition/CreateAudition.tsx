@@ -66,6 +66,7 @@ import CrewBasicInfo from "./CrewBasicInfo";
 import { RoleType } from "../../lib";
 import { prepareAuditionFormData } from "../../lib/utils/audition";
 import AuditionCreationHeader from "./AuditionCreationHeader";
+import { normalizeAuditionResponse } from "../../lib/hooks";
 
 // ======================== ENUM CONSTANTS ========================
 // These keys will be sent to the backend
@@ -456,7 +457,24 @@ export default function CreateAuditionExpert() {
 
   const [formData, setFormData] = useState<RoleData>(emptyRole);
 
-  console.log("FORM DATA", formData);
+  const { auditionMode } = useAppSelector((state) => state.audition);
+
+  useEffect(() => {
+    async function fetchTheAudit(id: string) {
+      if (auditionMode.status === true) {
+        const res = await api.get(`/audition-projects/audition/${id}`);
+        const normalized = normalizeAuditionResponse(res);
+
+        setFormData((prev) => ({
+          ...prev,
+          ...normalized,
+        }));
+      }
+    }
+    fetchTheAudit(auditionMode.id);
+  }, [auditionMode]);
+
+  // console.log("FORM DATA", formData);
 
   const JUNIOR_ARTIST_ROLE_CATEGORY_ID = "72bd52ae-5853-4337-ab5f-c65632a38106";
 
@@ -835,7 +853,10 @@ export default function CreateAuditionExpert() {
                   )} */}
 
                   {/* COMPENSATION TAB */}
-                  <TabsContent value="compensation" className="space-y-6 mt-0 mb-2">
+                  <TabsContent
+                    value="compensation"
+                    className="space-y-6 mt-0 mb-2"
+                  >
                     <CompensationDetails
                       setPaymentTypes={setPaymentTypes}
                       paymentTypes={paymentTypes}

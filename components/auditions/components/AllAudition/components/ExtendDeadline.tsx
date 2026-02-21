@@ -11,14 +11,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUpdateDeadlineMutation } from "@/components/auditions/api/auditionApi";
+import { normalizeAuditionDetailToListItem } from "@/components/auditions/lib/hooks";
 
 interface ExtendDeadlineProps {
   setDeadline: (val: boolean) => void;
+  setauditionsAll: any;
   auditionId?: string;
 }
 
 export default function ExtendDeadline({
   setDeadline,
+  setauditionsAll,
   auditionId,
 }: ExtendDeadlineProps) {
   const [date, setDate] = useState("");
@@ -28,7 +31,25 @@ export default function ExtendDeadline({
     if (!date) return;
 
     try {
-      await updateDeadline({ auditionId, date }).unwrap();
+      const data = await updateDeadline({ auditionId, date }).unwrap();
+      console.log("DATA", data);
+      function updateAuditionFromDetail(detail: any) {
+        const normalized = normalizeAuditionDetailToListItem(detail);
+        console.log("Hiii");
+
+        setauditionsAll((prev: any) =>
+          prev.map((item: any) =>
+            item.id === normalized.id
+              ? {
+                  ...item, // keep list-only fields
+                  ...normalized, // overwrite normalized fields
+                }
+              : item,
+          ),
+        );
+      }
+      updateAuditionFromDetail(data);
+
       setDeadline(false); // close modal on success
     } catch (error) {
       console.error("❌ Deadline update failed", error);
