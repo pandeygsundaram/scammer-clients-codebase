@@ -9,6 +9,15 @@ import type { CastProfileFormData } from "../../../../lib/types/castProfile";
 import { api } from "@/shared/lib/api/client";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/cast-crew/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { CalendarIcon } from "lucide-react";
 
 interface BasicInfoSectionProps {
   userType?: string;
@@ -113,6 +122,8 @@ export function BasicInfoSection({
     fetchAll();
   }, []);
 
+  const MAX_CHARS = 500;
+
   const handleDepartmentChange = (departmentId: string) => {
     const dept = departments.find((d) => d.id === departmentId);
 
@@ -128,10 +139,7 @@ export function BasicInfoSection({
   };
 
   return (
-    <ProfileSectionCard
-      title="Basic Information"
-      description="Primary details of you."
-    >
+    <ProfileSectionCard title="Basic Information">
       <div className="grid grid-cols-2 md:grid-cols-2 gap-6">
         {/* Full Name */}
         <TextField
@@ -178,13 +186,48 @@ export function BasicInfoSection({
         />
 
         {/* Date of Birth */}
-        <TextField
+        {/* <TextField
           label="Date of Birth"
           required
           type="date"
           value={formData.user.dob}
           onChange={(e) => handleUserChange("dob", e.target.value)}
-        />
+        /> */}
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-zinc-900">
+            Date of Birth <span className="text-red-500">*</span>
+          </label>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full h-10 justify-start text-left font-normal bg-zinc-50/50 border-zinc-200"
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {formData.user.dob
+                  ? format(new Date(formData.user.dob), "dd MMM yyyy")
+                  : "Select date"}
+              </Button>
+            </PopoverTrigger>
+
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={
+                  formData.user.dob ? new Date(formData.user.dob) : undefined
+                }
+                onSelect={(date) => {
+                  if (!date) return;
+                  handleUserChange("dob", date.toISOString().split("T")[0]);
+                }}
+                disabled={(date) => date > new Date()}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
 
         {/* Playing Age Range */}
         {userType !== "crew" && (
@@ -268,10 +311,16 @@ export function BasicInfoSection({
             label="Professional Bio / About Me"
             placeholder="Describe your acting background, notable works, career highlights..."
             value={formData.about_user}
-            onChange={(e) => handleChange("about_user", e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.length <= MAX_CHARS) {
+                handleChange("about_user", value);
+              }
+            }}
           />
-          <p className="text-xs text-zinc-400 text-right font-medium mt-2">
-            Brief but descriptive • Max 500 chars
+          <p className="mt-1 text-xs text-zinc-500 text-right">
+            Brief but descriptive • {formData.about_user?.length || 0} /{" "}
+            {MAX_CHARS} characters
           </p>
         </div>
       </div>
