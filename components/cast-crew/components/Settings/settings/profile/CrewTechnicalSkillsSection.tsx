@@ -219,7 +219,7 @@ export function CrewTechnicalSkillsSection({
             <h5 className="text-[#007FFF] font-medium text-xs uppercase tracking-wide mb-0.5">
               Software Proficiency
             </h5>
-            <p className="text-blue-700/80 text-sm leading-relaxed">
+            <p className="text-blue-700/80 text-xs leading-relaxed">
               Select the professional software tools you are certified to use.
               This helps productions match you with the right technical stack.
             </p>
