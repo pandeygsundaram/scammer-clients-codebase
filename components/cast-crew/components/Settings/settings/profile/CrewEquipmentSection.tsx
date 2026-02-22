@@ -203,7 +203,7 @@ export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
             <h5 className="text-[#007FFF] font-medium text-xs uppercase tracking-wide mb-0.5">
               Equipment Proficiency
             </h5>
-            <p className="text-blue-700/80 text-sm leading-relaxed">
+            <p className="text-blue-700/80 text-xs leading-relaxed">
               Select the professional gear you are certified to operate. This
               helps productions match you with the right technical requirements.
             </p>

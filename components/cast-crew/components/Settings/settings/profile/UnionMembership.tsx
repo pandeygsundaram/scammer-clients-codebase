@@ -32,19 +32,14 @@ export function UnionMembershipSection({
       description="Provide details about your union affiliations and memberships."
     >
       <div className="grid grid-cols-2 gap-4">
-        <SelectField
+        <TextField
           label="Union Affiliation"
           required
-          options={[
-            { id: "SAG-AFTRA", name: "SAG-AFTRA" },
-            { id: "CINTAA", name: "CINTAA (India)" },
-            { id: "IFTDA", name: "IFTDA" },
-            { id: "FWICE", name: "FWICE" },
-            { id: "Non-Union", name: "Non-Union" },
-            { id: "Open", name: "Open to Union & Non-Union" },
-          ]}
-          value={formData.union_membership.primary_membership}
-          onValueChange={(e) => handleUnionChange("primary_membership", e)}
+          placeholder="e.g. SAG-AFTRA, CINTAA, FWICE, Non-Union"
+          value={formData.union_membership.primary_membership || ""}
+          onChange={(e) =>
+            handleUnionChange("primary_membership", e.target.value)
+          }
         />
 
         <TextField

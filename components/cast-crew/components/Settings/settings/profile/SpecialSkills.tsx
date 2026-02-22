@@ -270,10 +270,7 @@ export default function SpecialSkills({
   };
 
   return (
-    <ProfileSectionCard
-      title="Special Skills"
-      description="Highlight your unique abilities and expertise"
-    >
+    <ProfileSectionCard title="Special Skills">
       <div className="space-y-6">
         <SkillSection
           title="Dance Styles"

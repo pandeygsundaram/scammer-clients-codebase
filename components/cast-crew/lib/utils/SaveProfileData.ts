@@ -4,19 +4,25 @@ import { transformCrewProfileToFormData } from "./formDataTransform.crew";
 
 type UserType = "cast" | "crew";
 
-export const handleSubmitProfile = async (formData: any, userType: UserType) => {
-    try {
-        const submitData = userType === "cast" ? transformCastProfileToFormData(formData) : transformCrewProfileToFormData(formData);
+export const handleSubmitProfile = async (
+  formData: any,
+  userType: UserType,
+) => {
+  try {
+    const submitData =
+      userType === "cast"
+        ? transformCastProfileToFormData(formData)
+        : transformCrewProfileToFormData(formData);
 
-        const response: any = await saveProfile(submitData);
+    const response: any = await saveProfile(submitData);
 
-        if (response.ok) {
-            console.log("Profile submitted successfully");
-            return response;
-        } else {
-            return { error: "Try again" };
-        }
-    } catch (error) {
-        console.error("Error submitting profile:", error);
+    if (response.ok) {
+      console.log("Profile submitted successfully");
+      return response;
+    } else {
+      return { error: "Try again" };
     }
+  } catch (error) {
+    console.error("Error submitting profile:", error);
+  }
 };
