@@ -192,7 +192,6 @@ export default function WorkspacePage() {
     console.log("✅ Publication details saved, updating state:", details);
     setPublicationData(details);
     setCurrentStep("complete");
-    toast.success("Publication profile created! Your workspace is ready.");
   };
 
   const isSamePublication = (a: PublicationDetailsData, b: PublicationDetailsData) =>
