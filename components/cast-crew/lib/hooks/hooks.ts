@@ -1,4 +1,4 @@
-import { api } from "@/shared/lib/api/client";
+import { api, apiClient } from "@/shared/lib/api/client";
 import { useEffect, useRef } from "react";
 
 export const getLocation = (job: any) => {
@@ -10,10 +10,14 @@ export const getLocation = (job: any) => {
   return parts.join(", ") || "Location TBD";
 };
 
-
 // api calls
 export const saveProfile = async (profileData: FormData) => {
-  return api.uploadPatch(`/accounts/user-account/`, profileData);
+  const res = await apiClient.uploadPatch(
+    `/accounts/user-account/`,
+    profileData,
+  );
+  console.log("saveProfile response:", res);
+  return res;
 };
 
 export const savePayments = async (paymentData: FormData) => {
@@ -21,17 +25,14 @@ export const savePayments = async (paymentData: FormData) => {
 };
 
 export const saveVisibility = async (visibility: FormData) => {
-  return api.uploadPatch(`/accounts/payment-details/`, visibility)
-}
+  return api.uploadPatch(`/accounts/payment-details/`, visibility);
+};
 
 export const fetchJobDetails = async (jobId: string) => {
-  return api.getWithParams(
-    "/audition-projects/audition-listing/",
-    {
-      production: jobId,
-    },
-  );
-}
+  return api.getWithParams("/audition-projects/audition-listing/", {
+    production: jobId,
+  });
+};
 
 export function useIntersection(callback: () => void) {
   const ref = useRef<HTMLDivElement | null>(null);

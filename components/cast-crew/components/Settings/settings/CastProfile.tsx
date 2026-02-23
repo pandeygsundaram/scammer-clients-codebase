@@ -93,12 +93,19 @@ export function CastProfile({
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left & Middle Columns - Collapsible Form Sections */}
       <div className="lg:col-span-2 space-y-4">
+        <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm">
+          <BasicInfoSection
+            initialProfile={initialProfile}
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
+        </div>
         <Accordion
           type="multiple" // change to "single" if you want only one open at a time
           defaultValue={["basic-info"]}
           className="space-y-4"
         >
-          <AccordionItem
+          {/* <AccordionItem
             value="basic-info"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
@@ -112,7 +119,7 @@ export function CastProfile({
                 onFormDataChange={handleFormDataChange}
               />
             </AccordionContent>
-          </AccordionItem>
+          </AccordionItem> */}
 
           <AccordionItem
             value="physical"

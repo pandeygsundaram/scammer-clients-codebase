@@ -13,8 +13,9 @@ export const handleSubmitProfile = async (
       userType === "cast"
         ? transformCastProfileToFormData(formData)
         : transformCrewProfileToFormData(formData);
-
+    console.log("Transformed form data for submission:", submitData);
     const response: any = await saveProfile(submitData);
+    console.log("response:", response);
 
     if (response.ok) {
       console.log("Profile submitted successfully");

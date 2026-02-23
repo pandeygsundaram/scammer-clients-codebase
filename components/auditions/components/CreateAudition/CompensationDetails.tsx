@@ -207,9 +207,9 @@ export default function CompensationDetails({
                   </span>
                 </div>
 
-                {/* <p className="text-[11px] text-muted-foreground leading-tight">
+                <p className="text-[11px] text-muted-foreground leading-tight">
                   {type.description}
-                </p> */}
+                </p>
               </button>
             );
           })}
@@ -650,7 +650,7 @@ export default function CompensationDetails({
           </AccordionItem>
         )}
 
-        {formData.compensationType?.code === "non_monetary" && (
+        {/* {formData.compensationType?.code === "non_monetary" && (
           <div className="p-4 border rounded bg-amber-50">
             <div className="flex items-center space-x-2 mb-3">
               <Checkbox
@@ -683,7 +683,7 @@ export default function CompensationDetails({
               </label>
             </div>
           </div>
-        )}
+        )} */}
 
         <AccordionItem
           value="benefits"

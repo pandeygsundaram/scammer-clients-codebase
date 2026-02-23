@@ -101,7 +101,30 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
   });
 
   console.log("PROJECT_DATA", projectData);
+  // Visible keys to count towards progress (adjust if you want to exclude/add fields)
+  const visibleFieldKeys: (keyof ProjectData)[] = [
+    "filmTitle",
+    "posterImage",
+    "projectType",
+    "genre",
+    "projectDescription",
+    "industry",
+    "language",
+    "filmStatus",
+    "producerName",
+    "directorName",
+  ];
 
+  // Dynamic counts used in the header
+  const completedCount = visibleFieldKeys.filter((key) => {
+    const value = projectData[key];
+    if (Array.isArray(value)) return value.length > 0;
+    if (value === null || value === undefined) return false;
+    if (typeof value === "string") return value.trim() !== "";
+    return !!value;
+  }).length;
+
+  const totalFields = visibleFieldKeys.length;
   const [originalData, setOriginalData] = useState<ProjectData | null>(null);
   const [apiData, setApiData] = useState<any>([]);
   const selectedMovie = useAppSelector(
@@ -448,14 +471,9 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           {/* Progress Indicator */}
           <div className="text-right bg-slate-50 px-5 py-3 rounded-xl border border-slate-100">
             <div className="text-[24px] font-bold text-[#4880FF] leading-none">
-              {
-                Object.keys(projectData).filter((key) => {
-                  const value = projectData[key as keyof ProjectData];
-                  return Array.isArray(value) ? value.length > 0 : !!value;
-                }).length
-              }{" "}
+              {completedCount}{" "}
               <span className="text-[14px] font-medium text-slate-400 relative -top-1">
-                / 11
+                / {totalFields}
               </span>
             </div>
             <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">

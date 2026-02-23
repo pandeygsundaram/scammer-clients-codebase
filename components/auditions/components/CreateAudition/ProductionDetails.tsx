@@ -13,7 +13,7 @@ import {
 } from "../ui/select";
 import { Checkbox } from "../ui/checkbox";
 import { Separator } from "../ui/separator";
-import { Calendar, Clapperboard } from "lucide-react";
+import { Calendar, Clapperboard, Clock } from "lucide-react";
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
@@ -63,7 +63,7 @@ export default function ProductionDetails({
 
     fetchData();
   }, []);
-  
+
   const [cityList, setCityList] = useState<any[]>([]);
   useEffect(() => {
     async function fetchData() {
@@ -113,98 +113,10 @@ export default function ProductionDetails({
             {/* <Separator /> */}
 
             <div>
-              <h4 className="font-semibold mb-3">Shooting Location & Dates</h4>
-
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <Label htmlFor="shootingCity" className="text-sm">
-                    Shooting City/Region
-                  </Label>
-                  <div>
-                    <Select
-                      value={formData.shootingCity}
-                      // disabled={!formData.auditionState}
-                      onValueChange={(value) =>
-                        updateField("shootingCity", value)
-                      }
-                    >
-                      <SelectTrigger className="mt-2">
-                        <SelectValue placeholder={"Select city"} />
-                      </SelectTrigger>
-
-                      <SelectContent>
-                        {cityList?.map((city) => (
-                          <SelectItem key={city.name} value={city.name}>
-                            {city.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="shootingCountry" className="text-sm mt-4">
-                      Country
-                    </Label>
-                    <Input
-                      id="shootingCountry"
-                      placeholder="e.g., India"
-                      value={formData.shootingCountry}
-                      onChange={(e) =>
-                        updateField("shootingCountry", e.target.value)
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="shootingLocation" className="text-sm">
-                    Detailed Location Info
-                  </Label>
-                  <Textarea
-                    id="shootingLocation"
-                    placeholder="Specific studios, outdoor locations, or multiple location details..."
-                    rows={2}
-                    value={formData.shootingLocation}
-                    onChange={(e) =>
-                      updateField("shootingLocation", e.target.value)
-                    }
-                    className="mt-2"
-                  />
-                </div>
-              </div>
-
               <div className="mt-4 mb-5">
-                <Label className="text-sm font-semibold mb-2 block">
-                  Travel Required To
-                </Label>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {travelOptions.map((option) => (
-                    <label
-                      key={option.id}
-                      htmlFor={`travel-${option.id}`}
-                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs cursor-pointer
-                   hover:bg-slate-50 transition-colors
-                   focus-within:ring-2 focus-within:ring-blue-500"
-                    >
-                      <Checkbox
-                        id={`travel-${option.id}`}
-                        checked={formData.travelRequired?.includes(option.id)}
-                        onCheckedChange={() =>
-                          toggleArrayField("travelRequired", option.id)
-                        }
-                      />
-
-                      <span className="leading-tight">{option.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <Separator />
-              <div className="mt-4 mb-5">
-                <h4 className="font-semibold mb-3">Shooting Schedule</h4>
+                <h4 className="font-semibold mb-3">
+                  Shooting Schedule & Dates
+                </h4>
 
                 <div className="grid grid-cols-3 gap-4 mb-4">
                   <div>
@@ -284,6 +196,218 @@ export default function ProductionDetails({
                     </div>
                   </div>
                 ) : null}
+              </div>
+
+              {/* <div className="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                  <Label htmlFor="shootingCity" className="text-sm">
+                    Shooting City/Region
+                  </Label>
+                  <div>
+                    <Select
+                      value={formData.shootingCity}
+                      // disabled={!formData.auditionState}
+                      onValueChange={(value) =>
+                        updateField("shootingCity", value)
+                      }
+                    >
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder={"Select city"} />
+                      </SelectTrigger>
+
+                      <SelectContent>
+                        {cityList?.map((city) => (
+                          <SelectItem key={city.name} value={city.name}>
+                            {city.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="shootingCountry" className="text-sm mt-4">
+                      Country
+                    </Label>
+                    <Input
+                      id="shootingCountry"
+                      placeholder="e.g., India"
+                      value={formData.shootingCountry}
+                      onChange={(e) =>
+                        updateField("shootingCountry", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="shootingLocation" className="text-sm">
+                    Detailed Location Info
+                  </Label>
+                  <Textarea
+                    id="shootingLocation"
+                    placeholder="Specific studios, outdoor locations, or multiple location details..."
+                    rows={2}
+                    value={formData.shootingLocation}
+                    onChange={(e) =>
+                      updateField("shootingLocation", e.target.value)
+                    }
+                    className="mt-2"
+                  />
+                </div>
+              </div> */}
+
+              {isCast && (
+                <>
+                  <div>
+                    <h4 className="font-semibold mb-3">
+                      Shooting timing/Call Sheet
+                    </h4>
+                    <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="castDirectReport"
+                          checked={formData.castDirectReport || false}
+                          onCheckedChange={(c) =>
+                            updateField("castDirectReport", c)
+                          }
+                        />
+                        <Label
+                          htmlFor="castDirectReport"
+                          className="text-sm font-medium text-slate-700 cursor-pointer"
+                        >
+                          Cast reports directly to shooting location
+                        </Label>
+                      </div>
+
+                      {formData.castDirectReport && (
+                        <div className="mt-3 grid grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="callSheetTime" className="text-sm">
+                              Call Sheet Time
+                            </Label>
+                            <div className="relative mt-1">
+                              <Clock className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                              <Input
+                                id="callSheetTime"
+                                type="time"
+                                value={formData.callSheetTime || ""}
+                                onChange={(e) =>
+                                  updateField("callSheetTime", e.target.value)
+                                }
+                                className="pl-9 bg-white"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <Separator />
+                </>
+              )}
+
+              {/* <Separator /> */}
+
+              <div className="mt-4 mb-5">
+                <h4 className="font-semibold mb-3">Shooting Location</h4>
+
+                <div className="space-y-4 mb-4">
+                  {/* Address / Detailed Location */}
+                  <div>
+                    <Label htmlFor="shootingLocation" className="text-sm">
+                      Address / Detailed Location
+                    </Label>
+                    <Textarea
+                      id="shootingLocation"
+                      placeholder="Specific studios, outdoor locations, or full address..."
+                      rows={2}
+                      value={formData.shootingLocation || ""}
+                      onChange={(e) =>
+                        updateField("shootingLocation", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+
+                  {/* City, Pin Code (optional), State/Country */}
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="shootingCity" className="text-sm">
+                        City
+                      </Label>
+                      {/* If you want Select, swap Input with Select */}
+                      <div>
+                        <Select
+                          value={formData.shootingCity}
+                          // disabled={!formData.auditionState}
+                          onValueChange={(value) =>
+                            updateField("shootingCity", value)
+                          }
+                        >
+                          <SelectTrigger className="mt-2">
+                            <SelectValue placeholder={"Select city"} />
+                          </SelectTrigger>
+
+                          <SelectContent>
+                            {cityList?.map((city) => (
+                              <SelectItem key={city.name} value={city.name}>
+                                {city.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="shootingPinCode" className="text-sm">
+                        Pin Code
+                      </Label>
+                      <Input
+                        id="shootingPinCode"
+                        placeholder="e.g., 400001"
+                        value={formData.shootingPinCode || ""}
+                        onChange={(e) =>
+                          updateField("shootingPinCode", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="shootingCountry" className="text-sm">
+                        State / Country
+                      </Label>
+                      <Input
+                        id="shootingCountry"
+                        placeholder="e.g., India"
+                        value={formData.shootingCountry}
+                        onChange={(e) =>
+                          updateField("shootingCountry", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Google Maps Link (new optional field) */}
+                  <div>
+                    <Label htmlFor="shootingMapLink" className="text-sm">
+                      Upload Google Map Location Link
+                    </Label>
+                    <Input
+                      id="shootingMapLink"
+                      placeholder="Paste Google Maps link here"
+                      value={formData.shootingMapLink || ""}
+                      onChange={(e) =>
+                        updateField("shootingMapLink", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* {isCast && (
