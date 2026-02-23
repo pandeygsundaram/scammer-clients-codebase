@@ -8,13 +8,13 @@ import { Inter } from "next/font/google";
 import {
   Settings,
   Eye,
-  FileText,
+ 
   Layers,
   Tag,
   DollarSign,
   Info,
   Newspaper,
-  List,
+
   Users,
   Calendar,
   Languages,
@@ -35,11 +35,11 @@ import {
 import { getUserInfo } from "@/lib/utils/getUserInfo";
 import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
 import toast from "react-hot-toast";
+import { AdFormat } from "@/lib/api/adFormats";
 
 const inter = Inter({ 
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-inter",
 });
 
 type MainTabType = "List of Ads" | "Profile Setting";
@@ -49,6 +49,7 @@ type ListOfAdsSubTab = "List of Ads" | "Manage Settings" | "Live Preview";
 type SetupStep = "publication_profile" | "complete";
 
 export default function WorkspacePage() {
+  const [editingFormat, setEditingFormat] = useState<AdFormat | null>(null);
   const [activeMainTab, setActiveMainTab] =
     useState<MainTabType>("List of Ads");
   const [activeSubTab, setActiveSubTab] = useState<SubTabType>("Ad Formats");
@@ -198,7 +199,6 @@ export default function WorkspacePage() {
     console.log("✅ Publication details saved, updating state:", details);
     setPublicationData(details);
     setCurrentStep("complete");
-    toast.success("Publication profile created! Your workspace is ready.");
   };
 
 const isSamePublication = (a: PublicationDetailsData, b: PublicationDetailsData) =>
@@ -241,7 +241,7 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
 
   if (currentStep === "publication_profile") {
     return (
-      <>
+      <div className={inter.className}>
         <AgencyTopBar
           userName={userInfo.name}
           userEmail={userInfo.email}
@@ -316,7 +316,7 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
             )}
           </div>
         </main>
-      </>
+      </div>
     );
   }
 
@@ -409,9 +409,11 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
                     )}
                     
                     {publicationData.establishedYear && (
-                      <div className="flex items-center gap-2 text-slate-700 dark:text-gray-500">
-                        <div className="w-1 h-1 rounded-full bg-slate-500 dark:bg-gray-600" />
-                        <span className="font-semibold">Est. {publicationData.establishedYear}</span>
+                    <div className="flex items-center gap-2 group">
+                        <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
+                          <Calendar className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
+                        </div>
+                        <span className="font-semibold">{publicationData.establishedYear}</span>
                       </div>
                     )}
                   </div>
@@ -455,79 +457,79 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
                 className="bg-white dark:bg-gray-900 border-b-2 border-b border-slate-200 dark:border-slate-700 px-6 shadow-sm mb-6"
               >
                 {/* List of Ads Sub-tabs WITHOUT SEPARATORS */}
-                <div className="flex h-auto w-full items-center justify-between max-w-4xl mx-auto">
-                  <button
-                    onClick={() => setActiveListOfAdsSubTab("List of Ads")}
-                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
-                      activeListOfAdsSubTab === "List of Ads"
-                        ? "text-[#4880FF]"
-                        : "text-slate-500 hover:text-[#4880FF]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Newspaper
-                        size={16}
-                        className={
-                          activeListOfAdsSubTab === "List of Ads"
-                            ? "text-[#4880FF]"
-                            : "text-slate-400"
-                        }
-                      />
-                      <span>List of Ads</span>
-                    </div>
-                    {activeListOfAdsSubTab === "List of Ads" && (
-                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-                    )}
-                  </button>
-                    
-                  <button
-                    onClick={() => setActiveListOfAdsSubTab("Manage Settings")}
-                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
-                      activeListOfAdsSubTab === "Manage Settings"
-                        ? "text-[#4880FF]"
-                        : "text-slate-500 hover:text-[#4880FF]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Settings 
-                        size={16} 
-                        className={`transition-colors ${
-                          activeListOfAdsSubTab === "Manage Settings"
-                            ? "text-[#4880FF]"
-                            : "text-slate-400"
-                        }`}
-                      />
-                      <span>Manage Settings</span>
-                    </div>
-                    {activeListOfAdsSubTab === "Manage Settings" && (
-                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-                    )}
-                  </button>
+              <div className="flex h-auto w-full items-center justify-between max-w-4xl mx-auto">
+  <button
+    onClick={() => setActiveListOfAdsSubTab("List of Ads")}
+    className={`relative h-14 px-4 text-[14.5px] font-semibold tracking-[0.01em] transition-colors ${
+      activeListOfAdsSubTab === "List of Ads"
+        ? "text-[#4880FF]"
+        : "text-slate-500 hover:text-[#4880FF]"
+    }`}
+  >
+    <div className="flex items-center gap-2">
+      <Newspaper
+        size={16}
+        className={
+          activeListOfAdsSubTab === "List of Ads"
+            ? "text-[#4880FF]"
+            : "text-slate-400"
+        }
+      />
+      <span>List of Ads</span>
+    </div>
+    {activeListOfAdsSubTab === "List of Ads" && (
+      <span className="absolute left-[10%] right-[10%] bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+    )}
+  </button>
 
-                  <button
-                    onClick={() => setActiveListOfAdsSubTab("Live Preview")}
-                    className={`relative h-14 px-4 text-sm font-medium transition-colors ${
-                      activeListOfAdsSubTab === "Live Preview"
-                        ? "text-[#4880FF]"
-                        : "text-slate-500 hover:text-[#4880FF]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Eye 
-                        size={16} 
-                        className={`transition-colors ${
-                          activeListOfAdsSubTab === "Live Preview"
-                            ? "text-[#4880FF]"
-                            : "text-slate-400"
-                        }`}
-                      />
-                      <span>Live Preview</span>
-                    </div>
-                    {activeListOfAdsSubTab === "Live Preview" && (
-                      <span className="absolute left-2 right-2 bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-                    )}
-                  </button>
-                </div>
+  <button
+    onClick={() => setActiveListOfAdsSubTab("Manage Settings")}
+    className={`relative h-14 px-4 text-[14.5px] font-semibold tracking-[0.01em] transition-colors ${
+      activeListOfAdsSubTab === "Manage Settings"
+        ? "text-[#4880FF]"
+        : "text-slate-500 hover:text-[#4880FF]"
+    }`}
+  >
+    <div className="flex items-center gap-2">
+      <Settings
+        size={16}
+        className={`transition-colors ${
+          activeListOfAdsSubTab === "Manage Settings"
+            ? "text-[#4880FF]"
+            : "text-slate-400"
+        }`}
+      />
+      <span>Manage Settings</span>
+    </div>
+    {activeListOfAdsSubTab === "Manage Settings" && (
+      <span className="absolute left-[12%] right-[12%] bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+    )}
+  </button>
+
+  <button
+    onClick={() => setActiveListOfAdsSubTab("Live Preview")}
+    className={`relative h-14 px-4 text-[14.5px] font-semibold tracking-[0.01em] transition-colors ${
+      activeListOfAdsSubTab === "Live Preview"
+        ? "text-[#4880FF]"
+        : "text-slate-500 hover:text-[#4880FF]"
+    }`}
+  >
+    <div className="flex items-center gap-2">
+      <Eye
+        size={16}
+        className={`transition-colors ${
+          activeListOfAdsSubTab === "Live Preview"
+            ? "text-[#4880FF]"
+            : "text-slate-400"
+        }`}
+      />
+      <span>Live Preview</span>
+    </div>
+    {activeListOfAdsSubTab === "Live Preview" && (
+      <span className="absolute left-[12%] right-[12%] bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+    )}
+  </button>
+</div>
               </motion.div>
             )}
           </AnimatePresence>
@@ -616,7 +618,13 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <ListOfAdsSection refreshTrigger={refreshKey} />
+        <ListOfAdsSection
+  onEditFormat={(format) => {
+    setEditingFormat(format);
+    setActiveListOfAdsSubTab("Manage Settings");
+    setActiveSubTab("Ad Formats");
+  }}
+/>
                 </motion.div>
               )}
 
@@ -644,7 +652,12 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
                 >
                   {activeSubTab === "Ad Formats" && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                      <AdFormatForm onSuccess={handleFormatSuccess} />
+                      <AdFormatForm  editingFormat={editingFormat}
+  onCancelEdit={() => setEditingFormat(null)}
+  onSuccess={() => {
+    setEditingFormat(null);
+    setRefreshKey((p) => p + 1);
+  }} />
                       <AdFormatList refreshTrigger={refreshKey} />
                     </div>
                   )}
