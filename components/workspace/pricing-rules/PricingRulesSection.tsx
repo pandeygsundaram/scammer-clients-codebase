@@ -380,7 +380,7 @@ setDailyDirty(false);
           {/* Calculation Note */}
           <div className="mb-6 bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
             <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-            <p className="text-xs text-blue-700 leading-relaxed">
+            <p className="text-[14px] text-blue-700 leading-relaxed">
               <span className="font-semibold">Calculation Note:</span> Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
             </p>
           </div>
@@ -514,7 +514,7 @@ setDailyDirty(false);
 
           <div className="p-6">
             {/* Calculation Note */}
-            <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
+            <div className="mb-6 bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex gap-3">
               <div className="flex-shrink-0">
                 <svg
                   className="w-5 h-5 text-blue-600 mt-0.5"
@@ -529,7 +529,7 @@ setDailyDirty(false);
                 </svg>
               </div>
               <div>
-                <p className="text-sm text-blue-800">
+                <p className="text-[14px] text-blue-800">
                   <span className="font-semibold">Calculation Note:</span> Enter percentage increase (e.g., 30 for 30% increase). This overrides the daily multiplier during the specified period.
                 </p>
               </div>
