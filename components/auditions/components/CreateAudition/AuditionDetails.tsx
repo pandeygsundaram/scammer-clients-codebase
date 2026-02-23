@@ -437,7 +437,7 @@ export default function AuditionDetails({
                             : "Click to upload"}
                         </p>
                         <p className="text-xs text-zinc-500">
-                          PDF, DOC, DOCX, TXT (max 5MB)
+                          PDF, TXT (max 5MB)
                         </p>
                       </div>
                     </div>
@@ -449,7 +449,7 @@ export default function AuditionDetails({
                     <Input
                       id="auditionSlides"
                       type="file"
-                      accept=".pdf,.doc,.docx,.txt"
+                      accept=".pdf,.txt"
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
@@ -565,7 +565,7 @@ export default function AuditionDetails({
                     )} */}
 
                   <p className="text-xs text-muted-foreground">
-                    Accepted formats: PDF, DOC, DOCX, TXT
+                    Accepted formats: PDF, TXT
                   </p>
                 </div>
                 <div>
@@ -586,7 +586,7 @@ export default function AuditionDetails({
                     className="mt-2"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                {/* <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="whatToWear" className="text-sm">
                       What to Wear
@@ -650,8 +650,8 @@ export default function AuditionDetails({
                       </div>
                     ))}
                   </div>
-                </div>
-                <div>
+                </div> */}
+                {/* <div>
                   <Label htmlFor="accessibilityInfo" className="text-sm">
                     Accessibility Information
                   </Label>
@@ -664,7 +664,7 @@ export default function AuditionDetails({
                     }
                     className="mt-2"
                   />
-                </div>
+                </div> */}
                 {/* <Separator />
                 <div>
                   <h4 className="font-semibold mb-3">Submission Details</h4>
