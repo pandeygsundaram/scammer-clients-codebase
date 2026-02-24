@@ -27,10 +27,7 @@ export function UnionMembershipSection({
   };
 
   return (
-    <ProfileSectionCard
-      title="Union & Industry Memberships"
-      description="Provide details about your union affiliations and memberships."
-    >
+    <div className="space-y-6 px-5 py-2">
       <div className="grid grid-cols-2 gap-4">
         <TextField
           label="Union Affiliation"
@@ -79,6 +76,6 @@ export function UnionMembershipSection({
           />
         </div>
       </div>
-    </ProfileSectionCard>
+    </div>
   );
 }

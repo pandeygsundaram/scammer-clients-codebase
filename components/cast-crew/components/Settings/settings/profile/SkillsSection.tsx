@@ -173,198 +173,196 @@ export function SkillsSection({
   };
 
   return (
-    <ProfileSectionCard title="Professional Experience & Training">
-      <div className="space-y-6">
-        {/* Years of Experience */}
-        <div className="grid grid-cols-2 gap-4">
+    <div className="space-y-6 px-5 py-2">
+      {/* Years of Experience */}
+      <div className="grid grid-cols-2 gap-4">
+        <TextField
+          label="Years of Professional Experience"
+          required
+          type="number"
+          placeholder="5"
+          value={formData.experience_level.total_experience || ""}
+          onChange={(e) =>
+            handleExperienceChange(
+              "total_experience",
+              parseInt(e.target.value) || 0,
+            )
+          }
+        />
+
+        <SelectField
+          label="Experience Level"
+          options={experienceLevelOptions}
+          value={formData.experience_level.experience_level}
+          onValueChange={(e) => handleExperienceChange("experience_level", e)}
+        />
+      </div>
+
+      {/* Acting Techniques & Skills */}
+      {userType !== "crew" && (
+        <div className="space-y-2 pb-6 border-b border-zinc-100">
+          <label className="text-zinc-700 text-sm font-medium">
+            Acting Techniques & Skills
+          </label>
+
+          {/* Added skills list */}
+          <div className="flex flex-wrap gap-2">
+            {actingLevel.map((skill: ActingSkillItem) => (
+              <span
+                key={skill.name}
+                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white text-zinc-700 border border-zinc-200 rounded-lg text-sm font-medium shadow-sm"
+              >
+                {skill.name}
+                <span className="text-xs text-zinc-500">
+                  ({skill.experience})
+                </span>
+                <button
+                  onClick={() => removeSkill(skill.name)}
+                  className="hover:text-[#007FFF] text-zinc-400 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Input + Experience select */}
+      {userType !== "crew" && (
+        <div className="flex gap-2">
           <TextField
-            label="Years of Professional Experience"
-            required
-            type="number"
-            placeholder="5"
-            value={formData.experience_level.total_experience || ""}
-            onChange={(e) =>
-              handleExperienceChange(
-                "total_experience",
-                parseInt(e.target.value) || 0,
+            label=""
+            value={newActingSkill}
+            onChange={(e) => setNewActingSkill(e.target.value)}
+            onKeyPress={(e) =>
+              e.key === "Enter" && (e.preventDefault(), addActingSkill())
+            }
+            placeholder="e.g., Method Acting, Voice Modulation"
+          />
+
+          <SelectField
+            label=""
+            options={[
+              { id: "Basic", name: "Basic" },
+              { id: "Intermediate", name: "Intermediate" },
+              { id: "Experienced", name: "Experienced" },
+            ]}
+            value={newActingExperience}
+            onValueChange={(value) =>
+              setNewActingExperience(
+                value as "Basic" | "Intermediate" | "Experienced",
               )
             }
           />
 
-          <SelectField
-            label="Experience Level"
-            options={experienceLevelOptions}
-            value={formData.experience_level.experience_level}
-            onValueChange={(e) => handleExperienceChange("experience_level", e)}
-          />
+          <Button
+            onClick={addActingSkill}
+            variant="outline"
+            className="rounded-lg border-zinc-200 h-10 px-4 hover:bg-zinc-50 hover:text-zinc-900"
+          >
+            <Plus className="w-4 h-4" />
+          </Button>
         </div>
+      )}
 
-        {/* Acting Techniques & Skills */}
-        {userType !== "crew" && (
-          <div className="space-y-2 pb-6 border-b border-zinc-100">
-            <label className="text-zinc-700 text-sm font-medium">
-              Acting Techniques & Skills
-            </label>
-
-            {/* Added skills list */}
-            <div className="flex flex-wrap gap-2">
-              {actingLevel.map((skill: ActingSkillItem) => (
-                <span
-                  key={skill.name}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-white text-zinc-700 border border-zinc-200 rounded-lg text-sm font-medium shadow-sm"
-                >
-                  {skill.name}
-                  <span className="text-xs text-zinc-500">
-                    ({skill.experience})
+      {/* Education List */}
+      {formData.qualification.length > 0 && (
+        <div className="space-y-2 mb-4 pb-4 border-b border-zinc-100">
+          <label className="text-zinc-700 text-sm font-medium">
+            Added Education
+          </label>
+          <div className="space-y-2">
+            {formData.qualification.map((edu, idx) => (
+              <div
+                key={idx}
+                className="flex items-start justify-between p-3 bg-zinc-50 rounded-lg border border-zinc-200"
+              >
+                <div>
+                  <p className="font-medium text-sm text-zinc-900">
+                    {edu.qualification}
+                  </p>
+                  <p className="text-xs text-zinc-500">
+                    {edu.college} {edu.year && `• ${edu.year}`}
+                  </p>
+                  <span className="inline-flex mt-1 items-center px-2 py-0.5 rounded text-[10px] font-medium bg-white border border-zinc-200 text-zinc-700 capitalize">
+                    {edu.institute_type === "film"
+                      ? "Film/Acting"
+                      : edu.institute_type}
                   </span>
-                  <button
-                    onClick={() => removeSkill(skill.name)}
-                    className="hover:text-[#007FFF] text-zinc-400 transition-colors"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Input + Experience select */}
-        {userType !== "crew" && (
-          <div className="flex gap-2">
-            <TextField
-              label=""
-              value={newActingSkill}
-              onChange={(e) => setNewActingSkill(e.target.value)}
-              onKeyPress={(e) =>
-                e.key === "Enter" && (e.preventDefault(), addActingSkill())
-              }
-              placeholder="e.g., Method Acting, Voice Modulation"
-            />
-
-            <SelectField
-              label=""
-              options={[
-                { id: "Basic", name: "Basic" },
-                { id: "Intermediate", name: "Intermediate" },
-                { id: "Experienced", name: "Experienced" },
-              ]}
-              value={newActingExperience}
-              onValueChange={(value) =>
-                setNewActingExperience(
-                  value as "Basic" | "Intermediate" | "Experienced",
-                )
-              }
-            />
-
-            <Button
-              onClick={addActingSkill}
-              variant="outline"
-              className="rounded-lg border-zinc-200 h-10 px-4 hover:bg-zinc-50 hover:text-zinc-900"
-            >
-              <Plus className="w-4 h-4" />
-            </Button>
-          </div>
-        )}
-
-        {/* Education List */}
-        {formData.qualification.length > 0 && (
-          <div className="space-y-2 mb-4 pb-4 border-b border-zinc-100">
-            <label className="text-zinc-700 text-sm font-medium">
-              Added Education
-            </label>
-            <div className="space-y-2">
-              {formData.qualification.map((edu, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start justify-between p-3 bg-zinc-50 rounded-lg border border-zinc-200"
-                >
-                  <div>
-                    <p className="font-medium text-sm text-zinc-900">
-                      {edu.qualification}
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      {edu.college} {edu.year && `• ${edu.year}`}
-                    </p>
-                    <span className="inline-flex mt-1 items-center px-2 py-0.5 rounded text-[10px] font-medium bg-white border border-zinc-200 text-zinc-700 capitalize">
-                      {edu.institute_type === "film"
-                        ? "Film/Acting"
-                        : edu.institute_type}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => removeEducation(idx)}
-                    className="text-zinc-400 hover:text-red-500 p-1 transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
                 </div>
-              ))}
-            </div>
+                <button
+                  onClick={() => removeEducation(idx)}
+                  className="text-zinc-400 hover:text-red-500 p-1 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Add Education Form */}
-        <div className="p-4 bg-zinc-50/50 rounded-xl border border-dashed border-zinc-200">
-          <div className="space-y-4">
-            <label className="text-zinc-700 text-sm font-medium">
-              Add Education / Qualification
-            </label>
+      {/* Add Education Form */}
+      <div className="p-4 bg-zinc-50/50 rounded-xl border border-dashed border-zinc-200">
+        <div className="space-y-4">
+          <label className="text-zinc-700 text-sm font-medium">
+            Add Education / Qualification
+          </label>
 
-            <SelectField
-              label="Type"
-              options={INSTITUTION_TYPE}
-              value={educationType}
-              onValueChange={(value) => setEducationType(value)}
-            />
+          <SelectField
+            label="Type"
+            options={INSTITUTION_TYPE}
+            value={educationType}
+            onValueChange={(value) => setEducationType(value)}
+          />
 
-            <div className="grid grid-cols-2 gap-4">
-              <TextField
-                label={
-                  educationType === "film"
-                    ? "Institute Name"
-                    : "College / University"
-                }
-                placeholder={
-                  educationType === "film"
-                    ? "e.g., FTII, NSD"
-                    : "e.g., IIT, Delhi University"
-                }
-                value={eduSchool}
-                onChange={(e) => setEduSchool(e.target.value)}
-              />
-
-              <TextField
-                label="Year"
-                type="number"
-                placeholder="2015"
-                value={eduYear}
-                onChange={(e) => setEduYear(e.target.value)}
-              />
-            </div>
-
+          <div className="grid grid-cols-2 gap-4">
             <TextField
-              label="Degree / Qualification"
+              label={
+                educationType === "film"
+                  ? "Institute Name"
+                  : "College / University"
+              }
               placeholder={
                 educationType === "film"
-                  ? "e.g., Diploma in Acting"
-                  : "e.g., B.Tech, MBA"
+                  ? "e.g., FTII, NSD"
+                  : "e.g., IIT, Delhi University"
               }
-              value={eduDegree}
-              onChange={(e) => setEduDegree(e.target.value)}
+              value={eduSchool}
+              onChange={(e) => setEduSchool(e.target.value)}
             />
 
-            <Button
-              onClick={addEducation}
-              disabled={!eduSchool || !eduDegree}
-              className="w-full h-10 bg-[#007FFF] hover:bg-[#0066CC] disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed text-white font-medium rounded-lg flex items-center justify-center gap-2 shadow-sm transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              Add Education
-            </Button>
+            <TextField
+              label="Year"
+              type="number"
+              placeholder="2015"
+              value={eduYear}
+              onChange={(e) => setEduYear(e.target.value)}
+            />
           </div>
+
+          <TextField
+            label="Degree / Qualification"
+            placeholder={
+              educationType === "film"
+                ? "e.g., Diploma in Acting"
+                : "e.g., B.Tech, MBA"
+            }
+            value={eduDegree}
+            onChange={(e) => setEduDegree(e.target.value)}
+          />
+
+          <Button
+            onClick={addEducation}
+            disabled={!eduSchool || !eduDegree}
+            className="w-full h-10 bg-[#007FFF] hover:bg-[#0066CC] disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed text-white font-medium rounded-lg flex items-center justify-center gap-2 shadow-sm transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            Add Education
+          </Button>
         </div>
       </div>
-    </ProfileSectionCard>
+    </div>
   );
 }

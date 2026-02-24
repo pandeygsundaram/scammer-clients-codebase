@@ -15,7 +15,15 @@ import { LanguagesSection } from "./profile/LanguagesSection";
 import { UnionMembershipSection } from "./profile/UnionMembership";
 import { SocialLinksSection } from "./profile/SocialLinksSection";
 import { DocumentsSection } from "./profile/DocumentSection";
-import { Loader2 } from "lucide-react";
+import {
+  Globe,
+  Handshake,
+  Link,
+  Loader2,
+  PersonStanding,
+  ShieldPlus,
+  TextSearch,
+} from "lucide-react";
 import ProfilePhotoCard from "./profile/ProfilePhotoCard";
 import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 import type { CastProfileFormData } from "../../../lib/types/castProfile";
@@ -29,6 +37,9 @@ import { mapBackendToCastForm } from "@/components/cast-crew/lib/types/mapBacken
 import { BaseProfileFormData } from "@/components/cast-crew/lib/types/baseProfile";
 import { setProfile } from "@/components/cast-crew/redux/castCrewSlice";
 import { useAppDispatch } from "@/shared/store/hooks";
+import { getChangedFields } from "@/components/cast-crew/lib/utils/getChangedFields";
+import { Separator } from "@/components/ui/separator";
+import { SelectSeparator } from "@/components/ui/select";
 
 export function CastProfile({
   initialProfile,
@@ -42,6 +53,8 @@ export function CastProfile({
   const [formData, setFormData] = useState<
     CastProfileFormData | CrewProfileFormData | any
   >(initializeEmptyFormData());
+  const [initialFormData, setInitialFormData] =
+    useState<CastProfileFormData | null>(null);
   const dispatch = useAppDispatch();
 
   const handleFormDataChange = (
@@ -63,29 +76,39 @@ export function CastProfile({
   // };
 
   const handleSubmit = async () => {
-    if (isSaving) return; // prevent double clicks
-
     try {
       setIsSaving(true);
 
-      const res = await handleSubmitProfile(formData, "cast");
-      dispatch(setProfile(res));
-
-      // optional: success feedback
-      // toast.success("Profile saved successfully");
+      const changedFields = getChangedFields(initialFormData, formData);
+      // const merged = { ...initialFormData, ...changedFields };
+      // if (Object.keys(changedFields).length === 0) {
+      //   console.log("No changes detected");
+      //   return;
+      // }
+      console.log("Changed fields:", changedFields);
+      const res = await handleSubmitProfile(changedFields, "cast");
+      console.log("Response from handleSubmitProfile:", res);
+      const data = res?.data || res;
+      dispatch(setProfile(data));
+      setInitialFormData(formData);
     } catch (error) {
       console.error("Profile update failed", error);
-
-      // optional: user-facing error
-      // toast.error("Failed to save profile. Please try again.");
     } finally {
       setIsSaving(false);
     }
   };
 
+  // useEffect(() => {
+  //   if (initialProfile && initialProfile.user_type === "cast") {
+  //     setFormData(mapBackendToCastForm(initialProfile));
+  //   }
+  // }, [initialProfile]);
+
   useEffect(() => {
     if (initialProfile && initialProfile.user_type === "cast") {
-      setFormData(mapBackendToCastForm(initialProfile));
+      const mapped = mapBackendToCastForm(initialProfile);
+      setFormData(mapped);
+      setInitialFormData(mapped);
     }
   }, [initialProfile]);
 
@@ -125,12 +148,35 @@ export function CastProfile({
             value="physical"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Physical Attributes
+            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <PersonStanding className="mr-2 p-1 text-blue-500" />
+                Physical Attributes
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <PhysicalAttributesSection
                 formData={formData as CastProfileFormData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem
+            value="education"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <ShieldPlus className="mr-2 p-1 text-blue-500" />
+                Education
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <Separator />
+              <SkillsSection
+                formData={formData}
                 onFormDataChange={handleFormDataChange}
               />
             </AccordionContent>
@@ -140,14 +186,14 @@ export function CastProfile({
             value="skills"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Skills
+            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <ShieldPlus className="mr-2 p-1 text-blue-500" />
+                Skills
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
-              <SkillsSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
+            <AccordionContent>
+              <Separator />
               <SpecialSkills
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -159,10 +205,14 @@ export function CastProfile({
             value="languages"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Languages
+            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Globe className="mr-2 p-1 text-blue-500" />
+                Languages
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <LanguagesSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -174,10 +224,14 @@ export function CastProfile({
             value="union"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Union Membership
+            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Handshake className="mr-2 p-1 text-blue-500" />
+                Union Membership
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <UnionMembershipSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -189,10 +243,14 @@ export function CastProfile({
             value="social"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Social Links
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Link className="mr-2 p-1 text-blue-500" />
+                Social Links
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <SocialLinksSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -204,10 +262,14 @@ export function CastProfile({
             value="documents"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Documents
+            <AccordionTrigger className="px-5 hover-bg-red-500 py-4 text-xl font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <TextSearch className="mr-2 p-1 text-blue-500" />
+                Documents
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <DocumentsSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}

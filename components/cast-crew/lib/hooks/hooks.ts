@@ -3,21 +3,16 @@ import { useEffect, useRef } from "react";
 
 export const getLocation = (job: any) => {
   const role = job?.audition_role?.[0];
-  if (!role) return "Location TBD";
+  if (!role) return "No location details";
   const parts = [];
   if (role.shooting_city) parts.push(role.shooting_city);
   if (role.shooting_country) parts.push(role.shooting_country);
-  return parts.join(", ") || "Location TBD";
+  return parts.join(", ") || "No location details";
 };
 
 // api calls
 export const saveProfile = async (profileData: FormData) => {
-  const res = await apiClient.uploadPatch(
-    `/accounts/user-account/`,
-    profileData,
-  );
-  console.log("saveProfile response:", res);
-  return res;
+  return apiClient.uploadPatch(`/accounts/user-account/`, profileData);
 };
 
 export const savePayments = async (paymentData: FormData) => {
