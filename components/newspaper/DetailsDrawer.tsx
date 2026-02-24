@@ -31,15 +31,11 @@ import {
 } from '../ui/dialog';
 import { Separator } from '../ui/separator';
 
-/* ───────────────────────────── Types ───────────────────────────── */
-
 interface DetailsDrawerProps {
   open: boolean;
   onClose: () => void;
   newspaper: NewsAgency | null;
 }
-
-/* ──────────────────────────── Helpers ──────────────────────────── */
 
 const getCategoryName = (category: any): string => {
   if (!category) return "";
@@ -49,8 +45,6 @@ const getCategoryName = (category: any): string => {
 };
 
 const getCategoryLower = (category: any): string => getCategoryName(category).toLowerCase();
-
-/* ─────────────────────── Ad Format Preview ─────────────────────── */
 
 const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
   if (!format) {
@@ -66,7 +60,6 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     );
   }
 
-  // Priority 1: Show uploaded image
   if (format.image && format.image.trim() !== '') {
     return (
       <div className="w-full h-full flex items-center justify-center overflow-hidden">
@@ -90,10 +83,8 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
     );
   }
 
-  // Priority 2: Icon-based preview
   const category = getCategoryLower(format.category);
   const name = (format.name || '').toLowerCase();
-
   let previewContent: React.ReactNode;
 
   if (category.includes('custom') || name.includes('custom') || format.format_type === 'custom' || format.custom_dimensions?.length) {
@@ -200,25 +191,19 @@ const AdFormatPreview = ({ format }: { format: AdFormat | undefined }) => {
   return <div className="w-full h-full flex items-center justify-center overflow-hidden">{previewContent}</div>;
 };
 
-/* ────────────────────── Main Component ────────────────────────── */
-
 export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) {
-  // ── State ──
   const [selectedFormat, setSelectedFormat] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('');
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [showQuoteModal, setShowQuoteModal] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [adRequirements, setAdRequirements] = useState('');
-
-  // ── Data states ──
   const [newspaperDetails, setNewspaperDetails] = useState<NewspaperDetails | null>(null);
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [positions, setPositions] = useState<AdPosition[]>([]);
   const [dailyPricing, setDailyPricing] = useState<AdDay[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // ── Contexts ──
   const { addToSaved } = useSaved();
   const { addToCompare } = useCompare();
   const { addToCart } = useCart();
@@ -233,7 +218,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     );
   };
 
-  // Reset selections when newspaper changes
   useEffect(() => {
     if (!open) return;
     setSelectedFormat('');
@@ -241,52 +225,35 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     setSelectedDays([]);
   }, [newspaper?.id, open]);
 
-  // ── Load details ──
   useEffect(() => {
     const loadNewspaperDetails = async () => {
       if (!newspaper || !open) return;
-
       try {
         setIsLoading(true);
         const response = await newsAgencyAPI.getDetails(newspaper.id);
-
-        if (!response || !response.data) {
-          toast.error('Failed to load details');
-          return;
-        }
-
+        if (!response || !response.data) { toast.error('Failed to load details'); return; }
         const details = response.data;
         setNewspaperDetails(details);
 
-        // Parse formats
         let parsedFormats: AdFormat[] = [];
         if (details.ad_formats) {
           try {
             const formatsStr = details.ad_formats;
             if (typeof formatsStr === 'string') {
-              const jsonStr = formatsStr
-                .replace(/'/g, '"')
-                .replace(/None/g, 'null')
-                .replace(/True/g, 'true')
-                .replace(/False/g, 'false');
+              const jsonStr = formatsStr.replace(/'/g, '"').replace(/None/g, 'null').replace(/True/g, 'true').replace(/False/g, 'false');
               const formatsObj = JSON.parse(jsonStr);
               parsedFormats = Object.values(formatsObj).flat() as AdFormat[];
             } else if (typeof formatsStr === 'object') {
               parsedFormats = Object.values(formatsStr).flat() as AdFormat[];
             }
             parsedFormats = parsedFormats.map(f => ({ ...f, id: String(f.id) }));
-          } catch (error) {
-            console.error('Error parsing formats:', error);
-          }
+          } catch (error) { console.error('Error parsing formats:', error); }
         }
 
-        // Enrich with images from global formats
         try {
           const globalFormats = await adFormatsAPI.getAll();
           const imageMap = new Map<string, string>();
-          globalFormats.forEach(gf => {
-            if (gf.image) imageMap.set(String(gf.id), gf.image);
-          });
+          globalFormats.forEach(gf => { if (gf.image) imageMap.set(String(gf.id), gf.image); });
           const enrichedFormats = parsedFormats.map(fmt => {
             const imageUrl = imageMap.get(String(fmt.id));
             return imageUrl ? { ...fmt, image: imageUrl } : fmt;
@@ -298,7 +265,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
           setSelectedFormat((prev) => prev || (parsedFormats[0]?.id ? String(parsedFormats[0].id) : ""));
         }
 
-        // Parse positions
         let parsedPositions: AdPosition[] = [];
         if (details.ad_position) {
           try {
@@ -310,12 +276,9 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
             }
             setPositions(parsedPositions);
             setSelectedPosition((prev) => prev || parsedPositions[0]?.id || "");
-          } catch (error) {
-            console.error('Error parsing positions:', error);
-          }
+          } catch (error) { console.error('Error parsing positions:', error); }
         }
 
-        // Parse daily pricing
         let parsedDays: AdDay[] = [];
         if (details.ad_day_pricing) {
           try {
@@ -330,9 +293,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
               const monday = parsedDays.find(d => d.day === 'Monday');
               setSelectedDays([monday ? 'Monday' : parsedDays[0].day]);
             }
-          } catch (error) {
-            console.error('Error parsing daily pricing:', error);
-          }
+          } catch (error) { console.error('Error parsing daily pricing:', error); }
         }
       } catch (error) {
         console.error('Error loading details:', error);
@@ -341,17 +302,14 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
         setIsLoading(false);
       }
     };
-
     loadNewspaperDetails();
   }, [newspaper?.id, open]);
 
   if (!open || !newspaper) return null;
 
-  // ── Derived Data ──
   const selectedFormatData = formats.find((f) => f.id === selectedFormat);
   const selectedPositionData = positions.find((p) => p.id === selectedPosition);
 
-  // Group formats by category
   const formatsByCategory: Record<string, AdFormat[]> = {};
   formats.forEach((fmt) => {
     const key = getCategoryName(fmt.category) || "Other";
@@ -359,7 +317,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
     formatsByCategory[key].push(fmt);
   });
 
-  // ── Price Helpers ──
   const getFormatDisplayName = (format: AdFormat): string => {
     if (format.name && format.name.trim() !== '') return format.name;
     if (format.format_type === 'custom' || format.custom_dimensions?.length) return 'Custom Dimensions';
@@ -429,7 +386,6 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   const gstAmount = Math.round(baseAmount * 0.18);
   const totalWithGst = baseAmount + gstAmount;
 
-  // ── Handlers ──
   const handleDayToggle = (dayName: string) => {
     setSelectedDays((prev) =>
       prev.includes(dayName) ? prev.filter((d) => d !== dayName) : [...prev, dayName]
@@ -437,30 +393,22 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   };
 
   const handleCompareClick = () => {
-    if (newspaper) {
-      addToCompare(newspaper as APINewsAgency);
-      toast.success(`${newspaper.name} added to comparison`);
-    }
+    if (newspaper) { addToCompare(newspaper as APINewsAgency); toast.success(`${newspaper.name} added to comparison`); }
   };
 
   const handleSaveClick = () => {
-    if (newspaper) {
-      addToSaved(newsAgencyToSavedMedia(newspaper));
-      toast.success(`${newspaper.name} saved`);
-    }
+    if (newspaper) { addToSaved(newsAgencyToSavedMedia(newspaper)); toast.success(`${newspaper.name} saved`); }
   };
 
   const handleAddToCart = async () => {
     if (selectedDays.length === 0) { toast.error('Please select at least one day'); return; }
     if (!selectedFormatData) { toast.error('Please select a format'); return; }
-
     let basePrice = 0;
     if (selectedFormatData.format_type === 'custom' || selectedFormatData.custom_dimensions?.length) {
       basePrice = calculateCustomDimensionsTotalPrice(selectedFormatData);
     } else {
       basePrice = parseFloat(String(selectedFormatData.price)) || 0;
     }
-
     await addToCart({
       newspaper_id: newspaper.id,
       newspaper_name: newspaper.name,
@@ -479,38 +427,35 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   };
 
   const handleQuoteRequest = () => {
-    if (!projectName.trim() || !adRequirements.trim()) {
-      toast.error('Please fill in all fields');
-      return;
-    }
+    if (!projectName.trim() || !adRequirements.trim()) { toast.error('Please fill in all fields'); return; }
     toast.success('Quote request submitted successfully!');
     setShowQuoteModal(false);
     setProjectName('');
     setAdRequirements('');
   };
 
-  /* ════════════════════════════════════════════════════════════════
-     ██  R E N D E R   —   F I G M A   D E S I G N
-     ════════════════════════════════════════════════════════════════ */
-
   return (
     <>
       <Sheet open={open} onOpenChange={onClose}>
         <SheetContent className="w-full sm:max-w-[960px] p-0 flex flex-col overflow-hidden font-['Poppins']">
 
-          {/* ━━━━━━━━━━━━ HEADER ━━━━━━━━━━━━ */}
-          <SheetHeader className="px-4 py-4 border-b border-border bg-white space-y-2">
+          {/* ━━━ HEADER ━━━ */}
+          <SheetHeader className="px-4 py-4 border-b border-border bg-white space-y-2 flex-shrink-0">
             <div className="flex justify-between items-start gap-4">
               <div className="flex-1">
-                {/* Title — 24px bold */}
                 <SheetTitle className="text-2xl font-bold text-slate-900 mb-2 font-['Poppins']">
                   {newspaperDetails?.name || newspaper.name}
                 </SheetTitle>
                 <SheetDescription className="sr-only">
                   View detailed advertising package information, customize ad formats, select page positions, and add to cart
                 </SheetDescription>
-
-                {/* Info badges — xs text, slate-100 bg, slate-200 border */}
+                {/* Description — left border accent */}
+                <div className="pl-3 border-l-2 border-slate-300 py-0.5 mb-2">
+                  <p className="text-[12px] text-slate-600 leading-relaxed font-['Poppins']">
+                    {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros.'}
+                  </p>
+                </div>
+                {/* Info badges */}
                 <div className="flex flex-wrap gap-2">
                   <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200">
                     <Calendar className="w-3.5 h-3.5 text-slate-500" />
@@ -534,8 +479,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                   </div>
                 </div>
               </div>
-
-              {/* Action icons — 8×8 ghost buttons, mr-8 to avoid close btn */}
+              {/* Action icons */}
               <div className="flex gap-1 pt-1 flex-shrink-0 mr-8">
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" onClick={handleCompareClick} title="Compare">
                   <GitCompare className="w-4 h-4" />
@@ -548,20 +492,13 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                 </Button>
               </div>
             </div>
-
-            {/* Description — 12px, left border accent */}
-            <div className="pl-3 border-l-2 border-slate-300 py-0.5">
-              <p className="text-[12px] text-slate-600 leading-relaxed font-['Poppins']">
-                {newspaperDetails?.description || newspaper.description || 'Leading national daily with strong readership across major metros. Premium positioning for brand visibility with verified circulation and ABC certified. Ideal for corporate announcements, product launches, and mass-market campaigns.'}
-              </p>
-            </div>
           </SheetHeader>
 
-          {/* ━━━━━━━━━━━━ BODY ━━━━━━━━━━━━ */}
-          <div className="flex-1 overflow-hidden flex">
+          {/* ━━━ BODY — flex row, fills remaining height ━━━ */}
+          <div className="flex-1 flex min-h-0">
 
-            {/* ──── LEFT SIDEBAR: Ad Format Selection (360px) ──── */}
-            <div className="w-[360px] border-r border-border flex flex-col overflow-hidden">
+            {/* ── LEFT SIDEBAR ── */}
+            <div className="w-[360px] shrink-0 border-r border-border flex flex-col">
               {/* Sidebar header */}
               <div className="px-4 py-3 border-b border-border bg-white flex-shrink-0">
                 <h4 className="text-sm flex items-center gap-2.5 text-slate-900 font-semibold">
@@ -572,7 +509,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                 </h4>
               </div>
 
-              <ScrollArea className="flex-1 h-full bg-slate-50/50">
+              <ScrollArea className="flex-1 bg-slate-50/50">
                 <div className="p-4 space-y-4 pb-6 font-['Poppins']">
                   {isLoading ? (
                     <div className="flex items-center justify-center py-12">
@@ -582,56 +519,47 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                     <>
                       {Object.entries(formatsByCategory).map(([category, categoryFormats]) => (
                         <div key={category}>
-                          {/* Category heading — 14px semibold, blue bar accent */}
+                          {/* Category heading */}
                           <div className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
                             <div className="w-1 h-4 bg-[#4880FF] rounded-full" />
                             {category}
                           </div>
-
-                          {/* Format cards — 1.5 spacing */}
                           <div className="space-y-1.5">
                             {categoryFormats.map((fmt) => {
                               const isSelected = selectedFormat === fmt.id;
-                              const isPremium = isPremiumLikeFormat(fmt);
-
                               return (
                                 <button
                                   key={fmt.id}
                                   onClick={() => setSelectedFormat(fmt.id)}
-                                  // AFTER — same blue border style for ALL (standard + premium + special):
-className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all border ${
-  isSelected
-    ? "bg-[#4880FF]/5 text-[#4880FF] border-[#4880FF]/50 ring-1 ring-[#4880FF]/30 shadow-sm"
-    : "bg-white text-slate-600 border-slate-200 hover:border-[#4880FF]/30 hover:bg-slate-50 hover:text-slate-900"
-}`}
+                                  className={`w-full text-left px-3 py-2.5 rounded-md text-xs transition-all border ${
+                                    isSelected
+                                      ? "bg-[#4880FF]/5 text-[#4880FF] border-[#4880FF]/50 ring-1 ring-[#4880FF]/30 shadow-sm"
+                                      : "bg-white text-slate-600 border-slate-200 hover:border-[#4880FF]/30 hover:bg-slate-50 hover:text-slate-900"
+                                  }`}
                                 >
                                   <div className="flex justify-between items-start gap-2">
+                                    {/* LEFT: name + dimensions only */}
                                     <div className="flex-1 min-w-0">
-  <div className={`font-medium mb-0.5 ${
-    isSelected ? 'text-[#4880FF]' : 'text-slate-900'
-  }`}>
-    {getFormatDisplayName(fmt)}
-  </div>
-  {fmt.dimensions && (
-    <div className={`text-[11px] ${
-      isSelected ? 'text-[#4880FF]/70' : 'text-slate-500'
-    }`}>
-      {fmt.dimensions}
-    </div>
-  )}
-  {fmt.area_sq_cm && (
-    <div className={`text-[11px] ${
-      isSelected ? 'text-[#4880FF]/70' : 'text-slate-500'
-    }`}>
-      {fmt.area_sq_cm} sq cm
-    </div>
-  )}
-</div>
-<div className={`font-medium text-right ${
-  isSelected ? 'text-[#4880FF]' : 'text-slate-600'
-}`}>
-  {getFormatDisplayPrice(fmt)}
-</div>
+                                      <div className={`font-medium mb-0.5 ${isSelected ? 'text-[#4880FF]' : 'text-slate-900'}`}>
+                                        {getFormatDisplayName(fmt)}
+                                      </div>
+                                      {fmt.dimensions && (
+                                        <div className={`text-[11px] ${isSelected ? 'text-[#4880FF]/70' : 'text-slate-500'}`}>
+                                          {fmt.dimensions}
+                                        </div>
+                                      )}
+                                    </div>
+                                    {/* RIGHT: price + sq cm below */}
+                                    <div className="text-right shrink-0">
+                                      <div className={`font-medium ${isSelected ? 'text-[#4880FF]' : 'text-slate-600'}`}>
+                                        {getFormatDisplayPrice(fmt)}
+                                      </div>
+                                      {fmt.area_sq_cm && (
+                                        <div className={`text-[10px] mt-0.5 ${isSelected ? 'text-[#4880FF]/60' : 'text-slate-400'}`}>
+                                          {fmt.area_sq_cm} sq cm
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 </button>
                               );
@@ -639,7 +567,6 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                           </div>
                         </div>
                       ))}
-
                       {formats.length === 0 && (
                         <div className="text-center py-8 text-xs text-slate-500">No formats available</div>
                       )}
@@ -649,9 +576,9 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
               </ScrollArea>
             </div>
 
-            {/* ──── RIGHT CONTENT: Preview + Config ──── */}
-            <div className="flex-1 flex flex-col overflow-hidden bg-white">
-              {/* Preview — 200px height, slate-50 bg */}
+            {/* ── RIGHT CONTENT ── */}
+            <div className="flex-1 flex flex-col min-w-0 bg-white">
+              {/* Preview */}
               <div className="h-[200px] border-b border-border bg-slate-50/50 flex items-center justify-center p-2 flex-shrink-0 overflow-hidden">
                 <AdFormatPreview format={selectedFormatData} />
               </div>
@@ -668,10 +595,9 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                     </div>
                   ) : (
                     <>
-                      {/* ── Position & Days: 2-col grid, gap-3 ── */}
+                      {/* Position & Days */}
                       <div className="grid grid-cols-2 gap-3 items-start">
-
-                        {/* Position column */}
+                        {/* Position */}
                         <div>
                           <label className="text-[14px] font-bold text-slate-900 mb-2 flex items-center gap-1.5 font-['Poppins']">
                             <div className="w-1 h-3 bg-[#4880FF]" />
@@ -681,7 +607,6 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                             {positions.map((pos) => {
                               const isSelected = selectedPosition === pos.id;
                               const multiplierPercent = Math.round(((parseFloat(String(pos.price_multiplier)) || 1) - 1) * 100);
-
                               return (
                                 <button
                                   key={pos.id}
@@ -694,15 +619,13 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                                 >
                                   <div className="flex items-center gap-2.5">
                                     <div className={`w-3.5 h-3.5 rounded-full border shrink-0 flex items-center justify-center transition-all ${
-                                      isSelected
-                                        ? "border-[#4880FF] bg-[#4880FF]"
-                                        : "border-slate-300 bg-white group-hover:border-slate-400"
+                                      isSelected ? "border-[#4880FF] bg-[#4880FF]" : "border-slate-300 bg-white group-hover:border-slate-400"
                                     }`}>
                                       {isSelected && <div className="w-1 h-1 rounded-full bg-white shadow-sm" />}
                                     </div>
-                                    <span className="font-medium text-[12px] font-['Poppins'] text-slate-900">{pos.name}</span>
+                                    <span className="font-medium text-[14px] font-['Poppins'] text-slate-900">{pos.name}</span>
                                   </div>
-                                  <span className="text-[12px] font-semibold text-slate-900 font-['Poppins']">
+                                  <span className="text-[14px] font-semibold text-slate-900 font-['Poppins']">
                                     {multiplierPercent > 0 ? `+${multiplierPercent}%` : 'Std'}
                                   </span>
                                 </button>
@@ -711,7 +634,7 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                           </div>
                         </div>
 
-                        {/* Days column */}
+                        {/* Days */}
                         <div>
                           <label className="text-[14px] font-bold text-slate-900 mb-2 flex items-center gap-1.5 font-['Poppins']">
                             <div className="w-1 h-3 bg-[#4880FF]" />
@@ -725,7 +648,6 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                               dailyPricing.map((dayData) => {
                                 const { price } = getDayPrice(dayData.day);
                                 const isSelected = selectedDays.includes(dayData.day);
-
                                 return (
                                   <button
                                     key={dayData.id}
@@ -738,9 +660,7 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                                   >
                                     <div className="flex items-center gap-2.5">
                                       <div className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
-                                        isSelected
-                                          ? "bg-[#4880FF] border-[#4880FF]"
-                                          : "bg-white border-slate-300 group-hover:border-slate-400"
+                                        isSelected ? "bg-[#4880FF] border-[#4880FF]" : "bg-white border-slate-300 group-hover:border-slate-400"
                                       }`}>
                                         {isSelected && (
                                           <svg width="8" height="6" viewBox="0 0 8 6" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -748,11 +668,9 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                                           </svg>
                                         )}
                                       </div>
-                                      <span className="font-medium text-[12px] font-['Poppins'] text-slate-900">{dayData.day}</span>
+                                      <span className="font-medium text-[14px] font-['Poppins'] text-slate-900">{dayData.day}</span>
                                     </div>
-                                    <span className={`text-[11px] font-semibold font-['Poppins'] ${
-                                      isSelected ? 'text-[#4880FF]' : 'text-slate-500'
-                                    }`}>
+                                    <span className={`text-[11px] font-semibold font-['Poppins'] ${isSelected ? 'text-[#4880FF]' : 'text-slate-500'}`}>
                                       ₹{Math.round(price).toLocaleString('en-IN')}
                                     </span>
                                   </button>
@@ -765,11 +683,8 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                         </div>
                       </div>
 
-                      {/* ── Calendar placeholder ── */}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled
+                      {/* Calendar placeholder */}
+                      <Button variant="outline" size="sm" disabled
                         className="w-full justify-between text-xs h-10 border bg-white border-[#4880FF]/20 text-slate-700 shadow-sm"
                       >
                         <span className="flex items-center gap-2">
@@ -781,13 +696,11 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                         <span className="text-[10px] text-amber-600 bg-amber-50 px-2 py-1 rounded font-medium">Coming Soon</span>
                       </Button>
 
-                      {/* ── Price Summary ── */}
+                      {/* Price Summary */}
                       {selectedDays.length > 0 && selectedFormatData && (
                         <div className="bg-white rounded-xl border border-[#4880FF]/20 shadow-sm overflow-hidden relative">
                           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#4880FF] to-[#3870EF]" />
-
                           <div className="p-3 space-y-3 font-['Poppins']">
-                            {/* Selection tags */}
                             <div className="flex flex-wrap gap-1.5">
                               <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
                                 {getFormatDisplayName(selectedFormatData)}
@@ -799,8 +712,6 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                                 {selectedDays.length} {selectedDays.length === 1 ? 'day' : 'days'}
                               </div>
                             </div>
-
-                            {/* Breakdown */}
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between text-xs text-slate-500">
                                 <span>Base Amount</span>
@@ -811,10 +722,7 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                                 <span className="font-medium text-slate-700">₹{gstAmount.toLocaleString('en-IN')}</span>
                               </div>
                             </div>
-
                             <Separator className="bg-[#4880FF]/10" />
-
-                            {/* Total */}
                             <div className="flex items-center justify-between">
                               <div className="space-y-0.5">
                                 <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Total Pay</p>
@@ -828,16 +736,12 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                         </div>
                       )}
 
-                      {/* ── Action Buttons — sticky bottom ── */}
+                      {/* Action Buttons */}
                       <div className="sticky bottom-0 bg-white pt-3 pb-5 -mx-5 px-5 border-t border-border mt-3 z-10 shadow-[0_-5px_15px_-10px_rgba(0,0,0,0.1)] space-y-3">
                         <div className="grid grid-cols-2 gap-2 w-full">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="border-slate-200 text-slate-700 hover:bg-slate-50 bg-white h-9"
-                              >
+                              <Button variant="outline" size="sm" className="border-slate-200 text-slate-700 hover:bg-slate-50 bg-white h-9">
                                 <Plus className="w-4 h-4 mr-1.5" />
                                 <span className="text-sm font-medium">Add to Budget List</span>
                               </Button>
@@ -848,10 +752,7 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                               <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">Budget List 3</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-
-                          <Button
-                            size="sm"
-                            onClick={handleAddToCart}
+                          <Button size="sm" onClick={handleAddToCart}
                             disabled={!selectedFormatData || selectedDays.length === 0}
                             className="bg-[#4880FF] hover:bg-[#3870EF] text-white h-9"
                           >
@@ -860,12 +761,9 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
                             </span>
                           </Button>
                         </div>
-
-                        {/* Quote link */}
                         <div className="text-center">
                           <span className="text-xs text-slate-500 mr-1.5 font-['Poppins']">Need a custom Ads?</span>
-                          <button
-                            onClick={() => setShowQuoteModal(true)}
+                          <button onClick={() => setShowQuoteModal(true)}
                             className="text-xs font-semibold text-[#4880FF] hover:underline font-['Poppins'] hover:text-[#3870EF] transition-colors"
                           >
                             Request Quote
@@ -881,7 +779,7 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
         </SheetContent>
       </Sheet>
 
-      {/* ━━━━━━━━━━━━ QUOTE MODAL ━━━━━━━━━━━━ */}
+      {/* Quote Modal */}
       <Dialog open={showQuoteModal} onOpenChange={setShowQuoteModal}>
         <DialogContent className="sm:max-w-[425px] font-['Poppins'] z-[9999]">
           <DialogHeader>
@@ -890,39 +788,26 @@ className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all borde
               Share your requirements for a custom ad package. Our team will contact you shortly.
             </DialogDescription>
           </DialogHeader>
-
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium leading-none text-slate-700" htmlFor="project">
-                Project/Film Name
-              </label>
+              <label className="text-sm font-medium leading-none text-slate-700" htmlFor="project">Project/Film Name</label>
               <input
                 className="flex h-9 w-full rounded-md border border-slate-200 bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4880FF]"
-                id="project"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="Enter project title"
+                id="project" value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Enter project title"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium leading-none text-slate-700" htmlFor="requirements">
-                Ad Requirements
-              </label>
+              <label className="text-sm font-medium leading-none text-slate-700" htmlFor="requirements">Ad Requirements</label>
               <textarea
                 className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#4880FF] resize-none"
-                id="requirements"
-                value={adRequirements}
-                onChange={(e) => setAdRequirements(e.target.value)}
+                id="requirements" value={adRequirements} onChange={(e) => setAdRequirements(e.target.value)}
                 placeholder="Describe your ad needs (size, position, budget)..."
               />
             </div>
           </div>
-
           <div className="flex justify-end gap-3">
             <Button variant="outline" onClick={() => setShowQuoteModal(false)}>Cancel</Button>
-            <Button onClick={handleQuoteRequest} className="bg-[#4880FF] hover:bg-[#3870EF] text-white">
-              Send Request
-            </Button>
+            <Button onClick={handleQuoteRequest} className="bg-[#4880FF] hover:bg-[#3870EF] text-white">Send Request</Button>
           </div>
         </DialogContent>
       </Dialog>
