@@ -25,14 +25,12 @@ export class ApiClient {
   private baseUrl: string;
 
   constructor(
-    baseUrl: string =
-      process.env.NEXT_PUBLIC_DJANGO_BASE_URL
-        ? `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api`
-        : "/api"
+    baseUrl: string = process.env.NEXT_PUBLIC_DJANGO_BASE_URL
+      ? `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api`
+      : "/api",
   ) {
     this.baseUrl = baseUrl;
   }
-
 
   private async request<T>(
     endpoint: string,
@@ -117,7 +115,8 @@ export class ApiClient {
         data?.message || data?.error || `HTTP ${response.status}`,
       );
     }
-    return data?.data !== undefined ? data.data : data;
+    return data;
+    // return data?.data !== undefined ? data.data : data;
   }
 
   private handleError<T>(error: any): never {
@@ -230,29 +229,55 @@ export const apiClient = new ApiClient();
 
 // For backward compatibility, also export individual methods
 export const api = {
-  get: (endpoint: string, options?: ApiRequestOptions) =>
-    apiClient.get(endpoint, options),
-  post: (endpoint: string, body?: any, options?: ApiRequestOptions) =>
-    apiClient.post(endpoint, body, options),
-  put: (endpoint: string, body?: any, options?: ApiRequestOptions) =>
-    apiClient.put(endpoint, body, options),
-  patch: (endpoint: string, body?: any, options?: ApiRequestOptions) =>
-    apiClient.patch(endpoint, body, options),
-  delete: (endpoint: string, options?: ApiRequestOptions) =>
-    apiClient.delete(endpoint, options),
-  uploadFile: (
+  get: async (endpoint: string, options?: ApiRequestOptions) => {
+    const res = await apiClient.get<any>(endpoint, options);
+    return res?.data ?? res?.results ?? res;
+  },
+
+  post: async (endpoint: string, body?: any, options?: ApiRequestOptions) => {
+    const res = await apiClient.post<any>(endpoint, body, options);
+    return res?.data ?? res?.results ?? res;
+  },
+
+  put: async (endpoint: string, body?: any, options?: ApiRequestOptions) => {
+    const res = await apiClient.put<any>(endpoint, body, options);
+    return res?.data ?? res?.results ?? res;
+  },
+
+  patch: async (endpoint: string, body?: any, options?: ApiRequestOptions) => {
+    const res = await apiClient.patch<any>(endpoint, body, options);
+    return res?.data ?? res?.results ?? res;
+  },
+
+  delete: async (endpoint: string, options?: ApiRequestOptions) => {
+    const res = await apiClient.delete<any>(endpoint, options);
+    return res?.data ?? res?.results ?? res;
+  },
+
+  uploadFile: async (
     endpoint: string,
     formData: FormData,
     options?: ApiRequestOptions,
-  ) => apiClient.uploadFile(endpoint, formData, options),
-  uploadPatch: (
+  ) => {
+    const res = await apiClient.uploadFile<any>(endpoint, formData, options);
+    return res?.data ?? res?.results ?? res;
+  },
+
+  uploadPatch: async (
     endpoint: string,
     formData: FormData,
     options?: ApiRequestOptions,
-  ) => apiClient.uploadPatch(endpoint, formData, options),
-  getWithParams: (
+  ) => {
+    const res = await apiClient.uploadPatch<any>(endpoint, formData, options);
+    return res?.data ?? res?.results ?? res;
+  },
+
+  getWithParams: async (
     endpoint: string,
     params?: Record<string, any>,
     options?: ApiRequestOptions,
-  ) => apiClient.getWithParams(endpoint, params, options),
+  ) => {
+    const res = await apiClient.getWithParams<any>(endpoint, params, options);
+    return res?.data ?? res?.results ?? res;
+  },
 };

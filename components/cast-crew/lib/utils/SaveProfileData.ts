@@ -13,11 +13,10 @@ export const handleSubmitProfile = async (
       userType === "cast"
         ? transformCastProfileToFormData(formData)
         : transformCrewProfileToFormData(formData);
-
     const response: any = await saveProfile(submitData);
 
-    if (response.ok) {
-      console.log("Profile submitted successfully");
+    if (response.status_code === 200) {
+      console.log("Profile updated successfully");
       return response;
     } else {
       return { error: "Try again" };
