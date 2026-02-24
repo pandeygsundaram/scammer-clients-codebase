@@ -16,6 +16,7 @@ import {
   Clapperboard,
   Film,
   X,
+  ChevronLeft,
 } from "lucide-react";
 import RoleDetailsDrawer from "./RoleDetailsDrawer";
 import Image from "next/image";
@@ -118,8 +119,12 @@ export function JobDetailsPage({
     setBgSelection({ male: 0, female: 0, child: 0 });
   };
 
+  // const handleCloseTab = () => {
+  // };
+
   const handleCloseTab = () => {
     window.close();
+    router.back(); // go to previous page
   };
 
   const closeDrawer = () => {
@@ -177,6 +182,14 @@ export function JobDetailsPage({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Button
+                onClick={handleCloseTab}
+                variant="ghost"
+                className="rounded-full h-9 w-9 p-0 hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900"
+                title="Close tab"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button
                 onClick={toggleSave}
                 variant="outline"
                 className={`rounded-full h-9 px-4 text-xs font-semibold border-zinc-200 hover:bg-zinc-50 hover:text-zinc-900 transition-colors ${saved ? "text-rose-500 border-rose-100 bg-rose-50 hover:bg-rose-100" : "text-zinc-600"}`}
@@ -206,15 +219,6 @@ export function JobDetailsPage({
                   </>
                 )}
               </div>
-
-              <Button
-                onClick={handleCloseTab}
-                variant="ghost"
-                className="rounded-full h-9 w-9 p-0 hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900"
-                title="Close tab"
-              >
-                <X className="w-4 h-4" />
-              </Button>
             </div>
           </div>
         </div>
@@ -270,22 +274,26 @@ export function JobDetailsPage({
                     {job.project_type?.name || "N/A"}
                   </span>
                 </div>
-                <div>
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">
-                    Director
-                  </span>
-                  <span className="text-sm font-bold text-zinc-900">
-                    {job?.director?.title}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">
-                    Producer
-                  </span>
-                  <span className="text-sm font-bold text-zinc-900">
-                    {job?.producer?.title}
-                  </span>
-                </div>
+                {job?.director?.title && (
+                  <div>
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">
+                      Director
+                    </span>
+                    <span className="text-sm font-bold text-zinc-900">
+                      {job?.director?.title}
+                    </span>
+                  </div>
+                )}
+                {job?.producer?.title && (
+                  <div>
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">
+                      Producer
+                    </span>
+                    <span className="text-sm font-bold text-zinc-900">
+                      {job?.producer?.title}
+                    </span>
+                  </div>
+                )}
                 <div>
                   <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">
                     Location
