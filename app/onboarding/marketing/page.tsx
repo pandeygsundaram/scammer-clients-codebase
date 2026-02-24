@@ -1,4 +1,8 @@
 // app/onboarding/marketing/page.tsx
+// FIX: Use getInventoryRoutesForServices (from userProfile.ts) to determine
+// the ?next= param instead of getWorkspaceRouteForService (from accountServices.ts).
+// getWorkspaceRouteForService has no entry for "Print Media" and returns /workspace.
+// getInventoryRoutesForServices already correctly maps Print Media → /workspace/newspaper.
 
 "use client";
 
@@ -12,7 +16,7 @@ import {
   ACCOUNT_TYPE_IDS,
   formatServiceTags,
 } from "@/lib/api/accountServices";
-import { userProfileAPI } from "@/lib/api/userProfile";
+import { userProfileAPI, getInventoryRoutesForServices } from "@/lib/api/userProfile";
 
 export default function MarketingServicesPage() {
   const router = useRouter();
@@ -87,54 +91,57 @@ export default function MarketingServicesPage() {
         throw new Error("No authentication token found");
       }
 
-      const accountTypeId = ACCOUNT_TYPE_IDS.MARKETING;
-      const serviceIds = selectedServices;
-
-      console.log("💾 Saving services to backend:", {
-        accountTypeId,
-        serviceIds,
-      });
-
       // 1. Save services to backend
       const response = await userProfileAPI.updateAccountServices(
         token,
-        [accountTypeId],
-        serviceIds,
+        [ACCOUNT_TYPE_IDS.MARKETING],
+        selectedServices,
       );
-
       console.log("✅ Backend response:", response);
 
-      // 2. Fetch updated profile
+      // 2. Fetch updated profile — we use THIS to determine the workspace route
+      //    so we're using the exact same data source as the sidebar.
       console.log("🔄 Fetching updated profile...");
       const updatedProfile = await userProfileAPI.getProfile(token);
       console.log("✅ Updated profile:", updatedProfile.data);
 
-      // 3. Update session
-      if (updateSession) {
-        console.log("🔄 Updating session...");
-        await updateSession({
-          ...session,
-          userProfile: updatedProfile.data,
-        });
-        console.log("✅ Session updated");
+      // 3. Determine workspace route from REAL services on the profile
+      //    getInventoryRoutesForServices correctly maps:
+      //      "Print Media"     → /workspace/newspaper  (first route)
+      //      "Broadcast Media" → /workspace/radio       (first route)
+      //      "Hoardings"       → /workspace/hoardings
+      //      etc.
+      const profileServices = updatedProfile.data?.account_service || [];
+      const routes = getInventoryRoutesForServices(profileServices);
+      
+      // Fall back to the selected service objects if profile has no services yet
+      const fallbackRoutes = getInventoryRoutesForServices(
+        selectedServiceObjs.map(s => ({ id: s.id, name: s.name }))
+      );
 
-        // Wait for session to persist
+      const destinationRoute =
+        routes[0]?.href ||
+        fallbackRoutes[0]?.href ||
+        "/workspace/newspaper"; // last resort fallback
+
+      console.log("🎯 Onboarding destination route:", destinationRoute);
+
+      // 4. Update session
+      if (updateSession) {
+        await updateSession({ ...session, userProfile: updatedProfile.data });
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
 
-      // 4. Mark onboarding as complete
+      // 5. Mark onboarding as complete
       sessionStorage.setItem("onboardingCompleted", "true");
       sessionStorage.setItem("isNewUser", "false");
 
-      // 5. ✅ ALWAYS go to settings first (for both newspaper and hoarding)
-      // The settings page will then redirect to the correct workspace after completion.
-      // If settings are already done, the settings page handles that too.
-      const targetRoute = "/workspace/settings?initial=true";
-
-      console.log("✅ Onboarding complete, redirecting to:", targetRoute);
-
-      // Use window.location to ensure clean navigation
+      // 6. Go to settings with the correct ?next= param
+      //    Settings page Priority 1 will fire → navigates to destinationRoute
+      const targetRoute = `/workspace/settings?initial=true&next=${encodeURIComponent(destinationRoute)}`;
+      console.log("✅ Onboarding → settings:", targetRoute);
       window.location.href = targetRoute;
+
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
       setIsSaving(false);
@@ -159,26 +166,20 @@ export default function MarketingServicesPage() {
           <p className="text-blue-100 text-sm flex items-start gap-2">
             Tell us what you offer so producers can reach you easily. You may
             update or add more platforms anytime.
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs shrink-0 mt-0.5">
               ?
             </span>
           </p>
         </div>
 
-        {/* Error Alert */}
         {error && !isLoading && (
           <div className="mb-6 bg-red-50 border-2 border-red-200 rounded-2xl p-4 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div className="flex-1">
               <h4 className="font-semibold text-red-900 mb-1">Error</h4>
               <p className="text-sm text-red-700">{error}</p>
             </div>
-            <button
-              onClick={() => setError(null)}
-              className="text-red-400 hover:text-red-600 transition-colors"
-            >
-              ✕
-            </button>
+            <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600 transition-colors">✕</button>
           </div>
         )}
 
@@ -201,7 +202,7 @@ export default function MarketingServicesPage() {
                     key={service.id}
                     onClick={() => toggleService(service.id)}
                     disabled={isSaving}
-                    className={`relative flex flex-col items-start p-5 rounded-2xl border-2 transition-all duration-200 text-left min-h-[120px] ${
+                    className={`relative flex flex-col items-start p-5 rounded-2xl border-2 transition-all duration-200 text-left min-h-30 ${
                       isSelected
                         ? "bg-white border-white shadow-xl"
                         : "bg-white/95 border-white/50 hover:border-white hover:shadow-lg"
@@ -209,25 +210,17 @@ export default function MarketingServicesPage() {
                   >
                     <div className="flex items-start justify-between w-full mb-3">
                       <div className="flex-1">
-                        <h3 className="font-semibold text-gray-900 mb-1 text-sm">
-                          {service.name}
-                        </h3>
+                        <h3 className="font-semibold text-gray-900 mb-1 text-sm">{service.name}</h3>
                       </div>
-                      <div
-                        className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ml-2 ${
-                          isSelected
-                            ? "bg-blue-500 border-blue-500"
-                            : "bg-white border-gray-300"
-                        }`}
-                      >
+                      <div className={`shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ml-2 ${
+                        isSelected ? "bg-blue-500 border-blue-500" : "bg-white border-gray-300"
+                      }`}>
                         {isSelected && <Check className="w-4 h-4 text-white" />}
                       </div>
                     </div>
                     <div>
                       <p className="text-xs text-gray-600 leading-relaxed">
-                        {service.tags.length > 0
-                          ? formatServiceTags(service.tags)
-                          : "No additional details"}
+                        {service.tags.length > 0 ? formatServiceTags(service.tags) : "No additional details"}
                       </p>
                     </div>
                   </button>

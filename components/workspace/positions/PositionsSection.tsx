@@ -180,7 +180,7 @@ export default function PositionsSection({
               {/* Calculation Note */}
               <div className="mb-6 bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-                <p className="text-xs text-blue-700 leading-relaxed">
+                <p className="text-[14px] text-blue-700 leading-relaxed">
                   <span className="font-semibold">Calculation Note:</span> This multiplier applies to the <span className="font-semibold">Format Base Price</span>. Final Cost = Format Price × Position Multiplier × Day Multiplier.
                 </p>
               </div>
@@ -269,7 +269,7 @@ export default function PositionsSection({
               {/* Calculation Note */}
               <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-                <p className="text-xs text-blue-700 leading-relaxed font-normal">
+                <p className="text-[14px] text-blue-700 leading-relaxed font-normal">
                   <span className="font-semibold">Calculation Note:</span> Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
                 </p>
               </div>
