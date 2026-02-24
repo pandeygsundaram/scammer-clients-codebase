@@ -10,10 +10,9 @@ export default async function Dashboard() {
 
   if (!user) {
     redirect("/auth/login");
+  } else if (user.role === "Cast & Crew") {
+    redirect("/cast-crew");
   }
-  //  else if (user.role === "ADMIN") {
-  // redirect("/cast&crew");
-  // }
 
   // ✅ This is now your main authenticated landing page
   return (

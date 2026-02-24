@@ -139,6 +139,18 @@ export default function CastDetails({
     fetchData();
   }, []);
 
+  const selectedExperienceName = (experience["Experience Level"] || []).find(
+    (level) => level.id === formData.experienceLevel,
+  )?.name;
+
+  const selectedIntimacyName = (content["Intimacy Level"] || []).find(
+    (level) => level.id === formData.intimacyLevel,
+  )?.name;
+
+  const selectedNudityName = (content["Nudity Level"] || []).find(
+    (level) => level.id === formData.nudityLevel,
+  )?.name;
+
   return (
     <div className="space-y-4">
       <div className="p-4 bg-slate-50 border-l-4 border-l-slate-600 rounded">
@@ -643,7 +655,7 @@ export default function CastDetails({
                       variant="secondary"
                       className="bg-[#059669]/10 text-[#059669] hover:bg-[#059669]/20 border-emerald-200"
                     >
-                      {formData.experienceLevel}
+                      {selectedExperienceName}
                     </Badge>
                   )}
 
@@ -776,28 +788,17 @@ export default function CastDetails({
             {/* Inputs */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="unionAffiliation" className="">
-                  Union Affiliation
-                </Label>
+                <Label htmlFor="unionAffiliation">Union Affiliation</Label>
 
-                <Select
-                  value={formData.unionAffiliation}
-                  onValueChange={(v) => updateField("unionAffiliation", v)}
-                >
-                  <SelectTrigger id="unionAffiliation" className="mt-2">
-                    <SelectValue placeholder="Select union" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="SAG-AFTRA">SAG-AFTRA</SelectItem>
-                    <SelectItem value="CINTAA">CINTAA (India)</SelectItem>
-                    <SelectItem value="IFTDA">IFTDA</SelectItem>
-                    <SelectItem value="FWICE">FWICE</SelectItem>
-                    <SelectItem value="Non-Union">Non-Union</SelectItem>
-                    <SelectItem value="Open to Both">
-                      Open to Union & Non-Union
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                <Input
+                  id="unionAffiliation"
+                  className="mt-2"
+                  placeholder="Enter your union (e.g. SAG-AFTRA, CINTAA, FWICE)"
+                  value={formData.unionAffiliation || ""}
+                  onChange={(e) =>
+                    updateField("unionAffiliation", e.target.value)
+                  }
+                />
               </div>
 
               <div>
@@ -848,6 +849,28 @@ export default function CastDetails({
                 <span className="text-base font-semibold text-slate-800 text-[20px]">
                   Scene Content & Requirements
                 </span>
+              </div>
+              {/* Right side summary when collapsed */}
+              <div className="flex gap-2 hidden sm:flex">
+                <div className="flex gap-2 hidden sm:flex">
+                  {selectedIntimacyName && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-[#E11D48]/10 text-[#E11D48] hover:bg-[#E11D48]/20 border-red-200"
+                    >
+                      {"Intimacy"}
+                    </Badge>
+                  )}
+
+                  {selectedNudityName && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-[#E11D48]/10 text-[#E11D48] hover:bg-[#E11D48]/20 border-red-200"
+                    >
+                      {"Nudity"}
+                    </Badge>
+                  )}
+                </div>
               </div>
             </div>
           </AccordionTrigger>

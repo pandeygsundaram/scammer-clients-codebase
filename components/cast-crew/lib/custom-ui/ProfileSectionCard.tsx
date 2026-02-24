@@ -24,7 +24,7 @@ export function ProfileSectionCard({
       </CardHeader>
 
       <CardContent className="space-y-3">
-        <Separator />
+        {title && <Separator />}
         {children}
       </CardContent>
     </Card>

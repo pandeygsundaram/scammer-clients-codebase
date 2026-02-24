@@ -29,12 +29,29 @@ import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProf
 import { mapBackendToCrewForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
 import { setProfile } from "@/components/cast-crew/redux/castCrewSlice";
 import { useAppDispatch } from "@/shared/store/hooks";
-import { Loader2 } from "lucide-react";
+import {
+  Drone,
+  Globe,
+  Handshake,
+  Link,
+  Loader2,
+  Scroll,
+  ScrollText,
+  Shapes,
+  Tally4,
+  TextSearch,
+} from "lucide-react";
+import { getChangedFields } from "@/components/cast-crew/lib/utils/getChangedFields";
+import { Separator } from "@/components/ui/separator";
+import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
+import toast from "react-hot-toast";
 
 export function CrewProfile({
   initialProfile,
+  onRegisterSave,
 }: {
   initialProfile: ApiUserAccountResponse | null;
+  onRegisterSave: (fn: () => void) => void;
 }) {
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
@@ -44,6 +61,8 @@ export function CrewProfile({
   const [formData, setFormData] = useState<CrewProfileFormData>(
     initializeEmptyCrewFormData(),
   );
+  const [initialFormData, setInitialFormData] =
+    useState<CrewProfileFormData | null>(null);
 
   const dispatch = useAppDispatch();
 
@@ -51,13 +70,32 @@ export function CrewProfile({
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
+  // const handleSubmit = async () => {
+  //   if (isSaving) return;
+
+  //   try {
+  //     setIsSaving(true);
+  //     const res = await handleSubmitProfile(formData, "crew");
+  //     dispatch(setProfile(res));
+  //   } catch (error) {
+  //     console.error("Profile update failed", error);
+  //   } finally {
+  //     setIsSaving(false);
+  //   }
+  // };
+
   const handleSubmit = async () => {
-    if (isSaving) return;
+    if (isSaving || !initialFormData) return;
 
     try {
       setIsSaving(true);
-      const res = await handleSubmitProfile(formData, "crew");
-      dispatch(setProfile(res));
+      const changedFields = getChangedFields(initialFormData, formData);
+      console.log("Changed fields:", changedFields);
+      const res = await handleSubmitProfile(changedFields, "crew");
+      const data = res?.data || res;
+      dispatch(setProfile(data));
+      setInitialFormData(formData);
+      toast.success(res.message);
     } catch (error) {
       console.error("Profile update failed", error);
     } finally {
@@ -65,22 +103,50 @@ export function CrewProfile({
     }
   };
 
+  console.log("Initial Profile:", formData);
+
+  // useEffect(() => {
+  //   if (initialProfile && initialProfile.user_type === "crew") {
+  //     setFormData(mapBackendToCrewForm(initialProfile));
+  //   }
+  // }, [initialProfile]);
+
   useEffect(() => {
     if (initialProfile && initialProfile.user_type === "crew") {
-      setFormData(mapBackendToCrewForm(initialProfile));
+      const mapped = mapBackendToCrewForm(initialProfile);
+      setFormData(mapped);
+      setInitialFormData(mapped);
     }
   }, [initialProfile]);
+
+  useEffect(() => {
+    onRegisterSave(() => handleSubmit);
+  }, [formData, initialFormData]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left & Middle Columns - Collapsible Sections */}
       <div className="lg:col-span-2 space-y-4">
+        {/* Basic Information - Always Visible */}
+        <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm">
+          {/* <div className="px-5 py-4 text-sm font-semibold text-zinc-900 border-b border-zinc-100">
+            Basic Information
+          </div> */}
+
+          {/* <div className="px-5 pb-5 pt-2"> */}
+          <BasicInfoSection
+            userType="crew"
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
+          {/* </div> */}
+        </div>
         <Accordion
           type="multiple" // change to "single" if you want only one open at a time
           defaultValue={["basic-info"]}
-          className="space-y-4"
+          className="space-y-6"
         >
-          <AccordionItem
+          {/* <AccordionItem
             value="basic-info"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
@@ -94,16 +160,23 @@ export function CrewProfile({
                 onFormDataChange={handleFormDataChange}
               />
             </AccordionContent>
-          </AccordionItem>
+          </AccordionItem> */}
 
           <AccordionItem
             value="skills"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Core Skills
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Tally4 className="mr-2 p-1 text-blue-500" />
+                Core Skills
+                <StatusBadge
+                  completed={formData?.experience_level?.total_experience > 0}
+                />
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <SkillsSection
                 userType="crew"
                 formData={formData}
@@ -116,10 +189,17 @@ export function CrewProfile({
             value="technical"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Technical Skills
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Drone className="mr-2 p-1 text-blue-500" />
+                Technical Skills & Software
+                <StatusBadge
+                  completed={formData?.software_experience?.length > 0}
+                />
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <CrewTechnicalSkillsSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -131,10 +211,15 @@ export function CrewProfile({
             value="equipment"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Equipment
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Shapes className="mr-2 p-1 text-blue-500" />
+                Equipment
+                <StatusBadge completed={formData?.equipments?.length > 0} />
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <CrewEquipmentSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -146,10 +231,17 @@ export function CrewProfile({
             value="certifications"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Certifications
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <ScrollText className="mr-2 p-1 text-blue-500" />
+                Certifications
+                <StatusBadge
+                  completed={formData?.certification?.certification?.length > 0}
+                />
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <CrewCertificationsSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -161,10 +253,17 @@ export function CrewProfile({
             value="languages"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Languages
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Globe className="mr-2 p-1 text-blue-500" />
+                Languages
+                <StatusBadge
+                  completed={formData?.other_skills?.language_skill?.length > 0}
+                />
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <LanguagesSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -176,10 +275,19 @@ export function CrewProfile({
             value="union"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Union Membership
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Handshake className="mr-2 p-1 text-blue-500" />
+                Union Membership
+                <StatusBadge
+                  completed={
+                    formData?.union_membership?.primary_membership?.length > 0
+                  }
+                />
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <UnionMembershipSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -191,10 +299,15 @@ export function CrewProfile({
             value="social"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Social Links
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <Link className="mr-2 p-1 text-blue-500" />
+                Social Links
+                <StatusBadge completed={!!formData?.linkedin_page} />
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <SocialLinksSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -206,10 +319,14 @@ export function CrewProfile({
             value="documents"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Documents
+            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <TextSearch className="mr-2 p-1 text-blue-500" />
+                Documents
+              </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
+              <Separator />
               <CrewDocumentsSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
@@ -219,7 +336,7 @@ export function CrewProfile({
         </Accordion>
 
         {/* Save Button */}
-        <div className="flex gap-4 pt-6 border-t border-zinc-200">
+        {/* <div className="flex gap-4 pt-6 border-t border-zinc-200">
           <Button
             onClick={handleSubmit}
             disabled={isSaving}
@@ -228,7 +345,7 @@ export function CrewProfile({
             {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
             {isSaving ? "Saving..." : "Save Profile"}
           </Button>
-        </div>
+        </div> */}
       </div>
 
       {/* Right Column - Profile Photo & Quick Info */}

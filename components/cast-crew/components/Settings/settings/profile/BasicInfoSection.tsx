@@ -18,6 +18,9 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { CalendarIcon } from "lucide-react";
+import DateRangePicker from "@/components/ui/DateRangePicker";
+import DatePicker2 from "@/components/ui/DateRangePicker2";
+import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 
 interface BasicInfoSectionProps {
   userType?: string;
@@ -58,12 +61,51 @@ export function BasicInfoSection({
   const [departments, setDepartments] = useState<Department[]>([]);
   const [subDepartments, setSubDepartments] = useState<any[]>([]);
   const [ethnicities, setEthnicities] = useState<AttributeOption[]>([]);
+  const [useFullNameAsStageName, setUseFullNameAsStageName] = useState(false);
+  const [syncStageWithFullName, setSyncStageWithFullName] = useState(false);
+
+  const isStageSameAsFullName =
+    !!formData.user.full_name &&
+    formData.screen_name === formData.user.full_name;
+
+  const departmentName =
+    departments.find((d) => d.id === formData?.user?.department)?.name || "—";
+
+  const subDepartmentName =
+    subDepartments.find((sd: any) => sd.id === formData?.user?.sub_department)
+      ?.name || "—";
+
+  useEffect(() => {
+    // If currently same, keep syncing when full name changes
+    if (isStageSameAsFullName) {
+      onFormDataChange({
+        screen_name: formData.user.full_name,
+      });
+    }
+  }, [formData.user.full_name]);
 
   const handleUserChange = (field: string, value: string) => {
     onFormDataChange({
       user: { ...formData.user, [field]: value },
     });
   };
+
+  useEffect(() => {
+    const same =
+      !!formData.user.full_name &&
+      formData.screen_name === formData.user.full_name;
+
+    setSyncStageWithFullName(same);
+  }, [initialProfile]); // or when form loads
+
+  useEffect(() => {
+    if (!syncStageWithFullName) return;
+
+    handleChange(
+      "screen_name",
+      formData.user.full_name.slice(0, 18), // respect max length
+    );
+  }, [syncStageWithFullName, formData.user.full_name]);
 
   const handleChange = (field: string, value: string | number) => {
     onFormDataChange({ [field]: value });
@@ -151,15 +193,52 @@ export function BasicInfoSection({
         />
 
         {/* Stage Name */}
-        <TextField
+        {/* <TextField
           label="Stage / Screen Name"
           placeholder="Professional name (if different)"
           value={formData.screen_name}
           onChange={(e) => handleChange("screen_name", e.target.value)}
-        />
+        /> */}
+
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <label className="text-sm font-medium text-zinc-700">
+              Stage / Screen Name
+            </label>
+
+            <label className="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={syncStageWithFullName}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setSyncStageWithFullName(checked);
+
+                  if (checked) {
+                    handleChange(
+                      "screen_name",
+                      formData.user.full_name.slice(0, 18),
+                    );
+                  }
+                }}
+                className="accent-[#007FFF]"
+              />
+              Same as full name
+            </label>
+          </div>
+
+          <TextField
+            label=""
+            placeholder="Professional name (if different)"
+            value={formData.screen_name}
+            maxLength={18}
+            disabled={syncStageWithFullName}
+            onChange={(e) => handleChange("screen_name", e.target.value)}
+          />
+        </div>
 
         {/* Department */}
-        <SelectField
+        {/* <SelectField
           label="Department"
           options={departments.map((d) => ({
             id: d.id,
@@ -167,15 +246,21 @@ export function BasicInfoSection({
           }))}
           value={formData.user.department}
           onValueChange={handleDepartmentChange}
-        />
+          disabled
+        /> */}
+
+        <TextField label="Department" value={departmentName} />
 
         {/* Sub Department */}
-        <SelectField
+        {/* <SelectField
           label="Primary Role Type"
           options={subDepartments}
           value={formData.user.sub_department}
           onValueChange={(value) => handleUserChange("sub_department", value)}
-        />
+          disabled
+        /> */}
+
+        <TextField label="Primary Role Type" value={subDepartmentName} />
 
         {/* Gender */}
         <SelectField
@@ -194,40 +279,12 @@ export function BasicInfoSection({
           onChange={(e) => handleUserChange("dob", e.target.value)}
         /> */}
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-zinc-900">
-            Date of Birth <span className="text-red-500">*</span>
-          </label>
-
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className="w-full h-10 justify-start text-left font-normal bg-zinc-50/50 border-zinc-200"
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {formData.user.dob
-                  ? format(new Date(formData.user.dob), "dd MMM yyyy")
-                  : "Select date"}
-              </Button>
-            </PopoverTrigger>
-
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={
-                  formData.user.dob ? new Date(formData.user.dob) : undefined
-                }
-                onSelect={(date) => {
-                  if (!date) return;
-                  handleUserChange("dob", date.toISOString().split("T")[0]);
-                }}
-                disabled={(date) => date > new Date()}
-                initialFocus
-              />
-            </PopoverContent>
-          </Popover>
-        </div>
+        <DatePicker2
+          value={formData.user.dob}
+          onChange={(value) => handleUserChange("dob", value)}
+          maxDate={new Date().toISOString().split("T")[0]}
+          placeholder="Date of Birth"
+        />
 
         {/* Playing Age Range */}
         {userType !== "crew" && (

@@ -931,7 +931,7 @@ function RoleDetailsDrawer({
                                   "Location details to be shared"}
                               </span>
                               <a
-                                href="https://www.google.com/maps/search/?api=1"
+                                href={role.shooting_address}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
