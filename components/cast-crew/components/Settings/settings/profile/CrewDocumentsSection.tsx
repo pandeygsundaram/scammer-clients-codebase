@@ -74,7 +74,7 @@ export default function CrewDocumentsSection({
 
   /* ================= UI ================= */
   return (
-    <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm">
+    <div className="space-y-6 px-5 py-2">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-base font-semibold">
@@ -264,6 +264,6 @@ export default function CrewDocumentsSection({
           </label>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

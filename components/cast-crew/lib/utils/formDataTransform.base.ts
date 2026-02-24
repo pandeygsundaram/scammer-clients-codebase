@@ -8,8 +8,6 @@ export function transformBaseProfileToFormData(
 ): FormData {
   const data = new FormData();
 
-  console.log("FORMDATA", formData);
-
   // User
   if (formData.user?.full_name)
     data.append("user[full_name]", formData.user.full_name);
@@ -38,7 +36,7 @@ export function transformBaseProfileToFormData(
   // Qualification
   formData.qualification?.forEach((q, i) => {
     if (q.id) {
-      data.append(`qualification[${i}][id]`, q.id); // 👈 THIS FIXES DUPLICATES
+      data.append(`qualification[${i}][id]`, q.id);
     }
 
     if (q.institute_type)

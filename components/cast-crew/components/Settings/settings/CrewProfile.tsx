@@ -43,11 +43,15 @@ import {
 } from "lucide-react";
 import { getChangedFields } from "@/components/cast-crew/lib/utils/getChangedFields";
 import { Separator } from "@/components/ui/separator";
+import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
+import toast from "react-hot-toast";
 
 export function CrewProfile({
   initialProfile,
+  onRegisterSave,
 }: {
   initialProfile: ApiUserAccountResponse | null;
+  onRegisterSave: (fn: () => void) => void;
 }) {
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
@@ -86,22 +90,20 @@ export function CrewProfile({
     try {
       setIsSaving(true);
       const changedFields = getChangedFields(initialFormData, formData);
-      // const merged = { ...initialFormData, ...changedFields };
-      // if (Object.keys(changedFields).length === 0) {
-      //   console.log("No changes detected");
-      //   return;
-      // }
       console.log("Changed fields:", changedFields);
       const res = await handleSubmitProfile(changedFields, "crew");
       const data = res?.data || res;
       dispatch(setProfile(data));
       setInitialFormData(formData);
+      toast.success(res.message);
     } catch (error) {
       console.error("Profile update failed", error);
     } finally {
       setIsSaving(false);
     }
   };
+
+  console.log("Initial Profile:", formData);
 
   // useEffect(() => {
   //   if (initialProfile && initialProfile.user_type === "crew") {
@@ -116,6 +118,10 @@ export function CrewProfile({
       setInitialFormData(mapped);
     }
   }, [initialProfile]);
+
+  useEffect(() => {
+    onRegisterSave(() => handleSubmit);
+  }, [formData, initialFormData]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -138,7 +144,7 @@ export function CrewProfile({
         <Accordion
           type="multiple" // change to "single" if you want only one open at a time
           defaultValue={["basic-info"]}
-          className="space-y-4"
+          className="space-y-6"
         >
           {/* <AccordionItem
             value="basic-info"
@@ -164,6 +170,9 @@ export function CrewProfile({
               <div className="flex items-center">
                 <Tally4 className="mr-2 p-1 text-blue-500" />
                 Core Skills
+                <StatusBadge
+                  completed={formData?.experience_level?.total_experience > 0}
+                />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -184,6 +193,9 @@ export function CrewProfile({
               <div className="flex items-center">
                 <Drone className="mr-2 p-1 text-blue-500" />
                 Technical Skills & Software
+                <StatusBadge
+                  completed={formData?.software_experience?.length > 0}
+                />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -203,6 +215,7 @@ export function CrewProfile({
               <div className="flex items-center">
                 <Shapes className="mr-2 p-1 text-blue-500" />
                 Equipment
+                <StatusBadge completed={formData?.equipments?.length > 0} />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -222,9 +235,12 @@ export function CrewProfile({
               <div className="flex items-center">
                 <ScrollText className="mr-2 p-1 text-blue-500" />
                 Certifications
+                <StatusBadge
+                  completed={formData?.certification?.certification?.length > 0}
+                />
               </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
               <Separator />
               <CrewCertificationsSection
                 formData={formData}
@@ -241,9 +257,12 @@ export function CrewProfile({
               <div className="flex items-center">
                 <Globe className="mr-2 p-1 text-blue-500" />
                 Languages
+                <StatusBadge
+                  completed={formData?.other_skills?.language_skill?.length > 0}
+                />
               </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
               <Separator />
               <LanguagesSection
                 formData={formData}
@@ -260,9 +279,14 @@ export function CrewProfile({
               <div className="flex items-center">
                 <Handshake className="mr-2 p-1 text-blue-500" />
                 Union Membership
+                <StatusBadge
+                  completed={
+                    formData?.union_membership?.primary_membership?.length > 0
+                  }
+                />
               </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
               <Separator />
               <UnionMembershipSection
                 formData={formData}
@@ -279,9 +303,10 @@ export function CrewProfile({
               <div className="flex items-center">
                 <Link className="mr-2 p-1 text-blue-500" />
                 Social Links
+                <StatusBadge completed={!!formData?.linkedin_page} />
               </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
               <Separator />
               <SocialLinksSection
                 formData={formData}
@@ -300,7 +325,7 @@ export function CrewProfile({
                 Documents
               </div>
             </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
+            <AccordionContent>
               <Separator />
               <CrewDocumentsSection
                 formData={formData}
@@ -311,7 +336,7 @@ export function CrewProfile({
         </Accordion>
 
         {/* Save Button */}
-        <div className="flex gap-4 pt-6 border-t border-zinc-200">
+        {/* <div className="flex gap-4 pt-6 border-t border-zinc-200">
           <Button
             onClick={handleSubmit}
             disabled={isSaving}
@@ -320,7 +345,7 @@ export function CrewProfile({
             {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
             {isSaving ? "Saving..." : "Save Profile"}
           </Button>
-        </div>
+        </div> */}
       </div>
 
       {/* Right Column - Profile Photo & Quick Info */}

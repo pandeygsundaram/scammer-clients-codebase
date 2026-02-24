@@ -21,6 +21,7 @@ import { getLocation } from "@/components/cast-crew/lib/hooks/hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FILM_STATUS } from "@/components/auditions/components/ProjectSetup/ProjectSetup";
+import toast from "react-hot-toast";
 
 type ProductionJobsProps = {
   viewMode?: "productions" | "roles";
@@ -31,26 +32,18 @@ export default function ProductionJobs({
   viewMode,
   filteredProductions,
 }: ProductionJobsProps) {
-  const { toast } = useToast();
+  // const { toast } = useToast();
 
   const handleShare = async (url: string) => {
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(url);
-
-        toast({
-          title: "Link copied",
-          description: "You can now share this casting call.",
-        });
+        toast.success("Link copied to clipboard");
         return;
       }
     } catch (err) {
       console.error("Copy failed", err);
-      toast({
-        variant: "destructive",
-        title: "Copy failed",
-        description: "Could not copy the link. Please try manually.",
-      });
+      toast.success("Copy failed");
     }
   };
 

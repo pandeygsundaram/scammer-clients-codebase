@@ -40,11 +40,15 @@ import { useAppDispatch } from "@/shared/store/hooks";
 import { getChangedFields } from "@/components/cast-crew/lib/utils/getChangedFields";
 import { Separator } from "@/components/ui/separator";
 import { SelectSeparator } from "@/components/ui/select";
+import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
+import toast from "react-hot-toast";
 
 export function CastProfile({
   initialProfile,
+  onRegisterSave,
 }: {
   initialProfile: ApiUserAccountResponse | null;
+  onRegisterSave: (fn: () => void) => void;
 }) {
   const [isSaving, setIsSaving] = useState(false);
   const [profileMode, setProfileMode] = useState<
@@ -80,17 +84,12 @@ export function CastProfile({
       setIsSaving(true);
 
       const changedFields = getChangedFields(initialFormData, formData);
-      // const merged = { ...initialFormData, ...changedFields };
-      // if (Object.keys(changedFields).length === 0) {
-      //   console.log("No changes detected");
-      //   return;
-      // }
-      console.log("Changed fields:", changedFields);
       const res = await handleSubmitProfile(changedFields, "cast");
-      console.log("Response from handleSubmitProfile:", res);
+      console.log("Response is", res);
       const data = res?.data || res;
       dispatch(setProfile(data));
       setInitialFormData(formData);
+      toast.success(res.message);
     } catch (error) {
       console.error("Profile update failed", error);
     } finally {
@@ -111,6 +110,12 @@ export function CastProfile({
       setInitialFormData(mapped);
     }
   }, [initialProfile]);
+
+  console.log("Initial Profile:", formData);
+
+  useEffect(() => {
+    onRegisterSave(() => handleSubmit);
+  }, [formData, initialFormData]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -152,6 +157,9 @@ export function CastProfile({
               <div className="flex items-center">
                 <PersonStanding className="mr-2 p-1 text-blue-500" />
                 Physical Attributes
+                <StatusBadge
+                  completed={formData?.physical_attributes?.length > 0}
+                />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -170,7 +178,8 @@ export function CastProfile({
             <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
                 <ShieldPlus className="mr-2 p-1 text-blue-500" />
-                Education
+                Experience & Education
+                <StatusBadge completed={formData?.education?.length > 0} />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -190,6 +199,7 @@ export function CastProfile({
               <div className="flex items-center">
                 <ShieldPlus className="mr-2 p-1 text-blue-500" />
                 Skills
+                <StatusBadge completed={formData?.skills?.length > 0} />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -209,6 +219,9 @@ export function CastProfile({
               <div className="flex items-center">
                 <Globe className="mr-2 p-1 text-blue-500" />
                 Languages
+                <StatusBadge
+                  completed={formData?.other_skills?.language_skill?.length > 0}
+                />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -228,6 +241,11 @@ export function CastProfile({
               <div className="flex items-center">
                 <Handshake className="mr-2 p-1 text-blue-500" />
                 Union Membership
+                <StatusBadge
+                  completed={
+                    formData?.union_membership?.primary_membership?.length > 0
+                  }
+                />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -247,6 +265,7 @@ export function CastProfile({
               <div className="flex items-center">
                 <Link className="mr-2 p-1 text-blue-500" />
                 Social Links
+                <StatusBadge completed={!!formData?.linkedin_page} />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -279,7 +298,7 @@ export function CastProfile({
         </Accordion>
 
         {/* Save Button */}
-        <div className="flex gap-4 pt-6 border-t border-zinc-200">
+        {/* <div className="flex gap-4 pt-6 border-t border-zinc-200">
           <Button
             onClick={handleSubmit}
             disabled={isSaving}
@@ -288,7 +307,7 @@ export function CastProfile({
             {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
             {isSaving ? "Saving..." : "Save Profile"}
           </Button>
-        </div>
+        </div> */}
       </div>
 
       {/* Right Column - Profile Photo & Quick Info */}

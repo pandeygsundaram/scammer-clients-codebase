@@ -23,6 +23,7 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getLocation } from "@/components/cast-crew/lib/hooks/hooks";
 import { api } from "@/shared/lib/api/client";
+import toast from "react-hot-toast";
 
 interface Payment {
   id: string;
@@ -154,13 +155,14 @@ export function JobDetailsPage({
 
   const handleShare = async () => {
     const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Job", url });
-        return;
-      } catch {}
-    }
+    // if (navigator.clipboard && window.isSecureContext) {
+    //   try {
+    //     await navigator.share({ title: "Job", url });
+    //     return;
+    //   } catch {}
+    // }
     await navigator.clipboard.writeText(url);
+    toast.success("Link copied to clipboard");
   };
 
   const handleBgApply = () => setApplicationStep("success");
@@ -171,8 +173,6 @@ export function JobDetailsPage({
       day: "numeric",
       year: "numeric",
     });
-
-  console.log("FOR image 2", job);
 
   return (
     <div className="fixed inset-0 bg-white z-50 overflow-y-auto text-zinc-900">

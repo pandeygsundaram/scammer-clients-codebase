@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { CalendarIcon } from "lucide-react";
 import DateRangePicker from "@/components/ui/DateRangePicker";
 import DatePicker2 from "@/components/ui/DateRangePicker2";
+import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 
 interface BasicInfoSectionProps {
   userType?: string;
@@ -66,6 +67,13 @@ export function BasicInfoSection({
   const isStageSameAsFullName =
     !!formData.user.full_name &&
     formData.screen_name === formData.user.full_name;
+
+  const departmentName =
+    departments.find((d) => d.id === formData?.user?.department)?.name || "—";
+
+  const subDepartmentName =
+    subDepartments.find((sd: any) => sd.id === formData?.user?.sub_department)
+      ?.name || "—";
 
   useEffect(() => {
     // If currently same, keep syncing when full name changes
@@ -192,7 +200,7 @@ export function BasicInfoSection({
           onChange={(e) => handleChange("screen_name", e.target.value)}
         /> */}
 
-        <div className="space-y-2">
+        <div className="space-y-1">
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium text-zinc-700">
               Stage / Screen Name
@@ -230,7 +238,7 @@ export function BasicInfoSection({
         </div>
 
         {/* Department */}
-        <SelectField
+        {/* <SelectField
           label="Department"
           options={departments.map((d) => ({
             id: d.id,
@@ -238,15 +246,21 @@ export function BasicInfoSection({
           }))}
           value={formData.user.department}
           onValueChange={handleDepartmentChange}
-        />
+          disabled
+        /> */}
+
+        <TextField label="Department" value={departmentName} />
 
         {/* Sub Department */}
-        <SelectField
+        {/* <SelectField
           label="Primary Role Type"
           options={subDepartments}
           value={formData.user.sub_department}
           onValueChange={(value) => handleUserChange("sub_department", value)}
-        />
+          disabled
+        /> */}
+
+        <TextField label="Primary Role Type" value={subDepartmentName} />
 
         {/* Gender */}
         <SelectField
