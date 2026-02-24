@@ -84,10 +84,10 @@ export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
   /* -------------------- UI -------------------- */
 
   return (
-    <Card className="p-5 rounded-xl border border-zinc-200 shadow-sm bg-white space-y-6">
+    <div className="space-y-6 px-5 py-2">
       {/* SELECTED EQUIPMENT */}
       {formData.equipments?.length > 0 && (
-        <div className="p-3 border rounded">
+        <div className="p-3 border-b rounded">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-zinc-700">
               Selected Equipment ({formData.equipments.length})
@@ -208,6 +208,6 @@ export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
           </p>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

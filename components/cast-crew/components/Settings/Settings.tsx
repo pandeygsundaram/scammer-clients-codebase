@@ -21,6 +21,9 @@ export function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
   const [loading, setLoading] = useState(false);
   const [profileType, setProfileType] = useState<"cast" | "crew">("cast");
+  const [onSaveAction, setOnSaveAction] = useState<
+    null | (() => Promise<void> | void)
+  >(null);
   const [initialProfile, setInitialProfile] =
     useState<ApiUserAccountResponse | null>(null);
   const [projects, setProjects] = useState<CrewProject[]>([]);
@@ -99,6 +102,14 @@ export function Settings() {
             preferences
           </p>
         </div>
+        <Button
+          onClick={() => onSaveAction?.()}
+          disabled={!onSaveAction}
+          className="h-11 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-sm flex items-center gap-2"
+        >
+          <Save className="w-4 h-4" />
+          Save Changes
+        </Button>
         {/* <div className="flex items-center gap-3">
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors pointer-events-none" />
@@ -148,9 +159,15 @@ export function Settings() {
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
             {profileType === "cast" ? (
-              <CastProfile initialProfile={initialProfile} />
+              <CastProfile
+                initialProfile={initialProfile}
+                onRegisterSave={setOnSaveAction}
+              />
             ) : (
-              <CrewProfile initialProfile={initialProfile} />
+              <CrewProfile
+                initialProfile={initialProfile}
+                onRegisterSave={setOnSaveAction}
+              />
             )}
           </TabsContent>
 
@@ -169,7 +186,7 @@ export function Settings() {
             value="payment"
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
-            <PaymentDetails />
+            <PaymentDetails onRegisterSave={setOnSaveAction} />
           </TabsContent>
 
           <TabsContent

@@ -83,10 +83,7 @@ export function CrewCertificationsSection({
   /* ================= JSX ================= */
 
   return (
-    <ProfileSectionCard
-      title="Certifications & Licenses"
-      description="Licenses"
-    >
+    <div className="space-y-6 px-5 py-2">
       <Card className="p-0 rounded-xl border-none shadow-none">
         <div className="space-y-6">
           {/* -------- Professional Certifications -------- */}
@@ -186,6 +183,6 @@ export function CrewCertificationsSection({
           </div>
         </div>
       </Card>
-    </ProfileSectionCard>
+    </div>
   );
 }
