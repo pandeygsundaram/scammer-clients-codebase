@@ -1,6 +1,6 @@
 import { API_ENDPOINTS, getAuthToken } from './config';
 
-export interface PricingApiResponse {
+export interface ListAllPlans {
   monthly: Plan[];
   yearly: Plan[];
 }
@@ -48,7 +48,7 @@ export interface Limit {
 export const listSubscriptionPlansAPI = {
 
   // Get all Plans
-  getAll: async (category: string): Promise<PricingApiResponse> => {
+  getAll: async (category: string): Promise<ListAllPlans> => {
     const token = await getAuthToken();
     
     const response = await fetch(`${API_ENDPOINTS.subscriptionPlan.getAll}?category=${category}`, {
@@ -67,8 +67,7 @@ export const listSubscriptionPlansAPI = {
       throw new Error(`Failed to fetch Plans: ${response.status} ${response.statusText}`);
     }
 
-    const data: PricingApiResponse  = await response.json();
-    console.log('✅ Plans loaded:', data);
+    const data: ListAllPlans  = await response.json();
     return data;
   },
 };
