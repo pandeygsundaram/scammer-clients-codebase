@@ -1,5 +1,5 @@
 "use client"; // This line is required to use client-side hooks
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Check,
   Zap,
@@ -27,6 +27,7 @@ import {
 // import { Badge } from "@/app/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
+import { listSubscriptionPlansAPI } from "@/lib/api/listSubscriptionPlans";
 //import { PaymentCheckout } from "./PaymentCheckout";
 
 interface SubscriptionPlanViewProps {
@@ -119,22 +120,22 @@ export default function Pricing() {
   const [loading, setLoading] = useState(false);
 
 
-//    useEffect(() => {
-//       loadPlans();
-//     }, []);
+   useEffect(() => {
+      loadPlans();
+    }, []);
   
-//     const loadPlans = async () => {
-//       try {
-//         setLoading(true);
-//         const data = await hoardingProducerAPI.getHoardingDetail(hoarding.id);
-//         setDetail(data);
-//       } catch (error) {
-//         console.error("Error loading Plans:", error);
+    const loadPlans = async () => {
+      try {
+        setLoading(true);
+        const data = await listSubscriptionPlansAPI.getAll();
+        console.log("Plans loaded successfully:", data);
+      } catch (error) {
+        console.error("Error loading Plans:", error);
         
-//       } finally {
-//         setLoading(false);
-//       }
-//     };
+      } finally {
+        setLoading(false);
+      }
+    };
 
   const selectedPlan = selectedPlanId
     ? plans.find((p) => p.id === selectedPlanId) || null
