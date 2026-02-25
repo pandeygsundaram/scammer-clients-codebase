@@ -251,6 +251,13 @@ export const API_ENDPOINTS = {
     states: `${API_BASE_URL}/api/hoarding/state-list/`,
     languages: `${API_BASE_URL}/api/hoarding/language-list/`,
   },
+
+  // ============================================
+  // SUBSCRPTION MODEL ENDPOINTS
+  // ============================================
+  subscriptionPlan: {
+    getAll: `${API_BASE_URL}/api/subscriptions/plans/`,
+  },
 };
 
 // ============================================
