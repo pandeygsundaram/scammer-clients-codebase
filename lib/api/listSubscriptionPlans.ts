@@ -48,10 +48,10 @@ export interface Limit {
 export const listSubscriptionPlansAPI = {
 
   // Get all Plans
-  getAll: async (): Promise<PricingApiResponse> => {
+  getAll: async (category: string): Promise<PricingApiResponse> => {
     const token = await getAuthToken();
     
-    const response = await fetch(API_ENDPOINTS.subscriptionPlan.getAll, {
+    const response = await fetch(`${API_ENDPOINTS.subscriptionPlan.getAll}?category=${category}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
