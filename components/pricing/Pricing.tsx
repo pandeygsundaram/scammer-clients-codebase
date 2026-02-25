@@ -127,7 +127,7 @@ export default function Pricing() {
     const loadPlans = async () => {
       try {
         setLoading(true);
-        const data = await listSubscriptionPlansAPI.getAll();
+        const data = await listSubscriptionPlansAPI.getAll('marketing');
         console.log("Plans loaded successfully:", data);
       } catch (error) {
         console.error("Error loading Plans:", error);
