@@ -1,5 +1,6 @@
 "use client"; // This line is required to use client-side hooks
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
     Check,
     Zap,
@@ -23,13 +24,13 @@ import {
     X,
     Mail,
     Phone,
+    Loader,
 } from "lucide-react";
-// import { Button } from "@/app/components/ui/button";
-// import { Badge } from "@/app/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { ListAllPlans, listSubscriptionPlansAPI } from "@/lib/api/listSubscriptionPlans";
-//import { PaymentCheckout } from "./PaymentCheckout";
+import { loadRazorpay } from "@/lib/scripts/razorPay";
+import { ErrorAlert } from "../auditions/components/Shared";
 
 interface SubscriptionPlanViewProps {
     onSubscribe: (plan: string) => void;
@@ -40,47 +41,31 @@ type BillingCycle = "monthly" | "yearly";
 
 export default function Pricing() {
     const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
-    const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
     const [planList, setPlanList] = useState<ListAllPlans | null>(null);
     const [loading, setLoading] = useState(false);
-
+    const [error, setError] = useState<string | null>(null);
+    const router = useRouter();
     const activePlans = planList?.[billingCycle] ?? [];
 
-
+    // Load subscription plans on component mount
     useEffect(() => {
         loadPlans();
     }, []);
 
+    // Function to load subscription plans from the API
     const loadPlans = async () => {
         try {
             setLoading(true);
             const data = await listSubscriptionPlansAPI.getAll('marketing');
-            console.log("Plans loaded successfully:", data);
             setPlanList(data);
+            setLoading(false);
         } catch (error) {
-            console.error("Error loading Plans:", error);
-
+            setError("Failed to load subscription plans. Please try again later.");
+            setLoading(false);
         } finally {
             setLoading(false);
         }
     };
-
-
-    //   const getPrice = (plan: (typeof plans)[0]) => {
-    //     if (billingCycle === "yearly") return Math.round(plan.monthlyDiscount * 0.9);
-    //     return plan.monthlyDiscount;
-    //   };
-
-    //   const getRegularPrice = (plan: (typeof plans)[0]) => {
-    //     if (billingCycle === "yearly") return plan.monthlyDiscount;
-    //     return plan.monthlyRegular;
-    //   };
-
-    //   const getSavingsPercent = (plan: (typeof plans)[0]) => {
-    //     const regular = plan.monthlyRegular;
-    //     const discounted = billingCycle === "yearly" ? Math.round(plan.monthlyDiscount * 0.9) : plan.monthlyDiscount;
-    //     return Math.round(((regular - discounted) / regular) * 100);
-    //   };
 
     const getLimitsIcon = (key: string) => {
         if (key.includes("inventory_limit")) return Layers;
@@ -102,30 +87,66 @@ export default function Pricing() {
         return Check;
     };
 
-    const onSubscribe = (planId: string) => {
+    // Handler for when a user clicks the "Subscribe" button on a plan
+    const onSubscribe = async(planId: string) => {
         // Here you would typically integrate with your backend or payment provider
         // to create a subscription for the selected plan. For this example, we'll just log it.
-        console.log("Subscribing to plan:", planId);
+        
+        try {
+            setLoading(true);
+            const data = await listSubscriptionPlansAPI.createSubscriptionPlan({ bill_cycle_id: planId });
+            if(data?.status) { 
+                const { id, user_details } = data.data; // You can use these values as needed
+                const loaded = await loadRazorpay(); // Load Razorpay script
+                if (!loaded) {
+                    setError("Failed to load payment gateway. Please try again.");
+                    return;
+                }
+                const options = {
+                    key: "rzp_test_1DP5mmOlF5G5ag", // Your Razorpay Key ID
+                    subscriptionId: id, // Subscription ID returned from your backend
+                    name: "CineArtery", // Your company name
+                    description: "Subscription Payment",
+                    image: "/logo.png", // Your company logo,
+                    prefill: {
+                        full_name: user_details?.full_name || "", // You can prefill user details if available
+                        email: user_details?.email || "",
+                        phone: user_details?.phone || "",
+                    },
+                    theme: {
+                        color: "#6366f1", // Customize the color to match your branding
+                    },
+                    handler: async function (response: any) { 
+                        await verifyAndActivateSubscription(response); // Verify payment and activate subscription on your backend
+                    },
+                    modal: {
+                        ondismiss: function() {
+                            setError("Payment process was cancelled. If you wish to subscribe, please try again.");
+                        }
+                    }
+                };
+
+                const rzp = new window.Razorpay(options);
+                rzp.open();
+            }
+        } catch (error) {
+            console.log("error",error)
+            setError("Failed to activate subscription plan. Please try again later.");
+            setLoading(false);
+
+        } finally {
+            setLoading(false);
+        }
     }
 
-    // If a plan is selected, render the full-page checkout
-    //   if (selectedPlan) {
-    //     return (
-    //     //   <PaymentCheckout
-    //     //     plan={selectedPlan}
-    //     //     price={getPrice(selectedPlan)}
-    //     //     regularPrice={getRegularPrice(selectedPlan)}
-    //     //     savingsPercent={getSavingsPercent(selectedPlan)}
-    //     //     billingCycle={billingCycle}
-    //     //     onBack={() => setSelectedPlanId(null)}
-    //     //     onSuccess={(planId) => {
-    //     //       setSelectedPlanId(null);
-    //     //       onSubscribe(planId);
-    //     //     }}
-    //     //   />
-    //     <>Hii</>
-    //     );
-    //   }s
+    // Function to verify payment and activate subscription on the backend
+    const verifyAndActivateSubscription = async (paymentResponse: any) => {
+        if(paymentResponse?.razorpay_payment_id) { 
+           // router.replace(`/subscription/success`);
+        } else {
+            setError("Payment failed or was cancelled. Please try again.");
+        }
+    }
 
     const featureIconMap: Record<string, any> = {
         "Inventory Category": Layers,
@@ -167,9 +188,30 @@ export default function Pricing() {
         })),
     ];
 
+    // Show loader while fetching plans
+    if (loading) {
+        return (
+        <div className="flex items-center justify-center h-96">
+            <Loader className="w-8 h-8 animate-spin text-primary" />
+        </div>
+        );
+    }
+
+    const subscribeGeneral = () => {
+        activePlans?.length > 0 && onSubscribe(activePlans?.[0]?.prices?.[0]?.id); // Subscribe to the first available plan as a default action
+     }
+
     return (
         <div className="min-h-screen bg-white">
-            {/* Header Section */}
+            {error && (
+                <ErrorAlert
+                    message={error}
+                    onDismiss={() => {
+                    setError(null);
+                    }}
+                />
+            )}
+           {/* Header Section */}
             <div className="relative overflow-hidden">
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-100 via-white to-white" />
                 <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-4 text-center">
@@ -236,7 +278,7 @@ export default function Pricing() {
                     <p className="text-center text-2xl tracking-tight text-black font-[Inter]">
                         Try CineArtery Integrated Production Ecosystem for 15 days.{" "}
                         <button
-                            onClick={() => onSubscribe("trial")}
+                            onClick={() => subscribeGeneral()}
                             className="text-blue-600 hover:underline cursor-pointer inline-flex items-center gap-1"
                         >
                             Start Free Trial
@@ -337,8 +379,7 @@ export default function Pricing() {
                                     {/* CTA Button */}
                                     <button
                                         onClick={() => {
-                                            setSelectedPlanId(plan.id);
-                                            onSubscribe(plan.id);
+                                            onSubscribe(priceData.id);
                                         }}
                                         className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50"
                                         style={{ borderRadius: "10px" }}
@@ -460,89 +501,6 @@ export default function Pricing() {
                             ))}
                         </div>
 
-                        {/* Features Section */}
-                        {/* <div>
-
-                            {[
-                                {
-                                    feature: "Inventory Category",
-                                    icon: Layers,
-                                    values: ["1 Category", "Upto 3 Categories", "All Categories"],
-                                },
-                                {
-                                    feature: "User Access",
-                                    icon: Users,
-                                    values: ["3 Users", "5 Users", "10 Users"],
-                                },
-                                {
-                                    feature: "Branded Company Portfolio",
-                                    icon: Building2,
-                                    values: ["\u2713", "\u2713", "\u2713"],
-                                },
-                                {
-                                    feature: "Products Showcase Unlimited",
-                                    icon: Package,
-                                    values: ["\u2713", "\u2713", "\u2713"],
-                                },
-                                {
-                                    feature: "Pricing Display",
-                                    icon: Tag,
-                                    values: ["\u2713", "\u2713", "\u2713"],
-                                },
-                                {
-                                    feature: "Booking Inquiries",
-                                    icon: MessageSquare,
-                                    values: ["\u2713", "\u2713", "\u2713"],
-                                },
-                                {
-                                    feature: "Order Management",
-                                    icon: ClipboardList,
-                                    values: ["\u2713", "\u2713", "\u2713"],
-                                },
-                                {
-                                    feature: "Automate Invoice Generation",
-                                    icon: FileText,
-                                    values: ["\u2713", "\u2713", "\u2713"],
-                                },
-                                {
-                                    feature: "Smart Calendar",
-                                    icon: Calendar,
-                                    values: ["\u2713", "\u2713", "\u2713"],
-                                },
-                                {
-                                    feature: "Analytics & Reports",
-                                    icon: BarChart3,
-                                    values: ["\u2713", "\u2713", "\u2713"],
-                                },
-                            ].map((row, i) => (
-                                <div
-                                    key={`feature-${i}`}
-                                    className="grid grid-cols-4 border-b border-zinc-100 last:border-b-0 bg-white hover:bg-zinc-50/50 transition-colors duration-150"
-                                >
-                                    <div className="px-6 py-4 flex items-center gap-3">
-                                        <div className="h-7 w-7 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0">
-                                            <row.icon className="h-3.5 w-3.5 text-zinc-500" />
-                                        </div>
-                                        <span className="text-sm text-zinc-700">{row.feature}</span>
-                                    </div>
-                                    {row.values.map((val, j) => (
-                                        <div
-                                            key={j}
-                                            className="px-6 py-4 text-sm text-center border-l border-zinc-50 flex items-center justify-center"
-                                        >
-                                            {val === "\u2713" ? (
-                                                <Check className="h-4 w-4 text-emerald-500" />
-                                            ) : val === "\u2014" ? (
-                                                <span className="text-zinc-300">&mdash;</span>
-                                            ) : (
-                                                <span className="text-zinc-600">{val}</span>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                            ))}
-                        </div> */}
-
                         <div>
                             {comparisonRows.map((row, i) => {
                                 const Icon = featureIconMap[row.label];
@@ -653,7 +611,7 @@ export default function Pricing() {
                                     <p className="text-[15px] text-zinc-900 mb-1">15-day free trial</p>
                                     <p className="text-xs text-zinc-400 mb-3 leading-relaxed">Explore all features risk-free. No credit card required to start your trial.</p>
                                     <button
-                                        onClick={() => onSubscribe("trial")}
+                                        onClick={() => subscribeGeneral()}
                                         className="text-xs text-blue-600 hover:text-blue-700 inline-flex items-center gap-1.5 group-hover:gap-2.5 transition-all duration-200"
                                     >
                                         Start Free Trial <ArrowRight className="h-3.5 w-3.5" />
