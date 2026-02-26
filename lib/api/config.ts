@@ -1,5 +1,7 @@
 // lib/api/config.ts - COMPLETE UPDATED VERSION WITH AGENCY PROFILE
 
+import { subscribe } from "diagnostics_channel";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
 
 // Validate that the API URL is configured
@@ -257,6 +259,7 @@ export const API_ENDPOINTS = {
   // ============================================
   subscriptionPlan: {
     getAll: `${API_BASE_URL}/api/subscriptions/plans/`,
+    subscribe: `${API_BASE_URL}/api/subscriptions/subscribe/`,
   },
 };
 
