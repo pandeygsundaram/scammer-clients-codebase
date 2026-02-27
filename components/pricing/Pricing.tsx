@@ -54,6 +54,7 @@ export default function Pricing() {
 
     // Function to load subscription plans from the API
     const loadPlans = async () => {
+        setError(null);
         try {
             setLoading(true);
             const data = await listSubscriptionPlansAPI.getAll('marketing');
@@ -103,25 +104,27 @@ export default function Pricing() {
                     return;
                 }
                 const options = {
-                    key: "rzp_test_1DP5mmOlF5G5ag", // Your Razorpay Key ID
+                    key: process.env.NEXT_PUBLIC_RAZORPAY_KEY!, // Your Razorpay Key ID
                     subscriptionId: id, // Subscription ID returned from your backend
                     name: "CineArtery", // Your company name
                     description: "Subscription Payment",
                     image: "/logo.png", // Your company logo,
                     prefill: {
-                        full_name: user_details?.full_name || "", // You can prefill user details if available
+                        name: user_details?.full_name || "", // You can prefill user details if available
                         email: user_details?.email || "",
-                        phone: user_details?.phone || "",
+                        contact: user_details?.phone || "",
                     },
                     theme: {
                         color: "#6366f1", // Customize the color to match your branding
                     },
-                    handler: async function (response: any) { 
-                        await verifyAndActivateSubscription(response); // Verify payment and activate subscription on your backend
-                    },
+                    callback_url: `${window.location.origin}/api/razorpay/callback`,
+                    redirect: true, // IMPORTANT
+                    // handler: async function (response: any) { 
+                    //     await verifyAndActivateSubscription(response); // Verify payment and activate subscription on your backend
+                    // },
                     modal: {
                         ondismiss: function() {
-                            setError("Payment process was cancelled. If you wish to subscribe, please try again.");
+                          setError("Payment process was cancelled. If you wish to subscribe, please try again.");
                         }
                     }
                 };
@@ -130,7 +133,6 @@ export default function Pricing() {
                 rzp.open();
             }
         } catch (error) {
-            console.log("error",error)
             setError("Failed to activate subscription plan. Please try again later.");
             setLoading(false);
 
@@ -142,7 +144,7 @@ export default function Pricing() {
     // Function to verify payment and activate subscription on the backend
     const verifyAndActivateSubscription = async (paymentResponse: any) => {
         if(paymentResponse?.razorpay_payment_id) { 
-           // router.replace(`/subscription/success`);
+            router.replace(`/subscription-success`);
         } else {
             setError("Payment failed or was cancelled. Please try again.");
         }
