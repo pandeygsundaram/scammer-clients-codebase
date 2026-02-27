@@ -76,7 +76,7 @@ export default function Success() {
                                     <span className="font-semibold text-black">Confirmation email sent</span> – Check your inbox for subscription details and receipt.
                                 </p>
                                 <p className="text-xs text-zinc-500">
-                                    Didn't receive it? Check your spam folder or contact support.
+                                    Didn&apos;t receive it? Check your spam folder or contact support.
                                 </p>
                             </div>
                         </div>
