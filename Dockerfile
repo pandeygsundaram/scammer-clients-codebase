@@ -42,8 +42,17 @@ RUN --mount=type=secret,id=AUTH_SECRET \
   export DJANGO_BASE_URL="$(cat /run/secrets/DJANGO_BASE_URL)" && \
   export NODE_ENV="$(cat /run/secrets/NODE_ENV)" && \
   export NEXT_PUBLIC_RAZORPAY_KEY="$(cat /run/secrets/NEXT_PUBLIC_RAZORPAY_KEY)" && \
-  export NEXT_PUBLIC_DJANGO_BASE_URL="$(cat /run/secrets/NEXT_PUBLIC_DJANGO_BASE_URL)" && \
-  if [ -f yarn.lock ]; then yarn run build; \
+  export NEXT_PUBLIC_DJANGO_BASE_URL="$(cat /run/secrets/NEXT_PUBLIC_DJANGO_BASE_URL)"
+
+RUN echo "AUTH_SECRET: $AUTH_SECRET"
+RUN echo "AUTH_GOOGLE_ID: $AUTH_GOOGLE_ID"
+RUN echo "AUTH_GOOGLE_SECRET: $AUTH_GOOGLE_SECRET"
+RUN echo "DJANGO_BASE_URL: $DJANGO_BASE_URL"
+RUN echo "NODE_ENV: $NODE_ENV"
+RUN echo "NEXT_PUBLIC_RAZORPAY_KEY: $NEXT_PUBLIC_RAZORPAY_KEY"
+RUN echo "NEXT_PUBLIC_DJANGO_BASE_URL: $NEXT_PUBLIC_DJANGO_BASE_URL"
+  
+RUN if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
   elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm run build; \
   else echo "Lockfile not found." && exit 1; \
