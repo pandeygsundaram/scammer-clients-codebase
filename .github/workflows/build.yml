@@ -40,18 +40,17 @@ jobs:
           context: .
           push: true
           tags: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.IMAGE_NAME }}:latest
-          secrets: |
+          build-args: |
             AUTH_SECRET=${{ vars.AUTH_SECRET }}
             AUTH_GOOGLE_ID=${{ vars.AUTH_GOOGLE_ID }}
             AUTH_GOOGLE_SECRET=${{ vars.AUTH_GOOGLE_SECRET }}
-            DJANGO_BASE_URL=${{ secrets.DJANGO_BASE_URL }}
+            DJANGO_BASE_URL=${{ vars.DJANGO_BASE_URL }}
             NODE_ENV=production
             NEXT_PUBLIC_RAZORPAY_KEY=${{ secrets.NEXT_PUBLIC_RAZORPAY_KEY }}
             NEXT_PUBLIC_DJANGO_BASE_URL=${{ secrets.NEXT_PUBLIC_DJANGO_BASE_URL }}
 
   deploy:
     needs: build-and-push
-    runs-on: ubuntu-latest
     permissions:
       contents: 'read'
       id-token: 'write'
