@@ -100,8 +100,6 @@ export const AUDITION_FORMAT_CHOICES = {
   virtual: "Virtual / Online (Zoom, etc.)",
   self_tape: "Self Tape Submission",
   hybrid: "Hybrid (In-Person + Self-Tape)",
-  interview_only: "Interview Only",
-  portfolio_only: "Portfolio Review Only",
 };
 
 // ======================== END ENUM CONSTANTS ========================
@@ -217,12 +215,18 @@ export interface RoleData {
   auditionStartDate?: string;
   auditionEndDate?: string;
   callbackDate?: string;
-  auditionTime?: string;
+
+  audition_start_time: string;
+  audition_end_time: string;
+  has_audition_timing?: boolean;
+
   auditionState?: string;
   auditionPinCode?: string;
   auditionCity?: string;
+  paymentStructure: string;
   selfTapeDeadline?: string;
   advancePayment?: string;
+  customBenefits?: [];
   selfTapeSpecs?: {
     videoFormat?: string;
     maxLength?: string;
@@ -387,7 +391,11 @@ export default function CreateAuditionExpert() {
     learningObjectives: "",
     overtimeRate: "",
     holidayRate: "",
-    auditionTime: "",
+
+    audition_start_time: "",
+    audition_end_time: "",
+    has_audition_timing: false,
+
     auditionState: "",
     auditionPinCode: "",
     supervision: "",
@@ -413,9 +421,11 @@ export default function CreateAuditionExpert() {
     makeupHairProvided: true,
     whatToBring: [],
     tdsApplicable: "",
+    paymentStructure: "split_payment",
     advancePayment: "",
     juniorArtistGroups: [],
     intimacyCoordinator: false,
+    customBenefits: [],
     submissionMethod: [],
     usageRights: [],
     territory: [],
