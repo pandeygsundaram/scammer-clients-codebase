@@ -795,7 +795,7 @@ export default function CompensationDetails({
                     {/* Other's sub-heading and inline add form */}
                     <div className="pt-4">
                       <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">
-                        Other's
+                        {"Other's"}
                       </label>
                       <div className="flex items-end gap-2">
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -893,7 +893,7 @@ export default function CompensationDetails({
                       Additional Payment Terms
                     </h4>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Toggle the terms that apply to this project's payment
+                      Toggle the terms that apply to this {"project's"} payment
                       structure.
                     </p>
                   </div>
