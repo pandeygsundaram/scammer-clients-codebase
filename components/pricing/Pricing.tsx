@@ -383,7 +383,7 @@ export default function Pricing() {
                                         onClick={() => {
                                             onSubscribe(priceData.id);
                                         }}
-                                        className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50"
+                                        className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50 shadow-sm hover:shadow-md flex items-center justify-center gap-2"
                                         style={{ borderRadius: "10px" }}
                                     >
                                         Start a trial
