@@ -216,8 +216,8 @@ export interface RoleData {
   auditionEndDate?: string;
   callbackDate?: string;
 
-  audition_start_time: string;
-  audition_end_time: string;
+  audition_start_time?: string;
+  audition_end_time?: string;
   has_audition_timing?: boolean;
 
   auditionState?: string;
