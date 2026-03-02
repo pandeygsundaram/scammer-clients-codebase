@@ -33,7 +33,6 @@ import {
   Video,
   Calendar,
   MapPin,
-  DollarSign,
   Shield,
   Info,
   Plus,
@@ -49,8 +48,6 @@ import {
   Camera,
   Clapperboard,
   Star,
-  Award,
-  Heart,
   Zap,
 } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
@@ -61,9 +58,23 @@ import {
   AccordionTrigger,
 } from "../ui/accordion";
 import { Switch } from "../ui/switch";
+import {
+  Heart,
+  Award,
+  DollarSign,
+  Banknote,
+  CreditCard,
+  IndianRupee,
+} from "lucide-react";
+// import { Award, DollarSign, Heart } from "lucide-react";
+
+<Award />;
 
 const OVERTIME_CUSTOM_ID = "1f9aa541-066c-4501-85e0-8d1f6cff088a";
 const HOLIDAY_CUSTOM_ID = "88ada3ba-6f51-43ff-94db-0a21989ca482";
+const ADVANCE_CUSTOM_ID = "0b63721f-d0ac-421f-9388-4f50964a7bbe";
+const BALANCE_CUSTOM_ID = "49258e54-9ce9-4d6a-975d-4e431717aab8";
+const PAYMENT_MADE_IN_ID = "5e0eacad-76b0-4cea-b455-42c8b30b04dd";
 
 export const CATEGORY_CHOICES = {
   payment_basis: "Payment Basis",
@@ -85,6 +96,15 @@ export const CATEGORY_CHOICES = {
 
 const IdForOthers = [];
 
+const ICON_MAP: Record<string, any> = {
+  heart: Heart,
+  banknote: Banknote,
+  creditcard: CreditCard,
+  award: Award,
+  dollarsign: DollarSign,
+  indianrupee: IndianRupee,
+};
+
 export const PAYMENT_STRUCTURE = [
   { id: "split_payment", name: "Split Payment" },
   { id: "full_payment", name: "Full Payment" },
@@ -105,8 +125,8 @@ const PAYMENT_TERMS = [
   },
   {
     id: "tdsApplicable",
-    label: "TDS Applicable (10%)",
-    description: "10% Tax Deducted at Source will be applied on payment.",
+    label: "TDS Applicable (2%)",
+    description: "2% Tax Deducted at Source will be applied on payment.",
   },
   {
     id: "gstBillRequired",
@@ -121,14 +141,14 @@ const AddOns = [
     label: "Fitting Fee",
     description:
       "Compensation for time spent on costume fittings, separate from shooting days.",
-    checked: false,
+    removable: false,
   },
   {
     id: "rehearsalPay",
     label: "Rehearsal Pay",
     description:
       "Payment for attending rehearsals, distinct from actual shoot days.",
-    checked: false,
+    removable: false,
   },
 ];
 
@@ -163,25 +183,44 @@ export default function CompensationDetails({
     const name = customBenefitName.trim();
     if (!name) return;
 
-    const id = toCamelCaseKey(name);
-
     const newItem = {
-      id,
-      label: name,
+      name,
       description: customBenefitDetails.trim(),
-      checked: true, // default checked
+      is_active: true,
     };
 
-    console.log("Adding custom benefit:", newItem);
+    // UI list
+    setCustomAddOns((prev: any) => [
+      ...prev,
+      {
+        id: name,
+        label: name,
+        description: customBenefitDetails.trim(),
+        removable: true,
+      },
+    ]);
 
-    setCustomAddOns((prev: any) => [...prev, newItem]);
+    const existing = formData.custom_additional_compensations || [];
 
-    const current = formData.customBenefits || [];
-
-    updateField("customBenefits", [...current, newItem]);
+    updateField("custom_additional_compensations", [...existing, newItem]);
 
     setCustomBenefitName("");
     setCustomBenefitDetails("");
+  };
+
+  const removeCustomCompensation = (label: string) => {
+    // Remove from UI list
+    setCustomAddOns((prev: any) =>
+      prev.filter((item: any) => item.label !== label),
+    );
+
+    // Remove from form data
+    const updated =
+      formData.custom_additional_compensations?.filter(
+        (comp: any) => comp.name !== label,
+      ) || [];
+
+    updateField("custom_additional_compensations", updated);
   };
 
   type PaymentCategory = keyof typeof CATEGORY_CHOICES;
@@ -239,6 +278,19 @@ export default function CompensationDetails({
     },
   );
 
+  useEffect(() => {
+    if (!formData.custom_additional_compensations?.length) {
+      const initial = customAddOns.map((item) => ({
+        id: item.id,
+        name: item.label,
+        description: item.description,
+        is_active: false,
+      }));
+
+      updateField("custom_additional_compensations", initial);
+    }
+  }, []);
+
   return (
     <div className="space-y-6">
       <div className="p-4 bg-emerald-50 border-l-4 border-l-emerald-600 rounded">
@@ -268,6 +320,8 @@ export default function CompensationDetails({
           } gap-3`}
         >
           {paymentTypes?.map((type: any) => {
+            const ICON = ICON_MAP[type.icon_name?.toLowerCase()];
+            console.log("ICON", ICON);
             return (
               <button
                 key={type.id}
@@ -279,13 +333,15 @@ export default function CompensationDetails({
                 }`}
               >
                 <div className="flex items-center gap-2 mb-1">
-                  <DollarSign
-                    className={`w-4 h-4 ${
-                      formData.compensationType?.id === type.id
-                        ? "text-emerald-600"
-                        : "text-slate-400"
-                    }`}
-                  />
+                  {ICON && (
+                    <ICON
+                      className={`w-4 h-4 ${
+                        formData.compensationType?.id === type.id
+                          ? "text-emerald-600"
+                          : "text-slate-400"
+                      }`}
+                    />
+                  )}
                   <span
                     className={`font-semibold text-sm ${
                       formData.compensationType?.id === type.id
@@ -374,6 +430,7 @@ export default function CompensationDetails({
                       Total Amount
                     </Label>
                     <Input
+                      type="number"
                       placeholder="e.g., ₹5,000 or ₹1,50,000"
                       value={formData.rateAmount}
                       onChange={(e) =>
@@ -451,15 +508,15 @@ export default function CompensationDetails({
                           )}
                         </SelectContent>
                       </Select>
-                      {formData.fullPaymentSchedule === "Other" && (
+                      {formData.payment_made_in === PAYMENT_MADE_IN_ID && (
                         <div className="mt-2">
                           <Input
-                            id="fullPaymentScheduleOther"
+                            id="paymentMadeInCustom"
                             placeholder="Please specify payment terms..."
-                            value={formData.fullPaymentScheduleOther || ""}
+                            value={formData.payment_made_in_custom || ""}
                             onChange={(e) =>
                               updateField(
-                                "fullPaymentScheduleOther",
+                                "payment_made_in_custom",
                                 e.target.value,
                               )
                             }
@@ -494,6 +551,22 @@ export default function CompensationDetails({
                             )}
                           </SelectContent>
                         </Select>
+                        {formData.advancePayment === ADVANCE_CUSTOM_ID && (
+                          <div className="mt-2">
+                            <Input
+                              id="advancePaymentCustom"
+                              placeholder="Please specify advance payment rate..."
+                              value={formData.advance_payment_custom || ""}
+                              onChange={(e) =>
+                                updateField(
+                                  "advance_payment_custom",
+                                  e.target.value,
+                                )
+                              }
+                              className="bg-slate-50"
+                            />
+                          </div>
+                        )}
                       </div>
 
                       {/* BALANCE */}
@@ -521,15 +594,15 @@ export default function CompensationDetails({
                           </SelectContent>
                         </Select>
 
-                        {formData.paymentSchedule === "Other" && (
+                        {formData.paymentSchedule === BALANCE_CUSTOM_ID && (
                           <div className="mt-2">
                             <Input
-                              id="paymentScheduleOther"
+                              id="paymentScheduleCustom"
                               placeholder="Please specify balance payment terms..."
-                              value={formData.payment_schedule_other || ""}
+                              value={formData.payment_schedule_custom || ""}
                               onChange={(e) =>
                                 updateField(
-                                  "paymentScheduleOther",
+                                  "payment_schedule_custom",
                                   e.target.value,
                                 )
                               }
@@ -666,16 +739,43 @@ export default function CompensationDetails({
                       {customAddOns.map((item) => (
                         <div
                           key={item.id}
-                          className="flex flex-col items-start space-x-2 p-2 bg-white rounded border border-slate-200"
+                          className="relative flex flex-col p-3 bg-white rounded border border-slate-200 hover:shadow-sm transition"
                         >
+                          {/* Delete Button (only for removable ones) */}
+                          {item.removable && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                removeCustomCompensation(item.label)
+                              }
+                              className="absolute top-2 right-2 text-slate-400 hover:text-red-500 transition"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+
                           <div className="flex items-center space-x-2">
                             <Checkbox
                               id={item.id}
-                              className="mt-0 pt-0"
-                              checked={formData[item.id]}
-                              onCheckedChange={(checked) =>
-                                updateField(item.id, checked)
+                              checked={
+                                formData.custom_additional_compensations?.find(
+                                  (comp: any) => comp.name === item.label,
+                                )?.is_active || false
                               }
+                              onCheckedChange={(checked) => {
+                                const updated =
+                                  formData.custom_additional_compensations?.map(
+                                    (comp: any) =>
+                                      comp.name === item.label
+                                        ? { ...comp, is_active: !!checked }
+                                        : comp,
+                                  ) || [];
+
+                                updateField(
+                                  "custom_additional_compensations",
+                                  updated,
+                                );
+                              }}
                             />
                             <label
                               htmlFor={item.id}
@@ -684,6 +784,7 @@ export default function CompensationDetails({
                               {item.label}
                             </label>
                           </div>
+
                           <span className="text-xs font-extralight ml-6 text-slate-500">
                             {item.description}
                           </span>
@@ -816,7 +917,7 @@ export default function CompensationDetails({
                         </div>
 
                         <Switch
-                          className="border"
+                          className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
                           id={item.id}
                           checked={!!formData[item.id]}
                           onCheckedChange={(checked) =>

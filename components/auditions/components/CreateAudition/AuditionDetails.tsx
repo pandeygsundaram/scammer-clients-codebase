@@ -2,7 +2,9 @@
 
 // import { Shield } from "lucide-react";
 import { useState, useEffect } from "react";
-import { format, parse } from "date-fns";
+import { Calendar as CalendarIcon, ChevronDown } from "lucide-react";
+import { Calendar } from "../ui/calendar";
+import { format, parseISO, parse } from "date-fns";
 import {
   Card,
   CardContent,
@@ -32,7 +34,6 @@ import {
   Briefcase,
   FileText,
   Video,
-  Calendar,
   MapPin,
   DollarSign,
   Shield,
@@ -55,7 +56,6 @@ import {
   Zap,
   Upload,
   X,
-  ChevronDown,
 } from "lucide-react";
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { api } from "@/shared/lib/api/client";
@@ -137,7 +137,7 @@ export default function AuditionDetails({
                 Audition Format <span className="text-red-500">*</span>
               </Label>
               <Select
-                value={formData.auditionFormat || undefined}
+                value={formData.auditionFormat}
                 onValueChange={(v) => updateField("auditionFormat", v)}
               >
                 <SelectTrigger id="auditionFormat" className="mt-2">
@@ -160,41 +160,55 @@ export default function AuditionDetails({
                 <Label htmlFor="auditionStartDate" className="text-sm">
                   Audition Start Date
                 </Label>
+
                 <Popover>
                   <PopoverTrigger asChild>
                     <button
                       type="button"
                       className={`
-                  mt-2 flex items-center gap-2 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm
-                  hover:border-slate-300 hover:bg-slate-50/50 transition-colors duration-150
-                  focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400
-                  ${formData.auditionStartDate ? "text-slate-900" : "text-slate-400"}
-                `}
+          mt-2 flex items-center gap-2 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm
+          hover:border-slate-300 hover:bg-slate-50/50 transition-colors duration-150
+          focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400
+          ${formData.auditionStartDate ? "text-slate-900" : "text-slate-400"}
+        `}
                     >
-                      <Calendar className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                      <CalendarIcon className="w-4 h-4 text-slate-400 flex-shrink-0" />
+
                       <span className="flex-1 text-left">
                         {formData.auditionStartDate
                           ? format(
-                              parse(
-                                formData.auditionStartDate,
-                                "yyyy-MM-dd",
-                                new Date(),
-                              ),
+                              parseISO(formData.auditionStartDate),
                               "MMM dd, yyyy",
                             )
                           : "Select date"}
                       </span>
+
                       <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
                     </button>
                   </PopoverTrigger>
+
                   <PopoverContent
                     className="w-auto p-0 bg-white border border-slate-200 shadow-lg shadow-slate-200/50 rounded-xl"
                     align="start"
                     sideOffset={6}
                   >
-                    <DatePickerCalendar
-                      value={formData.auditionStartDate}
-                      onChange={(val) => updateField("auditionStartDate", val)}
+                    <Calendar
+                      mode="single"
+                      selected={
+                        formData.auditionStartDate
+                          ? parseISO(formData.auditionStartDate)
+                          : undefined
+                      }
+                      onSelect={(date) => {
+                        if (!date) return;
+
+                        updateField(
+                          "auditionStartDate",
+                          format(date, "yyyy-MM-dd"),
+                        );
+                      }}
+                      initialFocus
+                      className="rounded-lg"
                     />
                   </PopoverContent>
                 </Popover>
@@ -229,188 +243,6 @@ export default function AuditionDetails({
               </div>
             </div>
 
-            {/* <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label>Audition City</Label>
-
-                <Select
-                  value={formData.auditionCity}
-                  disabled={!formData.auditionState}
-                  onValueChange={(value) => updateField("auditionCity", value)}
-                >
-                  <SelectTrigger className="mt-2">
-                    <SelectValue
-                      placeholder={
-                        formData.auditionState
-                          ? "Select city"
-                          : "Select state first"
-                      }
-                    />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {cityList?.map((city) => (
-                      <SelectItem key={city.name} value={city.name}>
-                        {city.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="auditionPinCode">Audition Pin code</Label>
-                <Input
-                  id="auditionPinCode"
-                  placeholder="Pin code"
-                  value={formData.auditionPinCode}
-                  onChange={(e) =>
-                    updateField("auditionPinCode", e.target.value)
-                  }
-                  className="mt-2"
-                />
-              </div>
-              <div>
-                <Label>Audition State</Label>
-
-                <Select
-                  value={formData.auditionState}
-                  onValueChange={(value) => {
-                    updateField("auditionState", value);
-                    updateField("auditionCity", "");
-                  }}
-                >
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder="Select state" />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {stateList.map((state) => (
-                      <SelectItem key={state.name} value={state.name}>
-                        {state.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div> */}
-
-            {/* {(formData.auditionFormat === "self_tape" ||
-              formData.auditionFormat === "hybrid") && (
-              <div className="p-4 border rounded-lg bg-slate-50">
-                <h4 className="font-semibold mb-3">Self-Tape Specifications</h4>
-
-                <div className="grid grid-cols-2 gap-4 mb-3">
-                  <div>
-                    <Label htmlFor="selfTapeDeadline" className="text-sm">
-                      Self-Tape Deadline
-                    </Label>
-                    <Input
-                      id="selfTapeDeadline"
-                      type="date"
-                      value={formData.selfTapeDeadline}
-                      onChange={(e) =>
-                        updateField("selfTapeDeadline", e.target.value)
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="videoFormat" className="text-sm">
-                      Video Format
-                    </Label>
-                    <Input
-                      id="videoFormat"
-                      placeholder="e.g., MP4, MOV"
-                      value={formData.selfTapeSpecs?.videoFormat}
-                      onChange={(e) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          videoFormat: e.target.value,
-                        })
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="maxLength" className="text-sm">
-                      Max Video Length
-                    </Label>
-                    <Input
-                      id="maxLength"
-                      placeholder="e.g., 3 minutes"
-                      value={formData.selfTapeSpecs?.maxLength}
-                      onChange={(e) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          maxLength: e.target.value,
-                        })
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="backgroundType" className="text-sm">
-                      Background Type
-                    </Label>
-                    <Input
-                      id="backgroundType"
-                      placeholder="e.g., Plain wall, neutral"
-                      value={formData.selfTapeSpecs?.backgroundType}
-                      onChange={(e) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          backgroundType: e.target.value,
-                        })
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="uploadPlatform" className="text-sm">
-                      Upload Platform
-                    </Label>
-                    <Input
-                      id="uploadPlatform"
-                      placeholder="e.g., Google Drive, WeTransfer"
-                      value={formData.selfTapeSpecs?.uploadPlatform}
-                      onChange={(e) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          uploadPlatform: e.target.value,
-                        })
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-3">
-                  <div className="flex items-center space-x-2 p-2 border rounded bg-white">
-                    <Checkbox
-                      id="slateRequired"
-                      checked={formData.selfTapeSpecs?.slateRequired}
-                      onCheckedChange={(checked) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          slateRequired: checked,
-                        })
-                      }
-                    />
-                    <label
-                      htmlFor="slateRequired"
-                      className="text-sm cursor-pointer font-medium"
-                    >
-                      Slate Required (Name, role, location at start of video)
-                    </label>
-                  </div>
-                </div>
-              </div>
-            )} */}
-
             {["self_tape", "hybrid"].includes(formData.auditionFormat) && (
               <div className="border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden">
                 {/* Section Header */}
@@ -437,52 +269,41 @@ export default function AuditionDetails({
                     <div
                       onClick={() => {
                         const current =
-                          formData.selfTapeSpecs?.videoFormat || "";
-                        const hasFormat =
-                          current.includes("MP4") || current.includes("MOV");
+                          formData.selfTapeSpecs?.videoFormat ?? false;
+
                         updateField("selfTapeSpecs", {
                           ...formData.selfTapeSpecs,
-                          videoFormat: hasFormat ? "" : "MP4, MOV",
+                          videoFormat: !current,
                         });
                       }}
                       className={`
-                    mt-2 rounded-xl border cursor-pointer transition-all duration-200 overflow-hidden
-                    ${
-                      formData.selfTapeSpecs?.videoFormat?.includes("MP4") ||
-                      formData.selfTapeSpecs?.videoFormat?.includes("MOV")
-                        ? "border-blue-400 shadow-sm shadow-blue-100"
-                        : "border-slate-200 hover:border-slate-300"
-                    }
-                  `}
+    mt-2 rounded-xl border cursor-pointer transition-all duration-200 overflow-hidden
+    ${
+      formData.selfTapeSpecs?.videoFormat
+        ? "border-blue-400 shadow-sm shadow-blue-100"
+        : "border-slate-200 hover:border-slate-300"
+    }
+  `}
                     >
                       {/* Main Toggle Row */}
                       <div
-                        className={`flex items-center gap-3 px-3.5 py-3 transition-colors duration-200 ${
-                          formData.selfTapeSpecs?.videoFormat?.includes(
-                            "MP4",
-                          ) ||
-                          formData.selfTapeSpecs?.videoFormat?.includes("MOV")
+                        className={`flex items-start gap-3 px-3.5 py-3 transition-colors duration-200 ${
+                          formData.selfTapeSpecs?.videoFormat
                             ? "bg-gradient-to-r from-blue-50 to-blue-50/30"
                             : "bg-white hover:bg-slate-50/60"
                         }`}
                       >
                         <div
                           className={`
-                      w-[18px] h-[18px] rounded flex items-center justify-center transition-all duration-200 border-2 flex-shrink-0
-                      ${
-                        formData.selfTapeSpecs?.videoFormat?.includes("MP4") ||
-                        formData.selfTapeSpecs?.videoFormat?.includes("MOV")
-                          ? "bg-blue-600 border-blue-600 text-white"
-                          : "border-slate-300 bg-white"
-                      }
-                    `}
+        w-[18px] h-[18px] rounded flex items-center justify-center transition-all duration-200 border-2 flex-shrink-0
+        ${
+          formData.selfTapeSpecs?.videoFormat
+            ? "bg-blue-600 border-blue-600 text-white"
+            : "border-slate-300 bg-white"
+        }
+      `}
                         >
-                          {(formData.selfTapeSpecs?.videoFormat?.includes(
-                            "MP4",
-                          ) ||
-                            formData.selfTapeSpecs?.videoFormat?.includes(
-                              "MOV",
-                            )) && (
+                          {formData.selfTapeSpecs?.videoFormat && (
                             <svg
                               width="10"
                               height="10"
@@ -506,15 +327,11 @@ export default function AuditionDetails({
                             Talent must upload a video based on script
                           </div>
                         </div>
+
                         <div className="flex items-center gap-1 flex-shrink-0">
                           <span
                             className={`px-2 py-0.5 text-[10px] font-semibold rounded-md ${
-                              formData.selfTapeSpecs?.videoFormat?.includes(
-                                "MP4",
-                              ) ||
-                              formData.selfTapeSpecs?.videoFormat?.includes(
-                                "MOV",
-                              )
+                              formData.selfTapeSpecs?.videoFormat
                                 ? "bg-blue-100 text-blue-700"
                                 : "bg-slate-100 text-slate-500"
                             }`}
@@ -523,12 +340,7 @@ export default function AuditionDetails({
                           </span>
                           <span
                             className={`px-2 py-0.5 text-[10px] font-semibold rounded-md ${
-                              formData.selfTapeSpecs?.videoFormat?.includes(
-                                "MP4",
-                              ) ||
-                              formData.selfTapeSpecs?.videoFormat?.includes(
-                                "MOV",
-                              )
+                              formData.selfTapeSpecs?.videoFormat
                                 ? "bg-blue-100 text-blue-700"
                                 : "bg-slate-100 text-slate-500"
                             }`}
@@ -538,11 +350,8 @@ export default function AuditionDetails({
                         </div>
                       </div>
 
-                      {/* Info Note - appears when checked */}
-                      {(formData.selfTapeSpecs?.videoFormat?.includes("MP4") ||
-                        formData.selfTapeSpecs?.videoFormat?.includes(
-                          "MOV",
-                        )) && (
+                      {/* Info Note */}
+                      {formData.selfTapeSpecs?.videoFormat && (
                         <div className="px-3.5 py-2.5 bg-blue-50/50 border-t border-blue-100 flex items-start gap-2">
                           <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 flex-shrink-0" />
                           <p className="text-[11px] text-blue-600/90 leading-relaxed">
@@ -554,8 +363,7 @@ export default function AuditionDetails({
                             <span className="font-semibold text-blue-700">
                               MOV
                             </span>{" "}
-                            format directly through the platform. No separate
-                            upload link is required.
+                            format directly through the platform.
                           </p>
                         </div>
                       )}
@@ -606,41 +414,76 @@ export default function AuditionDetails({
                     </div>
                   </div>
 
-                  {/* Slate Required */}
+                  {/* Slate Requirement */}
                   <div
-                    className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-white transition-all duration-200 cursor-pointer hover:bg-slate-50/40"
-                    onClick={() =>
+                    onClick={() => {
                       updateField("selfTapeSpecs", {
                         ...formData.selfTapeSpecs,
                         slateRequired: !formData.selfTapeSpecs?.slateRequired,
-                      })
-                    }
+                      });
+                    }}
+                    className={`
+    mt-2 rounded-xl border cursor-pointer transition-all duration-200 overflow-hidden
+    ${
+      formData.selfTapeSpecs?.slateRequired
+        ? "border-blue-400 shadow-sm shadow-blue-100"
+        : "border-slate-200 hover:border-slate-300"
+    }
+  `}
                   >
-                    <Checkbox
-                      id="slateRequired"
-                      checked={formData.selfTapeSpecs?.slateRequired || false}
-                      onCheckedChange={(checked) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          slateRequired: checked,
-                        })
-                      }
-                      className="data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
-                    />
-                    <div className="flex-1">
-                      <label
-                        htmlFor="slateRequired"
-                        className="text-sm cursor-pointer font-semibold text-slate-900"
+                    <div
+                      className={`flex items-start gap-3 px-3.5 py-3 transition-colors duration-200 ${
+                        formData.selfTapeSpecs?.slateRequired
+                          ? "bg-gradient-to-r from-blue-50 to-blue-50/30"
+                          : "bg-white hover:bg-slate-50/60"
+                      }`}
+                    >
+                      <div
+                        className={`
+        w-[18px] h-[18px] rounded flex items-center justify-center transition-all duration-200 border-2 flex-shrink-0
+        ${
+          formData.selfTapeSpecs?.slateRequired
+            ? "bg-blue-600 border-blue-600 text-white"
+            : "border-slate-300 bg-white"
+        }
+      `}
                       >
-                        Audition Video
-                      </label>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Brief intro of Cast Name, Age or age range, Height,
-                        Location, Profile turns (left/right) must appear before
-                        start/performing
-                      </p>
+                        {formData.selfTapeSpecs?.slateRequired && (
+                          <svg
+                            width="10"
+                            height="10"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold text-slate-900">
+                          Slate Audition (brief 10–20 sec intro)
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          Cast Name, Age/Range, Height, Location, Profile turns
+                          must appear before performance.
+                        </div>
+                      </div>
                     </div>
-                    {formData.selfTapeSpecs?.slateRequired && null}
+
+                    {formData.selfTapeSpecs?.slateRequired && (
+                      <div className="px-3.5 py-2.5 bg-blue-50/50 border-t border-blue-100 flex items-start gap-2">
+                        <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 flex-shrink-0" />
+                        <p className="text-[11px] text-blue-600/90 leading-relaxed">
+                          Talent must include a short slate introduction before
+                          performing.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -725,7 +568,7 @@ export default function AuditionDetails({
                     <Input
                       id="auditionAddress"
                       placeholder="Enter full address"
-                      value={formData.auditionAddress || ""}
+                      value={formData.auditionLocation || ""}
                       onChange={(e) =>
                         updateField("auditionLocation", e.target.value)
                       }
@@ -754,6 +597,7 @@ export default function AuditionDetails({
                       </Label>
                       <Input
                         id="auditionPincode"
+                        type="number"
                         placeholder="e.g., 400001"
                         value={formData.auditionPincode || ""}
                         onChange={(e) =>
