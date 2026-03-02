@@ -117,7 +117,7 @@ export default function Pricing() {
                     theme: {
                         color: "#6366f1", // Customize the color to match your branding
                     },
-                    callback_url: `${window.location.origin}/api/razorpay/callback`,
+                    callback_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/razorpay/callback`,
                     redirect: true, // IMPORTANT
                     // handler: async function (response: any) { 
                     //     await verifyAndActivateSubscription(response); // Verify payment and activate subscription on your backend
