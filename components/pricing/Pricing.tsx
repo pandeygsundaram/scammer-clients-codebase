@@ -105,7 +105,7 @@ export default function Pricing() {
                 }
                 const options = {
                     key: process.env.NEXT_PUBLIC_RAZORPAY_KEY!, // Your Razorpay Key ID
-                    subscriptionId: id, // Subscription ID returned from your backend
+                    subscription_id: id, // Subscription ID returned from your backend
                     name: "CineArtery", // Your company name
                     description: "Subscription Payment",
                     image: "/logo.png", // Your company logo,
