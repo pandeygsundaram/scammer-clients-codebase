@@ -105,8 +105,8 @@ export function transformCrewProfileToFormData(
   }
 
   // Documents: backend expects documents[0], documents[1], etc.
-if (formData.documents?.length) {
-  formData.documents.forEach((file, i) => {
+if (formData.images && formData.images.length > 0) {
+  formData.images.forEach((file, i) => {
     if (file instanceof File) {
       data.append(`documents[${i}][file]`, file);
     }

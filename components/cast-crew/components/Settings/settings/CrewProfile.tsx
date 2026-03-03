@@ -103,8 +103,6 @@ export function CrewProfile({
     }
   };
 
-  console.log("Initial Profile:", formData);
-
   // useEffect(() => {
   //   if (initialProfile && initialProfile.user_type === "crew") {
   //     setFormData(mapBackendToCrewForm(initialProfile));
@@ -122,6 +120,8 @@ export function CrewProfile({
   useEffect(() => {
     onRegisterSave(() => handleSubmit);
   }, [formData, initialFormData]);
+
+  console.log("👤 CREW PROFILE FORM DATA:", formData);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

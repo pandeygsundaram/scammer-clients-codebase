@@ -10,6 +10,9 @@ export interface BaseProfileFormData {
     sub_department: string;
   };
 
+  // Media
+  images: File[];
+
   screen_name: string;
   image: string;
   gallery: any[];
