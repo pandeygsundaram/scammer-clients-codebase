@@ -103,6 +103,8 @@ export default function Pricing() {
                     setError("Failed to load payment gateway. Please try again.");
                     return;
                 }
+                // console.log("Base URL:", process.env.NEXT_PUBLIC_BASE_URL);
+                // console.log("Razorpay Key:", process.env.NEXT_PUBLIC_RAZORPAY_KEY);
                 const options = {
                     key: process.env.NEXT_PUBLIC_RAZORPAY_KEY!, // Your Razorpay Key ID
                     subscription_id: id, // Subscription ID returned from your backend
