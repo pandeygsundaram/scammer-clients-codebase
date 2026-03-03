@@ -76,7 +76,9 @@ function AuditionPipelineContent({
     skip: !selectedProjectId,
   });
 
-  const roles = data?.results ?? [];
+  // console.log("ROLES", data);
+
+  const roles = data?.data?.results ?? [];
 
   useEffect(() => {
     if (!selectedAuditionId && roles.length > 0) setSelectedRole(roles[0]?.id);
