@@ -24,7 +24,6 @@ import type { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewP
 import { initializeEmptyCrewFormData } from "@/components/cast-crew/lib/types/crewProfile";
 import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
 import { SkillsSection } from "./profile/SkillsSection";
-import CrewDocumentsSection from "./profile/CrewDocumentsSection";
 import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
 import { mapBackendToCrewForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
 import { setProfile } from "@/components/cast-crew/redux/castCrewSlice";
@@ -45,13 +44,16 @@ import { getChangedFields } from "@/components/cast-crew/lib/utils/getChangedFie
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 import toast from "react-hot-toast";
+import { DocumentsSection } from "./profile/DocumentSection";
 
 export function CrewProfile({
   initialProfile,
+  setInitialProfile,
   onRegisterSave,
 }: {
   initialProfile: ApiUserAccountResponse | null;
   onRegisterSave: (fn: () => void) => void;
+  setInitialProfile: any;
 }) {
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
@@ -90,11 +92,11 @@ export function CrewProfile({
     try {
       setIsSaving(true);
       const changedFields = getChangedFields(initialFormData, formData);
-      console.log("Changed fields:", changedFields);
       const res = await handleSubmitProfile(changedFields, "crew");
-      const data = res?.data || res;
+      console.log("Response is", res);
+      const data = res?.data;
       dispatch(setProfile(data));
-      setInitialFormData(formData);
+      setInitialProfile(data);
       toast.success(res.message);
     } catch (error) {
       console.error("Profile update failed", error);
@@ -102,8 +104,6 @@ export function CrewProfile({
       setIsSaving(false);
     }
   };
-
-  console.log("Initial Profile:", formData);
 
   // useEffect(() => {
   //   if (initialProfile && initialProfile.user_type === "crew") {
@@ -322,12 +322,12 @@ export function CrewProfile({
             <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <TextSearch className="mr-2 p-1 text-blue-500" />
-                Documents
+                Gallery
               </div>
             </AccordionTrigger>
             <AccordionContent>
               <Separator />
-              <CrewDocumentsSection
+              <DocumentsSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
               />

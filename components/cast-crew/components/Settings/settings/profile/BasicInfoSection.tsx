@@ -64,10 +64,6 @@ export function BasicInfoSection({
   const [useFullNameAsStageName, setUseFullNameAsStageName] = useState(false);
   const [syncStageWithFullName, setSyncStageWithFullName] = useState(false);
 
-  const isStageSameAsFullName =
-    !!formData.user.full_name &&
-    formData.screen_name === formData.user.full_name;
-
   const departmentName =
     departments.find((d) => d.id === formData?.user?.department)?.name || "—";
 
@@ -75,28 +71,19 @@ export function BasicInfoSection({
     subDepartments.find((sd: any) => sd.id === formData?.user?.sub_department)
       ?.name || "—";
 
-  useEffect(() => {
-    // If currently same, keep syncing when full name changes
-    if (isStageSameAsFullName) {
-      onFormDataChange({
-        screen_name: formData.user.full_name,
-      });
-    }
-  }, [formData.user.full_name]);
-
   const handleUserChange = (field: string, value: string) => {
     onFormDataChange({
       user: { ...formData.user, [field]: value },
     });
   };
 
-  useEffect(() => {
-    const same =
-      !!formData.user.full_name &&
-      formData.screen_name === formData.user.full_name;
+  // useEffect(() => {
+  //   const same =
+  //     !!formData.user.full_name &&
+  //     formData.screen_name === formData.user.full_name;
 
-    setSyncStageWithFullName(same);
-  }, [initialProfile]); // or when form loads
+  //   setSyncStageWithFullName(same);
+  // }, [initialProfile]); // or when form loads
 
   useEffect(() => {
     if (!syncStageWithFullName) return;
@@ -180,6 +167,19 @@ export function BasicInfoSection({
     });
   };
 
+  useEffect(() => {
+    const full = formData.user.full_name?.trim() || "";
+    const screen = formData.screen_name?.trim() || "";
+
+    setSyncStageWithFullName(full.length > 0 && full.slice(0, 18) === screen);
+  }, [formData.user.full_name, formData.screen_name]);
+
+  useEffect(() => {
+    if (!syncStageWithFullName) return;
+
+    handleChange("screen_name", formData.user.full_name.slice(0, 18));
+  }, [syncStageWithFullName, formData.user.full_name]);
+
   return (
     <ProfileSectionCard title="Basic Information">
       <div className="grid grid-cols-2 md:grid-cols-2 gap-6">
@@ -191,14 +191,6 @@ export function BasicInfoSection({
           value={formData.user.full_name}
           onChange={(e) => handleUserChange("full_name", e.target.value)}
         />
-
-        {/* Stage Name */}
-        {/* <TextField
-          label="Stage / Screen Name"
-          placeholder="Professional name (if different)"
-          value={formData.screen_name}
-          onChange={(e) => handleChange("screen_name", e.target.value)}
-        /> */}
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
