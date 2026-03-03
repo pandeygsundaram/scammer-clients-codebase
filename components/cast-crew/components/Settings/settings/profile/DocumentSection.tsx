@@ -46,8 +46,6 @@ export function DocumentsSection({
     }
   };
 
-  console.log("📁 IMAGES:", formData);
-
   const removeImage = (index: number) => {
     onFormDataChange({
       images: (formData as CastProfileFormData).images.filter(
