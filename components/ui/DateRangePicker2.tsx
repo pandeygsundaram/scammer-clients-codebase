@@ -361,37 +361,3 @@ export default function DatePicker2({
     </div>
   );
 }
-
-// const Index = () => {
-//   const [dob, setDob] = useState("");
-
-//   return (
-//     <div className="flex min-h-screen items-center justify-center bg-background p-6">
-//       <div className="w-full max-w-xs space-y-8">
-//         <div className="space-y-1">
-//           <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-//             When's your birthday?
-//           </h1>
-//           <p className="text-sm text-muted-foreground">
-//             We'll use this to verify your age.
-//           </p>
-//         </div>
-
-// <DatePicker
-//   value={dob}
-//   onChange={setDob}
-//   maxDate={new Date().toISOString().split("T")[0]}
-//   placeholder="Add date"
-// />
-
-//         {dob && (
-//           <p className="text-sm text-muted-foreground">
-//             Selected: <span className="font-semibold text-foreground">{dob}</span>
-//           </p>
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default Index;

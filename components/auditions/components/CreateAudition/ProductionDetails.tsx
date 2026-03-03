@@ -23,6 +23,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "../ui/accordion";
+import DatePicker from "@/components/ui/DatePicker";
 
 // Component: Production Details
 export default function ProductionDetails({
@@ -118,35 +119,43 @@ export default function ProductionDetails({
                   Shooting Schedule & Dates
                 </h4>
 
-                <div className="grid grid-cols-3 gap-4 mb-4">
-                  <div>
-                    <Label htmlFor="shootingStartDate" className="text-sm">
-                      Start Date
-                    </Label>
-                    <Input
-                      id="shootingStartDate"
-                      type="date"
-                      value={formData.shootingStartDate}
-                      onChange={(e) =>
-                        updateField("shootingStartDate", e.target.value)
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  {/* Shooting Start Date */}
+                  <div className="mt-2">
+                    <DatePicker
+                      label="Start Date"
+                      value={formData.shootingStartDate || ""}
+                      onChange={(value) =>
+                        updateField("shootingStartDate", value)
                       }
-                      className="mt-2"
+                      minDate={
+                        formData.estimatedWrapDate ||
+                        formData.auditionEndDate ||
+                        formData.auditionStartDate ||
+                        "2024-01-01"
+                      }
+                      placeholder="Select start date"
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="shootingEndDate" className="text-sm">
-                      End Date
-                    </Label>
-                    <Input
-                      id="shootingEndDate"
-                      type="date"
-                      value={formData.shootingEndDate}
-                      onChange={(e) =>
-                        updateField("shootingEndDate", e.target.value)
+
+                  {/* Shooting End Date */}
+                  <div className="mt-2">
+                    <DatePicker
+                      label="End Date"
+                      value={formData.shootingEndDate || ""}
+                      onChange={(value) =>
+                        updateField("shootingEndDate", value)
                       }
-                      className="mt-2"
+                      minDate={
+                        formData.shootingStartDate ||
+                        formData.estimatedWrapDate ||
+                        "2024-01-01"
+                      }
+                      placeholder="Select end date"
                     />
                   </div>
+
+                  {/* Total Shoot Days */}
                   <div>
                     <Label htmlFor="totalShootDays" className="text-sm">
                       Total Shoot Days
@@ -157,7 +166,10 @@ export default function ProductionDetails({
                       placeholder="e.g., 30"
                       value={formData.totalShootDays || ""}
                       onChange={(e) =>
-                        updateField("totalShootDays", parseInt(e.target.value))
+                        updateField(
+                          "totalShootDays",
+                          e.target.value ? parseInt(e.target.value) : "",
+                        )
                       }
                       className="mt-2"
                     />
@@ -180,18 +192,19 @@ export default function ProductionDetails({
                         className="mt-2"
                       />
                     </div>
-                    <div>
-                      <Label htmlFor="estimatedWrapDate" className="text-sm">
-                        Estimated Wrap Date
-                      </Label>
-                      <Input
-                        id="estimatedWrapDate"
-                        type="date"
+                    <div className="mt-2">
+                      <DatePicker
+                        label="Estimated Wrap Date"
                         value={formData.estimatedWrapDate || ""}
-                        onChange={(e) =>
-                          updateField("estimatedWrapDate", e.target.value)
+                        onChange={(value) =>
+                          updateField("estimatedWrapDate", value)
                         }
-                        className="mt-2"
+                        minDate={
+                          formData.auditionEndDate ||
+                          formData.auditionStartDate ||
+                          "2024-01-01"
+                        }
+                        placeholder="Select wrap date"
                       />
                     </div>
                   </div>
@@ -264,21 +277,25 @@ export default function ProductionDetails({
                       Shooting timing/Call Sheet
                     </h4>
                     <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                      <div className="flex items-center space-x-2">
+                      <label
+                        htmlFor="castDirectReport"
+                        className={`
+    flex items-center space-x-2 cursor-pointer
+    transition-all duration-150 text-sm font-medium
+    
+  `}
+                      >
                         <Checkbox
                           id="castDirectReport"
                           checked={formData.castDirectReport || false}
                           onCheckedChange={(c) =>
-                            updateField("castDirectReport", c)
+                            updateField("castDirectReport", !!c)
                           }
                         />
-                        <Label
-                          htmlFor="castDirectReport"
-                          className="text-sm font-medium text-slate-700 cursor-pointer"
-                        >
+                        <span className="text-slate-700">
                           Cast reports directly to shooting location
-                        </Label>
-                      </div>
+                        </span>
+                      </label>
 
                       {formData.castDirectReport && (
                         <div className="mt-3 grid grid-cols-2 gap-4">
