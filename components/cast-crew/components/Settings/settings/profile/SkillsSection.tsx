@@ -12,6 +12,7 @@ import type {
 } from "../../../../lib/types/castProfile";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 import { Separator } from "@/components/ui/separator";
+import { SkillSection } from "./SpecialSkills";
 
 type CastExperienceLevel = CastProfileFormData["experience_level"];
 type ActingSkillItem = { name: string; experience: string };
@@ -61,26 +62,6 @@ export function SkillsSection({
     });
   };
 
-  // const addSkill = () => {
-  //   if (
-  //     newSkill.trim() &&
-  //     !formData.experience_level.acting_level.some(
-  //       (s) => s.name === newSkill.trim(),
-  //     )
-  //   ) {
-  //     onFormDataChange({
-  //       experience_level: {
-  //         ...formData.experience_level,
-  //         acting_level: [
-  //           ...formData.experience_level.acting_level,
-  //           { name: newSkill.trim(), experience: "Experienced" },
-  //         ],
-  //       },
-  //     });
-  //     setNewSkill("");
-  //   }
-  // };
-
   const removeSkill = (skillName: string) => {
     const nextActingLevel = actingLevel.filter(
       (s: ActingSkillItem) => s.name !== skillName,
@@ -118,16 +99,6 @@ export function SkillsSection({
       qualification: formData.qualification.filter((_, i) => i !== index),
     });
   };
-
-  // const updateEducationField = (
-  //   index: number,
-  //   field: string,
-  //   value: string,
-  // ) => {
-  //   const updated = [...formData.qualification];
-  //   updated[index] = { ...updated[index], [field]: value };
-  //   onFormDataChange({ qualification: updated });
-  // };
 
   const EXPERIENCE_LEVEL = {
     entry_level: "Entry Level / Fresher",
@@ -179,7 +150,6 @@ export function SkillsSection({
       <div className="grid grid-cols-2 gap-4">
         <TextField
           label="Years of Professional Experience"
-          required
           type="number"
           placeholder="5"
           value={formData.experience_level.total_experience || ""}
@@ -200,71 +170,56 @@ export function SkillsSection({
       </div>
 
       {/* Acting Techniques & Skills */}
+      {/* Acting Techniques & Skills */}
       {userType !== "crew" && (
-        <div className="space-y-2 pt-4 border-t border-zinc-100">
-          <label className="text-zinc-700 pb-2 text-sm font-medium">
-            Acting Techniques & Skills
-          </label>
+        <SkillSection
+          title="Acting Techniques & Skills"
+          placeholder="e.g., Method Acting, Voice Modulation..."
+          suggestions={[
+            "Method Acting",
+            "Voice Modulation",
+            "Improvisation",
+            "Stanislavski Technique",
+            "Meisner Technique",
+            "Mime",
+            "Theatre Acting",
+            "Screen Acting",
+          ]}
+          items={actingLevel}
+          onAddItem={(item) => {
+            const alreadyExists = actingLevel.some(
+              (s: ActingSkillItem) =>
+                s.name.toLowerCase() === item.name.toLowerCase(),
+            );
 
-          {/* Added skills list */}
-          {actingLevel.length > 0 && (
-            <div className="flex mt-1 flex-wrap gap-2">
-              {actingLevel.map((skill: ActingSkillItem) => (
-                <span
-                  key={skill.name}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-white text-zinc-700 border border-zinc-200 rounded-lg text-sm font-medium shadow-sm"
-                >
-                  {skill.name}
-                  <span className="text-xs text-zinc-500">
-                    ({skill.experience})
-                  </span>
-                  <button
-                    onClick={() => removeSkill(skill.name)}
-                    className="hover:text-[#007FFF] text-zinc-400 transition-colors"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              ))}
-              <Separator />
-            </div>
-          )}
+            if (alreadyExists) return;
 
-          <div className="flex gap-2">
-            <TextField
-              label=""
-              value={newActingSkill}
-              onChange={(e) => setNewActingSkill(e.target.value)}
-              onKeyPress={(e) =>
-                e.key === "Enter" && (e.preventDefault(), addActingSkill())
-              }
-              placeholder="e.g., Method Acting, Voice Modulation"
-            />
+            onFormDataChange({
+              experience_level: {
+                ...formData.experience_level,
+                acting_level: [
+                  ...actingLevel,
+                  {
+                    name: item.name,
+                    experience: item.experience,
+                  },
+                ],
+              },
+            });
+          }}
+          onRemoveItem={(name) => {
+            const nextActingLevel = actingLevel.filter(
+              (s: ActingSkillItem) => s.name !== name,
+            );
 
-            <SelectField
-              label=""
-              options={[
-                { id: "Basic", name: "Basic" },
-                { id: "Intermediate", name: "Intermediate" },
-                { id: "Experienced", name: "Experienced" },
-              ]}
-              value={newActingExperience}
-              onValueChange={(value) =>
-                setNewActingExperience(
-                  value as "Basic" | "Intermediate" | "Experienced",
-                )
-              }
-            />
-
-            <Button
-              onClick={addActingSkill}
-              variant="outline"
-              className="rounded-lg border-zinc-200 h-10 px-4 hover:bg-zinc-50 hover:text-zinc-900"
-            >
-              <Plus className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
+            onFormDataChange({
+              experience_level: {
+                ...formData.experience_level,
+                acting_level: nextActingLevel,
+              },
+            });
+          }}
+        />
       )}
 
       {/* Education List */}
