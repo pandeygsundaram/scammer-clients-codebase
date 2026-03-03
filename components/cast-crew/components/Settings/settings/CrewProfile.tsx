@@ -72,20 +72,6 @@ export function CrewProfile({
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
-  // const handleSubmit = async () => {
-  //   if (isSaving) return;
-
-  //   try {
-  //     setIsSaving(true);
-  //     const res = await handleSubmitProfile(formData, "crew");
-  //     dispatch(setProfile(res));
-  //   } catch (error) {
-  //     console.error("Profile update failed", error);
-  //   } finally {
-  //     setIsSaving(false);
-  //   }
-  // };
-
   const handleSubmit = async () => {
     if (isSaving || !initialFormData) return;
 
