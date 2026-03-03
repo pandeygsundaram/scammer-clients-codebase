@@ -45,6 +45,7 @@ import { getChangedFields } from "@/components/cast-crew/lib/utils/getChangedFie
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 import toast from "react-hot-toast";
+import { DocumentsSection } from "./profile/DocumentSection";
 
 export function CrewProfile({
   initialProfile,
@@ -90,7 +91,6 @@ export function CrewProfile({
     try {
       setIsSaving(true);
       const changedFields = getChangedFields(initialFormData, formData);
-      console.log("Changed fields:", changedFields);
       const res = await handleSubmitProfile(changedFields, "crew");
       const data = res?.data || res;
       dispatch(setProfile(data));
@@ -322,12 +322,12 @@ export function CrewProfile({
             <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <TextSearch className="mr-2 p-1 text-blue-500" />
-                Documents
+                Gallery
               </div>
             </AccordionTrigger>
             <AccordionContent>
               <Separator />
-              <CrewDocumentsSection
+              <DocumentsSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
               />

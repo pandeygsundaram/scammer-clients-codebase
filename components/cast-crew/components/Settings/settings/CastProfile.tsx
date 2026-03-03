@@ -284,7 +284,7 @@ export function CastProfile({
             <AccordionTrigger className="px-5 hover-bg-red-500 py-4 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
                 <TextSearch className="mr-2 p-1 text-blue-500" />
-                Documents
+                Gallery
               </div>
             </AccordionTrigger>
             <AccordionContent>
