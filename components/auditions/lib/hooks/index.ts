@@ -358,7 +358,12 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     auditionCity: apiData.audition_city ?? "",
     auditionState: apiData.audition_state ?? "",
     auditionPinCode: apiData.audition_pin ?? "",
-    auditionTime: apiData.audition_time ?? "",
+    // auditionTime: apiData.audition_time ?? "",
+
+    audition_start_time: apiData.audition_start_time ?? "",
+audition_end_time: apiData.audition_end_time ?? "",
+paymentStructure: apiData.payment_structure ?? "",
+
     auditionStartDate: apiData.audition_start_date ?? "",
     auditionEndDate: apiData.audition_end_date ?? "",
     callbackDate: apiData.callback_date ?? "",
