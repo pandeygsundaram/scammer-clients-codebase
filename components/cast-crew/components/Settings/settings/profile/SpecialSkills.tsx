@@ -25,7 +25,7 @@ interface SkillSectionProps {
 }
 
 // Reusable Skill Tag Component
-function SkillTag({
+export function SkillTag({
   item,
   onRemove,
 }: {
@@ -50,7 +50,7 @@ function SkillTag({
 }
 
 // Reusable Skill Section Component
-function SkillSection({
+export function SkillSection({
   title,
   placeholder,
   suggestions,
@@ -140,7 +140,7 @@ function SkillSection({
             {availableSuggestions.map((tag) => (
               <button
                 key={tag}
-                onClick={() => onAddItem({ name: tag, experience: "Basic" })}
+                onClick={() => setNewName(tag)}
                 className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-zinc-600 bg-zinc-50 border border-zinc-200 rounded-md hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
               >
                 <Plus className="w-3 h-3 mr-1" />
@@ -270,73 +270,68 @@ export default function SpecialSkills({
   };
 
   return (
-    <ProfileSectionCard
-      title="Special Skills"
-      description="Highlight your unique abilities and expertise"
-    >
-      <div className="space-y-6">
-        <SkillSection
-          title="Dance Styles"
-          placeholder="e.g., Kathak, Salsa, Breakdance..."
-          suggestions={[
-            "Bollywood",
-            "Contemporary",
-            "Hip-Hop",
-            "Classical",
-            "Salsa",
-            "Bhangra",
-            "Kathak",
-            "Freestyle",
-          ]}
-          items={dances}
-          onAddItem={handleAddDance}
-          onRemoveItem={handleRemoveDance}
-        />
+    <div className="space-y-6 px-5 py-2">
+      <SkillSection
+        title="Dance Styles"
+        placeholder="e.g., Kathak, Salsa, Breakdance..."
+        suggestions={[
+          "Bollywood",
+          "Contemporary",
+          "Hip-Hop",
+          "Classical",
+          "Salsa",
+          "Bhangra",
+          "Kathak",
+          "Freestyle",
+        ]}
+        items={dances}
+        onAddItem={handleAddDance}
+        onRemoveItem={handleRemoveDance}
+      />
 
-        <SkillSection
-          title="Musical Instruments"
-          placeholder="e.g., Guitar, Piano, Tabla..."
-          suggestions={[
-            "Guitar",
-            "Piano",
-            "Keyboard",
-            "Drums",
-            "Tabla",
-            "Flute",
-            "Violin",
-            "Harmonium",
-          ]}
-          items={instruments}
-          onAddItem={handleAddInstrument}
-          onRemoveItem={handleRemoveInstrument}
-        />
+      <SkillSection
+        title="Musical Instruments"
+        placeholder="e.g., Guitar, Piano, Tabla..."
+        suggestions={[
+          "Guitar",
+          "Piano",
+          "Keyboard",
+          "Drums",
+          "Tabla",
+          "Flute",
+          "Violin",
+          "Harmonium",
+        ]}
+        items={instruments}
+        onAddItem={handleAddInstrument}
+        onRemoveItem={handleRemoveInstrument}
+      />
 
-        <SkillSection
-          title="Technical Skills"
-          placeholder="e.g., Editing, DI Colourist, Drawing..."
-          suggestions={[
-            "Video Editing",
-            "Photography",
-            "Script Writing",
-            "Directing",
-            "Sound Mixing",
-            "VFX",
-            "Color Grading",
-            "Graphic Design",
-          ]}
-          items={technicalSkills}
-          onAddItem={handleAddTechnicalSkill}
-          onRemoveItem={handleRemoveTechnicalSkill}
-        />
+      <SkillSection
+        title="Technical Skills"
+        placeholder="e.g., Editing, DI Colourist, Drawing..."
+        suggestions={[
+          "Video Editing",
+          "Photography",
+          "Script Writing",
+          "Directing",
+          "Sound Mixing",
+          "VFX",
+          "Color Grading",
+          "Graphic Design",
+        ]}
+        items={technicalSkills}
+        onAddItem={handleAddTechnicalSkill}
+        onRemoveItem={handleRemoveTechnicalSkill}
+      />
 
-        <TextareaField
-          label="Other Special Skills"
-          placeholder="Magic tricks, juggling, ventriloquism, animal handling, driving (car/bike/heavy vehicles), water sports, aerial skills, fire skills, etc."
-          value={otherSkills}
-          onChange={(e) => handleOtherSkillsChange(e.target.value)}
-          className="min-h-[100px]"
-        />
-      </div>
-    </ProfileSectionCard>
+      <TextareaField
+        label="Other Special Skills"
+        placeholder="Magic tricks, juggling, ventriloquism, animal handling, driving (car/bike/heavy vehicles), water sports, aerial skills, fire skills, etc."
+        value={otherSkills}
+        onChange={(e) => handleOtherSkillsChange(e.target.value)}
+        className="min-h-[100px]"
+      />
+    </div>
   );
 }

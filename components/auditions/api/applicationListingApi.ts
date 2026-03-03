@@ -117,7 +117,7 @@ export const applicationListingApi = createApi({
       ],
     }),
 
-    getProjectRoles: build.query<ProjectRoleResponse, string>({
+    getProjectRoles: build.query<any, string>({
       query: (projectId) => ({
         url: `/audition-projects/role-dropdown/`,
         method: "GET",

@@ -637,6 +637,8 @@ export default function TalentDatabase() {
 
   const { data, isFetching, isLoading } = useGetTalentsQuery(queryParams);
 
+  console.log("API RESPONSE", data);
+
   useEffect(() => {
     if (!data?.results) return;
 

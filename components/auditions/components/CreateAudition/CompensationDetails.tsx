@@ -33,7 +33,6 @@ import {
   Video,
   Calendar,
   MapPin,
-  DollarSign,
   Shield,
   Info,
   Plus,
@@ -49,8 +48,6 @@ import {
   Camera,
   Clapperboard,
   Star,
-  Award,
-  Heart,
   Zap,
 } from "lucide-react";
 import { api } from "@/shared/lib/api/client";
@@ -60,6 +57,24 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "../ui/accordion";
+import { Switch } from "../ui/switch";
+import {
+  Heart,
+  Award,
+  DollarSign,
+  Banknote,
+  CreditCard,
+  IndianRupee,
+} from "lucide-react";
+// import { Award, DollarSign, Heart } from "lucide-react";
+
+<Award />;
+
+const OVERTIME_CUSTOM_ID = "1f9aa541-066c-4501-85e0-8d1f6cff088a";
+const HOLIDAY_CUSTOM_ID = "88ada3ba-6f51-43ff-94db-0a21989ca482";
+const ADVANCE_CUSTOM_ID = "0b63721f-d0ac-421f-9388-4f50964a7bbe";
+const BALANCE_CUSTOM_ID = "49258e54-9ce9-4d6a-975d-4e431717aab8";
+const PAYMENT_MADE_IN_ID = "5e0eacad-76b0-4cea-b455-42c8b30b04dd";
 
 export const CATEGORY_CHOICES = {
   payment_basis: "Payment Basis",
@@ -72,11 +87,70 @@ export const CATEGORY_CHOICES = {
   transport: "Transport",
   accommodation: "Accommodation",
   payment_type: "Payment Type",
+  payment_made_in: "Payment Made In",
   rate_per: "Rate Per",
   payment_schedule: "Payment Schedule",
   additional_compensation: "Additional Compensation",
   daily_allowances: "Daily Allowances",
 } as const;
+
+const IdForOthers = [];
+
+const ICON_MAP: Record<string, any> = {
+  heart: Heart,
+  banknote: Banknote,
+  creditcard: CreditCard,
+  award: Award,
+  dollarsign: DollarSign,
+  indianrupee: IndianRupee,
+};
+
+export const PAYMENT_STRUCTURE = [
+  { id: "split_payment", name: "Split Payment" },
+  { id: "full_payment", name: "Full Payment" },
+];
+
+type CustomBenefit = {
+  id: string;
+  name: string;
+  details?: string;
+  checked: boolean;
+};
+
+const PAYMENT_TERMS = [
+  {
+    id: "rateNegotiable",
+    label: "Rate Negotiable",
+    description: "The offered rate is open to negotiation with the artist.",
+  },
+  {
+    id: "tdsApplicable",
+    label: "TDS Applicable (2%)",
+    description: "2% Tax Deducted at Source will be applied on payment.",
+  },
+  {
+    id: "gstBillRequired",
+    label: "GST Bill Required",
+    description: "Artist must provide a GST invoice for payment processing.",
+  },
+];
+
+const AddOns = [
+  {
+    id: "fittingFee",
+    label: "Fitting Fee",
+    description:
+      "Compensation for time spent on costume fittings, separate from shooting days.",
+    removable: false,
+  },
+  {
+    id: "rehearsalPay",
+    label: "Rehearsal Pay",
+    description:
+      "Payment for attending rehearsals, distinct from actual shoot days.",
+    removable: false,
+  },
+];
 
 // Component: Compensation Details
 export default function CompensationDetails({
@@ -93,6 +167,61 @@ export default function CompensationDetails({
   const [paymentOptions, setPaymentOptions] = useState<
     Partial<Record<PaymentCategory, any[]>>
   >({});
+  const [customBenefitName, setCustomBenefitName] = useState("");
+  const [customBenefitDetails, setCustomBenefitDetails] = useState("");
+  const [customAddOns, setCustomAddOns] = useState(AddOns);
+
+  function toCamelCaseKey(label: string) {
+    return label
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, "") // remove special chars
+      .trim()
+      .replace(/\s+(.)/g, (_, c) => c.toUpperCase());
+  }
+
+  const addCustomBenefit = () => {
+    const name = customBenefitName.trim();
+    if (!name) return;
+
+    const newItem = {
+      name,
+      description: customBenefitDetails.trim(),
+      is_active: true,
+    };
+
+    // UI list
+    setCustomAddOns((prev: any) => [
+      ...prev,
+      {
+        id: name,
+        label: name,
+        description: customBenefitDetails.trim(),
+        removable: true,
+      },
+    ]);
+
+    const existing = formData.custom_additional_compensations || [];
+
+    updateField("custom_additional_compensations", [...existing, newItem]);
+
+    setCustomBenefitName("");
+    setCustomBenefitDetails("");
+  };
+
+  const removeCustomCompensation = (label: string) => {
+    // Remove from UI list
+    setCustomAddOns((prev: any) =>
+      prev.filter((item: any) => item.label !== label),
+    );
+
+    // Remove from form data
+    const updated =
+      formData.custom_additional_compensations?.filter(
+        (comp: any) => comp.name !== label,
+      ) || [];
+
+    updateField("custom_additional_compensations", updated);
+  };
 
   type PaymentCategory = keyof typeof CATEGORY_CHOICES;
 
@@ -149,6 +278,19 @@ export default function CompensationDetails({
     },
   );
 
+  useEffect(() => {
+    if (!formData.custom_additional_compensations?.length) {
+      const initial = customAddOns.map((item) => ({
+        id: item.id,
+        name: item.label,
+        description: item.description,
+        is_active: false,
+      }));
+
+      updateField("custom_additional_compensations", initial);
+    }
+  }, []);
+
   return (
     <div className="space-y-6">
       <div className="p-4 bg-emerald-50 border-l-4 border-l-emerald-600 rounded">
@@ -178,6 +320,8 @@ export default function CompensationDetails({
           } gap-3`}
         >
           {paymentTypes?.map((type: any) => {
+            const ICON = ICON_MAP[type.icon_name?.toLowerCase()];
+            console.log("ICON", ICON);
             return (
               <button
                 key={type.id}
@@ -189,13 +333,15 @@ export default function CompensationDetails({
                 }`}
               >
                 <div className="flex items-center gap-2 mb-1">
-                  <DollarSign
-                    className={`w-4 h-4 ${
-                      formData.compensationType?.id === type.id
-                        ? "text-emerald-600"
-                        : "text-slate-400"
-                    }`}
-                  />
+                  {ICON && (
+                    <ICON
+                      className={`w-4 h-4 ${
+                        formData.compensationType?.id === type.id
+                          ? "text-emerald-600"
+                          : "text-slate-400"
+                      }`}
+                    />
+                  )}
                   <span
                     className={`font-semibold text-sm ${
                       formData.compensationType?.id === type.id
@@ -207,9 +353,9 @@ export default function CompensationDetails({
                   </span>
                 </div>
 
-                {/* <p className="text-[11px] text-muted-foreground leading-tight">
+                <p className="text-[11px] text-muted-foreground leading-tight">
                   {type.description}
-                </p> */}
+                </p>
               </button>
             );
           })}
@@ -284,6 +430,7 @@ export default function CompensationDetails({
                       Total Amount
                     </Label>
                     <Input
+                      type="number"
                       placeholder="e.g., ₹5,000 or ₹1,50,000"
                       value={formData.rateAmount}
                       onChange={(e) =>
@@ -294,49 +441,178 @@ export default function CompensationDetails({
                   </div>
                 </div>
 
-                {/* ADVANCE + BALANCE */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
-                  <div>
+                  <div className="md:col-span-2">
                     <Label className="font-semibold text-sm mb-1.5 block">
-                      Advance Payment?
+                      Payment Structure
                     </Label>
-                    <Select
-                      value={formData.advancePayment}
-                      onValueChange={(v) => updateField("advancePayment", v)}
-                    >
-                      <SelectTrigger className="bg-slate-50">
-                        <SelectValue placeholder="Select" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getOptionsByCategory("advance_payment").map((item) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {item.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+
+                    <div className="grid grid-cols-2 gap-4 mt-1">
+                      {PAYMENT_STRUCTURE.map((item) => {
+                        const isActive = formData.paymentStructure === item.id;
+
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() =>
+                              updateField("paymentStructure", item.id)
+                            }
+                            className={`px-3 py-2.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                              isActive
+                                ? "border-[#4880FF] bg-white shadow-sm"
+                                : "border-slate-200 bg-slate-50 hover:border-slate-300"
+                            }`}
+                          >
+                            <span
+                              className={`block font-semibold ${
+                                isActive ? "text-[#4880FF]" : "text-slate-700"
+                              }`}
+                            >
+                              {item.name}
+                            </span>
+
+                            <span className="text-xs text-slate-400 mt-0.5 block">
+                              {item.id === "split_payment"
+                                ? "Advance + Balance"
+                                : "After Completion"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div>
-                    <Label className="font-semibold text-sm mb-1.5 block">
-                      Balance Payment
-                    </Label>
-                    <Select
-                      value={formData.paymentSchedule}
-                      onValueChange={(v) => updateField("paymentSchedule", v)}
-                    >
-                      <SelectTrigger className="bg-slate-50">
-                        <SelectValue placeholder="When will balance be paid?" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getOptionsByCategory("balance_payment").map((item) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {item.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {formData.paymentStructure === "full_payment" ? (
+                    <div className="md:col-span-2">
+                      <Label
+                        htmlFor="fullPaymentSchedule"
+                        className="font-semibold text-sm mb-1.5 block"
+                      >
+                        When Will Payment Be Made?
+                      </Label>
+                      <Select
+                        value={formData.payment_made_in}
+                        onValueChange={(v) => updateField("payment_made_in", v)}
+                      >
+                        <SelectTrigger className="bg-slate-50">
+                          <SelectValue placeholder="Select" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getOptionsByCategory("payment_made_in").map(
+                            (item) => (
+                              <SelectItem key={item.id} value={item.id}>
+                                {item.name}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {formData.payment_made_in === PAYMENT_MADE_IN_ID && (
+                        <div className="mt-2">
+                          <Input
+                            id="paymentMadeInCustom"
+                            placeholder="Please specify payment terms..."
+                            value={formData.payment_made_in_custom || ""}
+                            onChange={(e) =>
+                              updateField(
+                                "payment_made_in_custom",
+                                e.target.value,
+                              )
+                            }
+                            className="bg-slate-50"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 col-span-2 gap-5">
+                      {/* ADVANCE */}
+                      <div>
+                        <Label className="font-semibold text-sm mb-1.5 block">
+                          Advance Payment?
+                        </Label>
+                        <Select
+                          value={formData.advancePayment}
+                          onValueChange={(v) =>
+                            updateField("advancePayment", v)
+                          }
+                        >
+                          <SelectTrigger className="bg-slate-50">
+                            <SelectValue placeholder="Select" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {getOptionsByCategory("advance_payment").map(
+                              (item) => (
+                                <SelectItem key={item.id} value={item.id}>
+                                  {item.name}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectContent>
+                        </Select>
+                        {formData.advancePayment === ADVANCE_CUSTOM_ID && (
+                          <div className="mt-2">
+                            <Input
+                              id="advancePaymentCustom"
+                              placeholder="Please specify advance payment rate..."
+                              value={formData.advance_payment_custom || ""}
+                              onChange={(e) =>
+                                updateField(
+                                  "advance_payment_custom",
+                                  e.target.value,
+                                )
+                              }
+                              className="bg-slate-50"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* BALANCE */}
+                      <div>
+                        <Label className="font-semibold text-sm mb-1.5 block">
+                          Balance Payment
+                        </Label>
+                        <Select
+                          value={formData.paymentSchedule}
+                          onValueChange={(v) =>
+                            updateField("paymentSchedule", v)
+                          }
+                        >
+                          <SelectTrigger className="bg-slate-50">
+                            <SelectValue placeholder="When will balance be paid?" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {getOptionsByCategory("balance_payment").map(
+                              (item) => (
+                                <SelectItem key={item.id} value={item.id}>
+                                  {item.name}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectContent>
+                        </Select>
+
+                        {formData.paymentSchedule === BALANCE_CUSTOM_ID && (
+                          <div className="mt-2">
+                            <Input
+                              id="paymentScheduleCustom"
+                              placeholder="Please specify balance payment terms..."
+                              value={formData.payment_schedule_custom || ""}
+                              onChange={(e) =>
+                                updateField(
+                                  "payment_schedule_custom",
+                                  e.target.value,
+                                )
+                              }
+                              className="bg-slate-50"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* OVERTIME + HOLIDAY */}
@@ -345,6 +621,7 @@ export default function CompensationDetails({
                     <Label className="font-semibold text-sm mb-1.5 block">
                       Overtime Rate
                     </Label>
+
                     <Select
                       value={formData.overtimeRate}
                       onValueChange={(v) => updateField("overtimeRate", v)}
@@ -360,12 +637,28 @@ export default function CompensationDetails({
                         ))}
                       </SelectContent>
                     </Select>
+
+                    {/* 👇 Show custom input when "Other" selected */}
+                    {formData.overtimeRate === OVERTIME_CUSTOM_ID && (
+                      <div className="mt-2">
+                        <Input
+                          id="overTimeRateCustom"
+                          placeholder="Please specify overtime rate..."
+                          value={formData.over_time_rate_custom || ""}
+                          onChange={(e) =>
+                            updateField("over_time_rate_custom", e.target.value)
+                          }
+                          className="bg-slate-50"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div>
                     <Label className="font-semibold text-sm mb-1.5 block">
                       Holiday / Weekend Rate
                     </Label>
+
                     <Select
                       value={formData.holidayRate}
                       onValueChange={(v) => updateField("holidayRate", v)}
@@ -381,6 +674,58 @@ export default function CompensationDetails({
                         ))}
                       </SelectContent>
                     </Select>
+
+                    {/* 👇 Show custom input when "Other" selected */}
+                    {formData.holidayRate === HOLIDAY_CUSTOM_ID && (
+                      <div className="mt-2">
+                        <Input
+                          id="holidayRateCustom"
+                          placeholder="Please specify holiday/weekend rate..."
+                          value={formData.holiday_rate_custom || ""}
+                          onChange={(e) =>
+                            updateField("holiday_rate_custom", e.target.value)
+                          }
+                          className="bg-slate-50"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* PER DIEM */}
+                  <div className="grid col-span-2">
+                    <Label className="font-semibold text-sm mb-1.5 block">
+                      Convenience (Daily Travelling Allowance)
+                    </Label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Select
+                        value={formData.perDiem}
+                        onValueChange={(v) => updateField("perDiem", v)}
+                      >
+                        <SelectTrigger className="bg-slate-50">
+                          <SelectValue placeholder="Select" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getOptionsByCategory("travel_allowances").map(
+                            (item) => (
+                              <SelectItem key={item.id} value={item.id}>
+                                {item.name}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
+
+                      {perDiemOption?.code !== "not_provided" && (
+                        <Input
+                          placeholder="Amount (e.g., ₹500/day)"
+                          value={formData.perDiemAmount || ""}
+                          onChange={(e) =>
+                            updateField("perDiemAmount", e.target.value)
+                          }
+                          className="bg-slate-50"
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -390,51 +735,134 @@ export default function CompensationDetails({
                     <Label className="font-semibold text-sm mb-3 block">
                       Additional Compensation
                     </Label>
-
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {[
-                        {
-                          id: "fittingFee",
-                          label: "Fitting Fee (for costume fittings)",
-                        },
-                        {
-                          id: "rehearsalPay",
-                          label: "Rehearsal Pay (separate from shoot days)",
-                        },
-                        {
-                          id: "nightShootPremium",
-                          label: "Night Shoot Premium",
-                        },
-                      ].map((item) => (
+                      {customAddOns.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200"
+                          className="relative flex flex-col p-3 bg-white rounded border border-slate-200 hover:shadow-sm transition"
                         >
-                          <Checkbox
-                            id={item.id}
-                            checked={formData[item.id]}
-                            onCheckedChange={(checked) =>
-                              updateField(item.id, checked)
-                            }
-                          />
-                          <label
-                            htmlFor={item.id}
-                            className="text-sm cursor-pointer font-medium text-slate-700"
-                          >
-                            {item.label}
-                          </label>
+                          {/* Delete Button (only for removable ones) */}
+                          {item.removable && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                removeCustomCompensation(item.label)
+                              }
+                              className="absolute top-2 right-2 text-slate-400 hover:text-red-500 transition"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          <div className="flex items-center space-x-2">
+                            <Checkbox
+                              id={item.id}
+                              checked={
+                                formData.custom_additional_compensations?.find(
+                                  (comp: any) => comp.name === item.label,
+                                )?.is_active || false
+                              }
+                              onCheckedChange={(checked) => {
+                                const updated =
+                                  formData.custom_additional_compensations?.map(
+                                    (comp: any) =>
+                                      comp.name === item.label
+                                        ? { ...comp, is_active: !!checked }
+                                        : comp,
+                                  ) || [];
+
+                                updateField(
+                                  "custom_additional_compensations",
+                                  updated,
+                                );
+                              }}
+                            />
+                            <label
+                              htmlFor={item.id}
+                              className="text-sm cursor-pointer font-medium text-slate-700"
+                            >
+                              {item.label}
+                            </label>
+                          </div>
+
+                          <span className="text-xs font-extralight ml-6 text-slate-500">
+                            {item.description}
+                          </span>
                         </div>
                       ))}
+                    </div>
+
+                    {/* Other's sub-heading and inline add form */}
+                    <div className="pt-4">
+                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">
+                        {"Other's"}
+                      </label>
+                      <div className="flex items-end gap-2">
+                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            placeholder="Other benefit name (e.g., Travel Allowance)"
+                            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-slate-400"
+                            value={customBenefitName}
+                            onChange={(e) =>
+                              setCustomBenefitName(e.target.value)
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                addCustomBenefit();
+                              }
+                            }}
+                          />
+
+                          <input
+                            type="text"
+                            placeholder="Details (optional)"
+                            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-slate-400"
+                            value={customBenefitDetails}
+                            onChange={(e) =>
+                              setCustomBenefitDetails(e.target.value)
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                addCustomBenefit();
+                              }
+                            }}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={addCustomBenefit}
+                          className="flex-shrink-0 flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#4880FF] hover:bg-[#3a6ce8] rounded-lg transition-colors shadow-sm"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M12 5v14" />
+                            <path d="M5 12h14" />
+                          </svg>
+                          Add
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
 
                 {/* FLAGS */}
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg mb-5">
+                {/* <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg mb-5">
                   <div className="flex flex-wrap gap-6">
                     {[
                       { id: "rateNegotiable", label: "Rate Negotiable" },
-                      { id: "tdsApplicable", label: "TDS Applicable (10%)" },
+                      { id: "tdsApplicable", label: "TDS Applicable (2%)" },
                       { id: "gstBillRequired", label: "GST Bill Required" },
                     ].map((item) => (
                       <div
@@ -457,6 +885,48 @@ export default function CompensationDetails({
                       </div>
                     ))}
                   </div>
+                </div> */}
+
+                <div className="rounded-xl border border-slate-200 overflow-hidden mb-5">
+                  <div className="px-4 py-3 bg-gradient-to-r from-slate-100 to-slate-50 border-b border-slate-200">
+                    <h4 className="font-semibold text-sm text-slate-800">
+                      Additional Payment Terms
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Toggle the terms that apply to this {"project's"} payment
+                      structure.
+                    </p>
+                  </div>
+
+                  <div className="divide-y divide-slate-100">
+                    {PAYMENT_TERMS.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between px-4 py-3.5 hover:bg-slate-50/60 transition-colors"
+                      >
+                        <div className="flex-1 pr-4">
+                          <label
+                            htmlFor={item.id}
+                            className="text-sm cursor-pointer font-medium text-slate-700"
+                          >
+                            {item.label}
+                          </label>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            {item.description}
+                          </p>
+                        </div>
+
+                        <Switch
+                          className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
+                          id={item.id}
+                          checked={!!formData[item.id]}
+                          onCheckedChange={(checked) =>
+                            updateField(item.id, checked)
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 {/* NOTES */}
@@ -476,43 +946,6 @@ export default function CompensationDetails({
                     E.g., payment milestones, bank transfer details, special
                     payment conditions, etc.
                   </p>
-                </div>
-
-                {/* PER DIEM */}
-                <div>
-                  <Label className="font-semibold text-sm mb-1.5 block">
-                    Convenience (Daily Travelling Allowance)
-                  </Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Select
-                      value={formData.perDiem}
-                      onValueChange={(v) => updateField("perDiem", v)}
-                    >
-                      <SelectTrigger className="bg-slate-50">
-                        <SelectValue placeholder="Select" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getOptionsByCategory("travel_allowances").map(
-                          (item) => (
-                            <SelectItem key={item.id} value={item.id}>
-                              {item.name}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
-
-                    {perDiemOption?.code !== "not_provided" && (
-                      <Input
-                        placeholder="Amount (e.g., ₹500/day)"
-                        value={formData.perDiemAmount || ""}
-                        onChange={(e) =>
-                          updateField("perDiemAmount", e.target.value)
-                        }
-                        className="bg-slate-50"
-                      />
-                    )}
-                  </div>
                 </div>
               </div>
             </AccordionContent>
@@ -650,7 +1083,7 @@ export default function CompensationDetails({
           </AccordionItem>
         )}
 
-        {formData.compensationType?.code === "non_monetary" && (
+        {/* {formData.compensationType?.code === "non_monetary" && (
           <div className="p-4 border rounded bg-amber-50">
             <div className="flex items-center space-x-2 mb-3">
               <Checkbox
@@ -683,7 +1116,7 @@ export default function CompensationDetails({
               </label>
             </div>
           </div>
-        )}
+        )} */}
 
         <AccordionItem
           value="benefits"

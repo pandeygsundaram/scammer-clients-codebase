@@ -17,7 +17,7 @@ export const talentApi = createApi({
         getTalents: builder.query<any, TalentQueryParams>({
             async queryFn(params) {
                 try {
-                    const res = await apiClient.getWithParams(
+                    const res = await api.getWithParams(
                         "/audition-projects/talent-database/",
                         params,
                     );

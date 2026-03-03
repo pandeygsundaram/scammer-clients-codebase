@@ -11,6 +11,7 @@ import type {
   LanguageItem,
 } from "../../../../lib/types/castProfile";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
+import { SkillSection } from "./SpecialSkills";
 
 interface LanguagesSectionProps {
   formData: CastProfileFormData | CrewProfileFormData;
@@ -24,102 +25,55 @@ export function LanguagesSection({
   const [newLanguage, setNewLanguage] = useState("");
   const [newLanguageLevel, setNewLanguageLevel] = useState("Conversational");
 
-  const addLanguage = () => {
-    if (
-      newLanguage.trim() &&
-      !formData.other_skills.language_skill.some(
-        (l) => l.name === newLanguage.trim(),
-      )
-    ) {
-      onFormDataChange({
-        other_skills: {
-          ...formData.other_skills,
-          language_skill: [
-            ...formData.other_skills.language_skill,
-            { name: newLanguage.trim(), experience: newLanguageLevel },
-          ],
-        },
-      });
-      setNewLanguage("");
-      setNewLanguageLevel("Conversational");
-    }
-  };
-
-  const removeLanguage = (langName: string) => {
-    onFormDataChange({
-      other_skills: {
-        ...formData.other_skills,
-        language_skill: formData.other_skills.language_skill.filter(
-          (l) => l.name !== langName,
-        ),
-      },
-    });
-  };
-
   return (
-    <ProfileSectionCard title="Languages & Accents" description="Proficiency">
-      <div className="space-y-4">
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            {formData.other_skills.language_skill.length === 0 && (
-              <div className="text-sm text-zinc-400 italic py-1">
-                No languages added yet
-              </div>
-            )}
-            {formData.other_skills.language_skill.map((lang) => (
-              <div
-                key={lang.name}
-                className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors"
-              >
-                <span className="font-medium text-zinc-900">{lang.name}</span>
-                <span className="mx-2 w-px h-3 bg-zinc-200"></span>
-                <span className="text-zinc-500 text-xs uppercase tracking-wide font-medium">
-                  {lang.experience}
-                </span>
-                <button
-                  onClick={() => removeLanguage(lang.name)}
-                  className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
+    <div className="space-y-6 px-5 py-2">
+      <SkillSection
+        title="Languages"
+        placeholder="e.g., English, Hindi, Tamil..."
+        suggestions={[
+          "English",
+          "Hindi",
+          "Tamil",
+          "Telugu",
+          "Kannada",
+          "Malayalam",
+          "Marathi",
+          "Bengali",
+          "Gujarati",
+          "Punjabi",
+        ]}
+        items={formData.other_skills.language_skill}
+        onAddItem={(item) => {
+          const alreadyExists = formData.other_skills.language_skill.some(
+            (l) => l.name.toLowerCase() === item.name.toLowerCase(),
+          );
 
-          <div className="flex w-full items-center gap-2">
-            <TextField
-              label=""
-              value={newLanguage}
-              className="flex-1"
-              onChange={(e) => setNewLanguage(e.target.value)}
-              onKeyPress={(e) =>
-                e.key === "Enter" && (e.preventDefault(), addLanguage())
-              }
-              placeholder="Add a language..."
-            />
+          if (alreadyExists) return;
 
-            <SelectField
-              label=""
-              className="rounded-md"
-              options={[
-                { id: "Native", name: "Native" },
-                { id: "Fluent", name: "Fluent" },
-                { id: "Conversational", name: "Conversational" },
-              ]}
-              value={newLanguageLevel}
-              onValueChange={(e) => setNewLanguageLevel(e)}
-            />
-
-            <Button
-              onClick={addLanguage}
-              variant="outline"
-              className="h-9 shrink-0 rounded-md border-zinc-200 px-4 hover:bg-zinc-50 hover:text-zinc-900"
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </div>
-    </ProfileSectionCard>
+          onFormDataChange({
+            other_skills: {
+              ...formData.other_skills,
+              language_skill: [
+                ...formData.other_skills.language_skill,
+                {
+                  name: item.name,
+                  experience: item.experience,
+                },
+              ],
+            },
+          });
+        }}
+        onRemoveItem={(name) => {
+          onFormDataChange({
+            other_skills: {
+              ...formData.other_skills,
+              language_skill: formData.other_skills.language_skill.filter(
+                (l) => l.name !== name,
+              ),
+            },
+          });
+        }}
+      />
+    </div>
   );
 }

@@ -10,7 +10,7 @@ import { useResolvedUser } from "@/hooks/useResolvedUser";
 
 interface TopbarProps {
   name?: string;
-
+  user?: any;
   projectName?: string;
   pageName?: string;
   movieId?: string;
@@ -32,6 +32,7 @@ type AuditionTopbarTab =
 
 export default function ScriptTopbar({
   name,
+  user,
   projectName,
   pageName,
   movieId,
