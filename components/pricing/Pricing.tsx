@@ -103,8 +103,8 @@ export default function Pricing() {
                     setError("Failed to load payment gateway. Please try again.");
                     return;
                 }
-                console.log("Base URL:", process.env.NEXT_PUBLIC_BASE_URL);
-                console.log("Razorpay Key:", process.env.NEXT_PUBLIC_RAZORPAY_KEY);
+                // console.log("Base URL:", process.env.NEXT_PUBLIC_BASE_URL);
+                // console.log("Razorpay Key:", process.env.NEXT_PUBLIC_RAZORPAY_KEY);
                 const options = {
                     key: process.env.NEXT_PUBLIC_RAZORPAY_KEY!, // Your Razorpay Key ID
                     subscription_id: id, // Subscription ID returned from your backend
@@ -119,8 +119,8 @@ export default function Pricing() {
                     theme: {
                         color: "#6366f1", // Customize the color to match your branding
                     },
-                    // callback_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/razorpay/callback`,
-                    // redirect: true, // IMPORTANT
+                    callback_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/razorpay/callback`,
+                    redirect: true, // IMPORTANT
                     // handler: async function (response: any) { 
                     //     await verifyAndActivateSubscription(response); // Verify payment and activate subscription on your backend
                     // },
