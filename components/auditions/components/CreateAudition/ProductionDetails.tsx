@@ -277,21 +277,25 @@ export default function ProductionDetails({
                       Shooting timing/Call Sheet
                     </h4>
                     <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                      <div className="flex items-center space-x-2">
+                      <label
+                        htmlFor="castDirectReport"
+                        className={`
+    flex items-center space-x-2 cursor-pointer
+    transition-all duration-150 text-sm font-medium
+    
+  `}
+                      >
                         <Checkbox
                           id="castDirectReport"
                           checked={formData.castDirectReport || false}
                           onCheckedChange={(c) =>
-                            updateField("castDirectReport", c)
+                            updateField("castDirectReport", !!c)
                           }
                         />
-                        <Label
-                          htmlFor="castDirectReport"
-                          className="text-sm font-medium text-slate-700 cursor-pointer"
-                        >
+                        <span className="text-slate-700">
                           Cast reports directly to shooting location
-                        </Label>
-                      </div>
+                        </span>
+                      </label>
 
                       {formData.castDirectReport && (
                         <div className="mt-3 grid grid-cols-2 gap-4">

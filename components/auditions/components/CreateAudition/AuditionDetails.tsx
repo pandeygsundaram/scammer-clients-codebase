@@ -81,6 +81,7 @@ export default function AuditionDetails({
 
   const [cityList, setCityList] = useState<any[]>([]);
   const [stateList, setStateList] = useState<any[]>([]);
+  const [previewOpen, setPreviewOpen] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     async function fetchData() {
@@ -600,16 +601,16 @@ export default function AuditionDetails({
 
                   <label
                     htmlFor="auditionSlides"
-                    className={`group relative flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 transition-all ${
+                    className={`group relative flex cursor-pointer items-center justify-between rounded-lg border px-3 py-3 transition-all ${
                       formData.auditionSlides
-                        ? "border-emerald-300 bg-emerald-50"
+                        ? " bg-blue-100"
                         : "border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border shadow-sm bg-white">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white shadow-sm shadow-white">
                         {formData.auditionSlides ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <CheckCircle2 className="h-4 w-4 text-white" />
                         ) : (
                           <Upload className="h-4 w-4 text-zinc-500 group-hover:text-zinc-700 transition-colors" />
                         )}
@@ -627,7 +628,7 @@ export default function AuditionDetails({
                       </div>
                     </div>
 
-                    <span className="text-xs font-medium text-zinc-400 group-hover:text-zinc-600 transition-colors">
+                    <span className="text-xs font-medium text-black group-hover:text-zinc-600 transition-colors">
                       Browse
                     </span>
 
@@ -646,13 +647,20 @@ export default function AuditionDetails({
                         }
 
                         updateField("auditionSlides", file);
+                        setPreviewOpen("preview"); // 👈 auto open
                       }}
                     />
                   </label>
 
                   {/* COLLAPSIBLE PREVIEW */}
                   {formData.auditionSlides && (
-                    <Accordion type="single" collapsible className="mt-3">
+                    <Accordion
+                      type="single"
+                      collapsible
+                      value={previewOpen}
+                      onValueChange={(value) => setPreviewOpen(value)}
+                      className="mt-3"
+                    >
                       <AccordionItem
                         value="preview"
                         className="border-t bg-white"
@@ -663,35 +671,26 @@ export default function AuditionDetails({
                             <span className="truncate max-w-[220px]">
                               {formData.auditionSlides.name}
                             </span>
-                            <span className="text-xs text-muted-foreground">
-                              (Preview)
-                            </span>
-                          </div>
-                        </AccordionTrigger>
-
-                        <AccordionContent className="p-3 space-y-2">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium truncate max-w-[260px]">
-                              {formData.auditionSlides.name}
-                            </span>
-
-                            <button
+                            {/* <button
                               type="button"
-                              onClick={() =>
-                                updateField("auditionSlides", null)
-                              }
+                              onClick={() => {
+                                updateField("auditionSlides", null);
+                                setPreviewOpen(undefined); // 👈 close
+                              }}
                               className="text-zinc-400 hover:text-zinc-700 transition-colors"
                             >
                               <X className="h-4 w-4" />
-                            </button>
+                            </button> */}
                           </div>
+                        </AccordionTrigger>
 
+                        <AccordionContent className="p-0 space-y-2">
                           {/* PDF Preview */}
                           {formData.auditionSlides.type ===
                             "application/pdf" && (
                             <iframe
                               src={URL.createObjectURL(formData.auditionSlides)}
-                              className="w-full h-64 rounded border"
+                              className="w-full h-96 rounded border"
                             />
                           )}
 
