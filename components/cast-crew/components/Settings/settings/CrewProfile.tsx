@@ -24,7 +24,6 @@ import type { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewP
 import { initializeEmptyCrewFormData } from "@/components/cast-crew/lib/types/crewProfile";
 import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
 import { SkillsSection } from "./profile/SkillsSection";
-import CrewDocumentsSection from "./profile/CrewDocumentsSection";
 import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
 import { mapBackendToCrewForm } from "@/components/cast-crew/lib/types/mapBackendToForm";
 import { setProfile } from "@/components/cast-crew/redux/castCrewSlice";
