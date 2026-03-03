@@ -49,10 +49,12 @@ import { DocumentsSection } from "./profile/DocumentSection";
 
 export function CrewProfile({
   initialProfile,
+  setInitialProfile,
   onRegisterSave,
 }: {
   initialProfile: ApiUserAccountResponse | null;
   onRegisterSave: (fn: () => void) => void;
+  setInitialProfile: any;
 }) {
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
@@ -92,9 +94,10 @@ export function CrewProfile({
       setIsSaving(true);
       const changedFields = getChangedFields(initialFormData, formData);
       const res = await handleSubmitProfile(changedFields, "crew");
-      const data = res?.data || res;
+      console.log("Response is", res);
+      const data = res?.data;
       dispatch(setProfile(data));
-      setInitialFormData(formData);
+      setInitialProfile(data);
       toast.success(res.message);
     } catch (error) {
       console.error("Profile update failed", error);
@@ -120,8 +123,6 @@ export function CrewProfile({
   useEffect(() => {
     onRegisterSave(() => handleSubmit);
   }, [formData, initialFormData]);
-
-  console.log("👤 CREW PROFILE FORM DATA:", formData);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
