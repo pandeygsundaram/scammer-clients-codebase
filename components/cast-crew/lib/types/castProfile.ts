@@ -32,9 +32,6 @@ export interface CastProfileFormData extends BaseProfileFormData {
         piercing: string;
     };
 
-    // Media
-    images: File[];
-
     // Acting-specific experience
     experience_level: BaseProfileFormData["experience_level"] & {
         acting_level: Array<{ name: string; experience: string }>;

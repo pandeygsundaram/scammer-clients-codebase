@@ -1,9 +1,12 @@
 "use client";
 
-import { Plus, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, User } from "lucide-react";
 import { ProfileSectionCard } from "@/components/cast-crew/lib/custom-ui/ProfileSectionCard";
 import type { CastProfileFormData } from "@/components/cast-crew/lib/types/castProfile";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
+import { BaseProfileFormData } from "@/components/cast-crew/lib/types/baseProfile";
+import { useState } from "react";
+import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 
 type MediaItem = File | { name: string; file: File | string };
 
@@ -29,6 +32,8 @@ export function DocumentsSection({
   formData,
   onFormDataChange,
 }: DocumentsSectionProps) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
   const mediaFiles = formData.gallery;
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,10 +41,12 @@ export function DocumentsSection({
     if (files) {
       const newFiles = Array.from(files);
       onFormDataChange({
-        images: [...(formData as CastProfileFormData).images, ...newFiles],
+        images: [...(formData as BaseProfileFormData).images, ...newFiles],
       });
     }
   };
+
+  console.log("📁 IMAGES:", formData);
 
   const removeImage = (index: number) => {
     onFormDataChange({
@@ -48,8 +55,6 @@ export function DocumentsSection({
       ),
     });
   };
-
-  console.log("📄 DocumentsSection render - mediaFiles:", mediaFiles);
 
   return (
     <div className="space-y-6 px-5 py-2">
@@ -135,6 +140,10 @@ export function DocumentsSection({
           return (
             <div
               key={idx}
+              onClick={() => {
+                setActiveIndex(idx);
+                setOpen(true);
+              }}
               className="aspect-3/4 relative rounded-2xl bg-linear-to-br from-zinc-100 to-zinc-50 border border-zinc-200 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-300 transition-all"
             >
               {(image ?? file) ? (
@@ -185,6 +194,80 @@ export function DocumentsSection({
           ),
         )}
       </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-xl p-0 bg-white border-none rounded-2xl overflow-hidden">
+          <div className="relative w-full h-[75vh] flex items-center justify-center bg-white">
+            {/* Image Slider Wrapper */}
+            <div className="relative w-full h-full overflow-hidden">
+              <div
+                className="flex h-full transition-transform duration-500 ease-in-out"
+                style={{
+                  transform: `translateX(-${activeIndex * 100}%)`,
+                }}
+              >
+                {mediaFiles.map((item: any, index: number) => (
+                  <div
+                    key={index}
+                    className="min-w-full flex items-center justify-center bg-white"
+                  >
+                    <img
+                      src={item.image ?? item.file}
+                      className="max-h-full object-contain"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Left Navigation */}
+            <button
+              onClick={() =>
+                setActiveIndex((prev) =>
+                  prev > 0 ? prev - 1 : mediaFiles.length - 1,
+                )
+              }
+              className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full flex items-center justify-center hover:scale-105 transition"
+            >
+              <ChevronLeft />
+            </button>
+
+            {/* Right Navigation */}
+            <button
+              onClick={() =>
+                setActiveIndex((prev) =>
+                  prev < mediaFiles.length - 1 ? prev + 1 : 0,
+                )
+              }
+              className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full flex items-center justify-center hover:scale-105 transition"
+            >
+              <ChevronRight />
+            </button>
+
+            {/* Bottom Controls */}
+            <div className="absolute bottom-4 w-full flex flex-col items-center gap-3">
+              {/* Image Counter */}
+              <div className="bg-black/70 text-white text-xs px-3 py-1 rounded-full">
+                {activeIndex + 1} / {mediaFiles.length}
+              </div>
+
+              {/* Dots */}
+              <div className="flex gap-2">
+                {mediaFiles.map((_: any, index: number) => (
+                  <button
+                    key={index}
+                    onClick={() => setActiveIndex(index)}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      index === activeIndex
+                        ? "w-6 bg-blue-600"
+                        : "w-2 bg-gray-300"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
