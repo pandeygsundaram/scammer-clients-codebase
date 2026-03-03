@@ -3,7 +3,7 @@
 // import { Shield } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Calendar as CalendarIcon, ChevronDown } from "lucide-react";
-import { Calendar } from "../ui/calendar";
+import { Calendar } from "@/components/ui/calendar";
 import { format, parseISO, parse } from "date-fns";
 import {
   Card,
@@ -68,6 +68,7 @@ import {
 } from "../ui/accordion";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { DatePickerCalendar } from "../ui/DatePickerCalendar";
+import DatePicker from "@/components/ui/DatePicker";
 
 // Component: Audition Details
 export default function AuditionDetails({
@@ -80,6 +81,7 @@ export default function AuditionDetails({
 
   const [cityList, setCityList] = useState<any[]>([]);
   const [stateList, setStateList] = useState<any[]>([]);
+  const [previewOpen, setPreviewOpen] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     async function fetchData() {
@@ -99,7 +101,7 @@ export default function AuditionDetails({
     <Accordion type="single" defaultValue="audition-section" collapsible>
       <AccordionItem
         value="audition-section"
-        className="border rounded-lg px-0 shadow-sm border-b-4 border-b-green-500 overflow-hidden bg-white"
+        className="border rounded-lg px-0 shadow-sm border-b-4 border-b-green-500 bg-white"
       >
         <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
           <div className="flex flex-1 items-center justify-between mr-4">
@@ -155,90 +157,39 @@ export default function AuditionDetails({
               </Select>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="auditionStartDate" className="text-sm">
-                  Audition Start Date
-                </Label>
-
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className={`
-          mt-2 flex items-center gap-2 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm
-          hover:border-slate-300 hover:bg-slate-50/50 transition-colors duration-150
-          focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400
-          ${formData.auditionStartDate ? "text-slate-900" : "text-slate-400"}
-        `}
-                    >
-                      <CalendarIcon className="w-4 h-4 text-slate-400 flex-shrink-0" />
-
-                      <span className="flex-1 text-left">
-                        {formData.auditionStartDate
-                          ? format(
-                              parseISO(formData.auditionStartDate),
-                              "MMM dd, yyyy",
-                            )
-                          : "Select date"}
-                      </span>
-
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                    </button>
-                  </PopoverTrigger>
-
-                  <PopoverContent
-                    className="w-auto p-0 bg-white border border-slate-200 shadow-lg shadow-slate-200/50 rounded-xl"
-                    align="start"
-                    sideOffset={6}
-                  >
-                    <Calendar
-                      mode="single"
-                      selected={
-                        formData.auditionStartDate
-                          ? parseISO(formData.auditionStartDate)
-                          : undefined
-                      }
-                      onSelect={(date) => {
-                        if (!date) return;
-
-                        updateField(
-                          "auditionStartDate",
-                          format(date, "yyyy-MM-dd"),
-                        );
-                      }}
-                      initialFocus
-                      className="rounded-lg"
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              <div>
-                <Label htmlFor="auditionEndDate" className="text-sm">
-                  Audition End Date
-                </Label>
-                <Input
-                  id="auditionEndDate"
-                  type="date"
-                  value={formData.auditionEndDate}
-                  onChange={(e) =>
-                    updateField("auditionEndDate", e.target.value)
-                  }
-                  className="mt-2"
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Audition Start Date */}
+              <div className="mt-0">
+                <DatePicker
+                  label="Audition Start Date"
+                  value={formData.auditionStartDate || ""}
+                  onChange={(value) => updateField("auditionStartDate", value)}
+                  minDate="2024-01-01"
+                  placeholder="Select audition date"
                 />
               </div>
 
-              <div>
-                <Label htmlFor="callbackDate" className="text-sm">
-                  Callback Date
-                </Label>
-                <Input
-                  id="callbackDate"
-                  type="date"
-                  value={formData.callbackDate}
-                  onChange={(e) => updateField("callbackDate", e.target.value)}
-                  className="mt-2"
+              {/* Audition End Date */}
+              <div className="mt-0">
+                <DatePicker
+                  label="Audition End Date"
+                  value={formData.auditionEndDate || ""}
+                  onChange={(value) => updateField("auditionEndDate", value)}
+                  minDate={formData.auditionStartDate || "2024-01-01"}
+                  placeholder="Select end date"
+                />
+              </div>
+
+              {/* Callback Date */}
+              <div className="mt-0">
+                <DatePicker
+                  label="Callback Date"
+                  value={formData.callbackDate || ""}
+                  onChange={(value) => updateField("callbackDate", value)}
+                  minDate={
+                    formData.auditionEndDate || formData.auditionStartDate
+                  }
+                  placeholder="Select callback date"
                 />
               </div>
             </div>
@@ -650,16 +601,16 @@ export default function AuditionDetails({
 
                   <label
                     htmlFor="auditionSlides"
-                    className={`group relative flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 transition-all ${
+                    className={`group relative flex cursor-pointer items-center justify-between rounded-lg border px-3 py-3 transition-all ${
                       formData.auditionSlides
-                        ? "border-emerald-300 bg-emerald-50"
+                        ? " bg-blue-100"
                         : "border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border shadow-sm bg-white">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white shadow-sm shadow-white">
                         {formData.auditionSlides ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <CheckCircle2 className="h-4 w-4 text-white" />
                         ) : (
                           <Upload className="h-4 w-4 text-zinc-500 group-hover:text-zinc-700 transition-colors" />
                         )}
@@ -677,7 +628,7 @@ export default function AuditionDetails({
                       </div>
                     </div>
 
-                    <span className="text-xs font-medium text-zinc-400 group-hover:text-zinc-600 transition-colors">
+                    <span className="text-xs font-medium text-black group-hover:text-zinc-600 transition-colors">
                       Browse
                     </span>
 
@@ -696,13 +647,20 @@ export default function AuditionDetails({
                         }
 
                         updateField("auditionSlides", file);
+                        setPreviewOpen("preview"); // 👈 auto open
                       }}
                     />
                   </label>
 
                   {/* COLLAPSIBLE PREVIEW */}
                   {formData.auditionSlides && (
-                    <Accordion type="single" collapsible className="mt-3">
+                    <Accordion
+                      type="single"
+                      collapsible
+                      value={previewOpen}
+                      onValueChange={(value) => setPreviewOpen(value)}
+                      className="mt-3"
+                    >
                       <AccordionItem
                         value="preview"
                         className="border-t bg-white"
@@ -713,35 +671,26 @@ export default function AuditionDetails({
                             <span className="truncate max-w-[220px]">
                               {formData.auditionSlides.name}
                             </span>
-                            <span className="text-xs text-muted-foreground">
-                              (Preview)
-                            </span>
-                          </div>
-                        </AccordionTrigger>
-
-                        <AccordionContent className="p-3 space-y-2">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium truncate max-w-[260px]">
-                              {formData.auditionSlides.name}
-                            </span>
-
-                            <button
+                            {/* <button
                               type="button"
-                              onClick={() =>
-                                updateField("auditionSlides", null)
-                              }
+                              onClick={() => {
+                                updateField("auditionSlides", null);
+                                setPreviewOpen(undefined); // 👈 close
+                              }}
                               className="text-zinc-400 hover:text-zinc-700 transition-colors"
                             >
                               <X className="h-4 w-4" />
-                            </button>
+                            </button> */}
                           </div>
+                        </AccordionTrigger>
 
+                        <AccordionContent className="p-0 space-y-2">
                           {/* PDF Preview */}
                           {formData.auditionSlides.type ===
                             "application/pdf" && (
                             <iframe
                               src={URL.createObjectURL(formData.auditionSlides)}
-                              className="w-full h-64 rounded border"
+                              className="w-full h-96 rounded border"
                             />
                           )}
 
