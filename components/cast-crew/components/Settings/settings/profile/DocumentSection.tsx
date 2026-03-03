@@ -29,43 +29,27 @@ export function DocumentsSection({
   formData,
   onFormDataChange,
 }: DocumentsSectionProps) {
-  const isCast = "images" in formData;
-  const mediaFiles = "gallery" in formData ? formData.gallery : [];
+  const mediaFiles = formData.gallery;
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files) {
       const newFiles = Array.from(files);
-      if (isCast) {
-        onFormDataChange({
-          images: [...(formData as CastProfileFormData).images, ...newFiles],
-        });
-      } else {
-        onFormDataChange({
-          documents: [
-            ...(formData as CrewProfileFormData).documents,
-            ...newFiles.map((f) => ({ name: f.name, file: f as File })),
-          ],
-        });
-      }
+      onFormDataChange({
+        images: [...(formData as CastProfileFormData).images, ...newFiles],
+      });
     }
   };
 
   const removeImage = (index: number) => {
-    if (isCast) {
-      onFormDataChange({
-        images: (formData as CastProfileFormData).images.filter(
-          (_: File, i: number) => i !== index,
-        ),
-      });
-    } else {
-      onFormDataChange({
-        documents: (formData as CrewProfileFormData).documents.filter(
-          (_: MediaItem, i: number) => i !== index,
-        ),
-      });
-    }
+    onFormDataChange({
+      images: (formData as CastProfileFormData).images.filter(
+        (_: File, i: number) => i !== index,
+      ),
+    });
   };
+
+  console.log("📄 DocumentsSection render - mediaFiles:", mediaFiles);
 
   return (
     <div className="space-y-6 px-5 py-2">
@@ -87,7 +71,7 @@ export function DocumentsSection({
             <span className="text-zinc-900 font-bold">
               {mediaFiles.length > 0 ? mediaFiles.length : 0}
             </span>
-            <span className="text-zinc-400 text-xs font-medium">/ 15</span>
+            <span className="text-zinc-400 text-xs font-medium">/ 10</span>
           </div>
         </div>
       </div>
@@ -147,15 +131,15 @@ export function DocumentsSection({
 
         {/* Uploaded Images */}
         {mediaFiles?.map((item: any, idx: number) => {
-          const { id, image } = item;
+          const { id, file, image } = item;
           return (
             <div
               key={idx}
               className="aspect-3/4 relative rounded-2xl bg-linear-to-br from-zinc-100 to-zinc-50 border border-zinc-200 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-300 transition-all"
             >
-              {image ? (
+              {(image ?? file) ? (
                 <img
-                  src={image}
+                  src={image ?? file}
                   alt={id || `Upload ${idx}`}
                   className="w-full h-full object-cover"
                 />
@@ -188,7 +172,7 @@ export function DocumentsSection({
         })}
 
         {/* Empty Slots */}
-        {Array.from({ length: Math.max(0, 5 - mediaFiles.length) }).map(
+        {Array.from({ length: Math.max(0, 9 - mediaFiles.length) }).map(
           (_, i) => (
             <div
               key={`empty-${i}`}

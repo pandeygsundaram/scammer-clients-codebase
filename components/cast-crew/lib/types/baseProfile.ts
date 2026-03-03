@@ -12,6 +12,7 @@ export interface BaseProfileFormData {
 
   screen_name: string;
   image: string;
+  gallery: any[];
 
   // Location
   state: string;
