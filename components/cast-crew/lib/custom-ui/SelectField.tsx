@@ -20,19 +20,27 @@ export function SelectField({
   options,
   placeholder = "Select an option",
   className,
+  disabled,
   ...props
 }: {
   label: string;
   options: Option[];
   placeholder?: string;
   className?: string;
+  disabled?: boolean;
 } & React.ComponentProps<typeof Select>) {
   return (
     <div className="space-y-2">
       <label className="text-sm font-medium text-zinc-700">{label}</label>
 
-      <Select {...props}>
-        <SelectTrigger className={cn("rounded-md bg-zinc-50", className)}>
+      <Select {...props} disabled={disabled}>
+        <SelectTrigger
+          className={cn(
+            "rounded-md bg-zinc-50 h-10 border border-zinc-200 shadow-sm focus:border-[#007FFF] focus:outline-none",
+            disabled && "cursor-not-allowed bg-zinc-100",
+            className,
+          )}
+        >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
 

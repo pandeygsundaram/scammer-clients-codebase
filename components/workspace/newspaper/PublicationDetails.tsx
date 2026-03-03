@@ -88,7 +88,7 @@ const getInitialKey = (d?: PublicationDetailsData) =>
 
   // ✅ CHARACTER COUNTER FOR DESCRIPTION
   const descriptionLength = formData.description?.length || 0;
-
+  const DESCRIPTION_CHAR_LIMIT = 300;
   // Load languages from API
   useEffect(() => {
     loadLanguages();
@@ -202,6 +202,7 @@ const handleInputChange = (field: keyof PublicationDetailsData, value: string) =
 
   // ✅ DESCRIPTION HANDLER WITH CHARACTER LIMIT
   const handleDescriptionChange = (value: string) => {
+    if(value.length > DESCRIPTION_CHAR_LIMIT) return;
     // Only update if within character limit
       handleInputChange("description", value);
   };
@@ -313,11 +314,11 @@ const handleDiscard = () => {
 
       {/* Form Body */}
       <form onSubmit={handleSubmit} className="p-8">
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Row 1: Newspaper Name & Est. Year */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
                 Newspaper Name
               </label>
               <input
@@ -327,12 +328,12 @@ const handleDiscard = () => {
                   handleInputChange("newspaperName", e.target.value)
                 }
                 placeholder="Daily Karnataka"
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
+                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
                 Established Year
               </label>
               <input
@@ -344,15 +345,15 @@ const handleDiscard = () => {
                 placeholder="1984"
                 maxLength={4}
                 pattern="[0-9]{0,4}"
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
+                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
               />
             </div>
           </div>
 
           {/* Row 2: Language & Schedule */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
                 Language
               </label>
               <div className="relative">
@@ -360,7 +361,7 @@ const handleDiscard = () => {
                   value={formData.languageId}
                   onChange={(e) => handleLanguageChange(e.target.value)}
                   disabled={languagesLoading}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all font-normal"
+                  className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all font-normal"
                 >
                   <option value="">
                     {languagesLoading ? "Loading languages..." : "Select Language"}
@@ -386,15 +387,15 @@ const handleDiscard = () => {
               )}
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
                 Schedule
               </label>
               <div className="relative">
                 <select
                   value={formData.schedule}
                   onChange={(e) => handleInputChange("schedule", e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal"
+                  className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal"
                 >
                   <option value="">Select Schedule</option>
                   <option value="daily">Daily</option>
@@ -415,8 +416,8 @@ const handleDiscard = () => {
 
           {/* Row 3: Readership & Circulation */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+            <div className="space-y-2">
+              <label className="block  text-sm font-semibold text-slate-900 dark:text-white">
                 Readership
               </label>
               <input
@@ -424,15 +425,15 @@ const handleDiscard = () => {
                 value={formData.readership}
                 onChange={(e) => handleInputChange("readership", e.target.value)}
                 placeholder="1.2 Million"
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
+                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
               />
               <p className="text-xs font-normal text-slate-500 dark:text-gray-400 mt-2">
                 e.g., &quot;1.2 Million&quot; or &quot;23M&quot;
               </p>
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
                 Circulation
               </label>
               <input
@@ -440,7 +441,7 @@ const handleDiscard = () => {
                 value={formData.circulation}
                 onChange={(e) => handleInputChange("circulation", e.target.value)}
                 placeholder="450,000"
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
+                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
               />
               <p className="text-xs font-normal text-slate-500 dark:text-gray-400 mt-2">
                 e.g., &quot;450,000&quot; or &quot;2.5M&quot;
@@ -449,24 +450,33 @@ const handleDiscard = () => {
           </div>
 
           {/* ✅ Row 4: Description WITH CHARACTER COUNTER */}
-          <div>
-            <label className="block text-sm font-semibold text-slate-900 dark:text-white mb-2.5">
+          <div className="space-y-2">
+            <label className="block text-sm font-semibold text-slate-900 dark:text-white">
               Description
             </label>
             <textarea
+            maxLength={DESCRIPTION_CHAR_LIMIT}
               value={formData.description}
               onChange={(e) => handleDescriptionChange(e.target.value)}
               placeholder="Leading Kannada newspaper with extensive reach across Karnataka. Specializing in breaking news, politics, and business coverage."
               rows={4}
-              className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white resize-none placeholder:text-slate-400 transition-all font-normal"
+              className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white resize-none placeholder:text-slate-400 transition-all font-normal"
             />
             <div className="flex justify-between items-center mt-2">
               <p className="text-xs font-normal text-slate-500 dark:text-gray-400">
                 Brief description of your publication and its coverage areas
               </p>
-              <span className={`text-xs font-medium ...`}>
-  {descriptionLength}
-</span>
+              <span className={
+                `text-xs font-semibold transition-colors ${
+                  descriptionLength >= DESCRIPTION_CHAR_LIMIT
+                  ? 'text-red-500' 
+                  : descriptionLength > DESCRIPTION_CHAR_LIMIT * 0.8
+                  ? 'text-orange-500'
+                  : 'text-slate-500 dark:text-gray-400'
+                }`
+              }>
+              {descriptionLength}/{DESCRIPTION_CHAR_LIMIT}
+              </span>
             </div>
           </div>
 

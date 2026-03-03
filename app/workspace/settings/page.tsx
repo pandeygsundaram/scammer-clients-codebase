@@ -1,17 +1,22 @@
 // app/workspace/settings/page.tsx
+//
+// FIX: handleProfileComplete now calls userProfileAPI to get the user's
+// actual services, then routes to the first inventory workspace.
+// This replaces the stale sessionStorage approach which defaulted to /workspace.
 
 "use client";
 
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import ProfileSettings from "@/components/workspace/settings/ProfileSettings";
 import { getUserInfo } from "@/lib/utils/getUserInfo";
-import { getWorkspaceRouteForService } from "@/lib/api/accountServices";
+import { userProfileAPI, getInventoryRoutesForServices } from "@/lib/api/userProfile";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 
 export default function SettingsPage() {
   const searchParams = useSearchParams();
-  const isInitial = searchParams.get("initial") === "true";
+  const isInitial   = searchParams.get("initial") === "true";
+  const nextRoute   = searchParams.get("next");
 
   const [userInfo, setUserInfo] = useState({
     name: "User",
@@ -25,44 +30,37 @@ export default function SettingsPage() {
     setUserInfo(info);
   }, []);
 
-  /**
-   * After profile settings saved → redirect to the correct workspace
-   * based on the service the user selected during onboarding.
-   *
-   * Flow:
-   *   Onboarding stores selectedMarketingServices in sessionStorage
-   *   → Settings page reads it here
-   *   → Routes to correct workspace:
-   *       Newspaper service  → /workspace  (newspaper workspace)
-   *       Hoarding service   → /workspace/hoardings  (hoarding workspace)
-   *       Default            → /workspace
-   */
-  const handleProfileComplete = () => {
-    let targetRoute = "/workspace"; // default = newspaper workspace
+  const handleProfileComplete = async () => {
+    // ── Priority 1: ?next= param (guard redirected user here) ──────────
+    if (nextRoute) {
+      console.log("✅ settings → ?next=", nextRoute);
+      window.location.href = nextRoute;
+      return;
+    }
 
+    // ── Priority 2: Fetch real services from API ────────────────────────
+    // Same source of truth the sidebar uses — avoids stale sessionStorage.
     try {
-      // 1. Check selected services from onboarding
-      const servicesStr = sessionStorage.getItem("selectedMarketingServices");
-      if (servicesStr) {
-        const services = JSON.parse(servicesStr);
-        if (Array.isArray(services) && services.length > 0) {
-          const primaryService = services[0];
-          const route = getWorkspaceRouteForService(
-            primaryService.name || "",
-            primaryService.tags || []
-          );
-          console.log(
-            `🗺️ Settings complete → Service "${primaryService.name}" → route: ${route}`
-          );
-          targetRoute = route;
+      const token = localStorage.getItem("cineartery_auth_token");
+      if (token) {
+        const response = await userProfileAPI.getProfile(token);
+        const services = response?.data?.account_service;
+        if (services?.length) {
+          const routes = getInventoryRoutesForServices(services);
+          if (routes.length > 0) {
+            console.log("✅ settings → service route:", routes[0].href);
+            window.location.href = routes[0].href;
+            return;
+          }
         }
       }
     } catch (err) {
-      console.error("Error reading selected services:", err);
+      console.error("Could not fetch services for redirect:", err);
     }
 
-    console.log("✅ Profile settings complete, redirecting to:", targetRoute);
-    window.location.href = targetRoute;
+    // ── Priority 3: Hardcoded fallback (should never reach here) ───────
+    console.warn("⚠️ settings → fallback /workspace/newspaper");
+    window.location.href = "/workspace/newspaper";
   };
 
   return (

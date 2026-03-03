@@ -20,11 +20,11 @@ export function ProfileSectionCard({
     <Card className="shadow-sm border-zinc-200 rounded-xl">
       <CardHeader className="pb-2">
         <CardTitle>{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
+        {/* {description && <CardDescription>{description}</CardDescription>} */}
       </CardHeader>
 
       <CardContent className="space-y-3">
-        <Separator />
+        {title && <Separator />}
         {children}
       </CardContent>
     </Card>

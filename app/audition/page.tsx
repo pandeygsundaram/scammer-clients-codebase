@@ -20,6 +20,7 @@ export default async function ScriptPage() {
       <div className="flex-1 flex flex-col md:ml-[216px]">
         <ScriptTopbar
           name={user.name!}
+          user={user}
           projectName="Auditions"
           mode="audition"
           auditionTab="pipeline"

@@ -931,7 +931,7 @@ function RoleDetailsDrawer({
                                   "Location details to be shared"}
                               </span>
                               <a
-                                href="https://www.google.com/maps/search/?api=1"
+                                href={role.shooting_address}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
@@ -1254,7 +1254,7 @@ function RoleDetailsDrawer({
               </>
             )}
           </div>
-          {applicationStep !== "success" && viewMode && (
+          {applicationStep !== "success" && !viewMode && (
             <div className="shrink-0 p-4 border-t border-zinc-100/50 bg-white/80 backdrop-blur-sm shadow-sm z-10">
               <div className="flex items-center gap-3">
                 {/* Save Button - Gentle outline */}
