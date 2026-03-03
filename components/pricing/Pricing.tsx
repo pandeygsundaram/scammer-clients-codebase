@@ -105,7 +105,7 @@ export default function Pricing() {
                 }
                 const options = {
                     key: process.env.NEXT_PUBLIC_RAZORPAY_KEY!, // Your Razorpay Key ID
-                    subscriptionId: id, // Subscription ID returned from your backend
+                    subscription_id: id, // Subscription ID returned from your backend
                     name: "CineArtery", // Your company name
                     description: "Subscription Payment",
                     image: "/logo.png", // Your company logo,
@@ -117,7 +117,7 @@ export default function Pricing() {
                     theme: {
                         color: "#6366f1", // Customize the color to match your branding
                     },
-                    callback_url: `${window.location.origin}/api/razorpay/callback`,
+                    callback_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/razorpay/callback`,
                     redirect: true, // IMPORTANT
                     // handler: async function (response: any) { 
                     //     await verifyAndActivateSubscription(response); // Verify payment and activate subscription on your backend
@@ -383,7 +383,7 @@ export default function Pricing() {
                                         onClick={() => {
                                             onSubscribe(priceData.id);
                                         }}
-                                        className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50"
+                                        className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50 shadow-sm hover:shadow-md flex items-center justify-center gap-2"
                                         style={{ borderRadius: "10px" }}
                                     >
                                         Start a trial
