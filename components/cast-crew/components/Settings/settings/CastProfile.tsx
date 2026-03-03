@@ -45,10 +45,12 @@ import toast from "react-hot-toast";
 
 export function CastProfile({
   initialProfile,
+  setInitialProfile,
   onRegisterSave,
 }: {
   initialProfile: ApiUserAccountResponse | null;
   onRegisterSave: (fn: () => void) => void;
+  setInitialProfile: any;
 }) {
   const [isSaving, setIsSaving] = useState(false);
   const [profileMode, setProfileMode] = useState<
@@ -88,7 +90,7 @@ export function CastProfile({
       console.log("Response is", res);
       const data = res?.data || res;
       dispatch(setProfile(data));
-      setInitialFormData(formData);
+      setInitialProfile(data);
       toast.success(res.message);
     } catch (error) {
       console.error("Profile update failed", error);
@@ -284,7 +286,7 @@ export function CastProfile({
             <AccordionTrigger className="px-5 hover-bg-red-500 py-4 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
                 <TextSearch className="mr-2 p-1 text-blue-500" />
-                Documents
+                Gallery
               </div>
             </AccordionTrigger>
             <AccordionContent>

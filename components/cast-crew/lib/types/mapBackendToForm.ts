@@ -119,9 +119,6 @@ export function mapBackendToCrewForm(
       passport: certs?.passport ?? "",
       license: certs?.license ?? "",
     },
-    documents: (api.documents ?? []).map((d) => ({
-      name: d.name,
-      file: d.file as File | string,
-    })),
+    gallery: api.gallery,
   };
 }

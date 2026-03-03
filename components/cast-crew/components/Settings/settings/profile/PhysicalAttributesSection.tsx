@@ -85,13 +85,10 @@ export function PhysicalAttributesSection({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <TextField
           label="Height (cm)"
-          required
           type="number"
           placeholder="165"
           value={formData.physical_attribute.height || ""}
-          onChange={(e) =>
-            handlePhysicalChange("height", parseInt(e.target.value) || 0)
-          }
+          onChange={(e) => handlePhysicalChange("height", e.target.value || 0)}
         />
 
         <TextField
@@ -99,9 +96,7 @@ export function PhysicalAttributesSection({
           type="number"
           placeholder="55"
           value={formData.physical_attribute.weight || ""}
-          onChange={(e) =>
-            handlePhysicalChange("weight", parseInt(e.target.value) || 0)
-          }
+          onChange={(e) => handlePhysicalChange("weight", e.target.value || 0)}
         />
 
         <SelectField
@@ -223,7 +218,7 @@ export function PhysicalAttributesSection({
                 placeholder="--"
                 value={formData.physical_attribute.chest || ""}
                 onChange={(e) =>
-                  handlePhysicalChange("chest", parseInt(e.target.value) || 0)
+                  handlePhysicalChange("chest", e.target.value || 0)
                 }
               />
               <TextField
@@ -232,7 +227,7 @@ export function PhysicalAttributesSection({
                 placeholder="--"
                 value={formData.physical_attribute.waist || ""}
                 onChange={(e) =>
-                  handlePhysicalChange("waist", parseInt(e.target.value) || 0)
+                  handlePhysicalChange("waist", e.target.value || 0)
                 }
               />
               <TextField
@@ -241,7 +236,7 @@ export function PhysicalAttributesSection({
                 placeholder="--"
                 value={formData.physical_attribute.hips || ""}
                 onChange={(e) =>
-                  handlePhysicalChange("hips", parseInt(e.target.value) || 0)
+                  handlePhysicalChange("hips", e.target.value || 0)
                 }
               />
               <TextField
@@ -250,10 +245,7 @@ export function PhysicalAttributesSection({
                 placeholder="--"
                 value={formData.physical_attribute.shoe_size || ""}
                 onChange={(e) =>
-                  handlePhysicalChange(
-                    "shoe_size",
-                    parseInt(e.target.value) || 0,
-                  )
+                  handlePhysicalChange("shoe_size", e.target.value || 0)
                 }
               />
               <TextField
