@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
 
   // After verification, redirect to success page
   return NextResponse.redirect(
-    new URL("/subscription-success", req.url),
-    { status: 303 }
+    `${process.env.NEXT_PUBLIC_BASE_URL}/subscription-success`,
+    303
   );
 }
