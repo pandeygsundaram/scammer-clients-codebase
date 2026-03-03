@@ -50,12 +50,6 @@ export function Settings() {
     loadProfile();
   }, []);
 
-  function handleSwitch() {
-    setLoading(true);
-    setProfileType((pre) => (pre === "cast" ? "crew" : "cast"));
-    setLoading(false);
-  }
-
   const fetchProjects = async () => {
     const res: any = await api.get("/accounts/filmography/");
     const data = res.results;
@@ -161,11 +155,13 @@ export function Settings() {
             {profileType === "cast" ? (
               <CastProfile
                 initialProfile={initialProfile}
+                setInitialProfile={setInitialProfile}
                 onRegisterSave={setOnSaveAction}
               />
             ) : (
               <CrewProfile
                 initialProfile={initialProfile}
+                setInitialProfile={setInitialProfile}
                 onRegisterSave={setOnSaveAction}
               />
             )}

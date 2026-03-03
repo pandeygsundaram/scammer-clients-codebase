@@ -31,7 +31,7 @@ export function UnionMembershipSection({
       <div className="grid grid-cols-2 gap-4">
         <TextField
           label="Union Affiliation"
-          required
+          // required
           placeholder="e.g. SAG-AFTRA, CINTAA, FWICE, Non-Union"
           value={formData.union_membership.primary_membership || ""}
           onChange={(e) =>
@@ -41,7 +41,7 @@ export function UnionMembershipSection({
 
         <TextField
           label="Membership ID / Card Number"
-          required
+          // required
           placeholder="Enter membership ID"
           value={formData.union_membership.membership_number}
           onChange={(e) =>

@@ -14,6 +14,7 @@ export const handleSubmitProfile = async (
         ? transformCastProfileToFormData(formData)
         : transformCrewProfileToFormData(formData);
     const response: any = await saveProfile(submitData);
+    console.log("API response:", response);
 
     if (response.status_code === 200) {
       console.log("Profile updated successfully");

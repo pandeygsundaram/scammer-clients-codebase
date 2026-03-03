@@ -11,9 +11,6 @@ export interface CrewProfileFormData extends BaseProfileFormData {
     // Equipment Owned / Operated (IDs)
     equipments: string[];
 
-    // Documents: backend expects each item as { name, file }
-    documents: Array<{ name: string; file: File | string }>;
-
     // Certifications & Licenses
     certification: {
         certification: string[]; // e.g. ["Drone Pilot License"]
@@ -37,6 +34,7 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
 
         screen_name: "",
         image: "",
+        images: [],
 
         // Location
         state: "",
@@ -99,6 +97,6 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
         other_link: "",
 
         // Media
-        documents: [],
+        gallery: [],
     };
 }
