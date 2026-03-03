@@ -85,7 +85,6 @@ export function PhysicalAttributesSection({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <TextField
           label="Height (cm)"
-          required
           type="number"
           placeholder="165"
           value={formData.physical_attribute.height || ""}

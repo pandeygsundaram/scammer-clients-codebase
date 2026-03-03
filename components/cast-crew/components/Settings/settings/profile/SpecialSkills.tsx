@@ -25,7 +25,7 @@ interface SkillSectionProps {
 }
 
 // Reusable Skill Tag Component
-function SkillTag({
+export function SkillTag({
   item,
   onRemove,
 }: {
@@ -50,7 +50,7 @@ function SkillTag({
 }
 
 // Reusable Skill Section Component
-function SkillSection({
+export function SkillSection({
   title,
   placeholder,
   suggestions,
@@ -140,7 +140,7 @@ function SkillSection({
             {availableSuggestions.map((tag) => (
               <button
                 key={tag}
-                onClick={() => onAddItem({ name: tag, experience: "Basic" })}
+                onClick={() => setNewName(tag)}
                 className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-zinc-600 bg-zinc-50 border border-zinc-200 rounded-md hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
               >
                 <Plus className="w-3 h-3 mr-1" />

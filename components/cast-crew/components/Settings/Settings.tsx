@@ -155,11 +155,13 @@ export function Settings() {
             {profileType === "cast" ? (
               <CastProfile
                 initialProfile={initialProfile}
+                setInitialProfile={setInitialProfile}
                 onRegisterSave={setOnSaveAction}
               />
             ) : (
               <CrewProfile
                 initialProfile={initialProfile}
+                setInitialProfile={setInitialProfile}
                 onRegisterSave={setOnSaveAction}
               />
             )}
