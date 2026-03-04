@@ -59,7 +59,7 @@ export function SocialLinksSection({
   ];
 
   return (
-    <div className="space-y-6 px-5 py-2">
+    <div className="pt-6 px-5">
       <div className="grid grid-cols-2 gap-4">
         {socialLinks.map((link) => (
           <TextField

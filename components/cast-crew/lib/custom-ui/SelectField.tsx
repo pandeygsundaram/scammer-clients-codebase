@@ -36,7 +36,7 @@ export function SelectField({
       <Select {...props} disabled={disabled}>
         <SelectTrigger
           className={cn(
-            "rounded-md bg-zinc-50 h-10 border border-zinc-200 shadow-sm focus:border-[#007FFF] focus:outline-none",
+            "rounded-md bg-zinc-50/50 h-10 border mt-2 border-zinc-200 shadow-sm focus:border-[#007FFF] focus:outline-none",
             disabled && "cursor-not-allowed bg-zinc-100",
             className,
           )}

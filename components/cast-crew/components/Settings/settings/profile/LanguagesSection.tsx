@@ -26,9 +26,9 @@ export function LanguagesSection({
   const [newLanguageLevel, setNewLanguageLevel] = useState("Conversational");
 
   return (
-    <div className="space-y-6 px-5 py-2">
+    <div className="pt-6 px-5">
       <SkillSection
-        title="Languages"
+        title="Languages & Proefficiency"
         placeholder="e.g., English, Hindi, Tamil..."
         suggestions={[
           "English",

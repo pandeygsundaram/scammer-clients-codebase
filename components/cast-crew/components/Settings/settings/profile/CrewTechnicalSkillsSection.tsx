@@ -91,6 +91,26 @@ export function CrewTechnicalSkillsSection({
     });
   };
 
+  const toggleSelectAllForActiveTab = () => {
+    const current = formData.software_experience || [];
+    const activeIds = activeSoftwareList.map((tool: any) => tool.id);
+
+    const allSelected = activeIds.every((id) => current.includes(id));
+
+    if (allSelected) {
+      // Unselect all in this tab
+      onFormDataChange({
+        software_experience: current.filter((id) => !activeIds.includes(id)),
+      });
+    } else {
+      // Select all in this tab (avoid duplicates)
+      const merged = Array.from(new Set([...current, ...activeIds]));
+      onFormDataChange({
+        software_experience: merged,
+      });
+    }
+  };
+
   const clearAll = () => {
     onFormDataChange({ software_experience: [] });
   };
@@ -100,7 +120,7 @@ export function CrewTechnicalSkillsSection({
   /* -------------------- UI -------------------- */
 
   return (
-    <div className="space-y-6 px-5 py-2">
+    <div className="space-y-6 px-5 pt-6">
       {/* SELECTED SOFTWARE */}
       {formData.software_experience?.length > 0 && (
         <div className="p-3 border-b rounded">
@@ -173,6 +193,16 @@ export function CrewTechnicalSkillsSection({
           <h4 className="text-zinc-900 font-medium text-sm">
             {SOFTWARE_TABS.find((t) => t.key === activeTab)?.label}
           </h4>
+          <button
+            onClick={toggleSelectAllForActiveTab}
+            className="border border-zinc-100 font-medium px-2 rounded-sm text-xs bg-zinc-50/80 p-0.5 text-gray-500/90 hover:bg-zinc-100 transition"
+          >
+            {activeSoftwareList.every((tool: any) =>
+              formData.software_experience?.includes(tool.id),
+            )
+              ? "Unselect all"
+              : "Select all that apply"}
+          </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
