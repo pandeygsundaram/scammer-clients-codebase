@@ -83,15 +83,11 @@ export function CrewCertificationsSection({
   /* ================= JSX ================= */
 
   return (
-    <div className="space-y-6 px-5 py-2">
+    <div className="px-5 space-y-6">
       <Card className="p-0 rounded-xl border-none shadow-none">
         <div className="space-y-6">
           {/* -------- Professional Certifications -------- */}
-          <div className="space-y-2">
-            <Label className="text-[#374151] text-sm font-medium">
-              Professional Certifications
-            </Label>
-
+          <div className="space-y-6">
             <div className="flex flex-wrap gap-2">
               {certifications.map((cert) => (
                 <span
@@ -109,35 +105,40 @@ export function CrewCertificationsSection({
               ))}
             </div>
 
-            <div className="flex gap-2">
-              <Input
-                value={newCertification}
-                onChange={(e) => setNewCertification(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addCertification();
-                  }
-                }}
-                placeholder="e.g., Drone License, Electrical Safety, Adobe Certified Professional..."
-                className="rounded-lg bg-zinc-50/50 border-[#E5E7EB] h-11"
-              />
+            <div className="flex flex-col gap-2">
+              <Label className="text-[#374151] text-sm font-semibold">
+                Professional Certifications
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  value={newCertification}
+                  onChange={(e) => setNewCertification(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addCertification();
+                    }
+                  }}
+                  placeholder="e.g., Drone License, Electrical Safety, Adobe Certified Professional..."
+                  className="rounded-lg bg-zinc-50/50 border-[#E5E7EB] h-11"
+                />
 
-              <Button
-                onClick={addCertification}
-                variant="outline"
-                className="rounded-lg border-[#E5E7EB] h-11 px-4"
-              >
-                <Plus className="w-4 h-4" />
-              </Button>
+                <Button
+                  onClick={addCertification}
+                  variant="outline"
+                  className="rounded-lg border-[#E5E7EB] h-11 px-4"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
           </div>
 
           {/* -------- License & Passport -------- */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             {/* Driving License */}
             <div className="space-y-2">
-              <Label className="text-[#374151] text-sm font-medium">
+              <Label className="text-[#374151] text-sm font-semibold">
                 Driving License
               </Label>
 
@@ -158,7 +159,7 @@ export function CrewCertificationsSection({
               </Select>
             </div>
 
-            {/* Passport */}
+            {/* Passport
             <div className="space-y-2">
               <Label className="text-[#374151] text-sm font-medium">
                 Passport
@@ -179,7 +180,7 @@ export function CrewCertificationsSection({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </div> */}
           </div>
         </div>
       </Card>

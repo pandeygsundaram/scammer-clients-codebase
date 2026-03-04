@@ -31,6 +31,7 @@ import {
   saveVisibility,
 } from "@/components/cast-crew/lib/hooks/hooks";
 import Image from "next/image";
+import toast from "react-hot-toast";
 
 const VISIBILITY_OPTIONS = [
   {
@@ -421,7 +422,11 @@ export function PaymentDetails() {
       console.log(pair[0], pair[1]);
     }
 
-    await savePayments(fd);
+    const res = await savePayments(fd);
+    console.log("RES Is:- ", res);
+    if (res.id) {
+      toast.success("Payment details updated successfully");
+    }
   };
 
   async function handleVisibility(val: string) {
@@ -644,6 +649,7 @@ export function PaymentDetails() {
                                 Daily Allowance
                               </Label>
                               <Switch
+                                className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
                                 checked={projectAllowance.enabled}
                                 onCheckedChange={(v) =>
                                   setProjectAllowance((p) => ({
@@ -737,6 +743,7 @@ export function PaymentDetails() {
                                 Daily Allowance
                               </Label>
                               <Switch
+                                className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
                                 checked={dayAllowance.enabled}
                                 onCheckedChange={(v) =>
                                   setDayAllowance((p) => ({ ...p, enabled: v }))
@@ -1164,7 +1171,7 @@ export function PaymentDetails() {
                         value={form.paymentCycle}
                         onValueChange={(v) => updateForm("paymentCycle", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
+                        <SelectTrigger className="h-10 rounded-lg border-zinc-200  font-medium">
                           <SelectValue placeholder="Select terms" />
                         </SelectTrigger>
 
@@ -1186,7 +1193,7 @@ export function PaymentDetails() {
                         value={form.otPolicy}
                         onValueChange={(v) => updateForm("otPolicy", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
+                        <SelectTrigger className="h-10 rounded-lg border-zinc-200  font-medium">
                           <SelectValue placeholder="Select OT policy" />
                         </SelectTrigger>
 
@@ -1208,7 +1215,7 @@ export function PaymentDetails() {
                         value={form.taxation}
                         onValueChange={(v) => updateForm("taxation", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
+                        <SelectTrigger className="h-10 rounded-lg border-zinc-200  font-medium">
                           <SelectValue placeholder="Select tax status" />
                         </SelectTrigger>
 

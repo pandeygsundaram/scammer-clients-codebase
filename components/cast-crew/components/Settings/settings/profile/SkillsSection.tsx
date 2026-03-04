@@ -145,7 +145,7 @@ export function SkillsSection({
   };
 
   return (
-    <div className="space-y-6 px-5 py-2">
+    <div className="space-y-6 px-5 pt-6">
       {/* Years of Experience */}
       <div className="grid grid-cols-2 gap-4">
         <TextField
@@ -169,7 +169,6 @@ export function SkillsSection({
         />
       </div>
 
-      {/* Acting Techniques & Skills */}
       {/* Acting Techniques & Skills */}
       {userType !== "crew" && (
         <SkillSection

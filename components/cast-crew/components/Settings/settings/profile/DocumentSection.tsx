@@ -55,7 +55,7 @@ export function DocumentsSection({
   };
 
   return (
-    <div className="space-y-6 px-5 py-2">
+    <div className="space-y-6 px-5 pt-6">
       {/* Header Section */}
       <div className="flex items-end justify-between">
         <div>
