@@ -17,6 +17,7 @@ import { SocialLinksSection } from "./profile/SocialLinksSection";
 import { DocumentsSection } from "./profile/DocumentSection";
 import {
   Globe,
+  GraduationCap,
   Handshake,
   Link,
   Loader2,
@@ -130,6 +131,7 @@ export function CastProfile({
             onFormDataChange={handleFormDataChange}
           />
         </div>
+
         <Accordion
           type="multiple" // change to "single" if you want only one open at a time
           defaultValue={["basic-info"]}
@@ -179,7 +181,7 @@ export function CastProfile({
           >
             <AccordionTrigger className="px-5 py-6 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
-                <ShieldPlus className="mr-2 p-1 text-blue-500" />
+                <GraduationCap className="mr-2 p-1 text-blue-500" />
                 Experience & Education
                 <StatusBadge completed={formData?.education?.length > 0} />
               </div>
