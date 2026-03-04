@@ -194,8 +194,8 @@ export function BasicInfoSection({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-zinc-700">
-              Stage / Screen Name
+            <label className="text-sm font-semibold text-zinc-700">
+              Stage / Screen Name <span className="text-red-500">*</span>
             </label>
 
             <label className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
@@ -257,10 +257,10 @@ export function BasicInfoSection({
         {userType !== "crew" && (
           <div className="col-span-1 md:col-span-1">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-zinc-700">
-                Playing Age Range *
+              <label className="text-sm font-semibold text-zinc-700">
+                Playing Age Range <span className="text-red-500">*</span>
               </label>
-              <div className="flex w-full items-center gap-2">
+              <div className="flex w-full items-center mt-1 gap-2">
                 <TextField
                   label=""
                   placeholder="Min"

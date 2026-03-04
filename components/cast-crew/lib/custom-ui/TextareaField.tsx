@@ -17,7 +17,7 @@ export function TextareaField({
 }: TextareaFieldProps) {
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium text-zinc-700">
+      <label className="text-sm font-semibold text-zinc-700">
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>

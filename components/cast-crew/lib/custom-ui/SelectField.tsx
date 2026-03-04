@@ -31,12 +31,13 @@ export function SelectField({
 } & React.ComponentProps<typeof Select>) {
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium text-zinc-700">{label}</label>
+      <label className="text-sm font-semibold text-zinc-700">{label}</label>
+      <span className="text-red-500"> *</span>
 
       <Select {...props} disabled={disabled}>
         <SelectTrigger
           className={cn(
-            "rounded-md bg-zinc-50/50 h-10 border mt-2 border-zinc-200 shadow-sm focus:border-[#007FFF] focus:outline-none",
+            "rounded-md bg-zinc-50/50 h-10 border mt-2 border-zinc-200 shadow-sm",
             disabled && "cursor-not-allowed bg-zinc-100",
             className,
           )}
