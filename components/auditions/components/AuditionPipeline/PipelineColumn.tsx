@@ -103,15 +103,17 @@ export function PipelineColumn({
     role: selectedRole !== "all" ? selectedRole : undefined,
   });
 
+  console.log("APPLICATIONS", data);
+
   useEffect(() => {
     setStats((prev: Record<string, number>) => ({
       ...prev,
-      [stageValue]: data?.results?.length ?? 0,
+      [stageValue]: data?.data?.results?.length ?? 0,
     }));
   }, [selectedRole, data, stageValue, setStats]);
 
   useEffect(() => {
-    const results: any = data?.results ?? [];
+    const results: any = data?.data?.results ?? [];
     if (page === 1) {
       setAccumulated(results);
     } else {
