@@ -227,7 +227,7 @@ export function SkillsSection({
           <label className="text-zinc-700 text-sm font-medium">
             Added Education
           </label>
-          <div className="space-y-2">
+          <div className="space-y-2 mt-2">
             {formData.qualification.map((edu, idx) => (
               <div
                 key={idx}
