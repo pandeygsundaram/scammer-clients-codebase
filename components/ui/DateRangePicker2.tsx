@@ -148,7 +148,7 @@ export default function DatePicker2({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "w-full h-9 rounded-md border border-zinc-200 bg-zinc-50/50 px-3 shadow-sm",
+          "w-full h-10 rounded-md border mt-2 border-zinc-200 bg-zinc-50/50 px-3 shadow-sm",
           "focus:border-[#007FFF] focus:outline-none",
           "flex items-center justify-between text-left transition-colors",
           "hover:border-zinc-300",

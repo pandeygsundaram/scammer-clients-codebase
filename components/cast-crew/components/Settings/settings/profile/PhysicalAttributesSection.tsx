@@ -80,7 +80,7 @@ export function PhysicalAttributesSection({
   }, []);
 
   return (
-    <div className="space-y-6 px-5 py-2">
+    <div className="space-y-6 px-5 pt-6">
       {/* Basic Measurements */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <TextField

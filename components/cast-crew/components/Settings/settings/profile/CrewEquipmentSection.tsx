@@ -75,6 +75,28 @@ export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
     });
   };
 
+  const toggleSelectAllForActiveCategory = () => {
+    if (!activeCategory) return;
+
+    const current = formData.equipments || [];
+    const activeIds = activeCategory.crew_equipment.map((eq) => eq.id);
+
+    const allSelected = activeIds.every((id) => current.includes(id));
+
+    if (allSelected) {
+      // Unselect all in this category
+      onFormDataChange({
+        equipments: current.filter((id) => !activeIds.includes(id)),
+      });
+    } else {
+      // Select all (avoid duplicates)
+      const merged = Array.from(new Set([...current, ...activeIds]));
+      onFormDataChange({
+        equipments: merged,
+      });
+    }
+  };
+
   const clearAll = () => {
     onFormDataChange({ equipments: [] });
   };
@@ -84,10 +106,10 @@ export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
   /* -------------------- UI -------------------- */
 
   return (
-    <div className="space-y-6 px-5 py-2">
+    <div className="space-y-6 px-5 pt-6">
       {/* SELECTED EQUIPMENT */}
       {formData.equipments?.length > 0 && (
-        <div className="p-3 border-b rounded">
+        <div className="pb-3 border-b rounded">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-zinc-700">
               Selected Equipment ({formData.equipments.length})
@@ -106,15 +128,20 @@ export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
             {formData.equipments.map((id) => (
               <div
                 key={id}
-                className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-sm text-sm shadow-sm group hover:border-zinc-300 transition-colors"
+                className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm hover:border-zinc-300 transition-colors"
               >
+                {/* Name */}
                 <span className="font-medium text-zinc-900">
                   {getEquipmentNameById(id)}
                 </span>
 
+                {/* Divider */}
+                <span className="mx-2 ml-2.5 w-px h-3 bg-zinc-200" />
+
+                {/* Remove Button */}
                 <button
                   onClick={() => toggleEquipment(id)}
-                  className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                  className="p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
                   aria-label={`Remove ${getEquipmentNameById(id)}`}
                 >
                   <X className="w-3.5 h-3.5" />
@@ -157,6 +184,17 @@ export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
           <h4 className="text-zinc-900 font-medium text-sm">
             {activeCategory?.name}
           </h4>
+
+          <button
+            onClick={toggleSelectAllForActiveCategory}
+            className="border border-zinc-100 font-medium px-2 rounded-sm text-xs bg-zinc-50/80 p-0.5 text-gray-500/90 hover:bg-zinc-100 transition"
+          >
+            {activeCategory?.crew_equipment.every((eq) =>
+              formData.equipments?.includes(eq.id),
+            )
+              ? "Unselect all"
+              : "Select all that apply"}
+          </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">

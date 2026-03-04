@@ -229,47 +229,22 @@ export function BasicInfoSection({
           />
         </div>
 
-        {/* Department */}
-        {/* <SelectField
-          label="Department"
-          options={departments.map((d) => ({
-            id: d.id,
-            name: d.name,
-          }))}
-          value={formData.user.department}
-          onValueChange={handleDepartmentChange}
-          disabled
-        /> */}
+        <TextField label="Department" value={departmentName} disabled />
 
-        <TextField label="Department" value={departmentName} />
-
-        {/* Sub Department */}
-        {/* <SelectField
+        <TextField
           label="Primary Role Type"
-          options={subDepartments}
-          value={formData.user.sub_department}
-          onValueChange={(value) => handleUserChange("sub_department", value)}
+          value={subDepartmentName}
           disabled
-        /> */}
-
-        <TextField label="Primary Role Type" value={subDepartmentName} />
+        />
 
         {/* Gender */}
         <SelectField
+          required
           label="Gender"
           options={genders}
           value={formData.user.gender}
           onValueChange={(value) => handleUserChange("gender", value)}
         />
-
-        {/* Date of Birth */}
-        {/* <TextField
-          label="Date of Birth"
-          required
-          type="date"
-          value={formData.user.dob}
-          onChange={(e) => handleUserChange("dob", e.target.value)}
-        /> */}
 
         <DatePicker2
           value={formData.user.dob}
@@ -335,12 +310,14 @@ export function BasicInfoSection({
           <SelectField
             label="State"
             options={states}
+            required
             value={formData.state}
             onValueChange={(value) => handleChange("state", value)}
           />
 
           <TextField
             label="City"
+            required
             placeholder="e.g. Mumbai"
             value={formData.city}
             onChange={(e) => handleChange("city", e.target.value)}
@@ -349,6 +326,7 @@ export function BasicInfoSection({
           <TextField
             label="Pin Code"
             placeholder="e.g. 400053"
+            required
             value={formData.pincode}
             onChange={(e) => handleChange("pincode", e.target.value)}
           />
