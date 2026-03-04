@@ -112,7 +112,7 @@ export function CrewProfile({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left & Middle Columns - Collapsible Sections */}
-      <div className="lg:col-span-2 space-y-4">
+      <div className="lg:col-span-2 space-y-6">
         {/* Basic Information - Always Visible */}
         <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm">
           {/* <div className="px-5 py-4 text-sm font-semibold text-zinc-900 border-b border-zinc-100">

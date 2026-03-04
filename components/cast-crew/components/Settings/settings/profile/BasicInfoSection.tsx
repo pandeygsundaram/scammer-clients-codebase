@@ -198,7 +198,7 @@ export function BasicInfoSection({
               Stage / Screen Name
             </label>
 
-            <label className="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer select-none">
+            <label className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={syncStageWithFullName}
