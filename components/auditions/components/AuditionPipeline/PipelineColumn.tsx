@@ -291,7 +291,7 @@ export function PipelineColumn({
     <div
       className={cn(
         "shrink-0 transition-all duration-300",
-        isMaximized ? "w-full flex-1" : "w-[320px]",
+        isMaximized ? "flex-1 min-w-0" : "flex-1 min-w-[320px] max-w-[380px]",
       )}
       ref={(node) => {
         if (node) drop(node);
