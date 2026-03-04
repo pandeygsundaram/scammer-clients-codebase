@@ -140,7 +140,7 @@ export default function DatePicker2({
   return (
     <div className="relative space-y-2" ref={containerRef}>
       {/* Optional label support */}
-      <label className="text-sm font-medium text-zinc-700">
+      <label className="text-sm font-semibold text-zinc-700">
         Date of Birth <span className="text-red-500">*</span>
       </label>
 
