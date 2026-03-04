@@ -123,7 +123,7 @@ export function Settings() {
         className="w-full space-y-6"
       >
         {/* Tabs Navigation */}
-        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-6">
+        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-4">
           <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto space-x-8 scrollbar-hide">
             {[
               { id: "profile", label: "Professional Profile" },
@@ -147,7 +147,7 @@ export function Settings() {
         </div>
 
         {/* Tab Content */}
-        <div className="min-h-125">
+        <div className="min-h-150">
           <TabsContent
             value="profile"
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
