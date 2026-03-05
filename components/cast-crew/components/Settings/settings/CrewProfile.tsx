@@ -72,20 +72,6 @@ export function CrewProfile({
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
-  // const handleSubmit = async () => {
-  //   if (isSaving) return;
-
-  //   try {
-  //     setIsSaving(true);
-  //     const res = await handleSubmitProfile(formData, "crew");
-  //     dispatch(setProfile(res));
-  //   } catch (error) {
-  //     console.error("Profile update failed", error);
-  //   } finally {
-  //     setIsSaving(false);
-  //   }
-  // };
-
   const handleSubmit = async () => {
     if (isSaving || !initialFormData) return;
 
@@ -126,7 +112,7 @@ export function CrewProfile({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left & Middle Columns - Collapsible Sections */}
-      <div className="lg:col-span-2 space-y-4">
+      <div className="lg:col-span-2 space-y-6">
         {/* Basic Information - Always Visible */}
         <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm">
           {/* <div className="px-5 py-4 text-sm font-semibold text-zinc-900 border-b border-zinc-100">
@@ -166,7 +152,7 @@ export function CrewProfile({
             value="skills"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Tally4 className="mr-2 p-1 text-blue-500" />
                 Core Skills
@@ -189,7 +175,7 @@ export function CrewProfile({
             value="technical"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Drone className="mr-2 p-1 text-blue-500" />
                 Technical Skills & Software
@@ -211,7 +197,7 @@ export function CrewProfile({
             value="equipment"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Shapes className="mr-2 p-1 text-blue-500" />
                 Equipment
@@ -231,7 +217,7 @@ export function CrewProfile({
             value="certifications"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <ScrollText className="mr-2 p-1 text-blue-500" />
                 Certifications
@@ -253,7 +239,7 @@ export function CrewProfile({
             value="languages"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Globe className="mr-2 p-1 text-blue-500" />
                 Languages
@@ -275,7 +261,7 @@ export function CrewProfile({
             value="union"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Handshake className="mr-2 p-1 text-blue-500" />
                 Union Membership
@@ -299,7 +285,7 @@ export function CrewProfile({
             value="social"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Link className="mr-2 p-1 text-blue-500" />
                 Social Links
@@ -319,7 +305,7 @@ export function CrewProfile({
             value="documents"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <TextSearch className="mr-2 p-1 text-blue-500" />
                 Gallery
