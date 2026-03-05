@@ -88,8 +88,8 @@ export const applicationListingApi = createApi({
   endpoints: (build) => ({
 
     getApplicationListing: build.query<
-      ApplicationListingResponse,
-      ApplicationListingQueryArgs
+      any,
+      any
     >({
       query: ({ status, page = 1, role }) => {
         const params: Record<string, string | number> = { status, page };
@@ -105,7 +105,7 @@ export const applicationListingApi = createApi({
         };
       },
       transformResponse: (
-        response: ApplicationListingResponse | ApplicationListingItem[],
+        response: any,
       ) => {
         if (Array.isArray(response)) {
           return { results: response, count: response.length, next: null };
@@ -117,7 +117,7 @@ export const applicationListingApi = createApi({
       ],
     }),
 
-    getProjectRoles: build.query<ProjectRoleResponse, string>({
+    getProjectRoles: build.query<any, string>({
       query: (projectId) => ({
         url: `/audition-projects/role-dropdown/`,
         method: "GET",

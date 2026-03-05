@@ -83,7 +83,7 @@ export function Settings() {
 
   return (
     <div
-      className={`space-y-8 ${inter.className} rounded-md mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-zinc-50/50 min-h-screen`}
+      className={`space-y-6 ${inter.className} rounded-md mx-auto px-4 sm:px-6 lg:px-8 py-2 bg-zinc-50/50 min-h-screen`}
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white border border-zinc-200 shadow-sm rounded-2xl p-6">
@@ -120,10 +120,10 @@ export function Settings() {
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="w-full space-y-8"
+        className="w-full space-y-6"
       >
         {/* Tabs Navigation */}
-        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-6">
+        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-4">
           <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto space-x-8 scrollbar-hide">
             {[
               { id: "profile", label: "Professional Profile" },
@@ -147,7 +147,7 @@ export function Settings() {
         </div>
 
         {/* Tab Content */}
-        <div className="min-h-125">
+        <div className="min-h-150">
           <TabsContent
             value="profile"
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"

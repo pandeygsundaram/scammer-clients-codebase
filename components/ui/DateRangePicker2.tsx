@@ -140,7 +140,7 @@ export default function DatePicker2({
   return (
     <div className="relative space-y-2" ref={containerRef}>
       {/* Optional label support */}
-      <label className="text-sm font-medium text-zinc-700">
+      <label className="text-sm font-semibold text-zinc-700">
         Date of Birth <span className="text-red-500">*</span>
       </label>
 
@@ -148,7 +148,7 @@ export default function DatePicker2({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "w-full h-9 rounded-md border border-zinc-200 bg-zinc-50/50 px-3 shadow-sm",
+          "w-full h-9 rounded-md border border-zinc-200 bg-zinc-50/50 px-3 mt-2 shadow-sm",
           "focus:border-[#007FFF] focus:outline-none",
           "flex items-center justify-between text-left transition-colors",
           "hover:border-zinc-300",
@@ -361,37 +361,3 @@ export default function DatePicker2({
     </div>
   );
 }
-
-// const Index = () => {
-//   const [dob, setDob] = useState("");
-
-//   return (
-//     <div className="flex min-h-screen items-center justify-center bg-background p-6">
-//       <div className="w-full max-w-xs space-y-8">
-//         <div className="space-y-1">
-//           <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-//             When's your birthday?
-//           </h1>
-//           <p className="text-sm text-muted-foreground">
-//             We'll use this to verify your age.
-//           </p>
-//         </div>
-
-// <DatePicker
-//   value={dob}
-//   onChange={setDob}
-//   maxDate={new Date().toISOString().split("T")[0]}
-//   placeholder="Add date"
-// />
-
-//         {dob && (
-//           <p className="text-sm text-muted-foreground">
-//             Selected: <span className="font-semibold text-foreground">{dob}</span>
-//           </p>
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default Index;

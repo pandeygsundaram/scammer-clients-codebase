@@ -194,11 +194,11 @@ export function BasicInfoSection({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-zinc-700">
-              Stage / Screen Name
+            <label className="text-sm font-semibold text-zinc-700">
+              Stage / Screen Name <span className="text-red-500">*</span>
             </label>
 
-            <label className="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer select-none">
+            <label className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={syncStageWithFullName}
@@ -229,47 +229,22 @@ export function BasicInfoSection({
           />
         </div>
 
-        {/* Department */}
-        {/* <SelectField
-          label="Department"
-          options={departments.map((d) => ({
-            id: d.id,
-            name: d.name,
-          }))}
-          value={formData.user.department}
-          onValueChange={handleDepartmentChange}
-          disabled
-        /> */}
+        <TextField label="Department" value={departmentName} disabled />
 
-        <TextField label="Department" value={departmentName} />
-
-        {/* Sub Department */}
-        {/* <SelectField
+        <TextField
           label="Primary Role Type"
-          options={subDepartments}
-          value={formData.user.sub_department}
-          onValueChange={(value) => handleUserChange("sub_department", value)}
+          value={subDepartmentName}
           disabled
-        /> */}
-
-        <TextField label="Primary Role Type" value={subDepartmentName} />
+        />
 
         {/* Gender */}
         <SelectField
+          required
           label="Gender"
           options={genders}
           value={formData.user.gender}
           onValueChange={(value) => handleUserChange("gender", value)}
         />
-
-        {/* Date of Birth */}
-        {/* <TextField
-          label="Date of Birth"
-          required
-          type="date"
-          value={formData.user.dob}
-          onChange={(e) => handleUserChange("dob", e.target.value)}
-        /> */}
 
         <DatePicker2
           value={formData.user.dob}
@@ -282,10 +257,10 @@ export function BasicInfoSection({
         {userType !== "crew" && (
           <div className="col-span-1 md:col-span-1">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-zinc-700">
-                Playing Age Range *
+              <label className="text-sm font-semibold text-zinc-700">
+                Playing Age Range <span className="text-red-500">*</span>
               </label>
-              <div className="flex w-full items-center gap-2">
+              <div className="flex w-full items-center mt-1 gap-2">
                 <TextField
                   label=""
                   placeholder="Min"
@@ -335,12 +310,14 @@ export function BasicInfoSection({
           <SelectField
             label="State"
             options={states}
+            required
             value={formData.state}
             onValueChange={(value) => handleChange("state", value)}
           />
 
           <TextField
             label="City"
+            required
             placeholder="e.g. Mumbai"
             value={formData.city}
             onChange={(e) => handleChange("city", e.target.value)}
@@ -349,6 +326,7 @@ export function BasicInfoSection({
           <TextField
             label="Pin Code"
             placeholder="e.g. 400053"
+            required
             value={formData.pincode}
             onChange={(e) => handleChange("pincode", e.target.value)}
           />

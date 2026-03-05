@@ -17,6 +17,7 @@ import { SocialLinksSection } from "./profile/SocialLinksSection";
 import { DocumentsSection } from "./profile/DocumentSection";
 import {
   Globe,
+  GraduationCap,
   Handshake,
   Link,
   Loader2,
@@ -122,7 +123,7 @@ export function CastProfile({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left & Middle Columns - Collapsible Form Sections */}
-      <div className="lg:col-span-2 space-y-4">
+      <div className="lg:col-span-2 space-y-6">
         <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm">
           <BasicInfoSection
             initialProfile={initialProfile}
@@ -130,10 +131,11 @@ export function CastProfile({
             onFormDataChange={handleFormDataChange}
           />
         </div>
+
         <Accordion
           type="multiple" // change to "single" if you want only one open at a time
           defaultValue={["basic-info"]}
-          className="space-y-4"
+          className="space-y-6"
         >
           {/* <AccordionItem
             value="basic-info"
@@ -155,7 +157,7 @@ export function CastProfile({
             value="physical"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
                 <PersonStanding className="mr-2 p-1 text-blue-500" />
                 Physical Attributes
@@ -177,9 +179,9 @@ export function CastProfile({
             value="education"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
-                <ShieldPlus className="mr-2 p-1 text-blue-500" />
+                <GraduationCap className="mr-2 p-1 text-blue-500" />
                 Experience & Education
                 <StatusBadge completed={formData?.education?.length > 0} />
               </div>
@@ -197,7 +199,7 @@ export function CastProfile({
             value="skills"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
                 <ShieldPlus className="mr-2 p-1 text-blue-500" />
                 Skills
@@ -217,7 +219,7 @@ export function CastProfile({
             value="languages"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Globe className="mr-2 p-1 text-blue-500" />
                 Languages
@@ -239,7 +241,7 @@ export function CastProfile({
             value="union"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-xl font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Handshake className="mr-2 p-1 text-blue-500" />
                 Union Membership
@@ -263,7 +265,7 @@ export function CastProfile({
             value="social"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 py-4 text-lg font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
               <div className="flex items-center">
                 <Link className="mr-2 p-1 text-blue-500" />
                 Social Links
@@ -283,7 +285,7 @@ export function CastProfile({
             value="documents"
             className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
           >
-            <AccordionTrigger className="px-5 hover-bg-red-500 py-4 text-xl font-semibold text-zinc-900">
+            <AccordionTrigger className="px-5 hover-bg-red-500 py-6 text-xl font-semibold text-zinc-900">
               <div className="flex items-center">
                 <TextSearch className="mr-2 p-1 text-blue-500" />
                 Gallery
