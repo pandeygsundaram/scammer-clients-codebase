@@ -9,6 +9,7 @@ import { SelectField } from "../../../../lib/custom-ui/SelectField";
 import { TextareaField } from "../../../../lib/custom-ui/TextareaField";
 import type { CastProfileFormData } from "../../../../lib/types/castProfile";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
+import { Separator } from "@/components/ui/separator";
 
 interface SkillItem {
   name: string;
@@ -295,6 +296,8 @@ export default function SpecialSkills({
         onRemoveItem={handleRemoveDance}
       />
 
+      <Separator />
+
       <SkillSection
         title="Musical Instruments"
         placeholder="e.g., Guitar, Piano, Tabla..."
@@ -313,6 +316,8 @@ export default function SpecialSkills({
         onRemoveItem={handleRemoveInstrument}
       />
 
+      <Separator />
+
       <SkillSection
         title="Technical Skills"
         placeholder="e.g., Editing, DI Colourist, Drawing..."
@@ -330,6 +335,8 @@ export default function SpecialSkills({
         onAddItem={handleAddTechnicalSkill}
         onRemoveItem={handleRemoveTechnicalSkill}
       />
+
+      <Separator />
 
       <TextareaField
         label="Other Special Skills"
