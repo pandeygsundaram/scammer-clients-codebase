@@ -27,7 +27,7 @@ export default async function ScriptWritePage({
   if (!movie) return notFound();
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
-      <ScriptSidebar active="Script Writing" movieId={movies[0].id} />
+      <ScriptSidebar active="Script Writing" />
 
       <div className="flex-1 flex flex-col md:ml-[216px]">
         <ScriptTopbar
