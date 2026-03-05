@@ -21,7 +21,7 @@ export function ProfileSectionCard({
     <Card className="shadow-sm border-zinc-200 rounded-xl">
       <CardHeader className="pb-6 flex flex-row items-center">
         <User className="mr-2 p-1 text-blue-500" />
-        <CardTitle className="">{title}</CardTitle>
+        <CardTitle className="text-xl">{title}</CardTitle>
         {/* {description && <CardDescription>{description}</CardDescription>} */}
         {/* <Separator /> */}
       </CardHeader>
