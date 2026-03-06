@@ -150,71 +150,82 @@ export default function CastBasicInfo({
 
         {/* ACTOR ONLY */}
         {!isJuniorArtist && (
-          <>
-            <div>
-              <Label className="font-semibold">
-                Gender <span className="text-red-500">*</span>
-              </Label>
-              <Select
-                value={formData.gender}
-                onValueChange={(v) => updateField("gender", v)}
-              >
-                <SelectTrigger className="mt-2">
-                  <SelectValue placeholder="Select gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="any">Any / Open to All</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </>
+          <div>
+            <Label className="font-semibold">
+              Gender <span className="text-red-500">*</span>
+            </Label>
+            <Select
+              value={formData.gender}
+              onValueChange={(v) => updateField("gender", v)}
+            >
+              <SelectTrigger className="mt-2">
+                <SelectValue placeholder="Select gender" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="male">Male</SelectItem>
+                <SelectItem value="female">Female</SelectItem>
+                <SelectItem value="any">Any / Open to All</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         )}
 
         {/* ACTOR ONLY */}
         {!isJuniorArtist && (
-          <>
-            <div className="w-full">
-              <Label className="font-semibold flex flex-col items-start">
-                <p>Age Range (Playing Age)</p>
-                {/* <p className="text-xs text-muted-foreground">
+          <div className="w-full">
+            <Label className="font-semibold flex flex-col items-start">
+              <p>Age Range (Playing Age)</p>
+              {/* <p className="text-xs text-muted-foreground">
                   The age the actor appears on screen
                 </p> */}
-              </Label>
-              <div className="w-full grid grid-cols-2 gap-2 mt-2">
-                <Input
-                  type="number"
-                  placeholder="Min"
-                  value={formData.ageRangeMin}
-                  onChange={(e) => updateField("ageRangeMin", +e.target.value)}
-                />
-                <Input
-                  type="number"
-                  placeholder="Max"
-                  value={formData.ageRangeMax}
-                  onChange={(e) => updateField("ageRangeMax", +e.target.value)}
-                />
-              </div>
+            </Label>
+            <div className="w-full grid grid-cols-2 gap-2 mt-2">
+              <Input
+                type="number"
+                placeholder="Min"
+                value={formData.ageRangeMin}
+                onChange={(e) => updateField("ageRangeMin", +e.target.value)}
+              />
+              <Input
+                type="number"
+                placeholder="Max"
+                value={formData.ageRangeMax}
+                onChange={(e) => updateField("ageRangeMax", +e.target.value)}
+              />
             </div>
-
-            <Separator />
-          </>
+          </div>
         )}
       </div>
-
+      <Separator />
       <div>
         <Label className="font-semibold">Character Description</Label>
+
+        <div className="flex items-center justify-between mt-2">
+          <p className="text-xs text-muted-foreground">
+            Detailed descriptions attract the right talent
+          </p>
+
+          <span
+            className={`text-xs font-medium ${
+              (formData.characterDescription?.length || 0) > 800
+                ? "text-red-600"
+                : (formData.characterDescription?.length || 0) < 300
+                  ? "text-orange-600"
+                  : "text-green-600"
+            }`}
+          >
+            {formData.characterDescription?.length || 0} / 800 characters
+          </span>
+        </div>
+
         <Textarea
-          rows={5}
+          rows={10}
+          maxLength={800}
           value={formData.characterDescription}
           placeholder="Detailed character breakdown: Who are they? What's their story? What's their role in the plot? Include personality traits, background, motivations..."
           onChange={(e) => updateField("characterDescription", e.target.value)}
-          className="mt-2"
+          className="mt-2 w-full"
         />
-        <span className="text-xs text-gray-500">
-          Be specific and detailed to attract the right talent
-        </span>
       </div>
 
       {!isJuniorArtist && (
@@ -315,9 +326,29 @@ export default function CastBasicInfo({
                   <Label className="font-semibold">
                     Character Arc / Journey
                   </Label>
+
+                  <div className="flex items-center justify-between mt-2">
+                    <p className="text-xs text-muted-foreground">
+                      Describe how the character evolves through the story
+                    </p>
+
+                    <span
+                      className={`text-xs font-medium ${
+                        (formData.characterArc?.length || 0) > 400
+                          ? "text-red-600"
+                          : (formData.characterArc?.length || 0) < 300
+                            ? "text-orange-600"
+                            : "text-green-600"
+                      }`}
+                    >
+                      {formData.characterArc?.length || 0} / 400 characters
+                    </span>
+                  </div>
+
                   <Textarea
-                    rows={3}
-                    className="mt-2"
+                    rows={10}
+                    maxLength={400}
+                    className="mt-2 w-full"
                     value={formData.characterArc}
                     placeholder="How does this character change throughout the story? What transformation do they undergo?"
                     onChange={(e) =>

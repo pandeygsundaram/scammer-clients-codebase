@@ -1,7 +1,7 @@
 "use client";
 
 // import { Shield } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -74,6 +74,18 @@ export default function CrewBasicInfo({
     expert_master_level: "Expert / Master Level",
   } as const;
 
+  const SOFTWARE_TABS = [
+    { key: "Video", label: "Video Editing Software" },
+    { key: "Vfx", label: "VFX & Motion Graphics Software" },
+    { key: "Color", label: "Color Grading Software" },
+    { key: "Audio", label: "Audio / Sound Software" },
+    { key: "Design", label: "Graphic Design Software" },
+    { key: "Production", label: "Production & Management Software" },
+    { key: "Camera", label: "Camera & Technical Software" },
+  ];
+
+  const [activeTab, setActiveTab] = useState("video");
+
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
@@ -122,6 +134,19 @@ export default function CrewBasicInfo({
 
     fetchSoftware();
   }, []);
+
+  // Create ID -> Name lookup map
+  const softwareLookup = useMemo(() => {
+    const map: Record<string, string> = {};
+
+    Object.values(softwareMap).forEach((category: any) => {
+      category.forEach((tool: any) => {
+        map[tool.id] = tool.name;
+      });
+    });
+
+    return map;
+  }, [softwareMap]);
 
   return (
     <div className="space-y-6">
@@ -223,11 +248,14 @@ export default function CrewBasicInfo({
       <Separator />
 
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <Label htmlFor="technicalRequirements" className="font-semibold">
-            Job Description & Responsibilities{" "}
-            <span className="text-red-500">*</span>
-          </Label>
+        <Label htmlFor="technicalRequirements" className="font-semibold">
+          Job Description & Responsibilities{" "}
+          <span className="text-red-500">*</span>
+        </Label>
+        <div className="flex items-center justify-between mt-2">
+          <p className="text-xs text-muted-foreground">
+            Under 300 characters attracts better applications
+          </p>
           <span
             className={`text-xs font-medium ${
               (formData.technicalRequirements?.length || 0) > 800
@@ -240,40 +268,38 @@ export default function CrewBasicInfo({
             {formData.technicalRequirements?.length || 0} / 800 characters
           </span>
         </div>
-        <p className="text-xs text-muted-foreground mb-2">
-          Under 300 characters attracts better applications
-        </p>
         <Textarea
           id="technicalRequirements"
           placeholder="Detailed description of the role, day-to-day responsibilities, what they'll be working on, deliverables..."
-          rows={5}
+          rows={10}
           maxLength={800}
           value={formData.technicalRequirements}
           onChange={(e) => updateField("technicalRequirements", e.target.value)}
-          className="mt-2"
+          className="mt-2 w-full"
         />
       </div>
 
-      <div>
-        <Label className="font-semibold mb-3 block">
+      <div className="border rounded-lg p-4 space-y-6">
+        <Label className="font-semibold block">
           Software / Tools Required (Optional)
         </Label>
 
-        {/* SELECTED TOOLS DISPLAY - INTERACTIVE */}
+        {/* SELECTED TOOLS DISPLAY */}
         {((formData.softwareTools && formData.softwareTools.length > 0) ||
           (formData.otherSoftwares && formData.otherSoftwares.length > 0)) && (
-          <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-semibold text-blue-700">
+          <div className="border-b pb-4 rounded">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold text-zinc-700">
                 Selected Tools (
                 {(formData.softwareTools?.length || 0) +
                   (formData.otherSoftwares?.length || 0)}
                 )
               </p>
+
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+                className="h-6 text-xs text-red-600"
                 onClick={() => {
                   updateField("softwareTools", []);
                   updateField("otherSoftwares", []);
@@ -282,326 +308,145 @@ export default function CrewBasicInfo({
                 Clear All
               </Button>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {formData.softwareTools?.map((tool: any) => (
-                <Badge
-                  key={`software-${tool}`}
-                  variant="secondary"
-                  className="text-xs pl-2 pr-1 py-1 cursor-pointer hover:bg-slate-300 transition-colors"
+
+            <div className="flex flex-wrap gap-2">
+              {formData.softwareTools?.map((id: string) => (
+                <div
+                  key={id}
+                  className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-sm text-sm shadow-sm hover:border-zinc-300 transition"
                 >
-                  {tool}
+                  <span className="font-medium text-zinc-900">
+                    {softwareLookup[id] || id}
+                  </span>
+
                   <button
-                    onClick={() => toggleArrayField("softwareTools", tool)}
-                    className="ml-1.5 hover:text-red-600"
-                    aria-label={`Remove ${tool}`}
+                    onClick={() => toggleArrayField("softwareTools", id)}
+                    className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full"
                   >
                     ×
                   </button>
-                </Badge>
+                </div>
               ))}
 
-              {formData.otherSoftwares?.map((software: any) => (
-                <Badge
-                  key={`other-${software}`}
-                  variant="secondary"
-                  className="text-xs pl-2 pr-1 py-1 cursor-pointer hover:bg-slate-300 transition-colors"
+              {formData.otherSoftwares?.map((software: string) => (
+                <div
+                  key={software}
+                  className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-sm text-sm shadow-sm hover:border-zinc-300 transition"
                 >
-                  {software}
+                  <span className="font-medium text-zinc-900">{software}</span>
+
                   <button
                     onClick={() => toggleArrayField("otherSoftwares", software)}
-                    className="ml-1.5 hover:text-red-600"
-                    aria-label={`Remove ${software}`}
+                    className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full"
                   >
                     ×
                   </button>
-                </Badge>
+                </div>
               ))}
             </div>
           </div>
         )}
 
-        <Tabs defaultValue="video" className="border rounded-lg p-3">
-          <TabsList className="grid grid-cols-7 w-full mb-4">
-            <TabsTrigger value="video" className="text-xs">
-              Video
-            </TabsTrigger>
-            <TabsTrigger value="vfx" className="text-xs">
-              VFX
-            </TabsTrigger>
-            <TabsTrigger value="color" className="text-xs">
-              Color
-            </TabsTrigger>
-            <TabsTrigger value="audio" className="text-xs">
-              Audio
-            </TabsTrigger>
-            <TabsTrigger value="design" className="text-xs">
-              Design
-            </TabsTrigger>
-            <TabsTrigger value="production" className="text-xs">
-              Production
-            </TabsTrigger>
-            <TabsTrigger value="camera" className="text-xs">
-              Camera
-            </TabsTrigger>
-          </TabsList>
+        {/* CATEGORY TABS */}
+        <div className="flex items-center w-[645px] overflow-x-scroll border-b border-zinc-200 mb-4">
+          {SOFTWARE_TABS.map((tab, index) => (
+            <div key={tab.key} className="flex items-center shrink-0">
+              <button
+                onClick={() => setActiveTab(tab.key)}
+                className={`relative px-8 pb-2.5 text-sm font-semibold transition whitespace-nowrap ${
+                  activeTab === tab.key
+                    ? "text-[#007FFF]"
+                    : "text-zinc-500 hover:text-zinc-900"
+                }`}
+              >
+                {tab.key}
 
-          {/* VIDEO EDITING TAB */}
-          <TabsContent value="video" className="mt-0">
-            <p className="text-xs font-semibold text-blue-600 mb-3">
-              Video Editing Software
-            </p>
+                {activeTab === tab.key && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#007FFF] rounded-t-full" />
+                )}
+              </button>
 
-            <div className="grid grid-cols-2 gap-2">
-              {(softwareMap.video || []).map((tool) => (
-                <div
-                  key={tool.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`tool-${tool.name}`}
-                    checked={formData.softwareTools?.includes(tool.id)}
-                    onCheckedChange={() => {
-                      console.log("Toggling tool:", tool.id);
-                      toggleArrayField("softwareTools", tool.id);
-                    }}
-                  />
-                  <label
-                    htmlFor={`tool-${tool.name}`}
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    {tool.name}
-                  </label>
-                </div>
-              ))}
+              {index < SOFTWARE_TABS.length - 1 && (
+                <div className="h-4 w-px bg-zinc-300" />
+              )}
             </div>
-          </TabsContent>
+          ))}
+        </div>
 
-          {/* VFX TAB */}
-          <TabsContent value="vfx" className="mt-0">
-            <p className="text-xs font-semibold text-purple-600 mb-3">
-              VFX & Motion Graphics Software
-            </p>
+        {/* SOFTWARE LIST */}
+        <div>
+          <h4 className="text-zinc-900 font-medium text-sm mb-3">
+            {
+              SOFTWARE_TABS.find((t) => t.key === activeTab.toLowerCase())
+                ?.label
+            }
+          </h4>
 
-            <div className="grid grid-cols-2 gap-2">
-              {(softwareMap.vfx || []).map((tool) => (
-                <div
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {(softwareMap[activeTab.toLowerCase()] || []).map((tool: any) => {
+              const selected = formData.softwareTools?.includes(tool.id);
+
+              return (
+                <label
                   key={tool.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                  className={`relative flex items-center justify-between px-3 py-2 rounded-lg border transition cursor-pointer ${
+                    selected
+                      ? "border-gray-100 bg-zinc-50/50 shadow-sm"
+                      : "border-zinc-200 bg-white hover:shadow-sm"
+                  }`}
                 >
+                  <span className="text-sm font-medium text-zinc-900">
+                    {tool.name}
+                  </span>
+
                   <Checkbox
-                    id={`tool-${tool.name}`}
-                    checked={formData.softwareTools?.includes(tool.id)}
+                    checked={selected}
                     onCheckedChange={() =>
                       toggleArrayField("softwareTools", tool.id)
                     }
+                    className={`w-4 h-4 ${
+                      selected
+                        ? "data-[state=checked]:bg-[#007FFF] data-[state=checked]:border-[#007FFF]"
+                        : ""
+                    }`}
                   />
-                  <label
-                    htmlFor={`tool-${tool.name}`}
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    {tool.name}
-                  </label>
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-
-          {/* COLOR GRADING TAB */}
-          <TabsContent value="color" className="mt-0">
-            <p className="text-xs font-semibold text-green-600 mb-3">
-              Color Grading Software
-            </p>
-
-            <div className="grid grid-cols-2 gap-2">
-              {(softwareMap.color || []).map((tool) => (
-                <div
-                  key={tool.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`tool-${tool.name}`}
-                    checked={formData.softwareTools?.includes(tool.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("softwareTools", tool.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`tool-${tool.name}`}
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    {tool.name}
-                  </label>
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-
-          {/* AUDIO TAB */}
-          <TabsContent value="audio" className="mt-0">
-            <p className="text-xs font-semibold text-orange-600 mb-3">
-              Audio / Sound Software
-            </p>
-
-            <div className="grid grid-cols-2 gap-2">
-              {(softwareMap.audio || []).map((tool) => (
-                <div
-                  key={tool.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`tool-${tool.name}`}
-                    checked={formData.softwareTools?.includes(tool.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("softwareTools", tool.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`tool-${tool.name}`}
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    {tool.name}
-                  </label>
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-
-          {/* DESIGN TAB */}
-          <TabsContent value="design" className="mt-0">
-            <p className="text-xs font-semibold text-pink-600 mb-3">
-              Graphic Design Software
-            </p>
-
-            <div className="grid grid-cols-2 gap-2">
-              {(softwareMap.design || []).map((tool) => (
-                <div
-                  key={tool.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`tool-${tool.name}`}
-                    checked={formData.softwareTools?.includes(tool.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("softwareTools", tool.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`tool-${tool.name}`}
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    {tool.name}
-                  </label>
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-
-          {/* PRODUCTION TAB */}
-          <TabsContent value="production" className="mt-0">
-            <p className="text-xs font-semibold text-slate-600 mb-3">
-              Production & Management Software
-            </p>
-
-            <div className="grid grid-cols-2 gap-2">
-              {(softwareMap.production || []).map((tool) => (
-                <div
-                  key={tool.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`tool-${tool.name}`}
-                    checked={formData.softwareTools?.includes(tool.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("softwareTools", tool.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`tool-${tool.name}`}
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    {tool.name}
-                  </label>
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-
-          {/* CAMERA TAB */}
-          <TabsContent value="camera" className="mt-0">
-            <p className="text-xs font-semibold text-red-600 mb-3">
-              Camera & Technical Software
-            </p>
-
-            <div className="grid grid-cols-2 gap-2">
-              {(softwareMap.camera || []).map((tool) => (
-                <div
-                  key={tool.id}
-                  className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                >
-                  <Checkbox
-                    id={`tool-${tool.name}`}
-                    checked={formData.softwareTools?.includes(tool.id)}
-                    onCheckedChange={() =>
-                      toggleArrayField("softwareTools", tool.id)
-                    }
-                  />
-                  <label
-                    htmlFor={`tool-${tool.name}`}
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    {tool.name}
-                  </label>
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-
-          {/* CUSTOM SOFTWARE INPUT - INSIDE TABS */}
-          <div className="mt-4 pt-4 border-t">
-            <Label htmlFor="customSoftware" className="text-sm font-medium">
-              Other Software (comma separated)
-            </Label>
-            <Input
-              id="customSoftware"
-              placeholder="e.g., Unreal Engine, Unity, AutoCAD, SketchUp..."
-              className="mt-2"
-              onBlur={(e) => {
-                if (e.target.value.trim()) {
-                  const customTools = e.target.value
-                    .split(",")
-                    .map((t) => t.trim())
-                    .filter((t) => t);
-                  customTools.forEach((tool) => {
-                    if (!formData.otherSoftwares?.includes(tool)) {
-                      toggleArrayField("otherSoftwares", tool);
-                    }
-                  });
-                  e.target.value = "";
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (e.currentTarget.value.trim()) {
-                    const customTools = e.currentTarget.value
-                      .split(",")
-                      .map((t) => t.trim())
-                      .filter((t) => t);
-                    customTools.forEach((tool) => {
-                      if (!formData.otherSoftwares?.includes(tool)) {
-                        toggleArrayField("otherSoftwares", tool);
-                      }
-                    });
-                    e.currentTarget.value = "";
-                  }
-                }
-              }}
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Press Enter or Tab to add
-            </p>
+                </label>
+              );
+            })}
           </div>
-        </Tabs>
+        </div>
+
+        {/* CUSTOM SOFTWARE */}
+        <div className="mt-5 pt-4 border-t">
+          <Label className="text-sm font-medium">
+            Other Software (comma separated)
+          </Label>
+
+          <Input
+            placeholder="Unreal Engine, Unity, AutoCAD..."
+            className="mt-2"
+            onBlur={(e) => {
+              if (!e.target.value.trim()) return;
+
+              const tools = e.target.value
+                .split(",")
+                .map((t) => t.trim())
+                .filter((t) => t);
+
+              tools.forEach((tool) => {
+                if (!formData.otherSoftwares?.includes(tool)) {
+                  toggleArrayField("otherSoftwares", tool);
+                }
+              });
+
+              e.target.value = "";
+            }}
+          />
+
+          <p className="text-xs text-muted-foreground mt-1">
+            Press Enter or Tab to add
+          </p>
+        </div>
       </div>
 
       <div>

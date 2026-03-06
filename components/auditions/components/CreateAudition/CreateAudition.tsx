@@ -54,7 +54,7 @@ import {
   Drama,
 } from "lucide-react";
 import { useAppSelector } from "@/shared/store/hooks";
-import { api } from "@/shared/lib/api/client";
+import { api, apiClient } from "@/shared/lib/api/client";
 import AuditionDetails from "./AuditionDetails";
 import CastDetails from "./CastDetails";
 import ProductionDetails from "./ProductionDetails";
@@ -67,6 +67,7 @@ import { RoleType } from "../../lib";
 import { prepareAuditionFormData } from "../../lib/utils/audition";
 import AuditionCreationHeader from "./AuditionCreationHeader";
 import { normalizeAuditionResponse } from "../../lib/hooks";
+import toast from "react-hot-toast";
 
 // ======================== ENUM CONSTANTS ========================
 // These keys will be sent to the backend
@@ -625,20 +626,22 @@ export default function CreateAuditionExpert() {
         const formData = prepareAuditionFormData(role, projectId);
 
         try {
-          const response = await api.uploadFile(
+          const response: any = await apiClient.uploadFile(
             "/audition-projects/audition/",
             formData,
           );
 
-          console.log(`Role ${i + 1} published successfully:`, response);
-        } catch (error) {
+          console.log("res", response);
+        } catch (error: any) {
+          const erd = error.data;
+          console.log("res-error  ", error.data);
           console.error(`Failed to publish role ${i + 1}:`, error);
-          throw error;
+          throw { i, erd };
         }
       }
 
       // Success
-      alert(`Successfully published ${roles.length} audition(s)!`);
+      toast.success(`Successfully published ${roles.length} audition(s)!`);
       setRoles([]);
       setFormData(emptyRole);
       setActiveTab("basic");
@@ -650,7 +653,18 @@ export default function CreateAuditionExpert() {
       }
     } catch (error: any) {
       console.error("Error publishing auditions:", error);
-      alert(`Error publishing auditions: ${error.message}`);
+      Object.entries(error.erd).forEach(([key, messages]: any) => {
+        messages.forEach((message: any) => {
+          toast.error(`Audition ${error.i + 1}: ${message}`, {
+            duration: 6000,
+            style: {
+              maxWidth: "600px",
+              whiteSpace: "normal",
+              wordBreak: "break-word",
+            },
+          });
+        });
+      });
 
       // Restore button
       const publishButton = document.querySelector(
