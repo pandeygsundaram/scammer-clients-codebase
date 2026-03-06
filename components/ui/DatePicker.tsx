@@ -117,7 +117,7 @@ export default function DatePicker({
         type="button"
         ref={buttonRef}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full h-10 rounded-md bg-gray-100 px-3 mt-0.5
+        className="w-full h-9 rounded-md bg-gray-100 px-3 mt-2
         flex items-center justify-between text-left hover:border-zinc-300"
       >
         <span className={value ? "text-zinc-900" : "text-zinc-400"}>
