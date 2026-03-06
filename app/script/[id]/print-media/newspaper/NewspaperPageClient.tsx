@@ -349,7 +349,7 @@ function NewspaperPageContent({ movieId, movieName, userName, userEmail }: Newsp
             <div className="flex items-center gap-3 flex-wrap">
 
               {/* Search */}
-              <div className="relative min-w-[220px] max-w-[280px]">
+              <div className="relative min-w-50 max-w-70">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B0B0C0]" />
                 <input type="text" placeholder="Search Newspaper Advertis..."
                   value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}

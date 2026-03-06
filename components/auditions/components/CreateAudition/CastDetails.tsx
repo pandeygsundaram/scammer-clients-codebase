@@ -139,6 +139,18 @@ export default function CastDetails({
     fetchData();
   }, []);
 
+  const selectedExperienceName = (experience["Experience Level"] || []).find(
+    (level) => level.id === formData.experienceLevel,
+  )?.name;
+
+  const selectedIntimacyName = (content["Intimacy Level"] || []).find(
+    (level) => level.id === formData.intimacyLevel,
+  )?.name;
+
+  const selectedNudityName = (content["Nudity Level"] || []).find(
+    (level) => level.id === formData.nudityLevel,
+  )?.name;
+
   return (
     <div className="space-y-4">
       <div className="p-4 bg-slate-50 border-l-4 border-l-slate-600 rounded">
@@ -272,26 +284,31 @@ export default function CastDetails({
                     Body Type / Build
                   </Label>
                   <div className="grid grid-cols-4 gap-2">
-                    {(attr["Body Type"] || []).map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center text-xs space-x-2 p-2 border rounded hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          id={`build-${item.name}`}
-                          checked={formData.build?.includes(item.id)}
-                          onCheckedChange={() =>
-                            toggleArrayField("build", item.id)
-                          }
-                        />
+                    {(attr["Body Type"] || []).map((item) => {
+                      const isChecked = formData.build?.includes(item.id);
+
+                      return (
                         <label
-                          htmlFor={`build-${item.name}`}
-                          className="cursor-pointer"
+                          key={item.id}
+                          htmlFor={`build-${item.id}`}
+                          className={`
+          flex items-center text-xs space-x-2 p-2 border rounded 
+          cursor-pointer transition-colors
+          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
+        `}
                         >
-                          {item.name}
+                          <Checkbox
+                            id={`build-${item.id}`}
+                            checked={isChecked}
+                            onCheckedChange={() =>
+                              toggleArrayField("build", item.id)
+                            }
+                          />
+
+                          <span>{item.name}</span>
                         </label>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -301,26 +318,35 @@ export default function CastDetails({
                     Skin Tone / Complexion
                   </Label>
                   <div className="grid text-xs grid-cols-5 gap-2">
-                    {(attr["Skin Tone"] || []).map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          id={`tone-${item.name}`}
-                          checked={formData.skinTone?.includes(item.id)}
-                          onCheckedChange={() =>
-                            toggleArrayField("skinTone", item.id)
-                          }
-                        />
+                    {(attr["Skin Tone"] || []).map((item) => {
+                      const isChecked = formData.skinTone?.includes(item.id);
+
+                      return (
                         <label
-                          htmlFor={`tone-${item.name}`}
-                          className="cursor-pointer"
+                          key={item.id}
+                          htmlFor={`tone-${item.id}`}
+                          className={`
+          flex items-center space-x-2 p-2 border rounded cursor-pointer
+          transition-all duration-150
+          ${
+            isChecked
+              ? "bg-blue-50 border-blue-400"
+              : "hover:bg-slate-50 border-slate-200"
+          }
+        `}
                         >
-                          {item.name}
+                          <Checkbox
+                            id={`tone-${item.id}`}
+                            checked={isChecked}
+                            onCheckedChange={() =>
+                              toggleArrayField("skinTone", item.id)
+                            }
+                          />
+
+                          <span>{item.name}</span>
                         </label>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -335,9 +361,18 @@ export default function CastDetails({
                         ) ?? false;
 
                       return (
-                        <div
+                        <label
                           key={option.id}
-                          className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
+                          htmlFor={`eth-${option.id}`}
+                          className={`
+          flex text-xs items-center space-x-2 p-2 rounded border cursor-pointer
+          transition-all duration-150
+          ${
+            isChecked
+              ? "bg-blue-50 border-blue-400"
+              : "border-slate-200 hover:bg-slate-50"
+          }
+        `}
                         >
                           <Checkbox
                             id={`eth-${option.id}`}
@@ -346,13 +381,9 @@ export default function CastDetails({
                               toggleArrayField("ethnicity", option)
                             }
                           />
-                          <label
-                            htmlFor={`eth-${option.id}`}
-                            className="cursor-pointer"
-                          >
-                            {option.name}
-                          </label>
-                        </div>
+
+                          <span>{option.name}</span>
+                        </label>
                       );
                     })}
                   </div>
@@ -488,26 +519,37 @@ export default function CastDetails({
                   <Label className="text-sm mb-2 block">Language Fluency</Label>
 
                   <div className="grid grid-cols-4 gap-2">
-                    {(skills["Languages"] || []).map((lang) => (
-                      <div
-                        key={lang.id}
-                        className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          id={`lang-${lang.name}`}
-                          checked={formData.languageFluency?.includes(lang.id)}
-                          onCheckedChange={() =>
-                            toggleArrayField("languageFluency", lang.id)
-                          }
-                        />
+                    {(skills["Languages"] || []).map((lang) => {
+                      const isChecked = formData.languageFluency?.includes(
+                        lang.id,
+                      );
+
+                      return (
                         <label
-                          htmlFor={`lang-${lang.name}`}
-                          className="cursor-pointer"
+                          key={lang.id}
+                          htmlFor={`lang-${lang.id}`}
+                          className={`
+          flex text-xs items-center space-x-2 p-2 rounded border cursor-pointer
+          transition-all duration-150
+          ${
+            isChecked
+              ? "bg-blue-50 border-blue-400"
+              : "border-slate-200 hover:bg-slate-50"
+          }
+        `}
                         >
-                          {lang.name}
+                          <Checkbox
+                            id={`lang-${lang.id}`}
+                            checked={isChecked}
+                            onCheckedChange={() =>
+                              toggleArrayField("languageFluency", lang.id)
+                            }
+                          />
+
+                          <span>{lang.name}</span>
                         </label>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -518,26 +560,37 @@ export default function CastDetails({
                   </Label>
 
                   <div className="grid grid-cols-3 gap-2">
-                    {(skills["Acting Skills/Techniques"] || []).map((skill) => (
-                      <div
-                        key={skill.id}
-                        className="flex text-xs items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          id={`acting-${skill.name}`}
-                          checked={formData.actingSkills?.includes(skill.id)}
-                          onCheckedChange={() =>
-                            toggleArrayField("actingSkills", skill.id)
-                          }
-                        />
+                    {(skills["Acting Skills/Techniques"] || []).map((skill) => {
+                      const isChecked = formData.actingSkills?.includes(
+                        skill.id,
+                      );
+
+                      return (
                         <label
-                          htmlFor={`acting-${skill.name}`}
-                          className="cursor-pointer text-xs"
+                          key={skill.id}
+                          htmlFor={`acting-${skill.id}`}
+                          className={`
+          flex text-xs items-center space-x-2 p-2 rounded border cursor-pointer
+          transition-all duration-150
+          ${
+            isChecked
+              ? "bg-blue-50 border-blue-400"
+              : "border-slate-200 hover:bg-slate-50"
+          }
+        `}
                         >
-                          {skill.name}
+                          <Checkbox
+                            id={`acting-${skill.id}`}
+                            checked={isChecked}
+                            onCheckedChange={() =>
+                              toggleArrayField("actingSkills", skill.id)
+                            }
+                          />
+
+                          <span className="text-xs">{skill.name}</span>
                         </label>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -546,26 +599,37 @@ export default function CastDetails({
                   <Label className="text-sm mb-2 block">Physical Skills</Label>
 
                   <div className="grid grid-cols-4 gap-2">
-                    {(skills["Physical Skills"] || []).map((skill) => (
-                      <div
-                        key={skill.id}
-                        className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          id={`physical-${skill.name}`}
-                          checked={formData.physicalSkills?.includes(skill.id)}
-                          onCheckedChange={() =>
-                            toggleArrayField("physicalSkills", skill.id)
-                          }
-                        />
+                    {(skills["Physical Skills"] || []).map((skill) => {
+                      const isChecked = formData.physicalSkills?.includes(
+                        skill.id,
+                      );
+
+                      return (
                         <label
-                          htmlFor={`physical-${skill.name}`}
-                          className="cursor-pointer text-xs"
+                          key={skill.id}
+                          htmlFor={`physical-${skill.id}`}
+                          className={`
+          flex items-center space-x-2 p-2 rounded border cursor-pointer text-xs
+          transition-all duration-150
+          ${
+            isChecked
+              ? "bg-blue-50 border-blue-400"
+              : "border-slate-200 hover:bg-slate-50"
+          }
+        `}
                         >
-                          {skill.name}
+                          <Checkbox
+                            id={`physical-${skill.id}`}
+                            checked={isChecked}
+                            onCheckedChange={() =>
+                              toggleArrayField("physicalSkills", skill.id)
+                            }
+                          />
+
+                          <span>{skill.name}</span>
                         </label>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -576,26 +640,37 @@ export default function CastDetails({
                   </Label>
 
                   <div className="grid grid-cols-4 gap-2">
-                    {(skills["Music / Performance"] || []).map((skill) => (
-                      <div
-                        key={skill.id}
-                        className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          id={`music-${skill.name}`}
-                          checked={formData.musicalSkills?.includes(skill.id)}
-                          onCheckedChange={() =>
-                            toggleArrayField("musicalSkills", skill.id)
-                          }
-                        />
+                    {(skills["Music / Performance"] || []).map((skill) => {
+                      const isChecked = formData.musicalSkills?.includes(
+                        skill.id,
+                      );
+
+                      return (
                         <label
-                          htmlFor={`music-${skill.name}`}
-                          className="cursor-pointer text-xs"
+                          key={skill.id}
+                          htmlFor={`music-${skill.id}`}
+                          className={`
+          flex items-center space-x-2 p-2 rounded border cursor-pointer text-xs
+          transition-all duration-150
+          ${
+            isChecked
+              ? "bg-blue-50 border-blue-400"
+              : "border-slate-200 hover:bg-slate-50"
+          }
+        `}
                         >
-                          {skill.name}
+                          <Checkbox
+                            id={`music-${skill.id}`}
+                            checked={isChecked}
+                            onCheckedChange={() =>
+                              toggleArrayField("musicalSkills", skill.id)
+                            }
+                          />
+
+                          <span>{skill.name}</span>
                         </label>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -643,7 +718,7 @@ export default function CastDetails({
                       variant="secondary"
                       className="bg-[#059669]/10 text-[#059669] hover:bg-[#059669]/20 border-emerald-200"
                     >
-                      {formData.experienceLevel}
+                      {selectedExperienceName}
                     </Badge>
                   )}
 
@@ -705,26 +780,37 @@ export default function CastDetails({
               <div className="mt-4">
                 <Label className="text-sm mb-2 block">Previous Work Type</Label>
                 <div className="grid grid-cols-4 gap-2">
-                  {(experience["Previous Work Type"] || []).map((type) => (
-                    <div
-                      key={type.id}
-                      className="flex items-center text-xs space-x-2 p-2 border rounded hover:bg-slate-50"
-                    >
-                      <Checkbox
-                        id={`prev-${type.name}`}
-                        checked={formData.previousWorkType?.includes(type.id)}
-                        onCheckedChange={() =>
-                          toggleArrayField("previousWorkType", type.id)
-                        }
-                      />
+                  {(experience["Previous Work Type"] || []).map((type) => {
+                    const isChecked = formData.previousWorkType?.includes(
+                      type.id,
+                    );
+
+                    return (
                       <label
-                        htmlFor={`prev-${type.name}`}
-                        className="cursor-pointer"
+                        key={type.id}
+                        htmlFor={`prev-${type.id}`}
+                        className={`
+          flex items-center text-xs space-x-2 p-2 rounded border cursor-pointer
+          transition-all duration-150
+          ${
+            isChecked
+              ? "bg-blue-50 border-blue-400"
+              : "border-slate-200 hover:bg-slate-50"
+          }
+        `}
                       >
-                        {type.name}
+                        <Checkbox
+                          id={`prev-${type.id}`}
+                          checked={isChecked}
+                          onCheckedChange={() =>
+                            toggleArrayField("previousWorkType", type.id)
+                          }
+                        />
+
+                        <span>{type.name}</span>
                       </label>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -776,28 +862,17 @@ export default function CastDetails({
             {/* Inputs */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="unionAffiliation" className="">
-                  Union Affiliation
-                </Label>
+                <Label htmlFor="unionAffiliation">Union Affiliation</Label>
 
-                <Select
-                  value={formData.unionAffiliation}
-                  onValueChange={(v) => updateField("unionAffiliation", v)}
-                >
-                  <SelectTrigger id="unionAffiliation" className="mt-2">
-                    <SelectValue placeholder="Select union" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="SAG-AFTRA">SAG-AFTRA</SelectItem>
-                    <SelectItem value="CINTAA">CINTAA (India)</SelectItem>
-                    <SelectItem value="IFTDA">IFTDA</SelectItem>
-                    <SelectItem value="FWICE">FWICE</SelectItem>
-                    <SelectItem value="Non-Union">Non-Union</SelectItem>
-                    <SelectItem value="Open to Both">
-                      Open to Union & Non-Union
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                <Input
+                  id="unionAffiliation"
+                  className="mt-2"
+                  placeholder="Enter your union (e.g. SAG-AFTRA, CINTAA, FWICE)"
+                  value={formData.unionAffiliation || ""}
+                  onChange={(e) =>
+                    updateField("unionAffiliation", e.target.value)
+                  }
+                />
               </div>
 
               <div>
@@ -818,21 +893,28 @@ export default function CastDetails({
 
             {/* Checkbox */}
             <div className="mt-4">
-              <div className="flex items-center space-x-2 p-3 border rounded">
+              <label
+                htmlFor="unionWaiver"
+                className={`
+      flex items-center space-x-2 p-3 rounded border cursor-pointer
+      transition-all duration-150 text-sm font-medium
+      ${
+        formData.unionWaiver
+          ? "bg-blue-50 border-blue-400"
+          : "border-slate-200 hover:bg-slate-50"
+      }
+    `}
+              >
                 <Checkbox
                   id="unionWaiver"
                   checked={formData.unionWaiver}
                   onCheckedChange={(checked) =>
-                    updateField("unionWaiver", checked)
+                    updateField("unionWaiver", !!checked)
                   }
                 />
-                <label
-                  htmlFor="unionWaiver"
-                  className="text-sm cursor-pointer font-medium"
-                >
-                  Open to Non-Union Members
-                </label>
-              </div>
+
+                <span>Open to Non-Union Members</span>
+              </label>
             </div>
           </AccordionContent>
         </AccordionItem>
@@ -848,6 +930,28 @@ export default function CastDetails({
                 <span className="text-base font-semibold text-slate-800 text-[20px]">
                   Scene Content & Requirements
                 </span>
+              </div>
+              {/* Right side summary when collapsed */}
+              <div className="flex gap-2 hidden sm:flex">
+                <div className="flex gap-2 hidden sm:flex">
+                  {selectedIntimacyName && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-[#E11D48]/10 text-[#E11D48] hover:bg-[#E11D48]/20 border-red-200"
+                    >
+                      {"Intimacy"}
+                    </Badge>
+                  )}
+
+                  {selectedNudityName && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-[#E11D48]/10 text-[#E11D48] hover:bg-[#E11D48]/20 border-red-200"
+                    >
+                      {"Nudity"}
+                    </Badge>
+                  )}
+                </div>
               </div>
             </div>
           </AccordionTrigger>
@@ -914,37 +1018,51 @@ export default function CastDetails({
 
             {/* Checkboxes */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="flex items-center space-x-2 p-3 border rounded">
+              {/* Intimacy Coordinator */}
+              <label
+                htmlFor="intimacyCoordinator"
+                className={`
+      flex items-center space-x-2 p-3 border rounded cursor-pointer
+      transition-all duration-150 text-sm font-medium
+      ${
+        formData.intimacyCoordinator
+          ? "bg-blue-50 border-blue-400"
+          : "border-slate-200 hover:bg-slate-50"
+      }
+    `}
+              >
                 <Checkbox
                   id="intimacyCoordinator"
                   checked={formData.intimacyCoordinator}
                   onCheckedChange={(checked) =>
-                    updateField("intimacyCoordinator", checked)
+                    updateField("intimacyCoordinator", !!checked)
                   }
                 />
-                <label
-                  htmlFor="intimacyCoordinator"
-                  className="text-sm cursor-pointer font-medium"
-                >
-                  Intimacy Coordinator on Set
-                </label>
-              </div>
+                <span>Intimacy Coordinator on Set</span>
+              </label>
 
-              <div className="flex items-center space-x-2 p-3 border rounded">
+              {/* Special Effects / VFX */}
+              <label
+                htmlFor="specialEffects"
+                className={`
+      flex items-center space-x-2 p-3 border rounded cursor-pointer
+      transition-all duration-150 text-sm font-medium
+      ${
+        formData.specialEffects
+          ? "bg-blue-50 border-blue-400"
+          : "border-slate-200 hover:bg-slate-50"
+      }
+    `}
+              >
                 <Checkbox
                   id="specialEffects"
                   checked={formData.specialEffects}
                   onCheckedChange={(checked) =>
-                    updateField("specialEffects", checked)
+                    updateField("specialEffects", !!checked)
                   }
                 />
-                <label
-                  htmlFor="specialEffects"
-                  className="text-sm cursor-pointer font-medium"
-                >
-                  Special Effects / VFX
-                </label>
-              </div>
+                <span>Special Effects / VFX</span>
+              </label>
             </div>
 
             {/* Textarea */}

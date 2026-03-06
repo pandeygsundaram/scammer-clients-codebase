@@ -11,10 +11,11 @@ import { persistor } from "@/shared/store/store";
 import { setProfile } from "../cast-crew/redux/castCrewSlice";
 import { useAppDispatch } from "@/shared/store/hooks";
 interface TopbarProps {
+  user?: any;
   name?: string | null;
 }
 
-export default function Topbar({ name }: TopbarProps) {
+export default function Topbar({ user, name }: TopbarProps) {
   const { name: displayName } = useResolvedUser(name ?? undefined);
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -33,6 +34,8 @@ export default function Topbar({ name }: TopbarProps) {
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
+
+  console.log("Topbar User:", user);
 
   return (
     <header className="flex justify-between items-center px-6 h-[70px] bg-white">
@@ -74,7 +77,9 @@ export default function Topbar({ name }: TopbarProps) {
               <button
                 className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-3"
                 onClick={() => {
-                  router.push("/settings");
+                  if (user?.role === "Cast & Crew")
+                    router.push("/cast-crew/settings");
+                  else router.push("/settings");
                   setOpen(false);
                 }}
               >

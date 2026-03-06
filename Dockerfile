@@ -25,7 +25,7 @@ COPY . .
 # Next.js collects completely anonymous telemetry data about general usage.
 # Learn more here: https://nextjs.org/telemetry
 # Uncomment the following line in case you want to disable telemetry during the build.
-# ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_TELEMETRY_DISABLED=1
 
 # Accept build arguments for environment variables required during build
 ARG AUTH_SECRET
@@ -33,7 +33,9 @@ ARG AUTH_GOOGLE_ID
 ARG AUTH_GOOGLE_SECRET
 ARG DJANGO_BASE_URL
 ARG NODE_ENV
+ARG NEXT_PUBLIC_RAZORPAY_KEY
 ARG NEXT_PUBLIC_DJANGO_BASE_URL
+ARG NEXT_PUBLIC_BASE_URL
 
 # Set environment variables for the build process
 ENV AUTH_SECRET=$AUTH_SECRET
@@ -41,10 +43,11 @@ ENV AUTH_GOOGLE_ID=$AUTH_GOOGLE_ID
 ENV AUTH_GOOGLE_SECRET=$AUTH_GOOGLE_SECRET
 ENV DJANGO_BASE_URL=$DJANGO_BASE_URL
 ENV NODE_ENV=$NODE_ENV
+ENV NEXT_PUBLIC_RAZORPAY_KEY=$NEXT_PUBLIC_RAZORPAY_KEY
 ENV NEXT_PUBLIC_DJANGO_BASE_URL=$NEXT_PUBLIC_DJANGO_BASE_URL
-
-RUN \
-  if [ -f yarn.lock ]; then yarn run build; \
+ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL
+  
+RUN if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
   elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm run build; \
   else echo "Lockfile not found." && exit 1; \

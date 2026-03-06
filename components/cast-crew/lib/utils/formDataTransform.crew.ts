@@ -3,44 +3,77 @@ import type { CrewProfileFormData } from "../types/crewProfile";
 import { transformBaseProfileToFormData } from "./formDataTransform.base";
 
 export function transformCrewProfileToFormData(
-    formData: CrewProfileFormData
+  formData: CrewProfileFormData,
 ): FormData {
-    const data = transformBaseProfileToFormData(formData);
+  const data = transformBaseProfileToFormData(formData);
 
-    // User
-    data.append("user_type", "crew");
+  // User type (required)
+  data.append("user_type", "crew");
+
+  // Experience level
+  if (formData.experience_level?.experience_level) {
     data.append(
-        "experience_level[experience_level]",
-        formData.experience_level.experience_level
+      "experience_level[experience_level]",
+      formData.experience_level.experience_level,
     );
+  }
+
+  if (
+    formData.experience_level?.total_experience !== null &&
+    formData.experience_level?.total_experience !== undefined
+  ) {
     data.append(
-        "experience_level[total_experience]",
-        String(formData.experience_level.total_experience)
+      "experience_level[total_experience]",
+      String(formData.experience_level.total_experience),
     );
+  }
 
-    formData.software_experience.forEach((id: any, i: unknown) => {
-        data.append(`other_skills[software_experience][${i}]`, id);
+  // Software experience
+  if (formData.software_experience?.length) {
+    formData.software_experience.forEach((id: any, i: number) => {
+      if (id) {
+        data.append(`other_skills[software_experience][${i}]`, String(id));
+      }
     });
+  }
 
-    formData.equipments.forEach((id: any, i: any) => {
-        data.append(`equipments[equipments][${i}]`, id);
+  // Equipments
+  if (formData.equipments?.length) {
+    formData.equipments.forEach((id: any, i: number) => {
+      if (id) {
+        data.append(`equipments[equipments][${i}]`, String(id));
+      }
     });
+  }
 
+  // Certification list
+  if (
+    formData.certification?.certification &&
+    formData.certification.certification.length > 0
+  ) {
     data.append(
-        "certification[certification]",
-        JSON.stringify(formData.certification.certification)
+      "certification[certification]",
+      JSON.stringify(formData.certification.certification),
     );
+  }
 
-    // Documents: backend expects each item as { name, file }
-    formData.documents.forEach((doc, i) => {
-        data.append(`documents[${i}][name]`, doc.name);
-        if (doc.file instanceof File) {
-            data.append(`documents[${i}][file]`, doc.file);
-        }
+  // Images (only append if files exist)
+  if (formData.images && formData.images.length > 0) {
+    formData.images.forEach((img, i) => {
+      if (img) {
+        data.append(`images[${i}]`, img);
+      }
     });
+  }
 
+  // Passport / License
+  if (formData.certification?.passport) {
     data.append("certification[passport]", formData.certification.passport);
-    data.append("certification[license]", formData.certification.license);
+  }
 
-    return data;
+  if (formData.certification?.license) {
+    data.append("certification[license]", formData.certification.license);
+  }
+
+  return data;
 }
