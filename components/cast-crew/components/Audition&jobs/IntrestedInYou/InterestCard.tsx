@@ -21,19 +21,19 @@ import {
   Zap,
 } from "lucide-react";
 import { useState } from "react";
-import { Card } from "../../ui/card";
-import { Button } from "../../ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
-import { Label } from "../../ui/label";
+import { Card } from "../../../ui/card";
+import { Button } from "../../../ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
+import { Label } from "../../../ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../ui/select";
-import { Textarea } from "../../ui/textarea";
-import { Input } from "../../ui/input";
+} from "../../../ui/select";
+import { Textarea } from "../../../ui/textarea";
+import { Input } from "../../../ui/input";
 import {
   Dialog,
   DialogContent,
@@ -41,7 +41,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "../../ui/dialog";
+} from "../../../ui/dialog";
 
 // Interest Card Component
 export const InterestCard = ({
