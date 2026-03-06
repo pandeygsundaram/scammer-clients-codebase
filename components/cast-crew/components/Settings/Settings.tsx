@@ -14,11 +14,16 @@ import { ApiUserAccountResponse } from "../../lib/types/apiProfile";
 import { api } from "@/shared/lib/api/client";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setProfile } from "../../redux/castCrewSlice";
+import { Inter } from "next/font/google";
+const inter = Inter({ subsets: ["latin"] });
 
 export function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
   const [loading, setLoading] = useState(false);
   const [profileType, setProfileType] = useState<"cast" | "crew">("cast");
+  const [onSaveAction, setOnSaveAction] = useState<
+    null | (() => Promise<void> | void)
+  >(null);
   const [initialProfile, setInitialProfile] =
     useState<ApiUserAccountResponse | null>(null);
   const [projects, setProjects] = useState<CrewProject[]>([]);
@@ -44,12 +49,6 @@ export function Settings() {
 
     loadProfile();
   }, []);
-
-  function handleSwitch() {
-    setLoading(true);
-    setProfileType((pre) => (pre === "cast" ? "crew" : "cast"));
-    setLoading(false);
-  }
 
   const fetchProjects = async () => {
     const res: any = await api.get("/accounts/filmography/");
@@ -83,7 +82,9 @@ export function Settings() {
   };
 
   return (
-    <div className="space-y-8 rounded-md max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-zinc-50/50 min-h-screen">
+    <div
+      className={`space-y-6 ${inter.className} rounded-md mx-auto px-4 sm:px-6 lg:px-8 py-2 bg-zinc-50/50 min-h-screen`}
+    >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white border border-zinc-200 shadow-sm rounded-2xl p-6">
         <div>
@@ -95,7 +96,15 @@ export function Settings() {
             preferences
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <Button
+          onClick={() => onSaveAction?.()}
+          disabled={!onSaveAction}
+          className="h-11 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-sm flex items-center gap-2"
+        >
+          <Save className="w-4 h-4" />
+          Save Changes
+        </Button>
+        {/* <div className="flex items-center gap-3">
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors pointer-events-none" />
             <input
@@ -104,17 +113,17 @@ export function Settings() {
               className="h-10 w-[240px] pl-9 pr-4 bg-white border border-zinc-200 rounded-xl text-sm shadow-sm outline-none transition-all placeholder:text-zinc-400 hover:border-zinc-300 focus:border-[#007FFF] focus:ring-4 focus:ring-[#007FFF]/10 text-zinc-700"
             />
           </div>
-        </div>
+        </div> */}
       </div>
 
       {/* Settings Tabs */}
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="w-full space-y-8"
+        className="w-full space-y-6"
       >
         {/* Tabs Navigation */}
-        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-6">
+        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-4">
           <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto space-x-8 scrollbar-hide">
             {[
               { id: "profile", label: "Professional Profile" },
@@ -138,15 +147,23 @@ export function Settings() {
         </div>
 
         {/* Tab Content */}
-        <div className="min-h-125">
+        <div className="min-h-150">
           <TabsContent
             value="profile"
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
             {profileType === "cast" ? (
-              <CastProfile initialProfile={initialProfile} />
+              <CastProfile
+                initialProfile={initialProfile}
+                setInitialProfile={setInitialProfile}
+                onRegisterSave={setOnSaveAction}
+              />
             ) : (
-              <CrewProfile initialProfile={initialProfile} />
+              <CrewProfile
+                initialProfile={initialProfile}
+                setInitialProfile={setInitialProfile}
+                onRegisterSave={setOnSaveAction}
+              />
             )}
           </TabsContent>
 

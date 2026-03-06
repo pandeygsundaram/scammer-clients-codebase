@@ -100,8 +100,6 @@ export const AUDITION_FORMAT_CHOICES = {
   virtual: "Virtual / Online (Zoom, etc.)",
   self_tape: "Self Tape Submission",
   hybrid: "Hybrid (In-Person + Self-Tape)",
-  interview_only: "Interview Only",
-  portfolio_only: "Portfolio Review Only",
 };
 
 // ======================== END ENUM CONSTANTS ========================
@@ -217,19 +215,32 @@ export interface RoleData {
   auditionStartDate?: string;
   auditionEndDate?: string;
   callbackDate?: string;
-  auditionTime?: string;
+
+  audition_start_time?: string;
+  audition_end_time?: string;
+  has_audition_timing?: boolean;
+
   auditionState?: string;
   auditionPinCode?: string;
   auditionCity?: string;
+  paymentStructure: string;
   selfTapeDeadline?: string;
   advancePayment?: string;
+  customBenefits?: [];
   selfTapeSpecs?: {
-    videoFormat?: string;
+    videoFormat?: boolean;
     maxLength?: string;
     slateRequired?: boolean;
     backgroundType?: string;
     uploadPlatform?: string;
   };
+  // TOGGLES
+  custom_additional_compensations?: {
+    name: string;
+    description?: string;
+    is_active: boolean;
+  }[];
+
   auditionSlides?: any;
   preparationMaterial?: string;
   whatToWear?: string;
@@ -258,6 +269,13 @@ export interface RoleData {
   totalShootDays?: number;
   workDaysPerWeek?: string;
   estimatedWrapDate?: string;
+
+  // Customs
+  advance_payment_custom?: string;
+  payment_schedule_custom?: string;
+  holiday_rate_custom?: string;
+  over_time_rate_custom?: string;
+  payment_made_in_custom?: string;
 
   // SCENES & CONTENT
   intimacyLevel?: string;
@@ -326,6 +344,7 @@ export interface RoleData {
   nightShootPremium?: boolean;
   equipmentRental?: string;
   kitFee?: string;
+  payment_made_in?: string;
 
   // CAREER BENEFITS
   creditType?: string[];
@@ -387,24 +406,43 @@ export default function CreateAuditionExpert() {
     learningObjectives: "",
     overtimeRate: "",
     holidayRate: "",
-    auditionTime: "",
-    auditionState: "",
-    auditionPinCode: "",
+    payment_made_in: "",
+
+    // Customs
+    advance_payment_custom: "",
+    payment_schedule_custom: "",
+    holiday_rate_custom: "",
+    over_time_rate_custom: "",
+    payment_made_in_custom: "",
+
     supervision: "",
     workDaysPerWeek: "",
     collegeCredit: false,
     internshipDuration: "",
+
+    // AUDITION
+    auditionFormat: "",
     auditionCity: "",
+    auditionState: "",
+    auditionLocation: "",
+    auditionPinCode: "",
+    has_audition_timing: false,
+    audition_start_time: "",
+    audition_end_time: "",
+    auditionStartDate: "",
+    auditionEndDate: "",
+    callbackDate: "",
+
     ratePer: {},
+    rateAmount: "",
+    custom_additional_compensations: [],
     experienceLevel: "",
     shootingCountry: "",
     relationshipToProtagonist: "",
-    auditionFormat: "0",
-    auditionLocation: "",
-    paymentSchedule: "0",
+    paymentSchedule: "",
     shootingCity: "",
     sensitiveContent: "",
-    unionAffiliation: "0",
+    unionAffiliation: "",
     compensationType: null,
     rateNegotiable: true,
     certificateProvided: true,
@@ -413,9 +451,11 @@ export default function CreateAuditionExpert() {
     makeupHairProvided: true,
     whatToBring: [],
     tdsApplicable: "",
+    paymentStructure: "split_payment",
     advancePayment: "",
     juniorArtistGroups: [],
     intimacyCoordinator: false,
+    customBenefits: [],
     submissionMethod: [],
     usageRights: [],
     territory: [],
@@ -437,7 +477,13 @@ export default function CreateAuditionExpert() {
     languageFluency: [],
     dialectAccent: [],
     travelRequired: [],
-    selfTapeSpecs: {},
+    selfTapeSpecs: {
+      videoFormat: false,
+      maxLength: "",
+      slateRequired: false,
+      backgroundType: "",
+      uploadPlatform: "",
+    },
     pickUp: {
       pickup_address: "",
       pick_up_city: "",
@@ -620,6 +666,8 @@ export default function CreateAuditionExpert() {
       }
     }
   };
+
+  console.log("Current Form Data:", formData);
 
   const handleSaveDraft = () => {
     const draft = { ...formData, id: Date.now().toString() };

@@ -11,6 +11,18 @@ export function prepareAuditionFormData(
     formData.append("project_setup", projectId);
     formData.append("type", role.roleType || "cast_actor");
 
+    if (role.has_audition_timing) {
+  formData.append("has_audition_timing", "true");
+
+  if (role.audition_start_time) {
+    formData.append("audition_start_time", role.audition_start_time);
+  }
+
+  if (role.audition_end_time) {
+    formData.append("audition_end_time", role.audition_end_time);
+  }
+}
+
     if (role.roleFor === "Crew") {
         // ===== CREW SPECIFIC FIELDS =====
         if (role.department) formData.append("subdepartment", role.department);
@@ -354,8 +366,6 @@ export function prepareAuditionFormData(
             formData.append("audition_end_date", role.auditionEndDate);
         if (role.callbackDate)
             formData.append("callback_date", role.callbackDate);
-        if (role.auditionTime)
-            formData.append("audition_time", role.auditionTime);
         if (role.auditionLocation)
             formData.append("audition_address", role.auditionLocation);
         if (role.auditionCity)
@@ -394,6 +404,7 @@ export function prepareAuditionFormData(
     return formData;
 
 }
+
 export function appendPaymentData(
     formData: FormData,
     role: RoleData,
@@ -409,14 +420,81 @@ export function appendPaymentData(
         formData.append("payment[advance_payment]", role.advancePayment);
     if (role.paymentSchedule)
         formData.append("payment[balance_payment]", role.paymentSchedule);
+    if (role.paymentStructure)
+        formData.append("payment[payment_structure]", role.paymentStructure);
+    if (role.payment_made_in)
+        formData.append("payment[payment_made_in]", role.payment_made_in);
 
     if (roleType === "cast_actor") {
         if (role.overtimeRate)
             formData.append("payment[over_time_rate]", role.overtimeRate);
         if (role.holidayRate)
             formData.append("payment[holiday_rate]", role.holidayRate);
+        // ===== SELF TAPE SPECS =====
+if (role.selfTapeSpecs) {
+  const s = role.selfTapeSpecs;
+
+  if (typeof s.videoFormat === "boolean") {
+    formData.append(
+      "video_format",
+      String(s.videoFormat)
+    );
+  }
+
+  if (s.maxLength) {
+    formData.append(
+      "max_length",
+      s.maxLength
+    );
+  }
+
+  if (typeof s.slateRequired === "boolean") {
+    formData.append(
+      "slate_required",
+      String(s.slateRequired)
+    );
+  }
+
+  if (s.backgroundType) {
+    formData.append(
+      "background_type",
+      s.backgroundType
+    );
+  }
+
+  if (s.uploadPlatform) {
+    formData.append(
+      "upload_platform",
+      s.uploadPlatform
+    );
+  }
+}
     }
 
+    // CUSTOMS
+    if(role.advance_payment_custom) 
+        formData.append("payment[advance_payment_custom]", role.advance_payment_custom);
+    if(role.payment_schedule_custom)     formData.append("payment[payment_schedule_custom]", role.payment_schedule_custom);
+    if(role.holiday_rate_custom)
+        formData.append("payment[holiday_rate_custom]", role.holiday_rate_custom);
+    if(role.over_time_rate_custom)
+        formData.append("payment[over_time_rate_custom]", role.over_time_rate_custom);
+    if(role.payment_made_in_custom)
+        formData.append("payment[payment_made_in_custom]", role.payment_made_in_custom);
+
+    
+
+   // Additional Compensation
+const compensations = role.custom_additional_compensations;
+
+if (compensations && Object.keys(compensations).length > 0) {
+  formData.append(
+    "payment[custom_additional_compensations]",
+    JSON.stringify(compensations)
+  );
+}
+    
+    // Additional Payment Terms
     if (role.rateNegotiable)
         formData.append("payment[rate_negotiable]", "true");
     if (role.tdsApplicable) formData.append("payment[tds_applicable]", "true");

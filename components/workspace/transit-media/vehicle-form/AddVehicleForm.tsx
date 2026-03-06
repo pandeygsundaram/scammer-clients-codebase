@@ -547,14 +547,31 @@ export function AddVehicleForm({ onComplete, onBack }: AddVehicleFormProps) {
           />
         )}
 
-        {currentStep === 2 && (
-          <Step2AdFormats
-            addedFormats={formData.adFormats}
-            onAddFormat={handleAddFormat}
-            onRemoveFormat={handleRemoveFormat}
-            vehicleCode={formData.vehicleCode}
-          />
-        )}
+       {currentStep === 2 && (
+  <Step2AdFormats
+    addedFormats={formData.adFormats}
+    onAddFormat={(format) =>
+      setFormData((prev) => ({
+        ...prev,
+        adFormats: [...prev.adFormats, format],
+      }))
+    }
+    onUpdateFormat={(index, format) =>
+      setFormData((prev) => {
+        const updated = [...prev.adFormats];
+        updated[index] = format;
+        return { ...prev, adFormats: updated };
+      })
+    }
+    onRemoveFormat={(index) =>
+      setFormData((prev) => ({
+        ...prev,
+        adFormats: prev.adFormats.filter((_, i) => i !== index),
+      }))
+    }
+    vehicleCode={formData.vehicleCode || 'auto_rickshaw'}
+  />
+)}
 
         {currentStep === 3 && (
           <Step3RouteDetails

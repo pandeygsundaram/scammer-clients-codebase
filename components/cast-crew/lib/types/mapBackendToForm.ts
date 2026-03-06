@@ -70,16 +70,14 @@ export function mapBackendToCastForm(
     playing_age_max: api.playing_age_max ?? 0,
     ethnicity: api.ethnicity?.id ?? "",
     physical_attribute: {
-      height: Number(physical.height) ?? 0,
-      weight: Number(physical.weight) ?? 0,
-
+      height: (physical.height as number) ?? 0,
+      weight: (physical.weight as number) ?? 0,
       body_type: (physical.body_type?.id as string) ?? "",
       complexion: (physical.complexion?.id as string) ?? "",
       eye_color: (physical.eye_color?.id as string) ?? "",
       hair_color: (physical.hair_color?.id as string) ?? "",
       hair_length: (physical.hair_length?.id as string) ?? "",
       hair_type: (physical.hair_type?.id as string) ?? "",
-
       has_costume_details: Boolean(physical.has_costume_details),
       visible_tatoo: (physical.visible_tatoo as string) ?? "no",
       piercing: (physical.piercing as string) ?? "none",
@@ -129,9 +127,6 @@ export function mapBackendToCrewForm(
       passport: certs?.passport ?? "",
       license: certs?.license ?? "",
     },
-    documents: (api.documents ?? []).map((d) => ({
-      name: d.name,
-      file: d.file as File | string,
-    })),
+    gallery: api.gallery,
   };
 }

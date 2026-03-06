@@ -240,9 +240,14 @@ const filtered = data.filter(
                 dimensionsDisplay = `${format.custom_dimensions!.length} dimensions`;
               }
             } else if (format.dimensions) {
-              dimensionsDisplay = format.dimensions;
-              totalArea = Number(format.area_sq_cm) || 0;
-            }
+  // convert "72*50" → "72 × 50"
+  dimensionsDisplay = format.dimensions
+    .replaceAll("*", " × ")
+    .replaceAll("x", " × ")
+    .replaceAll("X", " × ");
+
+  totalArea = Number(format.area_sq_cm) || 0;
+}
 
             // ═══════════════════════════════════════
             // PRICE
@@ -271,23 +276,23 @@ const filtered = data.filter(
 >
   {/* TOP (same spacing as before) */}
   <div className="flex justify-between items-start mb-3">
-    <div className="flex items-start gap-3">
+    <div className="flex items-start gap-4">
       {/* Rank Badge (same size as before) */}
-      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#F0F5FF] text-[#4880FF] flex items-center justify-center text-xs font-bold">
+      <div className="flex-shrink-0 w-7 h-7 rounded-full bg-[#F0F5FF] text-[#4880FF] flex items-center justify-center text-xs font-bold">
         {index + 1}
       </div>
 
       <div>
         {/* Name (same typography as before) */}
-        <h4 className="text-base font-bold text-slate-900">
+        <h4 className="text-[16px] font-semibold text-slate-900 -mt-[4px]">
           {displayName}
         </h4>
 
         {/* Dimensions (same typography as before) */}
-        <p className="text-sm text-slate-600 mt-1 font-normal">
+        <p className="text-[14px] text-slate-600 mt-0.5 font-normal">
           {dimensionsDisplay}
           {totalArea > 0 && (
-            <span className="text-slate-600">
+            <span className="text-slate-500">
               {" "}
               • {totalArea.toFixed(2)} sq cm
             </span>
@@ -298,7 +303,7 @@ const filtered = data.filter(
 
     {/* Type badge (same as before) */}
     <div className="flex items-center gap-2">
-      <span className="text-[10px] font-medium border border-[#D6E4FF] text-slate-600 bg-[#F0F5FF] px-2 py-0.5 rounded whitespace-nowrap">
+      <span className="text-[11px] font-medium border border-[#D6E4FF] text-slate-500 bg-[#F0F5FF] px-2 py-0.5 rounded whitespace-nowrap">
         {formatType}
       </span>
     </div>
@@ -310,7 +315,7 @@ const filtered = data.filter(
   {/* BOTTOM (price row) */}
   <div className="flex items-center justify-between">
     {/* Price big, but not too big (match card scale) */}
-    <div className="text-lg font-semibold text-slate-900">
+    <div className="text-[14px] font-semibold text-slate-900 ml-11">
       <span className={inter.className}>₹</span>
       {Math.round(priceDisplay).toLocaleString("en-IN")}
     </div>

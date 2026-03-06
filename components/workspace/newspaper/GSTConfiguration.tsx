@@ -93,7 +93,7 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
         {/* Info Box */}
         <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
           <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-          <p className="text-xs text-blue-700 leading-relaxed">
+          <p className="text-[14px] text-blue-700 leading-relaxed">
             <span className="font-semibold">Calculation Note:</span> GST is applied on top of the final calculated price (Base Price × Position × Day). 
             Total Payable = Final Price + (Final Price × GST Rate / 100).
           </p>
@@ -166,7 +166,7 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
           </div>
 
           {/* Optional small line below (keep/remove) */}
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             Selected Rate: <span className="font-medium text-slate-700">{gstRate}%</span>
           </p>
         </div>
