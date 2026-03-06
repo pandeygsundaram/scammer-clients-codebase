@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Card } from "../../ui/card";
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
+import { Card } from "../../../ui/card";
+import { Badge } from "../../../ui/badge";
+import { Button } from "../../../ui/button";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
-import { Progress } from "../../ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
+import { Progress } from "../../../ui/progress";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogDescription,
-} from "../../ui/dialog";
+} from "../../../ui/dialog";
 import {
   Clock,
   DollarSign,
@@ -57,8 +57,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../ui/select";
+} from "../../../ui/select";
 import { ApplicationDetailsDialogEnhanced } from "./ApplicationDetailsDialogEnhanced";
+import ContractSigningDialog from "./ContractSigningDialog";
 
 export default function MyApplications() {
   const [activeStatus, setActiveStatus] = useState("all");
@@ -71,8 +72,7 @@ export default function MyApplications() {
   //   useState<Application | null>(null);
   const [applications, setApplications] = useState<any[]>();
   const [showContractSigning, setShowContractSigning] = useState(false);
-  // const [signingApplication, setSigningApplication] =
-  //   useState<Application | null>(null);
+  const [signingApplication, setSigningApplication] = useState<any>(null);
 
   function mapApiApplicationToUi(apiItem: any) {
     const role = apiItem.audition_role;
@@ -142,6 +142,10 @@ export default function MyApplications() {
     };
   }
 
+  const currentApplication = applications?.find(
+    (app) => app.id === selectedApplication?.id,
+  );
+
   console.log("selectedApplication:", selectedApplication);
 
   useEffect(() => {
@@ -162,158 +166,32 @@ export default function MyApplications() {
   }, []);
 
   // Handle offer acceptance and status change
-  // const handleAcceptOffer = (appId: number) => {
-  //   setApplications((prevApps) =>
-  //     prevApps.map((app) => {
-  //       if (app.id === appId) {
-  //         return {
-  //           ...app,
-  //           status: "booked" as const,
-  //           subStatus: "Contract Pending",
-  //           timeline: [
-  //             ...app.timeline,
-  //             {
-  //               date: new Date().toLocaleDateString("en-US", {
-  //                 month: "short",
-  //                 day: "numeric",
-  //               }),
-  //               status: "Offer Accepted",
-  //               description: "Offer accepted, contract signing pending",
-  //               icon: "check-circle",
-  //             },
-  //           ],
-  //         };
-  //       }
-  //       return app;
-  //     }),
-  //   );
-  // };
-
-  // Handle contract signing completion
-  // const handleContractSigned = (appId: number) => {
-  //   setApplications((prevApps) =>
-  //     prevApps.map((app) => {
-  //       if (app.id === appId) {
-  //         return {
-  //           ...app,
-  //           subStatus: "Contract Signed",
-  //           contract: {
-  //             ...app.contract!,
-  //             contractSigned: true,
-  //             contractSignedDate: new Date().toLocaleDateString("en-IN", {
-  //               day: "numeric",
-  //               month: "short",
-  //               year: "numeric",
-  //             }),
-  //           },
-  //           timeline: [
-  //             ...app.timeline,
-  //             {
-  //               date: new Date().toLocaleDateString("en-US", {
-  //                 month: "short",
-  //                 day: "numeric",
-  //               }),
-  //               status: "Contract Signed",
-  //               description: "Contract signed successfully",
-  //               icon: "file-check",
-  //             },
-  //           ],
-  //           onboardingChecklist: {
-  //             tasks: [
-  //               {
-  //                 id: "1",
-  //                 title: "Upload PAN Card",
-  //                 description:
-  //                   "Upload a clear copy of your PAN card for tax purposes",
-  //                 type: "document",
-  //                 status: "pending",
-  //                 dueDate: "Feb 5, 2026",
-  //                 priority: "high",
-  //                 requiredDocuments: [
-  //                   { name: "PAN Card (Front)", uploaded: false },
-  //                 ],
-  //               },
-  //               {
-  //                 id: "2",
-  //                 title: "Upload Aadhar Card",
-  //                 description:
-  //                   "Upload both sides of your Aadhar card for identity verification",
-  //                 type: "document",
-  //                 status: "pending",
-  //                 dueDate: "Feb 5, 2026",
-  //                 priority: "high",
-  //                 requiredDocuments: [
-  //                   { name: "Aadhar Card (Front)", uploaded: false },
-  //                   { name: "Aadhar Card (Back)", uploaded: false },
-  //                 ],
-  //               },
-  //               {
-  //                 id: "3",
-  //                 title: "Submit Bank Details",
-  //                 description:
-  //                   "Provide bank account details for payment processing",
-  //                 type: "document",
-  //                 status: "pending",
-  //                 dueDate: "Feb 5, 2026",
-  //                 priority: "high",
-  //                 requiredDocuments: [
-  //                   {
-  //                     name: "Cancelled Cheque or Bank Statement",
-  //                     uploaded: false,
-  //                   },
-  //                 ],
-  //               },
-  //               {
-  //                 id: "4",
-  //                 title: "Medical Certificate",
-  //                 description: "Upload recent medical fitness certificate",
-  //                 type: "document",
-  //                 status: "pending",
-  //                 dueDate: "Feb 10, 2026",
-  //                 priority: "medium",
-  //                 requiredDocuments: [
-  //                   { name: "Medical Fitness Certificate", uploaded: false },
-  //                 ],
-  //               },
-  //               {
-  //                 id: "5",
-  //                 title: "Costume Fitting",
-  //                 description: "Attend costume trial at Mehboob Studio",
-  //                 type: "meeting",
-  //                 status: "pending",
-  //                 dueDate: "Feb 12, 2026",
-  //                 priority: "medium",
-  //               },
-  //               {
-  //                 id: "6",
-  //                 title: "Script Reading Session",
-  //                 description:
-  //                   "Participate in table read with cast and director",
-  //                 type: "meeting",
-  //                 status: "pending",
-  //                 dueDate: "Feb 15, 2026",
-  //                 priority: "high",
-  //               },
-  //               {
-  //                 id: "7",
-  //                 title: "Production Meeting",
-  //                 description:
-  //                   "Attend pre-production meeting with director and team",
-  //                 type: "meeting",
-  //                 status: "pending",
-  //                 dueDate: "Feb 20, 2026",
-  //                 priority: "high",
-  //               },
-  //             ],
-  //             overallProgress: 0,
-  //             nextMilestone: "Upload KYC Documents (PAN & Aadhar)",
-  //           },
-  //         };
-  //       }
-  //       return app;
-  //     }),
-  //   );
-  // };
+  const handleAcceptOffer = (appId: number) => {
+    setApplications((prevApps: any) =>
+      prevApps.map((app: any) => {
+        if (app.id === appId) {
+          return {
+            ...app,
+            status: "booked" as const,
+            subStatus: "Contract Pending",
+            timeline: [
+              ...app.timeline,
+              {
+                date: new Date().toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                }),
+                status: "Offer Accepted",
+                description: "Offer accepted, contract signing pending",
+                icon: "check-circle",
+              },
+            ],
+          };
+        }
+        return app;
+      }),
+    );
+  };
 
   // Handle task completion
   const handleTaskComplete = (appId: number, taskId: string) => {
@@ -515,6 +393,132 @@ export default function MyApplications() {
     }
   };
 
+  // Handle contract signing completion
+  const handleContractSigned = (appId: number) => {
+    setApplications((prevApps: any) =>
+      prevApps.map((app: any) => {
+        if (app.id === appId) {
+          return {
+            ...app,
+            subStatus: "Contract Signed",
+            contract: {
+              ...app.contract!,
+              contractSigned: true,
+              contractSignedDate: new Date().toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              }),
+            },
+            timeline: [
+              ...app.timeline,
+              {
+                date: new Date().toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                }),
+                status: "Contract Signed",
+                description: "Contract signed successfully",
+                icon: "file-check",
+              },
+            ],
+            onboardingChecklist: {
+              tasks: [
+                {
+                  id: "1",
+                  title: "Upload PAN Card",
+                  description:
+                    "Upload a clear copy of your PAN card for tax purposes",
+                  type: "document",
+                  status: "pending",
+                  dueDate: "Feb 5, 2026",
+                  priority: "high",
+                  requiredDocuments: [
+                    { name: "PAN Card (Front)", uploaded: false },
+                  ],
+                },
+                {
+                  id: "2",
+                  title: "Upload Aadhar Card",
+                  description:
+                    "Upload both sides of your Aadhar card for identity verification",
+                  type: "document",
+                  status: "pending",
+                  dueDate: "Feb 5, 2026",
+                  priority: "high",
+                  requiredDocuments: [
+                    { name: "Aadhar Card (Front)", uploaded: false },
+                    { name: "Aadhar Card (Back)", uploaded: false },
+                  ],
+                },
+                {
+                  id: "3",
+                  title: "Submit Bank Details",
+                  description:
+                    "Provide bank account details for payment processing",
+                  type: "document",
+                  status: "pending",
+                  dueDate: "Feb 5, 2026",
+                  priority: "high",
+                  requiredDocuments: [
+                    {
+                      name: "Cancelled Cheque or Bank Statement",
+                      uploaded: false,
+                    },
+                  ],
+                },
+                {
+                  id: "4",
+                  title: "Medical Certificate",
+                  description: "Upload recent medical fitness certificate",
+                  type: "document",
+                  status: "pending",
+                  dueDate: "Feb 10, 2026",
+                  priority: "medium",
+                  requiredDocuments: [
+                    { name: "Medical Fitness Certificate", uploaded: false },
+                  ],
+                },
+                {
+                  id: "5",
+                  title: "Costume Fitting",
+                  description: "Attend costume trial at Mehboob Studio",
+                  type: "meeting",
+                  status: "pending",
+                  dueDate: "Feb 12, 2026",
+                  priority: "medium",
+                },
+                {
+                  id: "6",
+                  title: "Script Reading Session",
+                  description:
+                    "Participate in table read with cast and director",
+                  type: "meeting",
+                  status: "pending",
+                  dueDate: "Feb 15, 2026",
+                  priority: "high",
+                },
+                {
+                  id: "7",
+                  title: "Production Meeting",
+                  description:
+                    "Attend pre-production meeting with director and team",
+                  type: "meeting",
+                  status: "pending",
+                  dueDate: "Feb 20, 2026",
+                  priority: "high",
+                },
+              ],
+              overallProgress: 0,
+              nextMilestone: "Upload KYC Documents (PAN & Aadhar)",
+            },
+          };
+        }
+        return app;
+      }),
+    );
+  };
+
   return (
     <div className="w-full space-y-6 font-['Inter']">
       {/* Header Section with Filters */}
@@ -531,7 +535,7 @@ export default function MyApplications() {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
+          {/* <div className="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
             <div className="w-full sm:w-[160px]">
               <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5" />
@@ -589,7 +593,7 @@ export default function MyApplications() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
+          </div> */}
         </div>
       </Card>
 
@@ -633,7 +637,7 @@ export default function MyApplications() {
             <TabsTrigger
               key={tab.id}
               value={tab.id}
-              className="rounded-none border-b-[3px] border-transparent bg-transparent data-[state=active]:border-[#007FFF] data-[state=active]:text-[#007FFF] text-zinc-500 px-3 pb-3 text-sm font-medium transition-all hover:text-zinc-700 flex items-center gap-2"
+              className="rounded-none border-b-[3px] pt-4 border-transparent bg-transparent data-[state=active]:border-[#007FFF] data-[state=active]:text-[#007FFF] text-zinc-500 px-3 pb-3 text-sm font-medium transition-all hover:text-zinc-700 flex items-center gap-2"
             >
               {tab.label}
               <span className="text-zinc-400 data-[state=active]:text-[#007FFF] font-semibold">
@@ -646,7 +650,7 @@ export default function MyApplications() {
         {/* Content for all tabs */}
         <TabsContent value={activeStatus} className="mt-0">
           <div className="grid grid-cols-1 gap-4">
-            {applications?.length === 0 ? (
+            {sortedApplications?.length === 0 ? (
               <Card className="border border-zinc-200 border-dashed shadow-sm rounded-[24px] bg-white">
                 <div className="p-20 text-center">
                   <div className="w-16 h-16 bg-zinc-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -659,7 +663,10 @@ export default function MyApplications() {
                     Try adjusting your filters or browse available
                     opportunities.
                   </p>
-                  <Button className="bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-[12px] px-5 h-10 text-sm font-medium">
+                  <Button
+                    onClick={() => setActiveStatus("all")}
+                    className="bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-[12px] px-5 h-10 text-sm font-medium"
+                  >
                     Browse Auditions
                   </Button>
                 </div>
@@ -671,8 +678,8 @@ export default function MyApplications() {
                   application={app}
                   onViewDetails={() => setSelectedApplication(app)}
                   // onOpenMessages={() => setMessagingApplication(app)}
-                  onShowContractSigning={() => {
-                    // setSigningApplication(app);
+                  onShowContractSigning={(app) => {
+                    setSigningApplication(app);
                     setShowContractSigning(true);
                   }}
                   getStatusIcon={getStatusIcon}
@@ -688,34 +695,20 @@ export default function MyApplications() {
       {/* Application Details Dialog */}
       {selectedApplication && (
         <ApplicationDetailsDialogEnhanced
-          application={
-            applications?.find((app) => {
-              const res = app.id === selectedApplication.id;
-              console.log("SEE HERE", res);
-              return res;
-            }) || selectedApplication
-          }
+          application={currentApplication || selectedApplication}
           onClose={() => setSelectedApplication(null)}
           getStatusIcon={getStatusIcon}
           getStatusColor={getStatusColor}
-          // onAcceptOffer={handleAcceptOffer}
-          // onShowContractSigning={(app) => {
-          //   setSigningApplication(app);
-          //   setShowContractSigning(true);
-          // }}
+          onAcceptOffer={handleAcceptOffer}
+          onShowContractSigning={(app) => {
+            setSigningApplication(app);
+            setShowContractSigning(true);
+          }}
         />
       )}
 
-      {/* Messaging Dialog */}
-      {/* {messagingApplication && (
-        <MessagingDialog
-          application={messagingApplication}
-          onClose={() => setMessagingApplication(null)}
-        />
-      )} */}
-
       {/* Contract Signing Dialog */}
-      {/* {showContractSigning && signingApplication && (
+      {showContractSigning && signingApplication && (
         <ContractSigningDialog
           application={signingApplication}
           onClose={() => {
@@ -726,7 +719,7 @@ export default function MyApplications() {
             handleContractSigned(signingApplication.id);
             setShowContractSigning(false);
             // Show the application again to see onboarding checklist
-            const updatedApp = applications.find(
+            const updatedApp = applications?.find(
               (app) => app.id === signingApplication.id,
             );
             if (updatedApp) {
@@ -736,7 +729,7 @@ export default function MyApplications() {
             }
           }}
         />
-      )} */}
+      )}
 
       {/* Onboarding Checklist Dialog */}
       {/* {selectedApplication && selectedApplication.onboardingChecklist && (
@@ -765,7 +758,7 @@ function ApplicationCard({
   application: any;
   onViewDetails: () => void;
   // onOpenMessages: () => void;
-  onShowContractSigning: () => void;
+  onShowContractSigning: (app: any) => void;
   getStatusIcon: (status: string) => any;
   getStatusColor: (status: string) => string;
   getActionTypeBadge: (actionType: string | undefined) => any | null;
@@ -901,7 +894,7 @@ function ApplicationCard({
             <div className="w-full space-y-2">
               <Button
                 className="bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-[14px] px-6 h-11 font-semibold text-sm shadow-md hover:shadow-lg transition-all w-1/2"
-                onClick={onShowContractSigning}
+                onClick={() => onShowContractSigning(application)}
               >
                 <FileText className="w-4 h-4 mr-2" />
                 Sign Contract
@@ -949,219 +942,3 @@ function ApplicationCard({
     </Card>
   );
 }
-
-// Messaging Dialog Component
-// function MessagingDialog({
-//   application,
-//   onClose,
-// }: {
-//   application: any;
-//   onClose: () => void;
-// }) {
-//   const [newMessage, setNewMessage] = useState("");
-//   const messages = messageThreads[application.id] || [];
-
-//   const getSenderIcon = (sender: "casting_director" | "producer" | "you") => {
-//     switch (sender) {
-//       case "casting_director":
-//         return <Users className="w-4 h-4" />;
-//       case "producer":
-//         return <Briefcase className="w-4 h-4" />;
-//       case "you":
-//         return (
-//           <div className="w-6 h-6 rounded-full bg-[#007FFF] flex items-center justify-center text-white text-xs font-bold">
-//             Y
-//           </div>
-//         );
-//     }
-//   };
-
-//   return (
-//     <Dialog open={true} onOpenChange={onClose}>
-//       <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
-//         <DialogHeader className="border-b border-zinc-200 pb-4">
-//           <div className="flex items-center justify-between">
-//             <div>
-//               <DialogTitle className="text-2xl font-bold text-zinc-900">
-//                 {application.productionTitle}
-//               </DialogTitle>
-//               <DialogDescription className="text-sm text-zinc-600 mt-1">
-//                 {application.roleName} • {application.productionCompany}
-//               </DialogDescription>
-//             </div>
-//             <div className="flex items-center gap-2">
-//               <Badge className="bg-zinc-100 text-zinc-700 px-3 py-1.5 rounded-full text-xs font-semibold">
-//                 <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
-//                 {messages.length}{" "}
-//                 {messages.length === 1 ? "Message" : "Messages"}
-//               </Badge>
-//               <Button variant="ghost" size="sm" className="rounded-full">
-//                 <Phone className="w-4 h-4" />
-//               </Button>
-//             </div>
-//           </div>
-//         </DialogHeader>
-
-//         {/* Messages Container */}
-//         <div className="flex-1 overflow-y-auto py-6 px-2 space-y-4 max-h-[500px]">
-//           {messages.length === 0 ? (
-//             <div className="flex flex-col items-center justify-center h-full py-16 text-center">
-//               <div className="w-16 h-16 bg-zinc-100 rounded-full flex items-center justify-center mb-4">
-//                 <MessageCircle className="w-7 h-7 text-zinc-400" />
-//               </div>
-//               <h3 className="font-bold text-zinc-900 text-lg mb-1">
-//                 No messages yet
-//               </h3>
-//               <p className="text-zinc-600 text-sm max-w-xs">
-//                 Start a conversation with the casting team about this
-//                 application.
-//               </p>
-//             </div>
-//           ) : (
-//             messages.map((message) => {
-//               const isYou = message.sender === "you";
-//               return (
-//                 <div
-//                   key={message.id}
-//                   className={`flex items-start gap-3 ${isYou ? "flex-row-reverse" : ""}`}
-//                 >
-//                   {/* Avatar */}
-//                   <div
-//                     className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center ${
-//                       message.sender === "casting_director"
-//                         ? "bg-[#007FFF]/10 text-[#007FFF]"
-//                         : message.sender === "producer"
-//                           ? "bg-emerald-100 text-emerald-700"
-//                           : "bg-[#007FFF]"
-//                     }`}
-//                   >
-//                     {getSenderIcon(message.sender)}
-//                   </div>
-
-//                   {/* Message Content */}
-//                   <div
-//                     className={`flex-1 max-w-[70%] ${isYou ? "items-end" : "items-start"}`}
-//                   >
-//                     <div
-//                       className={`flex items-baseline gap-2 mb-1 ${isYou ? "flex-row-reverse" : ""}`}
-//                     >
-//                       <span className="font-bold text-sm text-zinc-900">
-//                         {message.senderName}
-//                       </span>
-//                       <span className="text-xs text-zinc-500">
-//                         {message.timestamp}
-//                       </span>
-//                     </div>
-
-//                     {message.type === "attachment" ? (
-//                       <div
-//                         className={`p-4 rounded-[16px] border-2 ${
-//                           isYou
-//                             ? "bg-[#007FFF] border-[#007FFF] text-white"
-//                             : "bg-white border-zinc-200 text-zinc-900"
-//                         }`}
-//                       >
-//                         <div className="flex items-center gap-3">
-//                           <div
-//                             className={`p-2 rounded-lg ${isYou ? "bg-white/20" : "bg-zinc-100"}`}
-//                           >
-//                             <FileText
-//                               className={`w-5 h-5 ${isYou ? "text-white" : "text-[#007FFF]"}`}
-//                             />
-//                           </div>
-//                           <div className="flex-1">
-//                             <div
-//                               className={`text-sm font-semibold ${isYou ? "text-white" : "text-zinc-900"}`}
-//                             >
-//                               {message.attachmentName}
-//                             </div>
-//                             <div
-//                               className={`text-xs ${isYou ? "text-white/80" : "text-zinc-600"}`}
-//                             >
-//                               {message.content}
-//                             </div>
-//                           </div>
-//                           <Button
-//                             size="sm"
-//                             variant="ghost"
-//                             className={
-//                               isYou
-//                                 ? "text-white hover:bg-white/20"
-//                                 : "text-[#007FFF] hover:bg-zinc-100"
-//                             }
-//                           >
-//                             <Download className="w-4 h-4" />
-//                           </Button>
-//                         </div>
-//                       </div>
-//                     ) : (
-//                       <div
-//                         className={`p-4 rounded-[16px] ${
-//                           isYou
-//                             ? "bg-[#007FFF] text-white"
-//                             : "bg-zinc-100 text-zinc-900"
-//                         }`}
-//                       >
-//                         <p className="text-sm leading-relaxed">
-//                           {message.content}
-//                         </p>
-//                       </div>
-//                     )}
-
-//                     {/* Unread indicator */}
-//                     {!message.read && !isYou && (
-//                       <Badge className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 mt-1 rounded-md">
-//                         NEW
-//                       </Badge>
-//                     )}
-//                   </div>
-//                 </div>
-//               );
-//             })
-//           )}
-//         </div>
-
-//         {/* Message Input */}
-//         <div className="border-t border-zinc-200 pt-4 mt-4">
-//           <div className="flex items-end gap-3">
-//             <div className="flex-1">
-//               <textarea
-//                 value={newMessage}
-//                 onChange={(e) => setNewMessage(e.target.value)}
-//                 placeholder="Type your message here..."
-//                 rows={3}
-//                 className="w-full border-2 border-zinc-200 rounded-[14px] px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] resize-none"
-//               />
-//             </div>
-//             <div className="flex flex-col gap-2">
-//               <Button
-//                 variant="outline"
-//                 size="sm"
-//                 className="rounded-[12px] border-2 border-zinc-200 hover:border-zinc-300 px-3 h-9"
-//               >
-//                 <Upload className="w-4 h-4" />
-//               </Button>
-//               <Button
-//                 className="bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-[12px] px-6 h-10 font-semibold text-sm shadow-md"
-//                 onClick={() => {
-//                   if (newMessage.trim()) {
-//                     // In a real app, this would send the message
-//                     console.log("Sending message:", newMessage);
-//                     setNewMessage("");
-//                   }
-//                 }}
-//               >
-//                 <Send className="w-4 h-4 mr-2" />
-//                 Send
-//               </Button>
-//             </div>
-//           </div>
-//           <p className="text-xs text-zinc-500 mt-2">
-//             💡 <strong>Tip:</strong> Be professional and concise in your
-//             communication with the casting team.
-//           </p>
-//         </div>
-//       </DialogContent>
-//     </Dialog>
-//   );
-// }

@@ -1,18 +1,18 @@
 "use client";
 
 import React, { useState, useMemo, useCallback, useEffect } from "react";
-import { Tabs, TabsContent } from "../../ui/tabs";
-import { Card } from "../../ui/card";
+import { Tabs, TabsContent } from "../../../ui/tabs";
+import { Card } from "../../../ui/card";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../ui/select";
+} from "../../../ui/select";
 import { Clock, MessageCircle, TrendingUp, Users } from "lucide-react";
-import { useGetOfferListingsQuery } from "../../lib/api";
-import { useIntersection } from "../../lib/hooks/hooks";
+// import { useGetOfferListingsQuery } from "../../lib/api";
+import { useIntersection } from "../../../lib/hooks/hooks";
 import { InterestCard } from "./InterestCard";
 
 export default function IntrestedInYou() {

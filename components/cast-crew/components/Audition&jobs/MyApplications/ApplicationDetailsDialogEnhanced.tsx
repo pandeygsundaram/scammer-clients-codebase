@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { Card } from "../../ui/card";
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
+import { Card } from "../../../ui/card";
+import { Badge } from "../../../ui/badge";
+import { Button } from "../../../ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "../../ui/dialog";
+} from "../../../ui/dialog";
 import {
   Clock,
   CheckCircle2,
@@ -70,11 +70,11 @@ export function ApplicationDetailsDialogEnhanced({
     }, 2000);
   };
 
-  // const handleAcceptOffer = () => {
-  //   // Call parent handler to update status
-  //   if (onAcceptOffer) {
-  //     onAcceptOffer(application.id);
-  //   }
+  const handleAcceptOffer = () => {
+    // Call parent handler to update status
+    if (onAcceptOffer) {
+      onAcceptOffer(application.id);
+    }
 
     setActionSuccess(
       "Congratulations! Offer accepted. Redirecting to contract signing...",
@@ -91,25 +91,24 @@ export function ApplicationDetailsDialogEnhanced({
       }
     }, 2000);
   };
+  // const handleAddToCalendar = (calendarType: string) => {
+  //   // In a real app, this would generate calendar event
+  //   if (application.callback) {
+  //     const eventDetails = {
+  //       title: `Callback: ${application.productionTitle} - ${application.roleName}`,
+  //       date: application.callback.date,
+  //       time: application.callback.time,
+  //       location: application.callback.address,
+  //       notes: application.callback.notes,
+  //     };
 
-  const handleAddToCalendar = (calendarType: string) => {
-    // In a real app, this would generate calendar event
-    if (application.callback) {
-      const eventDetails = {
-        title: `Callback: ${application.productionTitle} - ${application.roleName}`,
-        date: application.callback.date,
-        time: application.callback.time,
-        location: application.callback.address,
-        notes: application.callback.notes,
-      };
-
-      // Simulate calendar addition
-      setActionSuccess(
-        `Callback added to ${calendarType} successfully! Event: "${eventDetails.title}"`,
-      );
-      setShowCalendarOptions(false);
-    }
-  };
+  //     // Simulate calendar addition
+  //     setActionSuccess(
+  //       `Callback added to ${calendarType} successfully! Event: "${eventDetails.title}"`,
+  //     );
+  //     setShowCalendarOptions(false);
+  //   }
+  // };
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
@@ -239,7 +238,7 @@ export function ApplicationDetailsDialogEnhanced({
                         Location
                       </div>
                       <div className="font-semibold text-[#111827]">
-                        {application.callback.location}
+                        {application.location}
                       </div>
                       <div className="text-xs text-[#6B7280]">
                         {application.callback.address}
@@ -531,7 +530,7 @@ export function ApplicationDetailsDialogEnhanced({
 
               <div className="space-y-3 mb-4">
                 <button
-                  onClick={() => handleAddToCalendar("Google Calendar")}
+                  // onClick={() => handleAddToCalendar("Google Calendar")}
                   className="w-full flex items-center gap-3 p-4 border-2 border-zinc-200 rounded-[12px] hover:border-[#007FFF] hover:bg-zinc-50 transition-all group"
                 >
                   <div className="w-10 h-10 bg-white border border-zinc-200 rounded-lg flex items-center justify-center group-hover:border-[#007FFF]">
@@ -549,7 +548,7 @@ export function ApplicationDetailsDialogEnhanced({
                 </button>
 
                 <button
-                  onClick={() => handleAddToCalendar("Apple Calendar")}
+                  // onClick={() => handleAddToCalendar("Apple Calendar")}
                   className="w-full flex items-center gap-3 p-4 border-2 border-zinc-200 rounded-[12px] hover:border-[#007FFF] hover:bg-zinc-50 transition-all group"
                 >
                   <div className="w-10 h-10 bg-white border border-zinc-200 rounded-lg flex items-center justify-center group-hover:border-[#007FFF]">
@@ -567,7 +566,7 @@ export function ApplicationDetailsDialogEnhanced({
                 </button>
 
                 <button
-                  onClick={() => handleAddToCalendar("Outlook Calendar")}
+                  // onClick={() => handleAddToCalendar("Outlook Calendar")}
                   className="w-full flex items-center gap-3 p-4 border-2 border-zinc-200 rounded-[12px] hover:border-[#007FFF] hover:bg-zinc-50 transition-all group"
                 >
                   <div className="w-10 h-10 bg-white border border-zinc-200 rounded-lg flex items-center justify-center group-hover:border-[#007FFF]">
@@ -705,7 +704,7 @@ export function ApplicationDetailsDialogEnhanced({
                   className="flex-1 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-[12px] h-10 font-semibold shadow-md"
                   onClick={() => {
                     // handleAcceptOffer()
-                    return
+                    return;
                   }}
                 >
                   <CheckCircle2 className="w-4 h-4 mr-2" />

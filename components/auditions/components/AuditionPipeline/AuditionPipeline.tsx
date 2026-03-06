@@ -90,7 +90,7 @@ function AuditionPipelineContent({
     try {
       await updateStatus({
         id: applicationId,
-        audition_status: newStatus,
+        application_status: newStatus,
       }).unwrap();
       setSelectedApplication((prev) =>
         prev?.id === applicationId ? { ...prev, status: newStatus } : prev,

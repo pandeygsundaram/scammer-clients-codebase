@@ -3,13 +3,20 @@
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setActiveTab } from "@/components/cast-crew/redux/castCrewSlice";
 import Alljobs from "./Alljobs";
-import MyApplications from "./MyApplications";
+import { useRouter, useSearchParams } from "next/navigation";
+import MyApplications from "./MyApplications/MyApplications";
 // import InterestCard from "./InterestCard";
-import IntrestedInYou from "./IntrestedInYou";
+import IntrestedInYou from "./IntrestedInYou/IntrestedInYou";
 
 export default function Auditionjobs() {
-  const dispatch = useAppDispatch();
-  const { activeTab } = useAppSelector((state) => state.castCrew);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const activeTab = searchParams.get("tab") || "all-jobs";
+
+  const changeTab = (tab: string) => {
+    router.push(`/cast-crew/audition-jobs?tab=${tab}`);
+  };
 
   return (
     <div className="w-full mx-auto space-y-4 font-sans text-zinc-900">
@@ -44,37 +51,34 @@ export default function Auditionjobs() {
       {/* Main Tabs */}
       <div className="w-full grid grid-flow-col px-1.5 col-span-3 bg-white border items-center border-zinc-200 rounded-md h-auto flex-wrap gap-1 mb-4">
         <button
-          onClick={() => dispatch(setActiveTab("all-jobs"))}
-          className={`px-4 py-2 text-sm font-medium transition-all ${
+          onClick={() => changeTab("all-jobs")}
+          className={`px-4 py-2 text-sm font-medium ${
             activeTab === "all-jobs"
               ? "border-b-2 border-black text-black"
               : "text-zinc-600 hover:bg-zinc-100"
           }`}
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           All Jobs
         </button>
 
         <button
-          onClick={() => dispatch(setActiveTab("interested"))}
-          className={`px-4 py-2 text-sm font-medium transition-all ${
+          onClick={() => changeTab("interested")}
+          className={`px-4 py-2 text-sm font-medium ${
             activeTab === "interested"
               ? "border-b-2 border-black text-black"
               : "text-zinc-600 hover:bg-zinc-100"
           }`}
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           Interested in You
         </button>
 
         <button
-          onClick={() => dispatch(setActiveTab("applications"))}
-          className={`px-4 py-2 text-sm font-medium transition-all ${
+          onClick={() => changeTab("applications")}
+          className={`px-4 py-2 text-sm font-medium ${
             activeTab === "applications"
               ? "border-b-2 border-black text-black"
               : "text-zinc-600 hover:bg-zinc-100"
           }`}
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           My Applications
         </button>
