@@ -95,7 +95,7 @@ export default function Overview({ userData }: any) {
       </section>
 
       {/* Physical Attributes (Cast Only) */}
-      {userData?.user_type === "cast" && (
+      {userData?.user_type === "cast" && userData.physical_attribute?.id && (
         <section>
           <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
             Physical Attributes
@@ -174,8 +174,8 @@ export default function Overview({ userData }: any) {
       )}
 
       {/* Union & Membership */}
-      {userData?.union?.length && (
-        <div className="bg-white border border-zinc-200 rounded-xl shadow-sm">
+      {unions.length > 0 && (
+        <div className="bg-white border-zinc-200 rounded-xl">
           {/* Union Affiliations */}
           {hasUnionData && (
             <section id="union">

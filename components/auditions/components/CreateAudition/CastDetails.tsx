@@ -221,9 +221,9 @@ export default function CastDetails({
           <AccordionContent className="p-4 pt-6">
             {/* 🔽 YOUR EXISTING CODE – UNCHANGED 🔽 */}
             <div>
-              <div className="p-4 bg-purple-50 border-l-4 border-l-purple-600 rounded mb-6">
+              <div className="p-4 bg-cyan-50 border-l-4 border-l-cyan-600 rounded mb-6">
                 <div className="flex gap-2">
-                  <Star className="w-5 h-5 text-purple-600 shrink-0 mt-0.5" />
+                  <Star className="w-5 h-5 text-cyan-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-sm">
                       Physical Requirements & Skills

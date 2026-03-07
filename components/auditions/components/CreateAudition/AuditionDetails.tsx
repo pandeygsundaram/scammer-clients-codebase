@@ -658,7 +658,7 @@ export default function AuditionDetails({
                         value="preview"
                         className="border-t bg-white"
                       >
-                        <AccordionTrigger className="px-3 py-2 hover:no-underline">
+                        <AccordionTrigger className="px-4 py-3 bg-slate-50/50 shadow-sm data-[state=closed]:border-b data-[state=closed]:border-slate-200">
                           <div className="flex items-center gap-2 text-sm">
                             <FileText className="w-4 h-4 text-zinc-500" />
                             <span className="truncate max-w-[220px]">
@@ -675,6 +675,7 @@ export default function AuditionDetails({
                               <X className="h-4 w-4" />
                             </button> */}
                           </div>
+                          <div className="w-full h-[3px] bg-red-500"></div>
                         </AccordionTrigger>
 
                         <AccordionContent className="p-0 space-y-2">

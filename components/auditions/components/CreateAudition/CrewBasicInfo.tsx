@@ -64,6 +64,12 @@ export default function CrewBasicInfo({
   const [softwareMap, setSoftwareMap] = useState<Record<string, any[]>>({});
   const [departments, setDepartments] = useState<any[]>([]);
 
+  const OTHER_DEPARTMENT_ID = "1f6c20f5-06d0-43f5-9588-e7437aec8410";
+  const OTHER_SUBDEPARTMENT_ID = "43ed3090-0e6b-4673-9fef-6429fe9e92d0";
+
+  const isOtherDepartment = formData.department === OTHER_DEPARTMENT_ID;
+  const isOtherSubDepartment = formData.position === OTHER_SUBDEPARTMENT_ID;
+
   const EXPERIENCE_LEVEL = {
     entry_level: "Entry Level / Fresher",
     "0_1_years": "0–1 Years",
@@ -85,27 +91,46 @@ export default function CrewBasicInfo({
   ];
 
   const [activeTab, setActiveTab] = useState("video");
+  const selectedDepartment = useMemo(() => {
+    return departments.find((d) => d.id === formData.department);
+  }, [departments, formData.department]);
 
   useEffect(() => {
+    // const fetchDepartments = async () => {
+    //   try {
+    //     const res: any = await api.getWithParams("/department-list", {
+    //       paginate: false,
+    //     });
+
+    //     console.log("RESSOOOO", res.results);
+
+    //     const map = new Map<string, string>();
+    //     res.forEach((item: any) => {
+    //       if (!map.has(item.id)) {
+    //         map.set(item.id, item.name || item.id);
+    //       }
+    //     });
+
+    //     const list: { id: string; name: string }[] = Array.from(
+    //       map.entries(),
+    //     ).map(([id, name]) => ({
+    //       id,
+    //       name,
+    //     }));
+
+    //     setDepartments(list);
+    //   } catch (err) {
+    //     console.error("Failed to load departments", err);
+    //   }
+    // };
+
     const fetchDepartments = async () => {
       try {
-        const res: any = await api.get("/subdepartment");
-
-        const map = new Map<string, string>();
-        res.forEach((item: any) => {
-          if (!map.has(item.id)) {
-            map.set(item.id, item.name || item.id);
-          }
+        const res: any = await api.getWithParams("/department-list", {
+          paginate: false,
         });
 
-        const list: { id: string; name: string }[] = Array.from(
-          map.entries(),
-        ).map(([id, name]) => ({
-          id,
-          name,
-        }));
-
-        setDepartments(list);
+        setDepartments(res.results); // store full structure
       } catch (err) {
         console.error("Failed to load departments", err);
       }
@@ -163,41 +188,86 @@ export default function CrewBasicInfo({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="department" className="font-semibold">
-            Department <span className="text-red-500">*</span>
-          </Label>
-          <Select
-            value={formData.department}
-            onValueChange={(v) => updateField("department", v)}
-          >
-            <SelectTrigger id="department" className="mt-2">
-              <SelectValue placeholder="Select department" />
-            </SelectTrigger>
+      <div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="department" className="font-semibold">
+              Department <span className="text-red-500">*</span>
+            </Label>
+            <Select
+              value={formData.department}
+              onValueChange={(v) => {
+                updateField("department", v);
+                updateField("position", ""); // reset subdepartment
+              }}
+            >
+              <SelectTrigger id="department" className="mt-2">
+                <SelectValue placeholder="Select department" />
+              </SelectTrigger>
 
-            <SelectContent>
-              {departments.map((dept) => (
-                <SelectItem key={dept.id} value={dept.id}>
-                  {dept.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+              <SelectContent>
+                {departments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.id}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div>
-          <Label htmlFor="position" className="font-semibold">
-            Position / Job Title <span className="text-red-500">*</span>
-          </Label>
-          <Input
-            id="position"
-            placeholder="e.g., Co-Director, Assistant Director"
-            value={formData.position}
-            onChange={(e) => updateField("position", e.target.value)}
-            className="mt-2"
-          />
+          <div>
+            <Label htmlFor="subDepartment" className="font-semibold">
+              Sub Department / Position <span className="text-red-500">*</span>
+            </Label>
+
+            <Select
+              value={formData.position}
+              onValueChange={(v) => updateField("position", v)}
+              disabled={!selectedDepartment}
+            >
+              <SelectTrigger id="subDepartment" className="mt-2">
+                <SelectValue placeholder="Select position" />
+              </SelectTrigger>
+
+              <SelectContent>
+                {selectedDepartment?.sub_departments?.map((sub: any) => (
+                  <SelectItem key={sub.id} value={sub.id}>
+                    {sub.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
+        {(isOtherDepartment || isOtherSubDepartment) && (
+          <div className="grid grid-cols-2 gap-4">
+            {isOtherDepartment && (
+              <div>
+                <Input
+                  className="mt-2"
+                  placeholder="Enter department name"
+                  value={formData.other_department || ""}
+                  onChange={(e) =>
+                    updateField("other_department", e.target.value)
+                  }
+                />
+              </div>
+            )}
+
+            {isOtherSubDepartment && (
+              <div>
+                <Input
+                  className="mt-2"
+                  placeholder="Enter subdepartment name"
+                  value={formData.other_subdepartment || ""}
+                  onChange={(e) =>
+                    updateField("other_subdepartment", e.target.value)
+                  }
+                />
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
