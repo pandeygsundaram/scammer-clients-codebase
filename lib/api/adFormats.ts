@@ -1,4 +1,4 @@
-// lib/api/adFormats.ts - UPDATED WITH BETTER LOGGING
+// lib/api/adFormats.ts
 
 import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
@@ -14,10 +14,14 @@ export interface AdFormat {
   price: number;
   format_type: "standard" | "custom";
   image?: string;
+  images?: string[];           // Normalized array from ad_format_image or single image
+  ad_format_image?: string[];  // Raw field from backend
+  tagline?: string | null;
   media_type?: string;
   newspaper_id?: string;
   newspaper?: string;
   custom_dimensions?: Array<{
+    id?: string;
     length: number;
     width: number;
     image?: string;
@@ -26,22 +30,25 @@ export interface AdFormat {
   created_at?: string;
   updated_at?: string;
 }
+
 type MediaType = "newsagency" | "magazine";
 
 export interface AdFormatCreateNormal {
   name: string;
+  tagline?: string;
   category: string;
   dimensions: string;
   area_sq_cm: number;
   price: number;
   format_type: "standard";
-  image?: File | null;
+  images?: File[];   // ✅ up to 3 images
 }
 
 export interface AdFormatCreateCustom {
   category: string;
   price: number;
   format_type: "custom";
+  images?: File[];   // ✅ up to 3 shared images for the whole custom format
   custom_dimensions: Array<{
     length: number;
     width: number;
@@ -53,12 +60,33 @@ export type AdFormatCreate = AdFormatCreateNormal | AdFormatCreateCustom;
 
 export interface AdFormatUpdate {
   name?: string;
+  tagline?: string;
   category?: string;
   dimensions?: string;
   area_sq_cm?: number;
   price?: number;
   format_type?: "standard" | "custom";
-  image?: File | null;
+  images?: File[];
+}
+
+// ── Helper: build a clean images array from any raw format object ─────────────
+// FIX: ad_format_image from the API is often [] (empty array), which is truthy,
+// so we MUST check .length > 0 before trusting it — otherwise we never fall back
+// to the single `image` URL field.
+function normalizeImages(format: any): string[] {
+  const urls: string[] = [];
+  // Primary: ad_format_image array — backend returns [{id, image}, ...] objects
+  if (Array.isArray(format.ad_format_image) && format.ad_format_image.length > 0) {
+    format.ad_format_image.forEach((entry: any) => {
+      // entry is either a string URL or an object {id, image}
+      const url = typeof entry === 'string' ? entry : entry?.image;
+      if (url) urls.push(url);
+    });
+    if (urls.length > 0) return urls;
+  }
+  // Fallback: single `image` field
+  if (format.image) urls.push(format.image);
+  return urls;
 }
 
 export const adFormatsAPI = {
@@ -73,8 +101,10 @@ export const adFormatsAPI = {
       console.log('🔍 Fetching ad formats...');
 
       const urls = [
-         `${API_ENDPOINTS.adFormat.getAll}?media_type=${mediaType}&page_size=100`,
-  `${API_ENDPOINTS.adFormat.getAll}?media_type=${mediaType}`,
+        `${API_ENDPOINTS.adFormat.getAll}?media_type=${mediaType}&page_size=200`,
+        `${API_ENDPOINTS.adFormat.getAll}?media_type=${mediaType}&page_size=100`,
+        `${API_ENDPOINTS.adFormat.getAll}?media_type=${mediaType}`,
+        `${API_ENDPOINTS.adFormat.getAll}?page_size=200`,  // no media_type filter — get ALL
         API_ENDPOINTS.adFormat.getAll,
       ];
 
@@ -127,20 +157,49 @@ export const adFormatsAPI = {
             console.log('📦 First format full structure:', JSON.stringify(formats[0], null, 2));
             console.log('📦 Format details:');
             formats.forEach((f, i) => {
-              console.log(`  ${i + 1}. ${f.name || 'Unnamed'} - type: ${f.format_type || 'none'}, media_type: ${f.media_type || 'none'}, has_custom_dims: ${!!f.custom_dimensions}`);
+              console.log(
+                `  ${i + 1}. ${f.name || 'Unnamed'} - type: ${f.format_type || 'none'}, ` +
+                `media_type: ${f.media_type || 'none'}, ` +
+                `has_custom_dims: ${!!f.custom_dimensions}, ` +
+                `tagline: "${(f as any).tagline || 'none'}", ` +
+                `ad_format_image count: ${Array.isArray((f as any).ad_format_image) ? (f as any).ad_format_image.length : 0}, ` +
+                `image: ${(f as any).image ? 'yes' : 'no'}`
+              );
             });
           }
 
-          // Process dimensions
+          // Process dimensions and normalize format_type
           const processedFormats = formats.map((format) => {
-            if (format.dimensions && !format.length_cm && !format.width_cm) {
+            const normalizedType =
+              (format.format_type?.toLowerCase() as "standard" | "custom") || "standard";
+
+            let length_cm = format.length_cm;
+            let width_cm = format.width_cm;
+
+            if (format.dimensions && !length_cm && !width_cm) {
               const parts = format.dimensions.split("*");
               if (parts.length === 2) {
-                const [length, width] = parts.map((v) => parseFloat(v.trim()));
-                return { ...format, length_cm: length, width_cm: width };
+                length_cm = parseFloat(parts[0]);
+                width_cm = parseFloat(parts[1]);
               }
             }
-            return format;
+
+            // ✅ FIX: properly build images array — empty [] is truthy, must check .length
+            const images = normalizeImages(format);
+
+            console.log(
+              `📸 Format "${format.name || format.id}" → images resolved: ${images.length} ` +
+              `(ad_format_image: ${Array.isArray(format.ad_format_image) ? format.ad_format_image.length : 'n/a'}, ` +
+              `image field: ${format.image ? format.image : 'none'})`
+            );
+
+            return {
+              ...format,
+              format_type: normalizedType,
+              length_cm,
+              width_cm,
+              images, // Normalized images array
+            };
           });
 
           console.log(`✅ Returning ${processedFormats.length} processed formats`);
@@ -186,6 +245,12 @@ export const adFormatsAPI = {
 
     if (format.format_type === "standard") {
       formData.append("name", format.name);
+
+      // ✅ Tagline support
+      if (format.tagline) {
+        formData.append("tagline", format.tagline);
+      }
+
       formData.append("category", format.category);
       formData.append("dimensions", format.dimensions);
       formData.append("area_sq_cm", format.area_sq_cm.toString());
@@ -193,25 +258,37 @@ export const adFormatsAPI = {
       formData.append("format_type", format.format_type);
       formData.append("media_type", mediaType);
 
-      if (format.image) {
-        formData.append("image", format.image);
+      // Backend accepts images[0], images[1], images[2]
+      if (format.images && format.images.length > 0) {
+        format.images.forEach((img, i) => {
+          if (img) formData.append(`images[${i}]`, img);
+        });
       }
 
       console.log('📤 Creating standard format:', {
         name: format.name,
+        tagline: format.tagline || 'none',
         category: format.category,
         dimensions: format.dimensions,
         area_sq_cm: format.area_sq_cm,
         price: format.price,
         format_type: format.format_type,
-        media_type: "newsagency",
-        has_image: !!format.image,
+        media_type: mediaType,
+        images_count: format.images?.filter(img => img !== null).length || 0,
       });
+
     } else {
       formData.append("category", format.category);
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
-      formData.append("media_type", "newsagency");
+      formData.append("media_type", mediaType);
+
+      // Backend accepts images[0], images[1], images[2]
+      if (format.images && format.images.length > 0) {
+        format.images.forEach((img, i) => {
+          if (img) formData.append(`images[${i}]`, img);
+        });
+      }
 
       format.custom_dimensions.forEach((dim, index) => {
         formData.append(
@@ -231,14 +308,25 @@ export const adFormatsAPI = {
         category: format.category,
         price: format.price,
         format_type: format.format_type,
-        media_type: "newsagency",
+        media_type: mediaType,
+        images_count: format.images?.length || 0,
         custom_dimensions_count: format.custom_dimensions.length,
         custom_dimensions: format.custom_dimensions.map(d => ({ length: d.length, width: d.width })),
       });
     }
 
     console.log('🚀 Sending request to:', API_ENDPOINTS.adFormat.create);
-    
+
+    // ── DEBUG: log every field being sent in FormData ──────────────────────────
+    console.log('📋 FormData contents:');
+    for (const [key, value] of (formData as any).entries()) {
+      if (value instanceof File) {
+        console.log(`  [${key}] FILE: name="${value.name}" size=${value.size} type="${value.type}"`);
+      } else {
+        console.log(`  [${key}] = "${value}"`);
+      }
+    }
+
     const response = await fetch(API_ENDPOINTS.adFormat.create, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
@@ -250,15 +338,15 @@ export const adFormatsAPI = {
     if (!response.ok) {
       let error;
       const contentType = response.headers.get('content-type');
-      
+
       if (contentType && contentType.includes('application/json')) {
-        error = await response.json().catch(() => ({ 
-          message: `HTTP ${response.status}: ${response.statusText}` 
+        error = await response.json().catch(() => ({
+          message: `HTTP ${response.status}: ${response.statusText}`
         }));
       } else {
         const textError = await response.text();
-        error = { 
-          message: textError || `HTTP ${response.status}: ${response.statusText}` 
+        error = {
+          message: textError || `HTTP ${response.status}: ${response.statusText}`
         };
       }
 
@@ -310,7 +398,7 @@ export const adFormatsAPI = {
     if (result?.data) {
       console.log("📦 Response data type:", typeof result.data);
       console.log("📦 Response data keys:", Object.keys(result.data || {}));
-      
+
       if (Object.keys(result.data).length > 0) {
         console.log("📦 Created format details:", {
           id: result.data.id,
@@ -321,6 +409,8 @@ export const adFormatsAPI = {
           category: result.data.category,
           custom_dimensions: result.data.custom_dimensions,
           price: result.data.price,
+          tagline: result.data.tagline,
+          ad_format_image: result.data.ad_format_image,
         });
       } else {
         console.warn("⚠️ Backend returned empty data object - format created but details not returned");
@@ -333,11 +423,29 @@ export const adFormatsAPI = {
     return createdFormat;
   },
 
-  async update(id: string | number, format: AdFormatUpdate): Promise<AdFormat> {
-    return apiRequest<AdFormat>(API_ENDPOINTS.adFormat.update(id), {
+  async update(id: string | number, formData: FormData): Promise<AdFormat> {
+    const token = await getAuthToken();
+
+    console.log('🔄 Updating format:', id);
+
+    const response = await fetch(API_ENDPOINTS.adFormat.update(id), {
       method: "PATCH",
-      body: JSON.stringify(format),
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
     });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      console.error('❌ Format update failed:', error);
+      throw new Error(error.message || error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Format updated successfully!');
+    console.log('📦 Updated format:', JSON.stringify(result?.data || result, null, 2));
+    return result?.data || result;
   },
 
   async delete(id: string | number): Promise<void> {

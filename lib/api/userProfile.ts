@@ -197,8 +197,8 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
     // OTT Streaming
     'OTT Streaming': [{ id: 'ott', label: 'OTT Streaming', href: '/workspace/ott' }],
 
-    // Digital Services
-    'Digital Paid Service': [{ id: 'digital', label: 'Digital Ads', href: '/workspace/digital' }],
+    // ✅ CHANGED: Digital Paid Service → /workspace/paid-ads (was /workspace/digital)
+    'Digital Paid Service': [{ id: 'paid-ads', label: 'Paid Ads', href: '/workspace/paid-ads' }],
 
     // Cinema Hall
     'Cinema Hall': [{ id: 'cinema', label: 'Cinema Hall', href: '/workspace/cinema' }],
