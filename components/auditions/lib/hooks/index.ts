@@ -202,6 +202,7 @@ export const useAuditionTab = () => {
 
   return { setAuditionTab };
 };
+
 export async function handleForm(
   payload: any,
   selectedTalent: string,
@@ -283,8 +284,9 @@ export type AuditionListItem = {
   created_at?: string;
 };
 
-
-export function normalizeAuditionDetailToListItem(detail: any): AuditionListItem {
+export function normalizeAuditionDetailToListItem(
+  detail: any,
+): AuditionListItem {
   return {
     id: detail.id,
 
@@ -299,8 +301,7 @@ export function normalizeAuditionDetailToListItem(detail: any): AuditionListItem
     title: detail.title,
 
     // normalize experience_level (API gives enum)
-    experience_level:
-      detail.experience_requirements.experience_level.name,
+    experience_level: detail.experience_requirements.experience_level.name,
 
     num_of_opening: detail.num_of_opening,
     description: detail.description ?? null,
@@ -345,7 +346,9 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
 
     characterName: apiData.title,
     role_category: apiData.role_category?.id ?? null,
-
+    other_department: "",
+    other_subdepartment: "",
+    internship_category: "",
     experienceLevel: apiData.experience_level ?? "",
     numberOfOpenings: apiData.num_of_opening ?? 0,
     characterDescription: apiData.description ?? "",
@@ -401,11 +404,13 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     actingSkills:
       apiData.skill_requirements?.acting_skills?.map((s: any) => s.name) ?? [],
     physicalSkills:
-      apiData.skill_requirements?.physical_skills?.map((s: any) => s.name) ?? [],
+      apiData.skill_requirements?.physical_skills?.map((s: any) => s.name) ??
+      [],
     musicalSkills:
       apiData.skill_requirements?.musical_skills?.map((s: any) => s.name) ?? [],
     languageFluency:
-      apiData.skill_requirements?.language_skills?.map((l: any) => l.name) ?? [],
+      apiData.skill_requirements?.language_skills?.map((l: any) => l.name) ??
+      [],
 
     intimacyLevel: apiData.content_requirements?.intimacy_level?.name ?? "",
     nudityLevel: apiData.content_requirements?.nudity_level?.name ?? "",
@@ -436,4 +441,3 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     },
   };
 }
-

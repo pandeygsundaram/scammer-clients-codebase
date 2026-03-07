@@ -102,11 +102,17 @@ type Department = {
 
 export default function TalentDatabase() {
   const [talents, setTalents] = useState<any[]>([]);
+  console.log("TALENTS", talents);
 
   async function fetchDepartments(): Promise<Department[]> {
     const res: any = await api.get("/department");
     return res;
   }
+
+  // Search
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedType, setSelectedType] = useState("All");
+  // const [selectedCity, setSelectedCity] = useState("All");
 
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isDeptLoading, setIsDeptLoading] = useState(false);
@@ -377,42 +383,18 @@ export default function TalentDatabase() {
     }
   }, []);
 
-  // const filteredTalents = talents.filter((talent) => {
-  //   const matchesSearch =
-  //     talent.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  //     talent.skills.some((skill) =>
-  //       skill.toLowerCase().includes(searchTerm.toLowerCase()),
-  //     );
+  const filteredTalents = useMemo(() => {
+    return talents.filter((talent) => {
+      const query = searchQuery.toLowerCase();
 
-  //   const matchesType = filterType === "all" || talent.type === filterType;
-  //   const matchesDepartment =
-  //     filterDepartment === "all" || talent.department === filterDepartment;
-  //   const matchesSubcategory =
-  //     filterSubcategory === "all" || talent.department === filterSubcategory;
-  //   const matchesContacted =
-  //     !showContactedOnly || contactedIds.includes(talent.id);
-
-  //   return (
-  //     matchesSearch &&
-  //     matchesType &&
-  //     matchesDepartment &&
-  //     matchesSubcategory &&
-  //     matchesContacted
-  //   );
-  // });
-
-  const filteredTalents = talents.filter((t) => {
-    if (filterDepartment !== "all" && t.department_id !== filterDepartment)
-      return false;
-
-    if (
-      filterSubcategory !== "all" &&
-      t.sub_department_id !== filterSubcategory
-    )
-      return false;
-
-    return true;
-  });
+      return (
+        (!query ||
+          talent.screen_name?.toLowerCase().includes(query) ||
+          talent.city?.toLowerCase().includes(query)) &&
+        (selectedType === "All" || talent.user_type === selectedType)
+      );
+    });
+  }, [talents, searchQuery, selectedType]);
 
   const handleAddTalent = () => {
     if (!newTalentForm.name || !newTalentForm.location) {
@@ -642,9 +624,17 @@ export default function TalentDatabase() {
   useEffect(() => {
     if (!data?.results) return;
 
-    setTalents((prev) =>
-      page === 1 ? data.results : [...prev, ...data.results],
-    );
+    setTalents((prev) => {
+      if (page === 1) return data.results;
+
+      const existingIds = new Set(prev.map((t) => t.id));
+
+      const newItems = data.results.filter(
+        (item: any) => !existingIds.has(item.id),
+      );
+
+      return [...prev, ...newItems];
+    });
   }, [data, page]);
 
   // Reset pagination when filters change
@@ -654,10 +644,10 @@ export default function TalentDatabase() {
   }, [searchTerm, filterType, filterDepartment, filterSubcategory]);
 
   const loadMore = useCallback(() => {
-    if (!isFetching && data?.links?.next) {
-      setPage((p) => p + 1);
-    }
-  }, [isFetching, data?.links.next]);
+    if (isFetching || !data?.links?.next) return;
+
+    setPage((prev) => prev + 1);
+  }, [isFetching, data?.links?.next]);
 
   const loadMoreRef = useIntersection(loadMore);
 
@@ -671,6 +661,7 @@ export default function TalentDatabase() {
           <h2 className="text-2xl font-semibold text-zinc-900">
             Talent Database
           </h2>
+          <h2>{talents && talents.length}</h2>
           <p className="text-sm text-zinc-500 mt-0.5">
             Browse and manage all cast and crew profiles
           </p>
@@ -709,12 +700,18 @@ export default function TalentDatabase() {
             {/* First Row: Search, Cast Filter, Active Chats, Grid/List */}
             <div className="flex gap-3 items-center">
               <div className="flex-1 relative min-w-[250px]">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
+                <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                {/* <Input
                   placeholder="Search by name or skills..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 h-10"
+                /> */}
+                <Input
+                  placeholder="Search by name, city, location..."
+                  value={searchQuery}
+                  className="pl-8"
+                  onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
               <Select value={filterType} onValueChange={setFilterType}>
@@ -971,13 +968,13 @@ export default function TalentDatabase() {
       {/* Talent Grid/List */}
       {viewMode === "grid" ? (
         <GridCard
-          talents={talents}
+          talents={filteredTalents}
           setSelectedTalent={setSelectedTalent}
           isLoading={isLoading}
         />
       ) : (
         <ListCard
-          talents={talents}
+          talents={filteredTalents}
           setSelectedTalent={setSelectedTalent}
           isLoading={isLoading}
         />
