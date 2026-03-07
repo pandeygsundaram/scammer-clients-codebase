@@ -1,4 +1,3 @@
-// components/layout/TopBar.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -37,7 +36,6 @@ const poppins = Poppins({
   display: "swap",
 });
 
-// Filter options data
 const locationOptions = [
   "All Location",
   "Mumbai",
@@ -62,7 +60,6 @@ const sortOptions = [
   "Newest",
 ];
 
-// Page name mapping
 const pageNames: Record<string, string> = {
   "/overview": "Overview",
   "/script-writing": "Script Writing",
@@ -106,15 +103,12 @@ interface TopBarProps {
   onSortChange?: (sort: string) => void;
 }
 
-// ✅ Helper: check if a string looks like an email
 const isEmail = (str?: string | null): boolean =>
   str ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str.trim()) : false;
 
-// ✅ Helper: check if a string looks like a phone number
 const isPhoneNumber = (str?: string | null): boolean =>
   str ? /^[\d+\-\s()]{7,15}$/.test(str.trim()) : false;
 
-// ✅ Helper: extract a display name from an email address
 const nameFromEmail = (email: string): string =>
   email
     .split("@")[0]
@@ -152,35 +146,24 @@ export function TopBar({
   const [searchQuery, setSearchQuery] = useState("");
   const [showUserMenu, setShowUserMenu] = useState(false);
 
-  // ✅ Internal user profile state — fetched from API for consistency with ScriptTopbar
   const {
     name: displayName,
     email: displayEmail,
     role: displayRole,
   } = useResolvedUser(userName ?? undefined);
 
-  // Dropdown states
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [selectedLocation, setSelectedLocation] = useState("All Location");
   const [selectedLanguage, setSelectedLanguage] = useState("All Language");
   const [selectedFormat, setSelectedFormat] = useState("All Format");
   const [selectedSort, setSelectedSort] = useState("Popular");
-
-  // Active filters for display
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
 
-  // ✅ Fetch user profile from API — same source as ScriptTopbar uses via session
-
-  // ✅ Final display values: API profile > props > defaults
-  // This ensures consistency with ScriptTopbar which also gets data from the session/API
-
   const userInitial = (displayName?.trim()?.[0] ?? "U").toUpperCase();
-
   const displayPageName = pageName || pageNames[pathname] || "Project";
   const displayMovieName = movieName || "Project";
   const dispatch = useAppDispatch();
 
-  // Scroll behavior
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
@@ -196,7 +179,6 @@ export function TopBar({
     return () => window.removeEventListener("scroll", handleScroll);
   }, [lastScrollY]);
 
-  // Close user menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
@@ -297,18 +279,24 @@ export function TopBar({
     onSearch?.(value);
   };
 
-  // ✅ Logout — same as ScriptTopbar
- const handleLogout = async () => {
-  try {
-    setShowUserMenu(false);
+  // ✅ ONLY CHANGE: save route to cookie before logout
+  const handleLogout = async () => {
+    try {
+      setShowUserMenu(false);
 
-    await handleSignOut();          // ✅ same as ScriptTopbar
-    router.push("/auth/login");     // ✅ same as ScriptTopbar
-  } catch (e) {
-    console.error("Logout error", e);
-    router.push("/auth/login");
-  }
-};
+      const currentPath = window.location.pathname;
+      if (currentPath.startsWith('/workspace') || currentPath.startsWith('/script')) {
+        document.cookie = `last_visited_route=${encodeURIComponent(currentPath)}; path=/; max-age=${60 * 60 * 24 * 30}`;
+      }
+
+      await handleSignOut();
+      router.push("/auth/login");
+    } catch (e) {
+      console.error("Logout error", e);
+      router.push("/auth/login");
+    }
+  };
+
   /*
    * ============================================================
    * Z-INDEX HIERARCHY (keep in sync across all components):
@@ -386,7 +374,6 @@ export function TopBar({
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
             </button>
 
-            {/* ✅ User menu — now shows same data as ScriptTopbar */}
             <div className="relative user-menu-container">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
@@ -427,7 +414,6 @@ export function TopBar({
                       transition={{ duration: 0.15 }}
                       className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-card border border-border rounded-lg shadow-lg py-2 z-[48]"
                     >
-                      {/* ✅ Dropdown header — shows name + email (matching ScriptTopbar) */}
                       <div className="px-4 py-3 border-b border-border">
                         <div className="text-sm font-semibold text-foreground">
                           {displayName}
@@ -577,7 +563,6 @@ export function TopBar({
                   onToggle={() => handleDropdownToggle("location")}
                   onSelect={(value) => handleSelect("location", value)}
                 />
-
                 <FilterDropdown
                   label={selectedLanguage}
                   options={languageOptions}
@@ -585,7 +570,6 @@ export function TopBar({
                   onToggle={() => handleDropdownToggle("language")}
                   onSelect={(value) => handleSelect("language", value)}
                 />
-
                 <FilterDropdown
                   label={selectedFormat}
                   options={formatOptions}
@@ -593,7 +577,6 @@ export function TopBar({
                   onToggle={() => handleDropdownToggle("format")}
                   onSelect={(value) => handleSelect("format", value)}
                 />
-
                 <FilterDropdown
                   label={selectedSort}
                   options={sortOptions}

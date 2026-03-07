@@ -135,7 +135,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
             <h3 className="font-semibold text-[20px] leading-tight text-foreground mb-1 truncate" style={{ fontWeight: 600 }}>
               {newspaper.name}
             </h3>
-            <p className="text-[14px] font-normal text-muted-foreground font-[#717182] line-clamp-1 mb-3" style={{ fontWeight: 400 }}>
+            <p className="text-sm font-normal text-muted-foreground line-clamp-1" style={{ fontWeight: 400 }}>
               {newspaper.description || `${formatDisplay} publication with extensive reach`}
             </p>
             
@@ -225,24 +225,24 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
       </div>
 
       {/* Card Body */}
-      <div className="p-4 flex flex-col flex-1 min-w-0">
+     <div className="pt-4 pb-4 pl-4 pr-0 flex flex-col flex-1 min-w-0 gap-3">
         {/* Title Section */}
-        <div className="mb-3">
+        <div className="">
           <h3 className="font-semibold text-base leading-tight text-foreground mb-0.5 line-clamp-1" style={{ fontWeight: 600 }}>
             {newspaper.name}
           </h3>
-          <p className="text-slate-800 line-clamp-2 font-semibold leading-snug text-[12px]" style={{ fontWeight: 400 }}>
+          <p className="text-[#717182] line-clamp-2 font-semibold leading-snug text-[12px]" style={{ fontWeight: 400 }}>
             {newspaper.description || `${formatDisplay} publication with extensive reach`}
           </p>
         </div>
 
         {/* Metrics Grid - 2 Columns */}
-        <div className="grid grid-cols-2 gap-y-2.5 gap-x-3 mb-3">
+        <div className="grid grid-cols-2 gap-y-2.5 gap-x-3">
           <div className="flex flex-col min-w-0">
-            <span className="text-slate-700 text-[10px] mb-0.5 font-normal uppercase tracking-wide">
+            <span className="text-slate-700 text-[12px] mb-0.5 font-normal uppercase tracking-wide">
               Readership
             </span>
-            <span className="text-foreground font-medium text-xs leading-tight line-clamp-1">
+            <span className="text-foreground font-medium text-[14px] leading-tight line-clamp-1">
               {safeString(newspaper.readership, 'N/A')}
             </span>
           </div>
@@ -273,10 +273,10 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
         </div>
 
         {/* Separator */}
-        <div className="h-px w-full bg-border/50 mb-3" />
+        <div className="h-px w-full bg-border/50" />
 
         {/* Footer */}
-        <div className="mt-auto flex items-end justify-between gap-2">
+       <div className="mt-auto flex items-center gap-12">
           <div className="flex flex-col gap-0.5 min-w-0">
             <span className="text-muted-foreground text-[10px] font-medium uppercase tracking-wide">
               Starting from
@@ -295,9 +295,9 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
               e.stopPropagation();
               onViewDetails(newspaper);
             }}
-            className="rounded-lg px-4 h-9 font-medium shadow-sm transition-all flex-shrink-0 mb-2 bg-[#4880FF] hover:bg-[#3d6fe6] text-white flex items-center gap-1.5 text-sm whitespace-nowrap text-[12px]"
+            className="h-[36px] px-4 rounded-[10px] bg-[#4880FF] hover:bg-[#3d6fe6] text-white text-[12px] font-medium shadow-sm  flex items-center justify-center gap-1 transition-all flex-shrink-0"
           >
-            View Details <ArrowRight className="w-3.5 h-3.5" />
+            View Details <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>
