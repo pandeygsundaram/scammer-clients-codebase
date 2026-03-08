@@ -630,17 +630,17 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                   <span className="text-[10px] text-center font-bold text-zinc-400 uppercase tracking-wider">
                     {p.month}
                   </span>
-                  <span className="text-xl font-semibold text-zinc-900 leading-none">
+                  <span className="text-2xl font-bold text-zinc-900 leading-none">
                     {p.year}
                   </span>
                 </div>
 
                 {/* INFO */}
                 <div className="flex-1 px-6">
-                  <h3 className="text-lg font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
+                  <h3 className="text-xl font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
                     {p.title}
                   </h3>
-                  <div className="flex flex-wrap font-medium text-sm items-center gap-x-1">
+                  <div className="flex flex-wrap font-semibold text-sm items-center gap-x-1">
                     <p className="text-zinc-500">{p.projectType}</p>
                     <span className="text-gray-500 text-sm">•</span>
                     <p className="text-zinc-500">{p.role}</p>
@@ -650,14 +650,14 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                 {/* META */}
                 <div className="flex items-center mr-6">
                   <div className="text-right flex flex-col items-end">
-                    <span className="block text-xs font-semibold text-zinc-900 leading-tight">
+                    <span className="block text-sm font-bold text-zinc-900 leading-tight">
                       {p.productionHouse}
                     </span>
-                    <span className="block text-[10px] text-zinc-400 font-medium uppercase tracking-wide mt-1">
+                    <span className="block text-[10px] text-zinc-400 font-bold uppercase tracking-wide mt-1">
                       {p.status}
                     </span>
 
-                    <button className="flex items-center gap-1.5 mt-1.5 text-xs font-medium text-[#007FFF] hover:text-[#0066CC] transition-colors group/link">
+                    <button className="flex items-center gap-1.5 mt-1.5 text-xs font-semibold text-[#007FFF] hover:text-[#0066CC] transition-colors group/link">
                       <span>Watch</span>
                       <ExternalLink className="h-3 w-3 transition-transform group-hover/link:translate-x-0.5" />
                     </button>

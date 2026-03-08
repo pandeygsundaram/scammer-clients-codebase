@@ -120,10 +120,10 @@ export function CrewTechnicalSkillsSection({
   /* -------------------- UI -------------------- */
 
   return (
-    <div className="space-y-6 px-5 pt-6">
+    <div className="space-y-6 px-6 pt-6">
       {/* SELECTED SOFTWARE */}
       {formData.software_experience?.length > 0 && (
-        <div className="p-3 border-b rounded">
+        <div className="pb-3 border-b rounded">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-zinc-700">
               Selected Software ({formData.software_experience.length})
