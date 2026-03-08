@@ -6,6 +6,16 @@ type AuditionParams = {
   viewMode: "productions" | "roles";
 };
 
+type OfferListingParams = {
+    page?: number;
+    status?: string;
+};
+
+type UpdateOfferStatusPayload = {
+    id: string;
+    formData: FormData; // for file upload support
+};
+
 export const auditionApiCastCrew = createApi({
   reducerPath: "auditionApiCastCrew",
   baseQuery: fakeBaseQuery(),
@@ -30,4 +40,7 @@ export const auditionApiCastCrew = createApi({
   }),
 });
 
+// export const { useGetAuditionsQuery,
+//     useGetOfferListingsQuery,
+//     useUpdateOfferStatusMutation, } = auditionApiCastCrew;
 export const { useGetAuditionsQuery } = auditionApiCastCrew;

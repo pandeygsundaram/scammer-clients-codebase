@@ -79,6 +79,8 @@ export function PhysicalAttributesSection({
     fetchAttributes();
   }, []);
 
+  console.log("Physical Attributes Form Data:", formData);
+
   return (
     <div className="space-y-6 px-5 pt-6">
       {/* Basic Measurements */}
