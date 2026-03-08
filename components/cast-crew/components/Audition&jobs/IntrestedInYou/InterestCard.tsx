@@ -1,27 +1,8 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+"use client";
+
 import {
   AlertTriangle,
+  Badge,
   Briefcase,
   Calendar,
   Check,
@@ -40,6 +21,27 @@ import {
   Zap,
 } from "lucide-react";
 import { useState } from "react";
+import { Card } from "../../../ui/card";
+import { Button } from "../../../ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
+import { Label } from "../../../ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../../ui/select";
+import { Textarea } from "../../../ui/textarea";
+import { Input } from "../../../ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../../../ui/dialog";
 
 // Interest Card Component
 export const InterestCard = ({
@@ -197,10 +199,7 @@ export const InterestCard = ({
                     <div className="font-bold text-zinc-900">
                       {interest.role}
                     </div>
-                    <Badge
-                      variant="secondary"
-                      className="bg-zinc-100 text-zinc-600 text-[10px] px-2 py-0.5 rounded border border-zinc-200"
-                    >
+                    <Badge className="bg-zinc-100 text-zinc-600 text-[10px] px-2 py-0.5 rounded border border-zinc-200">
                       {interest.roleType}
                     </Badge>
                   </div>
@@ -575,10 +574,7 @@ export const InterestCard = ({
                                           <h4 className="text-sm font-bold text-zinc-900">
                                             {interest.role}
                                           </h4>
-                                          <Badge
-                                            variant="outline"
-                                            className="text-[10px] font-semibold text-zinc-600 border-zinc-300"
-                                          >
+                                          <Badge className="text-[10px] font-semibold text-zinc-600 border-zinc-300">
                                             Lead
                                           </Badge>
                                         </div>
@@ -685,7 +681,7 @@ export const InterestCard = ({
                                   PERSONAL MESSAGE
                                 </h4>
                                 <p className="text-xs text-zinc-700 leading-relaxed">
-                                  {`"${interest.description}"`}
+                                  &quot;{interest.description}&quot;
                                 </p>
                               </div>
                             </div>
@@ -796,7 +792,7 @@ export const InterestCard = ({
                                     </div>
                                     <Textarea
                                       value={acceptMessage}
-                                      onChange={(e) =>
+                                      onChange={(e: any) =>
                                         setAcceptMessage(e.target.value)
                                       }
                                       placeholder="Type your response here... Be professional and concise."
@@ -825,7 +821,7 @@ export const InterestCard = ({
                                     </div>
                                     <Input
                                       value={acceptAttachmentLink}
-                                      onChange={(e) =>
+                                      onChange={(e: any) =>
                                         setAcceptAttachmentLink(e.target.value)
                                       }
                                       placeholder="https://drive.google.com/... or https://dropbox.com/..."
@@ -998,7 +994,6 @@ export const InterestCard = ({
                                         {personalStaffOptions.map((staff) => (
                                           <Badge
                                             key={staff}
-                                            variant="outline"
                                             onClick={() =>
                                               toggleRequirement(staff)
                                             }
@@ -1030,7 +1025,6 @@ export const InterestCard = ({
                                         {facilitiesOptions.map((facility) => (
                                           <Badge
                                             key={facility}
-                                            variant="outline"
                                             onClick={() =>
                                               toggleRequirement(facility)
                                             }
@@ -1061,23 +1055,11 @@ export const InterestCard = ({
                                       <span className="font-bold">
                                         Counter Offer Selected
                                       </span>{" "}
-                                      {`- "You're proposing"`}
+                                      - You&apos;re proposing
                                       {counterAmount &&
-                                        ` ₹${counterAmount} ${
-                                          counterRateType === "perday"
-                                            ? "per day"
-                                            : counterRateType === "perweek"
-                                              ? "per week"
-                                              : counterRateType === "permonth"
-                                                ? "per month"
-                                                : "total"
-                                        }`}
+                                        ` ₹${counterAmount} ${counterRateType === "perday" ? "per day" : counterRateType === "perweek" ? "per week" : counterRateType === "permonth" ? "per month" : "total"}`}
                                       {selectedRequirements.length > 0 &&
-                                        ` with ${selectedRequirements.length} additional requirement${
-                                          selectedRequirements.length > 1
-                                            ? "s"
-                                            : ""
-                                        }`}
+                                        ` with ${selectedRequirements.length} additional requirement${selectedRequirements.length > 1 ? "s" : ""}`}
                                     </p>
                                   </div>
 
