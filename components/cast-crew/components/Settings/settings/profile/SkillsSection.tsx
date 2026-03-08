@@ -169,6 +169,8 @@ export function SkillsSection({
         />
       </div>
 
+      <Separator />
+
       {/* Acting Techniques & Skills */}
       {userType !== "crew" && (
         <SkillSection

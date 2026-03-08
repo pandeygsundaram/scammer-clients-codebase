@@ -32,7 +32,7 @@ export function SelectField({
   return (
     <div className="space-y-2">
       <label className="text-sm font-semibold text-zinc-700">{label}</label>
-      <span className="text-red-500"> *</span>
+      {label && <span className="text-red-500"> *</span>}
 
       <Select {...props} disabled={disabled}>
         <SelectTrigger
