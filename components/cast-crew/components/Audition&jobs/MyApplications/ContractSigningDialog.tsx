@@ -235,12 +235,12 @@ export default function ContractSigningDialog({
                         })}
                       </p>
                       <p>
-                        Between: {application.productionCompany} ("Producer")
+                        Between: {application.productionCompany} (&ldquo;Producer&rdquo;)
                       </p>
-                      <p>And: [Your Name] ("Artist")</p>
+                      <p>And: [Your Name] (&ldquo;Artist&rdquo;)</p>
                       <p className="pt-2">
-                        WHEREAS the Producer is engaged in the production of "
-                        {application.productionTitle}"...
+                        WHEREAS the Producer is engaged in the production of &ldquo;
+                        {application.productionTitle}&rdquo;...
                       </p>
                       <p className="text-zinc-400">
                         [Additional contract text would appear here...]
@@ -467,7 +467,7 @@ export default function ContractSigningDialog({
                 Contract Signed Successfully!
               </h3>
               <p className="text-zinc-600 mb-6 max-w-md mx-auto">
-                Your contract has been signed and submitted. You'll receive a
+                Your contract has been signed and submitted. You&apos;ll receive a
                 confirmation email with a copy of the signed contract within 24
                 hours.
               </p>
