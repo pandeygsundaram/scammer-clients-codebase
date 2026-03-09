@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Inter } from "next/font/google";
-import { Plus, X, Upload, Info, Save, Edit2 } from "lucide-react";
+import { Plus, X, Upload, Info, Save, Image as ImageIcon } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
@@ -22,6 +22,7 @@ interface CustomDimension {
   length: string;
   width: string;
   image: File | null;
+  imagePreview?: string;
 }
 
 type MediaType = "newsagency" | "magazine";
@@ -33,6 +34,8 @@ interface AdFormatFormProps {
   mediaType?: MediaType;
 }
 
+const MAX_IMAGES = 3;
+
 export default function AdFormatForm({
   onSuccess,
   editingFormat,
@@ -43,24 +46,34 @@ export default function AdFormatForm({
   const [formData, setFormData] = useState({
     format_type: "standard" as "standard" | "custom",
     name: "",
+    tagline: "",
     length_cm: "",
     width_cm: "",
     base_price: "",
     category: "",
-    image: null as File | null,
+    images: [] as File[],
+    imagePreviews: [] as string[],
   });
 
   const [customDimensions, setCustomDimensions] = useState<CustomDimension[]>([]);
   const [customPrice, setCustomPrice] = useState("25");
+  const [tempLength, setTempLength] = useState("");
+  const [tempWidth, setTempWidth] = useState("");
   const [area, setArea] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [tempImage, setTempImage] = useState<File | null>(null);
+  // Existing image URLs from the server (shown when editing — not File objects)
+  const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
+  const [tempImagePreview, setTempImagePreview] = useState<string | null>(null);
 
-  // ── Populate form when editingFormat changes ─────────────────
+  // Custom format also supports up to 3 shared images
+  const [customImages, setCustomImages] = useState<File[]>([]);
+  const [customImagePreviews, setCustomImagePreviews] = useState<string[]>([]);
+
   useEffect(() => {
     if (!editingFormat) return;
 
-    // Resolve category ID regardless of shape
     let categoryId = "";
     if (editingFormat.category && typeof editingFormat.category === "object") {
       categoryId = (editingFormat.category as any).id || "";
@@ -68,31 +81,41 @@ export default function AdFormatForm({
       categoryId = editingFormat.category;
     }
 
-    // ── BUG FIX 1: normalise format_type — backend may return "Standard" (capital) ──
     const ftype = (editingFormat.format_type || "").toLowerCase() as "standard" | "custom";
+
+    // Pre-populate existing image URLs so user sees them (and we keep them if no new upload)
+    const existingImgs: string[] = [];
+    if ((editingFormat as any).images?.length > 0) {
+      existingImgs.push(...(editingFormat as any).images.filter(Boolean));
+    } else if ((editingFormat as any).image) {
+      existingImgs.push((editingFormat as any).image);
+    }
+    setExistingImageUrls(existingImgs);
 
     if (ftype === "standard") {
       setFormData({
         format_type: "standard",
         name: editingFormat.name || "",
+        tagline: (editingFormat as any).tagline || "",
         length_cm: editingFormat.length_cm?.toString() || "",
         width_cm: editingFormat.width_cm?.toString() || "",
-        // ── BUG FIX 2: backend stores price in `price`, not `base_price` for standard too ──
         base_price: (editingFormat.base_price ?? editingFormat.price ?? "").toString(),
         category: categoryId,
-        image: null,
+        images: [],
+        imagePreviews: [],
       });
     } else {
       setFormData({
         format_type: "custom",
         name: "",
+        tagline: "",
         length_cm: "",
         width_cm: "",
         base_price: "",
         category: categoryId,
-        image: null,
+        images: [],
+        imagePreviews: [],
       });
-      // price field on the parent record = price per sq cm for custom
       setCustomPrice((editingFormat.price ?? "25").toString());
 
       if (editingFormat.custom_dimensions && editingFormat.custom_dimensions.length > 0) {
@@ -152,7 +175,6 @@ export default function AdFormatForm({
     }
   };
 
-  // Auto-calculate area
   useEffect(() => {
     if (formData.format_type === "standard") {
       const l = parseFloat(formData.length_cm) || 0;
@@ -161,30 +183,82 @@ export default function AdFormatForm({
     }
   }, [formData.length_cm, formData.width_cm, formData.format_type]);
 
-  const handleAddCustomDimension = () =>
-    setCustomDimensions([...customDimensions, { length: "", width: "", image: null }]);
+  // ── Image helpers ─────────────────────────────────────────────────────────────
+  const handleStandardImageAdd = (files: FileList | null) => {
+    if (!files) return;
+    const remaining = MAX_IMAGES - formData.images.length;
+    if (remaining <= 0) { toast.error(`Maximum ${MAX_IMAGES} images allowed`); return; }
+    const toAdd = Array.from(files).slice(0, remaining);
+    const newPreviews = toAdd.map((f) => URL.createObjectURL(f));
+    setFormData((p) => ({
+      ...p,
+      images: [...p.images, ...toAdd],
+      imagePreviews: [...p.imagePreviews, ...newPreviews],
+    }));
+  };
+
+  const handleStandardImageRemove = (index: number) => {
+    setFormData((p) => ({
+      ...p,
+      images: p.images.filter((_, i) => i !== index),
+      imagePreviews: p.imagePreviews.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleCustomSharedImageAdd = (files: FileList | null) => {
+    if (!files) return;
+    const remaining = MAX_IMAGES - customImages.length;
+    if (remaining <= 0) { toast.error(`Maximum ${MAX_IMAGES} images allowed`); return; }
+    const toAdd = Array.from(files).slice(0, remaining);
+    const newPreviews = toAdd.map((f) => URL.createObjectURL(f));
+    setCustomImages((p) => [...p, ...toAdd]);
+    setCustomImagePreviews((p) => [...p, ...newPreviews]);
+  };
+
+  const handleCustomSharedImageRemove = (index: number) => {
+    setCustomImages((p) => p.filter((_, i) => i !== index));
+    setCustomImagePreviews((p) => p.filter((_, i) => i !== index));
+  };
+
+  // ── Dimension helpers ─────────────────────────────────────────────────────────
+  const handleAddDimensionEntry = () => {
+    if (!tempLength || !tempWidth) return;
+    setCustomDimensions([
+      ...customDimensions,
+      {
+        length: tempLength,
+        width: tempWidth,
+        image: tempImage,
+        imagePreview: tempImagePreview || undefined,
+      },
+    ]);
+    setTempLength("");
+    setTempWidth("");
+    setTempImage(null);
+    setTempImagePreview(null);
+  };
 
   const handleRemoveCustomDimension = (index: number) =>
     setCustomDimensions(customDimensions.filter((_, i) => i !== index));
-
-  const handleCustomDimensionChange = (index: number, field: keyof CustomDimension, value: any) => {
-    const updated = [...customDimensions];
-    updated[index] = { ...updated[index], [field]: value };
-    setCustomDimensions(updated);
-  };
 
   const resetForm = () => {
     setFormData({
       format_type: "standard",
       name: "",
+      tagline: "",
       length_cm: "",
       width_cm: "",
       base_price: "",
       category: categories[0]?.id || "",
-      image: null,
+      images: [],
+      imagePreviews: [],
     });
     setCustomDimensions([]);
     setCustomPrice("25");
+    setCustomImages([]);
+    setCustomImagePreviews([]);
+    setTempLength("");
+    setTempWidth("");
     onCancelEdit?.();
   };
 
@@ -193,13 +267,10 @@ export default function AdFormatForm({
     setLoading(true);
 
     try {
-      // ── BUG FIX 3: normalise again at submit time in case the select was not touched ──
       const ftype = formData.format_type.toLowerCase() as "standard" | "custom";
 
       if (editingFormat) {
-        // ────────── UPDATE ──────────
         if (ftype === "standard") {
-          // Standard update via FormData (backend expects multipart, same as create)
           const length = parseFloat(formData.length_cm);
           const width = parseFloat(formData.width_cm);
           const price = parseFloat(formData.base_price);
@@ -212,15 +283,23 @@ export default function AdFormatForm({
           const token = await getAuthToken();
           const fd = new FormData();
           fd.append("name", formData.name);
+          if (formData.tagline) fd.append("tagline", formData.tagline);
           fd.append("category", formData.category);
           fd.append("dimensions", `${length}*${width}`);
           fd.append("area_sq_cm", (length * width).toString());
           fd.append("price", price.toString());
           fd.append("format_type", "standard");
           fd.append("media_type", mediaType);
-          if (formData.image) fd.append("image", formData.image);
-
-          console.log("📤 Updating standard format via FormData:", editingFormat.id);
+          // New files take priority; if none selected, keep existing via URL field
+          if (formData.images.length > 0) {
+            formData.images.forEach((img, i) => fd.append(`images[${i}]`, img));
+            console.log('📤 Sending', formData.images.length, 'new image(s) as images[0..n]');
+          } else if (existingImageUrls.length > 0) {
+            fd.append('existing_image', existingImageUrls[0]);
+            console.log('📤 Keeping existing image URL:', existingImageUrls[0]);
+          } else {
+            console.log('📤 No image to send');
+          }
 
           const response = await fetch(API_ENDPOINTS.adFormat.update(editingFormat.id), {
             method: "PATCH",
@@ -236,7 +315,6 @@ export default function AdFormatForm({
           toast.success("Format updated successfully!");
 
         } else {
-          // Custom update via FormData
           const pricePerSqCm = parseFloat(customPrice);
           if (isNaN(pricePerSqCm) || pricePerSqCm <= 0) {
             toast.error("Please enter a valid price per sq cm");
@@ -247,7 +325,6 @@ export default function AdFormatForm({
             return;
           }
 
-          // Validate all dims have values
           const invalidDim = customDimensions.find(
             (d) => !d.length || !d.width || isNaN(parseFloat(d.length)) || isNaN(parseFloat(d.width))
           );
@@ -258,21 +335,20 @@ export default function AdFormatForm({
 
           const token = await getAuthToken();
           const fd = new FormData();
-          fd.append("category", formData.category);
+          const defaultCategory = categories[0]?.id || "";
+          fd.append("category", defaultCategory);
           fd.append("price", pricePerSqCm.toString());
           fd.append("format_type", "custom");
           fd.append("media_type", mediaType);
+          customImages.forEach((img, i) => fd.append(`images[${i}]`, img));
 
           customDimensions.forEach((dim, i) => {
             fd.append(`custom_dimensions[${i}][length]`, dim.length);
             fd.append(`custom_dimensions[${i}][width]`, dim.width);
-            // ── BUG FIX 5: backend requires price per dimension = area * rate ──
-            const dimPrice = parseFloat(dim.length) * parseFloat(dim.width) * pricePerSqCm;
-            fd.append(`custom_dimensions[${i}][price]`, dimPrice.toString());
+            // Do NOT send price — backend calculates it from length * width * base price
             if (dim.image) fd.append(`custom_dimensions[${i}][image]`, dim.image);
           });
 
-          console.log("📤 Updating custom format:", editingFormat.id);
           const response = await fetch(API_ENDPOINTS.adFormat.update(editingFormat.id), {
             method: "PATCH",
             headers: { Authorization: `Bearer ${token}` },
@@ -291,7 +367,6 @@ export default function AdFormatForm({
         setTimeout(() => onSuccess?.(), 500);
 
       } else {
-        // ────────── CREATE ──────────
         if (ftype === "standard") {
           if (!formData.category || !formData.name || !formData.base_price) {
             toast.error("Please fill all required fields");
@@ -301,31 +376,30 @@ export default function AdFormatForm({
           await adFormatsAPI.create({
             format_type: "standard",
             name: formData.name,
+            tagline: formData.tagline || undefined,
             category: formData.category,
             dimensions: `${formData.length_cm}*${formData.width_cm}`,
             area_sq_cm: parseFloat(formData.length_cm) * parseFloat(formData.width_cm),
             price: parseFloat(formData.base_price),
-            image: formData.image,
+            images: formData.images.length > 0 ? formData.images : [],
           });
 
           toast.success("Format added successfully!");
           setFormData({
             format_type: "standard",
             name: "",
+            tagline: "",
             length_cm: "",
             width_cm: "",
             base_price: "",
             category: categories[0]?.id || "",
-            image: null,
+            images: [],
+            imagePreviews: [],
           });
 
         } else {
           if (customDimensions.length === 0) {
             toast.error("Please add at least one dimension");
-            return;
-          }
-          if (!formData.category) {
-            toast.error("Please select a category");
             return;
           }
 
@@ -335,7 +409,6 @@ export default function AdFormatForm({
             return;
           }
 
-          // Validate dims
           const invalidDim = customDimensions.find(
             (d) => !d.length || !d.width || isNaN(parseFloat(d.length)) || isNaN(parseFloat(d.width))
           );
@@ -344,19 +417,19 @@ export default function AdFormatForm({
             return;
           }
 
-          // ── BUG FIX 6: pass per-dimension price to API create too ──
           const token = await getAuthToken();
           const fd = new FormData();
-          fd.append("category", formData.category);
+          const defaultCategory = categories[0]?.id || "";
+          fd.append("category", defaultCategory);
           fd.append("price", pricePerSqCm.toString());
           fd.append("format_type", "custom");
           fd.append("media_type", mediaType);
+          customImages.forEach((img, i) => fd.append(`images[${i}]`, img));
 
           customDimensions.forEach((dim, i) => {
             fd.append(`custom_dimensions[${i}][length]`, dim.length);
             fd.append(`custom_dimensions[${i}][width]`, dim.width);
-            const dimPrice = parseFloat(dim.length) * parseFloat(dim.width) * pricePerSqCm;
-            fd.append(`custom_dimensions[${i}][price]`, dimPrice.toString());
+            // Do NOT send price — backend calculates it from length * width * base price
             if (dim.image) fd.append(`custom_dimensions[${i}][image]`, dim.image);
           });
 
@@ -374,7 +447,11 @@ export default function AdFormatForm({
           toast.success("Custom format added successfully!");
           setCustomDimensions([]);
           setCustomPrice("25");
-          setFormData((p) => ({ ...p, category: categories[0]?.id || "" }));
+          setCustomImages([]);
+          setCustomImagePreviews([]);
+          setTempLength("");
+          setTempWidth("");
+          setFormData((p) => ({ ...p, category: categories[0]?.id || "", images: [], imagePreviews: [] }));
         }
 
         setTimeout(() => onSuccess?.(), 500);
@@ -388,6 +465,89 @@ export default function AdFormatForm({
   };
 
   const isStandard = formData.format_type.toLowerCase() === "standard";
+  const priceNum = parseFloat(customPrice) || 0;
+
+  // ── Reusable multi-image uploader ─────────────────────────────────────────────
+  const MultiImageUploader = ({
+    images,
+    previews,
+    onAdd,
+    onRemove,
+    label = "Format Images",
+  }: {
+    images: File[];
+    previews: string[];
+    onAdd: (files: FileList | null) => void;
+    onRemove: (index: number) => void;
+    label?: string;
+  }) => (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <label className="block text-sm font-semibold text-slate-700">{label}</label>
+        <span className="text-xs text-slate-400">{images.length}/{MAX_IMAGES} uploaded</span>
+      </div>
+
+      {/* Uploaded previews */}
+      {previews.length > 0 && (
+        <div className="flex gap-2 flex-wrap">
+          {previews.map((src, i) => (
+            <div key={i} className="relative w-20 h-20 rounded-lg border border-slate-200 overflow-hidden group">
+              <img src={src} alt={`preview-${i}`} className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => onRemove(i)}
+                className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <X className="w-2.5 h-2.5" />
+              </button>
+              <div className="absolute bottom-0 left-0 right-0 bg-black/40 text-white text-[9px] text-center py-0.5">
+                {i + 1}/{MAX_IMAGES}
+              </div>
+            </div>
+          ))}
+
+          {/* Add more slot */}
+          {images.length < MAX_IMAGES && (
+            <div className="relative w-20 h-20 rounded-lg border-2 border-dashed border-slate-200 hover:border-[#4880FF] transition-colors cursor-pointer flex items-center justify-center bg-slate-50">
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => onAdd(e.target.files)}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              />
+              <div className="flex flex-col items-center gap-0.5">
+                <Plus className="w-4 h-4 text-slate-400" />
+                <span className="text-[9px] text-slate-400">Add</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Empty upload area */}
+      {previews.length === 0 && (
+        <div className="relative border-2 border-dashed border-slate-200 rounded-xl p-6 hover:bg-slate-50 hover:border-[#4880FF]/50 transition-all cursor-pointer group text-center overflow-hidden">
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => onAdd(e.target.files)}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+          />
+          <div className="pointer-events-none flex flex-col items-center gap-2">
+            <div className="h-10 w-10 rounded-full bg-[#F0F5FF] flex items-center justify-center">
+              <Upload className="h-5 w-5 text-[#4880FF]" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-700">Click to upload images</p>
+              <p className="text-xs text-slate-400 mt-0.5">Up to {MAX_IMAGES} images · SVG, PNG, JPG or GIF</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden ${inter.className}`}>
@@ -444,8 +604,8 @@ export default function AdFormatForm({
 
         <AnimatePresence mode="wait">
           {isStandard ? (
+            /* ─────────────────── STANDARD ─────────────────── */
             <motion.div key="standard" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-4">
-              {/* Format Name */}
               <div className="space-y-2">
                 <label className="block text-sm font-semibold text-slate-800">Format Name</label>
                 <input
@@ -458,7 +618,20 @@ export default function AdFormatForm({
                 />
               </div>
 
-              {/* Length / Width */}
+              {/* Tagline */}
+              <div className="space-y-2">
+                <label className="block text-sm font-semibold text-slate-800">
+                  Tagline <span className="text-slate-400 font-normal text-xs">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., Prime front-page visibility"
+                  value={formData.tagline}
+                  onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
+                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all font-normal"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="block text-sm font-semibold text-slate-700">Length (cm)</label>
@@ -482,7 +655,6 @@ export default function AdFormatForm({
                 </div>
               </div>
 
-              {/* Area / Base Price */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="block text-sm font-semibold text-slate-700">Area (sq cm)</label>
@@ -504,149 +676,242 @@ export default function AdFormatForm({
                   />
                 </div>
               </div>
+
+              {/* Existing images from server (edit mode) */}
+              {existingImageUrls.length > 0 && formData.images.length === 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm font-semibold text-slate-700">Current Image</label>
+                    <button
+                      type="button"
+                      onClick={() => setExistingImageUrls([])}
+                      className="text-xs text-red-500 hover:text-red-700 underline"
+                    >
+                      Remove &amp; upload new
+                    </button>
+                  </div>
+                  <div className="flex gap-2 flex-wrap">
+                    {existingImageUrls.map((url, i) => (
+                      <div key={i} className="relative w-20 h-20 rounded-lg border border-slate-200 overflow-hidden">
+                        <img src={url} alt={`existing-${i}`} className="w-full h-full object-cover" />
+                        <div className="absolute bottom-0 left-0 right-0 bg-black/40 text-white text-[9px] text-center py-0.5">Saved</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-400">Image saved on server. Upload a new one to replace it.</p>
+                </div>
+              )}
+
+              {/* New image upload — shown when no existing image or user cleared it */}
+              {(existingImageUrls.length === 0 || formData.images.length > 0) && (
+                <MultiImageUploader
+                  images={formData.images}
+                  previews={formData.imagePreviews}
+                  onAdd={handleStandardImageAdd}
+                  onRemove={handleStandardImageRemove}
+                  label="Format Images (Optional)"
+                />
+              )}
             </motion.div>
 
           ) : (
+            /* ─────────────────── CUSTOM ─────────────────── */
             <motion.div key="custom" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
+
               {/* Price per sq cm */}
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-slate-700">Price per Square Centimeter (₹/sq cm)</label>
-                <input
-                  type="number" step="0.01" placeholder="25"
-                  value={customPrice}
-                  onChange={(e) => setCustomPrice(e.target.value)}
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
-                  required
-                />
-                <p className="text-xs text-slate-500">Used to auto-calculate each dimension&apos;s price</p>
+              <div className="flex items-center justify-between bg-[#F0F5FF] p-3 rounded-lg border border-[#D6E4FF]">
+                <label className="text-sm font-semibold text-slate-700">Set a Base Price</label>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-500">₹</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="25"
+                    value={customPrice}
+                    onChange={(e) => setCustomPrice(e.target.value)}
+                    className="w-20 h-8 rounded-md border border-[#D6E4FF] bg-white px-2 text-sm text-[#4880FF] font-semibold focus:outline-none focus:ring-2 focus:ring-[#4880FF] text-center"
+                  />
+                  <span className="text-xs font-medium text-[#4880FF]">/ sq cm</span>
+                </div>
               </div>
 
-              {/* Dimensions list */}
-              <div className="space-y-3">
-                {customDimensions.map((dim, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    className="bg-white rounded-lg p-4 border border-slate-200 shadow-sm"
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm font-semibold text-slate-700">Dimension {index + 1}</span>
-                      <button type="button" onClick={() => handleRemoveCustomDimension(index)} className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <input
-                        type="number" step="0.01" placeholder="Length (cm)"
-                        value={dim.length}
-                        onChange={(e) => handleCustomDimensionChange(index, "length", e.target.value)}
-                        className="flex h-10 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
-                        required
-                      />
-                      <input
-                        type="number" step="0.01" placeholder="Width (cm)"
-                        value={dim.width}
-                        onChange={(e) => handleCustomDimensionChange(index, "width", e.target.value)}
-                        className="flex h-10 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
-                        required
-                      />
-                    </div>
-                    {dim.length && dim.width && customPrice && (
-                      <div className="mt-3 pt-3 border-t border-slate-100">
-                        <p className="text-xs text-slate-500">
-                          Area: {(parseFloat(dim.length) * parseFloat(dim.width)).toFixed(2)} sq cm
-                          <span className="mx-2">•</span>
-                          Price: ₹{(parseFloat(dim.length) * parseFloat(dim.width) * parseFloat(customPrice)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
-                        </p>
+              {/* Multi-image upload for custom (shared across all dimensions) */}
+              <MultiImageUploader
+                images={customImages}
+                previews={customImagePreviews}
+                onAdd={handleCustomSharedImageAdd}
+                onRemove={handleCustomSharedImageRemove}
+                label="Format Images (Optional · shared across all dimensions)"
+              />
+
+              {/* Input row: Length + Width + per-dimension image + Add button */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide">Add Dimension</label>
+                <div className="grid grid-cols-3 gap-3 items-end">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs text-slate-400">Length (cm)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="e.g. 36"
+                      value={tempLength}
+                      onChange={(e) => setTempLength(e.target.value)}
+                      className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs text-slate-400">Width (cm)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="e.g. 25"
+                      value={tempWidth}
+                      onChange={(e) => setTempWidth(e.target.value)}
+                      className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
+                    />
+                  </div>
+
+                  {/* Per-dimension image */}
+                  <div className="relative h-11 w-full">
+                    {!tempImage ? (
+                      <>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setTempImage(file);
+                            if (file) setTempImagePreview(URL.createObjectURL(file));
+                          }}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                        />
+                        <div className="h-11 w-full rounded-md border border-dashed border-slate-300 bg-slate-100 hover:border-[#4880FF] hover:bg-white transition-all flex items-center justify-center gap-2 text-sm text-slate-600">
+                          <Upload className="w-4 h-4 text-[#4880FF]" />
+                          <span className="text-xs">Dim Image</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="h-11 w-full rounded-md border border-slate-200 bg-slate-50 flex items-center justify-between px-2">
+                        <img src={tempImagePreview!} alt="preview" className="h-8 w-8 object-cover rounded" />
+                        <button
+                          type="button"
+                          onClick={() => { setTempImage(null); setTempImagePreview(null); }}
+                          className="text-red-500"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
                       </div>
                     )}
-                  </motion.div>
-                ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddDimensionEntry}
+                  disabled={!tempLength || !tempWidth}
+                  className="w-full h-11 bg-[#4880FF] hover:bg-[#3b6acc] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-md flex items-center justify-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Dimension
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleAddCustomDimension}
-                className="w-full h-11 border-2 border-dashed border-slate-300 rounded-lg text-slate-600 font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors flex items-center justify-center gap-2"
-              >
-                <Plus className="w-5 h-5" />
-                Add Dimension
-              </button>
+              {/* Dimensions table */}
+              {customDimensions.length > 0 && (
+                <div className="border border-slate-200 rounded-lg overflow-hidden">
+                  <div className="bg-slate-50 px-4 py-2.5 grid grid-cols-[1fr_1fr_1fr_1fr_1fr_40px] gap-3 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                    <div>Length</div>
+                    <div>Width</div>
+                    <div>Area</div>
+                    <div>Price</div>
+                    <div>Image</div>
+                    <div></div>
+                  </div>
+
+                  <div className="divide-y divide-slate-100 max-h-52 overflow-y-auto">
+                    {customDimensions.map((dim, index) => {
+                      const l = parseFloat(dim.length) || 0;
+                      const w = parseFloat(dim.width) || 0;
+                      const dimArea = l * w;
+                      const dimPrice = dimArea * priceNum;
+
+                      return (
+                        <div
+                          key={index}
+                          className="px-4 py-3 grid grid-cols-[1fr_1fr_1fr_1fr_1fr_40px] gap-3 items-center hover:bg-slate-50/50 transition-colors"
+                        >
+                          <div className="text-sm text-slate-700 font-medium">{dim.length ? `${dim.length} cm` : "—"}</div>
+                          <div className="text-sm text-slate-700 font-medium">{dim.width ? `${dim.width} cm` : "—"}</div>
+                          <div className="text-sm text-slate-500">{dimArea > 0 ? `${dimArea.toFixed(1)} cm²` : "—"}</div>
+                          <div className="text-sm font-semibold text-slate-900">
+                            {dimPrice > 0 ? `₹${dimPrice.toLocaleString("en-IN", { maximumFractionDigits: 0 })}` : "—"}
+                          </div>
+                          <div className="flex items-center justify-center">
+                            {dim.imagePreview ? (
+                              <img src={dim.imagePreview} alt="dim" className="h-10 w-10 object-cover rounded border" />
+                            ) : (
+                              <span className="text-xs text-slate-400">—</span>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCustomDimension(index)}
+                              className="w-7 h-7 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="bg-slate-50 px-4 py-2.5 border-t border-slate-200 flex items-center justify-between">
+                    <span className="text-xs text-slate-500">Total dimensions:</span>
+                    <span className="text-xs font-semibold text-slate-900">{customDimensions.length}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Empty state */}
+              {customDimensions.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-8 border-2 border-dashed border-slate-200 rounded-lg text-slate-400 bg-slate-50/50">
+                  <Plus size={20} className="mb-2 opacity-50" />
+                  <p className="text-xs font-medium">No dimensions added yet</p>
+                  <p className="text-xs mt-0.5 text-slate-400">Enter length & width above and click +</p>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Category */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">Category</label>
-          <div className="relative">
-            <select
-              value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-              className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none disabled:opacity-50 font-normal"
-              required
-              disabled={categoriesLoading}
-            >
-              {categoriesLoading && <option value="">Loading categories...</option>}
-              {!categoriesLoading && categories.length === 0 && <option value="">No categories available</option>}
-              {!categoriesLoading && categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>{cat.name}</option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-              <svg className="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-              </svg>
-            </div>
-          </div>
-          {!categoriesLoading && categories.length === 0 && (
-            <p className="text-xs text-red-500">⚠️ Failed to load categories. Please refresh.</p>
-          )}
-        </div>
-
-        {/* Image — standard only, create only */}
-        {isStandard && !editingFormat && (
+        {/* Category — standard only */}
+        {isStandard && (
           <div className="space-y-2">
-            <label className="block text-sm font-semibold text-slate-700">Format Image (Optional)</label>
-            {!formData.image ? (
-              <div className="relative border-2 border-dashed border-slate-200 rounded-xl p-8 hover:bg-slate-50 hover:border-[#4880FF]/50 transition-all cursor-pointer group text-center">
-                <input
-                  type="file" accept="image/*"
-                  onChange={(e) => setFormData({ ...formData, image: e.target.files?.[0] || null })}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  id="format-image"
-                />
-                <label htmlFor="format-image" className="cursor-pointer">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="h-12 w-12 rounded-full bg-[#F0F5FF] flex items-center justify-center group-hover:bg-white group-hover:shadow-md transition-all">
-                      <Upload className="h-6 w-6 text-[#4880FF]" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-700 group-hover:text-[#4880FF] transition-colors">Click to upload image</p>
-                      <p className="text-xs text-slate-400 mt-1">SVG, PNG, JPG or GIF</p>
-                    </div>
-                  </div>
-                </label>
+            <label className="block text-sm font-semibold text-slate-700">Category</label>
+            <div className="relative">
+              <select
+                value={formData.category}
+                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none disabled:opacity-50 font-normal"
+                required
+                disabled={categoriesLoading}
+              >
+                {categoriesLoading && <option value="">Loading categories...</option>}
+                {!categoriesLoading && categories.length === 0 && <option value="">No categories available</option>}
+                {!categoriesLoading && categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                <svg className="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                  <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+                </svg>
               </div>
-            ) : (
-              <div className="relative rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-lg bg-[#F0F5FF] flex items-center justify-center">
-                      <Upload className="h-5 w-5 text-[#4880FF]" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-700">{formData.image.name}</p>
-                      <p className="text-xs text-slate-500">{(formData.image.size / 1024).toFixed(2)} KB</p>
-                    </div>
-                  </div>
-                  <button type="button" onClick={() => setFormData({ ...formData, image: null })} className="p-2 text-slate-400 hover:text-red-600 transition-colors">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
+            </div>
+            {!categoriesLoading && categories.length === 0 && (
+              <p className="text-xs text-red-500">⚠️ Failed to load categories. Please refresh.</p>
             )}
           </div>
         )}
@@ -661,16 +926,28 @@ export default function AdFormatForm({
             className="flex-1 h-11 bg-[#4880FF] hover:bg-[#3b6acc] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-md flex items-center justify-center gap-2"
           >
             {loading ? (
-              <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />{editingFormat ? "Updating..." : "Adding..."}</>
+              <>
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                {editingFormat ? "Updating..." : "Adding..."}
+              </>
             ) : editingFormat ? (
               <><Save className="w-4 h-4" />Update Format</>
             ) : (
-              <><Plus className="w-4 h-4" />{!isStandard ? `Add ${customDimensions.length} Custom Dimension${customDimensions.length !== 1 ? "s" : ""}` : "Add Format"}</>
+              <>
+                <Plus className="w-4 h-4" />
+                {!isStandard
+                  ? `Add ${customDimensions.length} Custom Dimension${customDimensions.length !== 1 ? "s" : ""}`
+                  : "Add Format"}
+              </>
             )}
           </motion.button>
 
           {editingFormat && (
-            <button type="button" onClick={resetForm} className="h-11 px-4 border border-slate-200 rounded-md text-sm text-slate-600 hover:bg-slate-50 font-medium transition-colors">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="h-11 px-4 border border-slate-200 rounded-md text-sm text-slate-600 hover:bg-slate-50 font-medium transition-colors"
+            >
               Cancel
             </button>
           )}
