@@ -202,6 +202,7 @@ export const useAuditionTab = () => {
 
   return { setAuditionTab };
 };
+
 export async function handleForm(
   payload: any,
   selectedTalent: string,
@@ -345,7 +346,9 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
 
     characterName: apiData.title,
     role_category: apiData.role_category?.id ?? null,
-
+    other_department: "",
+    other_subdepartment: "",
+    internship_category: "",
     experienceLevel: apiData.experience_level ?? "",
     numberOfOpenings: apiData.num_of_opening ?? 0,
     characterDescription: apiData.description ?? "",

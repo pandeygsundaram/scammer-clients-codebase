@@ -29,6 +29,7 @@ import {
 import { STATUS_OPTIONS } from "./constants";
 import type { PipelineApplication } from "./types";
 import { mapRawToPipelineApplication } from "../../lib/utils/audition";
+import Link from "next/link";
 
 export interface ApplicationDetailModalProps {
   subapplication: any | null;
@@ -131,34 +132,34 @@ export function ApplicationDetailModal({
             <h4 className="mb-3">Portfolio & Materials</h4>
             <div className="space-y-2">
               {application.portfolioLink && (
-                <a
+                <Link
                   href={application.portfolioLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
                 >
                   <ExternalLink className="w-4 h-4" /> View Portfolio
-                </a>
+                </Link>
               )}
               {application.videoLink && (
-                <a
+                <Link
                   href={application.videoLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
                 >
                   <Video className="w-4 h-4" /> Watch Showreel
-                </a>
+                </Link>
               )}
               {application.resume && (
-                <a
+                <Link
                   href={application.resume}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
                 >
                   <FileText className="w-4 h-4" /> Download Resume
-                </a>
+                </Link>
               )}
               {!application.portfolioLink &&
                 !application.videoLink &&

@@ -17,6 +17,10 @@ import {
   ChevronRight,
   Copy,
   ExternalLink,
+  Facebook,
+  Instagram,
+  Link,
+  Linkedin,
   Mail,
   MapPin,
   MessageSquare,
@@ -27,6 +31,7 @@ import {
   Star,
   UserCog,
   X,
+  Youtube,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { Label } from "../ui/label";
@@ -83,6 +88,8 @@ export default function TalentProfile({
   const [orientedGallery, setOrientedGallery] = useState<
     { image: string; orientation: "portrait" | "landscape"; index: number }[]
   >([]);
+
+  console.log("USER DATAAAAA", userData);
 
   useEffect(() => {
     if (!userData?.gallery?.length) return;
@@ -147,6 +154,25 @@ export default function TalentProfile({
     return [...main, ...gallery].filter(Boolean);
   }, [userData]);
 
+  const visiblePortraits = portraitPhotos.slice(0, 4); // first row
+  const visibleLandscapes = landscapePhotos.slice(0, 2); // second row
+
+  const getVisibleThumbnails = () => {
+    const total = lightboxImages.length;
+    const offsets = [-2, -1, 0, 1, 2];
+
+    return offsets.map((offset) => {
+      const index = (currentPhotoIndex + offset + total) % total;
+
+      return {
+        src: lightboxImages[index],
+        index,
+        offset,
+      };
+    });
+  };
+
+  const hasMorePhotos = portraitPhotos.length > 4 || landscapePhotos.length > 2;
   return (
     <Sheet
       open={!!userData}
@@ -190,6 +216,24 @@ export default function TalentProfile({
                     alt={`Gallery photo ${currentPhotoIndex + 1}`}
                     className="max-w-full max-h-full object-contain select-none"
                   />
+                  {/* Mac Dock Style Thumbnail Strip */}
+                  {lightboxImages.length > 1 && (
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-end gap-3 px-4 py-2 bg-black/40 backdrop-blur rounded-xl">
+                      {getVisibleThumbnails().map((item, i) => {
+                        const isCenter = item.offset === 0;
+
+                        return (
+                          <img
+                            key={i}
+                            src={item.src}
+                            onClick={() => setCurrentPhotoIndex(item.index)}
+                            className={`cursor-pointer rounded-sm object-cover transition-all duration-300 
+            ${isCenter ? "w-10 h-10 scale-110 ring-1 ring-white" : "w-10 h-10 opacity-80 hover:opacity-100"}`}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {lightboxImages.length > 1 && (
                     <button
@@ -238,15 +282,15 @@ export default function TalentProfile({
                   />
                 </div>
 
-                {/* Photo Gallery Grid */}
+                {/* Photo Gallery */}
                 <div className="flex-1 space-y-2">
-                  {/* Portrait / Full Body Shots */}
-                  {portraitPhotos.length > 0 && (
+                  {/* Row 1 - Portrait */}
+                  {visiblePortraits.length > 0 && (
                     <div className="grid grid-cols-4 gap-2">
-                      {portraitPhotos.map((img: any, i: number) => (
+                      {visiblePortraits.map((img: any, i: number) => (
                         <div
                           key={`portrait-${i}`}
-                          className="aspect-[3/4] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
+                          className="aspect-[3/4] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF]"
                           onClick={() => {
                             setCurrentPhotoIndex(img.index);
                             setIsLightboxOpen(true);
@@ -262,13 +306,13 @@ export default function TalentProfile({
                     </div>
                   )}
 
-                  {/* Landscape Shots */}
-                  {landscapePhotos.length > 0 && (
+                  {/* Row 2 - Landscape */}
+                  {visibleLandscapes.length > 0 && (
                     <div className="grid grid-cols-2 gap-2">
-                      {landscapePhotos.map((img: any, i: number) => (
+                      {visibleLandscapes.map((img: any, i: number) => (
                         <div
                           key={`landscape-${i}`}
-                          className="aspect-[16/10] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF] transition-colors"
+                          className="aspect-[16/10] overflow-hidden border border-zinc-300 bg-zinc-100 cursor-pointer hover:border-[#5B8DEF]"
                           onClick={() => {
                             setCurrentPhotoIndex(img.index);
                             setIsLightboxOpen(true);
@@ -284,8 +328,12 @@ export default function TalentProfile({
                     </div>
                   )}
 
-                  {userData?.gallery.length > 3 && (
-                    <button className="text-sm text-[#5B8DEF] hover:underline text-left font-medium">
+                  {/* View All */}
+                  {hasMorePhotos && (
+                    <button
+                      onClick={() => setIsLightboxOpen(true)}
+                      className="text-sm text-[#5B8DEF] hover:underline text-left font-medium"
+                    >
                       View All Photos
                     </button>
                   )}
@@ -349,29 +397,38 @@ export default function TalentProfile({
                 </div>
 
                 {/* Right: Social Media & Action Buttons */}
-                {/* <div className="flex flex-col gap-4 min-w-[180px]">
+                <div className="flex flex-col gap-4 min-w-[180px]">
                   <div className="flex items-center gap-3">
-                    <button className="w-8 h-8 rounded-full bg-zinc-600 flex items-center justify-center hover:bg-zinc-700 transition-colors">
-                      <Share2 className="w-3.5 h-3.5 text-white" />
-                      <a href={userData?.youtube_channel}></a>
-                    </button>
+                    <a href={userData?.youtube_channel} target="_blank">
+                      <button className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center hover:opacity-90">
+                        <Youtube className="w-3.5 h-3.5 text-white" />
+                      </button>
+                    </a>
+
                     <div className="flex items-center gap-3 border-l-2 border-zinc-300 pl-3">
-                      <button className="w-8 h-8 rounded-full bg-[#1877F2] flex items-center justify-center hover:opacity-90 transition-opacity">
-                        <X className="w-3.5 h-3.5 text-white fill-white" />
-                        <a href={userData?.facebook_page}></a>
-                      </button>
-                      <button className="w-8 h-8 rounded-full bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF] flex items-center justify-center hover:opacity-90 transition-opacity">
-                        <X className="w-3.5 h-3.5 text-white" />
-                        <a href={userData?.instagram}></a>
-                      </button>
-                      <button className="w-8 h-8 rounded-full bg-[#FF0000] flex items-center justify-center hover:opacity-90 transition-opacity">
-                        <X className="w-3.5 h-3.5 text-white fill-white" />
-                        <a href={userData?.linkedin_page}></a>
-                      </button>
-                      <button className="w-8 h-8 rounded-full bg-[#1DA1F2] flex items-center justify-center hover:opacity-90 transition-opacity">
-                        <X className="w-3.5 h-3.5 text-white fill-white" />
-                        <a href={userData?.website}></a>
-                      </button>
+                      <a href={userData?.facebook_page} target="_blank">
+                        <button className="w-8 h-8 rounded-full bg-[#1877F2] flex items-center justify-center hover:opacity-90">
+                          <Facebook className="w-3.5 h-3.5 text-white fill-white" />
+                        </button>
+                      </a>
+
+                      <a href={userData?.instagram} target="_blank">
+                        <button className="w-8 h-8 rounded-full bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF] flex items-center justify-center hover:opacity-90">
+                          <Instagram className="w-3.5 h-3.5 text-white" />
+                        </button>
+                      </a>
+
+                      <a href={userData?.linkedin_page} target="_blank">
+                        <button className="w-8 h-8 rounded-full bg-[#0077B5] flex items-center justify-center hover:opacity-90">
+                          <Linkedin className="w-3.5 h-3.5 text-white fill-white" />
+                        </button>
+                      </a>
+
+                      <a href={userData?.website} target="_blank">
+                        <button className="w-8 h-8 rounded-full bg-[#1DA1F2] flex items-center justify-center hover:opacity-90">
+                          <Link className="w-3.5 h-3.5 text-white fill-white" />
+                        </button>
+                      </a>
                     </div>
                   </div>
 
@@ -382,13 +439,12 @@ export default function TalentProfile({
                     >
                       Add to List
                     </Button>
-                    <Button
-                      className="w-full bg-[#5B8DEF] hover:bg-[#4A7BD8] text-white font-semibold">
-                      
+
+                    <Button className="w-full bg-[#5B8DEF] hover:bg-[#4A7BD8] text-white font-semibold">
                       Send Msg
                     </Button>
                   </div>
-                </div> */}
+                </div>
               </div>
             </div>
 
