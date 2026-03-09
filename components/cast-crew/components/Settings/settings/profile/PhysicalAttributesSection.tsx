@@ -79,6 +79,8 @@ export function PhysicalAttributesSection({
     fetchAttributes();
   }, []);
 
+  console.log("Physical Attributes Form Data:", formData);
+
   return (
     <div className="space-y-6 px-5 pt-6">
       {/* Basic Measurements */}
@@ -121,7 +123,7 @@ export function PhysicalAttributesSection({
       </div>
 
       {/* Hair & Eyes */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-zinc-100">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 border-zinc-100">
         <SelectField
           label="Eye Color"
           options={(attributesMap["Eye Color"] || []).map((o) => ({
@@ -164,7 +166,7 @@ export function PhysicalAttributesSection({
       </div>
 
       {/* Costume Details Toggle Section */}
-      <div className="mt-4 bg-gray-50/80 rounded-xl border border-dashed border-zinc-200 overflow-hidden">
+      <div className="bg-gray-50/80 rounded-xl border border-dashed border-zinc-200 overflow-hidden">
         <input
           type="checkbox"
           id="vitals-toggle"
