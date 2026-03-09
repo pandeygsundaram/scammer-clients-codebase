@@ -43,16 +43,16 @@ export default function OnboardingPage() {
       // ONLY redirect if onboarding is COMPLETED
       if (onboardingCompleted === "true") {
         console.log(
-          "✅ Onboarding already completed, redirecting to workspace",
+          "✅ Onboarding already completed, redirecting to marketing/agency",
         );
-        router.replace("/workspace");
+        router.replace("/marketing/agency");
         return;
       }
 
-      // If new user flag is explicitly false, redirect to workspace
+      // If new user flag is explicitly false, redirect to marketing/agency
       if (isNewUser === "false") {
-        console.log("✅ Not a new user, redirecting to workspace");
-        router.replace("/workspace");
+        console.log("✅ Not a new user, redirecting to marketing/agency");
+        router.replace("/marketing/agency");
         return;
       }
 

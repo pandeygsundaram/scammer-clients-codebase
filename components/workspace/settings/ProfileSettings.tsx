@@ -344,7 +344,13 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
               className="h-9 px-4 rounded-lg border border-zinc-200 text-zinc-700 text-sm font-medium hover:bg-zinc-50 transition-colors shadow-sm"
             >Cancel</button>
           <button
-              onClick={() => { setIsSaving(true); setTimeout(() => setIsSaving(false), 1200); }}
+              onClick={() => {
+                setIsSaving(true);
+                setTimeout(() => {
+                  setIsSaving(false);
+                  if (onComplete) onComplete();
+                }, 1200);
+              }}
               disabled={isSaving}
               className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC]  text-white rounded-lg text-sm font-medium shadow-sm disabled:opacity-50 flex items-center gap-2 transition-colors"
             >
