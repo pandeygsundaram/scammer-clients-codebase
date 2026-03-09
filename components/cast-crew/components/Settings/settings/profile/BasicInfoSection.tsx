@@ -182,7 +182,7 @@ export function BasicInfoSection({
 
   return (
     <ProfileSectionCard title="Basic Information">
-      <div className="grid grid-cols-2 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-2 mt-6 gap-6">
         {/* Full Name */}
         <TextField
           label="Legal / Full Name"
@@ -192,35 +192,30 @@ export function BasicInfoSection({
           onChange={(e) => handleUserChange("full_name", e.target.value)}
         />
 
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-semibold text-zinc-700">
-              Stage / Screen Name <span className="text-red-500">*</span>
-            </label>
+        <div className="space-y-2 relative">
+          <label className="flex absolute right-0 top-0.5 items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={syncStageWithFullName}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setSyncStageWithFullName(checked);
 
-            <label className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={syncStageWithFullName}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setSyncStageWithFullName(checked);
-
-                  if (checked) {
-                    handleChange(
-                      "screen_name",
-                      formData.user.full_name.slice(0, 18),
-                    );
-                  }
-                }}
-                className="accent-[#007FFF]"
-              />
-              Same as full name
-            </label>
-          </div>
+                if (checked) {
+                  handleChange(
+                    "screen_name",
+                    formData.user.full_name.slice(0, 18),
+                  );
+                }
+              }}
+              className="accent-[#007FFF]"
+            />
+            Same as full name
+          </label>
 
           <TextField
-            label=""
+            label="Stage / Screen Name"
+            required
             placeholder="Professional name (if different)"
             value={formData.screen_name}
             maxLength={18}

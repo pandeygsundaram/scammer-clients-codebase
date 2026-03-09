@@ -114,8 +114,6 @@ export function CastProfile({
     }
   }, [initialProfile]);
 
-  console.log("Initial Profile:", formData);
-
   useEffect(() => {
     onRegisterSave(() => handleSubmit);
   }, [formData, initialFormData]);

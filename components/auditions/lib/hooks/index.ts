@@ -382,9 +382,11 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     rateAmount: apiData.payment?.total_amount ?? "",
     rateNegotiable: apiData.payment?.rate_negotiable ?? false,
     gstBillRequired: apiData.payment?.gst_bill_required ? "yes" : "no",
-    tdsApplicable: apiData.payment?.tds_applicable ? "yes" : "no",
-    paymentBasis: apiData.payment?.payment_basis ?? null,
+    tdsApplicable: apiData.payment?.tds_applicable ?? false,
+    paymentBasis: apiData.payment?.payment_basis.id ?? null,
+    compensationType: apiData.payment?.payment_basis.id ?? null,
 
+    sceneCount: apiData.character?.scenes ?? "",
     characterType: apiData.character?.character_type ?? "",
     dialogueType: apiData.character?.dialogue_amount ?? "",
     characterArc: apiData.character?.character_arc ?? "",
@@ -392,28 +394,27 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
 
     heightMin: apiData.physical_requirements?.height_min ?? "",
     heightMax: apiData.physical_requirements?.height_max ?? "",
+    weightRequirement: apiData.physical_requirements?.weight_build_note ?? "",
     build:
-      apiData.physical_requirements?.body_type?.map((b: any) => b.name) ?? [],
+      apiData.physical_requirements?.body_type?.map((b: any) => b.id) ?? [],
     skinTone:
-      apiData.physical_requirements?.skin_tone?.map((s: any) => s.name) ?? [],
+      apiData.physical_requirements?.skin_tone?.map((s: any) => s.id) ?? [],
     ethnicity:
-      apiData.physical_requirements?.ethnicity?.map((e: any) => e.name) ?? [],
-    hairType: apiData.physical_requirements?.hair_type?.name ?? "",
-    facialHair: apiData.physical_requirements?.hair_facial?.name ?? "",
+      apiData.physical_requirements?.ethnicity?.map((a: any) => a.id) ?? [],
+    hairType: apiData.physical_requirements?.hair_type?.id ?? "",
+    facialHair: apiData.physical_requirements?.hair_facial?.id ?? "",
 
     actingSkills:
-      apiData.skill_requirements?.acting_skills?.map((s: any) => s.name) ?? [],
+      apiData.skill_requirements?.acting_skills?.map((s: any) => s.id) ?? [],
     physicalSkills:
-      apiData.skill_requirements?.physical_skills?.map((s: any) => s.name) ??
-      [],
+      apiData.skill_requirements?.physical_skills?.map((s: any) => s.id) ?? [],
     musicalSkills:
-      apiData.skill_requirements?.musical_skills?.map((s: any) => s.name) ?? [],
+      apiData.skill_requirements?.musical_skills?.map((s: any) => s.id) ?? [],
     languageFluency:
-      apiData.skill_requirements?.language_skills?.map((l: any) => l.name) ??
-      [],
+      apiData.skill_requirements?.language_skills?.map((l: any) => l.id) ?? [],
 
-    intimacyLevel: apiData.content_requirements?.intimacy_level?.name ?? "",
-    nudityLevel: apiData.content_requirements?.nudity_level?.name ?? "",
+    intimacyLevel: apiData.content_requirements?.intimacy_level?.id ?? "",
+    nudityLevel: apiData.content_requirements?.nudity_level?.id ?? "",
     intimacyCoordinator:
       apiData.content_requirements?.intimacy_coordination ?? false,
     specialEffects: apiData.content_requirements?.special_effect ?? false,

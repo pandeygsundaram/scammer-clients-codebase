@@ -24,42 +24,73 @@ import {
   Building2,
   Users,
 } from "lucide-react";
-import { BudgetSubmenuPanel, SubmenuGroup, SubmenuLinkItem } from '@/components/layout/BudgetSubmenuPanel';
+import {
+  BudgetSubmenuPanel,
+  SubmenuGroup,
+  SubmenuLinkItem,
+} from "@/components/layout/BudgetSubmenuPanel";
+import { useAppSelector } from "@/shared/store/hooks";
 
 interface SidebarProps {
   active?: string;
-  movieId?: string;
+  // movieId?: string;
 }
 
-export default function ScriptSidebar({ active = "Dashboard", movieId }: SidebarProps) {
+export default function ScriptSidebar({
+  active = "Dashboard",
+  // movieId,
+}: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
 
+  const movieId = useAppSelector(
+    (state) => state.audition?.selectedMovie.movie.id,
+  );
+  console.log("MOVIE ID", movieId);
+
   const getMediaLink = (path: string) => {
     return movieId ? `/script/${movieId}${path}` : path;
   };
 
-  const isActive = (path: string) => pathname === path;
+  const isActive = (path: string) => {
+    if (!path) return false;
+    return pathname === path || pathname.startsWith(path + "/");
+  };
 
   const isBudgetActive = () => {
-    return pathname.includes('/print-media') ||
-      pathname.includes('/broadcast-media') ||
-      pathname.includes('/web-portals') ||
-      pathname.includes('/social-media') ||
-      pathname.includes('/transit-media') ||
-      pathname.includes('/posters') ||
-      pathname.includes('/hoarding') ||
-      pathname.includes('/public-presence');
+    return (
+      pathname.includes("/print-media") ||
+      pathname.includes("/broadcast-media") ||
+      pathname.includes("/web-portals") ||
+      pathname.includes("/social-media") ||
+      pathname.includes("/transit-media") ||
+      pathname.includes("/posters") ||
+      pathname.includes("/hoarding") ||
+      pathname.includes("/public-presence")
+    );
   };
 
   const menuItems = [
     { icon: "/icons/home.svg", label: "Overview", href: "/" },
-    { icon: "/icons/write.svg", label: "Script Writing", href: "/movies" },
-    { icon: "/icons/breakdown.svg", label: "Breakdown", href: `/breakdown/${movieId}` },
-    { icon: "/icons/budget.svg", label: "Budget", href: getMediaLink("/broadcast-media/radio-ad"), hasSubmenu: true },
+    {
+      icon: "/icons/write.svg",
+      label: "Script Writing",
+      href: `/script/${movieId}`,
+    },
+    {
+      icon: "/icons/breakdown.svg",
+      label: "Breakdown",
+      href: `/breakdown/${movieId}`,
+    },
+    {
+      icon: "/icons/budget.svg",
+      label: "Budget",
+      href: getMediaLink("/broadcast-media/radio-ad"),
+      hasSubmenu: true,
+    },
     { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
     { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
   ];
@@ -73,75 +104,103 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
   // Build dynamic submenus for BudgetSubmenuPanel
   const marketReacherGroups: SubmenuGroup[] = [
     {
-      category: 'Print Media',
+      category: "Print Media",
       items: [
-        { icon: Newspaper, label: 'Newspaper', href: getMediaLink('/print-media/newspaper') },
-        { icon: BookOpen, label: 'Magazines', href: getMediaLink('/print-media/magazines') },
-      ]
+        {
+          icon: Newspaper,
+          label: "Newspaper",
+          href: getMediaLink("/print-media/newspaper"),
+        },
+        {
+          icon: BookOpen,
+          label: "Magazines",
+          href: getMediaLink("/print-media/magazines"),
+        },
+      ],
     },
     {
-      category: 'Broadcast Media',
+      category: "Broadcast Media",
       items: [
-        { icon: Radio, label: 'Radio', href: getMediaLink('/broadcast-media/radio-ad') },
-        { icon: Tv, label: 'TV', href: getMediaLink('/broadcast-media/tv-ad') },
-      ]
+        {
+          icon: Radio,
+          label: "Radio",
+          href: getMediaLink("/broadcast-media/radio-ad"),
+        },
+        { icon: Tv, label: "TV", href: getMediaLink("/broadcast-media/tv-ad") },
+      ],
     },
     {
-      category: 'Web Portals',
+      category: "Web Portals",
       items: [
-        { icon: Youtube, label: 'Web Portals', href: getMediaLink('/web-portals') },
-      ]
+        {
+          icon: Youtube,
+          label: "Web Portals",
+          href: getMediaLink("/web-portals"),
+        },
+      ],
     },
     {
-      category: 'Social Media',
+      category: "Social Media",
       items: [
-        { icon: Instagram, label: 'Social Media', href: getMediaLink('/social-media') },
-      ]
+        {
+          icon: Instagram,
+          label: "Social Media",
+          href: getMediaLink("/social-media"),
+        },
+      ],
     },
     {
-      category: 'Transmit Media',
+      category: "Transmit Media",
       items: [
-        { icon: Bus, label: 'Transmission Media', href: getMediaLink('/transit-media') },
-      ]
+        {
+          icon: Bus,
+          label: "Transmission Media",
+          href: getMediaLink("/transit-media"),
+        },
+      ],
     },
     {
-      category: 'Posters',
+      category: "Posters",
       items: [
-        { icon: ImageIcon, label: 'Posters', href: getMediaLink('/posters') },
-      ]
+        { icon: ImageIcon, label: "Posters", href: getMediaLink("/posters") },
+      ],
     },
     {
-      category: 'Hoarding',
+      category: "Hoarding",
       items: [
-        { icon: Building2, label: 'Hoarding', href: getMediaLink('/hoarding') },
-      ]
+        { icon: Building2, label: "Hoarding", href: getMediaLink("/hoarding") },
+      ],
     },
     {
-      category: 'Public Presence',
+      category: "Public Presence",
       items: [
-        { icon: Users, label: 'Public Presence', href: getMediaLink('/public-presence') },
-      ]
+        {
+          icon: Users,
+          label: "Public Presence",
+          href: getMediaLink("/public-presence"),
+        },
+      ],
     },
   ];
 
   const rentalItems: SubmenuLinkItem[] = [
-    { icon: Package, label: 'Equipment', href: '/rental/equipment' },
-    { icon: Film, label: 'Studio', href: '/rental/studio' },
-    { icon: MapPin, label: 'Location', href: '/rental/location' },
-    { icon: Car, label: 'Vehicles', href: '/rental/vehicles' },
-    { icon: Box, label: 'Props', href: '/rental/props' },
+    { icon: Package, label: "Equipment", href: "/rental/equipment" },
+    { icon: Film, label: "Studio", href: "/rental/studio" },
+    { icon: MapPin, label: "Location", href: "/rental/location" },
+    { icon: Car, label: "Vehicles", href: "/rental/vehicles" },
+    { icon: Box, label: "Props", href: "/rental/props" },
   ];
 
   const castAndCrewItems = [
-    { label: 'Direction Dept', href: '/cast-crew/direction' },
-    { label: 'Artist Dept', href: '/cast-crew/artist' },
-    { label: 'Camera Dept', href: '/cast-crew/camera' },
-    { label: 'Writer Dept', href: '/cast-crew/writer' },
-    { label: 'Choreographer Dept', href: '/cast-crew/choreographer' },
-    { label: 'Styling Dept', href: '/cast-crew/styling' },
-    { label: 'Production Dept', href: '/cast-crew/production' },
-    { label: 'Art Dept', href: '/cast-crew/art' },
-    { label: 'Editor Dept', href: '/cast-crew/editor' },
+    { label: "Direction Dept", href: "/cast-crew/direction" },
+    { label: "Artist Dept", href: "/cast-crew/artist" },
+    { label: "Camera Dept", href: "/cast-crew/camera" },
+    { label: "Writer Dept", href: "/cast-crew/writer" },
+    { label: "Choreographer Dept", href: "/cast-crew/choreographer" },
+    { label: "Styling Dept", href: "/cast-crew/styling" },
+    { label: "Production Dept", href: "/cast-crew/production" },
+    { label: "Art Dept", href: "/cast-crew/art" },
+    { label: "Editor Dept", href: "/cast-crew/editor" },
   ];
 
   return (
@@ -163,9 +222,11 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
           <nav className="flex-1 px-4 overflow-y-auto scrollbar-hide">
             <ul className="space-y-1 my-4">
               {menuItems.map((item) => {
-                const isItemActive = item.label === active || (item.label === 'Budget' && isBudgetActive());
-                
-                if (item.label === 'Budget') {
+                const isItemActive =
+                  isActive(item.href) ||
+                  (item.label === "Budget" && isBudgetActive());
+
+                if (item.label === "Budget") {
                   return (
                     <li key={item.label}>
                       <button
@@ -174,7 +235,7 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                           "text-sm w-full flex items-center justify-between gap-3 p-2.5 rounded-lg cursor-pointer transition-colors",
                           isBudgetActive()
                             ? "bg-blue-100 text-blue-600 font-medium"
-                            : "text-gray-700 hover:bg-blue-50"
+                            : "text-gray-700 hover:bg-blue-50",
                         )}
                       >
                         <div className="flex items-center gap-3">
@@ -188,10 +249,12 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                           />
                           <span>{item.label}</span>
                         </div>
-                        <ChevronDown className={cn(
-                          "w-4 h-4 transition-transform",
-                          budgetOpen && "rotate-180"
-                        )} />
+                        <ChevronDown
+                          className={cn(
+                            "w-4 h-4 transition-transform",
+                            budgetOpen && "rotate-180",
+                          )}
+                        />
                       </button>
                     </li>
                   );
@@ -202,10 +265,10 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                     <Link
                       href={item.href}
                       className={cn(
-                        "text-sm flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors",
+                        "text-sm flex items-center gap-3 p-2.5 rounded-lg transition-colors",
                         isItemActive
                           ? "bg-blue-100 text-blue-600 font-medium"
-                          : "text-gray-700 hover:bg-blue-50"
+                          : "text-gray-700 hover:bg-blue-50",
                       )}
                     >
                       <Image
@@ -213,8 +276,7 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                         alt={item.label}
                         width={20}
                         height={20}
-                        className={`${isItemActive ? "opacity-100" : "opacity-70"} filter brightness-30`}
-                        unoptimized
+                        className={isItemActive ? "opacity-100" : "opacity-70"}
                       />
                       <span>{item.label}</span>
                     </Link>
@@ -242,7 +304,7 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                           "text-sm flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors",
                           isItemActive
                             ? "bg-blue-100 text-blue-600 font-medium"
-                            : "text-gray-700 hover:bg-blue-50"
+                            : "text-gray-700 hover:bg-blue-50",
                         )}
                       >
                         <Image
@@ -250,7 +312,9 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
                           alt={item.label}
                           width={20}
                           height={20}
-                          className={isItemActive ? "opacity-100" : "opacity-70"}
+                          className={
+                            isItemActive ? "opacity-100" : "opacity-70"
+                          }
                         />
                         <span>{item.label}</span>
                       </Link>
@@ -275,7 +339,12 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
             <div className="absolute inset-0 bg-blue-500/20 rounded-2xl" />
             <div className="relative z-10 flex flex-col items-center space-y-1">
               <div className="bg-white/20 rounded-2xl p-3">
-                <Image src="/logo.svg" alt="CineArtery Logo" width={24} height={24} />
+                <Image
+                  src="/logo.svg"
+                  alt="CineArtery Logo"
+                  width={24}
+                  height={24}
+                />
               </div>
               <h2 className="text-white font-semibold">CineArtery</h2>
               <p className="text-blue-100 text-xs leading-tight">
@@ -300,7 +369,9 @@ export default function ScriptSidebar({ active = "Dashboard", movieId }: Sidebar
             />
             <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
               <h3 className="text-lg font-semibold">Confirm Logout</h3>
-              <p className="mt-3 text-gray-600">Are you sure you want to logout?</p>
+              <p className="mt-3 text-gray-600">
+                Are you sure you want to logout?
+              </p>
               <div className="mt-6 flex gap-3">
                 <button
                   onClick={() => setShowLogoutConfirm(false)}
