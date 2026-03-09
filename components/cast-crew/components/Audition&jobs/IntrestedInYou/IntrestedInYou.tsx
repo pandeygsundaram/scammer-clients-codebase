@@ -14,6 +14,7 @@ import { Clock, MessageCircle, TrendingUp, Users } from "lucide-react";
 // import { useGetOfferListingsQuery } from "../../lib/api";
 import { useIntersection } from "../../../lib/hooks/hooks";
 import { InterestCard } from "./InterestCard";
+import { useGetOfferListingsQuery } from "@/components/cast-crew/lib/api";
 
 export default function IntrestedInYou() {
   const [page, setPage] = useState(1);
