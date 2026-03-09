@@ -1,4 +1,4 @@
-// app/workspace/page.tsx - COMPLETE WITH VERTICAL SEPARATORS
+// app/workspace/newspaper/page.tsx
 
 "use client";
 
@@ -18,6 +18,7 @@ import {
   Users,
   Calendar,
   Languages,
+  MapPin,
 } from "lucide-react";
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import AdFormatList from "@/components/workspace/ad-formats/AdFormatList";
@@ -33,7 +34,7 @@ import {
   PublicationDetailsData,
 } from "@/components/workspace/newspaper/PublicationDetails";
 import { getUserInfo } from "@/lib/utils/getUserInfo";
-import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
+import { agencyProfileAPI, LocationItem } from "@/lib/api/PublicationProfiles/agencyProfile";
 import toast from "react-hot-toast";
 import { AdFormat } from "@/lib/api/adFormats";
 
@@ -63,6 +64,24 @@ export default function WorkspacePage() {
     role: "Admin",
     accountType: "Agency",
   });
+  const formatToReadableNumber = (value: string) => {
+  const numeric = Number(value.replace(/,/g, ""));
+  if (!numeric) return "";
+
+  if (numeric >= 10000000) {
+    return (numeric / 10000000).toFixed(1).replace(/\.0$/, "") + " Crore";
+  }
+
+  if (numeric >= 100000) {
+    return (numeric / 100000).toFixed(1).replace(/\.0$/, "") + " Lakh";
+  }
+
+  if (numeric >= 1000) {
+    return (numeric / 1000).toFixed(1).replace(/\.0$/, "") + " Thousand";
+  }
+
+  return numeric.toString();
+};
 
   const [showForm, setShowForm] = useState(false);
   const [currentStep, setCurrentStep] = useState<SetupStep>("complete");
@@ -79,6 +98,8 @@ export default function WorkspacePage() {
       circulation: "",
       description: "",
       logo: "",
+       stateIds: [],
+  cityIds: [],
     });
 
   useEffect(() => {
@@ -86,6 +107,25 @@ export default function WorkspacePage() {
     const info = getUserInfo();
     setUserInfo(info);
   }, []);
+   useEffect(() => {
+  loadLocations();
+}, []);
+
+const loadLocations = async () => {
+  try {
+    const [statesRes, citiesRes] = await Promise.all([
+      agencyProfileAPI.getStates(),
+      agencyProfileAPI.getCities(),
+    ]);
+
+    setStates(statesRes);
+    setCities(citiesRes);
+  } catch (error) {
+    console.error("Error loading states & cities:", error);
+  }
+};
+  const [states, setStates] = useState<LocationItem[]>([]);
+const [cities, setCities] = useState<LocationItem[]>([]);
 
   const initializeWorkspace = async () => {
     try {
@@ -151,6 +191,9 @@ export default function WorkspacePage() {
         circulation: profile.circulation || "",
         description: profile.description || "",
         logo: profile.image || "",
+           stateIds: profile.state?.map((s) => s.id) || [],
+  cityIds: profile.city?.map((c) => c.id) || [],
+        
       };
 
       setPublicationData(loadedData);
@@ -238,18 +281,24 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
       </>
     );
   }
+  const selectedStateNames = states
+  .filter((s) => publicationData.stateIds.includes(s.id))
+  .map((s) => s.name);
 
-  if (currentStep === "publication_profile") {
+const selectedCityNames = cities
+  .filter((c) => publicationData.cityIds.includes(c.id))
+  .map((c) => c.name);
+if (currentStep === "publication_profile") {
     return (
-      <div className={inter.className}>
+      <div className={`flex flex-col min-h-screen ${inter.className}`}>
         <AgencyTopBar
           userName={userInfo.name}
           userEmail={userInfo.email}
           userRole={userInfo.role}
           accountType={userInfo.accountType}
         />
-        <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
-          <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6">
+        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+          <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-12">
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -281,7 +330,7 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
               >
                 <div className="flex justify-center mb-8">
                   <div className="w-32 h-32 bg-blue-50 dark:bg-blue-900/20 rounded-full flex items-center justify-center ring-8 ring-blue-50/50 dark:ring-blue-900/10">
-                    <Newspaper className="w-16 h-16 text-[#4880FF]" strokeWidth={1.5} />
+                    <Newspaper className="w-16  h-16 text-[#4880FF]" strokeWidth={1.5} />
                   </div>
                 </div>
                 <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4 tracking-tight">
@@ -311,6 +360,8 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
                   onUpdate={handlePublicationUpdate}
                   initialData={publicationData}
                   isInitialSetup={true}
+                   states={states}
+  cities={cities}
                 />
               </motion.div>
             )}
@@ -404,7 +455,9 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Newspaper className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
-                        <span className="font-semibold">{publicationData.circulation} Circulation</span>
+                        <span className="font-semibold">
+  {formatToReadableNumber(publicationData.circulation)} Circulation
+</span>
                       </div>
                     )}
                     
@@ -416,6 +469,20 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
                         <span className="font-semibold">{publicationData.establishedYear}</span>
                       </div>
                     )}
+                      {/* States */}
+{(selectedStateNames.length > 0 || selectedCityNames.length > 0) && (
+  <div className="flex items-center gap-2 group">
+    <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
+      <MapPin className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
+    </div>
+
+    <span className="font-semibold text-slate-700 dark:text-white">
+      {selectedCityNames.length > 0 && selectedCityNames.join(", ")}
+      {selectedCityNames.length > 0 && selectedStateNames.length > 0 && ", "}
+      {selectedStateNames.length > 0 && selectedStateNames.join(", ")}
+    </span>
+  </div>
+)}
                   </div>
                 </div>
               </div>
@@ -689,6 +756,8 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
                   onUpdate={handlePublicationUpdate}
                   initialData={publicationData}
                   isInitialSetup={false}
+                   states={states}
+  cities={cities}
                 />
               </motion.div>
             )}

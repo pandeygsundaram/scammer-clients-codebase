@@ -1,5 +1,3 @@
-// app/auth/login/page.tsx - COMPLETE WITH FOCUS BORDER FIX
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -22,6 +20,7 @@ export default function LoginPage() {
   const [hasRedirected, setHasRedirected] = useState(false);
   const [accountType, setaccountType] = useState("");
   const dispatch = useAppDispatch();
+
   // Store token in localStorage when session is authenticated
   useEffect(() => {
     if (status === "authenticated" && session) {
@@ -51,7 +50,7 @@ export default function LoginPage() {
     }
   }, [status, session]);
 
-  // Redirect logic - only runs once
+  // ✅ UPDATED: Redirect logic — reads cookie to restore last visited route
   useEffect(() => {
     if (status === "authenticated" && !hasRedirected) {
       setHasRedirected(true);
@@ -60,34 +59,38 @@ export default function LoginPage() {
 
       console.log("🔄 Authenticated, checking redirect:", { storedIsNewUser });
 
-      // ✅ New user → /onboarding (to set up their account)
-      // ✅ Existing user → / (homepage - shows their respective dashboard based on account type)
       if (storedIsNewUser === "true") {
         console.log("✅ New user detected - redirecting to onboarding");
         window.location.href = "/onboarding";
+        return;
+      }
+
+      // ✅ Check saved cookie — restores last visited workspace or script route
+      const cookieValue = document.cookie
+        .split('; ')
+        .find(row => row.startsWith('last_visited_route='))
+        ?.split('=')[1];
+
+      const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
+
+      if (
+        lastRoute &&
+        (lastRoute.startsWith('/workspace') || lastRoute.startsWith('/script'))
+      ) {
+        console.log("↩️ Returning to last route:", lastRoute);
+        window.location.href = lastRoute;
+        return;
+      }
+
+      // ✅ No saved route — fallback by account type
+      console.log("✅ Existing user - redirecting based on account type:", accountType);
+      if (accountType === 'Producer') {
+        window.location.href = '/';
       } else {
-        console.log(
-          "✅ Existing user - redirecting to homepage (their respective dashboard)",
-        );
-        switch (accountType) {
-          case "Cast & Crew":
-            window.location.href = "/cast-crew/settings";
-            break;
-
-          case "Producer":
-            window.location.href = "/producer/dashboard";
-            break;
-
-          case "Viewer":
-            window.location.href = "/home";
-            break;
-
-          default:
-            window.location.href = "/";
-        }
+        window.location.href = '/workspace';
       }
     }
-  }, [status, hasRedirected]);
+  }, [status, hasRedirected, accountType]);
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,12 +116,10 @@ export default function LoginPage() {
           setError(json.message || "Failed to send OTP");
         } else {
           if (json.data) {
-            // ✅ Store the is_new_user flag from backend
             const newUserFlag = json.data.is_new_user;
             setIsNewUser(newUserFlag);
             sessionStorage.setItem("isNewUser", newUserFlag.toString());
 
-            // ✅ CRITICAL FIX: Clear onboarding completion flag for new users
             if (newUserFlag === true) {
               sessionStorage.removeItem("onboardingCompleted");
               console.log("🆕 New user - cleared onboarding completion flag");
@@ -155,6 +156,7 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
+
       const account_type =
         verifyData.data.account_type?.[0]?.name ??
         verifyData.data.profile_data?.account_type?.[0]?.name ??
@@ -200,7 +202,6 @@ export default function LoginPage() {
         setMessage("Login successful");
         sessionStorage.setItem("userAuthenticated", "true");
         console.log("✅ Login successful, redirect will happen via useEffect");
-        // Keep loading true - redirect will happen via useEffect
       } else {
         setError(res?.error || "Session creation failed");
         setLoading(false);
@@ -242,7 +243,6 @@ export default function LoginPage() {
     return () => clearInterval(t);
   }, [resendCooldown]);
 
-  // Show loading while checking or redirecting
   if (status === "loading" || (status === "authenticated" && hasRedirected)) {
     return (
       <div
@@ -276,13 +276,10 @@ export default function LoginPage() {
             </label>
             <div
               className="flex items-center rounded-lg px-3 py-2 bg-gray-50 transition-all"
-              style={{
-                border: "1px solid #d1d5db",
-              }}
+              style={{ border: "1px solid #d1d5db" }}
               onFocus={(e) => {
                 e.currentTarget.style.border = "1px solid #3b82f6";
-                e.currentTarget.style.boxShadow =
-                  "0 0 0 3px rgba(59, 130, 246, 0.1)";
+                e.currentTarget.style.boxShadow = "0 0 0 3px rgba(59, 130, 246, 0.1)";
               }}
               onBlur={(e) => {
                 e.currentTarget.style.border = "1px solid #d1d5db";
@@ -312,8 +309,7 @@ export default function LoginPage() {
                   e.target.style.boxShadow = "none";
                   if (e.target.parentElement) {
                     e.target.parentElement.style.border = "1px solid #3b82f6";
-                    e.target.parentElement.style.boxShadow =
-                      "0 0 0 3px rgba(59, 130, 246, 0.1)";
+                    e.target.parentElement.style.boxShadow = "0 0 0 3px rgba(59, 130, 246, 0.1)";
                   }
                 }}
                 onBlur={(e) => {
@@ -355,9 +351,7 @@ export default function LoginPage() {
             </label>
             <div
               className="flex items-center rounded-lg px-3 py-2 bg-gray-100"
-              style={{
-                border: "1px solid #d1d5db",
-              }}
+              style={{ border: "1px solid #d1d5db" }}
             >
               <span className="text-gray-500 mr-2">+91</span>
               <input
@@ -365,11 +359,7 @@ export default function LoginPage() {
                 disabled
                 value={phone}
                 className="w-full bg-transparent text-gray-500 cursor-not-allowed"
-                style={{
-                  border: "none",
-                  outline: "none",
-                  boxShadow: "none",
-                }}
+                style={{ border: "none", outline: "none", boxShadow: "none" }}
               />
             </div>
 
@@ -411,9 +401,7 @@ export default function LoginPage() {
                   onClick={handleResend}
                   disabled={resendCooldown > 0 || loading}
                 >
-                  {resendCooldown > 0
-                    ? `Wait ${resendCooldown}s`
-                    : "Request again"}
+                  {resendCooldown > 0 ? `Wait ${resendCooldown}s` : "Request again"}
                 </button>
               </p>
             )}

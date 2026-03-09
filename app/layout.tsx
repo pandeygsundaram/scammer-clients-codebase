@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
@@ -10,6 +9,8 @@ import { CartProvider } from "@/contexts/CartContext";
 import { SavedProvider } from "@/contexts/SavedContext";
 import SessionProvider from "@/components/SessionProvider";
 import { Toaster } from "react-hot-toast";
+import { RouteTracker } from "@/components/RouteTracker"; // ✅ ADDED
+
 const inter = Inter({ subsets: ["latin"] });
 const poppins = Poppins({
   subsets: ["latin"],
@@ -39,6 +40,7 @@ export default function RootLayout({
                 <CartProvider>
                   <SavedProvider>
                     <Toaster position="top-right" />
+                    <RouteTracker /> {/* ✅ ADDED */}
                     {children}
                   </SavedProvider>
                 </CartProvider>
