@@ -152,7 +152,7 @@ export default function AuditionCardDetailed({
                     Compensation
                   </div>
                   <div className="font-medium">
-                    ₹{audition.payment.total_amount}
+                    ₹{audition.payment?.total_amount}
                   </div>
                 </div>
               </div>

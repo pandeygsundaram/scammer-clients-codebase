@@ -188,7 +188,7 @@ export default function AuditionCardGrid({
             <DollarSign className="w-4 h-4" />
             <span>
               {audition?.payment?.total_amount
-                ? `₹${Number(audition.payment.total_amount).toLocaleString()}`
+                ? `₹${Number(audition.payment?.total_amount).toLocaleString()}`
                 : "Payment TBD"}
             </span>
           </div>
@@ -239,7 +239,19 @@ export default function AuditionCardGrid({
           </Button>
 
           {viewMode && (
-            <RoleDetailsDrawer setViewMode={setViewMode} role={role} />
+            <>
+              {/* Backdrop */}
+              <div
+                className={`fixed inset-0 bg-black/20 z-40 transition-opacity duration-300`}
+              />
+
+              {/* Drawer */}
+              <div
+                className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[420px] md:w-[480px] bg-white shadow-2xl transition-transform duration-300 cubic-bezier(0.22, 1, 0.36, 1)`}
+              >
+                {<RoleDetailsDrawer setViewMode={setViewMode} role={role} />}
+              </div>
+            </>
           )}
 
           {deadline && (

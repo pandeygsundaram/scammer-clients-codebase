@@ -13,13 +13,13 @@ import { ProfileSectionCard } from "@/components/cast-crew/lib/custom-ui/Profile
 /* -------------------- SOFTWARE TABS CONFIG -------------------- */
 
 const SOFTWARE_TABS = [
-  { key: "video", label: "Video Editing Software" },
-  { key: "vfx", label: "VFX & Motion Graphics Software" },
-  { key: "color", label: "Color Grading Software" },
-  { key: "audio", label: "Audio / Sound Software" },
-  { key: "design", label: "Graphic Design Software" },
-  { key: "production", label: "Production & Management Software" },
-  { key: "camera", label: "Camera & Technical Software" },
+  { key: "Video", label: "Video Editing Software" },
+  { key: "Vfx", label: "VFX & Motion Graphics Software" },
+  { key: "Color", label: "Color Grading Software" },
+  { key: "Audio", label: "Audio / Sound Software" },
+  { key: "Design", label: "Graphic Design Software" },
+  { key: "Production", label: "Production & Management Software" },
+  { key: "Camera", label: "Camera & Technical Software" },
 ];
 
 /* -------------------- PROPS -------------------- */
@@ -174,7 +174,7 @@ export function CrewTechnicalSkillsSection({
                     : "text-zinc-500 hover:text-zinc-900"
                 }`}
               >
-                {tab.label}
+                {tab.key}
                 {activeTab === tab.key && (
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#007FFF] rounded-t-full" />
                 )}

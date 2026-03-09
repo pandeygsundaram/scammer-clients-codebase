@@ -2,7 +2,11 @@
 
 // import { Shield } from "lucide-react";
 import { useState, useEffect } from "react";
-import { Calendar as CalendarIcon, ChevronDown } from "lucide-react";
+import {
+  Calendar as CalendarIcon,
+  ChevronDown,
+  NotebookText,
+} from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { format, parseISO, parse } from "date-fns";
 import {
@@ -69,6 +73,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { DatePickerCalendar } from "../ui/DatePickerCalendar";
 import DatePicker from "@/components/ui/DatePicker";
+import { TimePicker } from "@/components/ui/TimePicker";
 
 // Component: Audition Details
 export default function AuditionDetails({
@@ -464,52 +469,44 @@ export default function AuditionDetails({
 
                     {(formData as any).has_audition_timing && (
                       <div className="mt-3 grid grid-cols-2 gap-4">
+                        {/* START TIME */}
                         <div>
                           <Label htmlFor="auditionTimeFrom" className="text-sm">
                             From
                           </Label>
-                          <div className="relative mt-1">
-                            {/* <Clock className="w-4 h-4 absolute left-3 top-3 text-slate-400" /> */}
-                            <Input
-                              id="auditionTime"
-                              placeholder="Audition start time"
-                              type="time"
+
+                          <div className="mt-1">
+                            <TimePicker
                               value={formData.audition_start_time}
-                              onChange={(e) =>
-                                updateField(
-                                  "audition_start_time",
-                                  e.target.value,
-                                )
+                              onChange={(time: string) =>
+                                updateField("audition_start_time", time)
                               }
-                              className="mt-2"
                             />
                           </div>
                         </div>
+
+                        {/* END TIME */}
                         <div>
                           <Label htmlFor="auditionTimeTo" className="text-sm">
                             To
                           </Label>
-                          <div className="relative mt-1">
-                            {/* <Clock className="w-4 h-4 absolute left-3 top-3 text-slate-400" /> */}
-                            <Input
-                              id="auditionTime"
-                              placeholder="Audition start time"
-                              type="time"
+
+                          <div className="mt-1">
+                            <TimePicker
                               value={formData.audition_end_time}
-                              onChange={(e) =>
-                                updateField("audition_end_time", e.target.value)
+                              onChange={(time: string) =>
+                                updateField("audition_end_time", time)
                               }
-                              className="mt-2"
                             />
                           </div>
                         </div>
                       </div>
                     )}
                   </div>
-                  <Separator className="mt-4" />
+                  <Separator className="mt-6" />
                 </div>
 
-                <div className="p-4 border rounded-lg bg-slate-50">
+                <div className="p-4 border rounded-lg">
                   <h4 className="font-semibold mb-3">Audition Location</h4>
 
                   <div className="mb-4">
@@ -528,6 +525,20 @@ export default function AuditionDetails({
                   </div>
 
                   <div className="grid grid-cols-3 gap-4 mb-4">
+                    <div>
+                      <Label htmlFor="auditionState" className="text-sm">
+                        State
+                      </Label>
+                      <Input
+                        id="auditionState"
+                        placeholder="e.g., Maharashtra"
+                        value={formData.auditionState || ""}
+                        onChange={(e) =>
+                          updateField("auditionState", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
                     <div>
                       <Label htmlFor="auditionCity" className="text-sm">
                         City
@@ -553,20 +564,6 @@ export default function AuditionDetails({
                         value={formData.auditionPincode || ""}
                         onChange={(e) =>
                           updateField("auditionPincode", e.target.value)
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="auditionState" className="text-sm">
-                        State
-                      </Label>
-                      <Input
-                        id="auditionState"
-                        placeholder="e.g., Maharashtra"
-                        value={formData.auditionState || ""}
-                        onChange={(e) =>
-                          updateField("auditionState", e.target.value)
                         }
                         className="mt-2"
                       />
@@ -601,16 +598,12 @@ export default function AuditionDetails({
 
                   <label
                     htmlFor="auditionSlides"
-                    className={`group relative flex cursor-pointer items-center justify-between rounded-lg border px-3 py-3 transition-all ${
-                      formData.auditionSlides
-                        ? " bg-blue-100"
-                        : "border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100"
-                    }`}
+                    className={`group relative flex cursor-pointer items-center justify-between rounded-lg border px-3 py-3 transition-all ${"border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100"}`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white shadow-sm shadow-white">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg shadow-white">
                         {formData.auditionSlides ? (
-                          <CheckCircle2 className="h-4 w-4 text-white" />
+                          <FileText className="size-6 text-blue-500" />
                         ) : (
                           <Upload className="h-4 w-4 text-zinc-500 group-hover:text-zinc-700 transition-colors" />
                         )}
@@ -619,7 +612,7 @@ export default function AuditionDetails({
                       <div className="leading-tight">
                         <p className="text-sm font-medium text-zinc-800">
                           {formData.auditionSlides
-                            ? "1 file selected"
+                            ? formData.auditionSlides.name
                             : "Click to upload"}
                         </p>
                         <p className="text-xs text-zinc-500">
@@ -628,7 +621,7 @@ export default function AuditionDetails({
                       </div>
                     </div>
 
-                    <span className="text-xs font-medium text-black group-hover:text-zinc-600 transition-colors">
+                    <span className="text-sm font-semibold pr-2 text-black group-hover:text-zinc-600 transition-colors">
                       Browse
                     </span>
 
@@ -665,7 +658,7 @@ export default function AuditionDetails({
                         value="preview"
                         className="border-t bg-white"
                       >
-                        <AccordionTrigger className="px-3 py-2 hover:no-underline">
+                        <AccordionTrigger className="px-4 py-3 bg-slate-50/50 shadow-sm data-[state=closed]:border-b data-[state=closed]:border-slate-200">
                           <div className="flex items-center gap-2 text-sm">
                             <FileText className="w-4 h-4 text-zinc-500" />
                             <span className="truncate max-w-[220px]">
@@ -682,6 +675,7 @@ export default function AuditionDetails({
                               <X className="h-4 w-4" />
                             </button> */}
                           </div>
+                          <div className="w-full h-[3px] bg-red-500"></div>
                         </AccordionTrigger>
 
                         <AccordionContent className="p-0 space-y-2">
@@ -717,6 +711,8 @@ export default function AuditionDetails({
                     Accepted formats: PDF, TXT
                   </p>
                 </div>
+                <Separator className="mt-6" />
+
                 <div>
                   <Label
                     htmlFor="preparationMaterial"

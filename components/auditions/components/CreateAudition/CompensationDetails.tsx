@@ -387,14 +387,14 @@ export default function CompensationDetails({
             <AccordionContent className="px-5 pt-4 pb-5">
               <div className="space-y-5">
                 {/* INFO BANNER */}
-                <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-4 rounded-r-md">
-                  <div className="flex items-start">
-                    <Info className="w-5 h-5 text-emerald-600 mt-0.5 mr-3 flex-shrink-0" />
+                <div className="p-4 bg-emerald-50 mt-2 border-l-4 border-l-emerald-600 rounded mb-6">
+                  <div className="flex gap-2">
+                    <Info className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="font-semibold text-emerald-900 text-sm">
+                      <p className="font-semibold text-sm text-blue-900">
                         Payment Structure
-                      </h4>
-                      <p className="text-emerald-700 text-sm mt-1 leading-relaxed">
+                      </p>
+                      <p className="text-xs text-emerald-700 mt-1">
                         Clarify payment terms such as rates, advances, and
                         schedules to ensure transparency with the talent.
                       </p>
@@ -969,17 +969,17 @@ export default function CompensationDetails({
               </div>
             </AccordionTrigger>
 
-            <AccordionContent className="px-5 pt-4 pb-5">
-              <div className="space-y-5">
+            <AccordionContent className="px-5 pb-5">
+              <div className="space-y-6 pt-2">
                 {/* INFO BANNER */}
-                <div className="bg-rose-50 border-l-4 border-rose-500 p-4 mb-4 rounded-r-md">
-                  <div className="flex items-start">
-                    <Heart className="w-5 h-5 text-rose-600 mt-0.5 mr-3 flex-shrink-0" />
+                <div className="p-4 bg-red-50 mt-4 border-l-4 border-l-red-500 rounded mb-6">
+                  <div className="flex gap-2">
+                    <Heart className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="font-semibold text-rose-900 text-sm">
+                      <p className="font-semibold text-sm text-red-900">
                         Internship & Learning Program
-                      </h4>
-                      <p className="text-rose-700 text-sm mt-1 leading-relaxed">
+                      </p>
+                      <p className="text-xs text-red-700 mt-1">
                         Clearly define learning outcomes, mentorship, and
                         certification to attract serious candidates.
                       </p>
@@ -987,15 +987,80 @@ export default function CompensationDetails({
                   </div>
                 </div>
 
-                {/* FIELDS */}
-                <div className="space-y-4">
-                  <div>
+                {/* INTERNSHIP CATEGORY */}
+                <div className="mb-6">
+                  <Label className="text-sm font-semibold text-slate-700 mb-2 block">
+                    Internship Category
+                  </Label>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Institutional */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateField("employmentClassification", "institutional")
+                      }
+                      className={`p-4 rounded-xl border-2 transition-all text-left ${
+                        formData.employmentClassification === "institutional" ||
+                        !formData.employmentClassification
+                          ? "border-blue-600 bg-blue-50/50 ring-1 ring-blue-600"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      }`}
+                    >
+                      <div
+                        className={`font-semibold text-base ${
+                          formData.employmentClassification ===
+                            "institutional" ||
+                          !formData.employmentClassification
+                            ? "text-blue-700"
+                            : "text-slate-700"
+                        }`}
+                      >
+                        Institutional
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        College / Institute
+                      </div>
+                    </button>
+
+                    {/* Fresher */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateField("employmentClassification", "new_comer")
+                      }
+                      className={`p-4 rounded-xl border-2 transition-all text-left ${
+                        formData.employmentClassification === "new_comer"
+                          ? "border-blue-600 bg-blue-50/50 ring-1 ring-blue-600"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      }`}
+                    >
+                      <div
+                        className={`font-semibold text-base ${
+                          formData.employmentClassification === "new_comer"
+                            ? "text-blue-700"
+                            : "text-slate-700"
+                        }`}
+                      >
+                        New Comer / Fresher
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Convenience Only
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-5">
+                  {/* INTERNSHIP DURATION */}
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                     <Label
                       htmlFor="internshipDuration"
-                      className="font-semibold text-sm mb-1.5 block"
+                      className="text-sm font-semibold text-slate-700"
                     >
                       Internship Duration
                     </Label>
+
                     <Input
                       id="internshipDuration"
                       placeholder="e.g., 3 months, 6 weeks"
@@ -1003,80 +1068,137 @@ export default function CompensationDetails({
                       onChange={(e) =>
                         updateField("internshipDuration", e.target.value)
                       }
-                      className="bg-slate-50"
+                      className="mt-2 border-slate-200 bg-white"
                     />
                   </div>
 
-                  <div>
-                    <Label
-                      htmlFor="learningObjectives"
-                      className="font-semibold text-sm mb-1.5 block"
-                    >
-                      Learning Objectives
-                    </Label>
-                    <Textarea
-                      id="learningObjectives"
-                      placeholder="What will the intern learn and experience..."
-                      rows={2}
-                      value={formData.learningObjectives}
-                      onChange={(e) =>
-                        updateField("learningObjectives", e.target.value)
-                      }
-                      className="bg-slate-50"
-                    />
-                  </div>
+                  {/* INSTITUTIONAL CONTENT */}
+                  {(formData.employmentClassification === "institutional" ||
+                    !formData.employmentClassification) && (
+                    <>
+                      {/* Learning Objectives */}
+                      <div>
+                        <Label
+                          htmlFor="learningObjectives"
+                          className="text-sm font-semibold text-slate-700"
+                        >
+                          Learning Objectives
+                        </Label>
 
-                  <div>
-                    <Label
-                      htmlFor="supervision"
-                      className="font-semibold text-sm mb-1.5 block"
-                    >
-                      Supervision / Mentorship
-                    </Label>
-                    <Input
-                      id="supervision"
-                      placeholder="Who will mentor and supervise the intern"
-                      value={formData.supervision}
-                      onChange={(e) =>
-                        updateField("supervision", e.target.value)
-                      }
-                      className="bg-slate-50"
-                    />
-                  </div>
+                        <Textarea
+                          id="learningObjectives"
+                          placeholder="What will the intern learn and experience..."
+                          rows={3}
+                          value={formData.learningObjectives}
+                          onChange={(e) =>
+                            updateField("learningObjectives", e.target.value)
+                          }
+                          className="mt-2 bg-slate-50 border-slate-200"
+                        />
+                      </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="flex items-center space-x-2 p-3 border rounded bg-slate-50">
-                      <Checkbox
-                        id="certificateProvided"
-                        checked={formData.certificateProvided}
-                        onCheckedChange={(checked) =>
-                          updateField("certificateProvided", checked)
-                        }
-                      />
-                      <label
-                        htmlFor="certificateProvided"
-                        className="text-sm cursor-pointer font-medium"
-                      >
-                        Certificate Provided
-                      </label>
+                      {/* Supervision */}
+                      <div>
+                        <Label
+                          htmlFor="supervision"
+                          className="text-sm font-semibold text-slate-700"
+                        >
+                          Supervision / Mentorship
+                        </Label>
+
+                        <Input
+                          id="supervision"
+                          placeholder="Who will mentor and supervise the intern"
+                          value={formData.supervision}
+                          onChange={(e) =>
+                            updateField("supervision", e.target.value)
+                          }
+                          className="mt-2 bg-slate-50 border-slate-200"
+                        />
+                      </div>
+
+                      {/* Checkboxes */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        {/* Certificate */}
+                        <div className="flex items-center space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
+                          <Checkbox
+                            id="certificateProvided"
+                            checked={formData.certificateProvided}
+                            onCheckedChange={(checked) =>
+                              updateField("certificateProvided", checked)
+                            }
+                            className="data-[state=checked]:bg-blue-600"
+                          />
+
+                          <label
+                            htmlFor="certificateProvided"
+                            className="text-sm font-medium text-slate-700 cursor-pointer select-none"
+                          >
+                            Certificate Provided
+                          </label>
+                        </div>
+
+                        {/* College Credit */}
+                        <div className="flex items-center space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
+                          <Checkbox
+                            id="collegeCredit"
+                            checked={formData.collegeCredit}
+                            onCheckedChange={(checked) =>
+                              updateField("collegeCredit", checked)
+                            }
+                            className="data-[state=checked]:bg-blue-600"
+                          />
+
+                          <label
+                            htmlFor="collegeCredit"
+                            className="text-sm font-medium text-slate-700 cursor-pointer select-none"
+                          >
+                            College Credit Available
+                          </label>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* FRESHER CONTENT */}
+                  {formData.employmentClassification === "new_comer" && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-5">
+                      <div className="mb-4">
+                        <Label
+                          htmlFor="perDiemAmount"
+                          className="text-amber-900 font-semibold flex items-center gap-2 mb-2"
+                        >
+                          <DollarSign className="w-4 h-4" />
+                          Daily Travelling Allowance (Convenience)
+                        </Label>
+
+                        <Input
+                          id="perDiemAmount"
+                          placeholder="e.g. ₹200/day"
+                          value={formData.perDiemAmount || ""}
+                          onChange={(e) =>
+                            updateField("perDiemAmount", e.target.value)
+                          }
+                          className="border-amber-200 focus-visible:ring-amber-500 bg-white"
+                        />
+                      </div>
+
+                      <div className="flex gap-3 text-sm text-amber-900 bg-amber-100/60 p-4 rounded-lg border border-amber-100">
+                        <Info className="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-700" />
+
+                        <p className="leading-relaxed">
+                          For New Comer / Fresher internships, the producer
+                          provides
+                          <span className="font-bold text-amber-950">
+                            {" "}
+                            only convenience (travel allowance)
+                          </span>
+                          . No other compensation or academic credit is
+                          typically involved.
+                        </p>
+                      </div>
                     </div>
-
-                    <div className="flex items-center space-x-2 p-3 border rounded bg-slate-50">
-                      <Checkbox
-                        id="collegeCredit"
-                        checked={formData.collegeCredit}
-                        onCheckedChange={(checked) =>
-                          updateField("collegeCredit", checked)
-                        }
-                      />
-                      <label
-                        htmlFor="collegeCredit"
-                        className="text-sm cursor-pointer font-medium"
-                      >
-                        College Credit Available
-                      </label>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </AccordionContent>
@@ -1138,14 +1260,14 @@ export default function CompensationDetails({
           <AccordionContent className="px-5 pt-4 pb-5">
             <div className="space-y-5">
               {/* INFO BANNER */}
-              <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-4 rounded-r-md">
-                <div className="flex items-start">
-                  <Info className="w-5 h-5 text-emerald-600 mt-0.5 mr-3 flex-shrink-0" />
+              <div className="p-4 bg-blue-50 mt-2 border-l-4 border-l-blue-600 rounded mb-6">
+                <div className="flex gap-2">
+                  <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-semibold text-emerald-900 text-sm">
+                    <p className="font-semibold text-sm text-blue-900">
                       Benefits & Inclusions
-                    </h4>
-                    <p className="text-emerald-700 text-sm mt-1 leading-relaxed">
+                    </p>
+                    <p className="text-xs text-blue-700 mt-1">
                       Highlight key benefits like food, travel, and
                       accommodation to attract the right talent.
                     </p>
