@@ -1,9 +1,9 @@
 /**
- * /types/userAccount.ts
-
+ * types/userAccount.ts
+ *
+ * Canonical types shared across the entire app.
+ * userAccountAPI.ts imports from here — do NOT duplicate these in the API file.
  */
-
-
 
 export interface UserAccountUser {
   id: string;
@@ -20,12 +20,13 @@ export interface UserAccountUser {
 export interface PaymentGateway {
   id: string;
   name: string;
+  payment_link?: string;
   [key: string]: unknown;
 }
 
 export interface CompanyStatistic {
   id: string;
-  label: string;
+  label?: string;
   value: string;
   [key: string]: unknown;
 }
@@ -109,7 +110,7 @@ export interface UserAccountData {
   other_link: string | null;
 
   // Misc
-  billing_details: string | null;
+  billing_details: string | Record<string, unknown> | null;
   profile_completion_percentage: number;
 
   // Nested objects
@@ -134,11 +135,61 @@ export interface UserAccountResponse {
   data: UserAccountData;
 }
 
-// ─── Update payload (PATCH — only send changed fields) ────────────────────────
+// ─── Update payload ───────────────────────────────────────────────────────────
+// Uses `string | null | undefined` throughout:
+//   undefined  = field not included in this PATCH (backend ignores it)
+//   null       = explicitly clear the field
+//   string     = new value
+//
+// The API layer (buildProfileFormData) skips null/undefined so they're
+// not sent unless the field appears. This removes the TS2345 errors that
+// occurred when `string | null` was not assignable to `string | undefined`.
 
-export type UserAccountUpdatePayload = Partial<
-  Omit<UserAccountData, "id" | "user" | "profile_completion_percentage" | "payment_gateway" | "company_statistics" | "qualification" | "gallery" | "documents">
->;
+export interface UserAccountUpdatePayload {
+  registered_name?: string | null;
+  brand_name?: string | null;
+  established_year?: string | null;
+  about_company?: string | null;
+  image?: File | string | null;
+  location?: string | null;
+  city?: string | null;
+  address?: string | null;
+  pincode?: string | null;
+  state?: string | null;
+  screen_name?: string | null;
+  whatsapp_number?: string | null;
+  about_user?: string | null;
+  availability?: string | null;
+  willing_relocate?: boolean | null;
+  willing_travel?: boolean | null;
+  contact_person?: string | null;
+  contact_person_designation?: string | null;
+  contact_person_email?: string | null;
+  contact_person_phone?: string | null;
+  website?: string | null;
+  linkedin_page?: string | null;
+  instagram?: string | null;
+  facebook_page?: string | null;
+  twitter?: string | null;
+  youtube_channel?: string | null;
+  behance_dribbble?: string | null;
+  agency_showreel?: string | null;
+  other_link?: string | null;
+  billing_details?: Record<string, unknown>;
+  payment_gateway?: Array<{ id?: string; name: string; payment_link?: string }>;
+  company_statistics?: Array<{ id: string; value: string }>;
+  outline?: {
+    work_with_us?: unknown[];
+    execution_process?: unknown[];
+  };
+  user?: {
+    email?: string;
+    designation?: string;
+    mobile?: string;
+    full_name?: string;
+  };
+  user_type?: string;
+}
 
 // ─── Form section sub-types (used by individual section components) ───────────
 

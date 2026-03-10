@@ -212,7 +212,7 @@ export function FilterBar({ filters, onFilterChange, activeCategory }: FilterBar
             ))}
             {filters.search && (
               <Badge variant="secondary" className="gap-1 text-xs h-5 bg-[#6B2FE0]/10 text-[#6B2FE0] hover:bg-[#6B2FE0]/20">
-                "{filters.search}"<X className="w-2.5 h-2.5 cursor-pointer" onClick={() => onFilterChange({ ...filters, search: '' })} />
+                &ldquote;{filters.search}&rdquote;<X className="w-2.5 h-2.5 cursor-pointer" onClick={() => onFilterChange({ ...filters, search: '' })} />
               </Badge>
             )}
             <Button variant="ghost" size="sm" onClick={clearAllFilters} className="text-xs h-6 text-[#d4183d] hover:text-[#d4183d] hover:bg-[#d4183d]/5">
