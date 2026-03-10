@@ -43,16 +43,16 @@ export default function OnboardingPage() {
       // ONLY redirect if onboarding is COMPLETED
       if (onboardingCompleted === "true") {
         console.log(
-          "✅ Onboarding already completed, redirecting to marketing/agency",
+          "✅ Onboarding already completed, redirecting to marketing",
         );
-        router.replace("/marketing/agency");
+        router.replace("/marketing");
         return;
       }
 
-      // If new user flag is explicitly false, redirect to marketing/agency
+      // If new user flag is explicitly false, redirect to marketing
       if (isNewUser === "false") {
-        console.log("✅ Not a new user, redirecting to marketing/agency");
-        router.replace("/marketing/agency");
+        console.log("✅ Not a new user, redirecting to marketing");
+        router.replace("/marketing");
         return;
       }
 

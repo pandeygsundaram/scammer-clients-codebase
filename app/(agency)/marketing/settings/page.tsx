@@ -59,8 +59,8 @@ export default function SettingsPage() {
     }
 
     // ── Priority 3: Hardcoded fallback (should never reach here) ───────
-    console.warn("⚠️ settings → fallback /marketing/agency/newspaper");
-    window.location.href = "/marketing/agency/newspaper";
+    console.warn("⚠️ settings → fallback /marketing/newspaper");
+    window.location.href = "/marketing/newspaper";
   };
 
   return (
