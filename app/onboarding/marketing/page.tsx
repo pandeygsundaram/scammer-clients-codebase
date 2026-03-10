@@ -122,7 +122,7 @@ export default function MarketingServicesPage() {
       const destinationRoute =
         routes[0]?.href ||
         fallbackRoutes[0]?.href ||
-        "/marketing/agency/newspaper"; // last resort fallback
+        "/marketing/newspaper"; // last resort fallback
 
       console.log("🎯 Onboarding destination route:", destinationRoute);
 
@@ -138,7 +138,7 @@ export default function MarketingServicesPage() {
 
       // 6. Go to settings with the correct ?next= param
       //    Settings page Priority 1 will fire → navigates to destinationRoute
-      const targetRoute = `/marketing/agency/settings?initial=true&next=${encodeURIComponent(destinationRoute)}`;
+      const targetRoute = `/marketing/settings?initial=true&next=${encodeURIComponent(destinationRoute)}`;
       console.log("✅ Onboarding → settings:", targetRoute);
       window.location.href = targetRoute;
 

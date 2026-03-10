@@ -53,7 +53,7 @@ const pagesItems = [
     id: "settings", 
     label: "Settings", 
     icon: Settings, 
-    href: "/workspace/settings" 
+    href: "/marketing/settings" 
   },
   { 
     id: "messages", 
