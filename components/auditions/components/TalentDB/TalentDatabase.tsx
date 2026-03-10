@@ -102,11 +102,17 @@ type Department = {
 
 export default function TalentDatabase() {
   const [talents, setTalents] = useState<any[]>([]);
+  console.log("TALENTS", talents);
 
   async function fetchDepartments(): Promise<Department[]> {
     const res: any = await api.get("/department");
     return res;
   }
+
+  // Search
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedType, setSelectedType] = useState("All");
+  // const [selectedCity, setSelectedCity] = useState("All");
 
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isDeptLoading, setIsDeptLoading] = useState(false);
@@ -377,42 +383,18 @@ export default function TalentDatabase() {
     }
   }, []);
 
-  // const filteredTalents = talents.filter((talent) => {
-  //   const matchesSearch =
-  //     talent.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  //     talent.skills.some((skill) =>
-  //       skill.toLowerCase().includes(searchTerm.toLowerCase()),
-  //     );
+  const filteredTalents = useMemo(() => {
+    return talents.filter((talent) => {
+      const query = searchQuery.toLowerCase();
 
-  //   const matchesType = filterType === "all" || talent.type === filterType;
-  //   const matchesDepartment =
-  //     filterDepartment === "all" || talent.department === filterDepartment;
-  //   const matchesSubcategory =
-  //     filterSubcategory === "all" || talent.department === filterSubcategory;
-  //   const matchesContacted =
-  //     !showContactedOnly || contactedIds.includes(talent.id);
-
-  //   return (
-  //     matchesSearch &&
-  //     matchesType &&
-  //     matchesDepartment &&
-  //     matchesSubcategory &&
-  //     matchesContacted
-  //   );
-  // });
-
-  const filteredTalents = talents.filter((t) => {
-    if (filterDepartment !== "all" && t.department_id !== filterDepartment)
-      return false;
-
-    if (
-      filterSubcategory !== "all" &&
-      t.sub_department_id !== filterSubcategory
-    )
-      return false;
-
-    return true;
-  });
+      return (
+        (!query ||
+          talent.screen_name?.toLowerCase().includes(query) ||
+          talent.city?.toLowerCase().includes(query)) &&
+        (selectedType === "All" || talent.user_type === selectedType)
+      );
+    });
+  }, [talents, searchQuery, selectedType]);
 
   const handleAddTalent = () => {
     if (!newTalentForm.name || !newTalentForm.location) {
@@ -637,12 +619,22 @@ export default function TalentDatabase() {
 
   const { data, isFetching, isLoading } = useGetTalentsQuery(queryParams);
 
+  console.log("API RESPONSE", data);
+
   useEffect(() => {
     if (!data?.results) return;
 
-    setTalents((prev) =>
-      page === 1 ? data.results : [...prev, ...data.results],
-    );
+    setTalents((prev) => {
+      if (page === 1) return data.results;
+
+      const existingIds = new Set(prev.map((t) => t.id));
+
+      const newItems = data.results.filter(
+        (item: any) => !existingIds.has(item.id),
+      );
+
+      return [...prev, ...newItems];
+    });
   }, [data, page]);
 
   // Reset pagination when filters change
@@ -652,23 +644,24 @@ export default function TalentDatabase() {
   }, [searchTerm, filterType, filterDepartment, filterSubcategory]);
 
   const loadMore = useCallback(() => {
-    if (!isFetching && data?.links?.next) {
-      setPage((p) => p + 1);
-    }
-  }, [isFetching, data?.links.next]);
+    if (isFetching || !data?.links?.next) return;
+
+    setPage((prev) => prev + 1);
+  }, [isFetching, data?.links?.next]);
 
   const loadMoreRef = useIntersection(loadMore);
 
   console.log("SELECTED TALENT", selectedTalent);
 
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6 w-full">
       {/* Header */}
-      <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-gradient-to-br from-white to-zinc-50/30">
+      <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-linear-to-br from-white to-zinc-50/30">
         <div>
           <h2 className="text-2xl font-semibold text-zinc-900">
             Talent Database
           </h2>
+          <h2>{talents && talents.length}</h2>
           <p className="text-sm text-zinc-500 mt-0.5">
             Browse and manage all cast and crew profiles
           </p>
@@ -707,12 +700,18 @@ export default function TalentDatabase() {
             {/* First Row: Search, Cast Filter, Active Chats, Grid/List */}
             <div className="flex gap-3 items-center">
               <div className="flex-1 relative min-w-[250px]">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
+                <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                {/* <Input
                   placeholder="Search by name or skills..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 h-10"
+                /> */}
+                <Input
+                  placeholder="Search by name, city, location..."
+                  value={searchQuery}
+                  className="pl-8"
+                  onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
               <Select value={filterType} onValueChange={setFilterType}>
@@ -765,8 +764,8 @@ export default function TalentDatabase() {
             </div>
 
             {/* Second Row: Department Filter Buttons (API driven) */}
-            <div className="flex gap-2 items-center overflow-x-auto pb-2">
-              <div className="flex items-center gap-2 pr-4 border-r border-zinc-300">
+            <div className="flex flex-wrap gap-2 items-center overflow-x-hidden pb-2">
+              <div className="flex items-center gap-2 pr-4 border-r border-zinc-300 shrink-0">
                 <span className="font-bold text-zinc-900 leading-none text-[20px]">
                   {filteredTalents.length.toLocaleString()}
                 </span>
@@ -775,7 +774,7 @@ export default function TalentDatabase() {
                 </span>
               </div>
 
-              <span className="text-sm text-zinc-600 font-medium whitespace-nowrap">
+              <span className="text-sm text-zinc-600 font-medium whitespace-nowrap shrink-0">
                 Departments:
               </span>
 
@@ -785,15 +784,17 @@ export default function TalentDatabase() {
                 onClick={() => setFilterDepartment("all")}
                 className={
                   filterDepartment === "all"
-                    ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap"
-                    : "h-8 whitespace-nowrap"
+                    ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0"
+                    : "h-8 whitespace-nowrap shrink-0"
                 }
               >
                 All
               </Button>
 
               {isDeptLoading && (
-                <span className="text-xs text-zinc-500 ml-2">Loading…</span>
+                <span className="text-xs text-zinc-500 ml-2 shrink-0">
+                  Loading…
+                </span>
               )}
 
               {departments.map((dept) => (
@@ -804,8 +805,8 @@ export default function TalentDatabase() {
                   onClick={() => setFilterDepartment(dept.id)}
                   className={
                     filterDepartment === dept.id
-                      ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap"
-                      : "h-8 whitespace-nowrap"
+                      ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0"
+                      : "h-8 whitespace-nowrap shrink-0"
                   }
                 >
                   {dept.name}
@@ -815,7 +816,7 @@ export default function TalentDatabase() {
 
             {/* Third Row: Sub-department Filters */}
             {filterDepartment !== "all" && (
-              <div className="flex gap-2 items-center overflow-x-auto pb-3 pt-3 border-t border-zinc-200 bg-gradient-to-r from-zinc-50/50 to-transparent px-1">
+              <div className="flex gap-2 items-center overflow-x-auto pb-3 pt-3 border-t border-zinc-200 bg-linear-to-r from-zinc-50/50 to-transparent px-1">
                 <span className="text-xs text-zinc-500 font-semibold mr-2 whitespace-nowrap tracking-wide uppercase">
                   Roles:
                 </span>
@@ -826,7 +827,7 @@ export default function TalentDatabase() {
                   onClick={() => setFilterSubcategory("")}
                   className={
                     filterSubcategory === "all"
-                      ? "bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
+                      ? "bg-linear-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
                       : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
                   }
                 >
@@ -845,7 +846,7 @@ export default function TalentDatabase() {
                       onClick={() => setFilterSubcategory(sub.id)}
                       className={
                         filterSubcategory === sub.id
-                          ? "bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
+                          ? "bg-linear-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
                           : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
                       }
                     >
@@ -862,7 +863,7 @@ export default function TalentDatabase() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Stat 1: Filtered Results - Shows current view */}
         <Card className="relative overflow-hidden border-l-4 border-l-[#007FFF] hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-[#007FFF]/10 to-transparent rounded-bl-full"></div>
+          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-[#007FFF]/10 to-transparent rounded-bl-full"></div>
           <CardHeader className="pb-2 pt-4">
             <div className="flex items-center justify-between mb-1">
               <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
@@ -884,7 +885,7 @@ export default function TalentDatabase() {
 
         {/* Stat 2: Premium Talent - High rated (4+ stars) */}
         <Card className="relative overflow-hidden border-l-4 border-l-amber-500 hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-amber-500/10 to-transparent rounded-bl-full"></div>
+          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-amber-500/10 to-transparent rounded-bl-full"></div>
           <CardHeader className="pb-2 pt-4">
             <div className="flex items-center justify-between mb-1">
               <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
@@ -911,7 +912,7 @@ export default function TalentDatabase() {
           }`}
           onClick={() => setShowContactedOnly(!showContactedOnly)}
         >
-          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-emerald-500/10 to-transparent rounded-bl-full"></div>
+          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-emerald-500/10 to-transparent rounded-bl-full"></div>
           <CardHeader className="pb-2 pt-4">
             <div className="flex items-center justify-between mb-1">
               <CardDescription
@@ -942,7 +943,7 @@ export default function TalentDatabase() {
 
         {/* Stat 4: Available Talent - Not yet contacted */}
         <Card className="relative overflow-hidden border-l-4 border-l-blue-500 hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-gradient-to-br from-blue-500/10 to-transparent rounded-bl-full"></div>
+          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-blue-500/10 to-transparent rounded-bl-full"></div>
           <CardHeader className="pb-2 pt-4">
             <div className="flex items-center justify-between mb-1">
               <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
@@ -967,13 +968,13 @@ export default function TalentDatabase() {
       {/* Talent Grid/List */}
       {viewMode === "grid" ? (
         <GridCard
-          talents={talents}
+          talents={filteredTalents}
           setSelectedTalent={setSelectedTalent}
           isLoading={isLoading}
         />
       ) : (
         <ListCard
-          talents={talents}
+          talents={filteredTalents}
           setSelectedTalent={setSelectedTalent}
           isLoading={isLoading}
         />

@@ -20,6 +20,8 @@ import Image from "next/image";
 import { getLocation } from "@/components/cast-crew/lib/hooks/hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FILM_STATUS } from "@/components/auditions/components/ProjectSetup/ProjectSetup";
+import toast from "react-hot-toast";
 
 type ProductionJobsProps = {
   viewMode?: "productions" | "roles";
@@ -30,27 +32,21 @@ export default function ProductionJobs({
   viewMode,
   filteredProductions,
 }: ProductionJobsProps) {
-  const { toast } = useToast();
-
   const handleShare = async (url: string) => {
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(url);
-
-        toast({
-          title: "Link copied",
-          description: "You can now share this casting call.",
-        });
+        toast.success("Link copied to clipboard");
         return;
       }
     } catch (err) {
       console.error("Copy failed", err);
-      toast({
-        variant: "destructive",
-        title: "Copy failed",
-        description: "Could not copy the link. Please try manually.",
-      });
+      toast.success("Copy failed");
     }
+  };
+
+  const getFilmStatusLabel = (statusId?: string) => {
+    return FILM_STATUS.find((s) => s.id === statusId)?.name || "Shooting";
   };
 
   return (
@@ -148,7 +144,7 @@ export default function ProductionJobs({
                               {category.name}
                             </Badge>
                           ))}
-                          <span className="text-zinc-300">|</span>
+                          {/* <span className="text-zinc-300">|</span>
                           <div className="flex items-center gap-1.5">
                             <Clock className="w-3 h-3" />
                             <span className="text-[12px]">
@@ -156,23 +152,30 @@ export default function ProductionJobs({
                                 ? production.postedDate
                                 : "2 days ago"}
                             </span>
-                          </div>
+                          </div> */}
                         </div>
 
                         <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-500">
-                          <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
-                            Dir:
-                          </span>
-                          <span className="text-[rgb(14,14,14)] font-bold">
-                            {production.director}
-                          </span>
-                          <span className="text-zinc-300 mx-1">/</span>
-                          <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
-                            Prod:
-                          </span>
-                          <span className="text-zinc-900 font-bold">
-                            {production.producer}
-                          </span>
+                          {production.director && (
+                            <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
+                              Dir:
+                            </span>
+                          )}
+                          {production.director && (
+                            <span className="text-[rgb(14,14,14)] font-bold">
+                              {production.director}
+                            </span>
+                          )}
+                          {production.producer && (
+                            <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
+                              Prod:
+                            </span>
+                          )}
+                          {production.producer && (
+                            <span className="text-zinc-900 font-bold">
+                              {production.producer}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -198,16 +201,11 @@ export default function ProductionJobs({
                             Language
                             {/* <Mic className="w-3 h-3" /> */}
                           </h4>
-                          {production.language.map(
-                            (lang: any, index: number) => (
-                              <p
-                                key={index}
-                                className="flex items-center text-[14px] font-bold text-zinc-900 leading-tight"
-                              >
-                                {lang.name}
-                              </p>
-                            ),
-                          )}
+                          <p className="text-[14px] font-bold text-zinc-900 leading-tight text-center">
+                            {production.language
+                              .map((lang: any) => lang.name)
+                              .join(", ")}
+                          </p>
                         </div>
                         <div className="w-px h-6 bg-zinc-100"></div>
                         <div className="flex flex-col items-center">
@@ -226,7 +224,7 @@ export default function ProductionJobs({
                             Status
                           </h4>
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
-                            {production.status || "Shooting"}
+                            {getFilmStatusLabel(production.status)}
                           </span>
                         </div>
                       </div>
@@ -293,7 +291,7 @@ export default function ProductionJobs({
 
                         <Link
                           href={`/cast-crew/audition-jobs/${production.id}`}
-                          // target="_blank"
+                          target="_blank"
                           rel="noopener noreferrer"
                           className="group cursor-pointer relative h-8 px-3 text-[rgb(66,66,77)] bg-transparent hover:text-zinc-900 text-xs font-bold transition-colors flex items-center gap-1.5 text-[14px]"
                         >

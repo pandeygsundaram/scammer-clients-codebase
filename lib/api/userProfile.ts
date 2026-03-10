@@ -163,48 +163,48 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
     // Print Media
     // Print Media - EXPANDS TO BOTH NEWSPAPER AND MAGAZINE (same as Broadcast Media)
 'Print Media': [
-  { id: 'news-paper', label: 'News Paper', href: '/marketing/agency/newspaper' },
-  { id: 'magazine', label: 'Magazine', href: '/marketing/agency/magazines' },
+  { id: 'news-paper', label: 'News Paper', href: '/marketing/newspaper' },
+  { id: 'magazine', label: 'Magazine', href: '/marketing/magazines' },
 ],
 
-    'Newspapers': [{ id: 'news-paper', label: 'News Paper', href: '/marketing/agency/newspaper' }],
-    'Magazines': [{ id: 'magazine', label: 'Magazine', href: '/marketing/agency/magazines' }],
+    'Newspapers': [{ id: 'news-paper', label: 'News Paper', href: '/marketing/newspaper' }],
+    'Magazines': [{ id: 'magazine', label: 'Magazine', href: '/marketing/magazines' }],
 
     // Web Portal
-    'Web Portal News': [{ id: 'web-portal', label: 'Web Portal', href: '/marketing/agency/web-portal' }],
+    'Web Portal News': [{ id: 'web-portal', label: 'Web Portal', href: '/marketing/web-portal' }],
 
     // Broadcast - EXPANDS TO BOTH RADIO AND TV
     'Broadcast Media': [
-      { id: 'radio', label: 'Radio', href: '/marketing/agency/radio' },
-      { id: 'tv', label: 'TV', href: '/marketing/agency/tv' },
+      { id: 'radio', label: 'Radio', href: '/marketing/radio' },
+      { id: 'tv', label: 'TV', href: '/marketing/tv' },
     ],
-    'Radio': [{ id: 'radio', label: 'Radio', href: '/marketing/agency/radio' }],
-    'Television': [{ id: 'tv', label: 'TV', href: '/marketing/agency/tv' }],
-    'TV': [{ id: 'tv', label: 'TV', href: '/marketing/agency/tv' }],
+    'Radio': [{ id: 'radio', label: 'Radio', href: '/marketing/radio' }],
+    'Television': [{ id: 'tv', label: 'TV', href: '/marketing/tv' }],
+    'TV': [{ id: 'tv', label: 'TV', href: '/marketing/tv' }],
     // ✅ Public Presence
-  'Public Presence': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/agency/public-presence' }],
-  'Public Presence & SEO': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/agency/public-presence' }],
+  'Public Presence': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/public-presence' }],
+  'Public Presence & SEO': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/public-presence' }],
 
   // ✅ Posters
-  'Flex & Poster Printing': [{ id: 'posters', label: 'Posters', href: '/marketing/agency/posters' }],
+  'Flex & Poster Printing': [{ id: 'posters', label: 'Posters', href: '/marketing/posters' }],
 
     // Transit Media
-    'Transit Media': [{ id: 'transit-media', label: 'Transit Media', href: '/marketing/agency/transit-media' }],
+    'Transit Media': [{ id: 'transit-media', label: 'Transit Media', href: '/marketing/transit-media' }],
 
     // Social Media
-    'Social Media & Influencer': [{ id: 'social-media', label: 'Social Media', href: '/marketing/agency/social-media' }],
+    'Social Media & Influencer': [{ id: 'social-media', label: 'Social Media', href: '/marketing/social-media' }],
 
     // OTT Streaming
-    'OTT Streaming': [{ id: 'ott', label: 'OTT Streaming', href: '/marketing/agency/ott' }],
+    'OTT Streaming': [{ id: 'ott', label: 'OTT Streaming', href: '/marketing/ott' }],
 
-    // ✅ CHANGED: Digital Paid Service → /marketing/agency/paid-ads (was /marketing/agency/digital)
-    'Digital Paid Service': [{ id: 'paid-ads', label: 'Paid Ads', href: '/marketing/agency/paid-ads' }],
+    // ✅ CHANGED: Digital Paid Service → /marketing/paid-ads (was /marketing/digital)
+    'Digital Paid Service': [{ id: 'paid-ads', label: 'Paid Ads', href: '/marketing/paid-ads' }],
 
     // Cinema Hall
-    'Cinema Hall': [{ id: 'cinema', label: 'Cinema Hall', href: '/marketing/agency/cinema' }],
+    'Cinema Hall': [{ id: 'cinema', label: 'Cinema Hall', href: '/marketing/cinema' }],
 
     // Hoardings
-    'Hoardings': [{ id: 'hoardings', label: 'Hoardings', href: '/marketing/agency/hoardings' }],
+    'Hoardings': [{ id: 'hoardings', label: 'Hoardings', href: '/marketing/hoardings' }],
   };
 
   const routes: Array<{ id: string; label: string; href: string }> = [];

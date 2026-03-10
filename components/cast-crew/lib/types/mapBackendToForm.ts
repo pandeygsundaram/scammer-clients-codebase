@@ -8,7 +8,9 @@ import type { CrewProfileFormData } from "../types/crewProfile";
 import { initializeEmptyFormData } from "../utils/formDataTransform.base";
 import { initializeEmptyCrewFormData } from "../types/crewProfile";
 
-function mapBaseFromBackend(api: ApiUserAccountResponse): Partial<BaseProfileFormData> {
+function mapBaseFromBackend(
+  api: ApiUserAccountResponse,
+): Partial<BaseProfileFormData> {
   const user = api.user;
   return {
     user: {
@@ -28,7 +30,9 @@ function mapBaseFromBackend(api: ApiUserAccountResponse): Partial<BaseProfileFor
       experience_level: api.cast_experiences?.experience_level ?? "",
       total_experience: api.cast_experiences?.total_experience ?? 0,
     },
-    qualification: Array.isArray(api.qualification) ? api.qualification as any : [],
+    qualification: Array.isArray(api.qualification)
+      ? (api.qualification as any)
+      : [],
     other_skills: {
       special_skills: api.skills?.special_skills ?? {},
       language_skill: api.skills?.language_skill ?? [],
@@ -53,7 +57,9 @@ function mapBaseFromBackend(api: ApiUserAccountResponse): Partial<BaseProfileFor
   };
 }
 
-export function mapBackendToCastForm(api: ApiUserAccountResponse): CastProfileFormData {
+export function mapBackendToCastForm(
+  api: ApiUserAccountResponse,
+): CastProfileFormData {
   const base = mapBaseFromBackend(api);
   const empty = initializeEmptyFormData();
   const physical = api.physical_attribute ?? {};
@@ -62,20 +68,28 @@ export function mapBackendToCastForm(api: ApiUserAccountResponse): CastProfileFo
     ...base,
     playing_age_min: api.playing_age_min ?? 0,
     playing_age_max: api.playing_age_max ?? 0,
-    ethnicity: api.ethnicity ?? "",
+    ethnicity: api.ethnicity?.id ?? "",
     physical_attribute: {
       height: (physical.height as number) ?? 0,
       weight: (physical.weight as number) ?? 0,
-      body_type: (physical.body_type as string) ?? "",
-      complexion: (physical.complexion as string) ?? "",
-      eye_color: (physical.eye_color as string) ?? "",
-      hair_color: (physical.hair_color as string) ?? "",
-      hair_length: (physical.hair_length as string) ?? "",
-      hair_type: (physical.hair_type as string) ?? "",
+      body_type: (physical.body_type?.id as string) ?? "",
+      complexion: (physical.complexion?.id as string) ?? "",
+      eye_color: (physical.eye_color?.id as string) ?? "",
+      hair_color: (physical.hair_color?.id as string) ?? "",
+      hair_length: (physical.hair_length?.id as string) ?? "",
+      hair_type: (physical.hair_type?.id as string) ?? "",
       has_costume_details: Boolean(physical.has_costume_details),
       visible_tatoo: (physical.visible_tatoo as string) ?? "no",
       piercing: (physical.piercing as string) ?? "none",
+
+      // ✅ Newly added missing fields
+      chest: Number(physical.chest) ?? 0,
+      waist: Number(physical.waist) ?? 0,
+      hips: Number(physical.hips) ?? 0,
+      shoe_size: Number(physical.shoe_size) ?? 0,
+      clothing_size: (physical.clothing_size as string) ?? "",
     },
+
     experience_level: {
       ...empty.experience_level,
       experience_level: base.experience_level?.experience_level ?? "",
@@ -84,11 +98,14 @@ export function mapBackendToCastForm(api: ApiUserAccountResponse): CastProfileFo
         ? (api.cast_experiences as any).acting_level
         : [],
     },
+    gallery: api.gallery,
     images: [],
   };
 }
 
-export function mapBackendToCrewForm(api: ApiUserAccountResponse): CrewProfileFormData {
+export function mapBackendToCrewForm(
+  api: ApiUserAccountResponse,
+): CrewProfileFormData {
   const base = mapBaseFromBackend(api);
   const empty = initializeEmptyCrewFormData();
   const certs = api.certificates;
@@ -99,13 +116,17 @@ export function mapBackendToCrewForm(api: ApiUserAccountResponse): CrewProfileFo
       experience_level: base.experience_level?.experience_level ?? "",
       total_experience: base.experience_level?.total_experience ?? 0,
     },
-    software_experience: (api.skills?.software_experience ?? []).map((s) => s.id),
+    software_experience: (api.skills?.software_experience ?? []).map(
+      (s) => s.id,
+    ),
     equipments: (api.equipments?.equipments ?? []).map((e) => e.id),
     certification: {
-      certification: Array.isArray(certs?.certification) ? (certs.certification as string[]) : [],
+      certification: Array.isArray(certs?.certification)
+        ? (certs.certification as string[])
+        : [],
       passport: certs?.passport ?? "",
       license: certs?.license ?? "",
     },
-    documents: (api.documents ?? []).map((d) => ({ name: d.name, file: d.file as File | string })),
+    gallery: api.gallery,
   };
 }

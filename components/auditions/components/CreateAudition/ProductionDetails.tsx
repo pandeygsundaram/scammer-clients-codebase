@@ -13,7 +13,7 @@ import {
 } from "../ui/select";
 import { Checkbox } from "../ui/checkbox";
 import { Separator } from "../ui/separator";
-import { Calendar, Clapperboard } from "lucide-react";
+import { Calendar, Clapperboard, Clock } from "lucide-react";
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useAppSelector } from "@/shared/store/hooks";
 import { api } from "@/shared/lib/api/client";
@@ -23,6 +23,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "../ui/accordion";
+import DatePicker from "@/components/ui/DatePicker";
+import { TimePicker } from "@/components/ui/TimePicker";
 
 // Component: Production Details
 export default function ProductionDetails({
@@ -63,7 +65,7 @@ export default function ProductionDetails({
 
     fetchData();
   }, []);
-  
+
   const [cityList, setCityList] = useState<any[]>([]);
   useEffect(() => {
     async function fetchData() {
@@ -113,9 +115,104 @@ export default function ProductionDetails({
             {/* <Separator /> */}
 
             <div>
-              <h4 className="font-semibold mb-3">Shooting Location & Dates</h4>
+              <div className="mt-4 mb-5">
+                <h4 className="font-semibold mb-3">
+                  Shooting Schedule & Dates
+                </h4>
 
-              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  {/* Shooting Start Date */}
+                  <div className="mt-2">
+                    <DatePicker
+                      label="Start Date"
+                      value={formData.shootingStartDate || ""}
+                      onChange={(value) =>
+                        updateField("shootingStartDate", value)
+                      }
+                      minDate={
+                        formData.estimatedWrapDate ||
+                        formData.auditionEndDate ||
+                        formData.auditionStartDate ||
+                        "2024-01-01"
+                      }
+                      placeholder="Select start date"
+                    />
+                  </div>
+
+                  {/* Shooting End Date */}
+                  <div className="mt-2">
+                    <DatePicker
+                      label="End Date"
+                      value={formData.shootingEndDate || ""}
+                      onChange={(value) =>
+                        updateField("shootingEndDate", value)
+                      }
+                      minDate={
+                        formData.shootingStartDate ||
+                        formData.estimatedWrapDate ||
+                        "2024-01-01"
+                      }
+                      placeholder="Select end date"
+                    />
+                  </div>
+
+                  {/* Total Shoot Days */}
+                  <div className="mt-2">
+                    <Label htmlFor="totalShootDays" className="text-sm">
+                      Total Shoot Days
+                    </Label>
+                    <Input
+                      id="totalShootDays"
+                      type="number"
+                      placeholder="e.g., 30"
+                      value={formData.totalShootDays || ""}
+                      onChange={(e) =>
+                        updateField(
+                          "totalShootDays",
+                          e.target.value ? parseInt(e.target.value) : "",
+                        )
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
+
+                {isCast ? (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="workDaysPerWeek" className="text-sm">
+                        Work Days Per Week
+                      </Label>
+                      <Input
+                        id="workDaysPerWeek"
+                        placeholder="e.g., 5-6 days"
+                        value={formData.workDaysPerWeek || ""}
+                        onChange={(e) =>
+                          updateField("workDaysPerWeek", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+                    <div className="">
+                      <DatePicker
+                        label="Estimated Wrap Date"
+                        value={formData.estimatedWrapDate || ""}
+                        onChange={(value) =>
+                          updateField("estimatedWrapDate", value)
+                        }
+                        minDate={
+                          formData.auditionEndDate ||
+                          formData.auditionStartDate ||
+                          "2024-01-01"
+                        }
+                        placeholder="Select wrap date"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <Label htmlFor="shootingCity" className="text-sm">
                     Shooting City/Region
@@ -172,118 +269,166 @@ export default function ProductionDetails({
                     className="mt-2"
                   />
                 </div>
-              </div>
+              </div> */}
 
-              <div className="mt-4 mb-5">
-                <Label className="text-sm font-semibold mb-2 block">
-                  Travel Required To
-                </Label>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {travelOptions.map((option) => (
-                    <label
-                      key={option.id}
-                      htmlFor={`travel-${option.id}`}
-                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs cursor-pointer
-                   hover:bg-slate-50 transition-colors
-                   focus-within:ring-2 focus-within:ring-blue-500"
-                    >
-                      <Checkbox
-                        id={`travel-${option.id}`}
-                        checked={formData.travelRequired?.includes(option.id)}
-                        onCheckedChange={() =>
-                          toggleArrayField("travelRequired", option.id)
-                        }
-                      />
-
-                      <span className="leading-tight">{option.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <Separator />
-              <div className="mt-4 mb-5">
-                <h4 className="font-semibold mb-3">Shooting Schedule</h4>
-
-                <div className="grid grid-cols-3 gap-4 mb-4">
+              {isCast && (
+                <>
                   <div>
-                    <Label htmlFor="shootingStartDate" className="text-sm">
-                      Start Date
+                    <h4 className="font-semibold mb-3">
+                      Shooting timing/Call Sheet
+                    </h4>
+                    <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                      <label
+                        htmlFor="castDirectReport"
+                        className={`
+    flex items-center space-x-2 cursor-pointer
+    transition-all duration-150 text-sm font-medium
+    
+  `}
+                      >
+                        <Checkbox
+                          id="castDirectReport"
+                          checked={formData.castDirectReport || false}
+                          onCheckedChange={(c) =>
+                            updateField("castDirectReport", !!c)
+                          }
+                        />
+                        <span className="text-slate-700">
+                          Cast reports directly to shooting location
+                        </span>
+                      </label>
+
+                      {formData.castDirectReport && (
+                        <div className="mt-3 grid grid-cols-1 gap-4">
+                          <div className="grid grid-cols-2 gap-4 mt-3">
+                            <div className="space-y-2">
+                              <Label>Start Time</Label>
+
+                              <TimePicker
+                                value={formData.callSheetStartTime}
+                                onChange={(time: string) =>
+                                  updateField("callSheetStartTime", time)
+                                }
+                              />
+                            </div>
+
+                            <div className="space-y-2">
+                              <Label>End Time</Label>
+
+                              <TimePicker
+                                value={formData.callSheetEndTime}
+                                onChange={(time: string) =>
+                                  updateField("callSheetEndTime", time)
+                                }
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* <Separator /> */}
+
+              <div className="mt-4 mb-5 border p-4 rounded-lg">
+                <h4 className="font-semibold mb-3">Shooting Location</h4>
+
+                <div className="space-y-4">
+                  {/* Address / Detailed Location */}
+                  <div>
+                    <Label htmlFor="shootingLocation" className="text-sm">
+                      Address / Detailed Location
                     </Label>
-                    <Input
-                      id="shootingStartDate"
-                      type="date"
-                      value={formData.shootingStartDate}
+                    <Textarea
+                      id="shootingLocation"
+                      placeholder="Specific studios, outdoor locations, or full address..."
+                      rows={2}
+                      value={formData.shootingLocation || ""}
                       onChange={(e) =>
-                        updateField("shootingStartDate", e.target.value)
+                        updateField("shootingLocation", e.target.value)
                       }
                       className="mt-2"
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="shootingEndDate" className="text-sm">
-                      End Date
-                    </Label>
-                    <Input
-                      id="shootingEndDate"
-                      type="date"
-                      value={formData.shootingEndDate}
-                      onChange={(e) =>
-                        updateField("shootingEndDate", e.target.value)
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="totalShootDays" className="text-sm">
-                      Total Shoot Days
-                    </Label>
-                    <Input
-                      id="totalShootDays"
-                      type="number"
-                      placeholder="e.g., 30"
-                      value={formData.totalShootDays || ""}
-                      onChange={(e) =>
-                        updateField("totalShootDays", parseInt(e.target.value))
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                </div>
 
-                {isCast ? (
-                  <div className="grid grid-cols-2 gap-4">
+                  {/* City, Pin Code (optional), State/Country */}
+                  <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <Label htmlFor="workDaysPerWeek" className="text-sm">
-                        Work Days Per Week
+                      <Label htmlFor="shootingCountry" className="text-sm">
+                        State / Country
                       </Label>
                       <Input
-                        id="workDaysPerWeek"
-                        placeholder="e.g., 5-6 days"
-                        value={formData.workDaysPerWeek || ""}
+                        id="shootingCountry"
+                        placeholder="e.g., India"
+                        value={formData.shootingCountry}
                         onChange={(e) =>
-                          updateField("workDaysPerWeek", e.target.value)
+                          updateField("shootingCountry", e.target.value)
                         }
                         className="mt-2"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="estimatedWrapDate" className="text-sm">
-                        Estimated Wrap Date
+                      <Label htmlFor="shootingCity" className="text-sm">
+                        City
+                      </Label>
+                      {/* If you want Select, swap Input with Select */}
+                      <div>
+                        <Select
+                          value={formData.shootingCity}
+                          // disabled={!formData.auditionState}
+                          onValueChange={(value) =>
+                            updateField("shootingCity", value)
+                          }
+                        >
+                          <SelectTrigger className="mt-2">
+                            <SelectValue placeholder={"Select city"} />
+                          </SelectTrigger>
+
+                          <SelectContent>
+                            {cityList?.map((city) => (
+                              <SelectItem key={city.name} value={city.name}>
+                                {city.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="shootingPinCode" className="text-sm">
+                        Pin Code
                       </Label>
                       <Input
-                        id="estimatedWrapDate"
-                        type="date"
-                        value={formData.estimatedWrapDate || ""}
+                        id="shootingPinCode"
+                        placeholder="e.g., 400001"
+                        value={formData.shootingPinCode || ""}
                         onChange={(e) =>
-                          updateField("estimatedWrapDate", e.target.value)
+                          updateField("shootingPinCode", e.target.value)
                         }
                         className="mt-2"
                       />
                     </div>
                   </div>
-                ) : null}
+
+                  {/* Google Maps Link (new optional field) */}
+                  <div>
+                    <Label htmlFor="shootingMapLink" className="text-sm">
+                      Upload Google Map Location Link
+                    </Label>
+                    <Input
+                      id="shootingMapLink"
+                      placeholder="Paste Google Maps link here"
+                      value={formData.shootingMapLink || ""}
+                      onChange={(e) =>
+                        updateField("shootingMapLink", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* {isCast && (

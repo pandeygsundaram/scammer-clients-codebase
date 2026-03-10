@@ -1,3 +1,5 @@
+"use client";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@radix-ui/react-checkbox";
 import {
@@ -12,6 +14,7 @@ import {
   MapPin,
   MoreVertical,
   Trash2,
+  User,
 } from "lucide-react";
 import { Badge } from "../../ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -25,11 +28,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import QuickActions from "./QuickActions";
+import RoleDetailsDrawer from "@/components/cast-crew/components/Audition&jobs/RoleDetailsDrawer";
+import { useEffect, useState } from "react";
+import { api } from "@/shared/lib/api/client";
+import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
+import { setSelectedAuditionId } from "@/components/auditions/redux/auditionSlice";
+import { useRouter, useSearchParams } from "next/navigation";
+import ExtendDeadline from "./ExtendDeadline";
+import { useAuditionTab } from "@/components/auditions/lib/hooks";
 
 // Grid Card Component - Updated for real data
 export default function AuditionCardGrid({
   audition,
   isSelected,
+  setauditionsAll,
   onToggleSelect,
   getStatusBadge,
   getPriorityBadge,
@@ -37,9 +49,25 @@ export default function AuditionCardGrid({
   onToggleFeatured,
   onNavigateToPipeline,
 }: any) {
-  /* -----------------------------
-     Derived values from real API
-  ------------------------------ */
+  const [viewMode, setViewMode] = useState(false);
+  const [deadline, setDeadline] = useState(false);
+  const [role, setRole] = useState(null);
+
+  const { setAuditionTab } = useAuditionTab();
+
+  const fetchRoleDetails = async (roleId: string) => {
+    return api.getWithParams("/audition-projects/audition-role-listing/", {
+      role: roleId,
+    });
+  };
+
+  useEffect(() => {
+    async function fetchRole() {
+      const res: any = await fetchRoleDetails(audition.id);
+      setRole(res);
+    }
+    viewMode === true && fetchRole();
+  }, [viewMode]);
 
   const isCrew = audition.type?.toLowerCase().includes("crew");
 
@@ -50,10 +78,6 @@ export default function AuditionCardGrid({
   const totalApplications = audition.no_of_application ?? 0;
   const shortlisted = audition.shortlisted ?? 0;
 
-  /* -----------------------------
-     Health status (logic unchanged)
-     Uses only real fields
-  ------------------------------ */
   const getHealthStatus = () => {
     if (!endDate) {
       return {
@@ -91,6 +115,8 @@ export default function AuditionCardGrid({
   };
 
   const health = getHealthStatus();
+
+  const dispatch = useAppDispatch();
 
   return (
     <Card
@@ -153,16 +179,16 @@ export default function AuditionCardGrid({
         <div className="mb-4 space-y-2 text-sm">
           {/* Location not in API → hard-coded */}
           <div className="flex items-center gap-2 text-muted-foreground">
-            <MapPin className="w-4 h-4" />
-            <span>Location TBD</span>
+            <User className="w-4 h-4" />
+            <span>{audition?.experience_level}</span>
           </div>
 
           {/* Payment */}
           <div className="flex items-center gap-2 text-muted-foreground">
             <DollarSign className="w-4 h-4" />
             <span>
-              {audition.payment?.total_amount
-                ? `₹${Number(audition.payment.total_amount).toLocaleString()}`
+              {audition?.payment?.total_amount
+                ? `₹${Number(audition.payment?.total_amount).toLocaleString()}`
                 : "Payment TBD"}
             </span>
           </div>
@@ -193,7 +219,7 @@ export default function AuditionCardGrid({
 
           {/* Selected not available → hard-coded */}
           <div>
-            <div className="font-bold text-purple-600">0</div>
+            <div className="font-bold text-purple-600">0 - Hard</div>
             <div className="text-xs text-muted-foreground">Selected</div>
           </div>
         </div>
@@ -203,13 +229,45 @@ export default function AuditionCardGrid({
           <Button
             size="sm"
             className="w-full bg-blue-600 hover:bg-blue-700"
-            onClick={() => onNavigateToPipeline?.(audition.id)}
+            onClick={() => {
+              setAuditionTab("pipeline");
+              dispatch(setSelectedAuditionId(audition.id));
+            }}
           >
             <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
             Go to Pipeline
           </Button>
 
-          <QuickActions />
+          {viewMode && (
+            <>
+              {/* Backdrop */}
+              <div
+                className={`fixed inset-0 bg-black/20 z-40 transition-opacity duration-300`}
+              />
+
+              {/* Drawer */}
+              <div
+                className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[420px] md:w-[480px] bg-white shadow-2xl transition-transform duration-300 cubic-bezier(0.22, 1, 0.36, 1)`}
+              >
+                {<RoleDetailsDrawer setViewMode={setViewMode} role={role} />}
+              </div>
+            </>
+          )}
+
+          {deadline && (
+            <ExtendDeadline
+              setauditionsAll={setauditionsAll}
+              auditionId={audition.id}
+              setDeadline={setDeadline}
+            />
+          )}
+
+          <QuickActions
+            setAuditionTab={setAuditionTab}
+            audition={audition.id}
+            setDeadline={setDeadline}
+            setViewMode={setViewMode}
+          />
         </div>
       </CardContent>
     </Card>

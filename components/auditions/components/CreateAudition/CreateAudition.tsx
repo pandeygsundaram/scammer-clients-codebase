@@ -54,7 +54,7 @@ import {
   Drama,
 } from "lucide-react";
 import { useAppSelector } from "@/shared/store/hooks";
-import { api } from "@/shared/lib/api/client";
+import { api, apiClient } from "@/shared/lib/api/client";
 import AuditionDetails from "./AuditionDetails";
 import CastDetails from "./CastDetails";
 import ProductionDetails from "./ProductionDetails";
@@ -66,6 +66,8 @@ import CrewBasicInfo from "./CrewBasicInfo";
 import { RoleType } from "../../lib";
 import { prepareAuditionFormData } from "../../lib/utils/audition";
 import AuditionCreationHeader from "./AuditionCreationHeader";
+import { normalizeAuditionResponse } from "../../lib/hooks";
+import toast from "react-hot-toast";
 
 // ======================== ENUM CONSTANTS ========================
 // These keys will be sent to the backend
@@ -99,8 +101,6 @@ export const AUDITION_FORMAT_CHOICES = {
   virtual: "Virtual / Online (Zoom, etc.)",
   self_tape: "Self Tape Submission",
   hybrid: "Hybrid (In-Person + Self-Tape)",
-  interview_only: "Interview Only",
-  portfolio_only: "Portfolio Review Only",
 };
 
 // ======================== END ENUM CONSTANTS ========================
@@ -197,6 +197,8 @@ export interface RoleData {
   // CREW POSITION DETAILS
   position?: string;
   department?: string;
+  other_department: string;
+  other_subdepartment: string;
   numberOfOpenings?: number;
   reportingTo?: string;
   teamSize?: string;
@@ -216,19 +218,32 @@ export interface RoleData {
   auditionStartDate?: string;
   auditionEndDate?: string;
   callbackDate?: string;
-  auditionTime?: string;
+
+  audition_start_time?: string;
+  audition_end_time?: string;
+  has_audition_timing?: boolean;
+
   auditionState?: string;
   auditionPinCode?: string;
   auditionCity?: string;
+  paymentStructure: string;
   selfTapeDeadline?: string;
   advancePayment?: string;
+  customBenefits?: [];
   selfTapeSpecs?: {
-    videoFormat?: string;
+    videoFormat?: boolean;
     maxLength?: string;
     slateRequired?: boolean;
     backgroundType?: string;
     uploadPlatform?: string;
   };
+  // TOGGLES
+  custom_additional_compensations?: {
+    name: string;
+    description?: string;
+    is_active: boolean;
+  }[];
+
   auditionSlides?: any;
   preparationMaterial?: string;
   whatToWear?: string;
@@ -257,6 +272,13 @@ export interface RoleData {
   totalShootDays?: number;
   workDaysPerWeek?: string;
   estimatedWrapDate?: string;
+
+  // Customs
+  advance_payment_custom?: string;
+  payment_schedule_custom?: string;
+  holiday_rate_custom?: string;
+  over_time_rate_custom?: string;
+  payment_made_in_custom?: string;
 
   // SCENES & CONTENT
   intimacyLevel?: string;
@@ -325,6 +347,7 @@ export interface RoleData {
   nightShootPremium?: boolean;
   equipmentRental?: string;
   kitFee?: string;
+  payment_made_in?: string;
 
   // CAREER BENEFITS
   creditType?: string[];
@@ -336,6 +359,7 @@ export interface RoleData {
   continuingEducation?: boolean;
 
   // INTERNSHIP/LEARNING (if applicable)
+  internship_category: string;
   isInternship?: boolean;
   internshipDuration?: string;
   learningObjectives?: string;
@@ -367,76 +391,161 @@ export default function CreateAuditionExpert() {
     console.log("Selected Movie in CreateAudition:", selectedMovie);
   }, []);
 
+  // const emptyRole: RoleData = {
+  //   id: "",
+  //   roleFor: "Cast",
+  //   characterName: "",
+  //   roleType: "cast_actor",
+  //   role_category: null,
+  //   paymentBasis: null,
+  //   gstBillRequired: "",
+  //   gender: "",
+  //   ageRangeMin: 0,
+  //   ageRangeMax: 0,
+  //   auditionSlides: null,
+  //   insuranceProvided: false,
+  //   characterDescription: "",
+  //   characterType: "",
+  //   dialogueType: "",
+  //   learningObjectives: "",
+  //   overtimeRate: "",
+  //   holidayRate: "",
+  //   payment_made_in: "",
+
+  //   department: "",
+  //   position: "",
+  //   other_department: "",
+  //   other_subdepartment: "",
+
+  //   // Customs
+  //   advance_payment_custom: "",
+  //   payment_schedule_custom: "",
+  //   holiday_rate_custom: "",
+  //   over_time_rate_custom: "",
+  //   payment_made_in_custom: "",
+
+  //   supervision: "",
+  //   workDaysPerWeek: "",
+  //   collegeCredit: false,
+  //   internship_category: "institutional",
+  //   internshipDuration: "",
+
+  //   // AUDITION
+  //   auditionFormat: "",
+  //   auditionCity: "",
+  //   auditionState: "",
+  //   auditionLocation: "",
+  //   auditionPinCode: "",
+  //   has_audition_timing: false,
+  //   audition_start_time: "",
+  //   audition_end_time: "",
+  //   auditionStartDate: "",
+  //   auditionEndDate: "",
+  //   callbackDate: "",
+
+  //   ratePer: {},
+  //   rateAmount: "",
+  //   custom_additional_compensations: [],
+  //   experienceLevel: "",
+  //   shootingCountry: "",
+  //   relationshipToProtagonist: "",
+  //   paymentSchedule: "",
+  //   shootingCity: "",
+  //   sensitiveContent: "",
+  //   unionAffiliation: "",
+  //   compensationType: null,
+  //   rateNegotiable: true,
+  //   certificateProvided: true,
+  //   wardrobeProvided: true,
+  //   specialEffects: false,
+  //   makeupHairProvided: true,
+  //   whatToBring: [],
+  //   tdsApplicable: "",
+  //   paymentStructure: "split_payment",
+  //   advancePayment: "",
+  //   juniorArtistGroups: [],
+  //   intimacyCoordinator: false,
+  //   customBenefits: [],
+  //   submissionMethod: [],
+  //   usageRights: [],
+  //   territory: [],
+  //   creditType: [],
+  //   covidCompliance: [],
+  //   actingSkills: [],
+  //   physicalSkills: [],
+  //   musicalSkills: [],
+  //   perDiem: "",
+  //   otherSoftwares: [],
+  //   certifications: [],
+  //   previousWorkType: [],
+  //   build: [],
+  //   skinTone: [],
+  //   ethnicity: [],
+  //   shootingLocation: "",
+  //   hairColor: [],
+  //   eyeColor: [],
+  //   languageFluency: [],
+  //   dialectAccent: [],
+  //   travelRequired: [],
+  //   selfTapeSpecs: {
+  //     videoFormat: false,
+  //     maxLength: "",
+  //     slateRequired: false,
+  //     backgroundType: "",
+  //     uploadPlatform: "",
+  //   },
+  //   pickUp: {
+  //     pickup_address: "",
+  //     pick_up_city: "",
+  //     pick_up_pincode: "",
+  //     pick_up_state: "",
+  //     pick_up_google_map_location: "",
+  //     pick_up_time: "",
+
+  //     drop_off_address: "",
+  //     drop_off_city: "",
+  //     drop_off_pincode: "",
+  //     drop_off_state: "",
+  //     drop_off_google_map_location: "",
+  //     drop_off_time: "",
+  //   },
+  // };
+
   const emptyRole: RoleData = {
     id: "",
     roleFor: "Cast",
+    paymentBasis: null,
+
     characterName: "",
     roleType: "cast_actor",
     role_category: null,
-    paymentBasis: null,
+
     gstBillRequired: "",
+    tdsApplicable: "",
+
     gender: "",
     ageRangeMin: 0,
     ageRangeMax: 0,
-    auditionSlides: null,
-    insuranceProvided: false,
+
     characterDescription: "",
     characterType: "",
+    sceneCount: "",
     dialogueType: "",
-    learningObjectives: "",
-    overtimeRate: "",
-    holidayRate: "",
-    auditionTime: "",
-    auditionState: "",
-    auditionPinCode: "",
-    supervision: "",
-    workDaysPerWeek: "",
-    collegeCredit: false,
-    internshipDuration: "",
-    auditionCity: "",
-    ratePer: {},
-    experienceLevel: "",
-    shootingCountry: "",
+    characterArc: "",
     relationshipToProtagonist: "",
-    auditionFormat: "0",
-    auditionLocation: "",
-    paymentSchedule: "0",
-    shootingCity: "",
-    sensitiveContent: "",
-    unionAffiliation: "0",
-    compensationType: null,
-    rateNegotiable: true,
-    certificateProvided: true,
-    wardrobeProvided: true,
-    specialEffects: false,
-    makeupHairProvided: true,
-    whatToBring: [],
-    tdsApplicable: "",
-    advancePayment: "",
-    juniorArtistGroups: [],
-    intimacyCoordinator: false,
-    submissionMethod: [],
-    usageRights: [],
-    territory: [],
-    creditType: [],
-    covidCompliance: [],
-    actingSkills: [],
-    physicalSkills: [],
-    musicalSkills: [],
-    perDiem: "",
-    otherSoftwares: [],
-    certifications: [],
-    previousWorkType: [],
+
+    heightMin: "",
+    heightMax: "",
+    weightRequirement: "",
     build: [],
     skinTone: [],
     ethnicity: [],
-    shootingLocation: "",
+    hairType: "",
     hairColor: [],
     eyeColor: [],
-    languageFluency: [],
-    dialectAccent: [],
-    travelRequired: [],
-    selfTapeSpecs: {},
+    facialHair: "",
+    distinctiveFeatures: "",
+
     pickUp: {
       pickup_address: "",
       pick_up_city: "",
@@ -444,7 +553,6 @@ export default function CreateAuditionExpert() {
       pick_up_state: "",
       pick_up_google_map_location: "",
       pick_up_time: "",
-
       drop_off_address: "",
       drop_off_city: "",
       drop_off_pincode: "",
@@ -452,11 +560,220 @@ export default function CreateAuditionExpert() {
       drop_off_google_map_location: "",
       drop_off_time: "",
     },
+
+    wardrobeProvided: true,
+    wardrobePeriod: "",
+    mustProvideOwnWardrobe: "",
+    makeupHairProvided: true,
+    willingToChangeAppearance: false,
+    appearanceNotes: "",
+
+    languageFluency: [],
+    dialectAccent: [],
+    actingSkills: [],
+    physicalSkills: [],
+    musicalSkills: [],
+    otherTalents: "",
+
+    juniorArtistGroups: [],
+
+    experienceLevel: "",
+    trainingRequired: "",
+    previousWorkType: [],
+    portfolioShowreelRequired: false,
+    imdbRequired: false,
+    representationStatus: "",
+
+    position: "",
+    department: "",
+    other_department: "",
+    other_subdepartment: "",
+    numberOfOpenings: 1,
+    reportingTo: "",
+    teamSize: "",
+    technicalRequirements: "",
+    softwareTools: [],
+    otherSoftwares: [],
+    equipmentAccess: "",
+    certifications: [],
+    yearsExperience: "",
+    portfolioRequired: false,
+    references: 0,
+
+    auditionFormat: "",
+    auditionLocation: "",
+    auditionDates: "",
+    auditionStartDate: "",
+    auditionEndDate: "",
+    callbackDate: "",
+    audition_start_time: "",
+    audition_end_time: "",
+    has_audition_timing: false,
+
+    auditionState: "",
+    auditionPinCode: "",
+    auditionCity: "",
+
+    paymentStructure: "split_payment",
+    advancePayment: "",
+
+    selfTapeDeadline: "",
+
+    customBenefits: [],
+
+    selfTapeSpecs: {
+      videoFormat: false,
+      maxLength: "",
+      slateRequired: false,
+      backgroundType: "",
+      uploadPlatform: "",
+    },
+
+    custom_additional_compensations: [],
+
+    auditionSlides: null,
+
+    preparationMaterial: "",
+    whatToWear: "",
+    whatToBring: [],
+    parkingInfo: "",
+    accessibilityInfo: "",
+
+    submissionMethod: [],
+    submissionEmail: "",
+    submissionPortal: "",
+    submissionDeadline: "",
+    agentSubmissionOnly: false,
+    directSubmissionsAccepted: true,
+
+    productionType: "",
+    productionBudget: "",
+    shootingFormat: "",
+    shootingLocation: "",
+    shootingCity: "",
+    shootingCountry: "",
+    travelRequired: [],
+    shootingStartDate: "",
+    shootingEndDate: "",
+    totalShootDays: 0,
+    workDaysPerWeek: "",
+    estimatedWrapDate: "",
+
+    advance_payment_custom: "",
+    payment_schedule_custom: "",
+    holiday_rate_custom: "",
+    over_time_rate_custom: "",
+    payment_made_in_custom: "",
+
+    intimacyLevel: "",
+    intimacyCoordinator: false,
+    nudityLevel: "",
+    violenceLevel: "",
+    stuntWork: false,
+    stuntCoordinator: false,
+    specialEffects: false,
+    workingWithAnimals: false,
+    workingWithChildren: false,
+    sensitiveContent: "",
+
+    usageRights: [],
+    territory: [],
+    exclusivityPeriod: "",
+    conflictWaiver: "",
+    socialMediaUsage: false,
+    behindTheScenesParticipation: false,
+    promotionalObligations: "",
+
+    unionAffiliation: "",
+    unionJurisdiction: "",
+    unionWaiver: false,
+    contractType: "",
+    employmentClassification: "",
+    ndaRequired: false,
+    backgroundCheckRequired: false,
+    ageVerification: false,
+    workEligibility: "",
+    covidCompliance: [],
+    insuranceProvided: false,
+
+    compensationType: null,
+    rateAmount: "",
+    ratePer: null,
+    rateNegotiable: true,
+    buyoutAmount: "",
+    deferredPayment: false,
+    profitParticipation: false,
+    residuals: "",
+    paymentSchedule: "",
+    paymentNotes: "",
+
+    accommodation: "",
+    accommodationDetails: "",
+    meals: "",
+    mealDetails: "",
+    transportation: "",
+    transportationDetails: "",
+    travelExpenses: false,
+    perDiem: null,
+    perDiemAmount: "",
+    perdDiemCities: "",
+    parkingProvided: false,
+
+    fittingFee: false,
+    rehearsalPay: false,
+    overtimeRate: "",
+    holidayRate: "",
+    nightShootPremium: false,
+    equipmentRental: "",
+    kitFee: "",
+    payment_made_in: "",
+
+    creditType: [],
+    creditPosition: "",
+    copyOfWork: false,
+    festivalSubmission: false,
+    mentorshipOpportunities: false,
+    networkingEvents: false,
+    continuingEducation: false,
+
+    internship_category: "institutional",
+    isInternship: false,
+    internshipDuration: "",
+    learningObjectives: "",
+    supervision: "",
+    certificateProvided: true,
+    collegeCredit: false,
+
+    specialInstructions: "",
+    applicationQuestions: [],
+    diversityStatement: "",
+    productionNotes: "",
+    keyCrewMembers: "",
+    similarProjects: "",
   };
 
   const [formData, setFormData] = useState<RoleData>(emptyRole);
 
-  console.log("FORM DATA", formData);
+  const { auditionMode } = useAppSelector((state) => state.audition);
+
+  useEffect(() => {
+    async function fetchTheAudit(id: string) {
+      if (auditionMode.status === true) {
+        const res = await api.get(`/audition-projects/audition/${id}`);
+        const normalized = normalizeAuditionResponse(res);
+
+        console.log("Fetched Audition for Editing:", res);
+
+        setFormData((prev) => ({
+          ...prev,
+          ...normalized,
+        }));
+      }
+    }
+    fetchTheAudit(auditionMode.id);
+  }, [auditionMode]);
+
+  // console.log("FORM DATA", formData);
 
   const JUNIOR_ARTIST_ROLE_CATEGORY_ID = "72bd52ae-5853-4337-ab5f-c65632a38106";
 
@@ -533,6 +850,8 @@ export default function CreateAuditionExpert() {
     setRoles((prev) => [...prev, duplicated]);
   };
 
+  console.log("Current formData: ", formData);
+
   const handlePublishAll = async () => {
     if (roles.length === 0) {
       alert("No roles to publish!");
@@ -561,20 +880,22 @@ export default function CreateAuditionExpert() {
         const formData = prepareAuditionFormData(role, projectId);
 
         try {
-          const response = await api.uploadFile(
+          const response: any = await apiClient.uploadFile(
             "/audition-projects/audition/",
             formData,
           );
 
-          console.log(`Role ${i + 1} published successfully:`, response);
-        } catch (error) {
+          console.log("res", response);
+        } catch (error: any) {
+          const erd = error.data;
+          console.log("res-error  ", error.data);
           console.error(`Failed to publish role ${i + 1}:`, error);
-          throw error;
+          throw { i, erd };
         }
       }
 
       // Success
-      alert(`Successfully published ${roles.length} audition(s)!`);
+      toast.success(`Successfully published ${roles.length} audition(s)!`);
       setRoles([]);
       setFormData(emptyRole);
       setActiveTab("basic");
@@ -586,7 +907,18 @@ export default function CreateAuditionExpert() {
       }
     } catch (error: any) {
       console.error("Error publishing auditions:", error);
-      alert(`Error publishing auditions: ${error.message}`);
+      Object.entries(error.erd).forEach(([key, messages]: any) => {
+        messages.forEach((message: any) => {
+          toast.error(`Audition ${error.i + 1}: ${message}`, {
+            duration: 6000,
+            style: {
+              maxWidth: "600px",
+              whiteSpace: "normal",
+              wordBreak: "break-word",
+            },
+          });
+        });
+      });
 
       // Restore button
       const publishButton = document.querySelector(
@@ -598,6 +930,8 @@ export default function CreateAuditionExpert() {
       }
     }
   };
+
+  console.log("Current Form Data:", formData);
 
   const handleSaveDraft = () => {
     const draft = { ...formData, id: Date.now().toString() };
@@ -835,7 +1169,10 @@ export default function CreateAuditionExpert() {
                   )} */}
 
                   {/* COMPENSATION TAB */}
-                  <TabsContent value="compensation" className="space-y-6 mt-0 mb-2">
+                  <TabsContent
+                    value="compensation"
+                    className="space-y-6 mt-0 mb-2"
+                  >
                     <CompensationDetails
                       setPaymentTypes={setPaymentTypes}
                       paymentTypes={paymentTypes}

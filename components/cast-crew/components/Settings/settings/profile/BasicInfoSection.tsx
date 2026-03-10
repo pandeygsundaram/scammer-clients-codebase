@@ -9,6 +9,18 @@ import type { CastProfileFormData } from "../../../../lib/types/castProfile";
 import { api } from "@/shared/lib/api/client";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 import { ApiUserAccountResponse } from "@/components/cast-crew/lib/types/apiProfile";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/cast-crew/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { CalendarIcon } from "lucide-react";
+import DateRangePicker from "@/components/ui/DateRangePicker";
+import DatePicker2 from "@/components/ui/DateRangePicker2";
+import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 
 interface BasicInfoSectionProps {
   userType?: string;
@@ -49,12 +61,38 @@ export function BasicInfoSection({
   const [departments, setDepartments] = useState<Department[]>([]);
   const [subDepartments, setSubDepartments] = useState<any[]>([]);
   const [ethnicities, setEthnicities] = useState<AttributeOption[]>([]);
+  const [useFullNameAsStageName, setUseFullNameAsStageName] = useState(false);
+  const [syncStageWithFullName, setSyncStageWithFullName] = useState(false);
+
+  const departmentName =
+    departments.find((d) => d.id === formData?.user?.department)?.name || "—";
+
+  const subDepartmentName =
+    subDepartments.find((sd: any) => sd.id === formData?.user?.sub_department)
+      ?.name || "—";
 
   const handleUserChange = (field: string, value: string) => {
     onFormDataChange({
       user: { ...formData.user, [field]: value },
     });
   };
+
+  // useEffect(() => {
+  //   const same =
+  //     !!formData.user.full_name &&
+  //     formData.screen_name === formData.user.full_name;
+
+  //   setSyncStageWithFullName(same);
+  // }, [initialProfile]); // or when form loads
+
+  useEffect(() => {
+    if (!syncStageWithFullName) return;
+
+    handleChange(
+      "screen_name",
+      formData.user.full_name.slice(0, 18), // respect max length
+    );
+  }, [syncStageWithFullName, formData.user.full_name]);
 
   const handleChange = (field: string, value: string | number) => {
     onFormDataChange({ [field]: value });
@@ -113,6 +151,8 @@ export function BasicInfoSection({
     fetchAll();
   }, []);
 
+  const MAX_CHARS = 500;
+
   const handleDepartmentChange = (departmentId: string) => {
     const dept = departments.find((d) => d.id === departmentId);
 
@@ -127,12 +167,22 @@ export function BasicInfoSection({
     });
   };
 
+  useEffect(() => {
+    const full = formData.user.full_name?.trim() || "";
+    const screen = formData.screen_name?.trim() || "";
+
+    setSyncStageWithFullName(full.length > 0 && full.slice(0, 18) === screen);
+  }, [formData.user.full_name, formData.screen_name]);
+
+  useEffect(() => {
+    if (!syncStageWithFullName) return;
+
+    handleChange("screen_name", formData.user.full_name.slice(0, 18));
+  }, [syncStageWithFullName, formData.user.full_name]);
+
   return (
-    <ProfileSectionCard
-      title="Basic Information"
-      description="Primary details of you."
-    >
-      <div className="grid grid-cols-2 md:grid-cols-2 gap-6">
+    <ProfileSectionCard title="Basic Information">
+      <div className="grid grid-cols-2 md:grid-cols-2 mt-6 gap-6">
         {/* Full Name */}
         <TextField
           label="Legal / Full Name"
@@ -142,58 +192,70 @@ export function BasicInfoSection({
           onChange={(e) => handleUserChange("full_name", e.target.value)}
         />
 
-        {/* Stage Name */}
+        <div className="space-y-2 relative">
+          <label className="flex absolute right-0 top-0.5 items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={syncStageWithFullName}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setSyncStageWithFullName(checked);
+
+                if (checked) {
+                  handleChange(
+                    "screen_name",
+                    formData.user.full_name.slice(0, 18),
+                  );
+                }
+              }}
+              className="accent-[#007FFF]"
+            />
+            Same as full name
+          </label>
+
+          <TextField
+            label="Stage / Screen Name"
+            required
+            placeholder="Professional name (if different)"
+            value={formData.screen_name}
+            maxLength={18}
+            disabled={syncStageWithFullName}
+            onChange={(e) => handleChange("screen_name", e.target.value)}
+          />
+        </div>
+
+        <TextField label="Department" value={departmentName} disabled />
+
         <TextField
-          label="Stage / Screen Name"
-          placeholder="Professional name (if different)"
-          value={formData.screen_name}
-          onChange={(e) => handleChange("screen_name", e.target.value)}
-        />
-
-        {/* Department */}
-        <SelectField
-          label="Department"
-          options={departments.map((d) => ({
-            id: d.id,
-            name: d.name,
-          }))}
-          value={formData.user.department}
-          onValueChange={handleDepartmentChange}
-        />
-
-        {/* Sub Department */}
-        <SelectField
           label="Primary Role Type"
-          options={subDepartments}
-          value={formData.user.sub_department}
-          onValueChange={(value) => handleUserChange("sub_department", value)}
+          value={subDepartmentName}
+          disabled
         />
 
         {/* Gender */}
         <SelectField
+          required
           label="Gender"
           options={genders}
           value={formData.user.gender}
           onValueChange={(value) => handleUserChange("gender", value)}
         />
 
-        {/* Date of Birth */}
-        <TextField
-          label="Date of Birth"
-          required
-          type="date"
+        <DatePicker2
           value={formData.user.dob}
-          onChange={(e) => handleUserChange("dob", e.target.value)}
+          onChange={(value) => handleUserChange("dob", value)}
+          maxDate={new Date().toISOString().split("T")[0]}
+          placeholder="Date of Birth"
         />
 
         {/* Playing Age Range */}
         {userType !== "crew" && (
           <div className="col-span-1 md:col-span-1">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-zinc-700">
-                Playing Age Range *
+              <label className="text-sm font-semibold text-zinc-700">
+                Playing Age Range <span className="text-red-500">*</span>
               </label>
-              <div className="flex w-full items-center gap-2">
+              <div className="flex w-full items-center mt-1 gap-2">
                 <TextField
                   label=""
                   placeholder="Min"
@@ -243,12 +305,14 @@ export function BasicInfoSection({
           <SelectField
             label="State"
             options={states}
+            required
             value={formData.state}
             onValueChange={(value) => handleChange("state", value)}
           />
 
           <TextField
             label="City"
+            required
             placeholder="e.g. Mumbai"
             value={formData.city}
             onChange={(e) => handleChange("city", e.target.value)}
@@ -257,6 +321,7 @@ export function BasicInfoSection({
           <TextField
             label="Pin Code"
             placeholder="e.g. 400053"
+            required
             value={formData.pincode}
             onChange={(e) => handleChange("pincode", e.target.value)}
           />
@@ -268,10 +333,16 @@ export function BasicInfoSection({
             label="Professional Bio / About Me"
             placeholder="Describe your acting background, notable works, career highlights..."
             value={formData.about_user}
-            onChange={(e) => handleChange("about_user", e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.length <= MAX_CHARS) {
+                handleChange("about_user", value);
+              }
+            }}
           />
-          <p className="text-xs text-zinc-400 text-right font-medium mt-2">
-            Brief but descriptive • Max 500 chars
+          <p className="mt-1 text-xs text-zinc-500 text-right">
+            Brief but descriptive • {formData.about_user?.length || 0} /{" "}
+            {MAX_CHARS} characters
           </p>
         </div>
       </div>
