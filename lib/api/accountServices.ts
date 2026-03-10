@@ -69,11 +69,11 @@ export const ACCOUNT_TYPE_IDS = {
 };
 
 /**
- * Map service names/tags to their corresponding workspace routes.
+ * Map service names/tags to their corresponding marketing routes.
  * This determines where users go after completing onboarding.
  *
  * Flow:
- *   Newspaper selected  → /workspace  (newspaper workspace)
+ *   Newspaper selected  → /marketing  (newspaper marketing)
  *   Hoarding selected   → /workspace/hoardings  (hoarding workspace)
  */
 export const getWorkspaceRouteForService = (serviceName: string, tags: string[] = []): string => {
@@ -88,14 +88,14 @@ export const getWorkspaceRouteForService = (serviceName: string, tags: string[] 
 
   // PRO = Web Portal workspace
   if (normalizedTags.includes('pro')) {
-    console.log('Service has PRO tag → routing to web-portal workspace');
-    return '/workspace/web-portal';
+    console.log('Service has PRO tag → routing to web-portal marketing');
+    return '/marketing/web-portal';
   }
 
-  // AD = Agency workspace
+  // AD = Agency marketing
   if (normalizedTags.includes('ad') || normalizedTags.includes('agency')) {
-    console.log('Service has AD/Agency tag → routing to agency workspace');
-    return '/workspace/agency';
+    console.log('Service has AD/Agency tag → routing to agency marketing');
+    return '/marketing/agency';
   }
 
   // Hoarding / Billboard / Outdoor tags
@@ -105,49 +105,49 @@ export const getWorkspaceRouteForService = (serviceName: string, tags: string[] 
     normalizedTags.includes('outdoor') ||
     normalizedTags.includes('ooh')
   ) {
-    console.log('Service has hoarding/outdoor tag → routing to hoarding workspace');
-    return '/workspace/hoardings';
+    console.log('Service has hoarding/outdoor tag → routing to hoarding marketing');
+    return '/marketing/hoardings';
   }
 
   // ─── Check service name patterns ───────────────────
 
   const serviceRouteMap: { [key: string]: string } = {
     // ── Hoarding / Billboard / Outdoor services ──
-    'hoarding': '/workspace/hoardings',
-    'hoardings': '/workspace/hoardings',
-    'billboard': '/workspace/hoardings',
-    'billboards': '/workspace/hoardings',
-    'outdoor advertising': '/workspace/hoardings',
-    'outdoor marketing': '/workspace/hoardings',
-    'outdoor media': '/workspace/hoardings',
-    'ooh': '/workspace/hoardings',
-    'ooh media': '/workspace/hoardings',
-    'out of home': '/workspace/hoardings',
-    'transit media': '/workspace/transit-media',
+    'hoarding': '/marketing/hoardings',
+    'hoardings': '/marketing/hoardings',
+    'billboard': '/marketing/hoardings',
+    'billboards': '/marketing/hoardings',
+    'outdoor advertising': '/marketing/hoardings',
+    'outdoor marketing': '/marketing/hoardings',
+    'outdoor media': '/marketing/hoardings',
+    'ooh': '/marketing/hoardings',
+    'ooh media': '/marketing/hoardings',
+    'out of home': '/marketing/hoardings',
+    'transit media': '/marketing/transit-media',
 
     // ── Web Portal / PRO services ──
-    'pro ad agency': '/workspace/web-portal',
-    'pro ad': '/workspace/web-portal',
-    'web portal': '/workspace/web-portal',
-    'webportal': '/workspace/web-portal',
-    'digital marketing': '/workspace/web-portal',
+    'pro ad agency': '/marketing/web-portal',
+    'pro ad': '/marketing/web-portal',
+    'web portal': '/marketing/web-portal',
+    'webportal': '/marketing/web-portal',
+    'digital marketing': '/marketing/web-portal',
 
     // ── Agency services ──
-    'ad agency': '/workspace/agency',
-    'advertising agency': '/workspace/agency',
-    'marketing agency': '/workspace/agency',
+    'ad agency': '/marketing/agency',
+    'advertising agency': '/marketing/agency',
+    'marketing agency': '/marketing/agency',
 
-    // ── Traditional / Newspaper (default workspace) ──
-    'newspaper': '/workspace',
-    'print marketing': '/workspace',
-    'broadcast marketing': '/workspace',
+    // ── Traditional / Newspaper (default marketing) ──
+    'newspaper': '/marketing',
+    'print marketing': '/marketing',
+    'broadcast marketing': '/marketing',
 
     // ── Social media ──
-    'social media': '/workspace/social-media',
-    'influencer': '/workspace',
+    'social media': '/marketing/social-media',
+    'influencer': '/marketing',
 
     // ── Fallback ──
-    'marketing': '/workspace',
+    'marketing': '/marketing',
   };
 
   // Try exact match first
@@ -165,24 +165,24 @@ export const getWorkspaceRouteForService = (serviceName: string, tags: string[] 
   }
 
   // Default route
-  console.log('No specific match → routing to default workspace');
-  return '/workspace';
+  console.log('No specific match → routing to default marketing');
+  return '/marketing';
 };
 
 /**
- * Get workspace route based on service tags
+ * Get marketing route based on service tags
  */
 export const getWorkspaceRouteByTags = (tags: string[]): string => {
   const normalizedTags = tags.map(tag => tag.toLowerCase().trim());
 
-  console.log('Getting workspace route by tags:', tags);
+  console.log('Getting marketing route by tags:', tags);
 
   if (normalizedTags.includes('pro')) {
-    return '/workspace/web-portal';
+    return '/marketing/web-portal';
   }
 
   if (normalizedTags.includes('ad') || normalizedTags.includes('agency')) {
-    return '/workspace/agency';
+    return '/marketing/agency';
   }
 
   if (
@@ -191,18 +191,18 @@ export const getWorkspaceRouteByTags = (tags: string[]): string => {
     normalizedTags.includes('outdoor') ||
     normalizedTags.includes('ooh')
   ) {
-    return '/workspace/hoardings';
+    return '/marketing/hoardings';
   }
 
   if (normalizedTags.includes('digital') || normalizedTags.includes('webportal')) {
-    return '/workspace/web-portal';
+    return '/marketing/web-portal';
   }
 
   if (normalizedTags.includes('print') || normalizedTags.includes('broadcast')) {
-    return '/workspace';
+    return '/marketing';
   }
 
-  return '/workspace';
+  return '/marketing';
 };
 
 export { userProfileAPI };
