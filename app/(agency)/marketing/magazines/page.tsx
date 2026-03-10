@@ -2,19 +2,17 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Inter } from "next/font/google";
 import {
   Settings,
   Eye,
- 
   Layers,
   Tag,
   DollarSign,
   Info,
   Newspaper,
-
   Users,
   Calendar,
   Languages,
@@ -25,7 +23,6 @@ import AdFormatList from "@/components/workspace/ad-formats/magazines/AdFormatLi
 import AdFormatForm from "@/components/workspace/ad-formats/magazines/AdFormatForm";
 import PositionsSection from "@/components/workspace/positions/PositionsSection";
 import { workspaceSettingsAPI } from "@/lib/api/workspaceSettings";
-import PricingRulesSection from "@/components/workspace/pricing-rules/PricingRulesSection";
 import ListOfAdsSection from "@/components/workspace/list-of-ads/ListOfAdsSection";
 import LivePreviewSection from "@/components/workspace/live-preview/LivePreviewSection";
 import { GSTConfiguration } from "@/components/workspace/newspaper/GSTConfiguration";
@@ -37,8 +34,14 @@ import { getUserInfo } from "@/lib/utils/getUserInfo";
 import { agencyProfileAPI, LocationItem } from "@/lib/api/PublicationProfiles/agencyProfile";
 import toast from "react-hot-toast";
 import { AdFormat } from "@/lib/api/adFormats";
+import { MagazinePricingRules } from "@/components/workspace/pricing-rules/MagazinePricingRules";
 
-const inter = Inter({ 
+// ─── Media type constant for magazines ───────────────────────────────────────
+// All API calls from this page append ?media_type=magazine so the backend
+// can differentiate magazine data from the default newspaper data.
+const MEDIA_TYPE = "magazine" as const;
+
+const inter = Inter({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
 });
@@ -46,16 +49,13 @@ const inter = Inter({
 type MainTabType = "List of Ads" | "Profile Setting";
 type SubTabType = "Ad Formats" | "Positions" | "Pricing Rules" | "GST Slab";
 type ListOfAdsSubTab = "List of Ads" | "Manage Settings" | "Live Preview";
-
-type SetupStep = "publication_profile" | "complete";
+type SetupStep = "loading" | "publication_profile" | "complete";
 
 export default function WorkspacePage() {
   const [editingFormat, setEditingFormat] = useState<AdFormat | null>(null);
-  const [activeMainTab, setActiveMainTab] =
-    useState<MainTabType>("List of Ads");
+  const [activeMainTab, setActiveMainTab] = useState<MainTabType>("List of Ads");
   const [activeSubTab, setActiveSubTab] = useState<SubTabType>("Ad Formats");
-  const [activeListOfAdsSubTab, setActiveListOfAdsSubTab] =
-    useState<ListOfAdsSubTab>("Manage Settings");
+  const [activeListOfAdsSubTab, setActiveListOfAdsSubTab] = useState<ListOfAdsSubTab>("Manage Settings");
   const [refreshKey, setRefreshKey] = useState(0);
   const [customAdPricing, setCustomAdPricing] = useState("25");
   const [userInfo, setUserInfo] = useState({
@@ -64,77 +64,71 @@ export default function WorkspacePage() {
     role: "Admin",
     accountType: "Agency",
   });
+
   const formatToReadableNumber = (value: string) => {
-  const numeric = Number(value.replace(/,/g, ""));
-  if (!numeric) return "";
-
-  if (numeric >= 10000000) {
-    return (numeric / 10000000).toFixed(1).replace(/\.0$/, "") + " Crore";
-  }
-
-  if (numeric >= 100000) {
-    return (numeric / 100000).toFixed(1).replace(/\.0$/, "") + " Lakh";
-  }
-
-  if (numeric >= 1000) {
-    return (numeric / 1000).toFixed(1).replace(/\.0$/, "") + " Thousand";
-  }
-
-  return numeric.toString();
-};
+    const numeric = Number(value.replace(/,/g, ""));
+    if (!numeric) return "";
+    if (numeric >= 10000000) return (numeric / 10000000).toFixed(1).replace(/\.0$/, "") + " Crore";
+    if (numeric >= 100000)   return (numeric / 100000).toFixed(1).replace(/\.0$/, "") + " Lakh";
+    if (numeric >= 1000)     return (numeric / 1000).toFixed(1).replace(/\.0$/, "") + " Thousand";
+    return numeric.toString();
+  };
 
   const [showForm, setShowForm] = useState(false);
-  const [currentStep, setCurrentStep] = useState<SetupStep>("complete");
+  const [currentStep, setCurrentStep] = useState<SetupStep>("loading");
   const [isLoadingSetup, setIsLoadingSetup] = useState(true);
 
-  const [publicationData, setPublicationData] =
-    useState<PublicationDetailsData>({
-      newspaperName: "",
-      establishedYear: "",
-      language: "",
-      languageId: "",
-      schedule: "",
-      readership: "",
-      circulation: "",
-      description: "",
-      logo: "",
-      stateIds: [],
-  cityIds: [],
-    });
+  const [publicationData, setPublicationData] = useState<PublicationDetailsData>({
+    newspaperName: "",
+    establishedYear: "",
+    language: "",
+    languageId: "",
+    schedule: "",
+    readership: "",
+    circulation: "",
+    description: "",
+    logo: "",
+    stateIds: [],
+    cityIds: [],
+  });
+
+  const [states, setStates] = useState<LocationItem[]>([]);
+  const [cities, setCities] = useState<LocationItem[]>([]);
 
   useEffect(() => {
     initializeWorkspace();
     const info = getUserInfo();
     setUserInfo(info);
   }, []);
+
   useEffect(() => {
-  loadLocations();
-}, []);
+    loadLocations();
+  }, []);
 
-const loadLocations = async () => {
-  try {
-    const [statesRes, citiesRes] = await Promise.all([
-      agencyProfileAPI.getStates(),
-      agencyProfileAPI.getCities(),
-    ]);
+  // ─── Load states & cities (no media_type needed — geography is shared) ──────
+  const loadLocations = async () => {
+    try {
+      const [statesRes, citiesRes] = await Promise.all([
+        agencyProfileAPI.getStates(),
+        agencyProfileAPI.getCities(),
+      ]);
+      setStates(statesRes);
+      setCities(citiesRes);
+    } catch (error) {
+      console.error("Error loading states & cities:", error);
+    }
+  };
 
-    setStates(statesRes);
-    setCities(citiesRes);
-  } catch (error) {
-    console.error("Error loading states & cities:", error);
-  }
-};
-  const [states, setStates] = useState<LocationItem[]>([]);
-const [cities, setCities] = useState<LocationItem[]>([]);
-
+  // ─── Workspace init — uses media_type=magazine ────────────────────────────
   const initializeWorkspace = async () => {
     try {
       setIsLoadingSetup(true);
 
-      const publicationProfile = await agencyProfileAPI.getProfile();
+      // Pass media_type so the API returns the magazine publication profile
+      const publicationProfile = await agencyProfileAPI.getProfile(MEDIA_TYPE);
 
       if (!publicationProfile || !publicationProfile.id) {
-        console.log("ℹ️ No publication profile - showing publication setup");
+        console.log("ℹ️ No magazine publication profile — showing publication setup");
         setCurrentStep("publication_profile");
         setIsLoadingSetup(false);
         return;
@@ -144,9 +138,7 @@ const [cities, setCities] = useState<LocationItem[]>([]);
         publicationProfile.name && publicationProfile.name.trim() !== "";
 
       if (!hasRequiredFields) {
-        console.log(
-          "ℹ️ Publication profile incomplete - showing publication setup",
-        );
+        console.log("ℹ️ Magazine publication profile incomplete — showing publication setup");
         setCurrentStep("publication_profile");
         setIsLoadingSetup(false);
         return;
@@ -156,20 +148,20 @@ const [cities, setCities] = useState<LocationItem[]>([]);
       await loadSettings();
       setCurrentStep("complete");
     } catch (error) {
-      console.error("Error initializing workspace:", error);
+      console.error("Error initializing magazine workspace:", error);
       setCurrentStep("publication_profile");
     } finally {
       setIsLoadingSetup(false);
     }
   };
 
+  // ─── Load publication profile — uses media_type=magazine ─────────────────
   const loadPublicationProfile = async () => {
     try {
-      const profile = await agencyProfileAPI.getProfile();
+      // API: GET /api/newspaper/agency-profile/?media_type=magazine
+      const profile = await agencyProfileAPI.getProfile(MEDIA_TYPE);
 
-      if (!profile || !profile.id) {
-        return;
-      }
+      if (!profile || !profile.id) return;
 
       const languageName =
         profile.languages && profile.languages.length > 0
@@ -182,43 +174,51 @@ const [cities, setCities] = useState<LocationItem[]>([]);
           : "";
 
       const loadedData: PublicationDetailsData = {
-        newspaperName: profile.name || "",
-        establishedYear: profile.estd_year || "",
-        language: languageName,
-        languageId: languageId,
-        schedule: profile.schedule || "",
-        readership: profile.readership || "",
-        circulation: profile.circulation || "",
-        description: profile.description || "",
-        logo: profile.image || "",
-           stateIds: profile.state?.map((s) => s.id) || [],
-  cityIds: profile.city?.map((c) => c.id) || [],
+        newspaperName:   profile.name          || "",
+        establishedYear: profile.estd_year     || "",
+        language:        languageName,
+        languageId:      languageId,
+        schedule:        profile.schedule      || "",
+        readership:      profile.readership    || "",
+        circulation:     profile.circulation   || "",
+        description:     profile.description   || "",
+        logo:            profile.image         || "",
+        stateIds:        profile.state?.map((s) => s.id) || [],
+        cityIds:         profile.city?.map((c) => c.id)  || [],
       };
 
       setPublicationData(loadedData);
-      console.log("✅ Publication profile loaded:", loadedData);
+      console.log("✅ Magazine publication profile loaded:", loadedData);
     } catch (error) {
-      console.error("Error loading publication profile:", error);
+      console.error("Error loading magazine publication profile:", error);
     }
   };
 
-  const loadSettings = async () => {
-    try {
-      const settings = await workspaceSettingsAPI.get();
-      setCustomAdPricing(settings.custom_ad_pricing.toString());
-    } catch (error) {
-      console.error("Error loading settings:", error);
-    }
-  };
+  // ─── Load workspace settings — uses media_type=magazine ──────────────────
+ const loadSettings = async () => {
+  try {
+    const settings = await workspaceSettingsAPI.get(MEDIA_TYPE);
 
+    if (!settings) {
+      console.log("ℹ️ No workspace settings configured yet");
+      return;
+    }
+
+    setCustomAdPricing(settings.custom_ad_pricing.toString());
+  } catch (error) {
+    console.error("Error loading magazine workspace settings:", error);
+  }
+};
+
+  // ─── Update custom ad pricing — uses media_type=magazine ─────────────────
   const handlePricingChange = async (value: string) => {
     setCustomAdPricing(value);
     const numValue = parseFloat(value);
     if (!isNaN(numValue) && numValue > 0) {
       try {
-        await workspaceSettingsAPI.update(numValue);
+        await workspaceSettingsAPI.update(numValue, MEDIA_TYPE);
       } catch (error) {
-        console.error("Error updating pricing:", error);
+        console.error("Error updating magazine pricing:", error);
       }
     }
   };
@@ -233,32 +233,46 @@ const [cities, setCities] = useState<LocationItem[]>([]);
   };
 
   const handleGSTSave = (gstRate: number) => {
-    console.log("GST Rate saved:", gstRate);
+    console.log("Magazine GST Rate saved:", gstRate);
     toast.success("GST configuration saved successfully");
   };
 
+  // ─── Save publication profile — passes media_type via onSave callback ─────
+  // PublicationDetails internally calls its own API; we signal media_type by
+  // passing it as a prop so the component can append it to its own requests.
   const handlePublicationSave = (details: PublicationDetailsData) => {
-    console.log("✅ Publication details saved, updating state:", details);
+    console.log("✅ Magazine publication details saved, updating state:", details);
     setPublicationData(details);
     setCurrentStep("complete");
   };
 
-const isSamePublication = (a: PublicationDetailsData, b: PublicationDetailsData) =>
-  a.newspaperName === b.newspaperName &&
-  a.establishedYear === b.establishedYear &&
-  a.language === b.language &&
-  a.languageId === b.languageId &&
-  a.schedule === b.schedule &&
-  a.readership === b.readership &&
-  a.circulation === b.circulation &&
-  a.description === b.description &&
-  a.logo === b.logo;
+  const isSamePublication = (a: PublicationDetailsData, b: PublicationDetailsData) =>
+    a.newspaperName   === b.newspaperName   &&
+    a.establishedYear === b.establishedYear &&
+    a.language        === b.language        &&
+    a.languageId      === b.languageId      &&
+    a.schedule        === b.schedule        &&
+    a.readership      === b.readership      &&
+    a.circulation     === b.circulation     &&
+    a.description     === b.description     &&
+    a.logo            === b.logo;
 
-const handlePublicationUpdate = useCallback((details: PublicationDetailsData) => {
-  setPublicationData((prev) => (isSamePublication(prev, details) ? prev : details));
-}, []);
+  const handlePublicationUpdate = useCallback((details: PublicationDetailsData) => {
+    setPublicationData((prev) => (isSamePublication(prev, details) ? prev : details));
+  }, []);
 
-  if (isLoadingSetup) {
+  // ─── Derived location names ───────────────────────────────────────────────
+  const selectedStateNames = states
+    .filter((s) => publicationData.stateIds.includes(s.id))
+    .map((s) => s.name);
+
+  const selectedCityNames = cities
+    .filter((c) => publicationData.cityIds.includes(c.id))
+    .map((c) => c.name);
+
+  // ─── Loading state ────────────────────────────────────────────────────────
+  // "loading" step = initializeWorkspace hasn't resolved yet; isLoadingSetup handles the UI
+  if (currentStep === "loading" || isLoadingSetup) {
     return (
       <>
         <AgencyTopBar
@@ -270,7 +284,7 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
         <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
-              <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+              <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
               <p className="text-gray-600 dark:text-gray-400 text-sm font-medium">
                 Loading workspace...
               </p>
@@ -280,15 +294,9 @@ const handlePublicationUpdate = useCallback((details: PublicationDetailsData) =>
       </>
     );
   }
-  const selectedStateNames = states
-  .filter((s) => publicationData.stateIds.includes(s.id))
-  .map((s) => s.name);
 
-const selectedCityNames = cities
-  .filter((c) => publicationData.cityIds.includes(c.id))
-  .map((c) => c.name);
-
-if (currentStep === "publication_profile") {
+  // ─── Publication profile setup step ──────────────────────────────────────
+  if (currentStep === "publication_profile") {
     return (
       <div className={`flex flex-col min-h-screen ${inter.className}`}>
         <AgencyTopBar
@@ -314,7 +322,8 @@ if (currentStep === "publication_profile") {
                       Welcome to your Workspace
                     </h1>
                     <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed max-w-xl font-normal">
-                      Your digital newsroom is ready. To get started, please set up your publication profile, including circulation metrics and regional settings.
+                      Your magazine workspace is ready. To get started, please set up your publication
+                      profile, including circulation metrics and regional settings.
                     </p>
                   </div>
                 </div>
@@ -337,7 +346,8 @@ if (currentStep === "publication_profile") {
                   Publication Setup Required
                 </h2>
                 <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed max-w-lg mx-auto mb-8 font-normal">
-                  To begin managing your inventory and ads, please configure your publication details first. It only takes a moment to get started.
+                  To begin managing your magazine inventory and ads, please configure your publication
+                  details first. It only takes a moment to get started.
                 </p>
                 <button
                   onClick={() => setShowForm(true)}
@@ -355,13 +365,19 @@ if (currentStep === "publication_profile") {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
               >
+                {/*
+                  Pass mediaType="magazine" so PublicationDetails appends
+                  ?media_type=magazine to its own API calls (save / update).
+                  API: POST/PUT /api/newspaper/agency-profile/?media_type=magazine
+                */}
                 <PublicationDetails
                   onSave={handlePublicationSave}
                   onUpdate={handlePublicationUpdate}
                   initialData={publicationData}
                   isInitialSetup={true}
                   states={states}
-  cities={cities}
+                  cities={cities}
+                  mediaType={MEDIA_TYPE}
                 />
               </motion.div>
             )}
@@ -370,7 +386,8 @@ if (currentStep === "publication_profile") {
       </div>
     );
   }
-  
+
+  // ─── Main workspace ───────────────────────────────────────────────────────
   return (
     <>
       <AgencyTopBar
@@ -382,6 +399,8 @@ if (currentStep === "publication_profile") {
 
       <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
+
+          {/* ── Publication header card ── */}
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -389,6 +408,7 @@ if (currentStep === "publication_profile") {
           >
             <div className="p-6">
               <div className="flex flex-col md:flex-row gap-8 items-start">
+                {/* Logo */}
                 <div className="w-36 h-36 rounded-2xl bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden">
                   {publicationData.logo ? (
                     <img
@@ -405,6 +425,7 @@ if (currentStep === "publication_profile") {
                   )}
                 </div>
 
+                {/* Details */}
                 <div className="flex-1 min-w-0 py-1">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                     <div>
@@ -431,7 +452,7 @@ if (currentStep === "publication_profile") {
                         <span className="font-semibold">{publicationData.language}</span>
                       </div>
                     )}
-                    
+
                     {publicationData.schedule && (
                       <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
@@ -440,7 +461,7 @@ if (currentStep === "publication_profile") {
                         <span className="font-semibold">{publicationData.schedule}</span>
                       </div>
                     )}
-                    
+
                     {publicationData.readership && (
                       <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
@@ -449,47 +470,45 @@ if (currentStep === "publication_profile") {
                         <span className="font-semibold">{publicationData.readership} Readership</span>
                       </div>
                     )}
-                    
+
                     {publicationData.circulation && (
                       <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Newspaper className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
                         <span className="font-semibold">
-  {formatToReadableNumber(publicationData.circulation)} Circulation
-</span>
+                          {formatToReadableNumber(publicationData.circulation)} Circulation
+                        </span>
                       </div>
                     )}
-                    
+
                     {publicationData.establishedYear && (
-                    <div className="flex items-center gap-2 group">
+                      <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Calendar className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
                         <span className="font-semibold">{publicationData.establishedYear}</span>
                       </div>
                     )}
-                    {/* States */}
-{(selectedStateNames.length > 0 || selectedCityNames.length > 0) && (
-  <div className="flex items-center gap-2 group">
-    <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
-      <MapPin className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
-    </div>
 
-    <span className="font-semibold text-slate-700 dark:text-white">
-      {selectedCityNames.length > 0 && selectedCityNames.join(", ")}
-      {selectedCityNames.length > 0 && selectedStateNames.length > 0 && ", "}
-      {selectedStateNames.length > 0 && selectedStateNames.join(", ")}
-    </span>
-  </div>
-)}
-
+                    {(selectedStateNames.length > 0 || selectedCityNames.length > 0) && (
+                      <div className="flex items-center gap-2 group">
+                        <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
+                          <MapPin className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
+                        </div>
+                        <span className="font-semibold text-slate-700 dark:text-white">
+                          {selectedCityNames.length > 0 && selectedCityNames.join(", ")}
+                          {selectedCityNames.length > 0 && selectedStateNames.length > 0 && ", "}
+                          {selectedStateNames.length > 0 && selectedStateNames.join(", ")}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Main Navigation Tabs */}
+            {/* Main navigation tabs */}
             <div className="px-6 border-t border-slate-100 bg-slate-50/50">
               <div className="flex gap-6">
                 <button
@@ -516,6 +535,7 @@ if (currentStep === "publication_profile") {
             </div>
           </motion.div>
 
+          {/* ── List of Ads sub-tabs ── */}
           <AnimatePresence>
             {activeMainTab === "List of Ads" && (
               <motion.div
@@ -524,226 +544,181 @@ if (currentStep === "publication_profile") {
                 exit={{ opacity: 0, y: -10 }}
                 className="bg-white dark:bg-gray-900 border-b-2 border-b border-slate-200 dark:border-slate-700 px-6 shadow-sm mb-6"
               >
-                {/* List of Ads Sub-tabs WITHOUT SEPARATORS */}
-              <div className="flex h-auto w-full items-center justify-between max-w-4xl mx-auto">
-  <button
-    onClick={() => setActiveListOfAdsSubTab("List of Ads")}
-    className={`relative h-14 px-4 text-[14.5px] font-semibold tracking-[0.01em] transition-colors ${
-      activeListOfAdsSubTab === "List of Ads"
-        ? "text-[#4880FF]"
-        : "text-slate-500 hover:text-[#4880FF]"
-    }`}
-  >
-    <div className="flex items-center gap-2">
-      <Newspaper
-        size={16}
-        className={
-          activeListOfAdsSubTab === "List of Ads"
-            ? "text-[#4880FF]"
-            : "text-slate-400"
-        }
-      />
-      <span>List of Ads</span>
-    </div>
-    {activeListOfAdsSubTab === "List of Ads" && (
-      <span className="absolute left-[10%] right-[10%] bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-    )}
-  </button>
-
-  <button
-    onClick={() => setActiveListOfAdsSubTab("Manage Settings")}
-    className={`relative h-14 px-4 text-[14.5px] font-semibold tracking-[0.01em] transition-colors ${
-      activeListOfAdsSubTab === "Manage Settings"
-        ? "text-[#4880FF]"
-        : "text-slate-500 hover:text-[#4880FF]"
-    }`}
-  >
-    <div className="flex items-center gap-2">
-      <Settings
-        size={16}
-        className={`transition-colors ${
-          activeListOfAdsSubTab === "Manage Settings"
-            ? "text-[#4880FF]"
-            : "text-slate-400"
-        }`}
-      />
-      <span>Manage Settings</span>
-    </div>
-    {activeListOfAdsSubTab === "Manage Settings" && (
-      <span className="absolute left-[12%] right-[12%] bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-    )}
-  </button>
-
-  <button
-    onClick={() => setActiveListOfAdsSubTab("Live Preview")}
-    className={`relative h-14 px-4 text-[14.5px] font-semibold tracking-[0.01em] transition-colors ${
-      activeListOfAdsSubTab === "Live Preview"
-        ? "text-[#4880FF]"
-        : "text-slate-500 hover:text-[#4880FF]"
-    }`}
-  >
-    <div className="flex items-center gap-2">
-      <Eye
-        size={16}
-        className={`transition-colors ${
-          activeListOfAdsSubTab === "Live Preview"
-            ? "text-[#4880FF]"
-            : "text-slate-400"
-        }`}
-      />
-      <span>Live Preview</span>
-    </div>
-    {activeListOfAdsSubTab === "Live Preview" && (
-      <span className="absolute left-[12%] right-[12%] bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
-    )}
-  </button>
-</div>
+                <div className="flex h-auto w-full items-center justify-between max-w-4xl mx-auto">
+                  {(["List of Ads", "Manage Settings", "Live Preview"] as ListOfAdsSubTab[]).map((tab) => {
+                    const Icon = tab === "List of Ads" ? Newspaper : tab === "Manage Settings" ? Settings : Eye;
+                    const active = activeListOfAdsSubTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        onClick={() => setActiveListOfAdsSubTab(tab)}
+                        className={`relative h-14 px-4 text-[14.5px] font-semibold tracking-[0.01em] transition-colors ${
+                          active ? "text-[#4880FF]" : "text-slate-500 hover:text-[#4880FF]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Icon size={16} className={active ? "text-[#4880FF]" : "text-slate-400"} />
+                          <span>{tab}</span>
+                        </div>
+                        {active && (
+                          <span className="absolute left-[10%] right-[10%] bottom-0 h-[3px] bg-[#4880FF] rounded-t-md" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
 
+          {/* ── Manage Settings inner sub-tabs ── */}
           <AnimatePresence>
-            {activeMainTab === "List of Ads" &&
-              activeListOfAdsSubTab === "Manage Settings" && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 mb-6 shadow-sm"
-                >
-                  <div className="flex items-center justify-between px-6 py-4">
-                    {/* ✅ UPDATED: Manage Settings Tabs WITH VERTICAL SEPARATORS */}
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => handleSubTabChange("Ad Formats")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                          activeSubTab === "Ad Formats"
-                            ? "bg-[#4880FF]/10 text-[#4880FF] ring-1 ring-[#4880FF]/30"
-                            : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
-                        }`}
-                      >
-                        <Layers className="w-4 h-4" strokeWidth={2.5} />
-                        <span>Ad Formats</span>
-                      </button>
-
-                      {/* ✅ VERTICAL SEPARATOR */}
-                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
-
-                      <button
-                        onClick={() => handleSubTabChange("Positions")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                          activeSubTab === "Positions"
-                            ? "bg-[#4880FF]/10 text-[#4880FF] ring-1 ring-[#4880FF]/30"
-                            : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
-                        }`}
-                      >
-                        <Tag className="w-4 h-4" strokeWidth={2.5} />
-                        <span>Positions</span>
-                      </button>
-
-                      {/* ✅ VERTICAL SEPARATOR */}
-                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
-
-                      <button
-                        onClick={() => handleSubTabChange("Pricing Rules")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                          activeSubTab === "Pricing Rules"
-                            ? "bg-[#4880FF]/10 text-[#4880FF] ring-1 ring-[#4880FF]/30"
-                            : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
-                        }`}
-                      >
-                        <DollarSign className="w-4 h-4" strokeWidth={2.5} />
-                        <span>Pricing Rules</span>
-                      </button>
-
-                      {/* ✅ VERTICAL SEPARATOR */}
-                      <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
-
-                      <button
-                        onClick={() => handleSubTabChange("GST Slab")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                          activeSubTab === "GST Slab"
-                            ? "bg-[#4880FF]/10 text-[#4880FF] ring-1 ring-[#4880FF]/30"
-                            : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
-                        }`}
-                      >
-                        <Info className="w-4 h-4" strokeWidth={2.5} />
-                        <span>GST Slab</span>
-                      </button>
-                    </div>
+            {activeMainTab === "List of Ads" && activeListOfAdsSubTab === "Manage Settings" && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 mb-6 shadow-sm"
+              >
+                <div className="flex items-center justify-between px-6 py-4">
+                  <div className="flex items-center gap-3">
+                    {([
+                      { key: "Ad Formats",    Icon: Layers,     iconStroke: 2.5 },
+                      { key: "Positions",     Icon: Tag,        iconStroke: 2.5 },
+                      { key: "Pricing Rules", Icon: DollarSign, iconStroke: 2.5 },
+                      { key: "GST Slab",      Icon: Info,       iconStroke: 2.5 },
+                    ] as { key: SubTabType; Icon: React.ElementType; iconStroke: number }[]).map(({ key, Icon, iconStroke }, i, arr) => (
+                      <React.Fragment key={key}>
+                        <button
+                          onClick={() => handleSubTabChange(key)}
+                          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                            activeSubTab === key
+                              ? "bg-[#4880FF]/10 text-[#4880FF] ring-1 ring-[#4880FF]/30"
+                              : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" strokeWidth={iconStroke} />
+                          <span>{key}</span>
+                        </button>
+                        {i < arr.length - 1 && (
+                          <div className="h-5 w-px bg-slate-200 dark:bg-gray-700" />
+                        )}
+                      </React.Fragment>
+                    ))}
                   </div>
-                </motion.div>
-              )}
+                </div>
+              </motion.div>
+            )}
           </AnimatePresence>
 
+          {/* ── Content panels ── */}
           <AnimatePresence mode="wait">
-            {activeMainTab === "List of Ads" &&
-              activeListOfAdsSubTab === "List of Ads" && (
-                <motion.div
-                  key="list-ads-content"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
-                >
-        <ListOfAdsSection
-  onEditFormat={(format) => {
-    setEditingFormat(format);
-    setActiveListOfAdsSubTab("Manage Settings");
-    setActiveSubTab("Ad Formats");
-  }}
-/>
-                </motion.div>
-              )}
 
-            {activeMainTab === "List of Ads" &&
-              activeListOfAdsSubTab === "Live Preview" && (
-                <motion.div
-                  key="live-preview"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <LivePreviewSection refreshTrigger={refreshKey} publicationData={publicationData} />
-                </motion.div>
-              )}
+            {/* List of Ads */}
+            {activeMainTab === "List of Ads" && activeListOfAdsSubTab === "List of Ads" && (
+              <motion.div
+                key="list-ads-content"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
+                {/*
+                  Pass mediaType so ListOfAdsSection appends ?media_type=magazine
+                  to its own internal API calls (fetch ad list, etc.)
+                */}
+                <ListOfAdsSection
+                  mediaType={MEDIA_TYPE}
+                  onEditFormat={(format) => {
+                    setEditingFormat(format);
+                    setActiveListOfAdsSubTab("Manage Settings");
+                    setActiveSubTab("Ad Formats");
+                  }}
+                />
+              </motion.div>
+            )}
 
-            {activeMainTab === "List of Ads" &&
-              activeListOfAdsSubTab === "Manage Settings" && (
-                <motion.div
-                  key={`settings-${activeSubTab}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  {activeSubTab === "Ad Formats" && (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                      <AdFormatForm  editingFormat={editingFormat}
-  onCancelEdit={() => setEditingFormat(null)}
-  onSuccess={() => {
-    setEditingFormat(null);
-    setRefreshKey((p) => p + 1);
-  }} />
-                      <AdFormatList refreshTrigger={refreshKey} />
-                    </div>
-                  )}
+            {/* Live Preview */}
+            {activeMainTab === "List of Ads" && activeListOfAdsSubTab === "Live Preview" && (
+              <motion.div
+                key="live-preview"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
+                <LivePreviewSection
+                  refreshTrigger={refreshKey}
+                  publicationData={publicationData}
+                  mediaType={MEDIA_TYPE}
+                />
+              </motion.div>
+            )}
 
-                  {activeSubTab === "Positions" && (
-                    <PositionsSection refreshTrigger={refreshKey} />
-                  )}
+            {/* Manage Settings panels */}
+            {activeMainTab === "List of Ads" && activeListOfAdsSubTab === "Manage Settings" && (
+              <motion.div
+                key={`settings-${activeSubTab}`}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
+                {activeSubTab === "Ad Formats" && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                    {/*
+                      Pass mediaType so AdFormatForm/AdFormatList use
+                      ?media_type=magazine on their API calls.
+                    */}
+                    <AdFormatForm
+                      editingFormat={editingFormat}
+                      onCancelEdit={() => setEditingFormat(null)}
+                      onSuccess={() => {
+                        setEditingFormat(null);
+                        setRefreshKey((p) => p + 1);
+                      }}
+                      mediaType={MEDIA_TYPE}
+                    />
+                    <AdFormatList
+                      refreshTrigger={refreshKey}
+                      mediaType={MEDIA_TYPE}
+                    />
+                  </div>
+                )}
 
-                  {activeSubTab === "Pricing Rules" && (
-                    <PricingRulesSection refreshTrigger={refreshKey} />
-                  )}
+                {activeSubTab === "Positions" && (
+                  /*
+                    Pass mediaType so PositionsSection uses
+                    ?media_type=magazine on its API calls.
+                  */
+                  <PositionsSection
+                    refreshTrigger={refreshKey}
+                    mediaType={MEDIA_TYPE}
+                  />
+                )}
 
-                  {activeSubTab === "GST Slab" && (
-                    <GSTConfiguration onSave={handleGSTSave} />
-                  )}
-                </motion.div>
-              )}
+                {activeSubTab === "Pricing Rules" && (
+                  /*
+                    MagazinePricingRules is magazine-specific by design —
+                    no media_type prop needed (it only ever calls magazine APIs).
+                  */
+                  <MagazinePricingRules agencyReady={!!publicationData.newspaperName} />
+                )}
 
+                {activeSubTab === "GST Slab" && (
+                  /*
+                    Pass mediaType so GSTConfiguration saves to the
+                    magazine GST endpoint: ?media_type=magazine
+                  */
+                  <GSTConfiguration
+                    onSave={handleGSTSave}
+                    mediaType={MEDIA_TYPE}
+                  />
+                )}
+              </motion.div>
+            )}
+
+            {/* Profile Setting */}
             {activeMainTab === "Profile Setting" && (
               <motion.div
                 key="profile"
@@ -752,16 +727,23 @@ if (currentStep === "publication_profile") {
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.2 }}
               >
+                {/*
+                  Pass mediaType="magazine" so PublicationDetails appends
+                  ?media_type=magazine to all its save/update API calls.
+                  API: POST/PUT /api/newspaper/agency-profile/?media_type=magazine
+                */}
                 <PublicationDetails
                   onSave={handlePublicationSave}
                   onUpdate={handlePublicationUpdate}
                   initialData={publicationData}
                   isInitialSetup={false}
                   states={states}
-      cities={cities}
+                  cities={cities}
+                  mediaType={MEDIA_TYPE}
                 />
               </motion.div>
             )}
+
           </AnimatePresence>
         </div>
       </main>

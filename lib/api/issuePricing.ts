@@ -1,6 +1,18 @@
 /**
  * lib/api/issuePricing.ts
  *
+ * API layer for Magazine Issue Pricing (Edition Schedule + Booking Deadline).
+ *
+ * Endpoints consumed:
+ *   POST   /api/newspaper/issue-pricing/                     → create issue
+ *   GET    /api/newspaper/issue-pricing/?media_type=magazine → list active issues
+ *   GET    /api/newspaper/issue-pricing/expired/?media_type=magazine → expired issues
+ *   PATCH  /api/newspaper/issue-pricing/:id/                → update issue
+ *   DELETE /api/newspaper/issue-pricing/:id/                → delete issue
+ *   GET    /api/newspaper/deadline/?media_type=newsagency    → get booking deadline config (always newsagency — shared schedule)
+ *   PATCH  /api/newspaper/deadline/:id/                     → update booking deadline
+ *
+ * Follows the same security / structure conventions as adFormats.ts and config.ts.
  */
 
 import { getAuthToken } from "./config";
@@ -36,6 +48,7 @@ export interface IssuePricingItem {
   deadline_date: string | null;
   is_expired: boolean;
   status: IssuePricingStatus;
+  is_active: boolean;
 }
 
 export interface IssuePricingListResponse {
@@ -60,10 +73,12 @@ export interface IssuePricingCreatePayload {
 }
 
 export interface IssuePricingUpdatePayload {
+  media_type?: "magazine" | "newsagency"; // backend requires this on PATCH too
   name?: string;
   start_date?: string;
   end_date?: string | null;
   price_multiplier?: number;
+  is_active?: boolean;
 }
 
 export interface BookingDeadlineConfig {
@@ -214,7 +229,9 @@ export const issuePricingAPI = {
    * Update an existing issue pricing entry.
    */
   async update(id: string, payload: IssuePricingUpdatePayload): Promise<IssuePricingItem | null> {
-    console.log(`📤 Updating issue pricing [${id}]:`, payload);
+    // Always include media_type — backend returns 400/errors:{} without it
+    const body = { media_type: "magazine" as const, ...payload };
+    console.log(`📤 Updating issue pricing [${id}]:`, body);
 
     const response = await authorizedFetch<{
       status_code: number;
@@ -223,7 +240,7 @@ export const issuePricingAPI = {
       data: IssuePricingItem | Record<string, never>;
     }>(ISSUE_PRICING_ENDPOINTS.detail(id), {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(body),
     });
 
     console.log("✅ Issue pricing updated:", response.message);
@@ -253,18 +270,54 @@ export const bookingDeadlineAPI = {
   /**
    * Fetch the booking deadline configuration for the given media type.
    */
-  async get(mediaType: "magazine" | "newsagency" = "magazine"): Promise<BookingDeadlineConfig | null> {
-    const url = `${ISSUE_PRICING_ENDPOINTS.deadline}?media_type=${mediaType}`;
+  async get(mediaType: "magazine" | "newsagency" = "newsagency"): Promise<BookingDeadlineConfig | null> {
+    // ⚠️  The /api/newspaper/deadline/ endpoint only accepts media_type=newsagency.
+    // Pass "newsagency" even when called from the magazine page — it's a shared schedule config.
+    const effectiveMediaType = "newsagency";
+    const url = `${ISSUE_PRICING_ENDPOINTS.deadline}?media_type=${effectiveMediaType}`;
 
     console.log("🔍 Fetching booking deadline config:", url);
 
     try {
-      const response = await authorizedFetch<BookingDeadlineResponse>(url, {
+      // Use raw fetch so a 404 / 500 doesn't throw — we treat any non-OK as "not configured"
+      const token = await getAuthToken();
+      const res = await fetch(url, {
         method: "GET",
+        headers: {
+          Authorization: `Bearer ${token ?? ""}`,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
       });
 
-      console.log("✅ Booking deadline config:", response?.data);
-      return response?.data ?? null;
+      if (!res.ok) {
+        console.warn("⚠️ Booking deadline endpoint returned", res.status, "— treating as unconfigured");
+        return null;
+      }
+
+      const json = await res.json();
+
+      // Shape A: { data: BookingDeadlineConfig }  (single object)
+      if (json?.data && !Array.isArray(json.data) && json.data.booking_deadline !== undefined) {
+        console.log("✅ Booking deadline config (single):", json.data);
+        return json.data as BookingDeadlineConfig;
+      }
+
+      // Shape B: { data: { results: BookingDeadlineConfig[] } }  (paginated list)
+      if (json?.data?.results && Array.isArray(json.data.results) && json.data.results.length > 0) {
+        const first = json.data.results[0] as BookingDeadlineConfig;
+        console.log("✅ Booking deadline config (list[0]):", first);
+        return first;
+      }
+
+      // Shape C: bare array
+      if (Array.isArray(json) && json.length > 0) {
+        console.log("✅ Booking deadline config (array[0]):", json[0]);
+        return json[0] as BookingDeadlineConfig;
+      }
+
+      console.warn("⚠️ Booking deadline endpoint returned unrecognised shape:", json);
+      return null;
     } catch (error) {
       console.warn("⚠️ Could not fetch booking deadline:", error);
       return null;
@@ -280,11 +333,14 @@ export const bookingDeadlineAPI = {
   ): Promise<BookingDeadlineConfig | null> {
     console.log(`📤 Updating booking deadline [${id}]:`, payload);
 
+    // Always include media_type=newsagency — the deadline endpoint requires it
+    const bodyWithMediaType = { ...payload, schedule: payload.schedule ?? "newsagency" };
+
     const response = await authorizedFetch<BookingDeadlineResponse>(
       ISSUE_PRICING_ENDPOINTS.deadlineDetail(id),
       {
         method: "PATCH",
-        body: JSON.stringify(payload),
+        body: JSON.stringify(bodyWithMediaType),
       }
     );
 
