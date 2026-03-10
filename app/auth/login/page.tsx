@@ -50,7 +50,7 @@ export default function LoginPage() {
     }
   }, [status, session]);
 
-  // ✅ UPDATED: Redirect logic — reads cookie to restore last visited route
+  // Redirect logic — reads cookie to restore last visited route
   useEffect(() => {
     if (status === "authenticated" && !hasRedirected) {
       setHasRedirected(true);
@@ -65,7 +65,7 @@ export default function LoginPage() {
         return;
       }
 
-      // ✅ Check saved cookie — restores last visited workspace or script route
+      // Check saved cookie — restores last visited route
       const cookieValue = document.cookie
         .split('; ')
         .find(row => row.startsWith('last_visited_route='))
@@ -73,16 +73,18 @@ export default function LoginPage() {
 
       const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
 
-      if (
-        lastRoute &&
-        (lastRoute.startsWith('/workspace') || lastRoute.startsWith('/script'))
-      ) {
+      console.log("🍪 Last visited route from cookie:", lastRoute);
+
+      // ✅ FIX: was only checking /workspace and /script — now includes /marketing
+      const VALID_PREFIXES = ['/workspace', '/script', '/marketing'];
+
+      if (lastRoute && VALID_PREFIXES.some(prefix => lastRoute.startsWith(prefix))) {
         console.log("↩️ Returning to last route:", lastRoute);
         window.location.href = lastRoute;
         return;
       }
 
-      // ✅ No saved route — fallback by account type
+      // No saved route — fallback by account type
       console.log("✅ Existing user - redirecting based on account type:", accountType);
       if (accountType === 'Producer') {
         window.location.href = '/';

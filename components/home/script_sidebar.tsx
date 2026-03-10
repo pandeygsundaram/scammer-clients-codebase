@@ -45,14 +45,15 @@ export default function ScriptSidebar({
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
+  const movieIdFromUrl = pathname.match(/^\/script\/([^/]+)/)?.[1];
 
-  const movieId = useAppSelector(
-    (state) => state.audition?.selectedMovie.movie.id,
-  );
+const movieId = useAppSelector(
+  (state) => state.audition?.selectedMovie?.movie?.id,
+) ?? movieIdFromUrl;
   console.log("MOVIE ID", movieId);
 
   const getMediaLink = (path: string) => {
-    return movieId ? `/script/${movieId}${path}` : path;
+    return movieId ? `/script/${movieId}${path}` : "#";
   };
 
   const isActive = (path: string) => {
