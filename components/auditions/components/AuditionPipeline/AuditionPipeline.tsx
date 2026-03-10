@@ -76,7 +76,8 @@ function AuditionPipelineContent({
     skip: !selectedProjectId,
   });
 
-  const roles = data?.results ?? [];
+  const roles = data?.data?.results ?? [];
+  console.log("ROLES", roles);
 
   useEffect(() => {
     if (!selectedAuditionId && roles.length > 0) setSelectedRole(roles[0]?.id);
@@ -89,7 +90,7 @@ function AuditionPipelineContent({
     try {
       await updateStatus({
         id: applicationId,
-        audition_status: newStatus,
+        application_status: newStatus,
       }).unwrap();
       setSelectedApplication((prev) =>
         prev?.id === applicationId ? { ...prev, status: newStatus } : prev,
@@ -122,8 +123,9 @@ function AuditionPipelineContent({
   };
 
   return (
-    <div className="space-y-6 w-full max-w-[83vw] px-4">
-      <div className="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border">
+    <div className="space-y-6 h-screen relative w-full max-w-full overflow-x-hidden px-4">
+      <div className="flex items-cente justify-between bg-white p-4 rounded-xl shadow-sm border flex-shrink-0">
+        {/* header */}
         <div>
           <h2 className="text-2xl font-bold tracking-tight">
             Audition Pipeline
@@ -157,8 +159,8 @@ function AuditionPipelineContent({
           </SelectContent>
         </Select>
       </div>
-
-      <div className="grid grid-cols-9 gap-3 pb-4 pt-1 px-1">
+      {/* <div className="grid grid-flow-col auto-cols-max gap-3 pb-4 pt-1 px-1 overflow-x-auto"></div> */}
+      <div className="grid grid-flow-col overflow-x-auto gap-3 pb-4 pt-1 px-1">
         {STATUS_OPTIONS.map((opt: any) => {
           const value = opt.value as string;
 
@@ -220,11 +222,11 @@ function AuditionPipelineContent({
 
       <div
         className={cn(
-          "relative w-full max-w-full overflow-hidden",
+          "overflow-x-scroll w-screen absolute top-60 pb-4",
           maximizedStage ? "h-[calc(100vh-200px)]" : "",
         )}
       >
-        <div className="flex gap-3 overflow-x-auto overscroll-x-contain pb-4 pr-2 w-full">
+        <div className="flex gap-3 overflow-x-auto pr-72">
           {STATUS_OPTIONS.map((opt) => {
             if (maximizedStage && maximizedStage !== opt.value) return null;
 

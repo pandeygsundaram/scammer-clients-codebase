@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
 import { Button } from "../../ui/button";
@@ -24,8 +24,10 @@ export function FilmTitleSection({
   isComplete,
 }: FilmTitleSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [imagePreview, setImagePreview] = useState<string>("");
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  console.log("Project DATA:- ", data);
 
   const handleImageInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -52,6 +54,27 @@ export function FilmTitleSection({
       reader.readAsDataURL(file);
     }
   };
+
+  useEffect(() => {
+    if (!data.posterImage) {
+      setImagePreview(null);
+      return;
+    }
+
+    // If coming from API (string URL)
+    if (typeof data.posterImage === "string") {
+      setImagePreview(data.posterImage);
+      return;
+    }
+
+    // If user uploaded new file
+    if (data.posterImage instanceof File) {
+      const objectUrl = URL.createObjectURL(data.posterImage);
+      setImagePreview(objectUrl);
+
+      return () => URL.revokeObjectURL(objectUrl);
+    }
+  }, [data.posterImage]);
 
   return (
     <div

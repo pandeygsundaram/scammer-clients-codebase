@@ -17,9 +17,11 @@ import {
 export interface AuditionState {
   // Data
   auditions: AuditionRole[];
+  auditionTab: null;
   selectedAudition: AuditionRole | null;
   statistics: AuditionStatistics | null;
   selectedMovie: any;
+  selectedAuditionId: string;
 
   // Filters & Sorting
   filters: AuditionFilterOptions;
@@ -29,6 +31,7 @@ export interface AuditionState {
   // UI State
   loading: boolean;
   error: string | null;
+  auditionMode: { id: string, status: boolean };
   selectedIds: string[];
   isCreating: boolean;
   isUpdating: boolean;
@@ -39,6 +42,9 @@ const initialState: AuditionState = {
   auditions: [],
   selectedAudition: null,
   selectedMovie: null,
+  auditionTab: null,
+  auditionMode: { id: "", status: false },
+  selectedAuditionId: "",
   statistics: null,
   filters: {},
   sort: { sortBy: "createdAt", order: "desc" },
@@ -241,6 +247,11 @@ const auditionSlice = createSlice({
     selectMovie: (state, action) => {
       state.selectedMovie = action.payload;
     },
+
+    setAuditionMode: (state, action) => {
+      state.auditionMode = action.payload;
+    },
+
     clearSelectedMovie: (state) => {
       state.selectedMovie = null;
     },
@@ -248,6 +259,14 @@ const auditionSlice = createSlice({
     // Error Management
     clearError: (state) => {
       state.error = null;
+    },
+
+    setSelectedAuditionId: (state, action) => {
+      state.selectedAuditionId = action.payload;
+    },
+
+    setAuditionTab: (state, action) => {
+      state.auditionTab = action.payload;
     },
 
     // Selection Management
@@ -409,11 +428,14 @@ export const {
   setPagination,
   selectAudition,
   selectMovie,
+  setSelectedAuditionId,
   clearSelectedMovie,
   clearSelectedAudition,
   toggleSelectAudition,
+  setAuditionTab,
   selectMultipleAuditions,
   clearSelection,
+  setAuditionMode,
   clearError,
 } = auditionSlice.actions;
 

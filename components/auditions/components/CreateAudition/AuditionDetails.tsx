@@ -3,6 +3,13 @@
 // import { Shield } from "lucide-react";
 import { useState, useEffect } from "react";
 import {
+  Calendar as CalendarIcon,
+  ChevronDown,
+  NotebookText,
+} from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { format, parseISO, parse } from "date-fns";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -31,7 +38,6 @@ import {
   Briefcase,
   FileText,
   Video,
-  Calendar,
   MapPin,
   DollarSign,
   Shield,
@@ -64,6 +70,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "../ui/accordion";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { DatePickerCalendar } from "../ui/DatePickerCalendar";
+import DatePicker from "@/components/ui/DatePicker";
+import { TimePicker } from "@/components/ui/TimePicker";
 
 // Component: Audition Details
 export default function AuditionDetails({
@@ -76,6 +86,7 @@ export default function AuditionDetails({
 
   const [cityList, setCityList] = useState<any[]>([]);
   const [stateList, setStateList] = useState<any[]>([]);
+  const [previewOpen, setPreviewOpen] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     async function fetchData() {
@@ -95,7 +106,7 @@ export default function AuditionDetails({
     <Accordion type="single" defaultValue="audition-section" collapsible>
       <AccordionItem
         value="audition-section"
-        className="border rounded-lg px-0 shadow-sm border-b-4 border-b-green-500 overflow-hidden bg-white"
+        className="border rounded-lg px-0 shadow-sm border-b-4 border-b-green-500 bg-white"
       >
         <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
           <div className="flex flex-1 items-center justify-between mr-4">
@@ -128,281 +139,453 @@ export default function AuditionDetails({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="auditionFormat" className="">
-                  Audition Format <span className="text-red-500">*</span>
-                </Label>
-                <Select
-                  value={formData.auditionFormat || undefined}
-                  onValueChange={(v) => updateField("auditionFormat", v)}
-                >
-                  <SelectTrigger id="auditionFormat" className="mt-2">
-                    <SelectValue placeholder={"Select audition format"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(AUDITION_FORMAT_CHOICES).map(
-                      ([key, label]) => (
-                        <SelectItem key={key} value={key}>
-                          {label}
-                        </SelectItem>
-                      ),
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="auditionTime">Audition Time</Label>
-                <Input
-                  id="auditionTime"
-                  placeholder="Audition start time"
-                  type="time"
-                  value={formData.auditionTime}
-                  onChange={(e) => updateField("auditionTime", e.target.value)}
-                  className="mt-2"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="auditionLocation">Audition Location</Label>
-                <Input
-                  id="auditionLocation"
-                  placeholder="Studio address, or Platform name"
-                  value={formData.auditionLocation}
-                  onChange={(e) =>
-                    updateField("auditionLocation", e.target.value)
-                  }
-                  className="mt-2"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="auditionStartDate" className="text-sm">
-                  Audition Start Date
-                </Label>
-                <Input
-                  id="auditionStartDate"
-                  type="date"
-                  value={formData.auditionStartDate}
-                  onChange={(e) =>
-                    updateField("auditionStartDate", e.target.value)
-                  }
-                  className="mt-2"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="auditionEndDate" className="text-sm">
-                  Audition End Date
-                </Label>
-                <Input
-                  id="auditionEndDate"
-                  type="date"
-                  value={formData.auditionEndDate}
-                  onChange={(e) =>
-                    updateField("auditionEndDate", e.target.value)
-                  }
-                  className="mt-2"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="callbackDate" className="text-sm">
-                  Callback Date
-                </Label>
-                <Input
-                  id="callbackDate"
-                  type="date"
-                  value={formData.callbackDate}
-                  onChange={(e) => updateField("callbackDate", e.target.value)}
-                  className="mt-2"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label>Audition City</Label>
-
-                <Select
-                  value={formData.auditionCity}
-                  // disabled={!formData.auditionState}
-                  onValueChange={(value) => updateField("auditionCity", value)}
-                >
-                  <SelectTrigger className="mt-2">
-                    <SelectValue
-                      placeholder={
-                        formData.auditionState
-                          ? "Select city"
-                          : "Select state first"
-                      }
-                    />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {cityList?.map((city) => (
-                      <SelectItem key={city.name} value={city.name}>
-                        {city.name}
+            <div>
+              <Label htmlFor="auditionFormat" className="">
+                Audition Format <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={formData.auditionFormat}
+                onValueChange={(v) => updateField("auditionFormat", v)}
+              >
+                <SelectTrigger id="auditionFormat" className="mt-2">
+                  <SelectValue placeholder={"Select audition format"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(AUDITION_FORMAT_CHOICES).map(
+                    ([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                    ),
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
 
-              <div>
-                <Label htmlFor="auditionPinCode">Audition Pin code</Label>
-                <Input
-                  id="auditionPinCode"
-                  placeholder="Pin code"
-                  value={formData.auditionPinCode}
-                  onChange={(e) =>
-                    updateField("auditionPinCode", e.target.value)
-                  }
-                  className="mt-2"
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Audition Start Date */}
+              <div className="mt-0">
+                <DatePicker
+                  label="Audition Start Date"
+                  value={formData.auditionStartDate || ""}
+                  onChange={(value) => updateField("auditionStartDate", value)}
+                  minDate="2024-01-01"
+                  placeholder="Select audition date"
                 />
               </div>
-              <div>
-                <Label>Audition State</Label>
 
-                <Select
-                  value={formData.auditionState}
-                  onValueChange={(value) => {
-                    updateField("auditionState", value);
-                    updateField("auditionCity", "");
-                  }}
-                >
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder="Select state" />
-                  </SelectTrigger>
+              {/* Audition End Date */}
+              <div className="mt-0">
+                <DatePicker
+                  label="Audition End Date"
+                  value={formData.auditionEndDate || ""}
+                  onChange={(value) => updateField("auditionEndDate", value)}
+                  minDate={formData.auditionStartDate || "2024-01-01"}
+                  placeholder="Select end date"
+                />
+              </div>
 
-                  <SelectContent>
-                    {stateList.map((state) => (
-                      <SelectItem key={state.name} value={state.name}>
-                        {state.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              {/* Callback Date */}
+              <div className="mt-0">
+                <DatePicker
+                  label="Callback Date"
+                  value={formData.callbackDate || ""}
+                  onChange={(value) => updateField("callbackDate", value)}
+                  minDate={
+                    formData.auditionEndDate || formData.auditionStartDate
+                  }
+                  placeholder="Select callback date"
+                />
               </div>
             </div>
 
-            {(formData.auditionFormat === "self_tape" ||
-              formData.auditionFormat === "hybrid") && (
-              <div className="p-4 border rounded-lg bg-slate-50">
-                <h4 className="font-semibold mb-3">Self-Tape Specifications</h4>
-
-                <div className="grid grid-cols-2 gap-4 mb-3">
-                  <div>
-                    <Label htmlFor="selfTapeDeadline" className="text-sm">
-                      Self-Tape Deadline
-                    </Label>
-                    <Input
-                      id="selfTapeDeadline"
-                      type="date"
-                      value={formData.selfTapeDeadline}
-                      onChange={(e) =>
-                        updateField("selfTapeDeadline", e.target.value)
-                      }
-                      className="mt-2"
-                    />
+            {["self_tape", "hybrid"].includes(formData.auditionFormat) && (
+              <div className="border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden">
+                {/* Section Header */}
+                <div className="flex items-center gap-3 px-5 py-3.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <Video className="w-4 h-4 text-blue-600" />
                   </div>
                   <div>
-                    <Label htmlFor="videoFormat" className="text-sm">
+                    <h4 className="font-semibold text-slate-900">
+                      Self-Tape Specifications
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Define video submission requirements for talent
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-5 space-y-5">
+                  {/* Video Format Selection */}
+                  <div>
+                    <Label className="text-sm font-semibold text-slate-900">
                       Video Format
                     </Label>
-                    <Input
-                      id="videoFormat"
-                      placeholder="e.g., MP4, MOV"
-                      value={formData.selfTapeSpecs?.videoFormat}
-                      onChange={(e) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          videoFormat: e.target.value,
-                        })
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                </div>
+                    <div
+                      onClick={() => {
+                        const current =
+                          formData.selfTapeSpecs?.videoFormat ?? false;
 
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="maxLength" className="text-sm">
-                      Max Video Length
-                    </Label>
-                    <Input
-                      id="maxLength"
-                      placeholder="e.g., 3 minutes"
-                      value={formData.selfTapeSpecs?.maxLength}
-                      onChange={(e) =>
                         updateField("selfTapeSpecs", {
                           ...formData.selfTapeSpecs,
-                          maxLength: e.target.value,
-                        })
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="backgroundType" className="text-sm">
-                      Background Type
-                    </Label>
-                    <Input
-                      id="backgroundType"
-                      placeholder="e.g., Plain wall, neutral"
-                      value={formData.selfTapeSpecs?.backgroundType}
-                      onChange={(e) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          backgroundType: e.target.value,
-                        })
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="uploadPlatform" className="text-sm">
-                      Upload Platform
-                    </Label>
-                    <Input
-                      id="uploadPlatform"
-                      placeholder="e.g., Google Drive, WeTransfer"
-                      value={formData.selfTapeSpecs?.uploadPlatform}
-                      onChange={(e) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          uploadPlatform: e.target.value,
-                        })
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-3">
-                  <div className="flex items-center space-x-2 p-2 border rounded bg-white">
-                    <Checkbox
-                      id="slateRequired"
-                      checked={formData.selfTapeSpecs?.slateRequired}
-                      onCheckedChange={(checked) =>
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          slateRequired: checked,
-                        })
-                      }
-                    />
-                    <label
-                      htmlFor="slateRequired"
-                      className="text-sm cursor-pointer font-medium"
+                          videoFormat: !current,
+                        });
+                      }}
+                      className={`
+    mt-2 rounded-xl border cursor-pointer transition-all duration-200 overflow-hidden
+    ${
+      formData.selfTapeSpecs?.videoFormat
+        ? "border-blue-400 shadow-sm shadow-blue-100"
+        : "border-slate-200 hover:border-slate-300"
+    }
+  `}
                     >
-                      Slate Required (Name, role, location at start of video)
-                    </label>
+                      {/* Main Toggle Row */}
+                      <div
+                        className={`flex items-start gap-3 px-3.5 py-3 transition-colors duration-200 ${
+                          formData.selfTapeSpecs?.videoFormat
+                            ? "bg-gradient-to-r from-blue-50 to-blue-50/30"
+                            : "bg-white hover:bg-slate-50/60"
+                        }`}
+                      >
+                        <div
+                          className={`
+        w-[18px] h-[18px] rounded flex items-center justify-center transition-all duration-200 border-2 flex-shrink-0
+        ${
+          formData.selfTapeSpecs?.videoFormat
+            ? "bg-blue-600 border-blue-600 text-white"
+            : "border-slate-300 bg-white"
+        }
+      `}
+                        >
+                          {formData.selfTapeSpecs?.videoFormat && (
+                            <svg
+                              width="10"
+                              height="10"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                          )}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-semibold text-slate-900">
+                            Audition Video
+                          </div>
+                          <div className="text-xs text-slate-500 mt-0.5">
+                            Talent must upload a video based on script
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <span
+                            className={`px-2 py-0.5 text-[10px] font-semibold rounded-md ${
+                              formData.selfTapeSpecs?.videoFormat
+                                ? "bg-blue-100 text-blue-700"
+                                : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            MP4
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 text-[10px] font-semibold rounded-md ${
+                              formData.selfTapeSpecs?.videoFormat
+                                ? "bg-blue-100 text-blue-700"
+                                : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            MOV
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Info Note */}
+                      {formData.selfTapeSpecs?.videoFormat && (
+                        <div className="px-3.5 py-2.5 bg-blue-50/50 border-t border-blue-100 flex items-start gap-2">
+                          <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 flex-shrink-0" />
+                          <p className="text-[11px] text-blue-600/90 leading-relaxed">
+                            Cast & Crew will upload in{" "}
+                            <span className="font-semibold text-blue-700">
+                              MP4
+                            </span>{" "}
+                            or{" "}
+                            <span className="font-semibold text-blue-700">
+                              MOV
+                            </span>{" "}
+                            format directly through the platform.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Video Details Grid */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label
+                        htmlFor="maxLength"
+                        className="text-sm font-semibold text-slate-700"
+                      >
+                        Max Video Length
+                      </Label>
+                      <Input
+                        id="maxLength"
+                        placeholder="e.g., 3 minutes"
+                        value={formData.selfTapeSpecs?.maxLength || ""}
+                        onChange={(e) =>
+                          updateField("selfTapeSpecs", {
+                            ...formData.selfTapeSpecs,
+                            maxLength: e.target.value,
+                          })
+                        }
+                        className="mt-1.5"
+                      />
+                    </div>
+                    <div>
+                      <Label
+                        htmlFor="backgroundType"
+                        className="text-sm font-semibold text-slate-700"
+                      >
+                        Background Type
+                      </Label>
+                      <Input
+                        id="backgroundType"
+                        placeholder="e.g., Plain wall, neutral"
+                        value={formData.selfTapeSpecs?.backgroundType || ""}
+                        onChange={(e) =>
+                          updateField("selfTapeSpecs", {
+                            ...formData.selfTapeSpecs,
+                            backgroundType: e.target.value,
+                          })
+                        }
+                        className="mt-1.5"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Slate Requirement */}
+                  <div
+                    onClick={() => {
+                      updateField("selfTapeSpecs", {
+                        ...formData.selfTapeSpecs,
+                        slateRequired: !formData.selfTapeSpecs?.slateRequired,
+                      });
+                    }}
+                    className={`
+    mt-2 rounded-xl border cursor-pointer transition-all duration-200 overflow-hidden
+    ${
+      formData.selfTapeSpecs?.slateRequired
+        ? "border-blue-400 shadow-sm shadow-blue-100"
+        : "border-slate-200 hover:border-slate-300"
+    }
+  `}
+                  >
+                    <div
+                      className={`flex items-start gap-3 px-3.5 py-3 transition-colors duration-200 ${
+                        formData.selfTapeSpecs?.slateRequired
+                          ? "bg-gradient-to-r from-blue-50 to-blue-50/30"
+                          : "bg-white hover:bg-slate-50/60"
+                      }`}
+                    >
+                      <div
+                        className={`
+        w-[18px] h-[18px] rounded flex items-center justify-center transition-all duration-200 border-2 flex-shrink-0
+        ${
+          formData.selfTapeSpecs?.slateRequired
+            ? "bg-blue-600 border-blue-600 text-white"
+            : "border-slate-300 bg-white"
+        }
+      `}
+                      >
+                        {formData.selfTapeSpecs?.slateRequired && (
+                          <svg
+                            width="10"
+                            height="10"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold text-slate-900">
+                          Slate Audition (brief 10–20 sec intro)
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          Cast Name, Age/Range, Height, Location, Profile turns
+                          must appear before performance.
+                        </div>
+                      </div>
+                    </div>
+
+                    {formData.selfTapeSpecs?.slateRequired && (
+                      <div className="px-3.5 py-2.5 bg-blue-50/50 border-t border-blue-100 flex items-start gap-2">
+                        <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 flex-shrink-0" />
+                        <p className="text-[11px] text-blue-600/90 leading-relaxed">
+                          Talent must include a short slate introduction before
+                          performing.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
+            )}
+
+            {["in_person", "hybrid"].includes(formData.auditionFormat) && (
+              <>
+                <div>
+                  <Separator className="mb-4" />
+                  <h4 className="font-semibold mb-3">Audition Timing</h4>
+                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="hasAuditionTime"
+                        checked={(formData as any).has_audition_timing || false}
+                        onCheckedChange={(c) =>
+                          updateField("has_audition_timing" as any, c)
+                        }
+                      />
+                      <Label
+                        htmlFor="hasAuditionTime"
+                        className="text-sm font-medium text-slate-700 cursor-pointer"
+                      >
+                        Specific audition time is scheduled
+                      </Label>
+                    </div>
+
+                    {(formData as any).has_audition_timing && (
+                      <div className="mt-3 grid grid-cols-2 gap-4">
+                        {/* START TIME */}
+                        <div>
+                          <Label htmlFor="auditionTimeFrom" className="text-sm">
+                            From
+                          </Label>
+
+                          <div className="mt-1">
+                            <TimePicker
+                              value={formData.audition_start_time}
+                              onChange={(time: string) =>
+                                updateField("audition_start_time", time)
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        {/* END TIME */}
+                        <div>
+                          <Label htmlFor="auditionTimeTo" className="text-sm">
+                            To
+                          </Label>
+
+                          <div className="mt-1">
+                            <TimePicker
+                              value={formData.audition_end_time}
+                              onChange={(time: string) =>
+                                updateField("audition_end_time", time)
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <Separator className="mt-6" />
+                </div>
+
+                <div className="p-4 border rounded-lg">
+                  <h4 className="font-semibold mb-3">Audition Location</h4>
+
+                  <div className="mb-4">
+                    <Label htmlFor="auditionAddress" className="text-sm">
+                      Address
+                    </Label>
+                    <Input
+                      id="auditionAddress"
+                      placeholder="Enter full address"
+                      value={formData.auditionLocation || ""}
+                      onChange={(e) =>
+                        updateField("auditionLocation", e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4 mb-4">
+                    <div>
+                      <Label htmlFor="auditionState" className="text-sm">
+                        State
+                      </Label>
+                      <Input
+                        id="auditionState"
+                        placeholder="e.g., Maharashtra"
+                        value={formData.auditionState || ""}
+                        onChange={(e) =>
+                          updateField("auditionState", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="auditionCity" className="text-sm">
+                        City
+                      </Label>
+                      <Input
+                        id="auditionCity"
+                        placeholder="e.g., Mumbai"
+                        value={formData.auditionCity || ""}
+                        onChange={(e) =>
+                          updateField("auditionCity", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="auditionPincode" className="text-sm">
+                        Pin Code
+                      </Label>
+                      <Input
+                        id="auditionPincode"
+                        type="number"
+                        placeholder="e.g., 400001"
+                        value={formData.auditionPincode || ""}
+                        onChange={(e) =>
+                          updateField("auditionPincode", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="auditionMapLink" className="text-sm">
+                      Upload Google Map Location Link
+                    </Label>
+                    <Input
+                      id="auditionMapLink"
+                      placeholder="Paste Google Maps link here"
+                      value={(formData as any).auditionMapLink || ""}
+                      onChange={(e) =>
+                        updateField("auditionMapLink" as any, e.target.value)
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </div>
+              </>
             )}
 
             {isCast && (
@@ -415,16 +598,12 @@ export default function AuditionDetails({
 
                   <label
                     htmlFor="auditionSlides"
-                    className={`group relative flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 transition-all ${
-                      formData.auditionSlides
-                        ? "border-emerald-300 bg-emerald-50"
-                        : "border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100"
-                    }`}
+                    className={`group relative flex cursor-pointer items-center justify-between rounded-lg border px-3 py-3 transition-all ${"border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100"}`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border shadow-sm bg-white">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg shadow-white">
                         {formData.auditionSlides ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <FileText className="size-6 text-blue-500" />
                         ) : (
                           <Upload className="h-4 w-4 text-zinc-500 group-hover:text-zinc-700 transition-colors" />
                         )}
@@ -433,23 +612,23 @@ export default function AuditionDetails({
                       <div className="leading-tight">
                         <p className="text-sm font-medium text-zinc-800">
                           {formData.auditionSlides
-                            ? "1 file selected"
+                            ? formData.auditionSlides.name
                             : "Click to upload"}
                         </p>
                         <p className="text-xs text-zinc-500">
-                          PDF, DOC, DOCX, TXT (max 5MB)
+                          PDF, TXT (max 5MB)
                         </p>
                       </div>
                     </div>
 
-                    <span className="text-xs font-medium text-zinc-400 group-hover:text-zinc-600 transition-colors">
+                    <span className="text-sm font-semibold pr-2 text-black group-hover:text-zinc-600 transition-colors">
                       Browse
                     </span>
 
                     <Input
                       id="auditionSlides"
                       type="file"
-                      accept=".pdf,.doc,.docx,.txt"
+                      accept=".pdf,.txt"
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
@@ -461,52 +640,51 @@ export default function AuditionDetails({
                         }
 
                         updateField("auditionSlides", file);
+                        setPreviewOpen("preview"); // 👈 auto open
                       }}
                     />
                   </label>
 
                   {/* COLLAPSIBLE PREVIEW */}
                   {formData.auditionSlides && (
-                    <Accordion type="single" collapsible className="mt-3">
+                    <Accordion
+                      type="single"
+                      collapsible
+                      value={previewOpen}
+                      onValueChange={(value) => setPreviewOpen(value)}
+                      className="mt-3"
+                    >
                       <AccordionItem
                         value="preview"
                         className="border-t bg-white"
                       >
-                        <AccordionTrigger className="px-3 py-2 hover:no-underline">
+                        <AccordionTrigger className="px-4 py-3 bg-slate-50/50 shadow-sm data-[state=closed]:border-b data-[state=closed]:border-slate-200">
                           <div className="flex items-center gap-2 text-sm">
                             <FileText className="w-4 h-4 text-zinc-500" />
                             <span className="truncate max-w-[220px]">
                               {formData.auditionSlides.name}
                             </span>
-                            <span className="text-xs text-muted-foreground">
-                              (Preview)
-                            </span>
-                          </div>
-                        </AccordionTrigger>
-
-                        <AccordionContent className="p-3 space-y-2">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium truncate max-w-[260px]">
-                              {formData.auditionSlides.name}
-                            </span>
-
-                            <button
+                            {/* <button
                               type="button"
-                              onClick={() =>
-                                updateField("auditionSlides", null)
-                              }
+                              onClick={() => {
+                                updateField("auditionSlides", null);
+                                setPreviewOpen(undefined); // 👈 close
+                              }}
                               className="text-zinc-400 hover:text-zinc-700 transition-colors"
                             >
                               <X className="h-4 w-4" />
-                            </button>
+                            </button> */}
                           </div>
+                          <div className="w-full h-[3px] bg-red-500"></div>
+                        </AccordionTrigger>
 
+                        <AccordionContent className="p-0 space-y-2">
                           {/* PDF Preview */}
                           {formData.auditionSlides.type ===
                             "application/pdf" && (
                             <iframe
                               src={URL.createObjectURL(formData.auditionSlides)}
-                              className="w-full h-64 rounded border"
+                              className="w-full h-96 rounded border"
                             />
                           )}
 
@@ -529,51 +707,18 @@ export default function AuditionDetails({
                     </Accordion>
                   )}
 
-                  {/* Uploaded files list */}
-                  {/* {Array.isArray(formData.auditionSlides) &&
-                    formData.auditionSlides.length > 0 && (
-                      <ul className="space-y-1">
-                        {formData.auditionSlides.map(
-                          (file: File, idx: number) => (
-                            <li
-                              key={idx}
-                              className="flex items-center justify-between rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs"
-                            >
-                              <div className="flex items-center gap-2">
-                                <FileText className="h-3.5 w-3.5 text-zinc-500" />
-                                <span className="truncate max-w-[240px]">
-                                  {file.name}
-                                </span>
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const next = formData.auditionSlides.filter(
-                                    (_: File, i: number) => i !== idx,
-                                  );
-                                  updateField("auditionSlides", next);
-                                }}
-                                className="text-zinc-400 hover:text-zinc-700 transition-colors"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            </li>
-                          ),
-                        )}
-                      </ul>
-                    )} */}
-
                   <p className="text-xs text-muted-foreground">
-                    Accepted formats: PDF, DOC, DOCX, TXT
+                    Accepted formats: PDF, TXT
                   </p>
                 </div>
+                <Separator className="mt-6" />
+
                 <div>
                   <Label
                     htmlFor="preparationMaterial"
                     className="font-semibold"
                   >
-                    What to Prepare
+                    Note for Cast & Crew
                   </Label>
                   <Textarea
                     id="preparationMaterial"
@@ -586,189 +731,6 @@ export default function AuditionDetails({
                     className="mt-2"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="whatToWear" className="text-sm">
-                      What to Wear
-                    </Label>
-                    <Input
-                      id="whatToWear"
-                      placeholder="e.g., Casual, Business attire, Period costume"
-                      value={formData.whatToWear}
-                      onChange={(e) =>
-                        updateField("whatToWear", e.target.value)
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="parkingInfo" className="text-sm">
-                      Parking Information
-                    </Label>
-                    <Input
-                      id="parkingInfo"
-                      placeholder="e.g., Free parking available, Street parking only"
-                      value={formData.parkingInfo}
-                      onChange={(e) =>
-                        updateField("parkingInfo", e.target.value)
-                      }
-                      className="mt-2"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label className="text-sm mb-2 block">
-                    Materials to Bring
-                  </Label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      "Headshot (8x10)",
-                      "Resume/CV",
-                      "Portfolio",
-                      "ID Proof",
-                      "Work Permit",
-                      "Medical Certificate",
-                      "Recent Photos",
-                    ].map((item) => (
-                      <div
-                        key={item}
-                        className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          id={`bring-${item}`}
-                          checked={formData.whatToBring?.includes(item)}
-                          onCheckedChange={() =>
-                            toggleArrayField("whatToBring", item)
-                          }
-                        />
-                        <label
-                          htmlFor={`bring-${item}`}
-                          className="text-sm cursor-pointer text-xs"
-                        >
-                          {item}
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="accessibilityInfo" className="text-sm">
-                    Accessibility Information
-                  </Label>
-                  <Input
-                    id="accessibilityInfo"
-                    placeholder="e.g., Wheelchair accessible, Elevator available"
-                    value={formData.accessibilityInfo}
-                    onChange={(e) =>
-                      updateField("accessibilityInfo", e.target.value)
-                    }
-                    className="mt-2"
-                  />
-                </div>
-                {/* <Separator />
-                <div>
-                  <h4 className="font-semibold mb-3">Submission Details</h4>
-
-                  <div>
-                    <Label className="text-sm mb-2 block">
-                      Submission Method
-                    </Label>
-                    <div className="grid grid-cols-3 gap-2 mb-4">
-                      {[
-                        "Email",
-                        "Online Portal",
-                        "In-Person Drop-off",
-                        "Casting Platform",
-                        "Agent Submission",
-                      ].map((method) => (
-                        <div
-                          key={method}
-                          className="flex items-center space-x-2 p-2 border rounded hover:bg-slate-50"
-                        >
-                          <Checkbox
-                            id={`method-${method}`}
-                            checked={formData.submissionMethod?.includes(
-                              method,
-                            )}
-                            onCheckedChange={() =>
-                              toggleArrayField("submissionMethod", method)
-                            }
-                          />
-                          <label
-                            htmlFor={`method-${method}`}
-                            className="text-sm cursor-pointer text-xs"
-                          >
-                            {method}
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="submissionEmail" className="text-sm">
-                        Submission Email
-                      </Label>
-                      <Input
-                        id="submissionEmail"
-                        type="email"
-                        placeholder="casting@production.com"
-                        value={formData.submissionEmail}
-                        onChange={(e) =>
-                          updateField("submissionEmail", e.target.value)
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="submissionPortal" className="text-sm">
-                        Submission Portal URL
-                      </Label>
-                      <Input
-                        id="submissionPortal"
-                        placeholder="https://..."
-                        value={formData.submissionPortal}
-                        onChange={(e) =>
-                          updateField("submissionPortal", e.target.value)
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 mt-4">
-                    <div>
-                      <Label htmlFor="submissionDeadline" className="text-sm">
-                        Application Deadline
-                      </Label>
-                      <Input
-                        id="submissionDeadline"
-                        type="date"
-                        value={formData.submissionDeadline}
-                        onChange={(e) =>
-                          updateField("submissionDeadline", e.target.value)
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-                    <div className="flex items-center space-x-2 p-3 border rounded">
-                      <Checkbox
-                        id="directSubmissionsAccepted"
-                        checked={formData.directSubmissionsAccepted}
-                        onCheckedChange={(checked) =>
-                          updateField("directSubmissionsAccepted", checked)
-                        }
-                      />
-                      <label
-                        htmlFor="directSubmissionsAccepted"
-                        className="text-sm cursor-pointer font-medium"
-                      >
-                        Direct Submissions Accepted
-                      </label>
-                    </div>
-                  </div>
-                </div> */}
               </>
             )}
           </div>

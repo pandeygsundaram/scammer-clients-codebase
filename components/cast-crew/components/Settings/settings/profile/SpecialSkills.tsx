@@ -9,6 +9,7 @@ import { SelectField } from "../../../../lib/custom-ui/SelectField";
 import { TextareaField } from "../../../../lib/custom-ui/TextareaField";
 import type { CastProfileFormData } from "../../../../lib/types/castProfile";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
+import { Separator } from "@/components/ui/separator";
 
 interface SkillItem {
   name: string;
@@ -25,7 +26,7 @@ interface SkillSectionProps {
 }
 
 // Reusable Skill Tag Component
-function SkillTag({
+export function SkillTag({
   item,
   onRemove,
 }: {
@@ -50,7 +51,7 @@ function SkillTag({
 }
 
 // Reusable Skill Section Component
-function SkillSection({
+export function SkillSection({
   title,
   placeholder,
   suggestions,
@@ -83,31 +84,35 @@ function SkillSection({
   );
 
   return (
-    <div className="space-y-4 pb-6 border-b border-zinc-100 last:border-b-0">
-      <h3 className="text-sm font-medium text-zinc-700">{title}</h3>
+    <div className="space-y-4 border-red-100 last:border-b-0">
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-zinc-700">{title}</h3>
 
-      {/* Skill Tags */}
-      {items.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {items.map((item) => (
-            <SkillTag key={item.name} item={item} onRemove={onRemoveItem} />
-          ))}
-        </div>
-      )}
+        {/* Skill Tags */}
+        {items.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {items.map((item) => (
+              <SkillTag key={item.name} item={item} onRemove={onRemoveItem} />
+            ))}
+          </div>
+        ) : (
+          <h1 className="text-gray-400 font-medium">
+            No <span className="lowercase">{title}</span> added yet
+          </h1>
+        )}
 
-      {/* Add New Skill - Using TextField & SelectField Components */}
-      <div className="flex gap-2 items-end">
-        <div className="flex-1">
-          <TextField
-            label=""
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder={placeholder}
-            className="rounded-lg border-zinc-200 h-10"
-          />
-        </div>
-        <div className="w-[140px]">
+        {/* Add New Skill - Using TextField & SelectField Components */}
+        <div className="flex gap-2 items-end">
+          <div className="flex-1">
+            <TextField
+              label=""
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder={placeholder}
+              className="rounded-lg border-zinc-200 h-10"
+            />
+          </div>
           <SelectField
             label=""
             value={newLevel}
@@ -122,25 +127,27 @@ function SkillSection({
             placeholder="Level"
             className="rounded-lg border-zinc-200 h-10"
           />
+          <Button
+            onClick={handleAdd}
+            variant="outline"
+            className="rounded-lg border-zinc-200 h-10 px-4 hover:bg-zinc-50 hover:text-zinc-900 text-zinc-600"
+          >
+            <Plus className="w-4 h-4" />
+          </Button>
         </div>
-        <Button
-          onClick={handleAdd}
-          variant="outline"
-          className="rounded-lg border-zinc-200 h-10 px-4 hover:bg-zinc-50 hover:text-zinc-900 text-zinc-600"
-        >
-          <Plus className="w-4 h-4" />
-        </Button>
       </div>
 
       {/* Popular Suggestions */}
       {availableSuggestions.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs text-zinc-500 font-medium">Popular Options:</p>
+          <p className="text-xs text-zinc-500 font-semibold">
+            Popular Options:
+          </p>
           <div className="flex flex-wrap gap-2">
             {availableSuggestions.map((tag) => (
               <button
                 key={tag}
-                onClick={() => onAddItem({ name: tag, experience: "Basic" })}
+                onClick={() => setNewName(tag)}
                 className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-zinc-600 bg-zinc-50 border border-zinc-200 rounded-md hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
               >
                 <Plus className="w-3 h-3 mr-1" />
@@ -270,73 +277,74 @@ export default function SpecialSkills({
   };
 
   return (
-    <ProfileSectionCard
-      title="Special Skills"
-      description="Highlight your unique abilities and expertise"
-    >
-      <div className="space-y-6">
-        <SkillSection
-          title="Dance Styles"
-          placeholder="e.g., Kathak, Salsa, Breakdance..."
-          suggestions={[
-            "Bollywood",
-            "Contemporary",
-            "Hip-Hop",
-            "Classical",
-            "Salsa",
-            "Bhangra",
-            "Kathak",
-            "Freestyle",
-          ]}
-          items={dances}
-          onAddItem={handleAddDance}
-          onRemoveItem={handleRemoveDance}
-        />
+    <div className="space-y-6 px-5 pt-6">
+      <SkillSection
+        title="Dance Styles"
+        placeholder="e.g., Kathak, Salsa, Breakdance..."
+        suggestions={[
+          "Bollywood",
+          "Contemporary",
+          "Hip-Hop",
+          "Classical",
+          "Salsa",
+          "Bhangra",
+          "Kathak",
+          "Freestyle",
+        ]}
+        items={dances}
+        onAddItem={handleAddDance}
+        onRemoveItem={handleRemoveDance}
+      />
 
-        <SkillSection
-          title="Musical Instruments"
-          placeholder="e.g., Guitar, Piano, Tabla..."
-          suggestions={[
-            "Guitar",
-            "Piano",
-            "Keyboard",
-            "Drums",
-            "Tabla",
-            "Flute",
-            "Violin",
-            "Harmonium",
-          ]}
-          items={instruments}
-          onAddItem={handleAddInstrument}
-          onRemoveItem={handleRemoveInstrument}
-        />
+      <Separator />
 
-        <SkillSection
-          title="Technical Skills"
-          placeholder="e.g., Editing, DI Colourist, Drawing..."
-          suggestions={[
-            "Video Editing",
-            "Photography",
-            "Script Writing",
-            "Directing",
-            "Sound Mixing",
-            "VFX",
-            "Color Grading",
-            "Graphic Design",
-          ]}
-          items={technicalSkills}
-          onAddItem={handleAddTechnicalSkill}
-          onRemoveItem={handleRemoveTechnicalSkill}
-        />
+      <SkillSection
+        title="Musical Instruments"
+        placeholder="e.g., Guitar, Piano, Tabla..."
+        suggestions={[
+          "Guitar",
+          "Piano",
+          "Keyboard",
+          "Drums",
+          "Tabla",
+          "Flute",
+          "Violin",
+          "Harmonium",
+        ]}
+        items={instruments}
+        onAddItem={handleAddInstrument}
+        onRemoveItem={handleRemoveInstrument}
+      />
 
-        <TextareaField
-          label="Other Special Skills"
-          placeholder="Magic tricks, juggling, ventriloquism, animal handling, driving (car/bike/heavy vehicles), water sports, aerial skills, fire skills, etc."
-          value={otherSkills}
-          onChange={(e) => handleOtherSkillsChange(e.target.value)}
-          className="min-h-[100px]"
-        />
-      </div>
-    </ProfileSectionCard>
+      <Separator />
+
+      <SkillSection
+        title="Technical Skills"
+        placeholder="e.g., Editing, DI Colourist, Drawing..."
+        suggestions={[
+          "Video Editing",
+          "Photography",
+          "Script Writing",
+          "Directing",
+          "Sound Mixing",
+          "VFX",
+          "Color Grading",
+          "Graphic Design",
+        ]}
+        items={technicalSkills}
+        onAddItem={handleAddTechnicalSkill}
+        onRemoveItem={handleRemoveTechnicalSkill}
+      />
+
+      <Separator />
+
+      <TextareaField
+        label="Other Special Skills"
+        placeholder="Magic tricks, juggling, ventriloquism, animal handling, driving (car/bike/heavy vehicles), water sports, aerial skills, fire skills, etc."
+        value={otherSkills}
+        onChange={(e) => handleOtherSkillsChange(e.target.value)}
+        className="min-h-[100px]"
+      />
+    </div>
   );
 }

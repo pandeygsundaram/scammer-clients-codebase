@@ -103,15 +103,17 @@ export function PipelineColumn({
     role: selectedRole !== "all" ? selectedRole : undefined,
   });
 
+  console.log("APPLICATIONS", data);
+
   useEffect(() => {
     setStats((prev: Record<string, number>) => ({
       ...prev,
-      [stageValue]: data?.results?.length ?? 0,
+      [stageValue]: data?.data?.results?.length ?? 0,
     }));
   }, [selectedRole, data, stageValue, setStats]);
 
   useEffect(() => {
-    const results: any = data?.results ?? [];
+    const results: any = data?.data?.results ?? [];
     if (page === 1) {
       setAccumulated(results);
     } else {
@@ -290,8 +292,8 @@ export function PipelineColumn({
   return (
     <div
       className={cn(
-        "shrink-0 transition-all duration-300",
-        isMaximized ? "w-full flex-1" : "w-[320px]",
+        "shrink-0 transition-all duration-300 h-auto",
+        isMaximized ? "flex-1 min-w-0" : "flex-1 min-w-[320px] max-w-[380px]",
       )}
       ref={(node) => {
         if (node) drop(node);

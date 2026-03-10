@@ -104,51 +104,51 @@ export const getOnboardingRouteForAccountType = (accountTypeName: string): strin
 export const getWorkspaceRouteForAccountType = (accountTypeName: string): string => {
   const normalizedName = accountTypeName.toLowerCase().trim();
   
-  console.log('Getting marketing/agency route for:', accountTypeName, '→ normalized:', normalizedName);
+  console.log('Getting marketing route for:', accountTypeName, '→ normalized:', normalizedName);
   
   const routeMap: { [key: string]: string } = {
     // Cast & Crew
-    'cast & crew': '/marketing/agency',
-    'cast and crew': '/marketing/agency',
-    'cast&crew': '/marketing/agency',
+    'cast & crew': '/marketing',
+    'cast and crew': '/marketing',
+    'cast&crew': '/marketing',
     
     // Marketing - ACTUAL BACKEND NAME
-    'marketing,publicity & promotion': '/marketing/agency',
-    'marketing': '/marketing/agency',
-    'marketing services': '/marketing/agency',
-    'marketing, publicity & promotion': '/marketing/agency',
+    'marketing,publicity & promotion': '/marketing',
+    'marketing': '/marketing',
+    'marketing services': '/marketing',
+    'marketing, publicity & promotion': '/marketing',
     
     // Rentals - ACTUAL BACKEND NAME  
-    'rental your gear easily': '/marketing/agency',
-    'rentals': '/marketing/agency',
-    'rental services': '/marketing/agency',
-    'rental': '/marketing/agency',
+    'rental your gear easily': '/marketing',
+    'rentals': '/marketing',
+    'rental services': '/marketing',
+    'rental': '/marketing',
     
     // Content Acquisition
-    'content acquisition': '/marketing/agency',
-    'contentacquisition': '/marketing/agency',
+    'content acquisition': '/marketing',
+    'contentacquisition': '/marketing',
     
     // Production
-    'production': '/marketing/agency',
-    'production workflow': '/marketing/agency',
+    'production': '/marketing',
+    'production workflow': '/marketing',
     
     // Movie Networks - ACTUAL BACKEND NAME
-    'movie distribution network': '/marketing/agency',
-    'movie networks': '/marketing/agency',
-    'movie network': '/marketing/agency',
-    'movienetworks': '/marketing/agency',
-    'moviedistributionnetwork': '/marketing/agency',
+    'movie distribution network': '/marketing',
+    'movie networks': '/marketing',
+    'movie network': '/marketing',
+    'movienetworks': '/marketing',
+    'moviedistributionnetwork': '/marketing',
     
     // Web Portal
-    'web portal': '/marketing/agency/web-portal',
-    'webportal': '/marketing/agency/web-portal',
-    'web-portal': '/marketing/agency/web-portal',
+    'web portal': '/marketing/web-portal',
+    'webportal': '/marketing/web-portal',
+    'web-portal': '/marketing/web-portal',
     
     // Agency
-    'agency': '/marketing/agency',
+    'agency': '/marketing',
   };
 
-  const route = routeMap[normalizedName] || '/marketing/agency';
-  console.log('Returning marketing/agency route:', route);
+  const route = routeMap[normalizedName] || '/marketing';
+  console.log('Returning marketing route:', route);
   return route;
 };

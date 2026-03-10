@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/cast-crew/ui/input";
 import { Label } from "@/components/cast-crew/ui/label";
 import { Textarea } from "@/components/cast-crew/ui/textarea";
@@ -30,6 +30,8 @@ import {
   savePayments,
   saveVisibility,
 } from "@/components/cast-crew/lib/hooks/hooks";
+import Image from "next/image";
+import toast from "react-hot-toast";
 
 const VISIBILITY_OPTIONS = [
   {
@@ -67,6 +69,10 @@ export function PaymentDetails() {
   const [paymentCycles, setPaymentCycles] = useState<any>([]);
   const [otPolicies, setOtPolicies] = useState<any>([]);
   const [taxations, setTaxations] = useState<any>([]);
+  const [upiQrFile, setUpiQrFile] = useState<File | null>(null); // only for upload
+  const [upiQrUrl, setUpiQrUrl] = useState<string | null>(null); // backend image URL
+  const [upiQrPreview, setUpiQrPreview] = useState<string | null>(null); // local preview
+  const upiInputRef = useRef<HTMLInputElement | null>(null);
 
   const fetchPaymentMaster = async (category: string) => {
     const res: any = await api.get(
@@ -76,6 +82,12 @@ export function PaymentDetails() {
   };
 
   const [states, setStates] = useState([]);
+
+  useEffect(() => {
+    return () => {
+      if (upiQrPreview) URL.revokeObjectURL(upiQrPreview);
+    };
+  }, [upiQrPreview]);
 
   useEffect(() => {
     const loadMasters = async () => {
@@ -155,6 +167,9 @@ export function PaymentDetails() {
 
       // Usage
       setShowToDirector(payment.visibility);
+      setUpiQrUrl(billing.qr_code || null);
+      setUpiQrPreview(null);
+      setUpiQrFile(null);
 
       /* ================= PAYMENT TERMS ================= */
       setForm((prev) => ({
@@ -278,8 +293,6 @@ export function PaymentDetails() {
     upiId: "",
   });
 
-  console.log("form Data", form);
-
   const updateForm = (key: keyof typeof form, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -354,6 +367,11 @@ export function PaymentDetails() {
     fd.append("payment_details[crew_taxation]", form.taxation);
     fd.append("payment_details[preferred_currency]", "INR");
 
+    // UPI QR image
+    if (upiQrFile) {
+      fd.append("billing_details[qr_code]", upiQrFile);
+    }
+
     // additional note
     if (additionalRequirements) {
       fd.append("payment_details[additional_note]", additionalRequirements);
@@ -404,7 +422,11 @@ export function PaymentDetails() {
       console.log(pair[0], pair[1]);
     }
 
-    await savePayments(fd);
+    const res = await savePayments(fd);
+    console.log("RES Is:- ", res);
+    if (res.id) {
+      toast.success("Payment details updated successfully");
+    }
   };
 
   async function handleVisibility(val: string) {
@@ -627,6 +649,7 @@ export function PaymentDetails() {
                                 Daily Allowance
                               </Label>
                               <Switch
+                                className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
                                 checked={projectAllowance.enabled}
                                 onCheckedChange={(v) =>
                                   setProjectAllowance((p) => ({
@@ -641,6 +664,7 @@ export function PaymentDetails() {
                                 <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors" />
                                 <Input
                                   type="number"
+                                  className="pl-9 h-10  border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                                   value={projectAllowance.amount}
                                   onChange={(e) =>
                                     setProjectAllowance((p) => ({
@@ -651,7 +675,7 @@ export function PaymentDetails() {
                                 />
                               </div>
                             ) : (
-                              <div className="h-10 border border-dashed border-zinc-200 rounded-lg bg-zinc-50 flex items-center justify-center text-xs text-zinc-400 select-none font-medium">
+                              <div className="pl-9 h-10 border border-dashed border-zinc-200 rounded-lg bg-zinc-50 flex items-center justify-center text-xs text-zinc-400 select-none font-medium">
                                 Not Applicable
                               </div>
                             )}
@@ -719,6 +743,7 @@ export function PaymentDetails() {
                                 Daily Allowance
                               </Label>
                               <Switch
+                                className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-[#000000]"
                                 checked={dayAllowance.enabled}
                                 onCheckedChange={(v) =>
                                   setDayAllowance((p) => ({ ...p, enabled: v }))
@@ -729,6 +754,7 @@ export function PaymentDetails() {
                               <div className="relative group">
                                 <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                                 <Input
+                                  className="pl-9 h-10  border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                                   type="number"
                                   value={monthAllowance.amount}
                                   onChange={(e) =>
@@ -824,6 +850,7 @@ export function PaymentDetails() {
                               <div className="relative group">
                                 <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                                 <Input
+                                  className="pl-9 h-10  border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all font-semibold rounded-lg text-zinc-900 placeholder:text-zinc-400 shadow-sm hover:border-zinc-300"
                                   type="number"
                                   value={dayAllowance.amount}
                                   onChange={(e) =>
@@ -1144,7 +1171,7 @@ export function PaymentDetails() {
                         value={form.paymentCycle}
                         onValueChange={(v) => updateForm("paymentCycle", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
+                        <SelectTrigger className="h-10 rounded-lg border-zinc-200  font-medium">
                           <SelectValue placeholder="Select terms" />
                         </SelectTrigger>
 
@@ -1166,7 +1193,7 @@ export function PaymentDetails() {
                         value={form.otPolicy}
                         onValueChange={(v) => updateForm("otPolicy", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
+                        <SelectTrigger className="h-10 rounded-lg border-zinc-200  font-medium">
                           <SelectValue placeholder="Select OT policy" />
                         </SelectTrigger>
 
@@ -1188,7 +1215,7 @@ export function PaymentDetails() {
                         value={form.taxation}
                         onValueChange={(v) => updateForm("taxation", v)}
                       >
-                        <SelectTrigger className="h-10 border-zinc-200  font-medium">
+                        <SelectTrigger className="h-10 rounded-lg border-zinc-200  font-medium">
                           <SelectValue placeholder="Select tax status" />
                         </SelectTrigger>
 
@@ -1428,17 +1455,80 @@ export function PaymentDetails() {
                       <Label className="text-zinc-700 text-sm font-medium">
                         UPI QR Code
                       </Label>
-                      <div className="border border-dashed border-zinc-300 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-zinc-50 hover:border-[#007FFF]/50 transition-all group">
-                        <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                          <CreditCard className="w-6 h-6 text-[#007FFF]" />
-                        </div>
-                        <span className="text-sm font-semibold text-zinc-900">
-                          Upload QR Code
-                        </span>
-                        <span className="text-xs text-zinc-500 font-medium mt-1">
-                          PNG or JPG
-                        </span>
+
+                      <div
+                        onClick={() => upiInputRef.current?.click()}
+                        className={`border border-dashed rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all group ${
+                          upiQrPreview || upiQrUrl
+                            ? "border-zinc-300 bg-white"
+                            : "border-zinc-300 hover:bg-zinc-50 hover:border-[#007FFF]/50"
+                        }`}
+                      >
+                        {!upiQrPreview && !upiQrUrl ? (
+                          <>
+                            <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                              <CreditCard className="w-6 h-6 text-[#007FFF]" />
+                            </div>
+                            <span className="text-sm font-semibold text-zinc-900">
+                              Upload QR Code
+                            </span>
+                            <span className="text-xs text-zinc-500 font-medium mt-1">
+                              PNG or JPG
+                            </span>
+                          </>
+                        ) : (
+                          <div className="relative w-full max-w-[160px]">
+                            <Image
+                              src={upiQrPreview || upiQrUrl!}
+                              alt="UPI QR Preview"
+                              width={160}
+                              height={160}
+                              unoptimized
+                              className="rounded-lg border border-zinc-200 object-contain mx-auto"
+                            />
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (upiQrPreview)
+                                  URL.revokeObjectURL(upiQrPreview);
+                                setUpiQrPreview(null);
+                                setUpiQrFile(null);
+                                setUpiQrUrl(null);
+                                if (upiInputRef.current)
+                                  upiInputRef.current.value = "";
+                              }}
+                              className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow hover:bg-zinc-100"
+                            >
+                              <X className="w-4 h-4 text-zinc-600" />
+                            </button>
+                          </div>
+                        )}
                       </div>
+
+                      {/* Hidden file input */}
+                      <Input
+                        ref={upiInputRef}
+                        type="file"
+                        accept="image/png, image/jpeg"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+
+                          if (file.size > 2 * 1024 * 1024) {
+                            alert("Max file size is 2MB");
+                            return;
+                          }
+
+                          const previewUrl = URL.createObjectURL(file);
+
+                          setUpiQrFile(file);
+                          setUpiQrPreview(previewUrl);
+                          setUpiQrUrl(null); // hide backend image when new upload
+                        }}
+                      />
                     </div>
                   </div>
                 )}

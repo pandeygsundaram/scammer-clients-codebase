@@ -59,10 +59,7 @@ export function SocialLinksSection({
   ];
 
   return (
-    <ProfileSectionCard
-      title="Social Media & Online Presence"
-      description="Social links"
-    >
+    <div className="pt-6 px-5">
       <div className="grid grid-cols-2 gap-4">
         {socialLinks.map((link) => (
           <TextField
@@ -83,6 +80,6 @@ export function SocialLinksSection({
           />
         </div>
       </div>
-    </ProfileSectionCard>
+    </div>
   );
 }

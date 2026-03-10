@@ -163,7 +163,7 @@ export function ApplyJobDialog({
           <span className="text-blue-400"> {role.title || role.name}</span>
         </DialogTitle>
         <DialogDescription className="text-[#6B7280]">
-          {job.filmTitle || job.title} - {role.roleType || role.type}
+          {job?.filmTitle || job?.title} - {role.roleType || role.type}
         </DialogDescription>
       </DialogHeader>
 
@@ -441,7 +441,7 @@ export function ApplyJobDialog({
                   <p className="text-xs text-slate-500 mt-1 mb-2">
                     This role requires physical presence in{" "}
                     <span className="font-medium text-slate-900">
-                      {job.location}
+                      {job?.location}
                     </span>{" "}
                     for auditions/shoots.
                   </p>
@@ -521,7 +521,7 @@ export function ApplyJobDialog({
                     {role.ageRange || `${role.ageRangeMin}-${role.ageRangeMax}`}{" "}
                     (Match)
                   </li>
-                  <li>Location: {job.location} (Match)</li>
+                  <li>Location: {job?.location} (Match)</li>
                 </ul>
               </div>
             </div>
