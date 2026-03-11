@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Info, Loader2, Save } from "lucide-react";
 import { motion } from "motion/react";
 import toast from "react-hot-toast";
 import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
 
+type MediaType = "newsagency" | "magazine";
+
 interface GSTConfigurationProps {
   onSave?: (gstRate: number) => void;
+  mediaType?: MediaType;
 }
 
 // Predefined GST options - ideally these would come from backend
 const GST_OPTIONS = [0, 5, 18, 40];
 
-export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
+export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfigurationProps) {
   const [gstRate, setGstRate] = useState<number>(5);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -23,14 +26,21 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
   const gstAmount = useMemo(() => (exampleCost * gstRate) / 100, [gstRate]);
   const totalAmount = useMemo(() => exampleCost + gstAmount, [gstAmount]);
 
+  const mediaTypeRef = React.useRef(mediaType);
+  mediaTypeRef.current = mediaType;
+
   useEffect(() => {
     void loadGSTRate();
+    // We intentionally read mediaTypeRef.current inside loadGSTRate so the
+    // dependency array stays a constant size of 0, avoiding the React warning
+    // about changing array size between renders during hot reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadGSTRate = async () => {
     try {
       setLoading(true);
-      const profile = await agencyProfileAPI.getProfile();
+      const profile = await agencyProfileAPI.getProfile(mediaTypeRef.current);
 
       // ✅ FIX: handle null profile (new user / no profile yet)
       if (!profile) {
@@ -56,7 +66,7 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
   const handleSave = async () => {
     try {
       setSaving(true);
-      await agencyProfileAPI.updateGST(gstRate);
+      await agencyProfileAPI.updateGST(gstRate, mediaType);
       toast.success("GST rate updated successfully");
       onSave?.(gstRate);
     } catch (error) {
@@ -105,7 +115,7 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
             GST Rate (%)
           </label>
 
-          {/* ✅ Buttons + Multiplier (same row) */}
+          {/* Buttons + Multiplier (same row) */}
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex gap-3">
               {GST_OPTIONS.map((rate) => (
@@ -159,13 +169,12 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
               ))}
             </div>
 
-            {/* ✅ Multiplier chip beside buttons */}
+            {/* Multiplier chip beside buttons */}
             <div className="h-14 px-4 bg-[#F0F5FF] border border-[#D6E4FF] rounded-lg flex items-center text-[#4880FF] font-medium text-sm">
               Multiplier: {multiplier.toFixed(2)}x
             </div>
           </div>
 
-          {/* Optional small line below (keep/remove) */}
           <p className="text-sm text-slate-500">
             Selected Rate: <span className="font-medium text-slate-700">{gstRate}%</span>
           </p>
@@ -176,27 +185,22 @@ export function GSTConfiguration({ onSave }: GSTConfigurationProps) {
           <p className="text-xs font-medium text-slate-600 mb-1">
             Example Calculation:
           </p>
-
           <div className="flex items-center gap-2 text-sm flex-wrap">
             <span className="text-slate-600">
               Cost ₹{exampleCost.toLocaleString("en-IN")}
             </span>
-
             <span className="text-slate-400">+</span>
-
             <span className="text-slate-600">
               GST ₹{gstAmount.toLocaleString("en-IN")}
             </span>
-
             <span className="text-slate-400">=</span>
-
             <span className="font-semibold text-slate-900">
               Total ₹{totalAmount.toLocaleString("en-IN")}
             </span>
           </div>
         </div>
 
-        {/* ✅ FIXED: Save Button Aligned to Right */}
+        {/* Save Button */}
         <div className="pt-2 flex justify-end">
           <motion.button
             onClick={handleSave}

@@ -100,55 +100,55 @@ export const getOnboardingRouteForAccountType = (accountTypeName: string): strin
   return route;
 };
 
-// Map account type names to their workspace routes AFTER onboarding
+// Map account type names to their marketing/agency routes AFTER onboarding
 export const getWorkspaceRouteForAccountType = (accountTypeName: string): string => {
   const normalizedName = accountTypeName.toLowerCase().trim();
   
-  console.log('Getting workspace route for:', accountTypeName, '→ normalized:', normalizedName);
+  console.log('Getting marketing route for:', accountTypeName, '→ normalized:', normalizedName);
   
   const routeMap: { [key: string]: string } = {
     // Cast & Crew
-    'cast & crew': '/workspace',
-    'cast and crew': '/workspace',
-    'cast&crew': '/workspace',
+    'cast & crew': '/marketing',
+    'cast and crew': '/marketing',
+    'cast&crew': '/marketing',
     
     // Marketing - ACTUAL BACKEND NAME
-    'marketing,publicity & promotion': '/workspace',
-    'marketing': '/workspace',
-    'marketing services': '/workspace',
-    'marketing, publicity & promotion': '/workspace',
+    'marketing,publicity & promotion': '/marketing',
+    'marketing': '/marketing',
+    'marketing services': '/marketing',
+    'marketing, publicity & promotion': '/marketing',
     
     // Rentals - ACTUAL BACKEND NAME  
-    'rental your gear easily': '/workspace',
-    'rentals': '/workspace',
-    'rental services': '/workspace',
-    'rental': '/workspace',
+    'rental your gear easily': '/marketing',
+    'rentals': '/marketing',
+    'rental services': '/marketing',
+    'rental': '/marketing',
     
     // Content Acquisition
-    'content acquisition': '/workspace',
-    'contentacquisition': '/workspace',
+    'content acquisition': '/marketing',
+    'contentacquisition': '/marketing',
     
     // Production
-    'production': '/workspace',
-    'production workflow': '/workspace',
+    'production': '/marketing',
+    'production workflow': '/marketing',
     
     // Movie Networks - ACTUAL BACKEND NAME
-    'movie distribution network': '/workspace',
-    'movie networks': '/workspace',
-    'movie network': '/workspace',
-    'movienetworks': '/workspace',
-    'moviedistributionnetwork': '/workspace',
+    'movie distribution network': '/marketing',
+    'movie networks': '/marketing',
+    'movie network': '/marketing',
+    'movienetworks': '/marketing',
+    'moviedistributionnetwork': '/marketing',
     
     // Web Portal
-    'web portal': '/workspace/web-portal',
-    'webportal': '/workspace/web-portal',
-    'web-portal': '/workspace/web-portal',
+    'web portal': '/marketing/web-portal',
+    'webportal': '/marketing/web-portal',
+    'web-portal': '/marketing/web-portal',
     
     // Agency
-    'agency': '/workspace',
+    'agency': '/marketing',
   };
 
-  const route = routeMap[normalizedName] || '/workspace';
-  console.log('Returning workspace route:', route);
+  const route = routeMap[normalizedName] || '/marketing';
+  console.log('Returning marketing route:', route);
   return route;
 };

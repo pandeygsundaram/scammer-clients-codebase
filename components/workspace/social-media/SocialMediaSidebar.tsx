@@ -1,4 +1,4 @@
-// components/workspace/SocialMediaSidebar.tsx - REDESIGNED SIDEBAR
+// components/marketing/SocialMediaSidebar.tsx - REDESIGNED SIDEBAR
 
 "use client";
 
@@ -24,13 +24,13 @@ const menuItems = [
     id: "overview", 
     label: "Overview", 
     icon: Home, 
-    href: "/workspace/dashboard" 
+    href: "/marketing/dashboard" 
   },
   { 
     id: "financials", 
     label: "Financials & Payments", 
-    icon: Wallet, 
-    href: "/workspace/financials" 
+    icon: Wallet,  
+    href: "/marketing/financials" 
   },
   { 
     id: "inventory", 
@@ -47,19 +47,19 @@ const pagesItems = [
     id: "calendar", 
     label: "Calendar", 
     icon: Calendar, 
-    href: "/workspace/calendar" 
+    href: "/marketing/calendar" 
   },
   { 
     id: "settings", 
     label: "Settings", 
     icon: Settings, 
-    href: "/workspace/settings" 
+    href: "/marketing/settings" 
   },
   { 
     id: "messages", 
     label: "Messages", 
     icon: MessageSquare, 
-    href: "/workspace/messages" 
+    href: "/marketing/messages" 
   },
 ];
 

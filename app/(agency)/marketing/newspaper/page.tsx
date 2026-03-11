@@ -203,14 +203,16 @@ const [cities, setCities] = useState<LocationItem[]>([]);
     }
   };
 
-  const loadSettings = async () => {
-    try {
-      const settings = await workspaceSettingsAPI.get();
+ const loadSettings = async () => {
+  try {
+    const settings = await workspaceSettingsAPI.get();
+    if (settings) {
       setCustomAdPricing(settings.custom_ad_pricing.toString());
-    } catch (error) {
-      console.error("Error loading settings:", error);
     }
-  };
+  } catch (error) {
+    console.error("Error loading settings:", error);
+  }
+};
 
   const handlePricingChange = async (value: string) => {
     setCustomAdPricing(value);
