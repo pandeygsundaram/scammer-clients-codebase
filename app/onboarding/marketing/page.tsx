@@ -1,8 +1,8 @@
 // app/onboarding/marketing/page.tsx
 // FIX: Use getInventoryRoutesForServices (from userProfile.ts) to determine
 // the ?next= param instead of getWorkspaceRouteForService (from accountServices.ts).
-// getWorkspaceRouteForService has no entry for "Print Media" and returns /workspace.
-// getInventoryRoutesForServices already correctly maps Print Media → /workspace/newspaper.
+// getWorkspaceRouteForService has no entry for "Print Media" and returns /marketing/agency.
+// getInventoryRoutesForServices already correctly maps Print Media → /marketing/agency/newspaper.
 
 "use client";
 
@@ -99,17 +99,17 @@ export default function MarketingServicesPage() {
       );
       console.log("✅ Backend response:", response);
 
-      // 2. Fetch updated profile — we use THIS to determine the workspace route
+      // 2. Fetch updated profile — we use THIS to determine the marketing/agency route
       //    so we're using the exact same data source as the sidebar.
       console.log("🔄 Fetching updated profile...");
       const updatedProfile = await userProfileAPI.getProfile(token);
       console.log("✅ Updated profile:", updatedProfile.data);
 
-      // 3. Determine workspace route from REAL services on the profile
+      // 3. Determine marketing/agency route from REAL services on the profile
       //    getInventoryRoutesForServices correctly maps:
-      //      "Print Media"     → /workspace/newspaper  (first route)
-      //      "Broadcast Media" → /workspace/radio       (first route)
-      //      "Hoardings"       → /workspace/hoardings
+      //      "Print Media"     → /marketing/agency/newspaper  (first route)
+      //      "Broadcast Media" → /marketing/agency/radio       (first route)
+      //      "Hoardings"       → /marketing/agency/hoardings
       //      etc.
       const profileServices = updatedProfile.data?.account_service || [];
       const routes = getInventoryRoutesForServices(profileServices);
@@ -122,7 +122,7 @@ export default function MarketingServicesPage() {
       const destinationRoute =
         routes[0]?.href ||
         fallbackRoutes[0]?.href ||
-        "/workspace/newspaper"; // last resort fallback
+        "/marketing/newspaper"; // last resort fallback
 
       console.log("🎯 Onboarding destination route:", destinationRoute);
 
@@ -138,7 +138,7 @@ export default function MarketingServicesPage() {
 
       // 6. Go to settings with the correct ?next= param
       //    Settings page Priority 1 will fire → navigates to destinationRoute
-      const targetRoute = `/workspace/settings?initial=true&next=${encodeURIComponent(destinationRoute)}`;
+      const targetRoute = `/marketing/settings?initial=true&next=${encodeURIComponent(destinationRoute)}`;
       console.log("✅ Onboarding → settings:", targetRoute);
       window.location.href = targetRoute;
 

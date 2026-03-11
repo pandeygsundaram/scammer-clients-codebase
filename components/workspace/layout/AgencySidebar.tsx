@@ -23,15 +23,15 @@
     const isActive = (path: string) => pathname === path || pathname.startsWith(path);
 
     const workspaceItems = [
-      { icon: ShoppingCart, label: 'Orders', href: '/workspace/orders', active: true },
-      { icon: CreditCard, label: 'Payments', href: '/workspace/payments' },
-      { icon: FileText, label: 'Reports', href: '/workspace/reports' },
+      { icon: ShoppingCart, label: 'Orders', href: '/marketing/orders', active: true },
+      { icon: CreditCard, label: 'Payments', href: '/marketing/payments' },
+      { icon: FileText, label: 'Reports', href: '/marketing/reports' },
     ];
 
     const pagesItems = [
-      { icon: MessageSquare, label: 'Messages', href: '/workspace/messages' },
-      { icon: Calendar, label: 'Calendar', href: '/workspace/calendar' },
-      { icon: Settings, label: 'Settings', href: '/workspace/settings' },
+      { icon: MessageSquare, label: 'Messages', href: '/marketing/messages' },
+      { icon: Calendar, label: 'Calendar', href: '/marketing/calendar' },
+      { icon: Settings, label: 'Settings', href: '/marketing/settings' },
     ];
 
     return (
@@ -40,7 +40,7 @@
         <div className="fixed left-0 top-0 bottom-0 w-[200px] bg-white border-r border-gray-200 flex flex-col z-30">
           {/* Logo & Menu */}
           <div className="h-16 flex items-center justify-between px-5 border-b border-gray-200">
-            <Link href="/workspace" className="flex items-center gap-2">
+            <Link href="/marketing" className="flex items-center gap-2">
               <span className="text-xl font-bold">
                 <span className="text-blue-600">Cine</span>
                 <span className="text-gray-900">Artery</span>
@@ -58,10 +58,10 @@
           <div className="flex-1 overflow-y-auto py-4 px-3">
             {/* Overview */}
             <Link
-              href="/workspace/overview"
+              href="/marketing/overview"
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium mb-6",
-                isActive('/workspace/overview')
+                isActive('/marketing/overview')
                   ? "bg-gray-100 text-gray-900"
                   : "text-gray-700 hover:bg-gray-50"
               )}

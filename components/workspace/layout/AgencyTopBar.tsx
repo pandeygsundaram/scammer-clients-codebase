@@ -51,7 +51,7 @@ export function AgencyTopBar({
       setShowUserMenu(false);
 
       const currentPath = window.location.pathname;
-      if (currentPath.startsWith('/workspace') || currentPath.startsWith('/script')) {
+      if (currentPath.startsWith('/marketing') || currentPath.startsWith('/script')) {
         document.cookie = `last_visited_route=${encodeURIComponent(currentPath)}; path=/; max-age=${60 * 60 * 24 * 30}`;
       }
 
