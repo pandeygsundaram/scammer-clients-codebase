@@ -4,7 +4,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useSession, getSession } from "next-auth/react";
 import { ChevronRight, AlertCircle } from "lucide-react";
 import {
   accountTypeAPI,
@@ -21,12 +21,20 @@ export default function OnboardingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Redirect if not authenticated
+  // Redirect if not authenticated (refetch once to avoid race after login redirect)
   useEffect(() => {
-    if (status === "unauthenticated") {
+    if (status !== "unauthenticated") return;
+    console.log("STATUS", status);
+    console.log("SESSION", session);
+
+    const checkAndRedirect = async () => {
+      const freshSession = await getSession();
+      if (freshSession) return; // Session now present (e.g. after login redirect)
       console.log("❌ User not authenticated, redirecting to login");
       router.replace("/auth/login");
-    }
+    };
+
+    checkAndRedirect();
   }, [status, router]);
 
   // FIXED: Only redirect if onboarding is COMPLETED
