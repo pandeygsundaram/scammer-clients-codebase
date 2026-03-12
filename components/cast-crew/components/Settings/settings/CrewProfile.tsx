@@ -157,7 +157,7 @@ export function CrewProfile({
                 <Tally4 className="mr-2 p-1 text-blue-500" />
                 Core Skills
                 <StatusBadge
-                  completed={formData?.experience_level?.total_experience > 0}
+                  completed={formData?.crew_experiences?.total_experience > 0}
                 />
               </div>
             </AccordionTrigger>

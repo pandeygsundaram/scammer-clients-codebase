@@ -134,11 +134,7 @@ export function initializeEmptyFormData(): CastProfileFormData {
       visible_tatoo: "no",
       piercing: "none",
     },
-    experience_level: {
-      experience_level: "",
-      total_experience: 0,
-      acting_level: [],
-    },
+    cast_experiences: {},
     qualification: [],
     other_skills: {
       special_skills: {},

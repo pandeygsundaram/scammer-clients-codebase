@@ -26,10 +26,7 @@ function mapBaseFromBackend(
     image: api.image,
     pincode: api.pincode ?? "",
     about_user: api.about_user ?? "",
-    experience_level: {
-      experience_level: api.cast_experiences?.experience_level ?? "",
-      total_experience: api.cast_experiences?.total_experience ?? 0,
-    },
+
     qualification: Array.isArray(api.qualification)
       ? (api.qualification as any)
       : [],
@@ -83,21 +80,14 @@ export function mapBackendToCastForm(
       piercing: (physical.piercing as string) ?? "none",
 
       // ✅ Newly added missing fields
-      chest: Number(physical.chest) ?? 0,
-      waist: Number(physical.waist) ?? 0,
-      hips: Number(physical.hips) ?? 0,
-      shoe_size: Number(physical.shoe_size) ?? 0,
+      chest: physical.chest ?? 0,
+      waist: physical.waist ?? 0,
+      hips: physical.hips ?? 0,
+      shoe_size: physical.shoe_size ?? 0,
       clothing_size: (physical.clothing_size as string) ?? "",
     },
 
-    experience_level: {
-      ...empty.experience_level,
-      experience_level: base.experience_level?.experience_level ?? "",
-      total_experience: base.experience_level?.total_experience ?? 0,
-      acting_level: Array.isArray((api.cast_experiences as any)?.acting_level)
-        ? (api.cast_experiences as any).acting_level
-        : [],
-    },
+    cast_experiences: api.cast_experiences,
     gallery: api.gallery,
     images: [],
   };
@@ -112,10 +102,7 @@ export function mapBackendToCrewForm(
   return {
     ...empty,
     ...base,
-    experience_level: {
-      experience_level: base.experience_level?.experience_level ?? "",
-      total_experience: base.experience_level?.total_experience ?? 0,
-    },
+    crew_experience_level: api.crew_experiences,
     software_experience: (api.skills?.software_experience ?? []).map(
       (s) => s.id,
     ),

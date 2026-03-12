@@ -14,7 +14,7 @@ import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfil
 import { Separator } from "@/components/ui/separator";
 import { SkillSection } from "./SpecialSkills";
 
-type CastExperienceLevel = CastProfileFormData["experience_level"];
+type CastExperienceLevel = CastProfileFormData["cast_experiences"];
 type ActingSkillItem = { name: string; experience: string };
 
 interface SkillsSectionProps {
@@ -47,15 +47,14 @@ export function SkillsSection({
     "Basic" | "Intermediate" | "Experienced"
   >("Experienced");
 
-  const actingLevel: ActingSkillItem[] =
-    "acting_level" in formData.experience_level
-      ? formData.experience_level.acting_level
-      : [];
+  console.log("USER TYPE", formData);
+
+  const actingLevel: ActingSkillItem[] = formData.cast_experiences.acting_level;
 
   const handleExperienceChange = (field: string, value: string | number) => {
     onFormDataChange({
-      experience_level: {
-        ...formData.experience_level,
+      cast_experiences: {
+        ...formData.cast_experiences,
         acting_level: actingLevel,
         [field]: value,
       } as CastExperienceLevel,
@@ -152,7 +151,7 @@ export function SkillsSection({
           label="Years of Professional Experience"
           type="number"
           placeholder="5"
-          value={formData.experience_level.total_experience || ""}
+          value={formData.cast_experiences.total_experience || ""}
           onChange={(e) =>
             handleExperienceChange(
               "total_experience",
@@ -164,7 +163,7 @@ export function SkillsSection({
         <SelectField
           label="Experience Level"
           options={experienceLevelOptions}
-          value={formData.experience_level.experience_level}
+          value={formData.cast_experiences.experience_level}
           onValueChange={(e) => handleExperienceChange("experience_level", e)}
         />
       </div>

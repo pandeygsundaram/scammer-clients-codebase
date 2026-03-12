@@ -25,12 +25,6 @@ export interface BaseProfileFormData {
   // About
   about_user: string;
 
-  // Experience (shared structure)
-  experience_level: {
-    experience_level: string;
-    total_experience: number;
-  };
-
   // Qualifications / Education
   qualification: Array<{
     id?: string;
