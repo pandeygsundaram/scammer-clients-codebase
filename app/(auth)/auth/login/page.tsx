@@ -351,14 +351,14 @@ function LoginPageContent() {
               }),
             );
           }
-          const path = isNewUser ? "/onboarding" : role === "Producer" ? "/" : "/workspace";
+          const path = isNewUser ? "/onboarding" : "/";
           window.location.href = path;
           return;
         }
         await new Promise((r) => setTimeout(r, 200));
       }
       // Timeout fallback
-      window.location.href = "/workspace";
+      window.location.href = "/";
     } else {
       setLoading(false);
       const newAttempts = otpAttempts + 1;
