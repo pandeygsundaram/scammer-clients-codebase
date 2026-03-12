@@ -1,98 +1,148 @@
 // middleware.ts
-//
-// FIX: After login, redirect the user back to the last page they were on
-// before logging out, instead of a hardcoded route.
-//
-// How it works:
-//   1. Every page visit saves the current path into the `last_visited_route` cookie.
-//   2. On logout the cookie is preserved (it's written client-side — see logout handler).
-//   3. When the user hits /auth/login (or /login) while authenticated, we redirect
-//      to the saved route. This makes the browser "return" them to where they left off.
-//   4. The matcher now includes /marketing AND /workspace so bare-root hits are covered.
 
 import { getToken } from 'next-auth/jwt';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-// Routes the user should NEVER be sent back to after login
-const EXCLUDED_RETURN_ROUTES = [
+// ── Constants ──────────────────────────────────────────────────────────────────
+
+const EXCLUDED_ROUTES = [
   '/auth/login',
   '/login',
   '/auth/logout',
+  '/auth/signin',
   '/onboarding',
 ];
 
-function isValidReturnRoute(route: string | null | undefined): boolean {
+// Default home per account type — adjust to match your real routes
+const ACCOUNT_HOME: Record<string, string> = {
+  agency:    '/marketing/dashboard',
+  producer:  '/',              // producer lands on main dashboard
+  default:   '/',
+};
+
+// Which URL prefix belongs to which account type
+const ACCOUNT_PREFIXES: Record<string, string> = {
+  agency: '/marketing',
+  producer: '/script',
+  default: '/',
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function isExcluded(pathname: string) {
+  return EXCLUDED_ROUTES.some(ex => pathname.startsWith(ex));
+}
+
+function isStaticOrApi(pathname: string) {
+  return (
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/_next/') ||
+    pathname.startsWith('/favicon')
+  );
+}
+
+/** Read the account type out of the NextAuth token (adjust field name if needed) */
+function getAccountType(token: any): string {
+  // Try common field names — adjust to whatever your JWT puts it under
+  const raw =
+    token?.accountType ||
+    token?.account_type ||
+    token?.role ||
+    token?.userRole ||
+    '';
+  return String(raw).toLowerCase();
+}
+
+/** Cookie name scoped to account type so they never collide */
+function cookieKey(accountType: string) {
+  return `last_visited_route__${accountType || 'default'}`;
+}
+
+function getHome(accountType: string): string {
+  return ACCOUNT_HOME[accountType] ?? ACCOUNT_HOME.default;
+}
+
+function isValidReturnRoute(route: string | null | undefined, accountType: string): boolean {
   if (!route) return false;
-  if (EXCLUDED_RETURN_ROUTES.some(ex => route.startsWith(ex))) return false;
-  // Must be an internal path
   if (!route.startsWith('/')) return false;
+  if (isExcluded(route)) return false;
+
+  // Route must belong to the same account type's prefix (if defined)
+  const prefix = ACCOUNT_PREFIXES[accountType];
+  if (prefix && !route.startsWith(prefix)) return false;
+
   return true;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  const token = await getToken({
-    req,
-    secret: process.env.NEXTAUTH_SECRET,
-  });
+  if (isStaticOrApi(pathname)) return NextResponse.next();
 
-  // ── 1. Save current path as last-visited (for authenticated users) ──────────
-  // We write this on every request so the cookie always reflects where the user
-  // was when they last navigated, even across tab refreshes.
-  // Skip API routes, static files, and auth pages.
-  const isPageRoute =
-    !pathname.startsWith('/api/') &&
-    !pathname.startsWith('/_next/') &&
-    !pathname.startsWith('/favicon') &&
-    !EXCLUDED_RETURN_ROUTES.some(ex => pathname.startsWith(ex));
+  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  const accountType = token ? getAccountType(token) : '';
+  const key = cookieKey(accountType);
 
-  // ── 2. Handle the login page — redirect authenticated users to last route ───
+  // ── 1. Login page ───────────────────────────────────────────────────────────
   const isLoginPage =
     pathname === '/auth/login' ||
     pathname === '/login' ||
     pathname === '/auth/signin';
 
-  if (isLoginPage && token) {
-    // User is already authenticated and hit the login page →
-    // send them back to where they were, or fall through to the app root.
-    const cookieValue = req.cookies.get('last_visited_route')?.value;
-    const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
+  if (isLoginPage) {
+    if (!token) return NextResponse.next(); // not logged in — show login page
 
-    if (isValidReturnRoute(lastRoute)) {
-      console.log('↩️  Middleware: authenticated user → restoring last route:', lastRoute);
+    // Already authenticated: restore last page FOR THIS ACCOUNT TYPE only
+    const saved = req.cookies.get(key)?.value;
+    const lastRoute = saved ? decodeURIComponent(saved) : null;
+
+    if (isValidReturnRoute(lastRoute, accountType)) {
+      console.log(`↩️  [middleware] ${accountType} → restore: ${lastRoute}`);
       return NextResponse.redirect(new URL(lastRoute!, req.url));
     }
 
-    // No saved route — redirect to the app root (adjust if needed)
-    return NextResponse.redirect(new URL('/marketing', req.url));
+    // No valid saved route → go to account home
+    const home = getHome(accountType);
+    console.log(`🏠 [middleware] ${accountType} → home: ${home}`);
+    return NextResponse.redirect(new URL(home, req.url));
   }
 
-  // ── 3. Handle bare /marketing → restore last sub-route ────────────────────
-  if (pathname === '/marketing') {
-    const cookieValue = req.cookies.get('last_visited_route')?.value;
-    const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
+  // ── 2. Bare /marketing → restore last marketing sub-page ───────────────────
+  if (pathname === '/marketing' && token && accountType === 'agency') {
+    const saved = req.cookies.get(key)?.value;
+    const lastRoute = saved ? decodeURIComponent(saved) : null;
 
-    if (
-      lastRoute &&
-      lastRoute !== '/marketing' &&
-      lastRoute.startsWith('/marketing/')
-    ) {
-      console.log('↩️  Middleware: /marketing → restoring:', lastRoute);
+    if (lastRoute && lastRoute !== '/marketing' && lastRoute.startsWith('/marketing/')) {
+      console.log(`↩️  [middleware] /marketing → restore: ${lastRoute}`);
       return NextResponse.redirect(new URL(lastRoute, req.url));
     }
+
+    // No sub-page saved → go to dashboard
+    return NextResponse.redirect(new URL('/marketing/dashboard', req.url));
+  }
+if (pathname === "/" && token) {
+  const saved = req.cookies.get(key)?.value;
+  const lastRoute = saved ? decodeURIComponent(saved) : null;
+
+  if (isValidReturnRoute(lastRoute, accountType)) {
+    console.log("↩️ Restoring last route:", lastRoute);
+    return NextResponse.redirect(new URL(lastRoute!, req.url));
   }
 
-  // ── 4. Persist current page path in cookie (for authenticated users) ───────
+  return NextResponse.redirect(new URL(getHome(accountType), req.url));
+}
+  // ── 3. Save current path (authenticated, non-excluded pages only) ───────────
   const response = NextResponse.next();
 
-  if (token && isPageRoute) {
-    response.cookies.set('last_visited_route', encodeURIComponent(pathname), {
-      path: '/',
-      maxAge: 60 * 60 * 24 * 30, // 30 days
+  if (token && !isExcluded(pathname)) {
+    response.cookies.set(key, encodeURIComponent(pathname), {
+      path:     '/',
+      maxAge:   60 * 60 * 24 * 30, // 30 days
       sameSite: 'lax',
-      // httpOnly: false so the logout button can also read/clear it client-side
+      httpOnly: false,
     });
   }
 
@@ -100,14 +150,13 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Run on login pages AND app root pages so we catch both cases
   matcher: [
     '/auth/login',
     '/login',
     '/auth/signin',
     '/marketing',
     '/marketing/:path*',
-    '/workspace',
-    '/workspace/:path*',
+    '/script/:path*',
+    '/',
   ],
 };
