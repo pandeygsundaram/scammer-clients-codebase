@@ -739,7 +739,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   ) : step === 'otp' ? (
                     <>Check your phone</>
                   ) : (
-                    <>You're in!</>
+                    <>You&apos;re in!</>
                   )}
                 </h1>
                 <p className="leading-relaxed text-left text-[#a1a1a1] text-[14px]" style={{ fontWeight: 600 }}>
