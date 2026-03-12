@@ -113,20 +113,22 @@ export function SkillSection({
               className="rounded-lg border-zinc-200 h-10"
             />
           </div>
-          <SelectField
-            label=""
-            value={newLevel}
-            onValueChange={(v) =>
-              setNewLevel(v as "Basic" | "Intermediate" | "Professional")
-            }
-            options={[
-              { id: "Basic", name: "Basic" },
-              { id: "Intermediate", name: "Intermediate" },
-              { id: "Professional", name: "Professional" },
-            ]}
-            placeholder="Level"
-            className="rounded-lg border-zinc-200 h-10"
-          />
+          <div className="w-32">
+            <SelectField
+              label=""
+              value={newLevel}
+              onValueChange={(v) =>
+                setNewLevel(v as "Basic" | "Intermediate" | "Professional")
+              }
+              options={[
+                { id: "Basic", name: "Basic" },
+                { id: "Intermediate", name: "Intermediate" },
+                { id: "Professional", name: "Professional" },
+              ]}
+              placeholder="Level"
+              className="rounded-lg border-zinc-200 h-10"
+            />
+          </div>
           <Button
             onClick={handleAdd}
             variant="outline"

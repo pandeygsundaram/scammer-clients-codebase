@@ -37,11 +37,11 @@ export interface CastProfileFormData extends BaseProfileFormData {
 
   gallery: any[];
 
- 
-    // Acting-specific experience
-    experience_level: BaseProfileFormData["experience_level"] & {
-        acting_level: Array<{ name: string; experience: string }>;
-    };
+  // Acting-specific experience
+  cast_experiences: any;
+  // cast_experience_level: BaseProfileFormData["experience_level"] & {
+  //   acting_level: Array<{ name: string; experience: string }>;
+  // };
 }
 
 export interface SkillItem {

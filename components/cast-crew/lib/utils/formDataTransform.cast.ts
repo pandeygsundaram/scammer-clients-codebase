@@ -85,12 +85,12 @@ export function transformCastProfileToFormData(
 
   // Experience level (acting_level array)
   if (
-    formData.experience_level?.acting_level &&
-    formData.experience_level.acting_level.length > 0
+    formData.cast_experiences?.acting_level &&
+    formData.cast_experiences.acting_level.length > 0
   ) {
     data.append(
       "experience_level[acting_level]",
-      JSON.stringify(formData.experience_level.acting_level),
+      JSON.stringify(formData.cast_experiences.acting_level),
     );
   }
 
