@@ -10,8 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ImageWithFallback } from '@/components/figma/ImageWithFallback';
 import logoImage from '@/public/logo.png';
-import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import { signIn, useSession, getSession } from "next-auth/react";
 
 interface LoginPageProps {
   onLoginSuccess?: () => void;
@@ -83,62 +83,12 @@ const AnimatedCounter = ({ target, duration = 2 }: {
 
 export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const router = useRouter();
-  const handleLoginSuccess = useCallback((verifyData: any) => {
+  
+  const handleLoginSuccess = useCallback(() => {
     if (typeof onLoginSuccess === 'function') {
       onLoginSuccess();
-    } else {
-      const isNewUser = sessionStorage.getItem('isNewUser') === 'true';
-      const account_type =
-        verifyData.data?.account_type?.[0]?.name ??
-        verifyData.data?.profile_data?.account_type?.[0]?.name ??
-        verifyData.data?.profile_data?.user_type;
-
-      if (account_type) {
-        setAccountType(account_type);
-      }
-
-      if (verifyData.data?.token) {
-        localStorage.setItem("cineartery_auth_token", verifyData.data.token);
-
-        if (verifyData.data?.profile_data) {
-          const profile = verifyData.data.profile_data;
-          console.log("PROFILE", profile);
-
-          localStorage.setItem(
-            "cineartery_user_data",
-            JSON.stringify({
-              id: profile.id,
-              email: profile.email,
-              name: profile.full_name || profile.username,
-              mobile: phoneNumber.replaceAll(' ', ''),
-            }),
-          );
-
-          localStorage.setItem(
-            "cineartery_user_profile",
-            JSON.stringify(profile),
-          );
-
-          console.log("✅ Profile data stored");
-        }
-      }
-
-      console.log("🔐 Signing in with NextAuth...");
-
-      signIn("credentials", {
-        redirect: false,
-        mobile: phoneNumber.replaceAll(' ', ''),
-        otp,
-      }).then((res) => {
-        if (res?.ok) {
-          sessionStorage.setItem("userAuthenticated", "true");
-          console.log("✅ Login successful, redirect will happen via useEffect");
-          router.push(isNewUser ? '/onboarding' : `/${account_type}`);
-        }
-      });
-
     }
-  }, [onLoginSuccess, router]);
+  }, [onLoginSuccess]);
 
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');
@@ -158,6 +108,9 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [shakeOtp, setShakeOtp] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const pendingRedirectPathRef = useRef<string | null>(null);
+  const { data: session, status } = useSession();
+  const [hasRedirected, setHasRedirected] = useState(false);
 
   // Google login state
   const [showGooglePicker, setShowGooglePicker] = useState(false);
@@ -166,6 +119,88 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [googlePickerView, setGooglePickerView] = useState<'accounts' | 'email'>('accounts');
   const [customEmail, setCustomEmail] = useState('');
   const [customEmailError, setCustomEmailError] = useState('');
+
+  // Store token in localStorage when session is authenticated
+  useEffect(() => {
+    if (status === "authenticated" && session) {
+      fetch("/api/auth/get-token")
+        .then(async (res) => {
+          if (res.ok) {
+            const data = await res.json();
+            if (data.token) {
+              localStorage.setItem("cineartery_auth_token", data.token);
+            }
+          }
+        })
+        .catch((err) => {
+          console.error("Error fetching token:", err);
+        });
+
+      if (session?.user) {
+        localStorage.setItem(
+          "cineartery_user_data",
+          JSON.stringify({
+            id: session.user.id,
+            email: session.user.email,
+            name: session.user.name,
+          }),
+        );
+      }
+    }
+  }, [status, session]);
+
+  // Redirect logic — reads cookie to restore last visited route
+  useEffect(() => {
+    if (status === "authenticated" && !hasRedirected) {
+      setHasRedirected(true);
+
+      // If we just completed OTP login, use the path we stored (avoids redirect before session cookie is ready)
+      const pendingPath = pendingRedirectPathRef.current;
+      if (pendingPath) {
+        pendingRedirectPathRef.current = null;
+        console.log("🔄 Authenticated after OTP login, redirecting to:", pendingPath);
+        window.location.href = pendingPath;
+        return;
+      }
+
+      const storedIsNewUser = sessionStorage.getItem("isNewUser");
+
+      console.log("🔄 Authenticated, checking redirect:", { storedIsNewUser });
+
+      if (storedIsNewUser === "true") {
+        console.log("✅ New user detected - redirecting to onboarding");
+        window.location.href = "/onboarding";
+        return;
+      }
+
+      // Check saved cookie — restores last visited route
+      const cookieValue = document.cookie
+        .split('; ')
+        .find(row => row.startsWith('last_visited_route='))
+        ?.split('=')[1];
+
+      const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
+
+      console.log("🍪 Last visited route from cookie:", lastRoute);
+
+      // ✅ FIX: was only checking /workspace and /script — now includes /marketing
+      const VALID_PREFIXES = ['/workspace', '/script', '/marketing'];
+
+      if (lastRoute && VALID_PREFIXES.some(prefix => lastRoute.startsWith(prefix))) {
+        console.log("↩️ Returning to last route:", lastRoute);
+        window.location.href = lastRoute;
+        return;
+      }
+
+      // No saved route — fallback by account type
+      console.log("✅ Existing user - redirecting based on account type:", accountType);
+      if (accountType === 'Producer') {
+        window.location.href = '/';
+      } else {
+        window.location.href = '/workspace';
+      }
+    }
+  }, [status, hasRedirected, accountType]);
 
   // Phone number formatting — auto-format as XXXXX XXXXX (without +91 prefix, it's shown statically)
   const formatPhone = (value: string) => {
@@ -282,38 +317,72 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
     setLoading(true);
     setOtpError('');
 
-    const verifyRes = await fetch("/api/otp/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mobile: phoneNumber.replaceAll(' ', ''), otp }),
+    // Single verification: signIn calls Django /api/users/login/ once (no separate /api/otp/verify)
+    const res = await signIn("credentials", {
+      redirect: false,
+      mobile: phoneNumber.replaceAll(' ', ''),
+      otp,
     });
 
-    setTimeout(() => {
-      setLoading(false);
-      if (verifyRes.ok) {
-        const verifyData = verifyRes.json();
-        handleLoginSuccess(verifyData);
-        setStep('success');
-      } else {
-        // Wrong OTP
-        const newAttempts = otpAttempts + 1;
-        setOtpAttempts(newAttempts);
-        setShakeOtp(true);
-        setTimeout(() => setShakeOtp(false), 500);
-
-        if (newAttempts >= MAX_OTP_ATTEMPTS) {
-          setOtpError('Too many failed attempts. Please request a new code.');
-        } else {
-          setOtpError(`Incorrect code. ${MAX_OTP_ATTEMPTS - newAttempts} attempt${MAX_OTP_ATTEMPTS - newAttempts > 1 ? 's' : ''} remaining.`);
+    if (res?.ok) {
+      setStep('success');
+      sessionStorage.setItem("userAuthenticated", "true");
+      // Poll for session then redirect using session data (isNewUser, role)
+      const maxAttempts = 25;
+      for (let i = 0; i < maxAttempts; i++) {
+        const session = await getSession();
+        if (session?.user) {
+          const isNewUser = (session.user as any).isNewUser === true;
+          const role = session.user.role ?? "";
+          sessionStorage.setItem("isNewUser", isNewUser ? "true" : "false");
+          if ((session as any).accessToken) {
+            localStorage.setItem("cineartery_auth_token", (session as any).accessToken);
+          }
+          const profile = (session as any).userProfile;
+          if (profile) {
+            localStorage.setItem(
+              "cineartery_user_data",
+              JSON.stringify({
+                id: profile.id ?? session.user.id,
+                email: profile.email ?? session.user.email,
+                name: profile.full_name ?? profile.username ?? session.user.name,
+                mobile: phoneNumber.replaceAll(' ', ''),
+              }),
+            );
+            localStorage.setItem("cineartery_user_profile", JSON.stringify(profile));
+          } else if (session.user) {
+            localStorage.setItem(
+              "cineartery_user_data",
+              JSON.stringify({
+                id: session.user.id,
+                email: session.user.email,
+                name: session.user.name,
+                mobile: phoneNumber.replaceAll(' ', ''),
+              }),
+            );
+          }
+          const path = isNewUser ? "/onboarding" : role === "Producer" ? "/" : "/workspace";
+          window.location.href = path;
+          return;
         }
-
-        // Clear OTP fields and refocus first input
-        setOtp('');
-        setTimeout(() => {
-          otpInputRefs.current[0]?.focus();
-        }, 100);
+        await new Promise((r) => setTimeout(r, 200));
       }
-    }, 1500);
+      // Timeout fallback
+      window.location.href = "/workspace";
+    } else {
+      setLoading(false);
+      const newAttempts = otpAttempts + 1;
+      setOtpAttempts(newAttempts);
+      setShakeOtp(true);
+      setTimeout(() => setShakeOtp(false), 500);
+      if (newAttempts >= MAX_OTP_ATTEMPTS) {
+        setOtpError('Too many failed attempts. Please request a new code.');
+      } else {
+        setOtpError(res?.error === 'CredentialsSignin' ? 'Invalid OTP or session expired. Please try again.' : `Incorrect code. ${MAX_OTP_ATTEMPTS - newAttempts} attempt${MAX_OTP_ATTEMPTS - newAttempts > 1 ? 's' : ''} remaining.`);
+      }
+      setOtp('');
+      setTimeout(() => otpInputRefs.current[0]?.focus(), 100);
+    }
   };
 
   const handleResendOtp = () => {
@@ -660,7 +729,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
               {/* Header */}
               <div
-                key={step}
+                key={`header-${step}`}
                 className="mb-7"
                 style={{ animation: 'ca-fade-in-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both' }}
               >
@@ -983,7 +1052,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               ) : (
                 /* Success state */
                 <div
-                  key="success"
+                  key="otp-success-state"
                   className="flex flex-col items-center py-6 gap-4"
                   style={{ animation: 'ca-fade-in-scale 0.5s cubic-bezier(0.22, 1, 0.36, 1) both' }}
                 >
