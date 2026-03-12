@@ -83,10 +83,10 @@ export function mapBackendToCastForm(
       piercing: (physical.piercing as string) ?? "none",
 
       // ✅ Newly added missing fields
-      chest: Number(physical.chest) ?? 0,
-      waist: Number(physical.waist) ?? 0,
-      hips: Number(physical.hips) ?? 0,
-      shoe_size: Number(physical.shoe_size) ?? 0,
+      chest: physical.chest ?? 0,
+      waist: physical.waist ?? 0,
+      hips: physical.hips ?? 0,
+      shoe_size: physical.shoe_size ?? 0,
       clothing_size: (physical.clothing_size as string) ?? "",
     },
 

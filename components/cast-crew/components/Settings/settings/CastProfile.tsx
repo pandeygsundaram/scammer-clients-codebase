@@ -94,11 +94,15 @@ export function CastProfile({
       setInitialProfile(data);
       toast.success(res.message);
     } catch (error) {
-      console.error("Profile update failed", error);
+      // toast.error();
+      console.log("Profile update failed", error);
     } finally {
       setIsSaving(false);
     }
   };
+
+  // console.log("formdata", formData);
+  // console.log("initial profile", initialProfile);
 
   // useEffect(() => {
   //   if (initialProfile && initialProfile.user_type === "cast") {

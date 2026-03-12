@@ -79,7 +79,7 @@ export function PhysicalAttributesSection({
     fetchAttributes();
   }, []);
 
-  console.log("Physical Attributes Form Data:", formData);
+  console.log("Physical Attributes Form Data:", formData.physical_attribute);
 
   return (
     <div className="space-y-6 px-5 pt-6">
@@ -217,7 +217,7 @@ export function PhysicalAttributesSection({
               <TextField
                 label="Chest / Bust (in)"
                 type="number"
-                placeholder="--"
+                placeholder="55"
                 value={formData.physical_attribute.chest || ""}
                 onChange={(e) =>
                   handlePhysicalChange("chest", e.target.value || 0)
@@ -226,8 +226,8 @@ export function PhysicalAttributesSection({
               <TextField
                 label="Waist (in)"
                 type="number"
-                placeholder="--"
-                value={formData.physical_attribute.waist || ""}
+                placeholder="10"
+                value={formData.physical_attribute.waist || 0}
                 onChange={(e) =>
                   handlePhysicalChange("waist", e.target.value || 0)
                 }
@@ -235,8 +235,8 @@ export function PhysicalAttributesSection({
               <TextField
                 label="Hips (in)"
                 type="number"
-                placeholder="--"
-                value={formData.physical_attribute.hips || ""}
+                placeholder="12"
+                value={formData.physical_attribute.hips || 0}
                 onChange={(e) =>
                   handlePhysicalChange("hips", e.target.value || 0)
                 }
@@ -244,8 +244,8 @@ export function PhysicalAttributesSection({
               <TextField
                 label="Shoe Size (UK)"
                 type="number"
-                placeholder="--"
-                value={formData.physical_attribute.shoe_size || ""}
+                placeholder="8"
+                value={formData.physical_attribute.shoe_size || 0}
                 onChange={(e) =>
                   handlePhysicalChange("shoe_size", e.target.value || 0)
                 }
@@ -254,7 +254,7 @@ export function PhysicalAttributesSection({
                 label="Clothing Size"
                 type="text"
                 placeholder="e.g. M / 40"
-                value={formData.physical_attribute.clothing_size || ""}
+                value={formData.physical_attribute.clothing_size || 0}
                 onChange={(e) =>
                   handlePhysicalChange("clothing_size", e.target.value)
                 }
