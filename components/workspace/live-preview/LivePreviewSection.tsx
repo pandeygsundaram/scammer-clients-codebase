@@ -17,7 +17,7 @@ const dayMapping: Record<string, string> = {
   Mon: "Monday",
   Tue: "Tuesday",
   Wed: "Wednesday",
-  Thu: "Thursday",
+  Thu: "Thursday",  
   Fri: "Friday",
   Sat: "Saturday",
   Sun: "Sunday",
@@ -295,42 +295,30 @@ export default function LivePreviewSection({
                         </div>
                         <span className="font-semibold">{publicationData?.language}</span>
                       </div>
-  
-                    
-                 
                       <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Calendar className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
                         <span className="font-semibold">{publicationData?.schedule}</span>
                       </div>
-            
-                    
-               
                       <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Users className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
                         <span className="font-semibold">{publicationData?.readership} Readership</span>
                       </div>
-        
-                    
-                   
                       <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Newspaper className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
                         <span className="font-semibold">{publicationData?.circulation} Circulation</span>
                       </div>
-                
-                    
                     <div className="flex items-center gap-2 group">
                         <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
                           <Calendar className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
                         </div>
                         <span className="font-semibold">{publicationData?.establishedYear}</span>
                       </div>
-                
                   </div>
           </div>
           <span className="px-3 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white flex-shrink-0 mt-1">

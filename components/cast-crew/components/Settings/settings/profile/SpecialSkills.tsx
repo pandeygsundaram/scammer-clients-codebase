@@ -9,6 +9,7 @@ import { SelectField } from "../../../../lib/custom-ui/SelectField";
 import { TextareaField } from "../../../../lib/custom-ui/TextareaField";
 import type { CastProfileFormData } from "../../../../lib/types/castProfile";
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
+import { Separator } from "@/components/ui/separator";
 
 interface SkillItem {
   name: string;
@@ -83,7 +84,7 @@ export function SkillSection({
   );
 
   return (
-    <div className="space-y-4 border-zinc-100 last:border-b-0">
+    <div className="space-y-4 border-red-100 last:border-b-0">
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-zinc-700">{title}</h3>
 
@@ -112,22 +113,20 @@ export function SkillSection({
               className="rounded-lg border-zinc-200 h-10"
             />
           </div>
-          <div className="w-[140px]">
-            <SelectField
-              label=""
-              value={newLevel}
-              onValueChange={(v) =>
-                setNewLevel(v as "Basic" | "Intermediate" | "Professional")
-              }
-              options={[
-                { id: "Basic", name: "Basic" },
-                { id: "Intermediate", name: "Intermediate" },
-                { id: "Professional", name: "Professional" },
-              ]}
-              placeholder="Level"
-              className="rounded-lg border-zinc-200 h-10"
-            />
-          </div>
+          <SelectField
+            label=""
+            value={newLevel}
+            onValueChange={(v) =>
+              setNewLevel(v as "Basic" | "Intermediate" | "Professional")
+            }
+            options={[
+              { id: "Basic", name: "Basic" },
+              { id: "Intermediate", name: "Intermediate" },
+              { id: "Professional", name: "Professional" },
+            ]}
+            placeholder="Level"
+            className="rounded-lg border-zinc-200 h-10"
+          />
           <Button
             onClick={handleAdd}
             variant="outline"
@@ -297,6 +296,8 @@ export default function SpecialSkills({
         onRemoveItem={handleRemoveDance}
       />
 
+      <Separator />
+
       <SkillSection
         title="Musical Instruments"
         placeholder="e.g., Guitar, Piano, Tabla..."
@@ -315,6 +316,8 @@ export default function SpecialSkills({
         onRemoveItem={handleRemoveInstrument}
       />
 
+      <Separator />
+
       <SkillSection
         title="Technical Skills"
         placeholder="e.g., Editing, DI Colourist, Drawing..."
@@ -332,6 +335,8 @@ export default function SpecialSkills({
         onAddItem={handleAddTechnicalSkill}
         onRemoveItem={handleRemoveTechnicalSkill}
       />
+
+      <Separator />
 
       <TextareaField
         label="Other Special Skills"

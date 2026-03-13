@@ -81,7 +81,15 @@ export function mapBackendToCastForm(
       has_costume_details: Boolean(physical.has_costume_details),
       visible_tatoo: (physical.visible_tatoo as string) ?? "no",
       piercing: (physical.piercing as string) ?? "none",
+
+      // ✅ Newly added missing fields
+      chest: Number(physical.chest) ?? 0,
+      waist: Number(physical.waist) ?? 0,
+      hips: Number(physical.hips) ?? 0,
+      shoe_size: Number(physical.shoe_size) ?? 0,
+      clothing_size: (physical.clothing_size as string) ?? "",
     },
+
     experience_level: {
       ...empty.experience_level,
       experience_level: base.experience_level?.experience_level ?? "",

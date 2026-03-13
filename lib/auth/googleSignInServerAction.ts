@@ -4,7 +4,7 @@ import { signIn } from "@/lib/auth/authConfig";
 
 export const handleGoogleSignIn = async (returnUrl?: string | null) => {
   try {
-    await signIn("google", { redirectTo: returnUrl || "/" });
+    await signIn("google", { redirectTo: returnUrl || "/dashboard" });
   } catch (error) {
     throw error;
   }

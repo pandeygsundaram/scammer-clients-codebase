@@ -37,6 +37,14 @@ export interface AdDay {
   day: string;
   price_multiplier: string | number;
 }
+export interface AddSpecialDay{
+  id: string;
+  name: string;
+  price_multiplier: string;
+  start_date: string;
+  end_date: string;
+  is_active: boolean;
+}
 
 export interface SavedMedia {
   id: string;

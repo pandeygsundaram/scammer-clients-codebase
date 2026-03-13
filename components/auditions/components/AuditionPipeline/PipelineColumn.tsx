@@ -125,11 +125,7 @@ export function PipelineColumn({
     }
   }, [data, page]);
 
-  const hasMore = Boolean(
-    data?.next ??
-    (data?.results?.length === PAGE_SIZE &&
-      (data?.results?.length ?? 0) >= PAGE_SIZE),
-  );
+  const hasMore = data?.data?.links?.next;
 
   const observerCallback = useCallback(
     (entries: IntersectionObserverEntry[]) => {
@@ -292,7 +288,7 @@ export function PipelineColumn({
   return (
     <div
       className={cn(
-        "shrink-0 transition-all duration-300",
+        "shrink-0 transition-all duration-300 h-auto",
         isMaximized ? "flex-1 min-w-0" : "flex-1 min-w-[320px] max-w-[380px]",
       )}
       ref={(node) => {
@@ -302,7 +298,7 @@ export function PipelineColumn({
       <Card className={cn("border-black shadow", dropZoneClasses)}>
         <CardHeader
           className={cn(
-            "pb-3 pt-3 px-3 space-y-3 border-b border-black/5 bg-white/60 shadow-sm border-t-2",
+            "pb-4 pt-2 px-3 space-y-2 border-b border-black/5 bg-white/60 shadow-sm border-t-2",
             STAGE_ACCENTS[stageLabel] ?? "border-slate-300",
           )}
         >
@@ -322,7 +318,7 @@ export function PipelineColumn({
               </Badge>
             </div>
             <div className="flex items-center gap-1">
-              {onToggleCollapse && (
+              {onToggleCollapse && stageValue !== "pending" && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -330,7 +326,8 @@ export function PipelineColumn({
                   onClick={onToggleCollapse}
                   title="Collapse column"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" />
+                  {/* <ChevronLeft className="w-3.5 h-3.5" /> */}
+                  <ChevronLeft className="w-4 h-4" />
                 </Button>
               )}
               <Button
@@ -385,7 +382,7 @@ export function PipelineColumn({
                       <Label className="text-[10px] uppercase tracking-wider font-bold text-slate-600">
                         View Mode
                       </Label>
-                      <div className="grid grid-cols-2 gap-1 bg-slate-200 p-1 rounded-md">
+                      <div className="grid grid-cols-2 gap-1 bg-slate-200 p-1 rounded-sm">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -464,9 +461,9 @@ export function PipelineColumn({
           </div>
 
           {selectedCards.length > 0 && (
-            <div className="bg-white border border-slate-200 text-slate-900 rounded-lg p-2 shadow-sm flex items-center gap-3 animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-white border border-slate-200 text-slate-900 rounded-sm p-2 shadow-sm flex items-center gap-3 animate-in fade-in zoom-in-95 duration-200">
               <div className="flex items-center gap-2 pl-1">
-                <span className="flex items-center justify-center w-5 h-5 rounded-full bg-slate-800 text-[10px] font-bold text-white shadow-sm">
+                <span className="flex items-center justify-center w-5 h-5 rounded-sm bg-slate-800 text-[10px] font-bold text-white shadow-sm">
                   {selectedCards.length}
                 </span>
                 <span className="text-xs font-medium text-slate-600">
@@ -482,7 +479,7 @@ export function PipelineColumn({
                       variant="ghost"
                       className="h-7 px-2.5 text-xs font-medium hover:bg-slate-100 text-slate-700"
                     >
-                      <Send className="w-3.5 h-3.5 mr-2" /> Move
+                      <Send className="w-3.5 h-3.5 mr-2" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-52 p-1 bg-white" align="start">
@@ -499,7 +496,7 @@ export function PipelineColumn({
                           >
                             <div
                               className={cn(
-                                "w-2 h-2 rounded-full",
+                                "w-2 h-2 rounded-sm",
                                 (
                                   STAGE_ACCENTS[o.label] ?? "border-t-slate-400"
                                 ).replace("border-t-", "bg-"),
@@ -531,7 +528,7 @@ export function PipelineColumn({
                     else alert(`Generate ${selectedCards.length} agreements?`);
                   }}
                 >
-                  <FileSignature className="w-3.5 h-3.5 mr-1.5" /> Agreement
+                  <FileSignature className="w-3.5 h-3.5 mr-1.5" />
                 </Button>
                 <Button
                   size="sm"
@@ -586,7 +583,7 @@ export function PipelineColumn({
           )}
         </CardHeader>
 
-        <CardContent className="px-2 pb-2">
+        <CardContent className="px-2 pb-2 space-y-2">
           {searchFiltered.length > 0 && (
             <div className="flex items-center gap-2 px-2 pb-2">
               <Checkbox
@@ -610,7 +607,7 @@ export function PipelineColumn({
 
           <div
             className={cn(
-              isMaximized ? "h-[calc(100vh-250px)]" : "h-[calc(100vh-520px)]",
+              isMaximized ? "h-[calc(100vh-450px)]" : "h-[calc(100vh-450px)]",
             )}
           >
             {isMaximized ? (

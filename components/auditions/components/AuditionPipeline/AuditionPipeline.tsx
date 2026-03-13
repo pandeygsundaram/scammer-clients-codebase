@@ -90,7 +90,7 @@ function AuditionPipelineContent({
     try {
       await updateStatus({
         id: applicationId,
-        audition_status: newStatus,
+        application_status: newStatus,
       }).unwrap();
       setSelectedApplication((prev) =>
         prev?.id === applicationId ? { ...prev, status: newStatus } : prev,
@@ -112,6 +112,11 @@ function AuditionPipelineContent({
       return next;
     });
   };
+
+  useEffect(() => {
+    const res = STATUS_OPTIONS[0].label;
+    toggleColumnCollapse(res);
+  }, []);
 
   const getAgreementBadge = (status?: string) => {
     if (!status || status === "Not Initiated") return null;
@@ -176,6 +181,7 @@ function AuditionPipelineContent({
           return (
             <Card
               key={opt.value}
+              onClick={() => toggleColumnCollapse(opt.value)}
               className={cn(
                 "min-w-0 border-t-[3px] shadow-sm hover:shadow-md transition-all cursor-pointer bg-white hover:-translate-y-1 duration-300 group font-['Poppins']",
                 STAGE_ACCENTS[opt.label] || "border-slate-300",

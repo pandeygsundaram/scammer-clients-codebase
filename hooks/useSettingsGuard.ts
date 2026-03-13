@@ -99,15 +99,15 @@ export function useSettingsGuard() {
 
         // ── gate 1: settings ──
         if (!isSettingsFilled(profile)) {
-          console.log('[useSettingsGuard] settings NOT filled → /workspace/settings');
-          router.replace(`/workspace/settings?next=${encodeURIComponent(pathname)}`);
+          console.log('[useSettingsGuard] settings NOT filled → /marketing/settings');
+          router.replace(`/marketing/settings?next=${encodeURIComponent(pathname)}`);
           return;   // don't set isReady
         }
 
         // ── gate 2: publication profile ──
         if (!isPublicationProfileFilled(profile)) {
-          console.log('[useSettingsGuard] publication profile NOT filled → /workspace/publication-profile');
-          router.replace(`/workspace/publication-profile?next=${encodeURIComponent(pathname)}`);
+          console.log('[useSettingsGuard] publication profile NOT filled → /marketing/publication-profile');
+          router.replace(`/marketing/publication-profile?next=${encodeURIComponent(pathname)}`);
           return;
         }
 
