@@ -296,7 +296,7 @@ export function CompactApplicationCard({
       style={{ opacity: isDragging ? 0.5 : 1 }}
     >
       <Card
-        className="cursor-move mt-3 hover:shadow-md transition-all hover:bg-slate-50 bg-white group border-l-2 border-l-transparent hover:border-l-blue-500"
+        className="cursor-move mt-3 hover:shadow-md transition-all hover:bg-slate-50 bg-white group"
         onClick={() => onSelect(application)}
       >
         <CardContent className="p-2 flex items-center gap-2">

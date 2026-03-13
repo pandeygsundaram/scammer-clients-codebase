@@ -1,16 +1,18 @@
+'use client';
+
 import { useState } from 'react';
 import { List, Plus, Eye, Info } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CreateIndividualAd } from './CreateIndividualAd';
-import { ListIndividualAds } from './ListIndividualAds';
+import { CreateIndividualAd }   from './CreateIndividualAd';
+import { ListIndividualAds }    from './ListIndividualAds';
 import { PreviewIndividualAds } from './PreviewIndividualAds';
 
 type TabType = 'list' | 'create' | 'preview';
 
 const TABS: { value: TabType; label: string; sublabel: string; icon: React.ElementType }[] = [
-  { value: 'list',    label: 'Ad List',    sublabel: 'Manage Ads',       icon: List },
-  { value: 'create',  label: 'Create Ad',  sublabel: 'New Placement',    icon: Plus },
-  { value: 'preview', label: 'Preview',    sublabel: 'Marketplace View', icon: Eye  },
+  { value: 'list',    label: 'Ad List',   sublabel: 'Manage Ads',       icon: List },
+  { value: 'create',  label: 'Create Ad', sublabel: 'New Placement',    icon: Plus },
+  { value: 'preview', label: 'Preview',   sublabel: 'Marketplace View', icon: Eye  },
 ];
 
 const TAB_DESCRIPTIONS: Record<TabType, string> = {
@@ -21,6 +23,13 @@ const TAB_DESCRIPTIONS: Record<TabType, string> = {
 
 export function IndividualAds() {
   const [activeTab, setActiveTab] = useState<TabType>('list');
+
+  // After a successful create, switch to list and tell ListIndividualAds to refresh
+  const handleCreateSuccess = () => {
+    setActiveTab('list');
+    // Give the tab time to mount, then fire the refresh event
+    setTimeout(() => window.dispatchEvent(new Event('paid-ads:refresh')), 50);
+  };
 
   return (
     <div className="space-y-4 lg:space-y-6">
@@ -36,8 +45,8 @@ export function IndividualAds() {
       {/* Sub-tab bar */}
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 shadow-sm">
         <div className="flex items-center px-4 py-3 gap-2">
-          {TABS.map((tab, i) => {
-            const Icon = tab.icon;
+          {TABS.map(tab => {
+            const Icon   = tab.icon;
             const active = activeTab === tab.value;
             return (
               <button
@@ -62,11 +71,17 @@ export function IndividualAds() {
         </div>
       </div>
 
-      {/* Content */}
+      {/* Content — always mounted so ListIndividualAds keeps its state */}
       <div>
-        {activeTab === 'list'    && <ListIndividualAds onCreateAd={() => setActiveTab('create')} />}
-        {activeTab === 'create'  && <CreateIndividualAd onSuccess={() => setActiveTab('list')} />}
-        {activeTab === 'preview' && <PreviewIndividualAds />}
+        <div className={activeTab === 'list'    ? 'block' : 'hidden'}>
+          <ListIndividualAds onCreateAd={() => setActiveTab('create')} />
+        </div>
+        <div className={activeTab === 'create'  ? 'block' : 'hidden'}>
+          <CreateIndividualAd onSuccess={handleCreateSuccess} />
+        </div>
+        <div className={activeTab === 'preview' ? 'block' : 'hidden'}>
+          <PreviewIndividualAds />
+        </div>
       </div>
     </div>
   );
