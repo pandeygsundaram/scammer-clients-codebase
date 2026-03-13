@@ -138,9 +138,13 @@ export default function MarketingServicesPage() {
 
       // 6. Go to settings with the correct ?next= param
       //    Settings page Priority 1 will fire → navigates to destinationRoute
-      const targetRoute = `/marketing/settings?initial=true&next=${encodeURIComponent(destinationRoute)}`;
-      console.log("✅ Onboarding → settings:", targetRoute);
-      window.location.href = targetRoute;
+      // const targetRoute = `/marketing/settings?initial=true&next=${encodeURIComponent(destinationRoute)}`;
+      // console.log("✅ Onboarding → settings:", targetRoute);
+      // window.location.href = targetRoute;
+
+      // For marketing, we want to redirect to the pricing page instead of home
+      const pricingRoute = `/pricing/marketing`;
+      router.push(pricingRoute);
 
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
