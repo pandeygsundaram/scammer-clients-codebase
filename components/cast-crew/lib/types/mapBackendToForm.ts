@@ -102,7 +102,7 @@ export function mapBackendToCrewForm(
   return {
     ...empty,
     ...base,
-    crew_experience_level: api.crew_experiences,
+    crew_experiences: api.crew_experiences,
     software_experience: (api.skills?.software_experience ?? []).map(
       (s) => s.id,
     ),

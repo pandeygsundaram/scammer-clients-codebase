@@ -20,7 +20,9 @@ type ActingSkillItem = { name: string; experience: string };
 interface SkillsSectionProps {
   formData: CastProfileFormData | CrewProfileFormData;
   userType?: string;
-  onFormDataChange: (data: Partial<CastProfileFormData>) => void;
+  onFormDataChange: (
+    data: Partial<CastProfileFormData> | Partial<CrewProfileFormData>,
+  ) => void;
 }
 
 export const INSTITUTION_TYPE = [
@@ -47,30 +49,56 @@ export function SkillsSection({
     "Basic" | "Intermediate" | "Experienced"
   >("Experienced");
 
-  console.log("USER TYPE", formData);
+  const experiences =
+    userType === "cast"
+      ? (formData as CastProfileFormData).cast_experiences
+      : (formData as CrewProfileFormData).crew_experiences;
 
-  const actingLevel: ActingSkillItem[] = formData.cast_experiences.acting_level;
+  // console.log("USER TYPE", formData);
 
+  const actingLevel: ActingSkillItem[] =
+    userType === "cast" ? (experiences.acting_level ?? []) : [];
+
+  // const handleExperienceChange = (field: string, value: string | number) => {
+  //   onFormDataChange({
+  //     cast_experiences: {
+  //       ...formData.cast_experiences,
+  //       acting_level: actingLevel,
+  //       [field]: value,
+  //     } as CastExperienceLevel,
+  //   });
+  // };
   const handleExperienceChange = (field: string, value: string | number) => {
-    onFormDataChange({
-      cast_experiences: {
-        ...formData.cast_experiences,
-        acting_level: actingLevel,
-        [field]: value,
-      } as CastExperienceLevel,
-    });
+    if (userType === "cast") {
+      onFormDataChange({
+        cast_experiences: {
+          ...(experiences as CastExperienceLevel),
+          [field]: value,
+        },
+      });
+    } else {
+      onFormDataChange({
+        crew_experiences: {
+          ...(experiences as CrewProfileFormData["crew_experiences"]),
+          [field]: value,
+        },
+      });
+    }
   };
 
   const removeSkill = (skillName: string) => {
     const nextActingLevel = actingLevel.filter(
       (s: ActingSkillItem) => s.name !== skillName,
     );
-    onFormDataChange({
-      experience_level: {
-        ...formData.experience_level,
-        acting_level: nextActingLevel,
-      } as CastExperienceLevel,
-    });
+
+    if (userType === "cast") {
+      onFormDataChange({
+        cast_experiences: {
+          ...(experiences as CastExperienceLevel),
+          acting_level: nextActingLevel,
+        },
+      });
+    }
   };
 
   const addEducation = () => {
@@ -126,18 +154,20 @@ export function SkillsSection({
 
     if (alreadyExists) return;
 
-    onFormDataChange({
-      experience_level: {
-        ...formData.experience_level,
-        acting_level: [
-          ...actingLevel,
-          {
-            name: newActingSkill.trim(),
-            experience: newActingExperience,
-          },
-        ],
-      } as CastExperienceLevel,
-    });
+    if (userType === "cast") {
+      onFormDataChange({
+        cast_experiences: {
+          ...(experiences as CastExperienceLevel),
+          acting_level: [
+            ...actingLevel,
+            {
+              name: newActingSkill.trim(),
+              experience: newActingExperience,
+            },
+          ],
+        },
+      });
+    }
 
     setNewActingSkill("");
     setNewActingExperience("Experienced");
@@ -151,7 +181,7 @@ export function SkillsSection({
           label="Years of Professional Experience"
           type="number"
           placeholder="5"
-          value={formData.cast_experiences.total_experience || ""}
+          value={experiences?.total_experience || ""}
           onChange={(e) =>
             handleExperienceChange(
               "total_experience",
@@ -163,7 +193,7 @@ export function SkillsSection({
         <SelectField
           label="Experience Level"
           options={experienceLevelOptions}
-          value={formData.cast_experiences.experience_level}
+          value={experiences?.experience_level}
           onValueChange={(e) => handleExperienceChange("experience_level", e)}
         />
       </div>
@@ -195,8 +225,8 @@ export function SkillsSection({
             if (alreadyExists) return;
 
             onFormDataChange({
-              experience_level: {
-                ...formData.experience_level,
+              cast_experiences: {
+                ...(experiences as CastExperienceLevel),
                 acting_level: [
                   ...actingLevel,
                   {
@@ -212,12 +242,14 @@ export function SkillsSection({
               (s: ActingSkillItem) => s.name !== name,
             );
 
-            onFormDataChange({
-              experience_level: {
-                ...formData.experience_level,
-                acting_level: nextActingLevel,
-              },
-            });
+            if (userType === "cast") {
+              onFormDataChange({
+                cast_experiences: {
+                  ...(experiences as CastExperienceLevel),
+                  acting_level: nextActingLevel,
+                },
+              });
+            }
           }}
         />
       )}
