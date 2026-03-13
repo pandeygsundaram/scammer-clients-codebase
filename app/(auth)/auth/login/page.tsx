@@ -139,59 +139,6 @@ function LoginPageContent() {
     }
   }, [status, session]);
 
-  // Redirect logic — reads cookie to restore last visited route
-  useEffect(() => {
-    if (status === "authenticated" && !hasRedirected) {
-      setHasRedirected(true);
-
-      // If we just completed OTP login, use the path we stored (avoids redirect before session cookie is ready)
-      const pendingPath = pendingRedirectPathRef.current;
-      if (pendingPath) {
-        pendingRedirectPathRef.current = null;
-        console.log("🔄 Authenticated after OTP login, redirecting to:", pendingPath);
-        window.location.href = pendingPath;
-        return;
-      }
-
-      const storedIsNewUser = sessionStorage.getItem("isNewUser");
-
-      console.log("🔄 Authenticated, checking redirect:", { storedIsNewUser });
-
-      if (storedIsNewUser === "true") {
-        console.log("✅ New user detected - redirecting to onboarding");
-        window.location.href = "/onboarding";
-        return;
-      }
-
-      // Check saved cookie — restores last visited route
-      const cookieValue = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('last_visited_route='))
-        ?.split('=')[1];
-
-      const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
-
-      console.log("🍪 Last visited route from cookie:", lastRoute);
-
-      // ✅ FIX: was only checking /workspace and /script — now includes /marketing
-      const VALID_PREFIXES = ['/workspace', '/script', '/marketing'];
-
-      if (lastRoute && VALID_PREFIXES.some(prefix => lastRoute.startsWith(prefix))) {
-        console.log("↩️ Returning to last route:", lastRoute);
-        window.location.href = lastRoute;
-        return;
-      }
-
-      // No saved route — fallback by account type
-      console.log("✅ Existing user - redirecting based on account type:", accountType);
-      if (accountType === 'Producer') {
-        window.location.href = '/';
-      } else {
-        window.location.href = '/workspace';
-      }
-    }
-  }, [status, hasRedirected, accountType]);
-
   // Phone number formatting — auto-format as XXXXX XXXXX (without +91 prefix, it's shown statically)
   const formatPhone = (value: string) => {
     const digits = value.replace(/\D/g, '');
@@ -307,7 +254,6 @@ function LoginPageContent() {
     setLoading(true);
     setOtpError('');
 
-    // Single verification: signIn calls Django /api/users/login/ once (no separate /api/otp/verify)
     const res = await signIn("credentials", {
       redirect: false,
       mobile: phoneNumber.replaceAll(' ', ''),
@@ -325,40 +271,12 @@ function LoginPageContent() {
           const isNewUser = (session.user as any).isNewUser === true;
           const role = session.user.role ?? "";
           sessionStorage.setItem("isNewUser", isNewUser ? "true" : "false");
-          if ((session as any).accessToken) {
-            localStorage.setItem("cineartery_auth_token", (session as any).accessToken);
-          }
-          const profile = (session as any).userProfile;
-          if (profile) {
-            localStorage.setItem(
-              "cineartery_user_data",
-              JSON.stringify({
-                id: profile.id ?? session.user.id,
-                email: profile.email ?? session.user.email,
-                name: profile.full_name ?? profile.username ?? session.user.name,
-                mobile: phoneNumber.replaceAll(' ', ''),
-              }),
-            );
-            localStorage.setItem("cineartery_user_profile", JSON.stringify(profile));
-          } else if (session.user) {
-            localStorage.setItem(
-              "cineartery_user_data",
-              JSON.stringify({
-                id: session.user.id,
-                email: session.user.email,
-                name: session.user.name,
-                mobile: phoneNumber.replaceAll(' ', ''),
-              }),
-            );
-          }
           const path = isNewUser ? "/onboarding" : "/";
           window.location.href = path;
           return;
         }
         await new Promise((r) => setTimeout(r, 200));
       }
-      // Timeout fallback
-      window.location.href = "/";
     } else {
       setLoading(false);
       const newAttempts = otpAttempts + 1;
