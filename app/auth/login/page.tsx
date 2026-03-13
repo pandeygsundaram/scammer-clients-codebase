@@ -22,33 +22,35 @@ export default function LoginPage() {
   const dispatch = useAppDispatch();
 
   // Store token in localStorage when session is authenticated
-  useEffect(() => {
-    if (status === "authenticated" && session) {
-      fetch("/api/auth/get-token")
-        .then(async (res) => {
-          if (res.ok) {
-            const data = await res.json();
-            if (data.token) {
-              localStorage.setItem("cineartery_auth_token", data.token);
-            }
-          }
-        })
-        .catch((err) => {
-          console.error("Error fetching token:", err);
-        });
+useEffect(() => {
+  if (status === "authenticated" && !hasRedirected) {
+    setHasRedirected(true);
 
-      if (session?.user) {
-        localStorage.setItem(
-          "cineartery_user_data",
-          JSON.stringify({
-            id: session.user.id,
-            email: session.user.email,
-            name: session.user.name,
-          }),
-        );
-      }
+    const storedIsNewUser = sessionStorage.getItem("isNewUser");
+
+    if (storedIsNewUser === "true") {
+      window.location.href = "/onboarding";
+      return;
     }
-  }, [status, session]);
+
+    const cookieValue = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("last_visited_route__"))
+      ?.split("=")[1];
+
+    const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
+
+    const VALID_PREFIXES = ['/script', '/marketing', '/'];
+
+    if (lastRoute && VALID_PREFIXES.some(prefix => lastRoute.startsWith(prefix))) {
+      window.location.href = lastRoute;
+      return;
+    }
+
+    // fallback
+    window.location.href = "/";
+  }
+}, [status, hasRedirected]);
 
   // Redirect logic — reads cookie to restore last visited route
   useEffect(() => {
@@ -67,16 +69,16 @@ export default function LoginPage() {
 
       // Check saved cookie — restores last visited route
       const cookieValue = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('last_visited_route='))
-        ?.split('=')[1];
+  .split("; ")
+  .find((row) => row.startsWith("last_visited_route__"))
+  ?.split("=")[1];
 
       const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
 
       console.log("🍪 Last visited route from cookie:", lastRoute);
 
       // ✅ FIX: was only checking /workspace and /script — now includes /marketing
-      const VALID_PREFIXES = ['/workspace', '/script', '/marketing'];
+      const VALID_PREFIXES = ['/script', '/marketing'];
 
       if (lastRoute && VALID_PREFIXES.some(prefix => lastRoute.startsWith(prefix))) {
         console.log("↩️ Returning to last route:", lastRoute);
@@ -85,12 +87,8 @@ export default function LoginPage() {
       }
 
       // No saved route — fallback by account type
-      console.log("✅ Existing user - redirecting based on account type:", accountType);
-      if (accountType === 'Producer') {
-        window.location.href = '/';
-      } else {
-        window.location.href = '/workspace';
-      }
+      console.log("➡️ No saved route, redirecting to root");
+window.location.href = "/";
     }
   }, [status, hasRedirected, accountType]);
 
@@ -194,11 +192,12 @@ export default function LoginPage() {
 
       console.log("🔐 Signing in with NextAuth...");
 
-      const res: any = await signIn("credentials", {
-        redirect: false,
-        mobile: phone,
-        otp,
-      });
+    const res: any = await signIn("credentials", {
+  redirect: false,
+  mobile: phone,
+  otp,
+  callbackUrl: "/",
+});
 
       if (res?.ok) {
         setMessage("Login successful");

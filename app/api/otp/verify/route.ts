@@ -1,33 +1,49 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 
-export async function POST(req: Request) {
+/**
+ * Plain API route: verifies OTP with Django and returns the response.
+ * Session creation is done by the client via signIn("credentials", ...)
+ * which hits the main NextAuth route at /api/auth/[...nextauth].
+ */
+export async function POST(request: Request) {
   try {
-    const body = await req.json();
+    const body = await request.json();
+    const { mobile, otp } = body ?? {};
+    if (!mobile || !otp) {
+      return NextResponse.json(
+        { error: "Missing mobile or otp" },
+        { status: 400 }
+      );
+    }
+
     const base = process.env.DJANGO_BASE_URL;
     if (!base) {
-      return NextResponse.json({ success: false, message: 'DJANGO_BASE_URL not configured on server' }, { status: 500 });
+      return NextResponse.json(
+        { error: "Server misconfiguration" },
+        { status: 500 }
+      );
     }
 
-    if (!body || !body.mobile) {
-      return NextResponse.json({ success: false, message: 'Missing required field: mobile' }, { status: 400 });
-    }
+    const res = await fetch(`${base.replace(/\/$/, "")}/api/users/login/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mobile, otp }),
+    });
 
-    try {
-      const resp = await fetch(`${base.replace(/\/$/, '')}/api/users/verify_login_otp/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10000),
+    const data = await res.json();
+
+    if (!res.ok) {
+      return NextResponse.json(data ?? { error: "Verification failed" }, {
+        status: res.status,
       });
-      const json = await resp.json().catch(() => ({}));
-      return NextResponse.json(json, { status: resp.status });
-    } catch (err: any) {
-      console.error('OTP verify proxy error - fetch failed', err);
-      const message = err?.message || String(err);
-      return NextResponse.json({ success: false, message: 'Failed to reach Django backend', details: message }, { status: 502 });
     }
-  } catch (err) {
-    console.error('OTP verify proxy error', err);
-    return NextResponse.json({ success: false, message: 'Proxy error' }, { status: 500 });
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error("OTP verify error:", error);
+    return NextResponse.json(
+      { error: "Verification failed" },
+      { status: 500 }
+    );
   }
 }
