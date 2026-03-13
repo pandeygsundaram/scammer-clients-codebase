@@ -1,10 +1,40 @@
 "use client";
+// app/auth/login/page.tsx — COMPLETE FIX
+//
 
 import { useState, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { api } from "@/shared/lib/api/client";
-import { useAppDispatch } from "@/shared/store/hooks";
+import { derivePostLoginRoute } from "@/lib/auth/routeMapping";
+
+// Cookie name must match middleware.ts
+const NEW_USER_COOKIE = "cineartery_is_new_user";
+
+function setNewUserCookie(isNew: boolean) {
+  if (isNew) {
+    // Short-lived cookie — expires after 1 hour (enough for onboarding)
+    document.cookie = `${NEW_USER_COOKIE}=1; path=/; max-age=3600; samesite=lax`;
+  } else {
+    // Clear it so middleware doesn't keep bouncing an existing user to onboarding
+    document.cookie = `${NEW_USER_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  }
+}
+
+function normaliseAccountTypeInline(raw: string): string {
+  if (!raw) return "default";
+  const lower = raw.toLowerCase().trim();
+  if (lower.includes("marketing") || lower.includes("publicity"))
+    return "agency";
+  if (lower.includes("cast") && lower.includes("crew")) return "cast-crew";
+  if (lower.includes("producer")) return "producer";
+  if (lower.includes("content") && lower.includes("acquisition"))
+    return "content-acquisition";
+  if (lower.includes("production")) return "production";
+  if (lower.includes("movie") && lower.includes("network"))
+    return "movie-network";
+  if (lower.includes("rental")) return "rentals";
+  return "default";
+}
 
 export default function LoginPage() {
   const [step, setStep] = useState<"phone" | "otp">("phone");
@@ -14,83 +44,65 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [isNewUser, setIsNewUser] = useState<boolean | null>(null);
-  const router = useRouter();
-  const { data: session, status } = useSession();
-  const [hasRedirected, setHasRedirected] = useState(false);
-  const [accountType, setaccountType] = useState("");
-  const dispatch = useAppDispatch();
+  const [verifiedProfile, setVerifiedProfile] = useState<any>(null);
+  const [isNewUserFlag, setIsNewUserFlag] = useState<boolean>(false);
 
-  // Store token in localStorage when session is authenticated
-useEffect(() => {
-  if (status === "authenticated" && !hasRedirected) {
+  const { status } = useSession();
+  const [hasRedirected, setHasRedirected] = useState(false);
+
+  /**
+   * Once NextAuth confirms session, do the final client-side redirect.
+   *
+   * For NEW users: the `cineartery_is_new_user=1` cookie is already set,
+   * so middleware will intercept the next navigation and send them to
+   * /onboarding. We just navigate to "/" and let middleware do its job.
+   *
+   * For EXISTING users: derive the best route from the profile data
+   * we captured during OTP verify and navigate there directly.
+   */
+  useEffect(() => {
+    if (status !== "authenticated" || hasRedirected) return;
     setHasRedirected(true);
 
-    const storedIsNewUser = sessionStorage.getItem("isNewUser");
-
-    if (storedIsNewUser === "true") {
+    // New users: middleware cookie is already set — navigate to "/" and
+    // middleware will intercept and redirect to /onboarding
+    if (isNewUserFlag) {
+      console.log("🆕 New user — cookie set — navigating to /onboarding via middleware");
       window.location.href = "/onboarding";
       return;
     }
 
-    const cookieValue = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("last_visited_route__"))
-      ?.split("=")[1];
+    // Existing users: route based on account type + saved cookie
+    const profile = verifiedProfile;
+    let savedRoute: string | null = null;
 
-    const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
-
-    const VALID_PREFIXES = ['/script', '/marketing', '/'];
-
-    if (lastRoute && VALID_PREFIXES.some(prefix => lastRoute.startsWith(prefix))) {
-      window.location.href = lastRoute;
-      return;
+    if (profile) {
+      const rawAccountType = profile?.account_type?.[0]?.name ?? "";
+      const accountTypeKey = normaliseAccountTypeInline(rawAccountType);
+      const ck = `last_visited_route__${accountTypeKey || "default"}`;
+      const cookieEntry = document.cookie
+        .split("; ")
+        .find((row) => row.startsWith(`${ck}=`));
+      savedRoute = cookieEntry
+        ? decodeURIComponent(cookieEntry.split("=")[1] ?? "")
+        : null;
+      console.log(`🍪 Saved route for "${accountTypeKey}":`, savedRoute);
+    } else {
+      // Fallback: any last_visited_route__ cookie
+      const cookieEntry = document.cookie
+        .split("; ")
+        .find((row) => row.startsWith("last_visited_route__"));
+      if (cookieEntry) {
+        savedRoute = decodeURIComponent(cookieEntry.split("=")[1] ?? "");
+      }
     }
 
-    // fallback
-    window.location.href = "/";
-  }
-}, [status, hasRedirected]);
+    const target = derivePostLoginRoute(profile ?? {}, savedRoute);
+    console.log("➡️ Post-login redirect →", target);
+    window.location.href = target;
+  }, [status, hasRedirected, isNewUserFlag, verifiedProfile]);
 
-  // Redirect logic — reads cookie to restore last visited route
-  useEffect(() => {
-    if (status === "authenticated" && !hasRedirected) {
-      setHasRedirected(true);
-
-      const storedIsNewUser = sessionStorage.getItem("isNewUser");
-
-      console.log("🔄 Authenticated, checking redirect:", { storedIsNewUser });
-
-      if (storedIsNewUser === "true") {
-        console.log("✅ New user detected - redirecting to onboarding");
-        window.location.href = "/onboarding";
-        return;
-      }
-
-      // Check saved cookie — restores last visited route
-      const cookieValue = document.cookie
-  .split("; ")
-  .find((row) => row.startsWith("last_visited_route__"))
-  ?.split("=")[1];
-
-      const lastRoute = cookieValue ? decodeURIComponent(cookieValue) : null;
-
-      console.log("🍪 Last visited route from cookie:", lastRoute);
-
-      // ✅ FIX: was only checking /workspace and /script — now includes /marketing
-      const VALID_PREFIXES = ['/script', '/marketing'];
-
-      if (lastRoute && VALID_PREFIXES.some(prefix => lastRoute.startsWith(prefix))) {
-        console.log("↩️ Returning to last route:", lastRoute);
-        window.location.href = lastRoute;
-        return;
-      }
-
-      // No saved route — fallback by account type
-      console.log("➡️ No saved route, redirecting to root");
-window.location.href = "/";
-    }
-  }, [status, hasRedirected, accountType]);
+  // ── OTP send ───────────────────────────────────────────────────────────────
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,16 +128,22 @@ window.location.href = "/";
           setError(json.message || "Failed to send OTP");
         } else {
           if (json.data) {
-            const newUserFlag = json.data.is_new_user;
-            setIsNewUser(newUserFlag);
+            // is_new_user may live at different levels depending on API version
+            const newUserFlag =
+              json.data.is_new_user ??
+              json.data.is_new ??
+              false;
+
+            setIsNewUserFlag(newUserFlag);
             sessionStorage.setItem("isNewUser", newUserFlag.toString());
 
-            if (newUserFlag === true) {
-              sessionStorage.removeItem("onboardingCompleted");
-              console.log("🆕 New user - cleared onboarding completion flag");
-            }
+            // ✅ KEY FIX: set/clear the cookie that middleware reads
+            setNewUserCookie(newUserFlag);
 
-            console.log("📱 OTP sent, is_new_user:", newUserFlag);
+            if (newUserFlag) {
+              sessionStorage.removeItem("onboardingCompleted");
+              console.log("🆕 New user flag set in cookie + sessionStorage");
+            }
           }
           setStep("otp");
           setMessage("OTP sent");
@@ -135,6 +153,8 @@ window.location.href = "/";
       .catch(() => setError("Network error sending OTP"))
       .finally(() => setLoading(false));
   };
+
+  // ── OTP verify ─────────────────────────────────────────────────────────────
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,52 +177,63 @@ window.location.href = "/";
         return;
       }
 
-      const account_type =
-        verifyData.data.account_type?.[0]?.name ??
-        verifyData.data.profile_data?.account_type?.[0]?.name ??
-        verifyData.data.profile_data?.user_type;
+      const profileData = verifyData.data?.profile_data ?? {};
+      setVerifiedProfile(profileData);
 
-      setaccountType(account_type);
+      // is_new from the verify response takes precedence
+      const isNewFlag =
+        verifyData.data?.is_new ??
+        verifyData.data?.is_new_user ??
+        isNewUserFlag; // fall back to what we got from send-OTP
 
+      setIsNewUserFlag(isNewFlag);
+      sessionStorage.setItem("isNewUser", isNewFlag.toString());
+      // ✅ Update cookie in case it wasn't set at send-OTP step
+      setNewUserCookie(isNewFlag);
+
+      if (isNewFlag) {
+        sessionStorage.removeItem("onboardingCompleted");
+      }
+
+      console.log("📋 Verify response profile:", {
+        account_type: profileData?.account_type,
+        account_service: profileData?.account_service,
+        is_new: isNewFlag,
+      });
+
+      // Persist tokens
       if (verifyData.data?.token) {
         localStorage.setItem("cineartery_auth_token", verifyData.data.token);
-
-        if (verifyData.data?.profile_data) {
-          const profile = verifyData.data.profile_data;
-          console.log("PROFILE", profile);
-
+        if (profileData) {
           localStorage.setItem(
             "cineartery_user_data",
             JSON.stringify({
-              id: profile.id,
-              email: profile.email,
-              name: profile.full_name || profile.username,
+              id: profileData.id,
+              email: profileData.email,
+              name: profileData.full_name || profileData.username,
               mobile: phone,
-            }),
+            })
           );
-
           localStorage.setItem(
             "cineartery_user_profile",
-            JSON.stringify(profile),
+            JSON.stringify(profileData)
           );
-
-          console.log("✅ Profile data stored");
         }
       }
 
       console.log("🔐 Signing in with NextAuth...");
 
-    const res: any = await signIn("credentials", {
-  redirect: false,
-  mobile: phone,
-  otp,
-  callbackUrl: "/",
-});
+      const res: any = await signIn("credentials", {
+        redirect: false,
+        mobile: phone,
+        otp,
+        callbackUrl: "/",
+      });
 
       if (res?.ok) {
         setMessage("Login successful");
         sessionStorage.setItem("userAuthenticated", "true");
-        console.log("✅ Login successful, redirect will happen via useEffect");
+        // useEffect above will fire once status === "authenticated"
       } else {
         setError(res?.error || "Session creation failed");
         setLoading(false);
@@ -213,6 +244,8 @@ window.location.href = "/";
       setLoading(false);
     }
   };
+
+  // ── Resend ────────────────────────────────────────────────────────────────
 
   const handleResend = () => {
     if (resendCooldown > 0) return;
@@ -244,6 +277,8 @@ window.location.href = "/";
     return () => clearInterval(t);
   }, [resendCooldown]);
 
+  // ── Loading / redirecting state ───────────────────────────────────────────
+
   if (status === "loading" || (status === "authenticated" && hasRedirected)) {
     return (
       <div
@@ -252,13 +287,15 @@ window.location.href = "/";
       >
         <div className="bg-white/95 rounded-2xl shadow-lg p-8 w-full max-w-sm backdrop-blur-sm">
           <div className="flex flex-col items-center justify-center py-8">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4" />
             <p className="text-gray-600">Redirecting...</p>
           </div>
         </div>
       </div>
     );
   }
+
+  // ── Form ──────────────────────────────────────────────────────────────────
 
   return (
     <div
@@ -280,7 +317,8 @@ window.location.href = "/";
               style={{ border: "1px solid #d1d5db" }}
               onFocus={(e) => {
                 e.currentTarget.style.border = "1px solid #3b82f6";
-                e.currentTarget.style.boxShadow = "0 0 0 3px rgba(59, 130, 246, 0.1)";
+                e.currentTarget.style.boxShadow =
+                  "0 0 0 3px rgba(59,130,246,0.1)";
               }}
               onBlur={(e) => {
                 e.currentTarget.style.border = "1px solid #d1d5db";
@@ -296,21 +334,12 @@ window.location.href = "/";
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                 placeholder="Enter your number"
                 className="w-full bg-transparent text-gray-700"
-                style={{
-                  border: "none",
-                  outline: "none",
-                  boxShadow: "none",
-                  WebkitAppearance: "none",
-                  MozAppearance: "none",
-                  appearance: "none",
-                }}
+                style={{ border: "none", outline: "none", boxShadow: "none" }}
                 onFocus={(e) => {
-                  e.target.style.border = "none";
-                  e.target.style.outline = "none";
-                  e.target.style.boxShadow = "none";
                   if (e.target.parentElement) {
                     e.target.parentElement.style.border = "1px solid #3b82f6";
-                    e.target.parentElement.style.boxShadow = "0 0 0 3px rgba(59, 130, 246, 0.1)";
+                    e.target.parentElement.style.boxShadow =
+                      "0 0 0 3px rgba(59,130,246,0.1)";
                   }
                 }}
                 onBlur={(e) => {
@@ -337,7 +366,7 @@ window.location.href = "/";
               type="button"
               onClick={() => signIn("google", { callbackUrl: "/onboarding" })}
               disabled={loading}
-              className="cursor-pointer mt-3 w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 py-2 rounded-lg font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="cursor-pointer mt-3 w-full flex items-center justify-center gap-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 py-2 rounded-lg font-medium transition disabled:opacity-50"
             >
               <img src="/google.png" alt="Google" className="w-5 h-5" />
               Continue with Google
@@ -372,19 +401,11 @@ window.location.href = "/";
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               placeholder="••••••"
-              className="w-full rounded-lg px-3 py-2 bg-gray-50 tracking-widest text-left text-gray-700 text-2xl transition-all"
-              style={{
-                border: "1px solid #d1d5db",
-                outline: "none",
-                boxShadow: "none",
-                WebkitAppearance: "none",
-                MozAppearance: "none",
-                appearance: "none",
-              }}
+              className="w-full rounded-lg px-3 py-2 bg-gray-50 tracking-widest text-gray-700 text-2xl transition-all"
+              style={{ border: "1px solid #d1d5db", outline: "none" }}
               onFocus={(e) => {
                 e.target.style.border = "1px solid #3b82f6";
-                e.target.style.boxShadow = "0 0 0 3px rgba(59, 130, 246, 0.1)";
-                e.target.style.outline = "none";
+                e.target.style.boxShadow = "0 0 0 3px rgba(59,130,246,0.1)";
               }}
               onBlur={(e) => {
                 e.target.style.border = "1px solid #d1d5db";
@@ -402,7 +423,9 @@ window.location.href = "/";
                   onClick={handleResend}
                   disabled={resendCooldown > 0 || loading}
                 >
-                  {resendCooldown > 0 ? `Wait ${resendCooldown}s` : "Request again"}
+                  {resendCooldown > 0
+                    ? `Wait ${resendCooldown}s`
+                    : "Request again"}
                 </button>
               </p>
             )}
@@ -412,11 +435,11 @@ window.location.href = "/";
             <button
               type="submit"
               disabled={loading}
-              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+              className="bg-[#5B8BF7] hover:bg-[#4A7CE5] text-white py-2 rounded-lg font-medium transition cursor-pointer disabled:opacity-50 flex items-center justify-center"
             >
               {loading ? (
                 <>
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2" />
                   Verifying...
                 </>
               ) : (
