@@ -1,7 +1,6 @@
 // lib/auth/authConfig.ts
-// NextAuth v5 (auth.js) configuration.
-// The `auth` export is used BOTH as the session helper in server components
-// AND as the middleware wrapper in middleware.ts.
+
+
 
 import type { Adapter } from "next-auth/adapters";
 import NextAuth from "next-auth";
@@ -178,13 +177,11 @@ const config = {
 
         const profile = user.profile || {};
         token.user = profile;
-        // ✅ Always store normalised role key — middleware reads this
+       
         token.role = roleFromProfile(profile);
 
         console.log(
-          "✅ OTP login — role →",
           token.role,
-          "| raw →",
           profile?.account_type?.[0]?.name
         );
 
@@ -358,7 +355,7 @@ const config = {
     async session({ session, token }: any) {
       if (token) {
         session.user.id = token.id;
-        // ✅ role is the normalised key — middleware reads session.user.role
+        
         session.user.role = token.role;
         (session as any).accessToken = token.accessToken;
         (session as any).refreshToken = token.refreshToken;
