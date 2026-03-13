@@ -47,18 +47,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     error: "/auth/error",
   },
   providers: [
-    Google({
-      clientId: AUTH_GOOGLE_ID,
-      clientSecret: AUTH_GOOGLE_SECRET,
-      allowDangerousEmailAccountLinking: true,
-      authorization: {
-        params: {
-          prompt: "consent",
-          access_type: "offline",
-          response_type: "code",
-        },
-      },
-    }),
     Credentials({
       name: "OTP",
       credentials: {
@@ -72,8 +60,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             console.error('DJANGO_BASE_URL is not configured; cannot verify OTP');
             return null;
           }
-          // Use same Django endpoint as app/api/otp/verify so we don't double-verify (OTP is single-use)
-          const loginUrl = `${DJANGO_BASE_URL.replace(/\/+$/, '')}/api/users/login/`;
+
+          const loginUrl = `${DJANGO_BASE_URL.replace(/\/+$/, '')}/api/users/verify_login_otp/`;
           const resp = await fetch(loginUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -94,20 +82,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           const userId = profile.id || crypto.randomUUID();
           const isNewUser = payload.data?.is_new_user === true;
 
-          try {
-            const existingUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-            if (existingUser.length === 0) {
-              const placeholderEmail = profile.email || `otp_${userId}@otp.local`;
-              await db.insert(users).values({
-                id: userId,
-                name: profile.full_name || profile.username || null,
-                email: placeholderEmail,
-                created_at: new Date(),
-              } as any);
-            }
-          } catch (dbErr) {
-            console.error("Error creating oauth_users entry during OTP authorize:", dbErr);
-          }
 
           return {
             id: userId,
@@ -196,71 +170,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }
         } catch (e) {
           token.role = 'USER';
-        }
-
-        try {
-          const profile = (user as any).profile || {};
-          const userId = (user as any).id || profile.id || crypto.randomUUID();
-          let localUser = null;
-
-          if (userId) {
-            const found = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-            if (found.length > 0) localUser = found[0];
-          }
-
-          if (!localUser && profile.email) {
-            const found = await db.select().from(users).where(eq(users.email, profile.email)).limit(1);
-            if (found.length > 0) localUser = found[0];
-          }
-
-          if (!localUser) {
-            const placeholderEmail = profile.email || `otp_${userId}@otp.local`;
-            await db.insert(users).values({
-              id: userId,
-              name: profile.full_name || profile.username || null,
-              email: placeholderEmail,
-              created_at: new Date(),
-            } as any);
-            const found = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-            localUser = found[0];
-          }
-
-          const providerId = userId;
-          const existingAccount = await db
-            .select()
-            .from(accounts)
-            .where(
-              and(
-                eq(accounts.provider, 'django'),
-                eq(accounts.providerAccountId, String(providerId))
-              )
-            )
-            .limit(1);
-
-          if (existingAccount.length > 0) {
-            await db
-              .update(accounts)
-              .set({
-                userId: localUser.id,
-                access_token: (token as any).accessToken ? String((token as any).accessToken) : null,
-                refresh_token: (token as any).refreshToken ? String((token as any).refreshToken) : null,
-                expires_at: (token as any).accessTokenExpires ? Math.floor((token as any).accessTokenExpires / 1000) : null,
-              })
-              .where(eq(accounts.id, existingAccount[0].id));
-          } else {
-            await db.insert(accounts).values({
-              id: crypto.randomUUID(),
-              userId: localUser.id,
-              type: 'credentials',
-              provider: 'django',
-              providerAccountId: String(providerId),
-              access_token: (token as any).accessToken ? String((token as any).accessToken) : null,
-              refresh_token: (token as any).refreshToken ? String((token as any).refreshToken) : null,
-              expires_at: (token as any).accessTokenExpires ? Math.floor((token as any).accessTokenExpires / 1000) : null,
-            } as any);
-          }
-        } catch (err) {
-          console.error('Failed to persist refresh token to DB', err);
         }
 
         return token;
