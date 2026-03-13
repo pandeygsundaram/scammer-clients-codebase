@@ -13,10 +13,6 @@ import logoImage from '@/public/logo.png';
 import { useRouter } from 'next/navigation';
 import { signIn, useSession, getSession } from "next-auth/react";
 
-interface LoginPageProps {
-  onLoginSuccess?: () => void;
-}
-
 // --- Mock Google Accounts ---
 const MOCK_GOOGLE_ACCOUNTS = [
   {
@@ -81,14 +77,8 @@ const AnimatedCounter = ({ target, duration = 2 }: {
   return <span>{count.toLocaleString()}</span>;
 };
 
-export function LoginPage({ onLoginSuccess }: LoginPageProps) {
+function LoginPageContent() {
   const router = useRouter();
-  
-  const handleLoginSuccess = useCallback(() => {
-    if (typeof onLoginSuccess === 'function') {
-      onLoginSuccess();
-    }
-  }, [onLoginSuccess]);
 
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');
@@ -361,14 +351,14 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               }),
             );
           }
-          const path = isNewUser ? "/onboarding" : role === "Producer" ? "/" : "/workspace";
+          const path = isNewUser ? "/onboarding" : "/";
           window.location.href = path;
           return;
         }
         await new Promise((r) => setTimeout(r, 200));
       }
       // Timeout fallback
-      window.location.href = "/workspace";
+      window.location.href = "/";
     } else {
       setLoading(false);
       const newAttempts = otpAttempts + 1;
@@ -1358,4 +1348,6 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   );
 }
 
-export default LoginPage;
+export default function LoginPage() {
+  return <LoginPageContent />;
+}
