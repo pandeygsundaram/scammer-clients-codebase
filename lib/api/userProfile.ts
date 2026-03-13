@@ -163,48 +163,48 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
     // Print Media
     // Print Media - EXPANDS TO BOTH NEWSPAPER AND MAGAZINE (same as Broadcast Media)
 'Print Media': [
-  { id: 'news-paper', label: 'News Paper', href: '/workspace/newspaper' },
-  { id: 'magazine', label: 'Magazine', href: '/workspace/magazines' },
+  { id: 'news-paper', label: 'News Paper', href: '/marketing/newspaper' },
+  { id: 'magazine', label: 'Magazine', href: '/marketing/magazines' },
 ],
 
-    'Newspapers': [{ id: 'news-paper', label: 'News Paper', href: '/workspace/newspaper' }],
-    'Magazines': [{ id: 'magazine', label: 'Magazine', href: '/workspace/magazines' }],
+    'Newspapers': [{ id: 'news-paper', label: 'News Paper', href: '/marketing/newspaper' }],
+    'Magazines': [{ id: 'magazine', label: 'Magazine', href: '/marketing/magazines' }],
 
     // Web Portal
-    'Web Portal News': [{ id: 'web-portal', label: 'Web Portal', href: '/workspace/web-portal' }],
+    'Web Portal News': [{ id: 'web-portal', label: 'Web Portal', href: '/marketing/web-portal' }],
 
     // Broadcast - EXPANDS TO BOTH RADIO AND TV
     'Broadcast Media': [
-      { id: 'radio', label: 'Radio', href: '/workspace/radio' },
-      { id: 'tv', label: 'TV', href: '/workspace/tv' },
+      { id: 'radio', label: 'Radio', href: '/marketing/radio' },
+      { id: 'tv', label: 'TV', href: '/marketing/tv' },
     ],
-    'Radio': [{ id: 'radio', label: 'Radio', href: '/workspace/radio' }],
-    'Television': [{ id: 'tv', label: 'TV', href: '/workspace/tv' }],
-    'TV': [{ id: 'tv', label: 'TV', href: '/workspace/tv' }],
+    'Radio': [{ id: 'radio', label: 'Radio', href: '/marketing/radio' }],
+    'Television': [{ id: 'tv', label: 'TV', href: '/marketing/tv' }],
+    'TV': [{ id: 'tv', label: 'TV', href: '/marketing/tv' }],
     // ✅ Public Presence
-  'Public Presence': [{ id: 'public-presence', label: 'Public Presence', href: '/workspace/public-presence' }],
-  'Public Presence & SEO': [{ id: 'public-presence', label: 'Public Presence', href: '/workspace/public-presence' }],
+  'Public Presence': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/public-presence' }],
+  'Public Presence & SEO': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/public-presence' }],
 
   // ✅ Posters
-  'Flex & Poster Printing': [{ id: 'posters', label: 'Posters', href: '/workspace/posters' }],
+  'Flex & Poster Printing': [{ id: 'posters', label: 'Posters', href: '/marketing/posters' }],
 
     // Transit Media
-    'Transit Media': [{ id: 'transit-media', label: 'Transit Media', href: '/workspace/transit-media' }],
+    'Transit Media': [{ id: 'transit-media', label: 'Transit Media', href: '/marketing/transit-media' }],
 
     // Social Media
-    'Social Media & Influencer': [{ id: 'social-media', label: 'Social Media', href: '/workspace/social-media' }],
+    'Social Media & Influencer': [{ id: 'social-media', label: 'Social Media', href: '/marketing/social-media' }],
 
     // OTT Streaming
-    'OTT Streaming': [{ id: 'ott', label: 'OTT Streaming', href: '/workspace/ott' }],
+    'OTT Streaming': [{ id: 'ott', label: 'OTT Streaming', href: '/marketing/ott' }],
 
-    // Digital Services
-    'Digital Paid Service': [{ id: 'digital', label: 'Digital Ads', href: '/workspace/digital' }],
+    // ✅ CHANGED: Digital Paid Service → /marketing/paid-ads (was /marketing/digital)
+    'Digital Paid Service': [{ id: 'paid-ads', label: 'Paid Ads', href: '/marketing/paid-ads' }],
 
     // Cinema Hall
-    'Cinema Hall': [{ id: 'cinema', label: 'Cinema Hall', href: '/workspace/cinema' }],
+    'Cinema Hall': [{ id: 'cinema', label: 'Cinema Hall', href: '/marketing/cinema' }],
 
     // Hoardings
-    'Hoardings': [{ id: 'hoardings', label: 'Hoardings', href: '/workspace/hoardings' }],
+    'Hoardings': [{ id: 'hoardings', label: 'Hoardings', href: '/marketing/hoardings' }],
   };
 
   const routes: Array<{ id: string; label: string; href: string }> = [];

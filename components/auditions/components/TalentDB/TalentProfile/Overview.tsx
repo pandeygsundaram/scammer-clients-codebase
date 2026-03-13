@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Fragment } from "react";
 import { Card, CardContent } from "../../ui/card";
 import { ABOUT_FIELDS, PHYSICAL_FIELDS, SOCIAL_LINKS } from "../constants";
 import { Badge } from "../../ui/badge";
@@ -95,7 +95,7 @@ export default function Overview({ userData }: any) {
       </section>
 
       {/* Physical Attributes (Cast Only) */}
-      {userData?.user_type === "cast" && (
+      {userData?.user_type === "cast" && userData.physical_attribute?.id && (
         <section>
           <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
             Physical Attributes
@@ -174,8 +174,8 @@ export default function Overview({ userData }: any) {
       )}
 
       {/* Union & Membership */}
-      {userData?.union?.length && (
-        <div className="bg-white border border-zinc-200 rounded-xl shadow-sm">
+      {unions.length > 0 && (
+        <div className="bg-white border-zinc-200 rounded-xl">
           {/* Union Affiliations */}
           {hasUnionData && (
             <section id="union">
@@ -183,83 +183,88 @@ export default function Overview({ userData }: any) {
                 Union & Membership
               </h3>
 
-              <div className="bg-white border border-zinc-200 rounded-xl shadow-sm">
-                <div className="p-5 border-b border-zinc-100">
-                  <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
-                    Union Affiliations
-                  </h4>
+              <Card className="border-slate-200 shadow-sm">
+                <CardContent className="p-6 space-y-6">
+                  {/* Union Affiliations */}
+                  <div>
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-3">
+                      Union Affiliations
+                    </span>
 
-                  {/* Union Badges */}
-                  <div className="space-y-2 mb-4">
-                    {unions.some((u: any) => u?.primary_membership) ? (
-                      unions
-                        .filter((u: any) => u?.primary_membership)
-                        .map((u: any) => (
-                          <div
-                            key={u.id}
-                            className="flex items-center gap-2 text-sm"
-                          >
-                            <Badge
-                              variant="outline"
-                              className="bg-blue-50 border-blue-200 text-blue-700 text-xs font-semibold"
-                            >
-                              <span className="text-zinc-600">
-                                {u.primary_membership}
-                              </span>
-                            </Badge>
-                          </div>
-                        ))
+                    {unions?.length > 0 ? (
+                      <div className="flex items-center gap-3 text-sm font-medium text-slate-900 flex-wrap">
+                        {unions.map((u: any, index: number) => (
+                          <Fragment key={u.id}>
+                            <span>
+                              {u?.primary_membership || "Unknown Union"}
+                            </span>
+                            {index !== unions.length - 1 && (
+                              <span className="text-slate-300">|</span>
+                            )}
+                          </Fragment>
+                        ))}
+                      </div>
                     ) : (
-                      <span className="text-sm text-zinc-500">
+                      <span className="text-sm text-slate-500">
                         No union affiliations
                       </span>
                     )}
                   </div>
 
-                  {/* Membership Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {unions.map((u: any) => (
-                      <div
-                        key={u.id}
-                        className="border rounded-lg p-3 bg-zinc-50 space-y-2"
-                      >
-                        <div>
-                          <div className="text-xs text-zinc-500 mb-1">
-                            Membership ID
+                  {/* Membership Details */}
+                  {unions?.length > 0 && (
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-100">
+                      {unions.map((u: any) => (
+                        <Fragment key={u.id}>
+                          {/* Membership ID */}
+                          <div>
+                            <span className="text-xs text-slate-500 block mb-1 font-semibold">
+                              Membership ID
+                            </span>
+                            <span className="text-sm font-medium text-slate-900">
+                              {u?.membership_number || "—"}
+                            </span>
                           </div>
-                          <div className="text-xs font-mono font-semibold text-zinc-900">
-                            {u?.membership_number || "—"}
-                          </div>
-                        </div>
 
-                        <div>
-                          <div className="text-xs text-zinc-500 mb-1">
-                            Status
+                          {/* Membership Status */}
+                          <div>
+                            <span className="text-xs text-slate-500 block mb-1">
+                              Membership Status
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className={
+                                u?.status === "active"
+                                  ? "border-green-200 text-green-700 bg-green-50"
+                                  : "border-zinc-200 text-zinc-600 bg-zinc-50"
+                              }
+                            >
+                              <div
+                                className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                                  u?.status === "active"
+                                    ? "bg-green-500"
+                                    : "bg-zinc-400"
+                                }`}
+                              />
+                              {u?.status.toUpperCase() || "Unknown"}
+                            </Badge>
                           </div>
-                          <Badge
-                            className={
-                              u?.status === "active"
-                                ? "bg-green-500 text-white text-xs"
-                                : "bg-zinc-400 text-white text-xs"
-                            }
-                          >
-                            {u?.status || "Unknown"}
-                          </Badge>
-                        </div>
 
-                        <div>
-                          <div className="text-xs text-zinc-500 mb-1">
-                            Category
+                          {/* Role / Category */}
+                          <div>
+                            <span className="text-xs text-slate-500 block mb-1">
+                              Role / Category
+                            </span>
+                            <span className="text-sm font-medium text-slate-900">
+                              {u?.role || "—"}
+                            </span>
                           </div>
-                          <div className="text-sm font-semibold text-zinc-900">
-                            {u?.role || "—"}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+                        </Fragment>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </section>
           )}
         </div>

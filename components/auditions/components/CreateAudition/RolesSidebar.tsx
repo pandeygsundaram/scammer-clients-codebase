@@ -58,36 +58,41 @@ export default function RolesSidebar({
                     <div className="p-3">
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
+                          {/* ROLE HEADER */}
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="font-['Poppins',sans-serif] font-semibold text-black text-[13px] tabular-nums leading-none mt-[2px]">
+                              {index + 1}.
+                            </span>
+
                             <Badge
-                              variant={
-                                role.roleFor === "Cast"
-                                  ? "default"
-                                  : "secondary"
-                              }
-                              className={
-                                role.roleFor === "Cast"
-                                  ? "bg-blue-600"
-                                  : "bg-slate-600"
-                              }
+                              variant="outline"
+                              className={`rounded-full text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5
+            ${
+              role.roleFor === "Cast"
+                ? "border-blue-400/50 bg-blue-50/50 text-blue-600"
+                : "border-slate-400/50 bg-slate-50 text-slate-700"
+            }`}
                             >
                               {role.roleFor}
                             </Badge>
-                            <span className="text-xs font-mono text-muted-foreground">
-                              #{index + 1}
-                            </span>
                           </div>
+
+                          {/* TITLE */}
                           <h4 className="font-bold">
                             {role.roleFor === "Cast"
                               ? role.characterName
                               : role.position}
                           </h4>
+
+                          {/* CAST DETAILS */}
                           {role.roleFor === "Cast" && (
                             <p className="text-xs text-muted-foreground mt-0.5">
-                              {role.roleType} • {role.gender} •{" "}
+                              {role.role_category} • {role.gender} •{" "}
                               {role.ageRangeMin}-{role.ageRangeMax} yrs
                             </p>
                           )}
+
+                          {/* CREW DETAILS */}
                           {role.roleFor === "Crew" && (
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {role.department} • {role.yearsExperience}
@@ -102,12 +107,14 @@ export default function RolesSidebar({
                         </div>
                       </div>
 
+                      {/* RATE */}
                       {role.rateAmount && (
                         <div className="flex items-center gap-2 mb-2 p-2 bg-green-50 rounded text-xs">
                           <DollarSign className="w-3 h-3 text-green-600" />
                           <span className="font-semibold text-green-700">
                             {role.rateAmount}
                           </span>
+
                           {role.rateNegotiable && (
                             <Badge variant="outline" className="text-xs h-5">
                               Negotiable
@@ -116,6 +123,7 @@ export default function RolesSidebar({
                         </div>
                       )}
 
+                      {/* ACTION BUTTONS */}
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
@@ -126,6 +134,7 @@ export default function RolesSidebar({
                           <Edit className="w-3 h-3 mr-1" />
                           Edit
                         </Button>
+
                         <Button
                           variant="outline"
                           size="sm"
@@ -134,6 +143,7 @@ export default function RolesSidebar({
                         >
                           <Copy className="w-3 h-3" />
                         </Button>
+
                         <Button
                           variant="outline"
                           size="sm"

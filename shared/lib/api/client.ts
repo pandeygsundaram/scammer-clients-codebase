@@ -5,7 +5,7 @@ export class ApiError extends Error {
     public data: any,
     message: string,
   ) {
-    super(message);
+    super(data);
     this.name = "ApiError";
   }
 }
@@ -123,6 +123,8 @@ export class ApiClient {
     if (error instanceof ApiError) {
       throw error;
     }
+
+    console.log("EROR", error)
 
     if (error instanceof TypeError) {
       throw new ApiError(

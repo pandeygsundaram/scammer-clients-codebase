@@ -6,6 +6,16 @@ type AuditionParams = {
   viewMode: "productions" | "roles";
 };
 
+type OfferListingParams = {
+  page?: number;
+  status?: string;
+};
+
+type UpdateOfferStatusPayload = {
+  id: string;
+  formData: FormData; // for file upload support
+};
+
 export const auditionApiCastCrew = createApi({
   reducerPath: "auditionApiCastCrew",
   baseQuery: fakeBaseQuery(),
@@ -27,7 +37,25 @@ export const auditionApiCastCrew = createApi({
         }
       },
     }),
+    getOfferListings: builder.query<any, any>({
+      keepUnusedDataFor: 0,
+      async queryFn({ page = 1, status = "all" }) {
+        try {
+          const url =
+            status === "roles"
+              ? "/audition-projects/audition-role-listing/"
+              : "/audition-projects/audition-listing/";
+
+          const res = await api.getWithParams(url, { page });
+
+          return { data: res };
+        } catch (error: any) {
+          return { error };
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetAuditionsQuery } = auditionApiCastCrew;
+export const { useGetAuditionsQuery, useGetOfferListingsQuery } =
+  auditionApiCastCrew;

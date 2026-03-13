@@ -36,21 +36,37 @@ export function DocumentsSection({
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const mediaFiles = formData.gallery;
 
+  // const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const files = e.target.files;
+  //   if (files) {
+  //     const newFiles = Array.from(files);
+  //     onFormDataChange({
+  //       images: [...(formData as BaseProfileFormData).images, ...newFiles],
+  //     });
+  //   }
+  // };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
+
     if (files) {
-      const newFiles = Array.from(files);
+      const newFiles = Array.from(files).map((file) => ({
+        id: file.name,
+        file: URL.createObjectURL(file), // preview URL
+        raw: file, // keep original file for upload later
+      }));
+
       onFormDataChange({
-        images: [...(formData as BaseProfileFormData).images, ...newFiles],
+        gallery: [...formData.gallery, ...newFiles],
       });
     }
   };
 
   const removeImage = (index: number) => {
+    const updated = formData.gallery.filter((_: any, i: number) => i !== index);
+
     onFormDataChange({
-      images: (formData as CastProfileFormData).images.filter(
-        (_: File, i: number) => i !== index,
-      ),
+      gallery: updated,
     });
   };
 
@@ -134,7 +150,9 @@ export function DocumentsSection({
 
         {/* Uploaded Images */}
         {mediaFiles?.map((item: any, idx: number) => {
-          const { id, file, image } = item;
+          const { id, file, image, raw } = item;
+          const isLocal = !!raw;
+
           return (
             <div
               key={idx}
@@ -142,38 +160,56 @@ export function DocumentsSection({
                 setActiveIndex(idx);
                 setOpen(true);
               }}
-              className="aspect-3/4 relative rounded-2xl bg-linear-to-br from-zinc-100 to-zinc-50 border border-zinc-200 flex flex-col items-center justify-center overflow-hidden group hover:border-zinc-300 transition-all"
+              className="aspect-3/4 relative rounded-2xl border border-zinc-200 
+      overflow-hidden group cursor-pointer
+      bg-linear-to-br from-zinc-100 to-zinc-50
+      transition-all duration-300
+      hover:-translate-y-1 hover:shadow-xl hover:shadow-zinc-200 hover:border-zinc-300"
             >
               {(image ?? file) ? (
                 <img
                   src={image ?? file}
                   alt={id || `Upload ${idx}`}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover
+          transition-transform duration-500
+          group-hover:scale-110"
                 />
               ) : (
-                <>
-                  <User className="w-10 h-10 text-zinc-300 mb-2" />
+                <div className="flex flex-col items-center justify-center h-full">
+                  <User className="w-10 h-10 text-zinc-300 mb-2 transition-transform duration-300 group-hover:scale-110" />
                   <p className="text-xs text-zinc-500 text-center px-2">{id}</p>
-                </>
+                </div>
               )}
-              <button
-                onClick={() => removeImage(idx)}
-                className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+
+              {/* Hover overlay */}
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
+
+              {/* Show remove button ONLY for local files */}
+              {isLocal && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeImage(idx);
+                  }}
+                  className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full 
+          opacity-0 group-hover:opacity-100 
+          transition-all duration-300 shadow-md hover:scale-110"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              )}
             </div>
           );
         })}

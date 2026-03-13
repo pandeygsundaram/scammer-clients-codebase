@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Inter } from "next/font/google";
 import { Save, X, Loader2 } from "lucide-react";
-import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
+import { agencyProfileAPI, LocationItem } from "@/lib/api/PublicationProfiles/agencyProfile";
 import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
 
@@ -26,6 +26,8 @@ export interface PublicationDetailsData {
   circulation: string;
   description: string;
   logo: string;
+  stateIds: string[];
+  cityIds: string[];
 }
 type MediaType = "newsagency" | "magazine";
 
@@ -41,14 +43,17 @@ interface PublicationDetailsProps {
   initialData?: PublicationDetailsData;
   isInitialSetup?: boolean;
     mediaType?: MediaType;
+    states: LocationItem[];
+  cities: LocationItem[];
 }
-
 export function PublicationDetails({
   onSave,
   onUpdate,
   initialData,
   isInitialSetup = false,
    mediaType = "newsagency",
+   states,
+  cities,
 }: PublicationDetailsProps) {
   const [formData, setFormData] = useState<PublicationDetailsData>(
     initialData || {
@@ -61,6 +66,8 @@ export function PublicationDetails({
       circulation: "",
       description: "",
       logo: "",
+      stateIds: [],
+  cityIds: [],
     },
   );
 
@@ -69,6 +76,7 @@ export function PublicationDetails({
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const lastInitialKeyRef = useRef<string>("");
+
   
 
 const getInitialKey = (d?: PublicationDetailsData) =>
@@ -89,6 +97,17 @@ const getInitialKey = (d?: PublicationDetailsData) =>
   // ✅ CHARACTER COUNTER FOR DESCRIPTION
   const descriptionLength = formData.description?.length || 0;
   const DESCRIPTION_CHAR_LIMIT = 300;
+  const formatIndianNumber = (value: string) => {
+  const numeric = value.replace(/\D/g, "");
+  if (!numeric) return "";
+
+  return new Intl.NumberFormat("en-IN").format(Number(numeric));
+};
+
+// Convert formatted string back to pure number
+const stripCommas = (value: string) => {
+  return value.replace(/,/g, "");
+};
   // Load languages from API
   useEffect(() => {
     loadLanguages();
@@ -231,11 +250,13 @@ const handleInputChange = (field: keyof PublicationDetailsData, value: string) =
       const apiPayload = {
         name: formData.newspaperName,
         description: formData.description,
-        circulation: formData.circulation,
+        circulation: stripCommas(formData.circulation),
         readership: formData.readership,
         schedule: formData.schedule,
         estd_year: formData.establishedYear,
         languageId: formData.languageId, // Send language UUID
+        stateIds: formData.stateIds,
+  cityIds: formData.cityIds,
       };
 
       console.log("📤 Submitting publication details:", apiPayload);
@@ -265,6 +286,8 @@ const handleInputChange = (field: keyof PublicationDetailsData, value: string) =
         circulation: updatedProfile.circulation || "",
         description: updatedProfile.description || "",
         logo: updatedProfile.image || "",
+        stateIds: updatedProfile.state?.map((s) => s.id) || [],
+  cityIds: updatedProfile.city?.map((c) => c.id) || [],
       };
 
       console.log("📤 Sending updated data to parent:", updatedFormData);
@@ -293,7 +316,7 @@ const handleDiscard = () => {
   setFormData(initialData);
   setHasChanges(false);
 };
-
+  
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -413,8 +436,58 @@ const handleDiscard = () => {
               </div>
             </div>
           </div>
+              {/* ✅ Row 3: States & Cities */}
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-          {/* Row 3: Readership & Circulation */}
+  {/* State Multi Select */}
+  <div className="space-y-2">
+    <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+      States
+    </label>
+    <select
+      value={formData.stateIds[0] || ""}
+      onChange={(e) =>
+        setFormData(prev => ({
+          ...prev,
+      stateIds: e.target.value ? [e.target.value] : []
+        }))
+      }
+     className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal"
+    >
+      {states.map((state) => (
+        <option key={state.id} value={state.id}>
+          {state.name}
+        </option>
+      ))}
+    </select>
+  </div>
+
+  {/* City Multi Select */}
+  <div className="space-y-2">
+    <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+      Cities
+    </label>
+    <select
+      value={formData.cityIds[0] || ""} // For now, only support single city selection
+      onChange={(e) =>
+        setFormData(prev => ({
+          ...prev,
+         cityIds: e.target.value ? [e.target.value] : []
+        }))
+      }
+className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal"
+    >
+      {cities.map((city) => (
+        <option key={city.id} value={city.id}>
+          {city.name}
+        </option>
+      ))}
+    </select>
+  </div>
+
+</div>
+
+          {/* Row 4: Readership & Circulation */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="block  text-sm font-semibold text-slate-900 dark:text-white">
@@ -439,7 +512,10 @@ const handleDiscard = () => {
               <input
                 type="text"
                 value={formData.circulation}
-                onChange={(e) => handleInputChange("circulation", e.target.value)}
+               onChange={(e) => {
+  const formatted = formatIndianNumber(e.target.value);
+  handleInputChange("circulation", formatted);
+}}
                 placeholder="450,000"
                 className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
               />

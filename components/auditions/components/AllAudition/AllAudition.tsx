@@ -1,7 +1,7 @@
 "use client";
 
-import { JSX, useEffect, useState } from "react";
-import { useAuditions, useAuditionTab } from "../../lib/hooks";
+import { JSX, useCallback, useEffect, useState } from "react";
+import { useAuditions, useAuditionTab, useIntersection } from "../../lib/hooks";
 import {
   Card,
   CardContent,
@@ -110,25 +110,30 @@ export default function AllAuditionsExpert({
   const [selectedAuditions, setSelectedAuditions] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [featuredAuditions, setFeaturedAuditions] = useState<string[]>([]);
-  const [auditionsAll, setauditionsAll] = useState<any[]>([]);
+  // const [auditionsAll, setauditionsAll] = useState<any[]>([]);
+
+  const [page, setPage] = useState(1);
+  const [auditionsAll, setAuditionsAll] = useState<any[]>([]);
+  const [hasNext, setHasNext] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
 
   const { setAuditionTab } = useAuditionTab();
 
   // Reload auditions when filters change
-  useEffect(() => {
-    loadAuditions({
-      ...filters,
-      search: searchQuery,
-      status: statusFilter !== "All" ? statusFilter : undefined,
-      isForCrew:
-        selectedType === "Crew"
-          ? true
-          : selectedType === "Cast"
-            ? false
-            : undefined,
-      priority: selectedPriority !== "All" ? selectedPriority : undefined,
-    });
-  }, [searchQuery, statusFilter, selectedType, selectedPriority]);
+  // useEffect(() => {
+  //   loadAuditions({
+  //     ...filters,
+  //     search: searchQuery,
+  //     status: statusFilter !== "All" ? statusFilter : undefined,
+  //     isForCrew:
+  //       selectedType === "Crew"
+  //         ? true
+  //         : selectedType === "Cast"
+  //           ? false
+  //           : undefined,
+  //     priority: selectedPriority !== "All" ? selectedPriority : undefined,
+  //   });
+  // }, [searchQuery, statusFilter, selectedType, selectedPriority]);
 
   // Toggle featured status for a single audition
   const toggleFeatured = (id: string) => {
@@ -172,21 +177,71 @@ export default function AllAuditionsExpert({
     };
   };
 
-  useEffect(() => {
-    async function fetchData() {
-      const res: any = await api.get("/audition-projects/all-auditions/");
-      auditionsAll;
-      const rawData = Array.isArray(res) ? res : res.results;
-      setauditionsAll(res.results);
-      console.log("AUDITIONS", res.results);
-      const normalized = rawData.map(normalizeAudition);
+  // useEffect(() => {
+  //   async function fetchData() {
+  //     const res: any = await api.get("/audition-projects/all-auditions/");
+  //     auditionsAll;
+  //     const rawData = Array.isArray(res) ? res : res.results;
+  //     setAuditionsAll(res.results);
+  //     console.log("AUDITIONS", res.results);
+  //     const normalized = rawData.map(normalizeAudition);
 
-      setFilters((prev: any) => prev); // keep filters intact
-      loadAuditions({ dataOverride: normalized });
+  //     setFilters((prev: any) => prev); // keep filters intact
+  //     loadAuditions({ dataOverride: normalized });
+  //   }
+
+  //   fetchData();
+  // }, []);
+
+  const fetchAuditions = useCallback(async () => {
+    if (isFetching || !hasNext) return;
+
+    setIsFetching(true);
+
+    try {
+      const res: any = await api.getWithParams(
+        "/audition-projects/all-auditions/",
+        {
+          page,
+          search: searchQuery || undefined,
+          status: statusFilter !== "All" ? statusFilter : undefined,
+        },
+      );
+
+      const results = res?.results || [];
+
+      setAuditionsAll((prev) => {
+        if (page === 1) return results;
+
+        const existingIds = new Set(prev.map((a) => a.id));
+        const newItems = results.filter((a: any) => !existingIds.has(a.id));
+
+        return [...prev, ...newItems];
+      });
+
+      setHasNext(Boolean(res?.links?.next));
+    } finally {
+      setIsFetching(false);
     }
+  }, [page, searchQuery, statusFilter]);
+  useEffect(() => {
+    fetchAuditions();
+  }, [fetchAuditions]);
 
-    fetchData();
-  }, []);
+  useEffect(() => {
+    setPage(1);
+    setAuditionsAll([]);
+    setHasNext(true);
+  }, [searchQuery, statusFilter, selectedType, selectedPriority]);
+
+  const loadMore = useCallback(() => {
+    if (isFetching) return;
+    if (!hasNext) return;
+
+    setPage((prev) => prev + 1);
+  }, [isFetching, hasNext]);
+
+  const loadMoreRef = useIntersection(loadMore);
 
   console.log("AUDIT ALL", auditionsAll);
 
@@ -415,41 +470,6 @@ export default function AllAuditionsExpert({
         </Card>
       </div>
 
-      {/* Audition Health Overview */}
-      {/* <Card className="border-2 border-blue-100 bg-blue-50/30">
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                <span className="text-sm font-medium">
-                  {auditions.filter((a: any) => a.status === "Active").length}{" "}
-                  Active
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-                <span className="text-sm font-medium">
-                  {auditions.filter((a: any) => a.status === "Paused").length}{" "}
-                  Paused
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                <span className="text-sm font-medium">
-                  {auditions.filter((a: any) => a.status === "Closed").length}{" "}
-                  Closed
-                </span>
-              </div>
-            </div>
-            <Button variant="outline" size="sm" className="gap-2">
-              <AlertCircle className="w-4 h-4" />
-              View Issues
-            </Button>
-          </div>
-        </CardContent>
-      </Card> */}
-
       {/* Filters and Actions Bar */}
       <Card>
         <CardContent className="p-4">
@@ -662,7 +682,7 @@ export default function AllAuditionsExpert({
           )}
 
           {/* Bulk Actions Bar */}
-          {selectedAuditions.length > 0 && (
+          {/* {selectedAuditions.length > 0 && (
             <div className="mt-4 pt-4 border-t">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -705,7 +725,7 @@ export default function AllAuditionsExpert({
                 </div>
               </div>
             </div>
-          )}
+          )} */}
         </CardContent>
       </Card>
 
@@ -759,7 +779,7 @@ export default function AllAuditionsExpert({
               {auditionsAll.map((audition: any) => (
                 <AuditionCardGrid
                   key={audition.id}
-                  setauditionsAll={setauditionsAll}
+                  setauditionsAll={setAuditionsAll}
                   audition={audition}
                   isSelected={selectedAuditions.includes(audition.id)}
                   onToggleSelect={() => toggleSelectAudition(audition.id)}
@@ -797,7 +817,7 @@ export default function AllAuditionsExpert({
                 <AuditionCardDetailed
                   key={audition.id}
                   audition={audition}
-                  setauditionsAll={setauditionsAll}
+                  setauditionsAll={setAuditionsAll}
                   isSelected={selectedAuditions.includes(audition.id)}
                   onToggleSelect={() => toggleSelectAudition(audition.id)}
                   getStatusBadge={getStatusBadge}
@@ -833,6 +853,14 @@ export default function AllAuditionsExpert({
             </Button>
           </div>
         </Card>
+      )}
+
+      <div ref={loadMoreRef} className="h-10" />
+
+      {isFetching && (
+        <p className="text-center py-4 text-sm text-muted-foreground">
+          Loading more auditions...
+        </p>
       )}
     </div>
   );

@@ -72,8 +72,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             console.error('DJANGO_BASE_URL is not configured; cannot verify OTP');
             return null;
           }
-          const verifyUrl = `${DJANGO_BASE_URL.replace(/\/+$/, '')}/api/users/verify_login_otp/`;
-          const resp = await fetch(verifyUrl, {
+          // Use same Django endpoint as app/api/otp/verify so we don't double-verify (OTP is single-use)
+          const loginUrl = `${DJANGO_BASE_URL.replace(/\/+$/, '')}/api/users/login/`;
+          const resp = await fetch(loginUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ mobile: credentials.mobile, otp: credentials.otp }),
@@ -82,15 +83,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           if (!resp.ok) {
             const body = await resp.text().catch(() => "");
-            console.error("OTP verify proxy returned non-OK", { status: resp.status, body });
+            console.error("OTP login proxy returned non-OK", { status: resp.status, body });
             return null;
           }
 
           const payload = await resp.json();
           if (!payload?.success || !payload?.data) return null;
 
-          const profile = payload.data.profile_data || {};
+          const profile = payload.data.profile_data || payload.data || {};
           const userId = profile.id || crypto.randomUUID();
+          const isNewUser = payload.data?.is_new_user === true;
 
           try {
             const existingUser = await db.select().from(users).where(eq(users.id, userId)).limit(1);
@@ -115,6 +117,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             accessToken: payload.data.token,
             refreshToken: payload.data.refresh_token,
             profile,
+            isNewUser,
           } as any;
         } catch (error) {
           console.error("OTP authorize error:", error);
@@ -162,6 +165,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id = (user as any).id || token.id;
         token.accessToken = (user as any).accessToken;
         token.refreshToken = (user as any).refreshToken;
+        token.isNewUser = (user as any).isNewUser === true;
         try {
           const parts = (token.accessToken as string || "").split('.');
           if (parts.length === 3) {
@@ -420,6 +424,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (token) {
         session.user.id = token.id;
         session.user.role = token.role;
+        (session.user as any).isNewUser = (token as any).isNewUser === true;
         (session as any).accessToken = (token as any).accessToken;
         (session as any).refreshToken = (token as any).refreshToken;
         (session as any).userProfile = (token as any).user || null;

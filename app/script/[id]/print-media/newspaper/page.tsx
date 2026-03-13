@@ -41,20 +41,20 @@ export default async function NewspaperPage({
   const { id: movieId } = await params;
 
   // Fetch the specific movie to get its name
-  let movieName = 'Project';
+  const movieName = 'Project';
   try {
     const movies = await getMovies();
-    const currentMovie = movies.find(m => m.id === movieId);
-    if (currentMovie) {
-      movieName = currentMovie.projectName || 'Project';
-    }
   } catch (error) {
-    console.error('Error fetching movie:', error);
+    // Re-throw Next.js redirect errors so they are handled correctly
+    if (error instanceof Error && (error as any).digest?.startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
+    console.error("Error fetching movie:", error);
   }
 
   // Fetch user profile
   const userProfile = await getUserProfile();
-  
+
   // Extract user data
   const userName = userProfile?.name || userProfile?.username || 'User';
   const userEmail = userProfile?.email || userProfile?.mobile_number || 'user@example.com';

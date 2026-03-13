@@ -24,6 +24,7 @@ import {
   AccordionTrigger,
 } from "../ui/accordion";
 import DatePicker from "@/components/ui/DatePicker";
+import { TimePicker } from "@/components/ui/TimePicker";
 
 // Component: Production Details
 export default function ProductionDetails({
@@ -156,7 +157,7 @@ export default function ProductionDetails({
                   </div>
 
                   {/* Total Shoot Days */}
-                  <div>
+                  <div className="mt-2">
                     <Label htmlFor="totalShootDays" className="text-sm">
                       Total Shoot Days
                     </Label>
@@ -192,7 +193,7 @@ export default function ProductionDetails({
                         className="mt-2"
                       />
                     </div>
-                    <div className="mt-2">
+                    <div className="">
                       <DatePicker
                         label="Estimated Wrap Date"
                         value={formData.estimatedWrapDate || ""}
@@ -298,21 +299,27 @@ export default function ProductionDetails({
                       </label>
 
                       {formData.castDirectReport && (
-                        <div className="mt-3 grid grid-cols-2 gap-4">
-                          <div>
-                            <Label htmlFor="callSheetTime" className="text-sm">
-                              Call Sheet Time
-                            </Label>
-                            <div className="relative mt-1">
-                              <Clock className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-                              <Input
-                                id="callSheetTime"
-                                type="time"
-                                value={formData.callSheetTime || ""}
-                                onChange={(e) =>
-                                  updateField("callSheetTime", e.target.value)
+                        <div className="mt-3 grid grid-cols-1 gap-4">
+                          <div className="grid grid-cols-2 gap-4 mt-3">
+                            <div className="space-y-2">
+                              <Label>Start Time</Label>
+
+                              <TimePicker
+                                value={formData.callSheetStartTime}
+                                onChange={(time: string) =>
+                                  updateField("callSheetStartTime", time)
                                 }
-                                className="pl-9 bg-white"
+                              />
+                            </div>
+
+                            <div className="space-y-2">
+                              <Label>End Time</Label>
+
+                              <TimePicker
+                                value={formData.callSheetEndTime}
+                                onChange={(time: string) =>
+                                  updateField("callSheetEndTime", time)
+                                }
                               />
                             </div>
                           </div>
@@ -325,10 +332,10 @@ export default function ProductionDetails({
 
               {/* <Separator /> */}
 
-              <div className="mt-4 mb-5">
+              <div className="mt-4 mb-5 border p-4 rounded-lg">
                 <h4 className="font-semibold mb-3">Shooting Location</h4>
 
-                <div className="space-y-4 mb-4">
+                <div className="space-y-4">
                   {/* Address / Detailed Location */}
                   <div>
                     <Label htmlFor="shootingLocation" className="text-sm">
@@ -348,6 +355,20 @@ export default function ProductionDetails({
 
                   {/* City, Pin Code (optional), State/Country */}
                   <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="shootingCountry" className="text-sm">
+                        State / Country
+                      </Label>
+                      <Input
+                        id="shootingCountry"
+                        placeholder="e.g., India"
+                        value={formData.shootingCountry}
+                        onChange={(e) =>
+                          updateField("shootingCountry", e.target.value)
+                        }
+                        className="mt-2"
+                      />
+                    </div>
                     <div>
                       <Label htmlFor="shootingCity" className="text-sm">
                         City
@@ -386,21 +407,6 @@ export default function ProductionDetails({
                         value={formData.shootingPinCode || ""}
                         onChange={(e) =>
                           updateField("shootingPinCode", e.target.value)
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="shootingCountry" className="text-sm">
-                        State / Country
-                      </Label>
-                      <Input
-                        id="shootingCountry"
-                        placeholder="e.g., India"
-                        value={formData.shootingCountry}
-                        onChange={(e) =>
-                          updateField("shootingCountry", e.target.value)
                         }
                         className="mt-2"
                       />

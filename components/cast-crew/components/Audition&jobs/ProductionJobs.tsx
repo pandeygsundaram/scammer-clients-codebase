@@ -32,8 +32,6 @@ export default function ProductionJobs({
   viewMode,
   filteredProductions,
 }: ProductionJobsProps) {
-  // const { toast } = useToast();
-
   const handleShare = async (url: string) => {
     try {
       if (navigator.clipboard && window.isSecureContext) {
