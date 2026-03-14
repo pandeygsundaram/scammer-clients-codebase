@@ -33,7 +33,7 @@ export interface CastProfileFormData extends BaseProfileFormData {
   };
 
   // Media
-  images: File[];
+  // images: File[];
 
   gallery: any[];
 

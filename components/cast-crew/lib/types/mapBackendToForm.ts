@@ -89,7 +89,6 @@ export function mapBackendToCastForm(
 
     cast_experiences: api.cast_experiences,
     gallery: api.gallery,
-    images: [],
   };
 }
 

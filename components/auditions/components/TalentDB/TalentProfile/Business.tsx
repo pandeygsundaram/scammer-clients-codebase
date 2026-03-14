@@ -551,7 +551,7 @@ export default function Business({ userData }: any) {
                 </div>
 
                 {/* QR */}
-                <div className="mt-4 pt-4 border-t border-dashed rounded-none flex items-center gap-4">
+                <div className="my-4 pt-4 border-t border-dashed rounded-none flex items-center gap-4">
                   <Dialog open={isQrOpen} onOpenChange={setIsQrOpen}>
                     <DialogTrigger asChild>
                       <button
