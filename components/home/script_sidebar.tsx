@@ -45,7 +45,6 @@ export default function ScriptSidebar({
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
-  // const movieIdFromUrl = pathname.match(/^\/[^/]+\/([^/]+)/)?.[1];
 
   const movieId =
     useAppSelector((state) => state.audition?.selectedMovie.id) ??
