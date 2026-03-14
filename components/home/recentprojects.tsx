@@ -64,13 +64,14 @@ export default function RecentProjects() {
           throw new Error("Invalid project setup response");
         }
 
-        if (data.is_completed === false) {
-          dispatch(selectMovie(project));
-          router.push(`/script/${project.id}`);
-        } else {
-          dispatch(selectMovie(data));
-          router.push(`/script/${project.id}`);
-        }
+        // if (data.is_completed === false) {
+        dispatch(selectMovie(project));
+        console.log("PROJECT ID", project.id);
+        router.push(`/script/${project.id}`);
+        // } else {
+        //   dispatch(selectMovie(data));
+        //   router.push(`/script/${project.id}`);
+        // }
       } catch (error) {
         console.error("Failed to fetch project setup details:", error);
       }
