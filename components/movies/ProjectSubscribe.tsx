@@ -507,7 +507,7 @@ export default function ProjectSubscribe() {
                 >
                     <div className="text-center mb-10 mt-14">
                         <div className="inline-flex items-center gap-2 bg-zinc-100 text-zinc-600 px-3 py-1 rounded-full text-[11px] tracking-wider mb-4">
-                            WHAT'S INCLUDED
+                            WHAT&apos;S INCLUDED
                         </div>
                         <h2 className="text-2xl md:text-3xl tracking-tight text-black mb-1">
                             A Complete Production Toolkit
