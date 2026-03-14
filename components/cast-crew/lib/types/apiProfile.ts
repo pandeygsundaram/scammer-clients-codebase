@@ -44,7 +44,8 @@ export interface ApiUserAccountResponse {
   company_statistics: unknown[];
   profile_out_line: string | null;
   physical_attribute: ApiPhysicalAttribute | null;
-  cast_experiences: ApiCastExperiences | null;
+  cast_experiences?: ApiCastExperiences | null;
+  crew_experiences?: any | null;
   union: ApiUnion | null;
   qualification: unknown[];
   skills: ApiSkills | null;

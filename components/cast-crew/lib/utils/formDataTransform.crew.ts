@@ -11,20 +11,20 @@ export function transformCrewProfileToFormData(
   data.append("user_type", "crew");
 
   // Experience level
-  if (formData.experience_level?.experience_level) {
+  if (formData.crew_experiences?.experience_level) {
     data.append(
       "experience_level[experience_level]",
-      formData.experience_level.experience_level,
+      formData.crew_experiences.experience_level,
     );
   }
 
   if (
-    formData.experience_level?.total_experience !== null &&
-    formData.experience_level?.total_experience !== undefined
+    formData.crew_experiences?.total_experience !== null &&
+    formData.crew_experiences?.total_experience !== undefined
   ) {
     data.append(
       "experience_level[total_experience]",
-      String(formData.experience_level.total_experience),
+      String(formData.crew_experiences.total_experience),
     );
   }
 
