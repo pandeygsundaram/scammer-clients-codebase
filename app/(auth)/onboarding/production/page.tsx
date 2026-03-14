@@ -108,7 +108,11 @@ export default function ProductionWorkflowPage() {
       console.log("✅ Onboarding complete, redirecting");
 
       // 5. Redirect
-      window.location.href = "/";
+      // window.location.href = "/";
+      // For production, we want to redirect to the pricing page instead of home
+      const pricingRoute = `/pricing/crew`;
+      router.push(pricingRoute);
+
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
       setIsSaving(false);
