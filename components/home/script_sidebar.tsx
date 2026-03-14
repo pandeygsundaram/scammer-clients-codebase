@@ -46,7 +46,11 @@ export default function ScriptSidebar({
   const [signingOut, setSigningOut] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
 
-  const movieId = useAppSelector((state) => state.audition?.selectedMovie.id);
+  const movieId = useAppSelector(
+    (state) =>
+      state.audition?.selectedMovie?.movie?.id ??
+      state.audition?.selectedMovie?.id,
+  );
 
   const getMediaLink = (path: string) => {
     return movieId ? `/script/${movieId}${path}` : "#";

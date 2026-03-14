@@ -122,12 +122,10 @@ export function SkillSection({
           <SelectField
             label=""
             value={newLevel}
-            onValueChange={(v) =>
-              setNewLevel(v as "Basic" | "Intermediate" | "Professional")
-            }
+            onValueChange={(v) => setNewLevel(v)}
             options={options ?? OPTIONS}
             placeholder="Level"
-            className="rounded-lg border-zinc-200 h-10"
+            className="rounded-lg border-zinc-200 h-10 w-36"
           />
           <Button
             onClick={handleAdd}
