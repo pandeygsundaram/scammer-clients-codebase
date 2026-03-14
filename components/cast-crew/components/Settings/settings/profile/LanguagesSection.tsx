@@ -42,6 +42,11 @@ export function LanguagesSection({
           "Gujarati",
           "Punjabi",
         ]}
+        options={[
+          { id: "native", name: "Native" },
+          { id: "fluent", name: "Fluent" },
+          { id: "conversational", name: "Conversational" },
+        ]}
         items={formData.other_skills.language_skill}
         onAddItem={(item) => {
           const alreadyExists = formData.other_skills.language_skill.some(
