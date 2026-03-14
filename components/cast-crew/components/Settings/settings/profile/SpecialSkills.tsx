@@ -18,6 +18,7 @@ interface SkillItem {
 
 interface SkillSectionProps {
   title: string;
+  options?: any;
   placeholder: string;
   suggestions: string[];
   items: SkillItem[];
@@ -56,13 +57,18 @@ export function SkillSection({
   placeholder,
   suggestions,
   items,
+  options,
   onAddItem,
   onRemoveItem,
 }: SkillSectionProps) {
   const [newName, setNewName] = useState("");
-  const [newLevel, setNewLevel] = useState<
-    "Basic" | "Intermediate" | "Professional"
-  >("Basic");
+  const [newLevel, setNewLevel] = useState("");
+
+  const OPTIONS = [
+    { id: "Basic", name: "Basic" },
+    { id: "Intermediate", name: "Intermediate" },
+    { id: "Professional", name: "Professional" },
+  ];
 
   const handleAdd = () => {
     if (newName.trim()) {
@@ -113,22 +119,14 @@ export function SkillSection({
               className="rounded-lg border-zinc-200 h-10"
             />
           </div>
-          <div className="w-32">
-            <SelectField
-              label=""
-              value={newLevel}
-              onValueChange={(v) =>
-                setNewLevel(v as "Basic" | "Intermediate" | "Professional")
-              }
-              options={[
-                { id: "Basic", name: "Basic" },
-                { id: "Intermediate", name: "Intermediate" },
-                { id: "Professional", name: "Professional" },
-              ]}
-              placeholder="Level"
-              className="rounded-lg border-zinc-200 h-10"
-            />
-          </div>
+          <SelectField
+            label=""
+            value={newLevel}
+            onValueChange={(v) => setNewLevel(v)}
+            options={options ?? OPTIONS}
+            placeholder="Level"
+            className="rounded-lg border-zinc-200 h-10 w-36"
+          />
           <Button
             onClick={handleAdd}
             variant="outline"
