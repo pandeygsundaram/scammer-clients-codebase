@@ -30,7 +30,7 @@ export function SelectField({
   disabled?: boolean;
 } & React.ComponentProps<typeof Select>) {
   return (
-    <div className="space-y-2 w-36">
+    <div className="space-y-2">
       <label className="text-sm font-semibold text-zinc-700">{label}</label>
       {label && <span className="text-red-500"> *</span>}
 
