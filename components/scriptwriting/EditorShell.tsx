@@ -20,6 +20,7 @@ type EditorShellProps = {
     screenName?: string;
     onSave?: () => Promise<void> | void;
     isSaving?: boolean;
+    lastSavedAt?: number | null;
     onToggleRevisions?: () => void;
     revisionsOpen?: boolean;
     revisions?: (Revision | Record<string, unknown>)[] | null;
@@ -55,6 +56,7 @@ export const EditorShell = ({
     onToggleLock,
     onSync,
     currentRevisionId,
+    lastSavedAt,
     syncNameOpen,
     onSyncNameClose,
     onSyncNameConfirm,
@@ -101,6 +103,13 @@ export const EditorShell = ({
         if (months < 12) return `${months} ${months === 1 ? 'month' : 'months'} ago`;
         const years = Math.floor(days / 365);
         return `${years} ${years === 1 ? 'year' : 'years'} ago`;
+    }
+
+    function formatLastSavedTimestamp(ts?: number | null) {
+        if (!ts) return 'Not saved yet';
+        const date = new Date(ts);
+        if (isNaN(date.getTime())) return 'Not saved yet';
+        return `Last saved: ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
     }
 
     const RevisionListItem = ({ revision, screenName, onLoadRevision, onRevisionAction, active }: { revision: Revision | Record<string, unknown>; screenName?: string; onLoadRevision?: (rev: Revision | Record<string, unknown>) => void; onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void; active?: boolean }) => {
@@ -191,20 +200,23 @@ export const EditorShell = ({
                                 return screenName;
                             })()}
                         </span>
-                        {/* save button here - always enabled so user can click anytime */}
-                        <button
-                            className="flex items-center gap-2 cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100"
-                            onClick={async () => { if (typeof onSave === 'function') await onSave(); }}
-                        >
-                            {isSaving ? (
-                                <svg className="animate-spin h-5 w-5 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                                </svg>
-                            ) : (
-                                <Image src="/script/save.svg" alt="Character" width={24} height={24} />
-                            )}
-                        </button>
+                        <div className="flex items-center gap-2">
+                            {/* save button here - always enabled so user can click anytime */}
+                            <button
+                                className="flex items-center gap-2 cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100"
+                                onClick={async () => { if (typeof onSave === 'function') await onSave(); }}
+                            >
+                                {isSaving ? (
+                                    <svg className="animate-spin h-5 w-5 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                    </svg>
+                                ) : (
+                                    <Image src="/script/save.svg" alt="Character" width={24} height={24} />
+                                )}
+                            </button>
+                            <span className="text-xs text-gray-500 whitespace-nowrap">{formatLastSavedTimestamp(lastSavedAt)}</span>
+                        </div>
 
 
                     </div>

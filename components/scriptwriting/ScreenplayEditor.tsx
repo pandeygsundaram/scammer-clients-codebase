@@ -872,7 +872,7 @@ function filterTransitions(input: string): string[] {
 // Helper: filter time of day options by input text, with best matches first
 function filterTimeOfDay(input: string): string[] {
   const trimmed = input.trim().toUpperCase();
-  if (!trimmed || trimmed.length < 2) return [];
+  if (!trimmed) return TIME_OF_DAY;
   
   const scored = TIME_OF_DAY.map(t => {
     const upper = t.toUpperCase();
@@ -892,32 +892,39 @@ function filterTimeOfDay(input: string): string[] {
   return scored.map(item => item.time);
 }
 
+// Normalize text for locale-safe autocomplete matching.
+function normalizeForSearch(input: string): string {
+  return input.normalize('NFKC').toLocaleLowerCase().trim();
+}
+
 // Helper: extract unique character names from the script
 function extractCharacterNames(nodes: Descendant[]): string[] {
-  const names = new Set<string>();
+  const namesByKey = new Map<string, string>();
   for (const node of nodes) {
     if (SlateElement.isElement(node) && node.type === 'character') {
       const text = node.children?.map((c: any) => c.text).join('').trim();
       // Remove parenthetical extensions like (V.O.), (O.S.), (CONT'D)
       const cleanName = text?.replace(/\s*\([^)]*\)\s*$/g, '').trim();
       if (cleanName && cleanName.length > 0) {
-        names.add(cleanName.toUpperCase());
+        const key = normalizeForSearch(cleanName);
+        if (!namesByKey.has(key)) namesByKey.set(key, cleanName);
       }
     }
   }
-  return Array.from(names).sort();
+  return Array.from(namesByKey.values()).sort((a, b) => a.localeCompare(b));
 }
 
 // Helper: filter character names by input text, with best matches first
 function filterCharacterNames(input: string, allNames: string[]): string[] {
-  const trimmed = input.trim().toUpperCase();
+  const trimmed = normalizeForSearch(input);
   if (!trimmed) return allNames;
   
   const scored = allNames.map(name => {
+    const normalizedName = normalizeForSearch(name);
     // Exact start match scores highest
-    if (name.startsWith(trimmed)) return { name, score: 2 };
+    if (normalizedName.startsWith(trimmed)) return { name, score: 2 };
     // Contains anywhere scores lower
-    if (name.includes(trimmed)) return { name, score: 1 };
+    if (normalizedName.includes(trimmed)) return { name, score: 1 };
     return { name, score: 0 };
   }).filter(item => item.score > 0);
   
@@ -2355,7 +2362,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
 
   // Insert heading at cursor, then show time of day dropdown
   const handleDropdownSelect = (heading: string) => {
-    editor.insertText(heading + ' ');
+    editor.insertText(`${heading} | `);
     setDropdownVisible(false);
     // Show time of day dropdown with full list after a brief delay to allow cursor position update
     setTimeFilteredList(TIME_OF_DAY);
@@ -2374,35 +2381,34 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     }, 10);
   };
 
-  // Insert time of day at cursor, replacing any partial text typed after "- "
+  // Insert time of day and normalize scene heading format.
   const handleTimeOfDaySelect = (time: string) => {
     const { selection } = editor;
     if (selection) {
-      // Get current block to find how much text to replace
-      const [blockNode] = Editor.above(editor, {
+      const [blockNode, blockPath] = Editor.above(editor, {
         match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
       }) || [];
       
-      if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'scene') {
+      if (blockNode && blockPath && SlateElement.isElement(blockNode) && blockNode.type === 'scene') {
         const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
-        // Find text after "- " to know how many characters to delete
-        const dashMatch = blockText.match(/-\s+(\w*)$/);
-        if (dashMatch && dashMatch[1]) {
-          // Delete the partial text and insert the full time
-          for (let i = 0; i < dashMatch[1].length; i++) {
-            editor.deleteBackward('character');
-          }
-          editor.insertText(time);
+        const sceneHeadingMatch = blockText.match(/^(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.?)\s*(?:\|\s*.*)?$/i);
+        if (sceneHeadingMatch) {
+          const heading = sceneHeadingMatch[1].toUpperCase();
+          const finalText = `${heading} | ${time}  -  `;
+          const start = Editor.start(editor, blockPath);
+          const end = Editor.end(editor, blockPath);
+          Transforms.select(editor, { anchor: start, focus: end });
+          Transforms.insertText(editor, finalText);
+          const newEnd = Editor.end(editor, blockPath);
+          Transforms.select(editor, { anchor: newEnd, focus: newEnd });
         } else {
-          // No partial text, just insert with "- " prefix
-          editor.insertText('- ' + time);
+          editor.insertText(`${time}  -  `);
         }
       } else {
-        // Fallback: insert with "- " prefix
-        editor.insertText('- ' + time);
+        editor.insertText(`${time}  -  `);
       }
     } else {
-      editor.insertText('- ' + time);
+      editor.insertText(`${time}  -  `);
     }
     setTimeDropdownVisible(false);
     ReactEditor.focus(editor);
@@ -2514,6 +2520,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       locked={locked}
       onToggleLock={() => setLockModalOpen(true)}
       onSync={() => beginSync()}
+      lastSavedAt={lastSavedAt}
       syncNameOpen={syncNameOpen}
       onSyncNameClose={() => setSyncNameOpen(false)}
       onSyncNameConfirm={handleSyncNameConfirm}
@@ -2567,12 +2574,13 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
                 // Only show name dropdown if there are existing character names (from OTHER blocks) and user is typing
                 // Filter out names that come from the current block we're typing in
                 const otherNames = names.filter(name => {
+                  const normalizedName = normalizeForSearch(name);
                   // Check if this name exists in any OTHER character block
                   for (const node of editor.children) {
                     if (SlateElement.isElement(node) && node.type === 'character' && node.id !== currentBlockId) {
                       const nodeText = node.children?.map((c: any) => c.text).join('').trim();
-                      const cleanName = nodeText?.replace(/\s*\([^)]*\)\s*$/g, '').trim().toUpperCase();
-                      if (cleanName === name) return true;
+                      const cleanName = nodeText?.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+                      if (normalizeForSearch(cleanName || '') === normalizedName) return true;
                     }
                   }
                   return false;
@@ -2582,7 +2590,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
                   // Filter character names
                   const filtered = filterCharacterNames(blockText, otherNames);
                   // Don't show if the current text exactly matches a name
-                  const exactMatch = otherNames.some(n => n === blockText.trim().toUpperCase());
+                  const exactMatch = otherNames.some(n => normalizeForSearch(n) === normalizeForSearch(blockText));
                   if (filtered.length > 0 && !exactMatch) {
                     setCharacterFilteredList(filtered);
                     setCharacterDropdownIndex(0);
@@ -2615,17 +2623,14 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               // Get current text in scene block
               const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
               
-              // Check if there's a scene heading (INT., EXT., etc.) followed by text
-              // We look for text being typed after "- " (hyphen space)
-              const sceneHeadingMatch = blockText.match(/^(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.?)\s+/i);
+              // Match "INT./EXT. | TIME" and suggest values while typing after '|'.
+              const sceneHeadingMatch = blockText.match(/^(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.?)\s*\|\s*(.*)$/i);
               if (sceneHeadingMatch) {
-                // Get text after the scene heading
-                const afterHeading = blockText.substring(sceneHeadingMatch[0].length);
-                // Look for text after "- " that could be time of day
-                const dashMatch = afterHeading.match(/-\s+(\w*)$/);
-                
-                if (dashMatch && dashMatch[1] && dashMatch[1].length >= 2) {
-                  const inputToMatch = dashMatch[1];
+                const afterPipe = sceneHeadingMatch[2] || '';
+                const hasInsertedTail = /\s-\s{2}$/.test(afterPipe) || /\s-\s*$/.test(afterPipe);
+
+                if (!hasInsertedTail) {
+                  const inputToMatch = afterPipe.trim();
                   const filtered = filterTimeOfDay(inputToMatch);
                   // Don't show if exact match already
                   const exactMatch = TIME_OF_DAY.some(t => t.toUpperCase() === inputToMatch.toUpperCase());
@@ -2645,11 +2650,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
                     setTimeDropdownVisible(false);
                   }
                 } else {
-                  // Don't auto-close if timeDropdownVisible is true (user just selected heading)
-                  // Only close if there's no match
-                  if (!timeDropdownVisible) {
-                    setTimeDropdownVisible(false);
-                  }
+                  setTimeDropdownVisible(false);
                 }
               } else {
                 setTimeDropdownVisible(false);
