@@ -5,9 +5,18 @@ export interface ListAllPlans {
   yearly: Plan[];
 }
 
+export interface PlanDataById {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: Plan;
+}
+
 export interface Plan {
   id: string;
+  description: string;
   stakeholder: string;
+  tagline: string;
   name: string;
   kind: string;
   trial_days: number;
@@ -27,7 +36,10 @@ export interface Price {
   actual_amount: string;
   discount_percentage: number;
   display_monthly_equivalent: string | null;
+  display_regular_monthly_equivalent: string | null;
   marketing_label: string | null;
+  gst_percentage: number;
+  gst: number;
   inclusive_of_gst: number;
   tagline: string;
   is_most_popular: boolean;
@@ -70,6 +82,28 @@ export const listSubscriptionPlansAPI = {
     }
 
     const data: ListAllPlans  = await response.json();
+    return data;
+  },
+
+  // Get Plan by ID
+  getPlanById: async (id: string): Promise<PlanDataById> => {
+    const token = await getAuthToken();
+    
+    const response = await fetch(`${API_ENDPOINTS.subscriptionPlan.getPlanById(id)}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.log('❌ Error response:', errorText);
+      throw new Error(`Failed to fetch Plans: ${response.status} ${response.statusText}`);
+    }
+
+    const data: PlanDataById  = await response.json();
     return data;
   },
 

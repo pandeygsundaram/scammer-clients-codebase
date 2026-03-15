@@ -659,7 +659,6 @@ export default function TalentDatabase() {
           <h2 className="text-2xl font-semibold text-zinc-900">
             Talent Database
           </h2>
-          <h2>{talents && talents.length}</h2>
           <p className="text-sm text-zinc-500 mt-0.5">
             Browse and manage all cast and crew profiles
           </p>
