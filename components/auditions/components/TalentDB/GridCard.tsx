@@ -151,7 +151,7 @@ export default function GridCard({
           [talent.city, talent.pincode].filter(Boolean).join(", ") ||
           "Location N/A";
 
-        const department = talent.user_type === "cast" ? "Cast" : "Crew";
+        const department = talent.user.department;
 
         return (
           <Card
