@@ -80,8 +80,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           const profile = payload.data.profile_data || payload.data || {};
           const userId = profile.id || crypto.randomUUID();
-          const isNewUser = payload.data?.is_new_user === true;
-
+          const isNewUser = payload.data?.is_new === true;
 
           return {
             id: userId,
