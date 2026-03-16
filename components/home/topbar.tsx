@@ -35,8 +35,6 @@ export default function Topbar({ user, name }: TopbarProps) {
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
-  console.log("Topbar User:", user);
-
   return (
     <header className="flex justify-between items-center px-6 h-[70px] bg-white">
       {/* Search */}
