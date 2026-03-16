@@ -73,6 +73,8 @@ export function CastProfile({
     setFormData((prev: any) => ({ ...prev, ...updates }));
   };
 
+  console.log("FORMDATA", formData);
+
   // const handleSubmit = async () => {
   //   try {
   //     const res = await handleSubmitProfile(formData, "cast");
@@ -87,6 +89,7 @@ export function CastProfile({
       setIsSaving(true);
 
       const changedFields = getChangedFields(initialFormData, formData);
+      console.log("CHANGED", changedFields);
       const res = await handleSubmitProfile(changedFields, "cast");
       console.log("Response is", res);
       const data = res?.data || res;
