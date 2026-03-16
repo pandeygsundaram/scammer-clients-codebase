@@ -1,9 +1,3 @@
-// app/workspace/settings/page.tsx
-//
-// FIX: handleProfileComplete now calls userProfileAPI to get the user's
-// actual services, then routes to the first inventory workspace.
-// This replaces the stale sessionStorage approach which defaulted to /workspace.
-
 "use client";
 
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
@@ -12,11 +6,13 @@ import { getUserInfo } from "@/lib/utils/getUserInfo";
 import { userProfileAPI, getInventoryRoutesForServices } from "@/lib/api/userProfile";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 export default function SettingsPage() {
   const searchParams = useSearchParams();
-  const isInitial   = searchParams.get("initial") === "true";
-  const nextRoute   = searchParams.get("next");
+  const isInitial = searchParams.get("initial") === "true";
+  const nextRoute = searchParams.get("next");
+  const { data: session, status } = useSession();
 
   const [userInfo, setUserInfo] = useState({
     name: "User",
@@ -25,23 +21,49 @@ export default function SettingsPage() {
     accountType: "Agency",
   });
 
+  // Sync NextAuth token → localStorage so ProfileSettings can use it
+  // ProfileSettings uses localStorage.getItem('cineartery_auth_token')
+  // but our auth is NextAuth JWT — we bridge them here
+  useEffect(() => {
+    if (status !== "authenticated" || !session) return;
+    const token = (session as any).accessToken;
+    if (token) {
+      localStorage.setItem("cineartery_auth_token", token);
+      console.log("✅ Auth token synced from session to localStorage");
+    }
+  }, [session, status]);
+
   useEffect(() => {
     const info = getUserInfo();
     setUserInfo(info);
   }, []);
 
+  // Also populate userInfo from session directly so name shows correctly
+  useEffect(() => {
+    if (status !== "authenticated" || !session?.user) return;
+    const user = session.user as any;
+    const profile = (session as any).profile;
+    setUserInfo({
+      name: profile?.full_name || user.name || "User",
+      email: profile?.email || user.email || "user@cineartery.com",
+      role: user.role || "Agency",
+      accountType: user.role || "Agency",
+    });
+  }, [session, status]);
+
   const handleProfileComplete = async () => {
-    // ── Priority 1: ?next= param (guard redirected user here) ──────────
+    // Priority 1: ?next= param
     if (nextRoute) {
       console.log("✅ settings → ?next=", nextRoute);
       window.location.href = nextRoute;
       return;
     }
 
-    // ── Priority 2: Fetch real services from API ────────────────────────
-    // Same source of truth the sidebar uses — avoids stale sessionStorage.
+    // Priority 2: Fetch real services from API
     try {
-      const token = localStorage.getItem("cineartery_auth_token");
+      const token =
+        (session as any)?.accessToken ||
+        localStorage.getItem("cineartery_auth_token");
       if (token) {
         const response = await userProfileAPI.getProfile(token);
         const services = response?.data?.account_service;
@@ -58,10 +80,19 @@ export default function SettingsPage() {
       console.error("Could not fetch services for redirect:", err);
     }
 
-    // ── Priority 3: Hardcoded fallback (should never reach here) ───────
+    // Priority 3: Fallback
     console.warn("⚠️ settings → fallback /marketing/newspaper");
     window.location.href = "/marketing/newspaper";
   };
+
+  // Wait for session before rendering so token is synced before ProfileSettings mounts
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900" />
+      </div>
+    );
+  }
 
   return (
     <>

@@ -1,6 +1,5 @@
-// app/onboarding/page.tsx - COMPLETE FIX
-
 "use client";
+// app/onboarding/page.tsx — FIXED
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -21,7 +20,7 @@ export default function OnboardingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Redirect if not authenticated
+  // Redirect unauthenticated users to login
   useEffect(() => {
     if (status === "unauthenticated") {
       console.log("❌ User not authenticated, redirecting to login");
@@ -29,39 +28,7 @@ export default function OnboardingPage() {
     }
   }, [status, router]);
 
-  // FIXED: Only redirect if onboarding is COMPLETED
-  useEffect(() => {
-    if (status === "authenticated") {
-      const onboardingCompleted = sessionStorage.getItem("onboardingCompleted");
-      const isNewUser = sessionStorage.getItem("isNewUser");
-
-      console.log("🔍 Onboarding page check:", {
-        isNewUser,
-        onboardingCompleted,
-      });
-
-      // ONLY redirect if onboarding is COMPLETED
-      if (onboardingCompleted === "true") {
-        console.log(
-          "✅ Onboarding already completed, redirecting to marketing",
-        );
-        router.replace("/marketing");
-        return;
-      }
-
-      // If new user flag is explicitly false, redirect to marketing
-      if (isNewUser === "false") {
-        console.log("✅ Not a new user, redirecting to marketing");
-        router.replace("/marketing");
-        return;
-      }
-
-      // Otherwise, stay on onboarding page
-      console.log("👤 New user in onboarding flow - staying on page");
-    }
-  }, [status, router]);
-
-  // Fetch account types from API
+  // Fetch account types from API — only once authenticated
   useEffect(() => {
     if (status !== "authenticated") return;
 
@@ -76,16 +43,19 @@ export default function OnboardingPage() {
           const activeTypes = response.data
             .filter((type) => type.is_active)
             .sort((a, b) => a.group - b.group);
-
           setAccountTypes(activeTypes);
           console.log("✅ Account types loaded:", activeTypes.length);
         } else {
-          throw new Error(response.message || "Failed to fetch account types");
+          throw new Error(
+            response.message || "Failed to fetch account types"
+          );
         }
       } catch (err) {
         console.error("❌ Error fetching account types:", err);
         setError(
-          err instanceof Error ? err.message : "Failed to load account types",
+          err instanceof Error
+            ? err.message
+            : "Failed to load account types"
         );
       } finally {
         setIsLoading(false);
@@ -104,21 +74,20 @@ export default function OnboardingPage() {
         id: accountType.id,
         name: accountType.name,
         description: accountType.description,
-      }),
+      })
     );
-
     sessionStorage.setItem("onboardingInProgress", "true");
 
     console.log(
       "✅ Selected account type:",
       accountType.name,
-      "routing to:",
-      route,
+      "→",
+      route
     );
     router.push(route);
   };
 
-  // Show loading while checking authentication
+  // Show loading while session is resolving
   if (status === "loading") {
     return (
       <div
@@ -127,7 +96,7 @@ export default function OnboardingPage() {
       >
         <div className="bg-white rounded-3xl p-12 shadow-2xl">
           <div className="flex flex-col items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4" />
             <p className="text-gray-600">Loading...</p>
           </div>
         </div>
@@ -135,10 +104,7 @@ export default function OnboardingPage() {
     );
   }
 
-  // Don't render if not authenticated
-  if (status !== "authenticated") {
-    return null;
-  }
+  if (status !== "authenticated") return null;
 
   return (
     <div
@@ -153,7 +119,7 @@ export default function OnboardingPage() {
         {isLoading && (
           <div className="bg-white rounded-3xl p-12 shadow-2xl">
             <div className="flex flex-col items-center justify-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4" />
               <p className="text-gray-600">Loading account types...</p>
             </div>
           </div>

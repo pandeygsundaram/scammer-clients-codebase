@@ -9,8 +9,14 @@ import {
   getBreakdownCasts,
   getScenePreview,
 } from "@/lib/breakdown/breakdown";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import BreakdownTopbar from "@/components/breakdown/breakdown_topbar";
+
+type CastMember = {
+  castId: string;
+  castName: string;
+  characterName: string | null;
+};
 
 export default async function ScriptTagPage({
   params,
@@ -18,11 +24,8 @@ export default async function ScriptTagPage({
   params: Promise<{ id: string }>;
 }) {
   const session = await auth();
-  const user = session?.user;
+  const user = session!.user;
 
-  if (!user) {
-    redirect("/auth/login");
-  }
   const { id } = await params;
 
   const breakdown = await getBreakdownById(id);
@@ -48,22 +51,17 @@ export default async function ScriptTagPage({
       ? allBreakdowns[currentIndex + 1]
       : null;
 
-  const locationMap = (await getBreakdownLocations([id])) as Record<
-    string,
-    string
-  >;
-  const castMap = (await getBreakdownCasts([id])) as Record<
-    string,
-    Array<{ castId: string; castName: string; characterName: string | null }>
-  >;
+  const locationMap = (await getBreakdownLocations([id])) as Record<string, string>;
+  const castMap = (await getBreakdownCasts([id])) as Record<string, CastMember[]>;
+
   const breakdownLocation = locationMap[id] || null;
-  let breakdownCasts = castMap[id] || [];
+  let breakdownCasts: CastMember[] = castMap[id] || [];
 
   const scenePreview = await getScenePreview(id);
-  const characterOrder = scenePreview.characters || [];
+  const characterOrder: string[] = scenePreview.characters || [];
 
   if (characterOrder.length > 0 && breakdownCasts.length > 0) {
-    breakdownCasts = breakdownCasts.sort((a, b) => {
+    breakdownCasts = breakdownCasts.sort((a: CastMember, b: CastMember) => {
       const aIndex = a.characterName
         ? characterOrder.indexOf(a.characterName)
         : -1;
@@ -71,9 +69,7 @@ export default async function ScriptTagPage({
         ? characterOrder.indexOf(b.characterName)
         : -1;
 
-      if (aIndex !== -1 && bIndex !== -1) {
-        return aIndex - bIndex;
-      }
+      if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
       if (aIndex !== -1) return -1;
       if (bIndex !== -1) return 1;
       return (a.castName || "").localeCompare(b.castName || "");
@@ -85,10 +81,9 @@ export default async function ScriptTagPage({
       <BreakdownTopbar
         name={user.name!}
         projectName={movie.projectName}
-        pageName={"Breakdown"}
+        pageName="Breakdown"
         movieId={movie.id}
       />
-
       <TaggerPageClient
         screenplayId={breakdown.screenplay_id}
         breakdownId={id}

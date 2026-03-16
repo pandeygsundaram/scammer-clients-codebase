@@ -22,98 +22,51 @@ export default function MovieNetworksPage() {
   const [hoveredType, setHoveredType] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchMovieNetworkServices = async () => {
+    const fetchServices = async () => {
       try {
         setIsLoading(true);
         setError(null);
-
-        const response = await accountServicesAPI.getAccountServices(
-          ACCOUNT_TYPE_IDS.MOVIE_NETWORK,
-        );
-
+        const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.MOVIE_NETWORK);
         if (response.status_code === 200 && response.data) {
-          const activeServices = response.data.filter(
-            (service) => service.is_active,
-          );
-          setServices(activeServices);
+          setServices(response.data.filter((s) => s.is_active));
         } else {
-          throw new Error(
-            response.message || "Failed to fetch movie network services",
-          );
+          throw new Error(response.message || "Failed to fetch movie network services");
         }
       } catch (err) {
-        console.error("Error fetching movie network services:", err);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load movie network services",
-        );
+        setError(err instanceof Error ? err.message : "Failed to load movie network services");
       } finally {
         setIsLoading(false);
       }
     };
-
-    fetchMovieNetworkServices();
+    fetchServices();
   }, []);
 
   const handleServiceSelect = async (service: AccountService) => {
     setIsSaving(true);
-
-    sessionStorage.setItem("selectedMovieNetwork", JSON.stringify(service));
-
     try {
       const token = localStorage.getItem("cineartery_auth_token");
+      if (!token) throw new Error("No authentication token found");
 
-      if (!token) {
-        throw new Error("No authentication token found");
-      }
+      await userProfileAPI.updateAccountServices(token, [ACCOUNT_TYPE_IDS.MOVIE_NETWORK], [service.id]);
 
-      const accountTypeId = ACCOUNT_TYPE_IDS.MOVIE_NETWORK;
-      const serviceIds = [service.id];
-
-      console.log("💾 Saving to backend:", { accountTypeId, serviceIds });
-
-      // 1. Save to backend
-      await userProfileAPI.updateAccountServices(
-        token,
-        [accountTypeId],
-        serviceIds,
-      );
-
-      console.log("✅ Backend save successful");
-
-      // 2. Fetch updated profile
-      console.log("🔄 Fetching updated profile...");
       const updatedProfile = await userProfileAPI.getProfile(token);
-      console.log("✅ Updated profile:", updatedProfile.data);
 
-      // 3. Update session
       if (updateSession) {
-        console.log("🔄 Updating session...");
         await updateSession({
-          ...session,
+          onboardingComplete: true,
           userProfile: updatedProfile.data,
         });
-        console.log("✅ Session updated");
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise((r) => setTimeout(r, 500));
       }
 
-      // 4. Mark complete
       sessionStorage.setItem("onboardingCompleted", "true");
       sessionStorage.setItem("isNewUser", "false");
 
-      console.log("✅ Onboarding complete, redirecting");
-
-      // 5. Redirect
-      window.location.href = "/";
-    } catch (error) {
-      console.error("❌ Error during onboarding:", error);
+      window.location.href = "/marketing/settings?initial=true&next=/marketing/newspaper";
+    } catch (err) {
+      console.error("❌ Error during onboarding:", err);
       setIsSaving(false);
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to complete onboarding",
-      );
+      setError(err instanceof Error ? err.message : "Failed to complete onboarding");
     }
   };
 
@@ -124,14 +77,10 @@ export default function MovieNetworksPage() {
     >
       <div className="w-full max-w-xl">
         <div className="mb-8">
-          <h1 className="text-white text-2xl font-semibold mb-2">
-            Join the Network
-          </h1>
+          <h1 className="text-white text-2xl font-semibold mb-2">Join the Network</h1>
           <p className="text-blue-100 text-sm flex items-start gap-2">
             Select the platform you work with.
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">
-              ?
-            </span>
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">?</span>
           </p>
         </div>
 
@@ -142,19 +91,14 @@ export default function MovieNetworksPage() {
               <h4 className="font-semibold text-red-900 mb-1">Error</h4>
               <p className="text-sm text-red-700">{error}</p>
             </div>
-            <button
-              onClick={() => setError(null)}
-              className="text-red-400 hover:text-red-600"
-            >
-              ✕
-            </button>
+            <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600">✕</button>
           </div>
         )}
 
         {isLoading && (
           <div className="bg-white rounded-3xl p-12 shadow-2xl">
             <div className="flex flex-col items-center justify-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4" />
               <p className="text-gray-600">Loading network options...</p>
             </div>
           </div>
@@ -176,23 +120,14 @@ export default function MovieNetworksPage() {
                       : "bg-white/95 border-white/50 hover:border-white"
                   } ${isSaving ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
-                  <span className="text-gray-900 font-medium">
-                    {service.name}
-                  </span>
-                  <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                      hoveredType === service.id
-                        ? "bg-blue-500"
-                        : "bg-blue-50 border border-blue-200"
-                    }`}
-                  >
-                    {isSaving ? (
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                    ) : (
-                      <ChevronRight
-                        className={`w-5 h-5 ${hoveredType === service.id ? "text-white" : "text-blue-500"}`}
-                      />
-                    )}
+                  <span className="text-gray-900 font-medium">{service.name}</span>
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                    hoveredType === service.id ? "bg-blue-500" : "bg-blue-50 border border-blue-200"
+                  }`}>
+                    {isSaving
+                      ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
+                      : <ChevronRight className={`w-5 h-5 ${hoveredType === service.id ? "text-white" : "text-blue-500"}`} />
+                    }
                   </div>
                 </button>
               ))}
