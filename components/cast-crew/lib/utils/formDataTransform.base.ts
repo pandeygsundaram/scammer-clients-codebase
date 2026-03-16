@@ -33,6 +33,12 @@ export function transformBaseProfileToFormData(
   // About
   if (formData.about_user) data.append("about_user", formData.about_user);
 
+  // Images (only append if files exist)
+  const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
+  newImages?.forEach((img, index) => {
+    data.append(`images[${index}]`, img.raw);
+  });
+
   // Qualification
   formData.qualification?.forEach((q, i) => {
     if (q.id) {
@@ -134,7 +140,7 @@ export function initializeEmptyFormData(): CastProfileFormData {
       visible_tatoo: "no",
       piercing: "none",
     },
-    cast_experiences: {},
+    experience: null,
     qualification: [],
     other_skills: {
       special_skills: {},

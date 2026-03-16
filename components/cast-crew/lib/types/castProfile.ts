@@ -33,12 +33,12 @@ export interface CastProfileFormData extends BaseProfileFormData {
   };
 
   // Media
-  images: File[];
+  // images: File[];
 
   gallery: any[];
 
   // Acting-specific experience
-  cast_experiences: any;
+  // cast_experiences: any;
   // cast_experience_level: BaseProfileFormData["experience_level"] & {
   //   acting_level: Array<{ name: string; experience: string }>;
   // };

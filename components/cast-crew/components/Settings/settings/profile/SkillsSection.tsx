@@ -13,8 +13,10 @@ import type {
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 import { Separator } from "@/components/ui/separator";
 import { SkillSection } from "./SpecialSkills";
+import { BaseProfileFormData } from "@/components/cast-crew/lib/types/baseProfile";
+import { api } from "@/shared/lib/api/client";
+import toast from "react-hot-toast";
 
-type CastExperienceLevel = CastProfileFormData["cast_experiences"];
 type ActingSkillItem = { name: string; experience: string };
 
 interface SkillsSectionProps {
@@ -49,15 +51,16 @@ export function SkillsSection({
     "Basic" | "Intermediate" | "Experienced"
   >("Experienced");
 
-  const experiences =
-    userType === "cast"
-      ? (formData as CastProfileFormData).cast_experiences
-      : (formData as CrewProfileFormData).crew_experiences;
-
+  const experiences = formData.experience ?? {
+    id: "",
+    experience_level: "",
+    total_experience: 0,
+    acting_level: [],
+    key_skills: null,
+  };
   // console.log("USER TYPE", formData);
 
-  const actingLevel: ActingSkillItem[] =
-    userType === "cast" ? (experiences.acting_level ?? []) : [];
+  const actingLevel: ActingSkillItem[] = experiences?.acting_level ?? [];
 
   // const handleExperienceChange = (field: string, value: string | number) => {
   //   onFormDataChange({
@@ -68,38 +71,30 @@ export function SkillsSection({
   //     } as CastExperienceLevel,
   //   });
   // };
+
   const handleExperienceChange = (field: string, value: string | number) => {
-    if (userType === "cast") {
-      onFormDataChange({
-        cast_experiences: {
-          ...(experiences as CastExperienceLevel),
-          [field]: value,
-        },
-      });
-    } else {
-      onFormDataChange({
-        crew_experiences: {
-          ...(experiences as CrewProfileFormData["crew_experiences"]),
-          [field]: value,
-        },
-      });
-    }
+    onFormDataChange({
+      experience: {
+        ...experiences,
+        [field]: value,
+      },
+    });
   };
 
-  const removeSkill = (skillName: string) => {
-    const nextActingLevel = actingLevel.filter(
-      (s: ActingSkillItem) => s.name !== skillName,
-    );
+  // const removeSkill = (skillName: string) => {
+  //   const nextActingLevel = actingLevel.filter(
+  //     (s: ActingSkillItem) => s.name !== skillName,
+  //   );
 
-    if (userType === "cast") {
-      onFormDataChange({
-        cast_experiences: {
-          ...(experiences as CastExperienceLevel),
-          acting_level: nextActingLevel,
-        },
-      });
-    }
-  };
+  //   if (userType === "cast") {
+  //     onFormDataChange({
+  //       cast_experiences: {
+  //         ...(experiences as CastExperienceLevel),
+  //         acting_level: nextActingLevel,
+  //       },
+  //     });
+  //   }
+  // };
 
   const addEducation = () => {
     if (!eduSchool || !eduDegree) return;
@@ -121,10 +116,20 @@ export function SkillsSection({
     setEducationType("film");
   };
 
-  const removeEducation = (index: number) => {
-    onFormDataChange({
-      qualification: formData.qualification.filter((_, i) => i !== index),
-    });
+  const removeEducation = async (index: number) => {
+    const edu = formData.qualification[index];
+    let res;
+    try {
+      if (edu?.id) {
+        res = await api.delete(`/accounts/qualification/${edu.id}/`);
+      }
+      toast.success(res.message);
+      onFormDataChange({
+        qualification: formData.qualification.filter((_, i) => i !== index),
+      });
+    } catch (error) {
+      console.error("Failed to delete education:", error);
+    }
   };
 
   const EXPERIENCE_LEVEL = {
@@ -154,20 +159,18 @@ export function SkillsSection({
 
     if (alreadyExists) return;
 
-    if (userType === "cast") {
-      onFormDataChange({
-        cast_experiences: {
-          ...(experiences as CastExperienceLevel),
-          acting_level: [
-            ...actingLevel,
-            {
-              name: newActingSkill.trim(),
-              experience: newActingExperience,
-            },
-          ],
-        },
-      });
-    }
+    onFormDataChange({
+      experience: {
+        ...experiences,
+        acting_level: [
+          ...actingLevel,
+          {
+            name: newActingSkill.trim(),
+            experience: newActingExperience,
+          },
+        ],
+      },
+    });
 
     setNewActingSkill("");
     setNewActingExperience("Experienced");
@@ -225,8 +228,8 @@ export function SkillsSection({
             if (alreadyExists) return;
 
             onFormDataChange({
-              cast_experiences: {
-                ...(experiences as CastExperienceLevel),
+              experience: {
+                ...experiences,
                 acting_level: [
                   ...actingLevel,
                   {
@@ -242,14 +245,12 @@ export function SkillsSection({
               (s: ActingSkillItem) => s.name !== name,
             );
 
-            if (userType === "cast") {
-              onFormDataChange({
-                cast_experiences: {
-                  ...(experiences as CastExperienceLevel),
-                  acting_level: nextActingLevel,
-                },
-              });
-            }
+            onFormDataChange({
+              experience: {
+                ...experiences,
+                acting_level: nextActingLevel,
+              },
+            });
           }}
         />
       )}
