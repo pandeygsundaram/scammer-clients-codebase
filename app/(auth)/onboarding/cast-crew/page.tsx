@@ -167,8 +167,9 @@ export default function CastCrewPage() {
       console.log("✅ Onboarding complete, redirecting to dashboard");
 
       // 5. Redirect to dashboard
-      if (account_type === "Cast & Crew")
-        window.location.href = "/cast-crew/settings";
+      // TODO: Handle different account types if needed
+      const pricingRoute = `/pricing/crew`;
+      router.push(pricingRoute);
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
       setIsSaving(false);

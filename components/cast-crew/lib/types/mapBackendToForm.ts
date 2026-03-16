@@ -26,10 +26,12 @@ function mapBaseFromBackend(
     image: api.image,
     pincode: api.pincode ?? "",
     about_user: api.about_user ?? "",
-    experience_level: {
-      experience_level: api.cast_experiences?.experience_level ?? "",
-      total_experience: api.cast_experiences?.total_experience ?? 0,
-    },
+
+    experience: api.experience ?? null,
+
+    // Gallery
+    gallery: api.gallery ?? [],
+
     qualification: Array.isArray(api.qualification)
       ? (api.qualification as any)
       : [],
@@ -70,36 +72,24 @@ export function mapBackendToCastForm(
     playing_age_max: api.playing_age_max ?? 0,
     ethnicity: api.ethnicity?.id ?? "",
     physical_attribute: {
-      height: (physical.height as number) ?? 0,
-      weight: (physical.weight as number) ?? 0,
-      body_type: (physical.body_type?.id as string) ?? "",
-      complexion: (physical.complexion?.id as string) ?? "",
-      eye_color: (physical.eye_color?.id as string) ?? "",
-      hair_color: (physical.hair_color?.id as string) ?? "",
-      hair_length: (physical.hair_length?.id as string) ?? "",
-      hair_type: (physical.hair_type?.id as string) ?? "",
+      height: physical.height ?? "",
+      weight: physical.weight ?? "",
+      body_type: physical.body_type?.id ?? "",
+      complexion: physical.complexion?.id ?? "",
+      eye_color: physical.eye_color?.id ?? "",
+      hair_color: physical.hair_color?.id ?? "",
+      hair_length: physical.hair_length?.id ?? "",
+      hair_type: physical.hair_type?.id ?? "",
       has_costume_details: Boolean(physical.has_costume_details),
-      visible_tatoo: (physical.visible_tatoo as string) ?? "no",
-      piercing: (physical.piercing as string) ?? "none",
+      visible_tatoo: physical.visible_tatoo ?? "no",
+      piercing: physical.piercing ?? "none",
 
-      // ✅ Newly added missing fields
-      chest: Number(physical.chest) ?? 0,
-      waist: Number(physical.waist) ?? 0,
-      hips: Number(physical.hips) ?? 0,
-      shoe_size: Number(physical.shoe_size) ?? 0,
-      clothing_size: (physical.clothing_size as string) ?? "",
+      chest: physical.chest ?? "",
+      waist: physical.waist ?? "",
+      hips: physical.hips ?? "",
+      shoe_size: physical.shoe_size ?? "",
+      clothing_size: physical.clothing_size ?? "",
     },
-
-    experience_level: {
-      ...empty.experience_level,
-      experience_level: base.experience_level?.experience_level ?? "",
-      total_experience: base.experience_level?.total_experience ?? 0,
-      acting_level: Array.isArray((api.cast_experiences as any)?.acting_level)
-        ? (api.cast_experiences as any).acting_level
-        : [],
-    },
-    gallery: api.gallery,
-    images: [],
   };
 }
 
@@ -112,10 +102,7 @@ export function mapBackendToCrewForm(
   return {
     ...empty,
     ...base,
-    experience_level: {
-      experience_level: base.experience_level?.experience_level ?? "",
-      total_experience: base.experience_level?.total_experience ?? 0,
-    },
+
     software_experience: (api.skills?.software_experience ?? []).map(
       (s) => s.id,
     ),
@@ -124,9 +111,8 @@ export function mapBackendToCrewForm(
       certification: Array.isArray(certs?.certification)
         ? (certs.certification as string[])
         : [],
-      passport: certs?.passport ?? "",
+      // passport: certs?.passport ?? "",
       license: certs?.license ?? "",
     },
-    gallery: api.gallery,
   };
 }

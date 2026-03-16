@@ -120,7 +120,11 @@ export default function RentalServicesPage() {
       console.log("✅ Onboarding complete, redirecting");
 
       // 5. Redirect
-      window.location.href = "/";
+     // window.location.href = "/";
+     // For rentals, we want to redirect to the pricing page instead of home
+      const pricingRoute = `/pricing/rental`;
+      router.push(pricingRoute);
+
     } catch (error) {
       console.error("❌ Error during onboarding:", error);
       setIsSaving(false);

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 export default async function Dashboard() {
   const session = await auth();
+  console.log("SESSION", session);
   const user = session?.user;
 
   if (!user) {
@@ -13,6 +14,8 @@ export default async function Dashboard() {
   } else if (user.role === "Cast & Crew") {
     redirect("/cast-crew");
   }
+
+  const role = user.role;
 
   // ✅ This is now your main authenticated landing page
   return (

@@ -45,6 +45,7 @@ import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 import toast from "react-hot-toast";
 import { DocumentsSection } from "./profile/DocumentSection";
+import { CastProfileFormData } from "@/components/cast-crew/lib/types/castProfile";
 
 export function CrewProfile({
   initialProfile,
@@ -52,7 +53,7 @@ export function CrewProfile({
   onRegisterSave,
 }: {
   initialProfile: ApiUserAccountResponse | null;
-  onRegisterSave: (fn: () => void) => void;
+  onRegisterSave: (config: { fn: () => void; isLoading: boolean }) => void;
   setInitialProfile: any;
 }) {
   const [profileMode, setProfileMode] = useState<
@@ -60,16 +61,16 @@ export function CrewProfile({
   >("onboarding");
   const [isSaving, setIsSaving] = useState(false);
 
-  const [formData, setFormData] = useState<CrewProfileFormData>(
-    initializeEmptyCrewFormData(),
-  );
+  const [formData, setFormData] = useState<
+    CastProfileFormData | CrewProfileFormData | any
+  >(initializeEmptyCrewFormData());
   const [initialFormData, setInitialFormData] =
     useState<CrewProfileFormData | null>(null);
 
   const dispatch = useAppDispatch();
 
   const handleFormDataChange = (updates: Partial<CrewProfileFormData>) => {
-    setFormData((prev) => ({ ...prev, ...updates }));
+    setFormData((prev: any) => ({ ...prev, ...updates }));
   };
 
   const handleSubmit = async () => {
@@ -78,6 +79,7 @@ export function CrewProfile({
     try {
       setIsSaving(true);
       const changedFields = getChangedFields(initialFormData, formData);
+      console.log("CHANGED FIELS", changedFields);
       const res = await handleSubmitProfile(changedFields, "crew");
       console.log("Response is", res);
       const data = res?.data;
@@ -106,8 +108,10 @@ export function CrewProfile({
   }, [initialProfile]);
 
   useEffect(() => {
-    onRegisterSave(() => handleSubmit);
-  }, [formData, initialFormData]);
+    onRegisterSave({ fn: handleSubmit, isLoading: isSaving });
+  }, [formData, initialFormData, isSaving]);
+
+  console.log("FORMDATA CREW", formData);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -157,7 +161,7 @@ export function CrewProfile({
                 <Tally4 className="mr-2 p-1 text-blue-500" />
                 Core Skills
                 <StatusBadge
-                  completed={formData?.experience_level?.total_experience > 0}
+                  completed={formData?.experience?.total_experience > 0}
                 />
               </div>
             </AccordionTrigger>

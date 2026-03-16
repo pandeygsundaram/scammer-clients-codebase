@@ -142,7 +142,7 @@ export const PHYSICAL_FIELDS = [
     label: "Height",
     get: (u: any) => {
       const h = u?.physical_attribute?.height;
-      return h ? `${parseFloat(h)} cm` : null;
+      return h ? `${h} cm` : null;
     },
   },
   {
@@ -150,7 +150,7 @@ export const PHYSICAL_FIELDS = [
     label: "Weight",
     get: (u: any) => {
       const w = u?.physical_attribute?.weight;
-      return w ? `${parseFloat(w)} kg` : null;
+      return w ? `${w} kg` : null;
     },
   },
   {
