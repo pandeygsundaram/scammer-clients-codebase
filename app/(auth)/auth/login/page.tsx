@@ -16,7 +16,6 @@ import logoImage from "@/public/logo.png";
 import { useRouter } from "next/navigation";
 import { signIn, useSession, getSession } from "next-auth/react";
 
-// --- Slide Data ---
 const SLIDES = [
   {
     src: "https://images.unsplash.com/photo-1600352898709-6bfb20eb821e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb3ZpZSUyMGRpcmVjdG9yJTIwZmlsbWluZyUyMGJlaGluZCUyMHNjZW5lc3xlbnwxfHx8fDE3NzEzNTY3NDN8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
@@ -42,7 +41,6 @@ const SLIDES = [
 
 const SLIDE_INTERVAL = 5000;
 
-// --- Animated Counter ---
 const AnimatedCounter = ({
   target,
   duration = 2,
@@ -68,16 +66,11 @@ const AnimatedCounter = ({
   return <span>{count.toLocaleString()}</span>;
 };
 
-// --- Role-based dashboard routing ---
 function getDashboardRouteForRole(role: string): string {
   const normalized = (role || "").toLowerCase().trim();
 
-  // New user — always goes to onboarding
-  if (normalized === "new_user") {
-    return "/onboarding";
-  }
+  if (normalized === "new_user") return "/onboarding";
 
-  // Agency roles → marketing dashboard
   if (
     normalized.includes("marketing") ||
     normalized.includes("rental") ||
@@ -89,12 +82,10 @@ function getDashboardRouteForRole(role: string): string {
     return "/marketing";
   }
 
-  // Cast & Crew
   if (normalized.includes("cast") || normalized.includes("crew")) {
     return "/cast-crew";
   }
 
-  // Producer / Admin / default
   return "/";
 }
 
@@ -115,6 +106,11 @@ function LoginPageContent() {
   const [otpAttempts, setOtpAttempts] = useState(0);
   const [shakeOtp, setShakeOtp] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
+
+  // Stores is_new_user from the OTP send response
+  // Used as a fallback if the verify endpoint returns is_new_user: false
+  const [isNewUserFromOtp, setIsNewUserFromOtp] = useState<boolean>(false);
+
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const { data: session, status } = useSession();
 
@@ -142,13 +138,9 @@ function LoginPageContent() {
     return ["6", "7", "8", "9"].includes(digits[0]);
   })();
 
-  // Auto-rotate slides
   useEffect(() => {
     if (manualOverride) {
-      const resumeTimer = setTimeout(
-        () => setManualOverride(false),
-        SLIDE_INTERVAL,
-      );
+      const resumeTimer = setTimeout(() => setManualOverride(false), SLIDE_INTERVAL);
       return () => clearTimeout(resumeTimer);
     }
     const timer = setInterval(() => {
@@ -164,7 +156,6 @@ function LoginPageContent() {
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const digits = phoneNumber.replace(/\D/g, "");
     if (!isPhoneValid) {
       setPhoneError("Please enter a valid 10-digit phone number.");
       setPhoneTouched(true);
@@ -180,25 +171,17 @@ function LoginPageContent() {
       return;
     }
     setLoading(true);
+    const digits = phoneNumber.replace(/\D/g, "");
     fetch("/api/otp/send", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ mobile: digits }),
     })
       .then(async (res) => {
         setLoading(false);
         const text = await res.text();
         const json = text
-          ? (() => {
-              try {
-                return JSON.parse(text);
-              } catch {
-                return {};
-              }
-            })()
+          ? (() => { try { return JSON.parse(text); } catch { return {}; } })()
           : {};
         if (!res.ok || !json.success) {
           setPhoneError(json.message || "Failed to send OTP");
@@ -206,7 +189,10 @@ function LoginPageContent() {
           setOtpError("");
           setOtpAttempts(0);
           if (json.data) {
-            console.log("📱 OTP sent, is_new_user:", json.data.is_new_user);
+            const newUserFlag = json.data.is_new_user === true;
+            // Store this — the verify endpoint may return false even for new users
+            setIsNewUserFromOtp(newUserFlag);
+            console.log("📱 OTP sent, is_new_user:", newUserFlag);
           }
           setStep("otp");
           setResendCountdown(30);
@@ -243,10 +229,19 @@ function LoginPageContent() {
           console.log("🔍 Session after login:", {
             role: user.role,
             isNewUser: user.isNewUser,
+            isNewUserFromOtp,
           });
 
-          // isNewUser from session is the source of truth
-          if (user.isNewUser === true || user.role === "NEW_USER") {
+          // Use isNewUserFromOtp as additional signal because the verify
+          // endpoint sometimes returns is_new_user: false for new users.
+          // authConfig also checks hasNoAccountType as a reliable backend signal.
+          // Any one of these being true routes to onboarding.
+          if (
+            isNewUserFromOtp ||
+            user.isNewUser === true ||
+            user.role === "NEW_USER"
+          ) {
+            console.log("🆕 New user detected → /onboarding");
             router.push("/onboarding");
             return;
           }
@@ -309,7 +304,6 @@ function LoginPageContent() {
       {/* ==================== LEFT PANEL ==================== */}
       <div className="hidden lg:flex w-[58%] relative">
         <div className="absolute inset-3 rounded-[28px] overflow-hidden">
-          {/* Background Image Slideshow */}
           {SLIDES.map((slide, i) => (
             <div
               key={i}
@@ -317,24 +311,17 @@ function LoginPageContent() {
               style={{
                 opacity: i === activeSlide ? 1 : 0,
                 transform: i === activeSlide ? "scale(1.02)" : "scale(1.08)",
-                transition:
-                  "opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1), transform 1.4s cubic-bezier(0.22, 1, 0.36, 1)",
+                transition: "opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1), transform 1.4s cubic-bezier(0.22, 1, 0.36, 1)",
               }}
             >
-              <ImageWithFallback
-                src={slide.src}
-                alt={slide.alt}
-                className="w-full h-full object-cover"
-              />
+              <ImageWithFallback src={slide.src} alt={slide.alt} className="w-full h-full object-cover" />
             </div>
           ))}
 
-          {/* Cinematic gradient overlays */}
           <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-950/20" />
           <div className="absolute inset-0 bg-gradient-to-br from-blue-950/25 via-transparent to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 h-[55%] bg-gradient-to-t from-zinc-950 to-transparent" />
 
-          {/* Film grain texture */}
           <div
             className="absolute inset-0 pointer-events-none z-10 opacity-[0.04] mix-blend-soft-light"
             style={{
@@ -343,13 +330,9 @@ function LoginPageContent() {
             }}
           />
 
-          {/* Perforated edge with slide indicators */}
           <div className="absolute right-0 top-0 bottom-0 w-6 z-30 flex flex-col items-center justify-center gap-[10px] pointer-events-none">
             {Array.from({ length: 10 }).map((_, i) => (
-              <div
-                key={`top-${i}`}
-                className="w-[7px] h-[7px] rounded-full bg-white/30 shrink-0"
-              />
+              <div key={`top-${i}`} className="w-[7px] h-[7px] rounded-full bg-white/30 shrink-0" />
             ))}
             {SLIDES.map((_, i) => (
               <button
@@ -360,38 +343,26 @@ function LoginPageContent() {
                 style={{
                   width: i === activeSlide ? 12 : 7,
                   height: i === activeSlide ? 12 : 7,
-                  backgroundColor:
-                    i === activeSlide ? "#3b82f6" : "rgba(255,255,255,0.35)",
-                  boxShadow:
-                    i === activeSlide
-                      ? "0 0 12px rgba(59,130,246,0.6)"
-                      : "0 0 0px transparent",
+                  backgroundColor: i === activeSlide ? "#3b82f6" : "rgba(255,255,255,0.35)",
+                  boxShadow: i === activeSlide ? "0 0 12px rgba(59,130,246,0.6)" : "0 0 0px transparent",
                 }}
               />
             ))}
             {Array.from({ length: 10 }).map((_, i) => (
-              <div
-                key={`bot-${i}`}
-                className="w-[7px] h-[7px] rounded-full bg-white/30 shrink-0"
-              />
+              <div key={`bot-${i}`} className="w-[7px] h-[7px] rounded-full bg-white/30 shrink-0" />
             ))}
           </div>
 
-          {/* Top area */}
           <div className="absolute top-0 left-0 right-6 z-20">
             <div className="p-5 pb-0">
               <div
                 className="relative rounded-2xl overflow-hidden"
-                style={{
-                  animation:
-                    "ca-fade-in-down 0.7s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both",
-                }}
+                style={{ animation: "ca-fade-in-down 0.7s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both" }}
               >
                 <div
                   className="absolute inset-0 rounded-2xl opacity-40"
                   style={{
-                    background:
-                      "linear-gradient(135deg, rgba(59,130,246,0.5), rgba(139,92,246,0.3), rgba(59,130,246,0.5))",
+                    background: "linear-gradient(135deg, rgba(59,130,246,0.5), rgba(139,92,246,0.3), rgba(59,130,246,0.5))",
                     padding: "1px",
                   }}
                 />
@@ -399,119 +370,58 @@ function LoginPageContent() {
             </div>
           </div>
 
-          {/* Bottom Content */}
-          <div
-            className="absolute bottom-0 left-0 right-6 p-8 pb-10 z-20"
-            style={{ fontFamily: "Inter, sans-serif" }}
-          >
-            <div
-              className="mb-8"
-              style={{
-                animation:
-                  "ca-fade-in-up-lg 0.8s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
-              }}
-            >
+          <div className="absolute bottom-0 left-0 right-6 p-8 pb-10 z-20" style={{ fontFamily: "Inter, sans-serif" }}>
+            <div className="mb-8" style={{ animation: "ca-fade-in-up-lg 0.8s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both" }}>
               <div className="flex items-center gap-2.5 mb-5">
                 <div className="h-[2px] w-10 bg-blue-500 rounded-full" />
-                <span
-                  className="text-blue-400 text-[11px] uppercase tracking-[0.25em]"
-                  style={{ fontWeight: 600 }}
-                >
+                <span className="text-blue-400 text-[11px] uppercase tracking-[0.25em]" style={{ fontWeight: 600 }}>
                   Film Production Platform
                 </span>
               </div>
-              <h1
-                className="text-[44px] xl:text-[52px] text-white tracking-[-0.02em] mb-4"
-                style={{ fontWeight: 800, lineHeight: 1.05 }}
-              >
+              <h1 className="text-[44px] xl:text-[52px] text-white tracking-[-0.02em] mb-4" style={{ fontWeight: 800, lineHeight: 1.05 }}>
                 From script to screen,
-                <br />
-                manage your entire
-                <br />
-                <span className="text-white">film production.</span>
+                <br />manage your entire
+                <br /><span className="text-white">film production.</span>
               </h1>
-              <p
-                className="text-white/70 text-[13px] max-w-lg leading-relaxed"
-                style={{ fontWeight: 600 }}
-              >
-                One unified ecosystem — connecting production houses, cast &
-                crew, and rental vendors to streamline every stage of
-                filmmaking.
+              <p className="text-white/70 text-[13px] max-w-lg leading-relaxed" style={{ fontWeight: 600 }}>
+                One unified ecosystem — connecting production houses, cast & crew, and rental vendors to streamline every stage of filmmaking.
               </p>
             </div>
 
-            {/* Stat Cards */}
-            <div
-              className="flex flex-wrap gap-2.5 mb-4"
-              style={{ animation: "ca-fade-in 0.5s 0.8s both" }}
-            >
+            <div className="flex flex-wrap gap-2.5 mb-4" style={{ animation: "ca-fade-in 0.5s 0.8s both" }}>
               {[
-                {
-                  label: "Production Houses Active",
-                  value: 580,
-                  suffix: "+",
-                },
-                {
-                  label: "Cast & Crew Users",
-                  value: 24000,
-                  suffix: "+",
-                },
-                {
-                  label: "Rental & Market Vendors",
-                  value: 1200,
-                  suffix: "+",
-                },
+                { label: "Production Houses Active", value: 580, suffix: "+" },
+                { label: "Cast & Crew Users", value: 24000, suffix: "+" },
+                { label: "Rental & Market Vendors", value: 1200, suffix: "+" },
               ].map((stat, i) => (
                 <div
                   key={stat.label}
                   className="bg-white/10 backdrop-blur-xl rounded-2xl px-5 py-4 border border-white/20 shadow-lg shadow-black/10"
-                  style={{
-                    animation: `ca-scale-in 0.5s ${1.0 + i * 0.12}s cubic-bezier(0.22, 1, 0.36, 1) both`,
-                  }}
+                  style={{ animation: `ca-scale-in 0.5s ${1.0 + i * 0.12}s cubic-bezier(0.22, 1, 0.36, 1) both` }}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
                     <div className="w-1 h-7 rounded-full bg-blue-500" />
-                    <span
-                      className="text-white text-[26px] tracking-[-0.03em]"
-                      style={{ fontWeight: 800 }}
-                    >
+                    <span className="text-white text-[26px] tracking-[-0.03em]" style={{ fontWeight: 800 }}>
                       <AnimatedCounter target={stat.value} duration={2} />
-                      <span
-                        className="text-blue-300/50"
-                        style={{ fontWeight: 600 }}
-                      >
-                        {stat.suffix}
-                      </span>
+                      <span className="text-blue-300/50" style={{ fontWeight: 600 }}>{stat.suffix}</span>
                     </span>
                   </div>
-                  <span
-                    className="text-[11px] text-white/60 uppercase tracking-wider"
-                    style={{ fontWeight: 700 }}
-                  >
+                  <span className="text-[11px] text-white/60 uppercase tracking-wider" style={{ fontWeight: 700 }}>
                     {stat.label}
                   </span>
                 </div>
               ))}
             </div>
 
-            {/* Marquee */}
-            <div
-              className="mb-8 overflow-hidden rounded-2xl bg-white/90 backdrop-blur-xl border border-white/80 shadow-lg shadow-black/5 py-4"
-              style={{ animation: "ca-fade-in 0.5s 1.1s both" }}
-            >
+            <div className="mb-8 overflow-hidden rounded-2xl bg-white/90 backdrop-blur-xl border border-white/80 shadow-lg shadow-black/5 py-4" style={{ animation: "ca-fade-in 0.5s 1.1s both" }}>
               <div
                 className="relative overflow-hidden"
                 style={{
-                  WebkitMaskImage:
-                    "linear-gradient(to right, transparent, black 15%, black 85%, transparent)",
-                  maskImage:
-                    "linear-gradient(to right, transparent, black 15%, black 85%, transparent)",
+                  WebkitMaskImage: "linear-gradient(to right, transparent, black 15%, black 85%, transparent)",
+                  maskImage: "linear-gradient(to right, transparent, black 15%, black 85%, transparent)",
                 }}
               >
-                <div
-                  className="flex items-center gap-10 whitespace-nowrap"
-                  style={{ animation: "ca-marquee 30s linear infinite" }}
-                >
+                <div className="flex items-center gap-10 whitespace-nowrap" style={{ animation: "ca-marquee 30s linear infinite" }}>
                   {[...Array(2)].flatMap((_, setIdx) =>
                     [
                       { name: "Yash Raj Films", color: "#d97706", style: "italic" },
@@ -543,16 +453,11 @@ function LoginPageContent() {
               </div>
             </div>
 
-            {/* Trust Row */}
-            <div
-              className="pt-5 border-t border-white/20"
-              style={{ animation: "ca-fade-in 0.6s 1.4s both" }}
-            >
+            <div className="pt-5 border-t border-white/20" style={{ animation: "ca-fade-in 0.6s 1.4s both" }}>
               <div className="flex items-center gap-0">
                 {[
                   {
-                    name: "Google",
-                    rating: "4.8",
+                    name: "Google", rating: "4.8",
                     logo: (
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -563,8 +468,7 @@ function LoginPageContent() {
                     ),
                   },
                   {
-                    name: "Play Store",
-                    rating: "4.7",
+                    name: "Play Store", rating: "4.7",
                     logo: (
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                         <path d="M3.61 1.814L13.793 12 3.61 22.186a1.12 1.12 0 01-.61-.995V2.81c0-.414.228-.776.61-.995z" fill="#4285F4" />
@@ -575,8 +479,7 @@ function LoginPageContent() {
                     ),
                   },
                   {
-                    name: "App Store",
-                    rating: "4.9",
+                    name: "App Store", rating: "4.9",
                     logo: (
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                         <path d="M17.05 20.28c-.98.95-2.05.8-3.08.36-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.36C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" fill="#ffffff" />
@@ -587,25 +490,17 @@ function LoginPageContent() {
                   <div
                     key={platform.name}
                     className="flex items-center"
-                    style={{
-                      animation: `ca-fade-in-up 0.4s ${1.5 + i * 0.08}s cubic-bezier(0.22, 1, 0.36, 1) both`,
-                    }}
+                    style={{ animation: `ca-fade-in-up 0.4s ${1.5 + i * 0.08}s cubic-bezier(0.22, 1, 0.36, 1) both` }}
                   >
                     <div className="flex items-center gap-2 px-3 py-1">
                       {platform.logo}
-                      <span className="text-white/80 text-[11px]" style={{ fontWeight: 500 }}>
-                        {platform.name}
-                      </span>
+                      <span className="text-white/80 text-[11px]" style={{ fontWeight: 500 }}>{platform.name}</span>
                       <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
                         <path d="M6 1l1.545 3.13L11 4.635 8.5 7.07l.59 3.43L6 8.885 2.91 10.5l.59-3.43L1 4.635l3.455-.505L6 1z" fill="#fbbf24" />
                       </svg>
-                      <span className="text-white text-[11px]" style={{ fontWeight: 700 }}>
-                        {platform.rating}
-                      </span>
+                      <span className="text-white text-[11px]" style={{ fontWeight: 700 }}>{platform.rating}</span>
                     </div>
-                    {i < arr.length - 1 && (
-                      <div className="w-px h-3.5 bg-white/40" />
-                    )}
+                    {i < arr.length - 1 && <div className="w-px h-3.5 bg-white/40" />}
                   </div>
                 ))}
               </div>
@@ -623,15 +518,10 @@ function LoginPageContent() {
           <div className="w-full max-w-[400px]">
             <div
               className="relative bg-white rounded-3xl border border-zinc-200/60 shadow-[0_2px_20px_rgba(0,0,0,0.03),0_8px_40px_rgba(0,0,0,0.04)] p-8 overflow-hidden"
-              style={{
-                fontFamily: "Inter, sans-serif",
-                animation:
-                  "ca-fade-in-up 0.5s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both",
-              }}
+              style={{ fontFamily: "Inter, sans-serif", animation: "ca-fade-in-up 0.5s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both" }}
             >
               <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-60" />
 
-              {/* Logo */}
               <div className="mb-7 flex justify-center pt-1">
                 <img
                   src={typeof logoImage === "string" ? logoImage : logoImage.src}
@@ -640,66 +530,34 @@ function LoginPageContent() {
                 />
               </div>
 
-              {/* Header */}
               <div
                 key={`header-${step}`}
                 className="mb-7"
-                style={{
-                  animation: "ca-fade-in-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both",
-                }}
+                style={{ animation: "ca-fade-in-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both" }}
               >
-                <h1
-                  className="text-[26px] tracking-[-0.03em] text-zinc-900 mb-2 text-left"
-                  style={{ fontWeight: 700, lineHeight: 1.15 }}
-                >
-                  {step === "phone" ? (
-                    <>Welcome Back</>
-                  ) : step === "otp" ? (
-                    <>Check your phone</>
-                  ) : (
-                    <>You&apos;re in!</>
-                  )}
+                <h1 className="text-[26px] tracking-[-0.03em] text-zinc-900 mb-2 text-left" style={{ fontWeight: 700, lineHeight: 1.15 }}>
+                  {step === "phone" ? <>Welcome Back</> : step === "otp" ? <>Check your phone</> : <>You&apos;re in!</>}
                 </h1>
-                <p
-                  className="leading-relaxed text-left text-[#a1a1a1] text-[14px]"
-                  style={{ fontWeight: 600 }}
-                >
+                <p className="leading-relaxed text-left text-[#a1a1a1] text-[14px]" style={{ fontWeight: 600 }}>
                   {step === "phone" ? (
-                    <>
-                      Sign in to{" "}
-                      <span className="text-zinc-700">
-                        Integrated Production Ecosystem
-                      </span>
-                    </>
+                    <>Sign in to <span className="text-zinc-700">Integrated Production Ecosystem</span></>
                   ) : step === "otp" ? (
-                    <>
-                      A 6-digit code was sent to{" "}
-                      <span className="text-zinc-700">+91 {phoneNumber}</span>
-                    </>
+                    <>A 6-digit code was sent to <span className="text-zinc-700">+91 {phoneNumber}</span></>
                   ) : (
                     <>Redirecting to your dashboard...</>
                   )}
                 </p>
               </div>
 
-              {/* Phone Step */}
               {step === "phone" ? (
                 <form
                   key="phone-form"
                   onSubmit={handleSendOtp}
                   className="space-y-4"
-                  style={{
-                    animation: shakeForm
-                      ? "ca-shake 0.4s ease"
-                      : "ca-fade-in 0.25s both",
-                  }}
+                  style={{ animation: shakeForm ? "ca-shake 0.4s ease" : "ca-fade-in 0.25s both" }}
                 >
                   <div className="space-y-1.5">
-                    <Label
-                      htmlFor="phone"
-                      className="text-zinc-500 uppercase tracking-[0.12em] text-[12px]"
-                      style={{ fontWeight: 700 }}
-                    >
+                    <Label htmlFor="phone" className="text-zinc-500 uppercase tracking-[0.12em] text-[12px]" style={{ fontWeight: 700 }}>
                       Mobile Number
                     </Label>
                     <div className="relative group">
@@ -715,9 +573,7 @@ function LoginPageContent() {
                         }`}
                       >
                         <div className="flex items-center pl-4 pr-0 h-full shrink-0 select-none pointer-events-none">
-                          <span className="text-zinc-700 text-[15px]" style={{ fontWeight: 600 }}>
-                            +91
-                          </span>
+                          <span className="text-zinc-700 text-[15px]" style={{ fontWeight: 600 }}>+91</span>
                           <div className="ml-3 w-[1px] h-6 bg-zinc-300/80" />
                         </div>
                         <Input
@@ -777,16 +633,11 @@ function LoginPageContent() {
                   </Button>
                 </form>
               ) : step === "otp" ? (
-                /* OTP Step */
                 <form
                   key="otp-form"
                   onSubmit={handleVerifyOtp}
                   className="space-y-5"
-                  style={{
-                    animation: shakeOtp
-                      ? "ca-shake 0.4s ease"
-                      : "ca-fade-in 0.25s both",
-                  }}
+                  style={{ animation: shakeOtp ? "ca-shake 0.4s ease" : "ca-fade-in 0.25s both" }}
                 >
                   {resendSuccess && (
                     <div
@@ -807,8 +658,7 @@ function LoginPageContent() {
                       </Label>
                       {otpAttempts > 0 && otpAttempts < MAX_OTP_ATTEMPTS && (
                         <span className="text-red-400 text-[10px]" style={{ fontWeight: 600 }}>
-                          {MAX_OTP_ATTEMPTS - otpAttempts} attempt
-                          {MAX_OTP_ATTEMPTS - otpAttempts > 1 ? "s" : ""} left
+                          {MAX_OTP_ATTEMPTS - otpAttempts} attempt{MAX_OTP_ATTEMPTS - otpAttempts > 1 ? "s" : ""} left
                         </span>
                       )}
                     </div>
@@ -828,9 +678,7 @@ function LoginPageContent() {
                               newOtp[index] = val;
                               const joined = newOtp.join("");
                               setOtp(joined);
-                              if (val && index < 5) {
-                                otpInputRefs.current[index + 1]?.focus();
-                              }
+                              if (val && index < 5) otpInputRefs.current[index + 1]?.focus();
                               if (joined.replace(/\s/g, "").length === 6) {
                                 setTimeout(() => {
                                   const form = otpInputRefs.current[0]?.closest("form");
@@ -846,10 +694,7 @@ function LoginPageContent() {
                           }}
                           onPaste={(e) => {
                             e.preventDefault();
-                            const pasted = e.clipboardData
-                              .getData("text")
-                              .replace(/\D/g, "")
-                              .slice(0, 6);
+                            const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
                             if (pasted) {
                               setOtp(pasted);
                               const focusIdx = Math.min(pasted.length, 5);
@@ -863,31 +708,22 @@ function LoginPageContent() {
                             }
                           }}
                           className={`w-full h-13 text-center text-xl bg-white border rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-zinc-900 ${
-                            otpError
-                              ? "border-red-300 bg-red-50/30"
-                              : otp[index]
-                                ? "border-blue-300"
-                                : "border-zinc-200"
+                            otpError ? "border-red-300 bg-red-50/30" : otp[index] ? "border-blue-300" : "border-zinc-200"
                           } ${otpAttempts >= MAX_OTP_ATTEMPTS ? "opacity-50 cursor-not-allowed" : ""}`}
                           style={{ fontFamily: "Inter, sans-serif" }}
                           autoFocus={index === 0}
-                          ref={(el) => {
-                            otpInputRefs.current[index] = el;
-                          }}
+                          ref={(el) => { otpInputRefs.current[index] = el; }}
                         />
                       ))}
                     </div>
                     {otpError && (
                       <div className="flex items-center gap-1.5 mt-2" style={{ animation: "ca-fade-in-up 0.2s both" }}>
                         <AlertCircle className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                        <p className="text-red-500 text-[11px]" style={{ fontWeight: 500 }}>
-                          {otpError}
-                        </p>
+                        <p className="text-red-500 text-[11px]" style={{ fontWeight: 500 }}>{otpError}</p>
                       </div>
                     )}
                   </div>
 
-                  {/* Progress bar */}
                   <div className="flex gap-1">
                     {[0, 1, 2, 3, 4, 5].map((i) => (
                       <div
@@ -919,11 +755,7 @@ function LoginPageContent() {
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
-                      onClick={() => {
-                        setStep("phone");
-                        setOtp("");
-                        setResendSuccess(false);
-                      }}
+                      onClick={() => { setStep("phone"); setOtp(""); setResendSuccess(false); }}
                       className="text-[12px] text-zinc-500 hover:text-blue-600 underline underline-offset-2 decoration-zinc-300 hover:decoration-blue-400 transition-all cursor-pointer"
                       style={{ fontWeight: 600 }}
                     >
@@ -931,26 +763,18 @@ function LoginPageContent() {
                     </button>
                     {resendCountdown > 0 ? (
                       <span className="text-[12px] text-zinc-400" style={{ fontWeight: 500 }}>
-                        Resend in{" "}
-                        <span className="text-zinc-600 tabular-nums" style={{ fontWeight: 700 }}>
-                          {resendCountdown}s
-                        </span>
+                        Resend in <span className="text-zinc-600 tabular-nums" style={{ fontWeight: 700 }}>{resendCountdown}s</span>
                       </span>
                     ) : (
                       <button
                         type="button"
                         className="flex items-center gap-1.5 text-[12px] text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all cursor-pointer"
-                        style={{
-                          fontWeight: 600,
-                          animation: "ca-fade-in-scale 0.3s cubic-bezier(0.22, 1, 0.36, 1) both",
-                        }}
+                        style={{ fontWeight: 600, animation: "ca-fade-in-scale 0.3s cubic-bezier(0.22, 1, 0.36, 1) both" }}
                         onClick={handleResendOtp}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 2v6h-6" />
-                          <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-                          <path d="M3 22v-6h6" />
-                          <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+                          <path d="M21 2v6h-6" /><path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+                          <path d="M3 22v-6h6" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
                         </svg>
                         Resend OTP
                       </button>
@@ -958,7 +782,6 @@ function LoginPageContent() {
                   </div>
                 </form>
               ) : (
-                /* Success state */
                 <div
                   key="otp-success-state"
                   className="flex flex-col items-center py-6 gap-4"
@@ -970,44 +793,29 @@ function LoginPageContent() {
                   >
                     <CheckCircle2 className="w-8 h-8 text-blue-600" />
                   </div>
-                  <p className="text-zinc-500 text-[13px]" style={{ fontWeight: 500 }}>
-                    Verified successfully
-                  </p>
+                  <p className="text-zinc-500 text-[13px]" style={{ fontWeight: 500 }}>Verified successfully</p>
                   <div className="flex items-center gap-2 text-zinc-400">
                     <span className="animate-spin w-4 h-4 border-2 border-zinc-200 border-t-blue-500 rounded-full" />
-                    <span className="text-[12px]" style={{ fontWeight: 500 }}>
-                      Loading your workspace...
-                    </span>
+                    <span className="text-[12px]" style={{ fontWeight: 500 }}>Loading your workspace...</span>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Security strip */}
             <div
               className="mt-6 flex flex-col items-center gap-3"
-              style={{
-                fontFamily: "Inter, sans-serif",
-                animation: "ca-fade-in-up 0.5s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
-              }}
+              style={{ fontFamily: "Inter, sans-serif", animation: "ca-fade-in-up 0.5s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both" }}
             >
               <div className="w-full h-px bg-zinc-300" />
               <p className="text-[10.5px] leading-relaxed text-center text-zinc-400 text-[12px]">
                 By continuing, you agree to our{" "}
-                <span className="text-zinc-500 underline underline-offset-2 cursor-pointer hover:text-blue-600 transition-colors">
-                  privacy policy
-                </span>{" "}
-                and{" "}
-                <span className="text-zinc-500 underline underline-offset-2 cursor-pointer hover:text-blue-600 transition-colors">
-                  terms of use
-                </span>
+                <span className="text-zinc-500 underline underline-offset-2 cursor-pointer hover:text-blue-600 transition-colors">privacy policy</span>
+                {" "}and{" "}
+                <span className="text-zinc-500 underline underline-offset-2 cursor-pointer hover:text-blue-600 transition-colors">terms of use</span>
               </p>
               <div className="flex items-center gap-1.5 bg-zinc-100/80 rounded-full px-3.5 py-1.5">
                 <Lock size={10} className="text-zinc-400" />
-                <span
-                  className="text-[9.5px] uppercase tracking-[0.14em] text-zinc-400"
-                  style={{ fontWeight: 600 }}
-                >
+                <span className="text-[9.5px] uppercase tracking-[0.14em] text-zinc-400" style={{ fontWeight: 600 }}>
                   End-to-End Encrypted
                 </span>
               </div>

@@ -2,7 +2,7 @@
  * authMiddleware.ts
  *
  * Responsibility: Authentication gate — answers the question
- * 
+ * "is this user allowed to be here at all?"
  *
  * This is the first middleware in the chain. It runs before
  * role checks or route protection. It only cares about one
@@ -22,8 +22,6 @@
  *   null                   → authenticated, pass to next middleware
  */
 
-
-
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
@@ -33,7 +31,6 @@ function startsWithAny(pathname: string, prefixes: string[]): boolean {
   return prefixes.some((prefix) => pathname.startsWith(prefix));
 }
 
-
 export function authMiddleware(
   req: NextRequest,
   isLoggedIn: boolean,
@@ -41,16 +38,16 @@ export function authMiddleware(
   const { pathname } = req.nextUrl;
   const isPublicPage = startsWithAny(pathname, PUBLIC_ROUTES);
 
- 
+  // Not logged in and trying to access a protected page
   if (!isLoggedIn && !isPublicPage) {
     return NextResponse.redirect(new URL("/auth/login", req.nextUrl));
   }
 
-
+  // Not logged in but on a public page — allow through
   if (!isLoggedIn) {
     return NextResponse.next();
   }
 
-
+  // Logged in — pass to next middleware
   return null;
 }
