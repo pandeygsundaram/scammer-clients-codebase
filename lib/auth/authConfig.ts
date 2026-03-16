@@ -48,9 +48,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (!payload?.success) return null;
 
           const profile = payload.data.profile_data || {};
-          const isNewUser = payload.data?.is_new_user === true;
 
-          // Determine role at authorize time so it is always correct
+          // is_new_user from verify endpoint is unreliable —
+          // use it as a hint but also check if profile has no account_type
+          // because sometimes the verify endpoint returns false even for new users
+          const isNewUserFromPayload = payload.data?.is_new_user === true;
+          const hasNoAccountType = !profile?.account_type?.length;
+
+          // A user is genuinely new if the backend says so OR
+          // if they have no account_type set yet (most reliable signal)
+          const isNewUser = isNewUserFromPayload || hasNoAccountType;
+
+          // Determine role from profile
           let role = "USER";
           if (profile?.is_superuser) {
             role = "ADMIN";
@@ -60,13 +69,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             role = profile.user_type;
           }
 
-          // New users have no account_type yet — mark explicitly
-          // so the login page routes them to /onboarding, not by role
+          // isNewUser overrides everything — even superuser/admin
+          // A new user must complete onboarding before accessing any dashboard
           if (isNewUser) {
             role = "NEW_USER";
           }
 
-          console.log("✅ authorize:", { isNewUser, role, profile });
+          console.log("✅ authorize:", {
+            isNewUserFromPayload,
+            hasNoAccountType,
+            isNewUser,
+            role,
+            isSuperuser: profile?.is_superuser,
+            accountType: profile?.account_type,
+          });
 
           return {
             id: profile.id,
@@ -95,29 +111,44 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.accessToken = (user as any).accessToken;
         token.refreshToken = (user as any).refreshToken;
         token.profile = (user as any).profile;
-        token.isNewUser = (user as any).isNewUser;
-        // Use the role already computed in authorize
-        token.role = (user as any).role;
+        token.isNewUser = (user as any).isNewUser ?? false;
+        token.role = (user as any).role ?? "USER";
+
+        console.log("🔑 JWT initial login:", {
+          role: token.role,
+          isNewUser: token.isNewUser,
+        });
       }
 
-      // Session update (e.g. after onboarding completes)
       if (trigger === "update") {
-        if (session?.profile) {
-          token.profile = session.profile;
-        }
-        if (session?.userProfile) {
-          token.profile = session.userProfile;
-          // Re-derive role from updated profile after onboarding
-          const profile = session.userProfile || {};
-          if (profile?.is_superuser) {
-            token.role = "ADMIN";
-          } else if (profile?.account_type?.length) {
-            token.role = profile.account_type[0].name;
-          } else if (profile?.user_type) {
-            token.role = profile.user_type;
+        // Onboarding complete — update role and clear isNewUser
+        // Only fires when updateSession({ onboardingComplete: true, userProfile: ... })
+        // is explicitly called from an onboarding page
+        if (session?.onboardingComplete === true) {
+          if (session?.userProfile) {
+            token.profile = session.userProfile;
+            const profile = session.userProfile || {};
+            if (profile?.is_superuser) {
+              token.role = "ADMIN";
+            } else if (profile?.account_type?.length) {
+              token.role = profile.account_type[0].name;
+            } else if (profile?.user_type) {
+              token.role = profile.user_type;
+            }
           }
-          // Clear isNewUser once they have completed onboarding
+          // Only clear isNewUser after onboarding explicitly completes
           token.isNewUser = false;
+          console.log("🔄 JWT onboarding complete:", {
+            role: token.role,
+            isNewUser: token.isNewUser,
+          });
+        }
+
+        // Profile-only update (sidebar refresh, settings, etc.)
+        // Never touches isNewUser or role — preserves new user state
+        if (session?.userProfile && !session?.onboardingComplete) {
+          token.profile = session.userProfile;
+          console.log("🔄 JWT profile update only — isNewUser preserved:", token.isNewUser);
         }
       }
 
@@ -128,12 +159,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
-        (session.user as any).isNewUser = token.isNewUser;
+        (session.user as any).isNewUser = token.isNewUser === true;
       }
 
       (session as any).accessToken = token.accessToken;
       (session as any).refreshToken = token.refreshToken;
       (session as any).profile = token.profile;
+
+      console.log("📦 Session callback:", {
+        role: session.user?.role,
+        isNewUser: (session.user as any)?.isNewUser,
+      });
 
       return session;
     },

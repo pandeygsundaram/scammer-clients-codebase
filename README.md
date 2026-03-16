@@ -80,67 +80,165 @@ Refer to `auth.ts`, `lib/db/db.ts`, and any files under `lib/api/` for the exact
 
 ---
 
-## Project Structure
+## Complete Folder Structure
 
-This repository does **not** use a `src/` folder; app code lives directly at the root.
+This repository does **not** use a `src/` directory. All app code is organized from the root.
 
 ```text
 screenplay-assistant/
-├── app/                      # Next.js App Router routes and layouts
-│   ├── (auth)/               # Authentication & onboarding flows
-│   ├── (agency)/             # Agency-facing marketing & media tools
-│   ├── cast-crew/            # Cast & crew app entry points
-│   ├── magazines/            # Magazine-specific flows
-│   └── api/                  # Route handlers (Next.js API routes)
-│
-├── components/               # Reusable UI and feature components
-│   ├── ui/                   # Design‑system primitives (buttons, inputs, etc.)
-│   ├── layout/               # Global layout & navigation components
-│   ├── workspace/            # Workspace modules (posters, hoardings, etc.)
-│   ├── auditions/            # Audition & talent database UI
-│   ├── cast-crew/            # Cast & crew specific components
-│   └── ...                   # Other feature‑oriented component folders
-│
-├── shared/                   # Shared components and utilities across surfaces
-│   ├── components/           # Generic shared UI pieces
-│   └── lib/                  # Shared client helpers (API client, store, etc.)
-│
-├── lib/                      # Domain logic, API wrappers, and utilities
-│   ├── api/                  # Client‑side API helpers (pricing, media, etc.)
-│   ├── db/                   # Database connection and Drizzle integration
-│   ├── movies/               # Movie‑related helpers
-│   └── screenplay/           # Screenplay utilities and types
-│
-├── contexts/                 # React context providers (cart, comparison, etc.)
-├── hooks/                    # Custom React hooks
-├── types/                    # Global TypeScript types (ads, billboards, transit)
-├── drizzle/                  # Drizzle ORM migrations and metadata
-├── public/                   # Static assets (icons, images, logos)
-├── Admin/                    # Admin-only UI entry points
-├── .github/workflows/        # CI configuration
-├── auth.ts                   # NextAuth / auth configuration
-├── middleware.ts             # Next.js middleware (auth, routing, etc.)
-├── package.json
-├── tsconfig.json
+├── Admin/                             # Admin dashboard entry surface
+├── app/                               # Next.js App Router (routes, layouts, API handlers)
+│   ├── (agency)/
+│   │   └── marketing/                 # Agency-facing marketing route group
+│   ├── (auth)/
+│   │   ├── auth/                      # Auth pages in route group
+│   │   └── onboarding/                # Onboarding flows in route group
+│   ├── (producer)/
+│   │   ├── audition/                  # Producer audition routes
+│   │   ├── breakdown/                 # Producer breakdown routes
+│   │   └── layout.tsx                 # Producer-specific layout
+│   ├── api/                           # Server route handlers
+│   │   ├── auth/                      # NextAuth and auth utility endpoints
+│   │   ├── image-proxy/               # Image proxy endpoint
+│   │   ├── otp/                       # OTP send/verify endpoints
+│   │   ├── razorpay/                  # Payment endpoints
+│   │   └── settings/                  # Settings persistence endpoints
+│   ├── __tests__/                     # App-level tests
+│   │   ├── components/
+│   │   └── lib/
+│   ├── cast-crew/                     # Cast & crew app routes
+│   ├── censor/                        # Censor flow routes
+│   ├── magazines/                     # Magazine route surface
+│   ├── movies/                        # Movies dashboard and creation
+│   ├── newspaper/                     # Newspaper route surface
+│   ├── onboarding-old/                # Legacy onboarding flow
+│   ├── order-summary/                 # Checkout/order summary flow
+│   ├── pricing/                       # Pricing pages
+│   ├── radio-ad/                      # Radio ad pages
+│   ├── script/                        # Script routes and nested workflows
+│   ├── settings/                      # User/workspace settings pages
+│   ├── subscription-success/          # Payment success route
+│   ├── tv/                            # TV route surface
+│   ├── globals.css                    # Global styles
+│   ├── layout.tsx                     # Root app layout
+│   └── page.tsx                       # Main landing page
+├── certificates/                      # Certificate-related files/assets
+├── components/                        # Feature and shared React components
+│   ├── ui/                            # UI primitives (buttons, dialogs, inputs, etc.)
+│   ├── layout/                        # App shell, nav, and layout components
+│   ├── workspace/                     # Workspace feature components
+│   ├── auditions/                     # Audition UI blocks
+│   ├── cast-crew/                     # Cast & crew components
+│   ├── hoarding/                      # Hoarding feature components
+│   ├── magazines/                     # Magazine feature components
+│   ├── movies/                        # Movie feature components
+│   ├── newspaper/                     # Newspaper feature components
+│   ├── paid-ads/                      # Paid ad feature components
+│   ├── posters/                       # Poster tools and builders
+│   ├── radio/                         # Radio feature components
+│   ├── scriptwriting/                 # Scriptwriting UI components
+│   ├── social-media/                  # Social media feature components
+│   ├── transit-media/                 # Transit media feature components
+│   ├── tv/                            # TV feature components
+│   ├── webportal/                     # Web portal feature components
+│   ├── RouteTracker.tsx               # Last-route tracking helper component
+│   ├── SessionProvider.tsx            # Session provider wrapper
+│   └── SvgIcon.tsx                    # SVG icon abstraction
+├── contexts/                          # React context state containers
+│   ├── AuthContext.tsx
+│   ├── CartContext.tsx
+│   ├── CompareContext.tsx
+│   ├── LayoutContext.tsx
+│   ├── NewspaperContext.tsx
+│   ├── RadioCompareContext.tsx
+│   ├── SavedContext.tsx
+│   ├── ThemeContext.tsx
+│   ├── TVCompareContext.tsx
+│   └── UserProfileContext.tsx
+├── drizzle/                           # Database migrations (SQL) and metadata
+│   ├── meta/
+│   └── 000*.sql
+├── hooks/                             # Custom React hooks used across features
+├── lib/                               # Domain utilities, API clients, db and server helpers
+│   ├── api/                           # Client/server API wrappers by domain
+│   ├── auth/                          # Auth helper logic
+│   ├── breakdown/                     # Breakdown domain logic
+│   ├── db/                            # Drizzle db setup and queries
+│   ├── middleware/                    # Middleware utility helpers
+│   ├── movies/                        # Movie domain utilities
+│   ├── screenplay/                    # Screenplay domain utilities
+│   ├── scripts/                       # Script-related helper logic
+│   ├── transformers/                  # Data transform mappers
+│   ├── utils/                         # Additional utility modules
+│   ├── apiRoutes.ts                   # API route constants/helpers
+│   ├── products.ts                    # Product definitions/configs
+│   ├── sidebarIcons.ts                # Sidebar icon maps
+│   └── utils.ts                       # Generic utility exports
+├── public/                            # Static assets served by Next.js
+│   ├── after-login/
+│   ├── assets/
+│   ├── hoarding/
+│   ├── icons/
+│   ├── script/
+│   └── sidebar-producer/
+├── scripts/                           # Local automation/util scripts
+├── shared/                            # Shared cross-surface code (components/store/types)
+│   ├── components/
+│   ├── lib/
+│   ├── store/
+│   └── types/
+├── types/                             # Global TypeScript model/type definitions
+├── .github/                           # CI/CD and repository automation
+├── auth.ts                            # NextAuth main configuration
+├── middleware.ts                      # Route protection and request middleware
+├── drizzle.config.ts                  # Drizzle migration config
+├── next.config.mjs                    # Next.js runtime/build config
+├── postcss.config.mjs                 # PostCSS config
+├── eslint.config.mjs                  # ESLint config
+├── vitest.config.ts                   # Vitest config
+├── vitest.setup.ts                    # Test setup hooks
+├── package.json                       # Scripts and dependency manifest
+├── tsconfig.json                      # TypeScript config
 └── README.md
 ```
 
 ---
 
-## Key Feature Areas
+## What Lives Where (Developer Guide)
 
-- **Onboarding & Accounts**: flows under `app/(auth)/onboarding/*` and services in `lib/api/accountServices.ts`.
-- **Media & Campaign Tools**: hoardings, posters, transit, and paid‑ads tooling under `components/workspace/*` and `app/(agency)/marketing/*`.
-- **Auditions & Talent DB**: audition creation and talent management under `components/auditions/*`.
-- **Cast & Crew Portal**: UI and settings for cast/crew under `app/cast-crew` and `components/cast-crew/*`.
+- **Routes and pages**: all URL paths are defined in `app/` (App Router).
+- **Route groups**: `app/(auth)`, `app/(agency)`, and `app/(producer)` organize role-based sections without affecting URL paths.
+- **API endpoints**: server handlers are in `app/api/*/route.ts`.
+- **Feature UI**: place reusable feature components in `components/<feature>/`.
+- **Cross-feature UI primitives**: keep low-level, reusable UI in `components/ui/`.
+- **Business/domain logic**: use `lib/` modules (`lib/api`, `lib/db`, `lib/screenplay`, etc.) for non-UI logic.
+- **Global/client state**: React context providers live in `contexts/`.
+- **Reusable logic hooks**: custom hooks live in `hooks/`.
+- **Type contracts**: shared TypeScript interfaces/types live in `types/` and `shared/types/`.
+- **DB schema history**: SQL migrations are in `drizzle/`.
+- **Static files**: images/icons/public assets go in `public/`.
 
-Explore the `app/` and `components/workspace/` directories to understand how routes compose with feature modules.
+---
+
+## New Developer Onboarding Path
+
+Use this order to understand the codebase quickly:
+
+1. Start at `app/layout.tsx` and `app/page.tsx` to understand app-wide providers and initial flow.
+2. Open `middleware.ts` and `auth.ts` to understand route protection and authentication.
+3. Inspect route groups in `app/(auth)`, `app/(agency)`, and `app/(producer)` based on the area you are working on.
+4. Trace feature UI in `components/<feature>/` and the matching logic in `lib/<domain>/`.
+5. Check shared state dependencies in `contexts/` and helper hooks in `hooks/`.
+6. For API-backed features, map calls from `lib/api/*` to handlers in `app/api/*`.
+7. For data-model changes, review `types/` and Drizzle migrations in `drizzle/`.
+8. Run tests and inspect existing cases in `app/__tests__/` before adding or refactoring features.
 
 ---
 
 ## Development Notes
 
-- Use **TypeScript** strictly; prefer typed utilities in `types/` and `lib/`.
-- Keep shared building blocks in `components/ui/` and `shared/components/` instead of duplicating styles.
-- Prefer colocating feature‑specific components and APIs under the relevant feature folder (e.g. `components/workspace/posters` with `lib/api/posters`).
+- Use **TypeScript** strictly and reuse types from `types/` and `shared/types/`.
+- Prefer adding shared primitives to `components/ui/` instead of duplicating styles.
+- Keep feature-specific code close together: route in `app/`, UI in `components/`, and logic in `lib/`.
+- Add or update tests in `app/__tests__/` whenever you introduce business-critical behavior.
 

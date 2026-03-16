@@ -14,33 +14,23 @@ export default async function ScriptPage({
   params: Promise<{ id: string }>;
 }) {
   const session = await auth();
-  const user = session?.user;
+  const user = session!.user;
 
-  if (!user) {
-    redirect("/auth/login");
-  }
   const { id } = await params;
   const movies = await getMovieById(id);
   const movie = Array.isArray(movies) ? movies[0] : movies;
   if (!movie) return notFound();
 
-  // fetch screenplays for this movie
   const screenplays = await getAllScreenplays({ movieId: id });
 
-  // If we have screenplays, redirect to the most recently-updated one
   if (screenplays && screenplays.length > 0) {
-    // assume server returns screenplays ordered by updated_at desc; fall back to finding the latest
     const latest = Array.isArray(screenplays) ? screenplays[0] : screenplays;
-    const latestId = latest.id;
-    if (latestId) {
-      redirect(`/script/${latestId}/write`);
-    }
+    if (latest.id) redirect(`/script/${latest.id}/write`); // ✅ business logic redirect, not auth
   }
 
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
       <ScriptSidebar active="Script Writing" />
-
       <div className="flex-1 flex flex-col md:ml-54">
         <ScriptTopbar
           name={user.name!}
@@ -49,7 +39,6 @@ export default async function ScriptPage({
           movieId={movies[0].id}
         />
         <ScriptIntro movieId={id} />
-
         {screenplays && screenplays.length > 0 ? (
           <div className="w-full mx-auto mt-6 p-8 sm:px-6 lg:px-8">
             <div className="bg-white shadow sm:rounded-lg p-4">
@@ -62,7 +51,6 @@ export default async function ScriptPage({
                 </p>
               </div>
               <div className="p-4">
-                {/* Header row (title+version left, timestamp right) */}
                 <div className="px-3 py-2 text-xs text-gray-500 uppercase tracking-wider">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
@@ -72,7 +60,6 @@ export default async function ScriptPage({
                     <div className="font-medium">Updated</div>
                   </div>
                 </div>
-
                 <ul className="divide-y divide-gray-100 mt-2">
                   {screenplays.map((sp: Screenplay) => (
                     <li key={sp.id} className="hover:bg-gray-50">
@@ -82,9 +69,7 @@ export default async function ScriptPage({
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4">
-                            <div className="text-sm text-gray-900">
-                              {sp.title}
-                            </div>
+                            <div className="text-sm text-gray-900">{sp.title}</div>
                             <div className="text-sm text-gray-700">
                               v{sp.version ?? 1}
                             </div>
@@ -99,9 +84,7 @@ export default async function ScriptPage({
                 </ul>
               </div>
             </div>
-            <br />
-            <br />
-            <br />
+            <br /><br /><br />
           </div>
         ) : null}
       </div>

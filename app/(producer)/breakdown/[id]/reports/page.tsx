@@ -2,7 +2,7 @@ import BreakdownTopbar from "@/components/breakdown/breakdown_topbar";
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from "@/lib/screenplay/screenplay";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import {
   getElementsWithScenes,
   getElementCategories,
@@ -10,26 +10,21 @@ import {
 } from "@/lib/breakdown/breakdown";
 import ReportsTable from "@/components/breakdown/Reports";
 
-export default async function ElementsPage({
+export default async function ReportsPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const session = await auth();
-  const user = session?.user;
+  const user = session!.user;
 
-  if (!user) {
-    redirect("/auth/login");
-  }
   const { id } = await params;
   const movies = await getMovieById(id);
   const movie = Array.isArray(movies) ? movies[0] : movies;
   if (!movie) return notFound();
 
   const screenplays = await getAllScreenplays({ movieId: id });
-
   const screenplayId = await getScreenplayIdWithBreakdown(id);
-
   const activeScreenplayId =
     screenplayId ||
     (Array.isArray(screenplays) && screenplays.length > 0
@@ -42,7 +37,7 @@ export default async function ElementsPage({
         <BreakdownTopbar
           name={user.name!}
           projectName={movie.projectName}
-          pageName="Elements"
+          pageName="Reports"
           movieId={movies[0].id}
         />
         <div className="p-6 text-sm text-gray-500">

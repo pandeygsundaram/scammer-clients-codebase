@@ -1,5 +1,3 @@
-// app/onboarding/content-acquisition/page.tsx 
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -25,116 +23,60 @@ export default function ContentAcquisitionPage() {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
 
   useEffect(() => {
-    const fetchContentServices = async () => {
+    const fetchServices = async () => {
       try {
         setIsLoading(true);
         setError(null);
-
-        const response = await accountServicesAPI.getAccountServices(
-          ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION,
-        );
-
+        const response = await accountServicesAPI.getAccountServices(ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION);
         if (response.status_code === 200 && response.data) {
-          const activeServices = response.data.filter(
-            (service) => service.is_active,
-          );
-          setServices(activeServices);
+          setServices(response.data.filter((s) => s.is_active));
         } else {
-          throw new Error(
-            response.message || "Failed to fetch content acquisition services",
-          );
+          throw new Error(response.message || "Failed to fetch content acquisition services");
         }
       } catch (err) {
-        console.error("Error fetching content acquisition services:", err);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load content acquisition services",
-        );
+        setError(err instanceof Error ? err.message : "Failed to load content acquisition services");
       } finally {
         setIsLoading(false);
       }
     };
-
-    fetchContentServices();
+    fetchServices();
   }, []);
 
   const toggleService = (serviceId: string) => {
     setSelectedServices((prev) =>
-      prev.includes(serviceId)
-        ? prev.filter((id) => id !== serviceId)
-        : [...prev, serviceId],
+      prev.includes(serviceId) ? prev.filter((id) => id !== serviceId) : [...prev, serviceId],
     );
   };
 
   const handleNext = async () => {
     if (selectedServices.length === 0) return;
-
     setIsSaving(true);
-    const selectedServiceObjs = services.filter((s) =>
-      selectedServices.includes(s.id),
-    );
-
-    sessionStorage.setItem(
-      "selectedContentServices",
-      JSON.stringify(selectedServiceObjs),
-    );
 
     try {
       const token = localStorage.getItem("cineartery_auth_token");
+      if (!token) throw new Error("No authentication token found");
 
-      if (!token) {
-        throw new Error("No authentication token found");
-      }
+      await userProfileAPI.updateAccountServices(token, [ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION], selectedServices);
 
-      const accountTypeId = ACCOUNT_TYPE_IDS.CONTENT_ACQUISITION;
-      const serviceIds = selectedServices;
-
-      console.log("💾 Saving to backend:", { accountTypeId, serviceIds });
-
-      // 1. Save to backend
-      await userProfileAPI.updateAccountServices(
-        token,
-        [accountTypeId],
-        serviceIds,
-      );
-
-      console.log("✅ Backend save successful");
-
-      // 2. Fetch updated profile
-      console.log("🔄 Fetching updated profile...");
       const updatedProfile = await userProfileAPI.getProfile(token);
-      console.log("✅ Updated profile received:", updatedProfile.data);
 
-      // 3. Update session
       if (updateSession) {
-        console.log("🔄 Updating session...");
         await updateSession({
-          ...session,
+          onboardingComplete: true,
           userProfile: updatedProfile.data,
         });
-        console.log("✅ Session updated");
-
-        // Wait for session to persist
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise((r) => setTimeout(r, 500));
       }
 
-      // 4. Mark complete
       sessionStorage.setItem("onboardingCompleted", "true");
       sessionStorage.setItem("isNewUser", "false");
 
-      console.log("✅ Onboarding complete, redirecting to dashboard");
-
-      // 5. Redirect
-      window.location.href = "/";
-    } catch (error) {
-      console.error("❌ Error during onboarding:", error);
+      // Route to marketing as content acquisition uses the same dashboard
+      window.location.href = "/marketing/settings?initial=true&next=/marketing/newspaper";
+    } catch (err) {
+      console.error("❌ Error during onboarding:", err);
       setIsSaving(false);
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to complete onboarding. Please try again.",
-      );
+      setError(err instanceof Error ? err.message : "Failed to complete onboarding. Please try again.");
     }
   };
 
@@ -145,19 +87,13 @@ export default function ContentAcquisitionPage() {
     >
       <div className="w-full max-w-3xl">
         <div className="mb-8">
-          <h1 className="text-white text-2xl font-semibold mb-2">
-            Set up your Content Acquisition profile
-          </h1>
+          <h1 className="text-white text-2xl font-semibold mb-2">Set up your Content Acquisition profile</h1>
           <p className="text-blue-100 text-sm flex items-start gap-2">
-            Tell us what you offer so producers can reach you easily. You may
-            update or add more platforms anytime.
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">
-              ?
-            </span>
+            Tell us what you offer so producers can reach you easily. You may update or add more platforms anytime.
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 text-xs flex-shrink-0 mt-0.5">?</span>
           </p>
         </div>
 
-        {/* Error Alert */}
         {error && !isLoading && (
           <div className="mb-6 bg-red-50 border-2 border-red-200 rounded-2xl p-4 flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
@@ -165,22 +101,15 @@ export default function ContentAcquisitionPage() {
               <h4 className="font-semibold text-red-900 mb-1">Error</h4>
               <p className="text-sm text-red-700">{error}</p>
             </div>
-            <button
-              onClick={() => setError(null)}
-              className="text-red-400 hover:text-red-600 transition-colors"
-            >
-              ✕
-            </button>
+            <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600">✕</button>
           </div>
         )}
 
         {isLoading && (
           <div className="bg-white rounded-3xl p-12 shadow-2xl">
             <div className="flex flex-col items-center justify-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-              <p className="text-gray-600">
-                Loading content acquisition services...
-              </p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4" />
+              <p className="text-gray-600">Loading content acquisition services...</p>
             </div>
           </div>
         )}
@@ -196,28 +125,18 @@ export default function ContentAcquisitionPage() {
                     onClick={() => toggleService(service.id)}
                     disabled={isSaving}
                     className={`relative flex items-start justify-between p-5 rounded-2xl border-2 transition-all duration-200 text-left ${
-                      isSelected
-                        ? "bg-white border-white shadow-xl"
-                        : "bg-white/95 border-white/50 hover:border-white hover:shadow-lg"
+                      isSelected ? "bg-white border-white shadow-xl" : "bg-white/95 border-white/50 hover:border-white hover:shadow-lg"
                     } ${isSaving ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     <div className="flex-1 pr-3">
-                      <h3 className="font-semibold text-gray-900 mb-1">
-                        {service.name}
-                      </h3>
+                      <h3 className="font-semibold text-gray-900 mb-1">{service.name}</h3>
                       <p className="text-xs text-gray-600 leading-relaxed">
-                        {service.tags.length > 0
-                          ? formatServiceTags(service.tags)
-                          : "No additional details"}
+                        {service.tags.length > 0 ? formatServiceTags(service.tags) : "No additional details"}
                       </p>
                     </div>
-                    <div
-                      className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
-                        isSelected
-                          ? "bg-blue-500 border-blue-500"
-                          : "bg-white border-gray-300"
-                      }`}
-                    >
+                    <div className={`flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
+                      isSelected ? "bg-blue-500 border-blue-500" : "bg-white border-gray-300"
+                    }`}>
                       {isSelected && <Check className="w-4 h-4 text-white" />}
                     </div>
                   </button>
@@ -227,9 +146,7 @@ export default function ContentAcquisitionPage() {
 
             {services.length === 0 && (
               <div className="bg-white rounded-3xl p-12 shadow-2xl text-center">
-                <p className="text-gray-600">
-                  No content acquisition services available
-                </p>
+                <p className="text-gray-600">No content acquisition services available</p>
               </div>
             )}
 
@@ -248,15 +165,9 @@ export default function ContentAcquisitionPage() {
                 className="px-6 py-2.5 bg-white hover:bg-gray-100 disabled:bg-white/50 disabled:cursor-not-allowed text-blue-600 rounded-xl font-medium transition-colors flex items-center gap-2"
               >
                 {isSaving ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                    Saving...
-                  </>
+                  <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600" />Saving...</>
                 ) : (
-                  <>
-                    Complete Profile
-                    <ChevronRight className="w-4 h-4" />
-                  </>
+                  <>Complete Profile<ChevronRight className="w-4 h-4" /></>
                 )}
               </button>
             </div>
