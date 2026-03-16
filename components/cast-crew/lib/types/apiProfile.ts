@@ -44,8 +44,7 @@ export interface ApiUserAccountResponse {
   company_statistics: unknown[];
   profile_out_line: string | null;
   physical_attribute: ApiPhysicalAttribute | null;
-  cast_experiences?: ApiCastExperiences | null;
-  crew_experiences?: any | null;
+  experience: ApiCastExperiences | null;
   union: ApiUnion | null;
   qualification: unknown[];
   skills: ApiSkills | null;
@@ -95,9 +94,12 @@ export interface ApiPhysicalAttribute {
   [key: string]: any;
 }
 export interface ApiCastExperiences {
-  id: string;
+  id?: string;
   experience_level: string;
-  acting_level: unknown;
+  acting_level: {
+    name: string;
+    experience: string;
+  }[];
   total_experience: number;
   key_skills: string | null;
 }
@@ -127,7 +129,7 @@ export interface ApiCertificates {
   id: string;
   certification: unknown[];
   license: string;
-  passport: string;
+  // passport: string;
 }
 export interface ApiDocument {
   id: string;

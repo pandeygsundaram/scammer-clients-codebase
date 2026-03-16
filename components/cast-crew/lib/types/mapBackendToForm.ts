@@ -76,6 +76,11 @@ export function mapBaseFromBackend(
     pincode: api.pincode ?? "",
     about_user: api.about_user ?? "",
 
+    experience: api.experience ?? null,
+
+    // Gallery
+    gallery: api.gallery ?? [],
+
     qualification: Array.isArray(api.qualification)
       ? (api.qualification as any)
       : [],
@@ -157,34 +162,26 @@ export function mapBackendToCastForm(
 
     playing_age_min: api.playing_age_min ?? 0,
     playing_age_max: api.playing_age_max ?? 0,
-
     ethnicity: api.ethnicity?.id ?? "",
-
     physical_attribute: {
-      height: physical.height ?? 0,
-      weight: physical.weight ?? 0,
-
+      height: physical.height ?? "",
+      weight: physical.weight ?? "",
       body_type: physical.body_type?.id ?? "",
       complexion: physical.complexion?.id ?? "",
       eye_color: physical.eye_color?.id ?? "",
       hair_color: physical.hair_color?.id ?? "",
       hair_length: physical.hair_length?.id ?? "",
       hair_type: physical.hair_type?.id ?? "",
-
       has_costume_details: Boolean(physical.has_costume_details),
-
       visible_tatoo: physical.visible_tatoo ?? "no",
       piercing: physical.piercing ?? "none",
 
-      chest: physical.chest ?? 0,
-      waist: physical.waist ?? 0,
-      hips: physical.hips ?? 0,
-      shoe_size: physical.shoe_size ?? 0,
+      chest: physical.chest ?? "",
+      waist: physical.waist ?? "",
+      hips: physical.hips ?? "",
+      shoe_size: physical.shoe_size ?? "",
       clothing_size: physical.clothing_size ?? "",
     },
-
-    cast_experiences: api.cast_experiences ?? [],
-    gallery: api.gallery ?? [],
   };
 }
 
@@ -197,7 +194,7 @@ export function mapBackendToCrewForm(
   return {
     ...empty,
     ...base,
-    crew_experiences: api.crew_experiences,
+
     software_experience: (api.skills?.software_experience ?? []).map(
       (s) => s.id,
     ),
@@ -206,9 +203,8 @@ export function mapBackendToCrewForm(
       certification: Array.isArray(certs?.certification)
         ? (certs.certification as string[])
         : [],
-      passport: certs?.passport ?? "",
+      // passport: certs?.passport ?? "",
       license: certs?.license ?? "",
     },
-    gallery: api.gallery,
   };
 }

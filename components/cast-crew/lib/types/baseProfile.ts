@@ -1,7 +1,10 @@
 "use client";
 
+import { ApiCastExperiences } from "./apiProfile";
+
 export interface BaseProfileFormData {
   // Basic Information
+  screen_name: string;
   user: {
     full_name: string;
     gender: string;
@@ -11,9 +14,7 @@ export interface BaseProfileFormData {
   };
 
   // Media
-  // images: File[];
-
-  screen_name: string;
+  images: File[];
   image: string;
   gallery: any[];
 
@@ -41,6 +42,8 @@ export interface BaseProfileFormData {
     language_skill: Array<{ name: string; experience: string }>;
     other_skills: string;
   };
+
+  experience: ApiCastExperiences | null;
 
   // Union Membership
   union_membership: {
