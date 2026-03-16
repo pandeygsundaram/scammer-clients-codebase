@@ -1,16 +1,10 @@
 import { auth } from "@/lib/auth/authConfig";
-import { redirect } from "next/navigation";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
-// import {Pricing} from "@/components/pricing/Pricing";
 
 export default async function OrderSummary() {
   const session = await auth();
-  const user = session?.user;
-
-  if (!user) {
-    redirect("/auth/login");
-  }
+  const user = session!.user;
 
   return (
     <div
@@ -24,7 +18,6 @@ export default async function OrderSummary() {
       }}
     >
       <Sidebar active="Pricing" />
-
       <div className="flex-1 flex flex-col md:ml-[216px]">
         <Topbar name={user.name!} />
         {/* <Pricing /> */}
