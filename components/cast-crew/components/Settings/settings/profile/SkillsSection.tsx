@@ -13,6 +13,7 @@ import type {
 import { CrewProfileFormData } from "@/components/cast-crew/lib/types/crewProfile";
 import { Separator } from "@/components/ui/separator";
 import { SkillSection } from "./SpecialSkills";
+import { api } from "@/shared/lib/api/client";
 
 type CastExperienceLevel = CastProfileFormData["cast_experiences"];
 type ActingSkillItem = { name: string; experience: string };
@@ -121,10 +122,17 @@ export function SkillsSection({
     setEducationType("film");
   };
 
-  const removeEducation = (index: number) => {
-    onFormDataChange({
-      qualification: formData.qualification.filter((_, i) => i !== index),
-    });
+  const removeEducation = async (id: string, index: number) => {
+    try {
+      console.log("RES IS: ");
+      const res = await api.delete(`/accounts/statistics/${id}/`);
+      console.log("RES IS: ", res);
+      onFormDataChange({
+        qualification: formData.qualification.filter((_, i) => i !== index),
+      });
+    } catch (error) {
+      console.error("Failed to delete education:", error);
+    }
   };
 
   const EXPERIENCE_LEVEL = {
@@ -280,7 +288,7 @@ export function SkillsSection({
                   </span>
                 </div>
                 <button
-                  onClick={() => removeEducation(idx)}
+                  onClick={() => removeEducation(edu.id, index)}
                   className="text-zinc-400 hover:text-red-500 p-1 transition-colors"
                 >
                   <X className="w-4 h-4" />

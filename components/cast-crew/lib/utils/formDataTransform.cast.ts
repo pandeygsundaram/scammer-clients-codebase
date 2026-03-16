@@ -75,11 +75,11 @@ export function transformCastProfileToFormData(
   });
 
   // Images (only append if files exist)
-  const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
+  // const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
 
-  newImages?.forEach((img, index) => {
-    data.append(`images[${index}]`, img.raw);
-  });
+  // newImages?.forEach((img, index) => {
+  //   data.append(`images[${index}]`, img.raw);
+  // });
 
   // Experience level (acting_level array)
   if (
