@@ -36,31 +36,43 @@ export function DocumentsSection({
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const mediaFiles = formData.gallery;
 
-  // const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-  //   const files = e.target.files;
-  //   if (files) {
-  //     const newFiles = Array.from(files);
-  //     onFormDataChange({
-  //       images: [...(formData as BaseProfileFormData).images, ...newFiles],
-  //     });
-  //   }
-  // };
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
 
-    if (files) {
-      const newFiles = Array.from(files).map((file) => ({
+    if (!files) return;
+
+    const remainingSlots = 10 - formData.gallery.length;
+
+    if (remainingSlots <= 0) return;
+
+    const newFiles = Array.from(files)
+      .slice(0, remainingSlots) // prevent exceeding 10
+      .map((file) => ({
         id: file.name,
-        file: URL.createObjectURL(file), // preview URL
-        raw: file, // keep original file for upload later
+        file: URL.createObjectURL(file),
+        raw: file,
       }));
 
-      onFormDataChange({
-        gallery: [...formData.gallery, ...newFiles],
-      });
-    }
+    onFormDataChange({
+      gallery: [...formData.gallery, ...newFiles],
+    });
   };
+
+  // const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const files = e.target.files;
+
+  //   if (files) {
+  //     const newFiles = Array.from(files).map((file) => ({
+  //       id: file.name,
+  //       file: URL.createObjectURL(file), // preview URL
+  //       raw: file, // keep original file for upload later
+  //     }));
+
+  //     onFormDataChange({
+  //       gallery: [...formData.gallery, ...newFiles],
+  //     });
+  //   }
+  // };
 
   const removeImage = (index: number) => {
     const updated = formData.gallery.filter((_: any, i: number) => i !== index);
@@ -129,24 +141,26 @@ export function DocumentsSection({
       {/* Upload Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {/* Upload Action Card */}
-        <label className="aspect-3/4 group relative flex flex-col items-center justify-center text-center p-4 border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/50 hover:bg-white hover:border-blue-500 hover:shadow-lg hover:shadow-blue-50 transition-all duration-300 cursor-pointer">
-          <input
-            type="file"
-            multiple
-            accept="image/*"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
-          <div className="w-12 h-12 mb-3 rounded-full bg-white shadow-sm border border-blue-100 flex items-center justify-center group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300 text-blue-600">
-            <Plus className="w-6 h-6" />
-          </div>
-          <span className="font-semibold text-zinc-900 group-hover:text-blue-700 transition-colors">
-            Upload New
-          </span>
-          <span className="text-[10px] text-zinc-500 mt-1 group-hover:text-blue-500/80">
-            JPG, PNG
-          </span>
-        </label>
+        {mediaFiles.length < 10 && (
+          <label className="aspect-3/4 group relative flex flex-col items-center justify-center text-center p-4 border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/50 hover:bg-white hover:border-blue-500 hover:shadow-lg hover:shadow-blue-50 transition-all duration-300 cursor-pointer">
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+            <div className="w-12 h-12 mb-3 rounded-full bg-white shadow-sm border border-blue-100 flex items-center justify-center group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300 text-blue-600">
+              <Plus className="w-6 h-6" />
+            </div>
+            <span className="font-semibold text-zinc-900 group-hover:text-blue-700 transition-colors">
+              Upload New
+            </span>
+            <span className="text-[10px] text-zinc-500 mt-1 group-hover:text-blue-500/80">
+              JPG, PNG
+            </span>
+          </label>
+        )}
 
         {/* Uploaded Images */}
         {mediaFiles?.map((item: any, idx: number) => {

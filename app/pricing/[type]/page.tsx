@@ -2,11 +2,17 @@ import { auth } from "@/lib/auth/authConfig";
 import { redirect } from "next/navigation";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
-import Pricing from "@/components/pricing/Pricing";
+import {Pricing} from "@/components/pricing/Pricing";
 
-export default async function PricingPage() {
+type PageProps = {
+  params: Promise<{ type: string }>;
+};
+
+export default async function PricingPage({ params }: PageProps) {
   const session = await auth();
   const user = session?.user;
+
+  const type = (await params)?.type; // marketing | rental | camera | crew
 
   if (!user) {
     redirect("/auth/login");
@@ -28,7 +34,7 @@ export default async function PricingPage() {
       <div className="flex-1 flex flex-col md:ml-[216px]">
         <Topbar name={user.name!} />
 
-        <Pricing />
+        <Pricing type={type} />
       </div>
     </div>
   );

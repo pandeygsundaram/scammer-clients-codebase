@@ -50,7 +50,7 @@ export function CastProfile({
   onRegisterSave,
 }: {
   initialProfile: ApiUserAccountResponse | null;
-  onRegisterSave: (fn: () => void) => void;
+  onRegisterSave: (config: { fn: () => void; isLoading: boolean }) => void;
   setInitialProfile: any;
 }) {
   const [isSaving, setIsSaving] = useState(false);
@@ -58,10 +58,11 @@ export function CastProfile({
     "onboarding" | "upload" | "view"
   >("onboarding");
   const [formData, setFormData] = useState<
-    CastProfileFormData | CrewProfileFormData | any
+    CastProfileFormData | CrewProfileFormData
   >(initializeEmptyFormData());
-  const [initialFormData, setInitialFormData] =
-    useState<CastProfileFormData | null>(null);
+  const [initialFormData, setInitialFormData] = useState<
+    CastProfileFormData | any
+  >(null);
   const dispatch = useAppDispatch();
 
   const handleFormDataChange = (
@@ -72,6 +73,8 @@ export function CastProfile({
   ) => {
     setFormData((prev: any) => ({ ...prev, ...updates }));
   };
+
+  console.log("FORMDATA", formData);
 
   // const handleSubmit = async () => {
   //   try {
@@ -87,6 +90,7 @@ export function CastProfile({
       setIsSaving(true);
 
       const changedFields = getChangedFields(initialFormData, formData);
+      console.log("CHANGED", changedFields);
       const res = await handleSubmitProfile(changedFields, "cast");
       console.log("Response is", res);
       const data = res?.data || res;
@@ -115,8 +119,8 @@ export function CastProfile({
   }, [initialProfile]);
 
   useEffect(() => {
-    onRegisterSave(() => handleSubmit);
-  }, [formData, initialFormData]);
+    onRegisterSave({ fn: handleSubmit, isLoading: isSaving });
+  }, [formData, initialFormData, isSaving]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -160,7 +164,10 @@ export function CastProfile({
                 <PersonStanding className="mr-2 p-1 text-blue-500" />
                 Physical Attributes
                 <StatusBadge
-                  completed={formData?.physical_attributes?.length > 0}
+                  completed={
+                    "physical_attribute" in formData &&
+                    !!formData.physical_attribute
+                  }
                 />
               </div>
             </AccordionTrigger>
@@ -181,7 +188,7 @@ export function CastProfile({
               <div className="flex items-center">
                 <GraduationCap className="mr-2 p-1 text-blue-500" />
                 Experience & Education
-                <StatusBadge completed={formData?.education?.length > 0} />
+                <StatusBadge completed={formData.qualification.length > 0} />
               </div>
             </AccordionTrigger>
             <AccordionContent>
@@ -201,7 +208,14 @@ export function CastProfile({
               <div className="flex items-center">
                 <ShieldPlus className="mr-2 p-1 text-blue-500" />
                 Skills
-                <StatusBadge completed={formData?.skills?.length > 0} />
+                <StatusBadge
+                  completed={
+                    !!formData?.other_skills?.other_skills?.trim() ||
+                    (formData?.other_skills?.language_skill?.length ?? 0) > 0 ||
+                    Object.keys(formData?.other_skills?.special_skills || {})
+                      .length > 0
+                  }
+                />
               </div>
             </AccordionTrigger>
             <AccordionContent>

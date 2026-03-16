@@ -70,56 +70,59 @@ export default function Business({ userData }: any) {
           Compensation
         </h3>
         {/* Manager & Agency */}
-        <div className="p-5">
-          <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
-            Manager & Agency
-          </h4>
+        {userData?.union?.agent_details && (
+          <div className="p-5">
+            <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
+              Manager & Agency
+            </h4>
 
-          <div className="space-y-3">
-            <div>
-              <div className="text-sm font-semibold text-zinc-900">
-                {userData?.manager?.name || "—"}
-              </div>
-              <div className="text-xs text-zinc-500 mt-0.5">
-                {userData?.manager?.role || "Agent / Manager"}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
-              {userData?.manager?.phone && (
-                <div className="flex items-center gap-1.5">
-                  <Phone className="w-3 h-3 text-zinc-400" />
-                  <a href={`tel:${userData.manager.phone}`}>
-                    {userData.manager.phone}
-                  </a>
+            <div className="space-y-3">
+              <div>
+                <div className="text-sm font-semibold text-zinc-900">
+                  {/* {userData?.manager?.name || "—"} */}
+                  {userData?.union.agent_details}
                 </div>
-              )}
-
-              {userData?.manager?.email && (
-                <div className="flex items-center gap-1.5">
-                  <Mail className="w-3 h-3 text-zinc-400" />
-                  <a href={`mailto:${userData.manager.email}`}>
-                    {userData.manager.email}
-                  </a>
+                <div className="text-xs text-zinc-500 mt-0.5">
+                  {userData?.manager?.role || "Agent / Manager"}
                 </div>
-              )}
-            </div>
+              </div>
 
-            {(userData?.manager?.agency || userData?.manager?.location) && (
-              <div className="flex items-center gap-1.5 text-xs">
-                <Briefcase className="w-3 h-3 text-zinc-400" />
-                <span className="text-zinc-900 font-medium">
-                  {userData?.manager?.agency}
-                </span>
-                {userData?.manager?.location && (
-                  <span className="text-zinc-500">
-                    • {userData.manager.location}
-                  </span>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
+                {userData?.manager?.phone && (
+                  <div className="flex items-center gap-1.5">
+                    <Phone className="w-3 h-3 text-zinc-400" />
+                    <a href={`tel:${userData.manager.phone}`}>
+                      {userData.manager.phone}
+                    </a>
+                  </div>
+                )}
+
+                {userData?.manager?.email && (
+                  <div className="flex items-center gap-1.5">
+                    <Mail className="w-3 h-3 text-zinc-400" />
+                    <a href={`mailto:${userData.manager.email}`}>
+                      {userData.manager.email}
+                    </a>
+                  </div>
                 )}
               </div>
-            )}
+
+              {(userData?.manager?.agency || userData?.manager?.location) && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <Briefcase className="w-3 h-3 text-zinc-400" />
+                  <span className="text-zinc-900 font-medium">
+                    {userData?.manager?.agency}
+                  </span>
+                  {userData?.manager?.location && (
+                    <span className="text-zinc-500">
+                      • {userData.manager.location}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
           {/* Per Day */}
@@ -308,7 +311,7 @@ export default function Business({ userData }: any) {
         </div>
 
         {/* Internship Note */}
-        {userData?.billing_details?.internship_available && (
+        {userData?.payment_details?.open_to_unpaid_internship && (
           <div className="bg-white border border-slate-200 rounded-lg p-4 relative overflow-hidden">
             <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500"></div>
             <div className="relative ml-3">
@@ -443,7 +446,7 @@ export default function Business({ userData }: any) {
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-slate-500">GST Billing</span>
 
-                    {userData?.billing_details?.gst_available ? (
+                    {userData?.billing_details?.gst_number ? (
                       <Badge
                         variant="outline"
                         className="border-green-200 bg-green-50 text-green-700"
