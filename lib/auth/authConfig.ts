@@ -1,5 +1,3 @@
-
-
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
@@ -51,9 +49,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           const payload = await response.json();
 
-          if (!payload?.success) return null;
-
-          const profile = payload.data.profile_data || {};
+          const profile = payload.data.profile_data || payload.data || {};
+          const userId = profile.id || crypto.randomUUID();
+          const isNewUser = payload.data?.is_new === true;
 
           return {
             id: profile.id,

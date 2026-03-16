@@ -10,12 +10,11 @@ export interface CrewProfileFormData extends BaseProfileFormData {
 
   // Equipment Owned / Operated (IDs)
   equipments: string[];
-  crew_experiences: any;
 
   // Certifications & Licenses
   certification: {
     certification: string[]; // e.g. ["Drone Pilot License"]
-    passport: string; // yes_valid | expired | no
+    // passport: string; // yes_valid | expired | no
     license: string; // yes_valid | heavy | no
   };
 }
@@ -45,7 +44,7 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
     about_user: "",
 
     // Experience
-    crew_experiences: {},
+    experience: null,
 
     // Education / Qualification
     qualification: [],
@@ -69,7 +68,7 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
     // Certifications & Licenses
     certification: {
       certification: [],
-      passport: "",
+      // passport: "",
       license: "",
     },
 

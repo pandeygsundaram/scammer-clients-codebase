@@ -33,6 +33,12 @@ export function transformBaseProfileToFormData(
   // About
   if (formData.about_user) data.append("about_user", formData.about_user);
 
+  // Images (only append if files exist)
+  const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
+  newImages?.forEach((img, index) => {
+    data.append(`images[${index}]`, img.raw);
+  });
+
   // Qualification
   formData.qualification?.forEach((q, i) => {
     if (q.id) {
@@ -101,13 +107,6 @@ export function transformBaseProfileToFormData(
     data.append("agency_showreel", formData.agency_showreel);
   if (formData.other_link) data.append("other_link", formData.other_link);
 
-  // Images (only append if files exist)
-  const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
-
-  newImages?.forEach((img, index) => {
-    data.append(`images[${index}]`, img.raw);
-  });
-
   return data;
 }
 
@@ -143,7 +142,7 @@ export function initializeEmptyFormData(): CastProfileFormData {
       visible_tatoo: "no",
       piercing: "none",
     },
-    cast_experiences: null,
+    experience: null,
     qualification: [],
     other_skills: {
       special_skills: {},
@@ -168,6 +167,6 @@ export function initializeEmptyFormData(): CastProfileFormData {
     gallery: [],
     agency_showreel: "",
     other_link: "",
-    // images: [],
+    images: [],
   };
 }
