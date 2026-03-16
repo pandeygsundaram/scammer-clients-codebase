@@ -1,21 +1,20 @@
 "use client";
 // app/auth/login/page.tsx — COMPLETE FIX
-//
+
 
 import { useState, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { derivePostLoginRoute } from "@/lib/auth/routeMapping";
 
-// Cookie name must match middleware.ts
+
 const NEW_USER_COOKIE = "cineartery_is_new_user";
 
 function setNewUserCookie(isNew: boolean) {
   if (isNew) {
-    // Short-lived cookie — expires after 1 hour (enough for onboarding)
+   
     document.cookie = `${NEW_USER_COOKIE}=1; path=/; max-age=3600; samesite=lax`;
   } else {
-    // Clear it so middleware doesn't keep bouncing an existing user to onboarding
+  
     document.cookie = `${NEW_USER_COOKIE}=; path=/; max-age=0; samesite=lax`;
   }
 }
@@ -64,8 +63,6 @@ export default function LoginPage() {
     if (status !== "authenticated" || hasRedirected) return;
     setHasRedirected(true);
 
-    // New users: middleware cookie is already set — navigate to "/" and
-    // middleware will intercept and redirect to /onboarding
     if (isNewUserFlag) {
       console.log("🆕 New user — cookie set — navigating to /onboarding via middleware");
       window.location.href = "/onboarding";
