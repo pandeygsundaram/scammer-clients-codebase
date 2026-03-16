@@ -1,25 +1,45 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useSession, getSession } from "next-auth/react";
 import { motion, AnimatePresence } from "motion/react";
 import type { Variants } from "motion/react";
 import { cn } from "@/lib/utils";
-import { accountTypeAPI, AccountType } from "@/lib/api/accountType";
-import { accountServicesAPI, AccountService, ACCOUNT_TYPE_IDS } from "@/lib/api/accountServices";
-import { userProfileAPI } from "@/lib/api/userProfile";
-import { departmentAPI, Department } from "@/lib/api/department";
+import { AccountType } from "@/lib/api/accountType";
+
+// ─── Redux ────────────────────────────────────────────────────────────────────
+import { useAppDispatch, useAppSelector } from "@/shared/store/store";
+
 import {
-  Users, Clapperboard, Film, Building2, Tv, Camera, Warehouse, Truck,
-  MapPin, Package, Megaphone, Star, Newspaper, Globe, Radio, PlayCircle,
-  BarChart3, Search, Instagram, MonitorPlay, ShieldAlert, Share2, Theater,
-  Projector, ShoppingBag, Satellite, Music, BookOpen, Plane, Languages,
-  Shirt, Network, ArrowLeft, ArrowRight, Check, AlertCircle,
+  fetchAccountTypes,
+  fetchServices,
+  fetchDepartments,
+  saveOnboarding,
+  selectAccountType,
+  setSelectedDepartmentId,
+  toggleSubCategory,
+  setIsDeptOpen,
+  setIsSectorOpen,
+  handleFinish,
+  clearError,
+  goBack,
+} from "@/store/slices/onboardingSlice";
+
+import {
+  Users, Clapperboard, Camera, Megaphone, Network, ShoppingBag,
+  Film, ArrowLeft, ArrowRight, Check, AlertCircle,
 } from "lucide-react";
 import cineArteryLogo from "@/public/logo.png";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+
+interface CategoryDisplay {
+  shortName: string;
+  icon: React.ElementType;
+  isMultiSelect: boolean;
+  isCastCrew: boolean;
+}
 
 interface MappedCategory {
   id: string;
@@ -27,145 +47,82 @@ interface MappedCategory {
   name: string;
   shortName: string;
   description: string;
-  tags: string[];
   icon: React.ElementType;
   isMultiSelect: boolean;
   isCastCrew: boolean;
-  isProduction: boolean;
 }
 
 interface MappedService {
   id: string;
   name: string;
   description: string;
-  tags: string[];
-  icon: React.ElementType;
 }
 
-// ─── Icon & Display Mapping ───────────────────────────────────────────────────
+// ─── Category Display Config ──────────────────────────────────────────────────
+// Maps backend account type names → frontend-only concerns:
+//   icon        — Lucide icon component (backend has no icon data)
+//   isMultiSelect — whether multiple services can be selected
+//   isCastCrew  — triggers department/sub-department flow instead of service list
+//   shortName   — abbreviated label used in step 2 heading and step 3 summary
+//
+// displayName and displayDescription are NOT hardcoded here —
+// they come directly from at.name and at.description from the API.
 
-const ACCOUNT_TYPE_DISPLAY: Record<string, {
-  shortName: string;
-  icon: React.ElementType;
-  isMultiSelect: boolean;
-  isCastCrew: boolean;
-  isProduction: boolean;
-}> = {
+const CATEGORY_CONFIG: Record<string, CategoryDisplay> = {
   "Cast & Crew": {
     shortName: "Cast & Crew",
     icon: Users,
     isMultiSelect: false,
     isCastCrew: true,
-    isProduction: false,
   },
   "Production": {
     shortName: "Production",
     icon: Clapperboard,
     isMultiSelect: false,
     isCastCrew: false,
-    isProduction: false,
   },
   "Rental your Gear Easily": {
     shortName: "Rentals",
     icon: Camera,
     isMultiSelect: true,
     isCastCrew: false,
-    isProduction: false,
   },
   "Marketing,Publicity & Promotion": {
     shortName: "Marketing",
     icon: Megaphone,
     isMultiSelect: true,
     isCastCrew: false,
-    isProduction: false,
   },
   "Movie Distribution Network": {
     shortName: "Distribution",
     icon: Network,
     isMultiSelect: false,
     isCastCrew: false,
-    isProduction: false,
   },
   "Content Acquisition": {
     shortName: "Acquisition",
     icon: ShoppingBag,
     isMultiSelect: true,
     isCastCrew: false,
-    isProduction: false,
   },
 };
-
-const SERVICE_ICONS: Record<string, React.ElementType> = {
-  "Film Production House": Film,
-  "Corporate Company": Building2,
-  "Commercial (Ads) Production": Tv,
-  "Shooting Equipment": Camera,
-  "Studio": Warehouse,
-  "Production Vehicles": Truck,
-  "Shooting Location": MapPin,
-  "Costume": Shirt,
-  "Shooting Props": Package,
-  "PRO & Ad Agency": Star,
-  "Print Media": Newspaper,
-  "Web Portal News": Globe,
-  "Broadcast Media": Radio,
-  "OTT Streaming": PlayCircle,
-  "Digital Paid Advertising": BarChart3,
-  "Public Presence & SEO": Search,
-  "Social Media & Influencer": Instagram,
-  "Cinema Hall": MonitorPlay,
-  "Transit Media": Truck,
-  "Movie Piracy Control": ShieldAlert,
-  "Hoardings / Out of Home": MapPin,
-  "Flex & Poster Printing": Newspaper,
-  "Distributors": Share2,
-  "Exhibitors": Theater,
-  "Theatrical Projection Networks": Projector,
-  "OTT/Streaming": PlayCircle,
-  "Satellite/TV": Satellite,
-  "Music & Audio": Music,
-  "Remake & Adoption": BookOpen,
-  "Ancillary Rights": Plane,
-  "Dubbing Rights": Languages,
-  "Digital Media & Social Rights": Share2,
-};
-
-function getServiceIcon(name: string): React.ElementType {
-  for (const [key, icon] of Object.entries(SERVICE_ICONS)) {
-    if (name.toLowerCase().includes(key.toLowerCase())) return icon;
-  }
-  return Film;
-}
 
 // ─── Animation Variants ───────────────────────────────────────────────────────
 
 const pageVariants: Variants = {
-  enter: (direction: number) => ({
-    x: direction > 0 ? 60 : -60,
-    opacity: 0,
-  }),
+  enter: (direction: number) => ({ x: direction > 0 ? 60 : -60, opacity: 0 }),
   center: { x: 0, opacity: 1 },
-  exit: (direction: number) => ({
-    x: direction < 0 ? 60 : -60,
-    opacity: 0,
-  }),
+  exit: (direction: number) => ({ x: direction < 0 ? 60 : -60, opacity: 0 }),
 };
 
 const containerStagger: Variants = {
   hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.05, delayChildren: 0.1 },
-  },
+  show: { opacity: 1, transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
 };
 
 const itemFadeUp: Variants = {
   hidden: { opacity: 0, y: 20 },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] },
-  },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -173,54 +130,44 @@ const itemFadeUp: Variants = {
 export default function OnboardingPage() {
   const router = useRouter();
   const { data: session, status, update: updateSession } = useSession();
+  const dispatch = useAppDispatch();
 
-  // API data
-  const [accountTypes, setAccountTypes] = useState<AccountType[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [services, setServices] = useState<AccountService[]>([]);
+  // ─── Redux state ────────────────────────────────────────────────────────────
+  const {
+    step,
+    direction,
+    accountTypes,
+    services,
+    departments,
+    selectedAccountType,
+    selectedDepartmentId,
+    selectedSubCategories,
+    isDeptOpen,
+    isSectorOpen,
+    isLoadingTypes,
+    isLoadingServices,
+    isLoadingDepts,
+    isSaving,
+    error,
+  } = useAppSelector((state) => state.onboarding);
 
-  // Loading & error
-  const [isLoadingTypes, setIsLoadingTypes] = useState(true);
-  const [isLoadingServices, setIsLoadingServices] = useState(false);
-  const [isLoadingDepts, setIsLoadingDepts] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Navigation
-  const [step, setStep] = useState(1);
-  const [direction, setDirection] = useState(1);
-
-  // Selections
-  const [selectedAccountType, setSelectedAccountType] = useState<AccountType | null>(null);
-  const [selectedDepartmentId, setSelectedDepartmentId] = useState<string | null>(null);
-  const [selectedSubCategories, setSelectedSubCategories] = useState<string[]>([]);
-
-  // Dropdown state
-  const [isDeptOpen, setIsDeptOpen] = useState(false);
-  const [isSectorOpen, setIsSectorOpen] = useState(false);
-
-  // ─── Derived state ──────────────────────────────────────────────────────────
+  // ─── Derived / memoised state ─────────────────────────────────────────────
 
   const categories: MappedCategory[] = useMemo(() =>
     accountTypes.map((at) => {
-      const display = ACCOUNT_TYPE_DISPLAY[at.name] ?? {
-        shortName: at.name,
-        icon: Film,
-        isMultiSelect: false,
-        isCastCrew: false,
-        isProduction: false,
-      };
+      const config = CATEGORY_CONFIG[at.name];
       return {
         id: at.id,
         accountTypeId: at.id,
         name: at.name,
-        shortName: display.shortName,
+        // shortName falls back to the full API name if not in config
+        shortName: config?.shortName ?? at.name,
+        // description comes entirely from the API — no hardcoded copy
         description: at.description,
-        tags: at.tags,
-        icon: display.icon,
-        isMultiSelect: display.isMultiSelect,
-        isCastCrew: display.isCastCrew,
-        isProduction: display.isProduction,
+        // icon falls back to Film if not in config
+        icon: config?.icon ?? Film,
+        isMultiSelect: config?.isMultiSelect ?? false,
+        isCastCrew: config?.isCastCrew ?? false,
       };
     }),
     [accountTypes],
@@ -236,21 +183,32 @@ export default function OnboardingPage() {
     [departments, selectedDepartmentId],
   );
 
+  // Services use name and description directly from the API — no icon mapping
   const mappedServices: MappedService[] = useMemo(
-    () =>
-      services.map((s) => ({
-        id: s.id,
-        name: s.name,
-        description: s.tags.join(" · ") || s.description || "",
-        tags: s.tags,
-        icon: getServiceIcon(s.name),
-      })),
+    () => services.map((s) => ({
+      id: s.id,
+      name: s.name,
+      description: s.tags.join(" · ") || s.description || "",
+    })),
     [services],
+  );
+
+  const selectedNames = useMemo(() =>
+    selectedSubCategories.map((id) => {
+      if (selectedCategory?.isCastCrew) {
+        const [deptId, subId] = id.split("::");
+        const dept = departments.find((d) => d.id === deptId);
+        const sub = dept?.sub_departments.find((s) => s.id === subId);
+        return sub?.name ?? id;
+      }
+      return mappedServices.find((s) => s.id === id)?.name ?? id;
+    }),
+    [selectedSubCategories, selectedCategory, departments, mappedServices],
   );
 
   const progress = ((step + 1) / 4) * 100;
 
-  // ─── Auth guards ────────────────────────────────────────────────────────────
+  // ─── Auth guards ─────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (status !== "unauthenticated") return;
@@ -270,169 +228,71 @@ export default function OnboardingPage() {
     }
   }, [status, router]);
 
-  // ─── Fetch account types ────────────────────────────────────────────────────
+  // ─── Data fetching ────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (status !== "authenticated") return;
-    const fetch = async () => {
-      try {
-        setIsLoadingTypes(true);
-        const res = await accountTypeAPI.getAccountTypes();
-        if (res.status_code === 200 && res.data) {
-          setAccountTypes(
-            res.data.filter((t) => t.is_active).sort((a, b) => a.group - b.group),
-          );
-        }
-      } catch (e) {
-        setError("Failed to load account types");
-      } finally {
-        setIsLoadingTypes(false);
-      }
-    };
-    fetch();
-  }, [status]);
-
-  // ─── Fetch services when account type selected ──────────────────────────────
+    dispatch(fetchAccountTypes());
+  }, [status, dispatch]);
 
   useEffect(() => {
     if (!selectedAccountType) return;
     const cat = categories.find((c) => c.accountTypeId === selectedAccountType.id);
     if (!cat || cat.isCastCrew) return;
-
-    const fetch = async () => {
-      try {
-        setIsLoadingServices(true);
-        setError(null);
-        const res = await accountServicesAPI.getAccountServices(selectedAccountType.id);
-        if (res.status_code === 200 && res.data) {
-          setServices(res.data.filter((s) => s.is_active));
-        }
-      } catch (e) {
-        setError("Failed to load services");
-      } finally {
-        setIsLoadingServices(false);
-      }
-    };
-    fetch();
-  }, [selectedAccountType, categories]);
-
-  // ─── Fetch departments for cast & crew ─────────────────────────────────────
+    dispatch(fetchServices(selectedAccountType.id));
+  }, [selectedAccountType, categories, dispatch]);
 
   useEffect(() => {
     if (!selectedAccountType) return;
     const cat = categories.find((c) => c.accountTypeId === selectedAccountType.id);
     if (!cat?.isCastCrew) return;
+    dispatch(fetchDepartments());
+  }, [selectedAccountType, categories, dispatch]);
 
-    const fetch = async () => {
-      try {
-        setIsLoadingDepts(true);
-        setError(null);
-        const depts = await departmentAPI.getActiveDepartments();
-        setDepartments(depts);
-      } catch (e) {
-        setError("Failed to load departments");
-      } finally {
-        setIsLoadingDepts(false);
-      }
-    };
-    fetch();
-  }, [selectedAccountType, categories]);
-
-  // ─── Navigation ─────────────────────────────────────────────────────────────
-
-  const goNext = useCallback(() => {
-    setDirection(1);
-    setStep((s) => s + 1);
-  }, []);
-
-  const goBack = useCallback(() => {
-    if (step === 2) {
-      setDirection(-1);
-      setStep(1);
-      setSelectedAccountType(null);
-      setSelectedDepartmentId(null);
-      setSelectedSubCategories([]);
-      setServices([]);
-      setDepartments([]);
-      return;
-    }
-    setDirection(-1);
-    setStep((s) => s - 1);
-  }, [step]);
-
-  // ─── Handlers ───────────────────────────────────────────────────────────────
+  // ─── Handlers ────────────────────────────────────────────────────────────
 
   const handleCategorySelect = (at: AccountType) => {
-    setSelectedAccountType(at);
-    setSelectedDepartmentId(null);
-    setSelectedSubCategories([]);
-    setDirection(1);
-    setStep(2);
+    dispatch(selectAccountType(at));
   };
 
-  const toggleSubCategory = (id: string) => {
-    const cat = selectedCategory;
-    if (!cat) return;
-    if (cat.isMultiSelect) {
-      setSelectedSubCategories((prev) =>
-        prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
-      );
-    } else {
-      setSelectedSubCategories([id]);
-    }
-  };
-
-  const handleFinish = () => {
-    if (selectedSubCategories.length > 0) {
-      setDirection(1);
-      setStep(3);
-    }
+  const handleToggleSubCategory = (id: string) => {
+    if (!selectedCategory) return;
+    dispatch(toggleSubCategory({ id, isMultiSelect: selectedCategory.isMultiSelect }));
   };
 
   const handleConfirm = async () => {
     if (!selectedAccountType || !selectedCategory) return;
 
-    setIsSaving(true);
-    setError(null);
+    const token =
+      (session as any)?.accessToken ??
+      localStorage.getItem("cineartery_auth_token");
 
-    try {
-      const token = (session as any)?.accessToken ?? localStorage.getItem("cineartery_auth_token");
-      if (!token) throw new Error("No authentication token found");
+    if (!token) {
+      dispatch({ type: "onboarding/setError", payload: "No authentication token found" });
+      return;
+    }
 
-      if (selectedCategory.isCastCrew) {
-        // Cast & Crew: department + sub_department
-        const [departmentId, subDepartmentId] = selectedSubCategories[0]?.split("::") ?? [];
-        if (!departmentId || !subDepartmentId) throw new Error("Please select both department and role");
+    const result = await dispatch(
+      saveOnboarding({
+        token,
+        selectedAccountType,
+        isCastCrew: selectedCategory.isCastCrew,
+        selectedSubCategories,
+      })
+    );
 
-        await userProfileAPI.updateCastCrewProfile(
-          token,
-          selectedAccountType.id,
-          departmentId,
-          subDepartmentId,
-        );
-      } else {
-        // All other types: account_type + services
-        await userProfileAPI.updateAccountServices(
-          token,
-          [selectedAccountType.id],
-          selectedSubCategories,
-        );
+    if (saveOnboarding.fulfilled.match(result)) {
+      if (updateSession) {
+        await updateSession({
+          onboardingComplete: true,
+          userProfile: result.payload,
+        });
+        await new Promise((r) => setTimeout(r, 500));
       }
-
-      // Fetch updated profile and update session
-      const updatedProfile = await userProfileAPI.getProfile(token);
-     if (updateSession) {
-  await updateSession({
-    onboardingComplete: true,  // ← signals JWT to clear isNewUser
-    userProfile: updatedProfile.data,
-  });
-  await new Promise((r) => setTimeout(r, 500));
-}
 
       sessionStorage.setItem("onboardingCompleted", "true");
       sessionStorage.setItem("isNewUser", "false");
 
-      // Route based on account type
       const name = selectedAccountType.name.toLowerCase();
       if (name.includes("marketing")) {
         router.push("/pricing/marketing");
@@ -443,20 +303,17 @@ export default function OnboardingPage() {
       } else {
         router.push("/");
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save. Please try again.");
-      setIsSaving(false);
     }
   };
 
-  // ─── Render ──────────────────────────────────────────────────────────────────
+  // ─── Loading ──────────────────────────────────────────────────────────────
 
   if (status === "loading" || isLoadingTypes) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-zinc-900" />
-          <p className="text-zinc-400 text-sm">Loading...</p>
+          <p className="text-zinc-400 text-sm tracking-widest uppercase font-medium">Loading...</p>
         </div>
       </div>
     );
@@ -464,77 +321,70 @@ export default function OnboardingPage() {
 
   if (status !== "authenticated") return null;
 
-  const selectedNames = selectedSubCategories.map((id) => {
-    if (selectedCategory?.isCastCrew) {
-      const [deptId, subId] = id.split("::");
-      const dept = departments.find((d) => d.id === deptId);
-      const sub = dept?.sub_departments.find((s) => s.id === subId);
-      return sub?.name ?? id;
-    }
-    return mappedServices.find((s) => s.id === id)?.name ?? id;
-  });
+  // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
     <div
       className="min-h-screen relative overflow-hidden flex flex-col bg-white"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
-      {/* ─── Topbar ─────────────────────────────────────────────────────────── */}
+      {/* ─── Topbar ──────────────────────────────────────────────────────── */}
       {step > 0 && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-zinc-100"
         >
-          <div className="max-w-screen-2xl mx-auto px-6 sm:px-12 h-16 flex items-center relative">
+          <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 md:px-12 h-14 sm:h-16 flex items-center relative">
             {step > 1 && (
               <div className="flex-1">
                 <button
-                  onClick={goBack}
-                  className="group flex items-center gap-4 focus:outline-none"
+                  onClick={() => dispatch(goBack())}
+                  className="group flex items-center gap-2 sm:gap-4 focus:outline-none min-h-[44px]"
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-1.5 sm:gap-2.5">
                     <ArrowLeft className="w-4 h-4 text-zinc-950 group-hover:-translate-x-1.5 transition-transform duration-300" />
-                    <span className="text-[12px] font-black uppercase tracking-[0.1em] text-zinc-950 leading-none">
+                    <span className="text-[11px] sm:text-[12px] font-black uppercase tracking-[0.1em] text-zinc-950 leading-none">
                       Back
                     </span>
                   </div>
-                  <div className="w-[1px] h-8 bg-zinc-200 group-hover:bg-zinc-950 transition-colors duration-300 hidden sm:block" />
+                  <div className="w-[1px] h-6 sm:h-8 bg-zinc-200 group-hover:bg-zinc-950 transition-colors duration-300 hidden md:block" />
                 </button>
               </div>
             )}
+            {step === 1 && <div className="flex-1" />}
+
             <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none">
-              <img src={cineArteryLogo.src} alt="CineArtery" className="h-10 w-auto" />
+              <img src={cineArteryLogo.src} alt="CineArtery" className="h-8 sm:h-10 w-auto" />
             </div>
+
             <div className="flex-1 flex justify-end items-center">
-              <div className="flex items-center gap-5">
+              <div className="flex items-center gap-3 sm:gap-5">
+                <div className="flex md:hidden items-center gap-1.5">
+                  <span className="text-[10px] font-black text-zinc-950 uppercase tracking-[0.1em]">0{step}</span>
+                  <span className="text-[10px] font-bold text-zinc-200 uppercase tracking-[0.1em]">/03</span>
+                </div>
                 <div className="hidden md:flex flex-col items-end leading-none">
                   <span className="text-[8px] font-bold text-zinc-400 uppercase tracking-[0.4em] mb-1">
                     Onboarding_Progress
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black text-zinc-950 uppercase tracking-[0.1em]">
-                      Step 0{step}
-                    </span>
-                    <span className="text-[10px] font-bold text-zinc-200 uppercase tracking-[0.1em]">
-                      / 03
-                    </span>
+                    <span className="text-[10px] font-black text-zinc-950 uppercase tracking-[0.1em]">Step 0{step}</span>
+                    <span className="text-[10px] font-bold text-zinc-200 uppercase tracking-[0.1em]">/ 03</span>
                   </div>
                 </div>
-                <div className="w-[1px] h-8 bg-zinc-200 hidden sm:block" />
-                <div className="flex items-center gap-2.5 cursor-default group">
+                <div className="w-[1px] h-6 sm:h-8 bg-zinc-200 hidden sm:block" />
+                <div className="hidden sm:flex items-center gap-2.5 cursor-default">
                   <div className="relative flex items-center justify-center w-1.5 h-1.5">
                     <div className="absolute inset-0 rounded-full bg-emerald-500/40 animate-ping" />
                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   </div>
-                  <span className="text-[9px] font-mono font-bold text-zinc-400 uppercase tracking-[0.4em]">
-                    LIVE
-                  </span>
+                  <span className="text-[9px] font-mono font-bold text-zinc-400 uppercase tracking-[0.4em]">LIVE</span>
                 </div>
               </div>
             </div>
           </div>
-          <div className="h-[3px] bg-zinc-100">
+          <div className="h-[2px] sm:h-[3px] bg-zinc-100">
             <motion.div
               className="h-full bg-zinc-900 rounded-r-full"
               initial={{ width: 0 }}
@@ -545,18 +395,16 @@ export default function OnboardingPage() {
         </motion.div>
       )}
 
-      {/* ─── Error Banner ────────────────────────────────────────────────────── */}
+      {/* ─── Error Banner ─────────────────────────────────────────────────── */}
       {error && (
-        <div className="mx-6 mt-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
+        <div className="mx-4 sm:mx-6 mt-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <p className="text-sm text-red-700 flex-1">{error}</p>
-          <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600">
-            ✕
-          </button>
+          <button onClick={() => dispatch(clearError())} className="text-red-400 hover:text-red-600 text-sm">✕</button>
         </div>
       )}
 
-      {/* ─── Content ─────────────────────────────────────────────────────────── */}
+      {/* ─── Content ──────────────────────────────────────────────────────── */}
       <div className="flex-1 relative z-10 flex flex-col">
         <AnimatePresence mode="wait" custom={direction}>
 
@@ -570,21 +418,20 @@ export default function OnboardingPage() {
               animate="center"
               exit="exit"
               transition={{ duration: 0.4, ease: "easeInOut" }}
-              className="flex-1 flex flex-col overflow-auto py-16 px-6 sm:px-12 bg-white items-center justify-center"
+              className="flex-1 flex flex-col overflow-auto py-10 sm:py-12 md:py-16 px-4 sm:px-6 md:px-12 bg-white items-center justify-center"
             >
-              <div className="w-full max-w-4xl mx-auto flex flex-col items-center justify-center flex-1">
+              <div className="w-full max-w-3xl xl:max-w-4xl mx-auto flex flex-col items-center justify-center flex-1">
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="mb-4 sm:mb-6 w-full max-w-3xl"
+                  className="mb-4 sm:mb-6 w-full"
                 >
-                  <h2 className="text-5xl sm:text-7xl font-semibold text-zinc-900 tracking-tighter leading-none mb-3">
+                  <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold text-zinc-900 tracking-tighter leading-none mb-2 sm:mb-3">
                     Define Your <span className="text-zinc-300">Workspace</span>
                   </h2>
-                  <p className="text-xl text-zinc-400 font-light max-w-3xl">
-                    Select your operational domain. Your workspace and Cinema
-                    industry network will be configured accordingly.
+                  <p className="text-base sm:text-lg md:text-xl text-zinc-400 font-light max-w-2xl">
+                    Select your operational domain. Your workspace and Cinema industry network will be configured accordingly.
                   </p>
                 </motion.div>
 
@@ -592,33 +439,43 @@ export default function OnboardingPage() {
                   variants={containerStagger}
                   initial="hidden"
                   animate="show"
-                  className="flex flex-col w-full max-w-3xl"
+                  className="flex flex-col w-full gap-3 sm:gap-0"
                 >
-                  {categories.map((cat) => (
-                    <motion.div key={cat.id} variants={itemFadeUp}>
-                      <button
-                        onClick={() => handleCategorySelect(
-                          accountTypes.find((a) => a.id === cat.accountTypeId)!,
-                        )}
-                        className="group w-full py-4 flex items-center justify-between text-left border-b border-zinc-100 hover:border-zinc-300 transition-colors duration-500"
-                      >
-                        <div className="flex-1 pr-8">
-                          <h3
-                            className="text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 tracking-tight mb-0 text-[40px] leading-[1]"
-                            style={{ fontWeight: 600 }}
-                          >
-                            {cat.shortName}
-                          </h3>
-                          <p className="text-base text-zinc-400 group-hover:text-zinc-600 transition-colors duration-300 font-light mt-0.5">
-                            {cat.description}
-                          </p>
-                        </div>
-                        <div className="shrink-0 opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500">
-                          <ArrowRight className="w-6 h-6 text-zinc-900" />
-                        </div>
-                      </button>
-                    </motion.div>
-                  ))}
+                  {categories.map((cat) => {
+                    const Icon = cat.icon;
+                    return (
+                      <motion.div key={cat.id} variants={itemFadeUp}>
+                        <button
+                          onClick={() =>
+                            handleCategorySelect(
+                              accountTypes.find((a) => a.id === cat.accountTypeId)!,
+                            )
+                          }
+                          className={cn(
+                            "group w-full min-h-[44px] py-3 sm:py-4 flex items-center justify-between text-left transition-colors duration-500",
+                            "sm:border-b sm:border-zinc-100 sm:hover:border-zinc-300",
+                            "rounded-xl sm:rounded-none bg-zinc-50/60 sm:bg-transparent px-4 sm:px-0",
+                            "shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:shadow-none",
+                          )}
+                        >
+                          <div className="flex-1 pr-4 sm:pr-8">
+                            <h3
+                              className="text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 tracking-tight mb-0 text-[22px] sm:text-[30px] md:text-[36px] lg:text-[40px] leading-[1.1] sm:leading-[1]"
+                              style={{ fontWeight: 600 }}
+                            >
+                              {cat.name}
+                            </h3>
+                            <p className="text-xs sm:text-sm md:text-base text-zinc-400 group-hover:text-zinc-600 transition-colors duration-300 font-light mt-0.5 sm:mt-1">
+                              {cat.description}
+                            </p>
+                          </div>
+                          <div className="shrink-0 opacity-100 sm:opacity-0 sm:-translate-x-4 sm:group-hover:opacity-100 sm:group-hover:translate-x-0 transition-all duration-500">
+                            <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 text-zinc-400 sm:text-zinc-900" />
+                          </div>
+                        </button>
+                      </motion.div>
+                    );
+                  })}
                 </motion.div>
               </div>
             </motion.div>
@@ -634,22 +491,22 @@ export default function OnboardingPage() {
               animate="center"
               exit="exit"
               transition={{ duration: 0.4, ease: "easeInOut" }}
-              className="flex-1 flex flex-col overflow-auto py-16 px-6 sm:px-12 bg-white items-center justify-center"
+              className="flex-1 flex flex-col overflow-auto py-10 sm:py-12 md:py-16 px-4 sm:px-6 md:px-12 bg-white items-center justify-center"
             >
-              <div className="w-full max-w-4xl mx-auto flex flex-col items-center justify-center flex-1">
+              <div className="w-full max-w-3xl xl:max-w-4xl mx-auto flex flex-col items-center justify-center flex-1">
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="mb-4 sm:mb-6 w-full max-w-3xl"
+                  className="mb-4 sm:mb-6 w-full"
                 >
-                  <h2 className="text-4xl sm:text-6xl font-semibold text-zinc-900 tracking-tighter leading-none mb-3">
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold text-zinc-900 tracking-tighter leading-none mb-2 sm:mb-3">
                     {selectedCategory.shortName}{" "}
                     <span className="text-zinc-300">
                       {selectedCategory.isCastCrew ? "Department & Role" : "Services"}
                     </span>
                   </h2>
-                  <p className="text-xl text-zinc-400 font-light max-w-3xl">
+                  <p className="text-base sm:text-lg md:text-xl text-zinc-400 font-light max-w-2xl">
                     {selectedCategory.isMultiSelect
                       ? "Select all that apply. You may select multiple options."
                       : "Select the option that best describes your work."}
@@ -660,7 +517,7 @@ export default function OnboardingPage() {
                 {(isLoadingServices || isLoadingDepts) && (
                   <div className="flex items-center gap-3 py-12">
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-zinc-900" />
-                    <span className="text-zinc-400">Loading...</span>
+                    <span className="text-zinc-400 text-sm tracking-widest uppercase">Loading...</span>
                   </div>
                 )}
 
@@ -670,19 +527,19 @@ export default function OnboardingPage() {
                     variants={containerStagger}
                     initial="hidden"
                     animate="show"
-                    className="flex flex-col w-full max-w-3xl flex-1 mb-32"
+                    className="flex flex-col w-full flex-1 mb-32"
                   >
-                    <div className="flex flex-col gap-0 w-full mt-6">
+                    <div className="flex flex-col gap-0 w-full mt-4 sm:mt-6">
                       {/* Department */}
                       <div className="flex flex-col gap-2 pb-2">
                         <div className="relative">
                           <button
-                            onClick={() => { setIsDeptOpen(!isDeptOpen); setIsSectorOpen(false); }}
-                            className="w-full text-left group"
+                            onClick={() => dispatch(setIsDeptOpen(!isDeptOpen))}
+                            className="w-full text-left group min-h-[44px]"
                           >
                             <h3
                               className={cn(
-                                "text-4xl sm:text-5xl tracking-tight transition-colors duration-300",
+                                "text-2xl sm:text-3xl md:text-4xl lg:text-5xl tracking-tight transition-colors duration-300",
                                 selectedDepartmentId ? "text-zinc-900" : "text-zinc-300",
                               )}
                               style={{ fontWeight: 600 }}
@@ -691,7 +548,7 @@ export default function OnboardingPage() {
                                 ? departments.find((d) => d.id === selectedDepartmentId)?.name
                                 : "Department"}
                             </h3>
-                            <p className="text-base text-zinc-400 font-light mt-1">
+                            <p className="text-sm sm:text-base text-zinc-400 font-light mt-1">
                               Select your working department
                             </p>
                           </button>
@@ -703,24 +560,23 @@ export default function OnboardingPage() {
                                 initial={{ opacity: 0, y: 5 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: 5 }}
-                                className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-zinc-950 max-h-[320px] overflow-y-auto shadow-xl"
+                                className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-zinc-950 max-h-[320px] overflow-y-auto shadow-xl shadow-zinc-950/5"
                               >
                                 {departments.map((dept) => (
                                   <button
                                     key={dept.id}
                                     onClick={() => {
-                                      setSelectedDepartmentId(dept.id);
-                                      setSelectedSubCategories([]);
-                                      setIsDeptOpen(false);
+                                      dispatch(setSelectedDepartmentId(dept.id));
+                                      dispatch(setIsDeptOpen(false));
                                     }}
                                     className={cn(
-                                      "w-full px-6 py-3.5 text-left transition-all border-b border-zinc-100 last:border-0 flex items-center justify-between gap-4",
+                                      "w-full px-4 sm:px-6 py-3 sm:py-3.5 min-h-[44px] text-left transition-all border-b border-zinc-100 last:border-0 flex items-center justify-between gap-4",
                                       selectedDepartmentId === dept.id
                                         ? "bg-blue-50 text-blue-700"
                                         : "bg-white text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50",
                                     )}
                                   >
-                                    <span className="text-[16px]" style={{ fontWeight: 600 }}>
+                                    <span className="text-[15px] sm:text-[16px]" style={{ fontWeight: 600 }}>
                                       {dept.name}
                                     </span>
                                     {selectedDepartmentId === dept.id && (
@@ -739,18 +595,18 @@ export default function OnboardingPage() {
                       {/* Sub-department */}
                       <div
                         className={cn(
-                          "flex flex-col gap-2 pt-8 pb-2 transition-all duration-500",
+                          "flex flex-col gap-2 pt-6 sm:pt-8 pb-2 transition-all duration-500",
                           !selectedDepartmentId ? "opacity-30 pointer-events-none" : "opacity-100",
                         )}
                       >
                         <div className="relative">
                           <button
-                            onClick={() => { setIsSectorOpen(!isSectorOpen); setIsDeptOpen(false); }}
-                            className="w-full text-left group"
+                            onClick={() => dispatch(setIsSectorOpen(!isSectorOpen))}
+                            className="w-full text-left group min-h-[44px]"
                           >
                             <h3
                               className={cn(
-                                "text-4xl sm:text-5xl tracking-tight transition-colors duration-300",
+                                "text-2xl sm:text-3xl md:text-4xl lg:text-5xl tracking-tight transition-colors duration-300",
                                 selectedSubCategories.length > 0 ? "text-zinc-900" : "text-zinc-300",
                               )}
                               style={{ fontWeight: 600 }}
@@ -761,7 +617,7 @@ export default function OnboardingPage() {
                                   )?.name ?? "Role"
                                 : "Role / Sector"}
                             </h3>
-                            <p className="text-base text-zinc-400 font-light mt-1">
+                            <p className="text-sm sm:text-base text-zinc-400 font-light mt-1">
                               Choose the sector you primarily work in
                             </p>
                           </button>
@@ -773,7 +629,7 @@ export default function OnboardingPage() {
                                 initial={{ opacity: 0, y: 5 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: 5 }}
-                                className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-zinc-950 max-h-[320px] overflow-y-auto shadow-xl"
+                                className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-zinc-950 max-h-[320px] overflow-y-auto shadow-xl shadow-zinc-950/5"
                               >
                                 {currentDepartment.sub_departments.map((sub) => {
                                   const key = `${selectedDepartmentId}::${sub.id}`;
@@ -781,17 +637,17 @@ export default function OnboardingPage() {
                                     <button
                                       key={sub.id}
                                       onClick={() => {
-                                        setSelectedSubCategories([key]);
-                                        setIsSectorOpen(false);
+                                        dispatch(toggleSubCategory({ id: key, isMultiSelect: false }));
+                                        dispatch(setIsSectorOpen(false));
                                       }}
                                       className={cn(
-                                        "w-full px-6 py-3.5 text-left transition-all border-b border-zinc-100 last:border-0 flex items-center justify-between gap-4",
+                                        "w-full px-4 sm:px-6 py-3 sm:py-3.5 min-h-[44px] text-left transition-all border-b border-zinc-100 last:border-0 flex items-center justify-between gap-4",
                                         selectedSubCategories.includes(key)
                                           ? "bg-blue-50 text-blue-700"
                                           : "bg-white text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50",
                                       )}
                                     >
-                                      <span className="text-[16px]" style={{ fontWeight: 600 }}>
+                                      <span className="text-[15px] sm:text-[16px]" style={{ fontWeight: 600 }}>
                                         {sub.name}
                                       </span>
                                       {selectedSubCategories.includes(key) && (
@@ -817,36 +673,49 @@ export default function OnboardingPage() {
                     variants={containerStagger}
                     initial="hidden"
                     animate="show"
-                    className="flex flex-col w-full max-w-3xl flex-1 mb-32"
+                    className="flex flex-col w-full flex-1 mb-32"
                   >
-                    <div className="flex flex-col w-full">
+                    <div className="flex flex-col w-full gap-3 sm:gap-0">
                       {mappedServices.map((svc) => {
                         const isSelected = selectedSubCategories.includes(svc.id);
                         return (
                           <motion.div key={svc.id} variants={itemFadeUp}>
                             <button
-                              onClick={() => toggleSubCategory(svc.id)}
-                              className="group w-full py-4 flex items-center justify-between text-left border-b border-zinc-100 hover:border-zinc-300 transition-colors duration-500"
+                              onClick={() => handleToggleSubCategory(svc.id)}
+                              className={cn(
+                                "group w-full min-h-[44px] py-3 sm:py-4 flex items-center justify-between text-left transition-colors duration-500",
+                                "sm:border-b sm:border-zinc-100 sm:hover:border-zinc-300",
+                                "rounded-xl sm:rounded-none px-4 sm:px-0",
+                                isSelected ? "bg-zinc-50 sm:bg-transparent" : "bg-zinc-50/40 sm:bg-transparent",
+                                "shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:shadow-none",
+                              )}
                             >
-                              <div className="flex-1 pr-8">
+                              <div className="flex-1 pr-4 sm:pr-8 relative">
+                                <div
+                                  className={cn(
+                                    "absolute top-0 right-0 sm:hidden w-5 h-5 border-2 flex items-center justify-center transition-all duration-300",
+                                    selectedCategory.isMultiSelect ? "rounded" : "",
+                                    isSelected ? "bg-blue-600 border-blue-600" : "border-zinc-200",
+                                  )}
+                                >
+                                  {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={4} />}
+                                </div>
                                 <h3
                                   className={cn(
-                                    "tracking-tight transition-colors duration-300 mb-0 text-[40px] leading-tight",
-                                    isSelected
-                                      ? "text-zinc-900"
-                                      : "text-zinc-300 group-hover:text-zinc-900",
+                                    "tracking-tight transition-colors duration-300 mb-0 text-[22px] sm:text-[30px] md:text-[36px] lg:text-[40px] leading-[1.1] sm:leading-tight pr-8 sm:pr-0",
+                                    isSelected ? "text-zinc-900" : "text-zinc-300 group-hover:text-zinc-900",
                                   )}
                                   style={{ fontWeight: 600 }}
                                 >
                                   {svc.name}
                                 </h3>
-                                <p className="text-base text-zinc-400 group-hover:text-zinc-600 transition-colors duration-300 font-light mt-0.5">
+                                <p className="text-xs sm:text-sm md:text-base text-zinc-400 group-hover:text-zinc-600 transition-colors duration-300 font-light mt-0.5 sm:mt-1">
                                   {svc.description}
                                 </p>
                               </div>
                               <div
                                 className={cn(
-                                  "shrink-0 w-5 h-5 border-2 flex items-center justify-center transition-all duration-300",
+                                  "hidden sm:flex shrink-0 w-5 h-5 border-2 items-center justify-center transition-all duration-300",
                                   selectedCategory.isMultiSelect ? "rounded" : "",
                                   isSelected
                                     ? "bg-blue-600 border-blue-600"
@@ -863,22 +732,20 @@ export default function OnboardingPage() {
                   </motion.div>
                 )}
 
-                {/* Confirm button */}
+                {/* Confirm Button */}
                 <motion.div
                   animate={{
                     opacity: selectedSubCategories.length > 0 ? 1 : 0,
                     y: selectedSubCategories.length > 0 ? 0 : 20,
                     pointerEvents: selectedSubCategories.length > 0 ? "auto" : "none",
                   }}
-                  className="fixed bottom-12 left-0 right-0 z-50 px-6 flex justify-center"
+                  className="fixed bottom-6 sm:bottom-8 md:bottom-12 left-0 right-0 z-50 px-4 sm:px-6 flex justify-center"
                 >
                   <button
-                    onClick={handleFinish}
-                    className="h-14 px-10 bg-blue-600 text-white rounded-full flex items-center gap-3 hover:bg-blue-700 hover:gap-5 transition-all duration-300 active:scale-95 group shadow-lg shadow-blue-600/25 mb-6"
+                    onClick={() => dispatch(handleFinish())}
+                    className="h-12 sm:h-14 px-8 sm:px-10 bg-blue-600 text-white rounded-full flex items-center gap-3 hover:bg-blue-700 hover:gap-5 transition-all duration-300 active:scale-95 group shadow-lg shadow-blue-600/25 w-full sm:w-auto justify-center"
                   >
-                    <span className="font-black uppercase tracking-[0.25em] text-[16px]">
-                      Confirm
-                    </span>
+                    <span className="font-black uppercase tracking-[0.25em] text-[14px] sm:text-[16px]">Confirm</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-300" />
                   </button>
                 </motion.div>
@@ -895,27 +762,45 @@ export default function OnboardingPage() {
               initial="enter"
               animate="center"
               exit="exit"
-              className="flex-1 flex items-center justify-center bg-white"
+              className="flex-1 flex items-center justify-center bg-white px-4 sm:px-6 md:px-12 py-8 sm:py-10 md:py-6"
             >
-              <div className="max-w-3xl w-full px-12 pt-6 pb-6 text-left mt-2">
-                <div className="flex items-center gap-4 mt-2 mb-3">
-                  <div className="h-[2px] w-12 bg-zinc-950" />
+              <div className="max-w-3xl w-full text-left">
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.5, delay: 0.1 }}
+                  className="flex items-center gap-3 sm:gap-4 mb-2 sm:mb-3"
+                >
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: 48 }}
+                    transition={{ duration: 0.4, delay: 0.2 }}
+                    className="h-[2px] bg-zinc-950 overflow-hidden"
+                  />
                   <span
-                    className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-950"
+                    className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em] sm:tracking-[0.4em] text-zinc-950"
                     style={{ fontWeight: 900 }}
                   >
                     Setup Complete
                   </span>
-                </div>
+                </motion.div>
 
-                <h2
-                  className="font-black text-zinc-900 tracking-[-0.06em] leading-[0.82] uppercase mb-6 mt-0 text-[64px]"
+                <motion.h2
+                  initial={{ opacity: 0, y: 25 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  className="font-black text-zinc-900 tracking-[-0.06em] leading-[0.82] uppercase mb-4 sm:mb-6 mt-0 text-[36px] sm:text-[48px] md:text-[56px] lg:text-[64px]"
                   style={{ fontWeight: 900 }}
                 >
                   You&apos;re <span className="text-zinc-300">All Set.</span>
-                </h2>
+                </motion.h2>
 
-                <p className="text-zinc-400 text-lg font-light mb-12 max-w-2xl leading-relaxed">
+                <motion.p
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.35 }}
+                  className="text-zinc-400 text-sm sm:text-base md:text-lg font-light mb-8 sm:mb-10 md:mb-12 max-w-xl leading-relaxed"
+                >
                   Your workspace for{" "}
                   <span className="text-zinc-900 font-black" style={{ fontWeight: 900 }}>
                     {selectedCategory.shortName}
@@ -924,35 +809,38 @@ export default function OnboardingPage() {
                   <span className="text-zinc-900 font-black" style={{ fontWeight: 900 }}>
                     {selectedSubCategories.length}
                   </span>{" "}
-                  active module{selectedSubCategories.length > 1 ? "s" : ""}. Everything is
-                  ready to go.
-                </p>
+                  active module{selectedSubCategories.length > 1 ? "s" : ""}. Everything is ready to go.
+                </motion.p>
 
-                {/* Summary */}
-                <div className="mb-12">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-4 border-b border-zinc-200 -mt-8">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.45 }}
+                  className="mb-8 sm:mb-10 md:mb-12"
+                >
+                  <div className="grid grid-cols-2 gap-4 sm:gap-6 py-3 sm:py-4 border-b border-zinc-200 -mt-4 sm:-mt-8">
                     <div className="flex flex-col gap-1">
-                      <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">
+                      <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">
                         Category
                       </span>
                       <span
-                        className="text-[28px] font-black text-zinc-900 tracking-tight leading-none uppercase"
+                        className="text-[20px] sm:text-[24px] md:text-[28px] font-black text-zinc-900 tracking-tight leading-none uppercase"
                         style={{ fontWeight: 900 }}
                       >
                         {selectedCategory.shortName}
                       </span>
                     </div>
-                    <div className="flex flex-col gap-1 sm:border-l sm:border-zinc-100 sm:ml-16 sm:pl-6">
-                      <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">
+                    <div className="flex flex-col gap-1 sm:border-l sm:border-zinc-100 sm:ml-8 sm:pl-6">
+                      <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">
                         Status
                       </span>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2 sm:gap-3">
                         <div className="relative flex items-center justify-center w-2 h-2">
                           <div className="absolute inset-0 rounded-full bg-emerald-500/40 animate-ping" />
                           <div className="w-2 h-2 rounded-full bg-emerald-500" />
                         </div>
                         <span
-                          className="text-[18px] font-black uppercase tracking-tight text-emerald-600"
+                          className="text-[14px] sm:text-[16px] md:text-[18px] font-black uppercase tracking-tight text-emerald-600"
                           style={{ fontWeight: 900 }}
                         >
                           Active
@@ -961,29 +849,39 @@ export default function OnboardingPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-3 py-6 border-b border-zinc-200">
-                    <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">
+                  <div className="flex flex-col gap-2 sm:gap-3 py-4 sm:py-6 border-b border-zinc-200">
+                    <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">
                       Modules — {selectedNames.length}
                     </span>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedNames.map((name) => (
-                        <span
+                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                      {selectedNames.map((name, i) => (
+                        <motion.span
                           key={name}
-                          className="px-3 py-1.5 border border-zinc-200 font-black text-zinc-800 uppercase tracking-[0.05em] text-[14px]"
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ duration: 0.3, delay: 0.6 + i * 0.06 }}
+                          className="px-2 sm:px-3 py-1 sm:py-1.5 border border-zinc-200 font-black text-zinc-800 uppercase tracking-[0.05em] text-[11px] sm:text-[12px] md:text-[14px]"
                           style={{ fontWeight: 900 }}
                         >
                           {name}
-                        </span>
+                        </motion.span>
                       ))}
                     </div>
                   </div>
-                </div>
+                </motion.div>
 
-                {/* CTA */}
-                <div className="flex items-center justify-between gap-6">
-                  <button onClick={goBack} className="group flex items-center gap-2">
+                <motion.div
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.7 }}
+                  className="flex flex-col sm:flex-row items-center sm:justify-between gap-4 sm:gap-6"
+                >
+                  <button
+                    onClick={() => dispatch(goBack())}
+                    className="group flex items-center gap-2 min-h-[44px] order-2 sm:order-1"
+                  >
                     <span
-                      className="font-black uppercase tracking-[0.3em] text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 text-[14px]"
+                      className="font-black uppercase tracking-[0.3em] text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 text-[12px] sm:text-[14px]"
                       style={{ fontWeight: 900 }}
                     >
                       ← Modify
@@ -993,64 +891,73 @@ export default function OnboardingPage() {
                   <button
                     onClick={handleConfirm}
                     disabled={isSaving}
-                    className="group flex items-center gap-5 hover:gap-8 transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="group flex items-center justify-center gap-3 sm:gap-5 w-full sm:w-auto bg-zinc-900 sm:bg-transparent rounded-xl sm:rounded-none py-4 sm:py-0 min-h-[56px] sm:min-h-0 order-1 sm:order-2 disabled:opacity-50 disabled:cursor-not-allowed hover:sm:gap-8 transition-all duration-500"
                   >
                     {isSaving ? (
                       <div className="flex items-center gap-3">
-                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-zinc-900" />
-                        <span className="text-2xl font-black text-zinc-400 uppercase">
+                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white sm:border-zinc-900" />
+                        <span className="text-xl sm:text-2xl font-black text-white sm:text-zinc-400 uppercase">
                           Saving...
                         </span>
                       </div>
                     ) : (
                       <span
-                        className="text-4xl sm:text-5xl font-black text-zinc-900 tracking-tight uppercase leading-none group-hover:text-zinc-600 transition-colors duration-300"
+                        className="text-2xl sm:text-4xl md:text-5xl font-black text-white sm:text-zinc-900 tracking-tight uppercase leading-none group-hover:text-zinc-200 sm:group-hover:text-zinc-600 transition-colors duration-300"
                         style={{ fontWeight: 900 }}
                       >
                         Enter →
                       </span>
                     )}
                   </button>
-                </div>
+                </motion.div>
 
-                {/* Footer */}
-                <div className="mt-16 pt-5 border-t border-zinc-200">
-                  <div className="flex items-baseline justify-center gap-3 sm:gap-5 mb-4">
-                    <span
-                      className="text-[36px] sm:text-[48px] font-black uppercase tracking-[-0.03em] leading-none text-zinc-200 italic"
-                      style={{ fontWeight: 900 }}
-                    >
-                      Lights
-                    </span>
-                    <span
-                      className="text-[36px] sm:text-[48px] font-black uppercase tracking-[-0.03em] leading-none text-zinc-400 italic"
-                      style={{ fontWeight: 900 }}
-                    >
-                      Camera
-                    </span>
-                    <span
-                      className="text-[36px] sm:text-[48px] font-black uppercase tracking-[-0.03em] leading-none text-zinc-900 italic"
-                      style={{ fontWeight: 900 }}
-                    >
-                      Action!
-                    </span>
+                <div className="mt-10 sm:mt-12 md:mt-16 pt-4 sm:pt-5 border-t border-zinc-200">
+                  <div className="flex items-baseline justify-center gap-2 sm:gap-3 md:gap-5 mb-3 sm:mb-4 flex-wrap">
+                    {[
+                      { word: "Lights", color: "#d4d4d8", delay: 0.15 },
+                      { word: "Camera", color: "#71717a", delay: 0.4 },
+                      { word: "Action!", color: "#18181b", delay: 0.65 },
+                    ].map(({ word, color, delay }) => (
+                      <motion.span
+                        key={word}
+                        initial={{ opacity: 0, x: -60, filter: "blur(8px)" }}
+                        animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                        transition={{ duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] }}
+                        className="text-[24px] sm:text-[32px] md:text-[40px] lg:text-[48px] font-black uppercase tracking-[-0.03em] leading-none italic cursor-default"
+                        style={{ fontWeight: 900, color }}
+                      >
+                        {word}
+                      </motion.span>
+                    ))}
                   </div>
-                  <div className="flex items-center justify-center gap-3 -mt-1">
-                    <div className="h-[1px] w-8 bg-zinc-300" />
-                    <span
-                      className="text-[8px] font-black uppercase tracking-[0.5em] text-zinc-500"
-                      style={{ fontWeight: 900 }}
-                    >
-                      CineArtery
-                    </span>
-                    <span className="text-zinc-300">·</span>
-                    <span
-                      className="text-[8px] uppercase tracking-[0.3em] text-zinc-400"
-                      style={{ fontWeight: 500 }}
-                    >
-                      V1.0 — 2026
-                    </span>
-                    <div className="h-[1px] w-8 bg-zinc-300" />
+                  <div className="flex items-center justify-center gap-2 sm:gap-3 -mt-1">
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: 0.5, delay: 1.0 }}
+                      className="h-[1px] w-6 sm:w-8 bg-zinc-300 origin-left"
+                    />
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <span
+                        className="text-[7px] sm:text-[8px] font-black uppercase tracking-[0.4em] sm:tracking-[0.5em] text-zinc-500"
+                        style={{ fontWeight: 900 }}
+                      >
+                        CineArtery
+                      </span>
+                      <span className="text-zinc-300">·</span>
+                      <span
+                        className="text-[7px] sm:text-[8px] uppercase tracking-[0.2em] sm:tracking-[0.3em] text-zinc-400"
+                        style={{ fontWeight: 500 }}
+                      >
+                        V1.0 — 2026
+                      </span>
+                    </div>
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: 0.5, delay: 1.0 }}
+                      className="h-[1px] w-6 sm:w-8 bg-zinc-300 origin-right"
+                    />
                   </div>
                 </div>
               </div>
