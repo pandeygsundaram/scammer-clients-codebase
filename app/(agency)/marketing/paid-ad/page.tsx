@@ -7,7 +7,7 @@ import { Inter } from "next/font/google";
 import {
   PlaySquare, Package, DollarSign, Gift, Settings,
   ShoppingBag, Loader2, AlertCircle, CheckCircle2,
-} from "lucide-react";
+} from "lucide-react"
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import { IndividualAds }  from "@/components/workspace/paid-ads/IndividualAds";
 import { AdPackages }     from "@/components/workspace/paid-ads/AdPackages";

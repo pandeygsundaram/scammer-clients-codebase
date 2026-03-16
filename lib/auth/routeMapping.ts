@@ -1,17 +1,7 @@
 // lib/auth/routeMapping.ts
 
 /**
- * Normalise the raw account_type name from the Django API into a
- * short, lowercase key that the rest of the app uses.
- *
- * API values we know about (add more here as needed):
- *   "Marketing,Publicity & Promotion"  → "agency"
- *   "Cast & Crew"                      → "cast-crew"
- *   "Producer"                         → "producer"
- *   "Content Acquisition"              → "content-acquisition"
- *   "Production"                       → "production"
- *   "Movie Network"                    → "movie-network"
- *   "Rentals"                          → "rentals"
+ 
  */
 export function normaliseAccountType(raw: string | undefined | null): string {
   if (!raw) return "default";
@@ -31,11 +21,7 @@ export function normaliseAccountType(raw: string | undefined | null): string {
   return "default";
 }
 
-/**
- * Given a normalised account type key, return the default home route.
- * Agency users also need their first account_service to be considered —
- * pass `firstServiceName` for that case.
- */
+
 export function getHomeRoute(
   accountTypeKey: string,
   firstServiceName?: string

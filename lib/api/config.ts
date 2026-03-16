@@ -25,7 +25,15 @@ export const API_ENDPOINTS = {
     getToken: '/api/auth/get-token', // NextAuth token endpoint
     getProfile: `${API_BASE_URL}/api/users/profile/`, // User profile with agency
   },
-
+// ============================================
+  // SEO / PUBLIC PRESENCE ENDPOINTS
+  // ============================================
+  seo: {
+    agencyProfile: {
+      get:    `${API_BASE_URL}/api/seo/producer/agency-profile/`,
+      update: `${API_BASE_URL}/api/seo/producer/agency-profile/`,
+    },
+  },
   // ============================================
   // SOCIAL MEDIA ENDPOINTS
   // ============================================
