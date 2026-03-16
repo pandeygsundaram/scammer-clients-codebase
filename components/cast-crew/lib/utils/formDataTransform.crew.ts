@@ -58,13 +58,11 @@ export function transformCrewProfileToFormData(
   }
 
   // Images (only append if files exist)
-  if (formData.images && formData.images.length > 0) {
-    formData.images.forEach((img, i) => {
-      if (img) {
-        data.append(`images[${i}]`, img);
-      }
-    });
-  }
+  // const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
+
+  // newImages?.forEach((img, index) => {
+  //   data.append(`images[${index}]`, img.raw);
+  // });
 
   // Passport / License
   if (formData.certification?.passport) {

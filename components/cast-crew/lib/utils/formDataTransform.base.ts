@@ -39,17 +39,19 @@ export function transformBaseProfileToFormData(
       data.append(`qualification[${i}][id]`, q.id);
     }
 
-    if (q.institute_type)
-      data.append(`qualification[${i}][institute_type]`, q.institute_type);
+    if (!q.id) {
+      if (q.institute_type)
+        data.append(`qualification[${i}][institute_type]`, q.institute_type);
 
-    if (q.college) data.append(`qualification[${i}][college]`, q.college);
+      if (q.college) data.append(`qualification[${i}][college]`, q.college);
 
-    if (q.year) data.append(`qualification[${i}][year]`, q.year);
+      if (q.year) data.append(`qualification[${i}][year]`, q.year);
 
-    if (q.qualification)
-      data.append(`qualification[${i}][qualification]`, q.qualification);
+      if (q.qualification)
+        data.append(`qualification[${i}][qualification]`, q.qualification);
 
-    if (q.workshop) data.append(`qualification[${i}][workshop]`, q.workshop);
+      if (q.workshop) data.append(`qualification[${i}][workshop]`, q.workshop);
+    }
   });
 
   // Other skills
@@ -99,6 +101,13 @@ export function transformBaseProfileToFormData(
     data.append("agency_showreel", formData.agency_showreel);
   if (formData.other_link) data.append("other_link", formData.other_link);
 
+  // Images (only append if files exist)
+  const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
+
+  newImages?.forEach((img, index) => {
+    data.append(`images[${index}]`, img.raw);
+  });
+
   return data;
 }
 
@@ -134,7 +143,7 @@ export function initializeEmptyFormData(): CastProfileFormData {
       visible_tatoo: "no",
       piercing: "none",
     },
-    cast_experiences: {},
+    cast_experiences: null,
     qualification: [],
     other_skills: {
       special_skills: {},
@@ -159,6 +168,6 @@ export function initializeEmptyFormData(): CastProfileFormData {
     gallery: [],
     agency_showreel: "",
     other_link: "",
-    images: [],
+    // images: [],
   };
 }
