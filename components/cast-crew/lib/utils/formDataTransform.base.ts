@@ -45,17 +45,19 @@ export function transformBaseProfileToFormData(
       data.append(`qualification[${i}][id]`, q.id);
     }
 
-    if (q.institute_type)
-      data.append(`qualification[${i}][institute_type]`, q.institute_type);
+    if (!q.id) {
+      if (q.institute_type)
+        data.append(`qualification[${i}][institute_type]`, q.institute_type);
 
-    if (q.college) data.append(`qualification[${i}][college]`, q.college);
+      if (q.college) data.append(`qualification[${i}][college]`, q.college);
 
-    if (q.year) data.append(`qualification[${i}][year]`, q.year);
+      if (q.year) data.append(`qualification[${i}][year]`, q.year);
 
-    if (q.qualification)
-      data.append(`qualification[${i}][qualification]`, q.qualification);
+      if (q.qualification)
+        data.append(`qualification[${i}][qualification]`, q.qualification);
 
-    if (q.workshop) data.append(`qualification[${i}][workshop]`, q.workshop);
+      if (q.workshop) data.append(`qualification[${i}][workshop]`, q.workshop);
+    }
   });
 
   // Other skills
