@@ -23,11 +23,11 @@ export interface CastProfileFormData extends BaseProfileFormData {
     hair_length: string;
     hair_type: string;
     has_costume_details: boolean;
-    chest?: any;
-    waist?: any;
-    hips?: any;
-    shoe_size?: any;
-    clothing_size?: any;
+    chest: any;
+    waist: any;
+    hips: any;
+    shoe_size: any;
+    clothing_size: any;
     visible_tatoo: string;
     piercing: string;
   };

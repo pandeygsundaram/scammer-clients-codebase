@@ -361,6 +361,9 @@ export function prepareAuditionFormData(
       formData.append("audition_pin_code", role.auditionPinCode);
     if (role.auditionState)
       formData.append("audition_state", role.auditionState);
+    // NEW: Audition Map Link
+    if (role.auditionMapLink)
+      formData.append("audition_map_link", role.auditionMapLink);
 
     // Additional audition fields
     if (role.preparationMaterial)
@@ -371,6 +374,11 @@ export function prepareAuditionFormData(
       formData.append("shooting_start_date", role.shootingStartDate);
     if (role.workDaysPerWeek)
       formData.append("work_day_per_week", role.workDaysPerWeek);
+    // NEW: Call Sheet Times
+    if (role.callSheetStartTime)
+      formData.append("call_sheet_start_time", role.callSheetStartTime);
+    if (role.callSheetEndTime)
+      formData.append("call_sheet_end_time", role.callSheetEndTime);
     if (role.shootingEndDate)
       formData.append("shooting_end_date", role.shootingEndDate);
     if (role.totalShootDays)
@@ -380,6 +388,13 @@ export function prepareAuditionFormData(
       formData.append("shooting_country", role.shootingCountry);
     if (role.shootingLocation)
       formData.append("location_info", role.shootingLocation);
+    // NEW: Shooting Map Link
+    if (role.shootingMapLink)
+      formData.append("shooting_map_link", role.shootingMapLink);
+
+    // NEW: Shooting Pin Code
+    if (role.shootingPinCode)
+      formData.append("shooting_pin_code", role.shootingPinCode);
     if (role.auditionSlides)
       formData.append("script", role.auditionSlides as File);
 
@@ -506,9 +521,9 @@ export function appendPaymentData(
     formData.append("payment[internship_duration]", role.internshipDuration);
 
   if (roleType === "cast_actor") {
-    if (role.internship_category) {
-      formData.append("payment[insurance_provided]", "true");
-    }
+    // if (role.internship_category) {
+    //   formData.append("payment[insurance_provided]", "true");
+    // }
 
     if (role.learningObjectives)
       formData.append("payment[learning_objective]", role.learningObjectives);
