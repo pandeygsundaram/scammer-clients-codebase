@@ -346,51 +346,60 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
 
     characterName: apiData.title,
     role_category: apiData.role_category?.id ?? null,
-    other_department: "",
-    other_subdepartment: "",
-    internship_category: "",
     experienceLevel: apiData.experience_level ?? "",
     numberOfOpenings: apiData.num_of_opening ?? 0,
     characterDescription: apiData.description ?? "",
 
+    department: apiData.department ?? null,
+    position: apiData.position ?? "",
+    other_department: apiData.other_department ?? "",
+    other_subdepartment: apiData.other_subdepartment ?? "",
+    subdepartment: apiData.subdepartment ?? null,
+    internship_category: apiData.payment?.internship_category ?? "",
+
+    gender: apiData.gender_role?.join(", ") ?? "",
     ageRangeMin: apiData.age_from ?? 0,
     ageRangeMax: apiData.age_to ?? 0,
+
+    characterType: apiData.character?.character_type ?? "",
+    sceneCount: apiData.character?.scenes ?? "",
+    dialogueType: apiData.character?.dialogue_amount ?? "",
+    characterArc: apiData.character?.character_arc ?? "",
+    relationshipToProtagonist: apiData.character?.main_char_relation ?? "",
 
     auditionFormat: apiData.audition_format ?? "",
     auditionLocation: apiData.audition_address ?? "",
     auditionCity: apiData.audition_city ?? "",
     auditionState: apiData.audition_state ?? "",
     auditionPinCode: apiData.audition_pin ?? "",
+    has_audition_timing: apiData.has_audition_timing ?? false,
 
     audition_start_time: apiData.audition_start_time ?? "",
     audition_end_time: apiData.audition_end_time ?? "",
-    paymentStructure: apiData.payment_structure ?? "",
 
     auditionStartDate: apiData.audition_start_date ?? "",
     auditionEndDate: apiData.audition_end_date ?? "",
     callbackDate: apiData.callback_date ?? "",
 
+    auditionMapLink: apiData.audition_map_link ?? "",
+    shootingMapLink: apiData.shooting_map_link ?? "",
+    shootingPinCode: apiData.shooting_pin ?? "",
+    callSheetStartTime: apiData.call_sheet_start_time ?? "",
+    callSheetEndTime: apiData.callsheet_end_time ?? "",
+
+    shootingLocation: apiData.location_info ?? "",
     shootingCity: apiData.shooting_city ?? "",
     shootingCountry: apiData.shooting_country ?? "",
+    travelRequired: apiData.travel_option ?? [],
     shootingStartDate: apiData.shooting_start_date ?? "",
     shootingEndDate: apiData.shooting_end_date ?? "",
     totalShootDays: apiData.total_days ?? 0,
+    workDaysPerWeek: apiData.work_day_per_week ?? "",
+    estimatedWrapDate: apiData.estimated_wrap_day ?? "",
 
     unionAffiliation: apiData.union_affiliation ?? "",
     unionJurisdiction: apiData.union_jurisdiction ?? "",
-
-    rateAmount: apiData.payment?.total_amount ?? "",
-    rateNegotiable: apiData.payment?.rate_negotiable ?? false,
-    gstBillRequired: apiData.payment?.gst_bill_required ? "yes" : "no",
-    tdsApplicable: apiData.payment?.tds_applicable ?? false,
-    paymentBasis: apiData.payment?.payment_basis.id ?? null,
-    compensationType: apiData.payment?.payment_basis.id ?? null,
-
-    sceneCount: apiData.character?.scenes ?? "",
-    characterType: apiData.character?.character_type ?? "",
-    dialogueType: apiData.character?.dialogue_amount ?? "",
-    characterArc: apiData.character?.character_arc ?? "",
-    relationshipToProtagonist: apiData.character?.main_char_relation ?? "",
+    unionWaiver: apiData.open_to_non_union_member ?? false,
 
     heightMin: apiData.physical_requirements?.height_min ?? "",
     heightMax: apiData.physical_requirements?.height_max ?? "",
@@ -403,22 +412,50 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
       apiData.physical_requirements?.ethnicity?.map((a: any) => a.id) ?? [],
     hairType: apiData.physical_requirements?.hair_type?.id ?? "",
     facialHair: apiData.physical_requirements?.hair_facial?.id ?? "",
+    distinctiveFeatures:
+      apiData.physical_requirements?.distinctive_feature ?? "",
 
+    languageFluency:
+      apiData.skill_requirements?.language_skills?.map((l: any) => l.id) ?? [],
     actingSkills:
       apiData.skill_requirements?.acting_skills?.map((s: any) => s.id) ?? [],
     physicalSkills:
       apiData.skill_requirements?.physical_skills?.map((s: any) => s.id) ?? [],
     musicalSkills:
       apiData.skill_requirements?.musical_skills?.map((s: any) => s.id) ?? [],
-    languageFluency:
-      apiData.skill_requirements?.language_skills?.map((l: any) => l.id) ?? [],
+    otherTalents: apiData.skill_requirements?.other_talents ?? "",
 
     intimacyLevel: apiData.content_requirements?.intimacy_level?.id ?? "",
     nudityLevel: apiData.content_requirements?.nudity_level?.id ?? "",
     intimacyCoordinator:
       apiData.content_requirements?.intimacy_coordination ?? false,
     specialEffects: apiData.content_requirements?.special_effect ?? false,
+    sensitiveContent: apiData.content_requirements?.sensitive_content ?? "",
+    previousWorkType:
+      apiData.experience_requirements?.work_type?.map((w: any) => w.id) ?? [],
 
+    paymentStructure: apiData.payment?.payment_structure ?? "",
+    paymentBasis: apiData.payment?.payment_basis?.id ?? null,
+    compensationType: apiData.payment?.payment_basis?.id ?? null,
+    rateAmount: apiData.payment?.total_amount ?? "",
+    rateNegotiable: apiData.payment?.rate_negotiable ?? false,
+    advancePayment: apiData.payment?.advance_payment?.id ?? "",
+    balancePayment: apiData.payment?.balance_payment?.id ?? "",
+    overtimeRate: apiData.payment?.over_time_rate?.id ?? "",
+    holidayRate: apiData.payment?.holiday_rate?.id ?? "",
+    custom_additional_compensations:
+      apiData.payment?.custom_additional_compensations ?? [],
+    paymentSchedule: apiData.payment?.payment_schedule ?? "",
+    gstBillRequired: apiData.payment?.gst_bill_required ? "yes" : "no",
+    tdsApplicable: apiData.payment?.tds_applicable ?? false,
+    paymentNotes: apiData.payment?.payment_description ?? "",
+    travelExpenses: apiData.payment?.out_station_travel_covered ?? false,
+    perDiem: apiData.payment?.daily_allowances ?? null,
+    perDiemAmount: apiData.payment?.daily_allowances ?? "",
+    accommodation: apiData.payment?.accommodation?.id ?? "",
+    meals: apiData.payment?.food_on_set?.id ?? "",
+    transportation: apiData.payment?.transport?.id ?? "",
+    parkingProvided: apiData.payment?.transport?.code ?? false,
     insuranceProvided: apiData.payment?.insurance_provided ?? false,
     certificateProvided: apiData.payment?.certificate_provided ?? false,
     collegeCredit: apiData.payment?.college_credit_available ?? false,
@@ -440,5 +477,12 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
         apiData.pickup_dropdown?.drop_off_google_map_location ?? "",
       drop_off_time: apiData.pickup_dropdown?.drop_off_time ?? "",
     },
+
+    payment_made_in: "",
+    payment_made_in_custom: "",
+    advance_payment_custom: "",
+    payment_schedule_custom: "",
+    holiday_rate_custom: "",
+    over_time_rate_custom: "",
   };
 }

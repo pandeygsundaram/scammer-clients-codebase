@@ -67,8 +67,9 @@ export function transformCastProfileToFormData(
   Object.entries(formData.physical_attribute || {}).forEach(([key, value]) => {
     if (
       value !== undefined &&
-      value !== null &&
-      !(typeof value === "string" && value.trim() === "")
+      value !== null
+      // &&
+      // !(typeof value === "string" && value.trim() === "")
     ) {
       data.append(`physical_attribute[${key}]`, String(value));
     }
