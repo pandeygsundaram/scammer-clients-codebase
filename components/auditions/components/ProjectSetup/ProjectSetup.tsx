@@ -16,6 +16,7 @@ import { unknown } from "zod";
 import { api } from "@/shared/lib/api/client";
 import { selectMovie } from "../../redux/auditionSlice";
 import ContactDetails from "./sections/ContactDetails";
+import toast from "react-hot-toast";
 
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
@@ -29,6 +30,8 @@ function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
     genre: data?.category || [],
     projectDescription: data?.description || "",
     industry: data?.film_industry || [],
+    directorName: data.director_name || "",
+    producerName: data.producer_name || "",
     language: data?.language || [],
     filmStatus: data?.status || "",
     posterImage: data?.image || null,
@@ -367,6 +370,8 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
 
     if (!selectedMovie.is_completed) formData.append("movie", movieId);
     if (data.filmTitle) formData.append("project_name", data.filmTitle);
+    if (data.directorName) formData.append("director_name", data.directorName);
+    if (data.producerName) formData.append("producer_name", data.producerName);
     if (data.projectType) formData.append("project_type", data.projectType.id); // Extract ID
     if (data.projectDescription)
       formData.append("description", data.projectDescription);
@@ -429,12 +434,13 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
           payload,
           selectedMovie.id,
         );
+        toast.success("Project saved");
       } else {
         console.log("FIRST TIME SAVING...");
         response = await projectSetupService.saveProject(payload);
+        toast.success("Project saved");
       }
 
-      console.log("response is:", response);
       setOriginalData(projectData);
       setIsSaved(true);
 
@@ -443,8 +449,6 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
       }
 
       dispatch(selectMovie(response));
-
-      console.log("Project saved successfully:", response);
     } catch (error: any) {
       const errorMessage =
         error?.message || "Failed to save project. Please try again.";
