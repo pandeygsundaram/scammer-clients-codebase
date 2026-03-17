@@ -141,11 +141,11 @@ export interface RoleData {
   eyeColor?: string[];
   facialHair?: string;
   distinctiveFeatures?: string;
-  auditionMapLink: "";
-  shootingMapLink: "";
-  callSheetStartTime: "";
-  callSheetEndTime: "";
-  shootingPinCode: "";
+  auditionMapLink: any;
+  shootingMapLink: any;
+  callSheetStartTime: any;
+  callSheetEndTime: any;
+  shootingPinCode: any;
 
   pickUp?: {
     pickup_address?: string;
