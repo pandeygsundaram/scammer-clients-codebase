@@ -33,7 +33,7 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
 
     screen_name: "",
     image: "",
-    // images: [],
+    images: [],
 
     // Location
     state: "",
