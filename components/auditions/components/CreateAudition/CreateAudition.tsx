@@ -126,6 +126,7 @@ export interface RoleData {
   sceneCount?: string;
   dialogueType?: string;
   characterArc?: string;
+  subdepartment?: string;
   relationshipToProtagonist?: string;
 
   // PHYSICAL REQUIREMENTS (Cast)
@@ -140,6 +141,11 @@ export interface RoleData {
   eyeColor?: string[];
   facialHair?: string;
   distinctiveFeatures?: string;
+  auditionMapLink: "";
+  shootingMapLink: "";
+  callSheetStartTime: "";
+  callSheetEndTime: "";
+  shootingPinCode: "";
 
   pickUp?: {
     pickup_address?: string;
@@ -325,6 +331,7 @@ export interface RoleData {
   residuals?: string;
   paymentSchedule?: string;
   paymentNotes?: string; // Description/notes for payment terms
+  balancePayment?:string;
 
   // BENEFITS & PERKS
   accommodation?: string;
@@ -546,6 +553,12 @@ export default function CreateAuditionExpert() {
     facialHair: "",
     distinctiveFeatures: "",
 
+    auditionMapLink: "",
+    shootingMapLink: "",
+    callSheetStartTime: "",
+    callSheetEndTime: "",
+    shootingPinCode: "",
+
     pickUp: {
       pickup_address: "",
       pick_up_city: "",
@@ -760,9 +773,8 @@ export default function CreateAuditionExpert() {
     async function fetchTheAudit(id: string) {
       if (auditionMode.status === true) {
         const res = await api.get(`/audition-projects/audition/${id}`);
-        const normalized = normalizeAuditionResponse(res);
-
         console.log("Fetched Audition for Editing:", res);
+        const normalized = normalizeAuditionResponse(res);
 
         setFormData((prev) => ({
           ...prev,

@@ -52,6 +52,8 @@ import {
   Award,
   Heart,
   Zap,
+  CheckSquare,
+  Square,
 } from "lucide-react";
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useAppSelector } from "@/shared/store/hooks";
@@ -62,6 +64,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "../ui/accordion";
+
 // Component: Cast Details
 export default function CastDetails({
   formData,
@@ -138,6 +141,23 @@ export default function CastDetails({
 
     fetchData();
   }, []);
+
+  // Helper function to check if all items in a field are selected
+  const areAllSelected = (fieldName: string, items: any[]): boolean => {
+    const fieldValue = (formData[fieldName] as string[]) || [];
+    return (
+      items.length > 0 && items.every((item) => fieldValue.includes(item.id))
+    );
+  };
+
+  // Helper function to select/deselect all items in a field
+  const handleSelectAll = (
+    fieldName: string,
+    items: any[],
+    selectAll: boolean,
+  ) => {
+    updateField(fieldName, selectAll ? items.map((item) => item.id) : []);
+  };
 
   const selectedExperienceName = (experience["Experience Level"] || []).find(
     (level) => level.id === formData.experienceLevel,
@@ -280,9 +300,31 @@ export default function CastDetails({
 
                 {/* Body Type / Build */}
                 <div className="mb-4">
-                  <Label className="text-sm mb-2 block">
-                    Body Type / Build
-                  </Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm">Body Type / Build</Label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        const bodyTypes = attr["Body Type"] || [];
+                        const allSelected = areAllSelected("build", bodyTypes);
+                        handleSelectAll("build", bodyTypes, !allSelected);
+                      }}
+                    >
+                      {areAllSelected("build", attr["Body Type"] || []) ? (
+                        <>
+                          <CheckSquare className="w-3 h-3 mr-1" />
+                          Deselect All
+                        </>
+                      ) : (
+                        <>
+                          <Square className="w-3 h-3 mr-1" />
+                          Select All
+                        </>
+                      )}
+                    </Button>
+                  </div>
                   <div className="grid grid-cols-4 gap-2">
                     {(attr["Body Type"] || []).map((item) => {
                       const isChecked = formData.build?.includes(item.id);
@@ -314,9 +356,34 @@ export default function CastDetails({
 
                 {/* Skin Tone */}
                 <div className="mb-4">
-                  <Label className="text-sm mb-2 block">
-                    Skin Tone / Complexion
-                  </Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm">Skin Tone / Complexion</Label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        const skinTones = attr["Skin Tone"] || [];
+                        const allSelected = areAllSelected(
+                          "skinTone",
+                          skinTones,
+                        );
+                        handleSelectAll("skinTone", skinTones, !allSelected);
+                      }}
+                    >
+                      {areAllSelected("skinTone", attr["Skin Tone"] || []) ? (
+                        <>
+                          <CheckSquare className="w-3 h-3 mr-1" />
+                          Deselect All
+                        </>
+                      ) : (
+                        <>
+                          <Square className="w-3 h-3 mr-1" />
+                          Select All
+                        </>
+                      )}
+                    </Button>
+                  </div>
                   <div className="grid text-xs grid-cols-5 gap-2">
                     {(attr["Skin Tone"] || []).map((item) => {
                       const isChecked = formData.skinTone?.includes(item.id);
@@ -324,19 +391,15 @@ export default function CastDetails({
                       return (
                         <label
                           key={item.id}
-                          htmlFor={`tone-${item.id}`}
+                          htmlFor={`skin-${item.id}`}
                           className={`
-          flex items-center space-x-2 p-2 border rounded cursor-pointer
-          transition-all duration-150
-          ${
-            isChecked
-              ? "bg-blue-50 border-blue-400"
-              : "hover:bg-slate-50 border-slate-200"
-          }
+          flex items-center text-xs space-x-2 p-2 border rounded 
+          cursor-pointer transition-colors
+          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
         `}
                         >
                           <Checkbox
-                            id={`tone-${item.id}`}
+                            id={`skin-${item.id}`}
                             checked={isChecked}
                             onCheckedChange={() =>
                               toggleArrayField("skinTone", item.id)
@@ -352,33 +415,56 @@ export default function CastDetails({
 
                 {/* Ethnicity */}
                 <div className="mb-4">
-                  <Label className="text-sm mb-2 block">Ethnicity / Look</Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm">Ethnicity / Look</Label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        const ethnicities = attr["Ethnicity / Origin"] || [];
+                        const allSelected = areAllSelected(
+                          "ethnicity",
+                          ethnicities,
+                        );
+                        handleSelectAll("ethnicity", ethnicities, !allSelected);
+                      }}
+                    >
+                      {areAllSelected(
+                        "ethnicity",
+                        attr["Ethnicity / Origin"] || [],
+                      ) ? (
+                        <>
+                          <CheckSquare className="w-3 h-3 mr-1" />
+                          Deselect All
+                        </>
+                      ) : (
+                        <>
+                          <Square className="w-3 h-3 mr-1" />
+                          Select All
+                        </>
+                      )}
+                    </Button>
+                  </div>
                   <div className="grid grid-cols-3 gap-2">
                     {(attr["Ethnicity / Origin"] || []).map((option) => {
-                      const isChecked =
-                        formData.ethnicity?.some(
-                          (selected: any) => selected.id === option.id,
-                        ) ?? false;
+                      const isChecked = formData.ethnicity?.includes(option.id);
 
                       return (
                         <label
                           key={option.id}
-                          htmlFor={`eth-${option.id}`}
+                          htmlFor={`ethnicity-${option.id}`}
                           className={`
-          flex text-xs items-center space-x-2 p-2 rounded border cursor-pointer
-          transition-all duration-150
-          ${
-            isChecked
-              ? "bg-blue-50 border-blue-400"
-              : "border-slate-200 hover:bg-slate-50"
-          }
+          flex items-center text-xs space-x-2 p-2 border rounded 
+          cursor-pointer transition-colors
+          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
         `}
                         >
                           <Checkbox
-                            id={`eth-${option.id}`}
+                            id={`ethnicity-${option.id}`}
                             checked={isChecked}
                             onCheckedChange={() =>
-                              toggleArrayField("ethnicity", option)
+                              toggleArrayField("ethnicity", option.id)
                             }
                           />
 
@@ -397,8 +483,8 @@ export default function CastDetails({
                       value={formData.hairType}
                       onValueChange={(v) => updateField("hairType", v)}
                     >
-                      <SelectTrigger className="mt-2">
-                        <SelectValue placeholder="Select" />
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select hair type" />
                       </SelectTrigger>
                       <SelectContent>
                         {(attr["Hair Type"] || []).map((item) => (
@@ -417,11 +503,11 @@ export default function CastDetails({
                       value={formData.facialHair}
                       onValueChange={(v) => updateField("facialHair", v)}
                     >
-                      <SelectTrigger className="mt-2">
-                        <SelectValue placeholder="Select" />
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select facial hair" />
                       </SelectTrigger>
                       <SelectContent>
-                        {(attr["Facial Hair"] || []).map((item) => (
+                        {(attr["Hair / Facial Hair"] || []).map((item) => (
                           <SelectItem key={item.id} value={item.id}>
                             {item.name}
                           </SelectItem>
@@ -450,8 +536,6 @@ export default function CastDetails({
             </div>
           </AccordionContent>
         </AccordionItem>
-
-        {/* <Separator /> */}
 
         {/* Skills & Abilities */}
         {skills && (
@@ -503,11 +587,11 @@ export default function CastDetails({
                     <Info className="w-5 h-5 text-[#9333EA] flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold text-sm">
-                        Performance Skills
+                        Skills & Abilities
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        List required languages, acting techniques, athletic
-                        abilities, and musical talents
+                        Specify the skills, languages, and special talents
+                        needed
                       </p>
                     </div>
                   </div>
@@ -516,7 +600,41 @@ export default function CastDetails({
 
                 <div className="mb-4">
                   {/* Language Fluency */}
-                  <Label className="text-sm mb-2 block">Language Fluency</Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm">Language Fluency</Label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        const languages = skills["Languages"] || [];
+                        const allSelected = areAllSelected(
+                          "languageFluency",
+                          languages,
+                        );
+                        handleSelectAll(
+                          "languageFluency",
+                          languages,
+                          !allSelected,
+                        );
+                      }}
+                    >
+                      {areAllSelected(
+                        "languageFluency",
+                        skills["Languages"] || [],
+                      ) ? (
+                        <>
+                          <CheckSquare className="w-3 h-3 mr-1" />
+                          Deselect All
+                        </>
+                      ) : (
+                        <>
+                          <Square className="w-3 h-3 mr-1" />
+                          Select All
+                        </>
+                      )}
+                    </Button>
+                  </div>
 
                   <div className="grid grid-cols-4 gap-2">
                     {(skills["Languages"] || []).map((lang) => {
@@ -529,13 +647,9 @@ export default function CastDetails({
                           key={lang.id}
                           htmlFor={`lang-${lang.id}`}
                           className={`
-          flex text-xs items-center space-x-2 p-2 rounded border cursor-pointer
-          transition-all duration-150
-          ${
-            isChecked
-              ? "bg-blue-50 border-blue-400"
-              : "border-slate-200 hover:bg-slate-50"
-          }
+          flex items-center text-xs space-x-2 p-2 border rounded 
+          cursor-pointer transition-colors
+          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
         `}
                         >
                           <Checkbox
@@ -555,9 +669,44 @@ export default function CastDetails({
 
                 {/* Acting Skills */}
                 <div className="mb-4">
-                  <Label className="text-sm mb-2 block">
-                    Acting Skills / Techniques
-                  </Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm">
+                      Acting Skills / Techniques
+                    </Label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        const actingSkillsItems =
+                          skills["Acting Skills/Techniques"] || [];
+                        const allSelected = areAllSelected(
+                          "actingSkills",
+                          actingSkillsItems,
+                        );
+                        handleSelectAll(
+                          "actingSkills",
+                          actingSkillsItems,
+                          !allSelected,
+                        );
+                      }}
+                    >
+                      {areAllSelected(
+                        "actingSkills",
+                        skills["Acting Skills/Techniques"] || [],
+                      ) ? (
+                        <>
+                          <CheckSquare className="w-3 h-3 mr-1" />
+                          Deselect All
+                        </>
+                      ) : (
+                        <>
+                          <Square className="w-3 h-3 mr-1" />
+                          Select All
+                        </>
+                      )}
+                    </Button>
+                  </div>
 
                   <div className="grid grid-cols-3 gap-2">
                     {(skills["Acting Skills/Techniques"] || []).map((skill) => {
@@ -570,13 +719,9 @@ export default function CastDetails({
                           key={skill.id}
                           htmlFor={`acting-${skill.id}`}
                           className={`
-          flex text-xs items-center space-x-2 p-2 rounded border cursor-pointer
-          transition-all duration-150
-          ${
-            isChecked
-              ? "bg-blue-50 border-blue-400"
-              : "border-slate-200 hover:bg-slate-50"
-          }
+          flex items-center text-xs space-x-2 p-2 border rounded 
+          cursor-pointer transition-colors
+          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
         `}
                         >
                           <Checkbox
@@ -587,7 +732,7 @@ export default function CastDetails({
                             }
                           />
 
-                          <span className="text-xs">{skill.name}</span>
+                          <span>{skill.name}</span>
                         </label>
                       );
                     })}
@@ -596,7 +741,42 @@ export default function CastDetails({
 
                 {/* Physical Skills */}
                 <div className="mb-4">
-                  <Label className="text-sm mb-2 block">Physical Skills</Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm">Physical Skills</Label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        const physicalSkillsItems =
+                          skills["Physical Skills"] || [];
+                        const allSelected = areAllSelected(
+                          "physicalSkills",
+                          physicalSkillsItems,
+                        );
+                        handleSelectAll(
+                          "physicalSkills",
+                          physicalSkillsItems,
+                          !allSelected,
+                        );
+                      }}
+                    >
+                      {areAllSelected(
+                        "physicalSkills",
+                        skills["Physical Skills"] || [],
+                      ) ? (
+                        <>
+                          <CheckSquare className="w-3 h-3 mr-1" />
+                          Deselect All
+                        </>
+                      ) : (
+                        <>
+                          <Square className="w-3 h-3 mr-1" />
+                          Select All
+                        </>
+                      )}
+                    </Button>
+                  </div>
 
                   <div className="grid grid-cols-4 gap-2">
                     {(skills["Physical Skills"] || []).map((skill) => {
@@ -609,13 +789,9 @@ export default function CastDetails({
                           key={skill.id}
                           htmlFor={`physical-${skill.id}`}
                           className={`
-          flex items-center space-x-2 p-2 rounded border cursor-pointer text-xs
-          transition-all duration-150
-          ${
-            isChecked
-              ? "bg-blue-50 border-blue-400"
-              : "border-slate-200 hover:bg-slate-50"
-          }
+          flex items-center text-xs space-x-2 p-2 border rounded 
+          cursor-pointer transition-colors
+          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
         `}
                         >
                           <Checkbox
@@ -635,9 +811,42 @@ export default function CastDetails({
 
                 {/* Musical Skills */}
                 <div className="mb-4">
-                  <Label className="text-sm mb-2 block">
-                    Music / Performance
-                  </Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm">Music / Performance</Label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        const musicalSkillsItems =
+                          skills["Music / Performance"] || [];
+                        const allSelected = areAllSelected(
+                          "musicalSkills",
+                          musicalSkillsItems,
+                        );
+                        handleSelectAll(
+                          "musicalSkills",
+                          musicalSkillsItems,
+                          !allSelected,
+                        );
+                      }}
+                    >
+                      {areAllSelected(
+                        "musicalSkills",
+                        skills["Music / Performance"] || [],
+                      ) ? (
+                        <>
+                          <CheckSquare className="w-3 h-3 mr-1" />
+                          Deselect All
+                        </>
+                      ) : (
+                        <>
+                          <Square className="w-3 h-3 mr-1" />
+                          Select All
+                        </>
+                      )}
+                    </Button>
+                  </div>
 
                   <div className="grid grid-cols-4 gap-2">
                     {(skills["Music / Performance"] || []).map((skill) => {
@@ -650,13 +859,9 @@ export default function CastDetails({
                           key={skill.id}
                           htmlFor={`music-${skill.id}`}
                           className={`
-          flex items-center space-x-2 p-2 rounded border cursor-pointer text-xs
-          transition-all duration-150
-          ${
-            isChecked
-              ? "bg-blue-50 border-blue-400"
-              : "border-slate-200 hover:bg-slate-50"
-          }
+          flex items-center text-xs space-x-2 p-2 border rounded 
+          cursor-pointer transition-colors
+          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
         `}
                         >
                           <Checkbox
@@ -695,7 +900,6 @@ export default function CastDetails({
           </AccordionItem>
         )}
 
-        {/* <Separator /> */}
         {/* Experience & Training */}
         <AccordionItem
           value="experience"
@@ -778,7 +982,41 @@ export default function CastDetails({
 
               {/* Previous Work Type */}
               <div className="mt-4">
-                <Label className="text-sm mb-2 block">Previous Work Type</Label>
+                <div className="flex items-center justify-between mb-2">
+                  <Label className="text-sm">Previous Work Type</Label>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => {
+                      const workTypes = experience["Previous Work Type"] || [];
+                      const allSelected = areAllSelected(
+                        "previousWorkType",
+                        workTypes,
+                      );
+                      handleSelectAll(
+                        "previousWorkType",
+                        workTypes,
+                        !allSelected,
+                      );
+                    }}
+                  >
+                    {areAllSelected(
+                      "previousWorkType",
+                      experience["Previous Work Type"] || [],
+                    ) ? (
+                      <>
+                        <CheckSquare className="w-3 h-3 mr-1" />
+                        Deselect All
+                      </>
+                    ) : (
+                      <>
+                        <Square className="w-3 h-3 mr-1" />
+                        Select All
+                      </>
+                    )}
+                  </Button>
+                </div>
                 <div className="grid grid-cols-4 gap-2">
                   {(experience["Previous Work Type"] || []).map((type) => {
                     const isChecked = formData.previousWorkType?.includes(
@@ -788,19 +1026,15 @@ export default function CastDetails({
                     return (
                       <label
                         key={type.id}
-                        htmlFor={`prev-${type.id}`}
+                        htmlFor={`worktype-${type.id}`}
                         className={`
-          flex items-center text-xs space-x-2 p-2 rounded border cursor-pointer
-          transition-all duration-150
-          ${
-            isChecked
-              ? "bg-blue-50 border-blue-400"
-              : "border-slate-200 hover:bg-slate-50"
-          }
+          flex items-center text-xs space-x-2 p-2 border rounded 
+          cursor-pointer transition-colors
+          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
         `}
                       >
                         <Checkbox
-                          id={`prev-${type.id}`}
+                          id={`worktype-${type.id}`}
                           checked={isChecked}
                           onCheckedChange={() =>
                             toggleArrayField("previousWorkType", type.id)
@@ -985,9 +1219,9 @@ export default function CastDetails({
                     <SelectValue placeholder="Select level" />
                   </SelectTrigger>
                   <SelectContent>
-                    {(content["Intimacy Level"] || []).map((level) => (
-                      <SelectItem key={level.id} value={level.id}>
-                        {level.name}
+                    {(content["Intimacy Level"] || []).map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1006,9 +1240,9 @@ export default function CastDetails({
                     <SelectValue placeholder="Select level" />
                   </SelectTrigger>
                   <SelectContent>
-                    {(content["Nudity Level"] || []).map((level) => (
-                      <SelectItem key={level.id} value={level.id}>
-                        {level.name}
+                    {(content["Nudity Level"] || []).map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1083,110 +1317,6 @@ export default function CastDetails({
             </div>
           </AccordionContent>
         </AccordionItem>
-
-        {/* <Separator /> */}
-
-        {/* Wardrobe & Appearance */}
-        {/* <div>
-        <h3 className="font-semibold mb-3">Wardrobe & Appearance</h3>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex items-center space-x-2 p-3 border rounded">
-            <Checkbox
-              id="wardrobeProvided"
-              checked={formData.wardrobeProvided}
-              onCheckedChange={(checked) =>
-                updateField("wardrobeProvided", checked)
-              }
-            />
-            <label
-              htmlFor="wardrobeProvided"
-              className="text-sm cursor-pointer font-medium"
-            >
-              Wardrobe/Costume Provided
-            </label>
-          </div>
-          <div className="flex items-center space-x-2 p-3 border rounded">
-            <Checkbox
-              id="makeupHairProvided"
-              checked={formData.makeupHairProvided}
-              onCheckedChange={(checked) =>
-                updateField("makeupHairProvided", checked)
-              }
-            />
-            <label
-              htmlFor="makeupHairProvided"
-              className="text-sm cursor-pointer font-medium"
-            >
-              Makeup & Hair Provided
-            </label>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 mt-4">
-          <div>
-            <Label htmlFor="wardrobePeriod" className="text-sm">
-              Wardrobe Period / Style
-            </Label>
-            <Input
-              id="wardrobePeriod"
-              placeholder="e.g., Contemporary, 1980s, Traditional, Business"
-              value={formData.wardrobePeriod}
-              onChange={(e) => updateField("wardrobePeriod", e.target.value)}
-              className="mt-2"
-            />
-          </div>
-          <div>
-            <Label htmlFor="mustProvideOwnWardrobe" className="text-sm">
-              Must Provide Own Wardrobe
-            </Label>
-            <Input
-              id="mustProvideOwnWardrobe"
-              placeholder="e.g., Business suits, Casual wear"
-              value={formData.mustProvideOwnWardrobe}
-              onChange={(e) =>
-                updateField("mustProvideOwnWardrobe", e.target.value)
-              }
-              className="mt-2"
-            />
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <div className="flex items-center space-x-2 p-3 border rounded bg-amber-50">
-            <Checkbox
-              id="willingToChangeAppearance"
-              checked={formData.willingToChangeAppearance}
-              onCheckedChange={(checked) =>
-                updateField("willingToChangeAppearance", checked)
-              }
-            />
-            <label
-              htmlFor="willingToChangeAppearance"
-              className="text-sm cursor-pointer flex-1"
-            >
-              <span className="font-medium">Willing to Alter Appearance</span>
-              <span className="text-xs text-muted-foreground block mt-0.5">
-                Hair color/cut, weight change, grow/shave facial hair, etc.
-              </span>
-            </label>
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <Label htmlFor="appearanceNotes" className="text-sm">
-            Appearance Notes
-          </Label>
-          <Textarea
-            id="appearanceNotes"
-            placeholder="Any other appearance requirements or notes..."
-            rows={2}
-            value={formData.appearanceNotes}
-            onChange={(e) => updateField("appearanceNotes", e.target.value)}
-            className="mt-2"
-          />
-        </div>
-      </div> */}
       </Accordion>
     </div>
   );
