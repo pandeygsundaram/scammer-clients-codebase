@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
 import { Button } from "../../ui/button";
-import { Search, Save, SwitchCamera } from "lucide-react";
+import { Search, Save, SwitchCamera, Loader2 } from "lucide-react";
 import { CrewProject, CrewProjects } from "./settings/ProjectFilmography";
 import { AccountSecurity } from "./settings/AccountSecurity";
 import { Notifications } from "./settings/Notifications";
@@ -29,6 +29,10 @@ export function Settings() {
   const [projects, setProjects] = useState<CrewProject[]>([]);
   const { profile } = useAppSelector((state) => state.castCrew);
   const dispatch = useAppDispatch();
+  const [saveConfig, setSaveConfig] = useState<{
+    fn: null | (() => Promise<void> | void);
+    isLoading: boolean;
+  }>({ fn: null, isLoading: false });
 
   useEffect(() => {
     async function loadProfile() {
@@ -96,13 +100,25 @@ export function Settings() {
             preferences
           </p>
         </div>
-        <Button
+        {/* <Button
           onClick={() => onSaveAction?.()}
           disabled={!onSaveAction}
           className="h-11 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-sm flex items-center gap-2"
         >
           <Save className="w-4 h-4" />
           Save Changes
+        </Button> */}
+        <Button
+          onClick={() => saveConfig.fn?.()}
+          disabled={!saveConfig.fn || saveConfig.isLoading}
+          className="h-11 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-sm flex items-center gap-2"
+        >
+          {saveConfig.isLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Save className="w-4 h-4" />
+          )}
+          {saveConfig.isLoading ? "Saving..." : "Save Changes"}
         </Button>
         {/* <div className="flex items-center gap-3">
           <div className="relative group">
@@ -156,13 +172,13 @@ export function Settings() {
               <CastProfile
                 initialProfile={initialProfile}
                 setInitialProfile={setInitialProfile}
-                onRegisterSave={setOnSaveAction}
+                onRegisterSave={setSaveConfig}
               />
             ) : (
               <CrewProfile
                 initialProfile={initialProfile}
                 setInitialProfile={setInitialProfile}
-                onRegisterSave={setOnSaveAction}
+                onRegisterSave={setSaveConfig}
               />
             )}
           </TabsContent>

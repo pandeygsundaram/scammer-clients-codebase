@@ -11,20 +11,20 @@ export function transformCrewProfileToFormData(
   data.append("user_type", "crew");
 
   // Experience level
-  if (formData.experience_level?.experience_level) {
+  if (formData.experience?.experience_level) {
     data.append(
       "experience_level[experience_level]",
-      formData.experience_level.experience_level,
+      formData.experience.experience_level,
     );
   }
 
   if (
-    formData.experience_level?.total_experience !== null &&
-    formData.experience_level?.total_experience !== undefined
+    formData.experience?.total_experience !== null &&
+    formData.experience?.total_experience !== undefined
   ) {
     data.append(
       "experience_level[total_experience]",
-      String(formData.experience_level.total_experience),
+      String(formData.experience.total_experience),
     );
   }
 
@@ -57,20 +57,7 @@ export function transformCrewProfileToFormData(
     );
   }
 
-  // Images (only append if files exist)
-  if (formData.images && formData.images.length > 0) {
-    formData.images.forEach((img, i) => {
-      if (img) {
-        data.append(`images[${i}]`, img);
-      }
-    });
-  }
-
-  // Passport / License
-  if (formData.certification?.passport) {
-    data.append("certification[passport]", formData.certification.passport);
-  }
-
+  // License
   if (formData.certification?.license) {
     data.append("certification[license]", formData.certification.license);
   }

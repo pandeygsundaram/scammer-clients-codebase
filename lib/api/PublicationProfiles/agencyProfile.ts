@@ -8,7 +8,10 @@ export interface Language {
 }
 
 export type MediaType = "newsagency" | "magazine";
-
+export interface LocationItem {
+  id: string;
+  name: string;
+}
 export interface AgencyProfile {
   id: string;
   name: string;
@@ -23,6 +26,8 @@ export interface AgencyProfile {
   campaign_tax: number;
   languages: Language[];
   estd_year: string | null;
+state?: LocationItem[];
+  city?: LocationItem[];
 }
 
 export interface AgencyProfileResponse {
@@ -43,9 +48,53 @@ export interface UpdateProfilePayload {
   languages?: string[];
   image?: string;
   media_type?: string; // ✅ required so backend saves to the correct profile
+state?: string[];
+city?: string[];
 }
 
 export const agencyProfileAPI = {
+  getStates: async function (): Promise<LocationItem[]> {
+  try {
+    const token = await getAuthToken();
+
+   const response = await fetch(API_ENDPOINTS.locations.states, {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) throw new Error("Failed to fetch states");
+
+    const data = await response.json();
+
+    return data?.data?.results || [];
+  } catch (error) {
+    console.error("Error fetching states:", error);
+    return [];
+  }
+},
+getCities: async function (): Promise<LocationItem[]> {
+  try {
+    const token = await getAuthToken();
+
+    const response = await fetch(API_ENDPOINTS.locations.cities, {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) throw new Error("Failed to fetch cities");
+
+    const data = await response.json();
+
+    return data?.data?.results || data?.results || data?.data || [];
+  } catch (error) {
+    console.error("Error fetching cities:", error);
+    return [];
+  }
+},
   getProfile: async function (
     mediaType: MediaType = "newsagency"
   ): Promise<AgencyProfile | null> {
@@ -141,15 +190,25 @@ export const agencyProfileAPI = {
 
       console.log("📤 FINAL URL:", url);
       console.log("📤 FINAL BODY:", bodyPayload);
+      const formData = new FormData();
 
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(bodyPayload),
-      });
+Object.entries(bodyPayload).forEach(([key, value]) => {
+  if (Array.isArray(value)) {
+    value.forEach((v, index) => {
+      formData.append(`${key}[${index}]`, v);
+    });
+  } else if (value !== undefined && value !== null) {
+    formData.append(key, String(value));
+  }
+});
+
+const response = await fetch(url, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${token}`,
+  },
+  body: formData,
+});
 
       if (!response.ok) {
         const error = await response.text();
@@ -190,6 +249,8 @@ export const agencyProfileAPI = {
       schedule: string;
       estd_year: string;
       languageId?: string;
+      stateIds?: string[];
+    cityIds?: string[];
     },
     mediaType: MediaType = "newsagency"
   ): Promise<AgencyProfile> {
@@ -209,6 +270,14 @@ export const agencyProfileAPI = {
         payload.languages = [details.languageId];
         console.log(`📝 Including language ID: ${details.languageId}`);
       }
+      if (details.stateIds?.length) {
+payload.state = details.stateIds || [];
+
+}
+
+if (details.cityIds?.length) {
+payload.city = details.cityIds || [];
+}
 
       return await this.updateProfile(payload, mediaType);
     } catch (error) {

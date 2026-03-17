@@ -48,4 +48,5 @@ yarn.lock
 # extras
 Trash/
 data.json
+Trash.jsx
 userData.json

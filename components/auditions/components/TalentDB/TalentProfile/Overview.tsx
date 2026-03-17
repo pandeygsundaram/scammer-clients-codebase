@@ -1,8 +1,18 @@
-import React from "react";
+import React, { Fragment } from "react";
 import { Card, CardContent } from "../../ui/card";
 import { ABOUT_FIELDS, PHYSICAL_FIELDS, SOCIAL_LINKS } from "../constants";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
+
+const EXPERIENCE_LEVEL = {
+  entry_level: "Entry Level",
+  "0_1_years": "0–1 Years",
+  "1_3_years": "1–3 Years",
+  "3_5_years": "3–5 Years",
+  "5_10_years": "5–10 Years",
+  "10_plus_years": "10+ Years (Senior)",
+  expert_master_level: "Expert / Master Level",
+} as const;
 
 export default function Overview({ userData }: any) {
   const hasValue = (v: any) => {
@@ -32,6 +42,44 @@ export default function Overview({ userData }: any) {
       u?.agent_details,
   );
 
+  const fullName =
+    userData?.user?.full_name || userData?.screen_name || "Unnamed Talent";
+
+  const department = userData?.user?.department?.name || "Artist";
+
+  const location =
+    [userData?.city, userData?.pincode].filter(Boolean).join(", ") ||
+    "Location N/A";
+
+  const dob = userData?.user?.dob;
+  const age = dob
+    ? new Date().getFullYear() - new Date(dob).getFullYear()
+    : null;
+
+  const yearsOfExperience = userData?.cast_experiences?.total_experience || "0";
+
+  const experienceLevel = userData?.cast_experiences?.experience_level
+    ? EXPERIENCE_LEVEL[
+        userData.cast_experiences
+          .experience_level as keyof typeof EXPERIENCE_LEVEL
+      ]
+    : yearsOfExperience
+      ? yearsOfExperience < 3
+        ? "Beginner"
+        : yearsOfExperience < 8
+          ? "Intermediate"
+          : "Expert"
+      : null;
+
+  const playingAge =
+    userData?.playing_age_min &&
+    userData?.playing_age_max &&
+    `${userData.playing_age_min} - ${userData.playing_age_max}`;
+
+  const ethnicity = userData?.ethnicity || "South Asian";
+
+  const languages = userData?.skills?.language_skill || [];
+
   return (
     <div className="space-y-6">
       {/* Professional Bio & Basic Details */}
@@ -43,53 +91,95 @@ export default function Overview({ userData }: any) {
         <Card className="border-slate-200 shadow-sm">
           <CardContent className="p-5 space-y-5">
             {/* Description */}
-            <p className="text-sm leading-relaxed text-slate-600">
-              {`${userData?.user?.full_name || userData?.screen_name || "Unnamed Talent"} is a versatile and dedicated ${userData?.department} professional based in ${[userData?.city, userData?.pincode].filter(Boolean).join(", ") || "Location N/A"}. With over ${userData?.experience} of industry experience, they have honed their craft in various challenging roles. Known for a strong work ethic, adaptability, and a collaborative spirit.`}
+            <p className="text-sm leading-relaxed text-[rgb(5,5,5)]">
+              {`${fullName} is a versatile and dedicated ${department} professional based in ${location}. 
+      With over ${yearsOfExperience ?? "several"} years of industry experience, they have honed their craft 
+      in various challenging roles. Known for a strong work ethic, adaptability, and a collaborative spirit.`}
             </p>
 
-            {/* Physical / Personal Attributes */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-4 gap-x-8 pt-2 border-t border-slate-100">
-              {ABOUT_FIELDS.map((field: any) => {
-                if (field.showIf && !field.showIf(userData)) return null;
+            {/* Info Grid */}
+            <div className="grid grid-cols-4 gap-x-8 pt-2 border-t border-slate-100">
+              {/* Playing Age */}
+              {userData?.user_type === "cast" && playingAge && (
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                    Playing Age Range
+                  </span>
+                  <span className="text-[14px] font-semibold text-slate-900">
+                    {playingAge} Years
+                  </span>
+                </div>
+              )}
 
-                const value = field.get(userData);
+              {/* Experience */}
+              {yearsOfExperience && (
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                    Year of Exp.
+                  </span>
+                  <span className="text-sm font-semibold text-slate-900">
+                    {yearsOfExperience} Years
+                  </span>
+                </div>
+              )}
 
-                if (value === null || value === undefined) return null;
-                if (Array.isArray(value) && value.length === 0) return null;
+              {/* Experience Level */}
+              {experienceLevel && (
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                    Exp. Level
+                  </span>
+                  <span className="text-sm font-semibold text-slate-900">
+                    {experienceLevel}
+                  </span>
+                </div>
+              )}
 
-                if (field.isBadges) {
-                  return (
-                    <div key={field.key} className="col-span-2">
-                      <span className="text-[11px] font-bold uppercase text-slate-400 block mb-1">
-                        {field.label}
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {value.map((u: string) => (
-                          <Badge
-                            key={u}
-                            variant="secondary"
-                            className="bg-slate-100 text-slate-700 text-xs font-medium"
-                          >
-                            {u}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div key={field.key}>
-                    <span className="text-[11px] font-bold uppercase text-slate-400 block mb-1">
-                      {field.label}
-                    </span>
-                    <span className="text-sm font-medium text-slate-900">
-                      {value}
-                    </span>
-                  </div>
-                );
-              })}
+              {/* Ethnicity */}
+              {ethnicity && (
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                    Ethnicity
+                  </span>
+                  <span className="text-sm font-semibold text-slate-900">
+                    {ethnicity}
+                  </span>
+                </div>
+              )}
             </div>
+
+            {/* Languages */}
+            {languages.length > 0 && (
+              <div className="pt-2 border-t border-slate-100">
+                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-2">
+                  Languages
+                </span>
+
+                <div className="flex flex-wrap gap-2">
+                  {languages.map((lang: any) => (
+                    <div
+                      key={lang.name || lang.name}
+                      className="px-2.5 py-1 bg-white border border-slate-200 rounded-[10px]"
+                    >
+                      <span className="font-semibold text-slate-900 text-[12px]">
+                        {lang.name}
+                      </span>
+
+                      {lang.experience && (
+                        <>
+                          <span className="text-slate-400 mx-1.5 text-[14px]">
+                            |
+                          </span>
+                          <span className="text-[10px] font-semibold text-slate-400 uppercase">
+                            {lang.experience}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </section>
@@ -102,23 +192,24 @@ export default function Overview({ userData }: any) {
           </h3>
 
           <Card className="border-slate-200 shadow-sm overflow-hidden">
-            <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 border-slate-100">
+            <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 border-slate-100">
               {PHYSICAL_FIELDS.map((field) => {
                 const value = field.get(userData);
 
-                // 👇 Proper skip logic (null-safe)
+                // skip empty values
                 if (value === null || value === undefined || value === "")
                   return null;
 
                 return (
                   <div
                     key={field.key}
-                    className="p-4 bg-slate-50/30 hover:bg-slate-100/60 transition-colors"
+                    className="pl-6 pr-3 py-3 bg-slate-50/30 md:col-span-1 text-left"
                   >
-                    <span className="text-[10px] uppercase font-bold tracking-wide text-slate-400 block mb-1">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">
                       {field.label}
                     </span>
-                    <span className="font-semibold text-slate-900">
+
+                    <span className="font-semibold text-slate-900 text-[14px]">
                       {value}
                     </span>
                   </div>
@@ -127,6 +218,103 @@ export default function Overview({ userData }: any) {
             </div>
           </Card>
         </section>
+      )}
+
+      {/* Union & Membership */}
+      {unions.length > 0 && (
+        <div className="bg-white border-zinc-200 rounded-xl">
+          {/* Union Affiliations */}
+          {hasUnionData && (
+            <section id="union">
+              <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
+                Union & Membership
+              </h3>
+
+              <Card className="border-slate-200 shadow-sm">
+                <CardContent className="p-6 space-y-6">
+                  {/* Union Affiliations */}
+                  <div>
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-3">
+                      Union Affiliations
+                    </span>
+
+                    {unions?.length > 0 ? (
+                      <div className="flex items-center gap-3 text-sm font-medium text-slate-900 flex-wrap">
+                        {unions.map((u: any, index: number) => (
+                          <Fragment key={u.id}>
+                            <span>
+                              {u?.primary_membership || "Unknown Union"}
+                            </span>
+                            {index !== unions.length - 1 && (
+                              <span className="text-slate-300">|</span>
+                            )}
+                          </Fragment>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-sm text-slate-500">
+                        No union affiliations
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Membership Details */}
+                  {unions?.length > 0 && (
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-100">
+                      {unions.map((u: any) => (
+                        <Fragment key={u.id}>
+                          {/* Membership ID */}
+                          <div>
+                            <span className="text-xs text-slate-500 block mb-1 font-semibold">
+                              Membership ID
+                            </span>
+                            <span className="text-sm font-medium text-slate-900">
+                              {u?.membership_number || "—"}
+                            </span>
+                          </div>
+
+                          {/* Membership Status */}
+                          <div>
+                            <span className="text-xs text-slate-500 block mb-1">
+                              Membership Status
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className={
+                                u?.status === "active"
+                                  ? "border-green-200 text-green-700 bg-green-50"
+                                  : "border-zinc-200 text-zinc-600 bg-zinc-50"
+                              }
+                            >
+                              <div
+                                className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                                  u?.status === "active"
+                                    ? "bg-green-500"
+                                    : "bg-zinc-400"
+                                }`}
+                              />
+                              {u?.status.toUpperCase() || "Unknown"}
+                            </Badge>
+                          </div>
+
+                          {/* Role / Category */}
+                          <div>
+                            <span className="text-xs text-slate-500 block mb-1">
+                              Role / Category
+                            </span>
+                            <span className="text-sm font-medium text-slate-900">
+                              {u?.role || "—"}
+                            </span>
+                          </div>
+                        </Fragment>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </section>
+          )}
+        </div>
       )}
 
       {/* Social Media & Links */}
@@ -171,98 +359,6 @@ export default function Overview({ userData }: any) {
             })}
           </div>
         </section>
-      )}
-
-      {/* Union & Membership */}
-      {unions.length > 0 && (
-        <div className="bg-white border-zinc-200 rounded-xl">
-          {/* Union Affiliations */}
-          {hasUnionData && (
-            <section id="union">
-              <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
-                Union & Membership
-              </h3>
-
-              <div className="bg-white border border-zinc-200 rounded-xl shadow-sm">
-                <div className="p-5 border-b border-zinc-100">
-                  <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
-                    Union Affiliations
-                  </h4>
-
-                  {/* Union Badges */}
-                  <div className="space-y-2 mb-4">
-                    {unions.some((u: any) => u?.primary_membership) ? (
-                      unions
-                        .filter((u: any) => u?.primary_membership)
-                        .map((u: any) => (
-                          <div
-                            key={u.id}
-                            className="flex items-center gap-2 text-sm"
-                          >
-                            <Badge
-                              variant="outline"
-                              className="bg-blue-50 border-blue-200 text-blue-700 text-xs font-semibold"
-                            >
-                              <span className="text-zinc-600">
-                                {u.primary_membership}
-                              </span>
-                            </Badge>
-                          </div>
-                        ))
-                    ) : (
-                      <span className="text-sm text-zinc-500">
-                        No union affiliations
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Membership Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {unions.map((u: any) => (
-                      <div
-                        key={u.id}
-                        className="border rounded-lg p-3 bg-zinc-50 space-y-2"
-                      >
-                        <div>
-                          <div className="text-xs text-zinc-500 mb-1">
-                            Membership ID
-                          </div>
-                          <div className="text-xs font-mono font-semibold text-zinc-900">
-                            {u?.membership_number || "—"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="text-xs text-zinc-500 mb-1">
-                            Status
-                          </div>
-                          <Badge
-                            className={
-                              u?.status === "active"
-                                ? "bg-green-500 text-white text-xs"
-                                : "bg-zinc-400 text-white text-xs"
-                            }
-                          >
-                            {u?.status || "Unknown"}
-                          </Badge>
-                        </div>
-
-                        <div>
-                          <div className="text-xs text-zinc-500 mb-1">
-                            Category
-                          </div>
-                          <div className="text-sm font-semibold text-zinc-900">
-                            {u?.role || "—"}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-        </div>
       )}
     </div>
   );

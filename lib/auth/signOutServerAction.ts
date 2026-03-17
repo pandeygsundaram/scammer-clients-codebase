@@ -1,15 +1,14 @@
-// lib/auth/signOutServerAction.ts
-'use server';
+"use server";
 
-import { signOut } from '@/lib/auth/authConfig';
+import { cookies } from "next/headers";
+import { signOut } from "@/lib/auth/authConfig";
 
 export async function handleSignOut() {
-  try {
-    console.log('Server-side sign out initiated');
-    await signOut({ redirect: false });
-    console.log('Server-side sign out completed');
-  } catch (error) {
-    console.error('Server-side sign out error:', error);
-    throw error;
-  }
+  const cookieStore = await cookies();
+
+  cookieStore.delete("last_visited_route__agency");
+  cookieStore.delete("last_visited_route__producer");
+  cookieStore.delete("last_visited_route__default");
+
+  await signOut({ redirectTo: "/auth/login" });
 }

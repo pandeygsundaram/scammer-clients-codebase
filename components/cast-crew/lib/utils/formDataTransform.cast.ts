@@ -75,23 +75,14 @@ export function transformCastProfileToFormData(
     }
   });
 
-  // Images (only append if files exist)
-  if (formData.images && formData.images.length > 0) {
-    formData.images.forEach((img, i) => {
-      if (img) {
-        data.append(`images[${i}]`, img);
-      }
-    });
-  }
-
   // Experience level (acting_level array)
   if (
-    formData.experience_level?.acting_level &&
-    formData.experience_level.acting_level.length > 0
+    formData.experience?.acting_level &&
+    formData.experience.acting_level.length > 0
   ) {
     data.append(
       "experience_level[acting_level]",
-      JSON.stringify(formData.experience_level.acting_level),
+      JSON.stringify(formData.experience.acting_level),
     );
   }
 

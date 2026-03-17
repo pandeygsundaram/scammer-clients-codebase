@@ -102,7 +102,6 @@ type Department = {
 
 export default function TalentDatabase() {
   const [talents, setTalents] = useState<any[]>([]);
-  console.log("TALENTS", talents);
 
   async function fetchDepartments(): Promise<Department[]> {
     const res: any = await api.get("/department");
@@ -608,11 +607,10 @@ export default function TalentDatabase() {
   const queryParams = useMemo(
     () => ({
       page,
-      search: searchTerm || undefined,
-      user_type: filterType !== "all" ? filterType.toLowerCase() : undefined,
-      department: filterDepartment !== "all" ? filterDepartment : undefined,
-      subdepartment:
-        filterSubcategory !== "all" ? filterSubcategory : undefined,
+      search: searchTerm || "",
+      user_type: filterType !== "all" ? filterType.toLowerCase() : "",
+      department: filterDepartment !== "all" ? filterDepartment : "",
+      subdepartment: filterSubcategory !== "all" ? filterSubcategory : "",
     }),
     [page, searchTerm, filterType, filterDepartment, filterSubcategory],
   );
@@ -645,7 +643,6 @@ export default function TalentDatabase() {
 
   const loadMore = useCallback(() => {
     if (isFetching || !data?.links?.next) return;
-
     setPage((prev) => prev + 1);
   }, [isFetching, data?.links?.next]);
 
@@ -654,14 +651,13 @@ export default function TalentDatabase() {
   console.log("SELECTED TALENT", selectedTalent);
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="space-y-6 max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-linear-to-br from-white to-zinc-50/30">
         <div>
           <h2 className="text-2xl font-semibold text-zinc-900">
             Talent Database
           </h2>
-          <h2>{talents && talents.length}</h2>
           <p className="text-sm text-zinc-500 mt-0.5">
             Browse and manage all cast and crew profiles
           </p>
@@ -683,7 +679,7 @@ export default function TalentDatabase() {
           <div className="space-y-4">
             {/* Active Chats Filter Badge */}
             {showContactedOnly && (
-              <div className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap border border-green-200 w-fit">
+              <div className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap border border-green-200">
                 <CheckCircle2 className="w-4 h-4" />
                 Filtering Active Chats
                 <Button
@@ -764,7 +760,7 @@ export default function TalentDatabase() {
             </div>
 
             {/* Second Row: Department Filter Buttons (API driven) */}
-            <div className="flex flex-wrap gap-2 items-center overflow-x-hidden pb-2">
+            <div className="flex gap-2 items-center overflow-x-auto pb-2 w-full">
               <div className="flex items-center gap-2 pr-4 border-r border-zinc-300 shrink-0">
                 <span className="font-bold text-zinc-900 leading-none text-[20px]">
                   {filteredTalents.length.toLocaleString()}
@@ -797,62 +793,55 @@ export default function TalentDatabase() {
                 </span>
               )}
 
-              {departments.map((dept) => (
-                <Button
-                  key={dept.id}
-                  variant={filterDepartment === dept.id ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setFilterDepartment(dept.id)}
-                  className={
-                    filterDepartment === dept.id
-                      ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0"
-                      : "h-8 whitespace-nowrap shrink-0"
-                  }
-                >
-                  {dept.name}
-                </Button>
-              ))}
+              <div className="overflow-x-scroll flex items-center gap-2">
+                {departments.map((dept) => (
+                  <Button
+                    key={dept.id}
+                    variant={
+                      filterDepartment === dept.id ? "default" : "outline"
+                    }
+                    size="sm"
+                    onClick={() => setFilterDepartment(dept.id)}
+                    className={
+                      filterDepartment === dept.id
+                        ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0"
+                        : "h-8 whitespace-nowrap shrink-0"
+                    }
+                  >
+                    {dept.name}
+                  </Button>
+                ))}
+              </div>
             </div>
 
             {/* Third Row: Sub-department Filters */}
             {filterDepartment !== "all" && (
-              <div className="flex gap-2 items-center overflow-x-auto pb-3 pt-3 border-t border-zinc-200 bg-linear-to-r from-zinc-50/50 to-transparent px-1">
+              <div className="flex gap-2 items-center pb-3 pt-3 border-t border-zinc-200 bg-linear-to-r from-zinc-50/50 to-transparent px-1">
                 <span className="text-xs text-zinc-500 font-semibold mr-2 whitespace-nowrap tracking-wide uppercase">
                   Roles:
                 </span>
 
-                <Button
-                  variant={filterSubcategory === "all" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setFilterSubcategory("")}
-                  className={
-                    filterSubcategory === "all"
-                      ? "bg-linear-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
-                      : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
-                  }
-                >
-                  All Roles
-                </Button>
-
-                {departments
-                  .find((d) => d.id === filterDepartment)
-                  ?.sub_departments.map((sub) => (
-                    <Button
-                      key={sub.id}
-                      variant={
-                        filterSubcategory === sub.id ? "default" : "outline"
-                      }
-                      size="sm"
-                      onClick={() => setFilterSubcategory(sub.id)}
-                      className={
-                        filterSubcategory === sub.id
-                          ? "bg-linear-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
-                          : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
-                      }
-                    >
-                      {sub.name}
-                    </Button>
-                  ))}
+                <div className="w-5xl flex gap-3 items-center overflow-x-scroll">
+                  {departments
+                    .find((d) => d.id === filterDepartment)
+                    ?.sub_departments.map((sub) => (
+                      <Button
+                        key={sub.id}
+                        variant={
+                          filterSubcategory === sub.id ? "default" : "outline"
+                        }
+                        size="sm"
+                        onClick={() => setFilterSubcategory(sub.id)}
+                        className={
+                          filterSubcategory === sub.id
+                            ? "bg-linear-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
+                            : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
+                        }
+                      >
+                        {sub.name}
+                      </Button>
+                    ))}
+                </div>
               </div>
             )}
           </div>

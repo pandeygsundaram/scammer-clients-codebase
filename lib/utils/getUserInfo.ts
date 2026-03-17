@@ -28,7 +28,7 @@ export function getUserInfo(): UserInfo {
   }
   
   let accountType = 'Agency';
-  let workspaceRoute = '/workspace';
+  let workspaceRoute = '/marketing';
   
   if (selectedAccountTypeStr) {
     try {

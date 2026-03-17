@@ -42,26 +42,31 @@ export function LanguagesSection({
           "Gujarati",
           "Punjabi",
         ]}
+        options={[
+          { id: "native", name: "Native" },
+          { id: "fluent", name: "Fluent" },
+          { id: "conversational", name: "Conversational" },
+        ]}
         items={formData.other_skills.language_skill}
         onAddItem={(item) => {
+          console.log();
           const alreadyExists = formData.other_skills.language_skill.some(
             (l) => l.name.toLowerCase() === item.name.toLowerCase(),
           );
-
+          console.log("ALREADY", alreadyExists);
           if (alreadyExists) return;
-
-          onFormDataChange({
-            other_skills: {
-              ...formData.other_skills,
-              language_skill: [
-                ...formData.other_skills.language_skill,
-                {
-                  name: item.name,
-                  experience: item.experience,
-                },
-              ],
-            },
-          });
+          // onFormDataChange({
+          //   other_skills: {
+          //     ...formData.other_skills,
+          //     language_skill: [
+          //       ...formData.other_skills.language_skill,
+          //       {
+          //         name: item.name,
+          //         experience: item.experience,
+          //       },
+          //     ],
+          //   },
+          // });
         }}
         onRemoveItem={(name) => {
           onFormDataChange({
