@@ -4,7 +4,7 @@ import { ScreenplayEditor } from "@/components/scriptwriting/ScreenplayEditor";
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getScreenplayById } from "@/lib/screenplay/screenplay";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 export default async function ScriptWritePage({
   params,
@@ -12,12 +12,8 @@ export default async function ScriptWritePage({
   params: Promise<{ id: string }>;
 }) {
   const session = await auth();
-  const user = session?.user;
-
-  if (!user) {
-    redirect("/auth/login");
-  }
-  const { id } = await params; // this id is now the screenplay id
+  const user = session!.user;
+  const { id } = await params;
 
   const sp = await getScreenplayById(id);
   if (!sp) return notFound();
@@ -25,10 +21,10 @@ export default async function ScriptWritePage({
   const movies = await getMovieById(sp.movie_id);
   const movie = Array.isArray(movies) ? movies[0] : movies;
   if (!movie) return notFound();
+
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
       <ScriptSidebar active="Script Writing" />
-
       <div className="flex-1 flex flex-col md:ml-[216px]">
         <ScriptTopbar
           name={user.name!}

@@ -1,27 +1,16 @@
-// app/script/[id]/web-portals/page.tsx
-
 import { auth } from "@/lib/auth/authConfig";
-import { redirect } from "next/navigation";
 import { getMovies } from "@/lib/movies/getMovies";
 import WebPortalPageClient from "../web-portals/WebPortalPageClient";
 
 interface PageProps {
-  params: Promise<{
-    id: string;
-  }>;
+  params: Promise<{ id: string }>;
 }
 
 export default async function WebPortalPage({ params }: PageProps) {
   const { id } = await params;
-
   const session = await auth();
-  const user = session?.user;
+  const user = session!.user;
 
-  if (!user) {
-    redirect("/auth/login");
-  }
-
-  // Fetch the specific movie to get its name
   let movieName = "Project";
   try {
     const movies = await getMovies();

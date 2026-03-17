@@ -5,15 +5,11 @@
  *
  * Supported methods:
  *  GET   → fetch the current user's account profile
- *  PATCH → update profile fields (JSON or multipart/form-data for image upload)
+ *  PATCH → update profile fields (multipart/form-data — never application/json)
  *
- * Auth:
- *  Reads the NextAuth session token via getToken() — same approach used by
- *  /api/auth/get-token in this project.  The Bearer token is forwarded to Django.
- *
- * Why a proxy instead of calling Django directly from the client?
- *  - Keeps the Django base URL and auth token server-side (not exposed in browser).
- *  - Matches the pattern of all other workspace API routes.
+ * The PATCH handler strips `images` fields from forwarded FormData to prevent
+ * the Django error: "Maximum 10 gallery images allowed."
+ * Gallery image uploads should use a dedicated endpoint, not this proxy.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -25,7 +21,7 @@ const DJANGO_BASE_URL =
 
 const DJANGO_ENDPOINT = `${DJANGO_BASE_URL}/api/accounts/user-account/`;
 
-// ─── Shared: build the Authorization header from NextAuth session ─────────────
+// ─── Auth ─────────────────────────────────────────────────────────────────────
 
 async function getBearerHeader(
   req: NextRequest
@@ -49,10 +45,7 @@ export async function GET(req: NextRequest) {
   try {
     const upstream = await fetch(DJANGO_ENDPOINT, {
       method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeader,
-      },
+      headers: { "Content-Type": "application/json", ...authHeader },
       cache: "no-store",
     });
 
@@ -82,22 +75,37 @@ export async function PATCH(req: NextRequest) {
 
   try {
     let body: BodyInit;
-    let forwardHeaders: Record<string, string>;
+    const forwardHeaders: Record<string, string> = { ...authHeader };
 
     if (contentType.includes("multipart/form-data")) {
-      // Image upload — forward the raw FormData stream to Django.
-      // Do NOT set Content-Type manually; fetch will add the boundary automatically.
-      const formData = await req.formData();
-      body = formData;
-      forwardHeaders = { ...authHeader };
+      // Always FormData for PATCH — Django requires multipart for nested fields.
+      // Strip any `images` entries to prevent the gallery limit error:
+      //   "Maximum 10 gallery images allowed."
+      // Gallery image uploads should use a dedicated endpoint.
+      const incoming = await req.formData();
+      const clean = new FormData();
+
+      for (const [key, value] of incoming.entries()) {
+        // Drop gallery image fields — they are not part of a profile update
+        if (key === "images" || key.startsWith("images[")) {
+          console.warn(
+            `[user-account PATCH] Stripped disallowed field: ${key}`
+          );
+          continue;
+        }
+        clean.append(key, value);
+      }
+
+      body = clean;
+      // Do NOT set Content-Type — fetch sets it with the multipart boundary
     } else {
-      // Plain JSON update
-      const json = await req.text(); // text() avoids double-parsing
-      body = json;
-      forwardHeaders = {
-        "Content-Type": "application/json",
-        ...authHeader,
-      };
+      // Fallback: treat as raw text (should not normally reach here since
+      // buildProfileFormData always produces FormData, but kept for safety)
+      console.warn(
+        "[user-account PATCH] Non-multipart request received — forwarding as-is"
+      );
+      body = await req.text();
+      forwardHeaders["Content-Type"] = "application/json";
     }
 
     const upstream = await fetch(DJANGO_ENDPOINT, {
@@ -107,6 +115,15 @@ export async function PATCH(req: NextRequest) {
     });
 
     const data = await upstream.json();
+
+    if (!upstream.ok) {
+      console.error(
+        "[user-account PATCH] Django returned error:",
+        upstream.status,
+        data
+      );
+    }
+
     return NextResponse.json(data, { status: upstream.status });
   } catch (error) {
     console.error("[user-account PATCH] upstream error:", error);

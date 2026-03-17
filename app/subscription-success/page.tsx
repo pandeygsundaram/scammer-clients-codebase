@@ -1,16 +1,11 @@
 import { auth } from "@/lib/auth/authConfig";
-import { redirect } from "next/navigation";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
 import Success from "@/components/subscription/Success";
 
 export default async function SubscriptionSuccess() {
   const session = await auth();
-  const user = session?.user;
-
-  if (!user) {
-    redirect("/auth/login");
-  }
+  const user = session!.user;
 
   return (
     <div
@@ -24,10 +19,8 @@ export default async function SubscriptionSuccess() {
       }}
     >
       <Sidebar active="Pricing" />
-
       <div className="flex-1 flex flex-col md:ml-[216px]">
         <Topbar name={user.name!} />
-
         <Success />
       </div>
     </div>
