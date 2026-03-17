@@ -7,7 +7,6 @@ import { Search, ChevronDown, LogOut, User, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { signOut } from 'next-auth/react';
-import { useResolvedUser } from '@/hooks/useResolvedUser';
 
 interface AgencyTopBarProps {
   userName?: string;
@@ -25,14 +24,18 @@ export function AgencyTopBar({
   const router = useRouter();
   const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const { name: resolvedName, email: resolvedEmail } = useResolvedUser(userName);
+  // Use props directly — no internal hook call.
+  // Every page that renders AgencyTopBar passes name/email/role
+  // from useResolvedUser(), which is the single source of truth.
+  // Calling useResolvedUser() here AND in the parent causes a race:
+  // the bar's own hook initialises to "User" and briefly overwrites
+  // whatever the parent already resolved.
+  const displayName = userName?.trim() || "User";
+  const displayEmail = userEmail?.trim() || "";
+  const displayRole = userRole ?? "";
+  const displayAccountType = accountType ?? "";
 
-  const displayName = resolvedName ?? userName ?? 'User';
-  const displayEmail = resolvedEmail ?? userEmail ?? '';
-  const displayRole = userRole ?? '';
-  const displayAccountType = accountType ?? '';
-
-  const userInitial = (displayName?.trim()?.[0] ?? 'U').toUpperCase();
+  const userInitial = (displayName[0] ?? "U").toUpperCase();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -45,16 +48,13 @@ export function AgencyTopBar({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showUserMenu]);
 
-  // ✅ ONLY CHANGE: save route to cookie before logout
   const handleLogout = async () => {
     try {
       setShowUserMenu(false);
-
       const currentPath = window.location.pathname;
       if (currentPath.startsWith('/marketing') || currentPath.startsWith('/script')) {
         document.cookie = `last_visited_route=${encodeURIComponent(currentPath)}; path=/; max-age=${60 * 60 * 24 * 30}`;
       }
-
       await signOut({ redirect: false });
       toast.success('Logged out successfully');
       router.push('/auth/login');
@@ -96,9 +96,6 @@ export function AgencyTopBar({
                 <div className="text-sm font-semibold text-gray-900">
                   {displayName}
                 </div>
-                {/* <div className="text-xs text-gray-500">
-                  {displayRole}
-                </div> */}
               </div>
 
               <ChevronDown
@@ -125,13 +122,7 @@ export function AgencyTopBar({
                     <div className="text-xs text-gray-500 mt-0.5">
                       {displayEmail}
                     </div>
-
                     <div className="flex items-center gap-2 mt-2">
-                      {/* {displayRole && (
-                        <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-600 rounded font-medium">
-                          {displayRole}
-                        </span>
-                      )} */}
                       {displayAccountType && (
                         <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded font-medium">
                           {displayAccountType}
@@ -151,7 +142,6 @@ export function AgencyTopBar({
                       <User className="w-4 h-4" />
                       Profile Settings
                     </button>
-
                     <button
                       onClick={() => {
                         setShowUserMenu(false);

@@ -3,6 +3,7 @@ import { accountTypeAPI, AccountType } from "@/lib/api/accountType";
 import { accountServicesAPI } from "@/lib/api/accountServices";
 import { departmentAPI, Department } from "@/lib/api/department";
 import { userProfileAPI } from "@/lib/api/userProfile";
+import { getAuthToken } from "@/lib/api/config";
 
 interface OnboardingState {
   step: number;
@@ -56,7 +57,7 @@ export const fetchAccountTypes = createAsyncThunk(
     } catch (e: any) {
       return rejectWithValue(e.message);
     }
-  }
+  },
 );
 
 export const fetchServices = createAsyncThunk(
@@ -71,18 +72,22 @@ export const fetchServices = createAsyncThunk(
     } catch (e: any) {
       return rejectWithValue(e.message);
     }
-  }
+  },
 );
 
 export const fetchDepartments = createAsyncThunk(
   "onboarding/fetchDepartments",
   async (_, { rejectWithValue }) => {
     try {
-      return await departmentAPI.getActiveDepartments();
+      // Use getAuthToken() from config — fetches from NextAuth session
+      // This is the canonical token source, no localStorage coupling
+      const token = await getAuthToken();
+      if (!token) throw new Error("Not authenticated");
+      return await departmentAPI.getActiveDepartments(token);
     } catch (e: any) {
       return rejectWithValue(e.message);
     }
-  }
+  },
 );
 
 export const saveOnboarding = createAsyncThunk(
@@ -94,13 +99,15 @@ export const saveOnboarding = createAsyncThunk(
       isCastCrew: boolean;
       selectedSubCategories: string[];
     },
-    { rejectWithValue }
+    { rejectWithValue },
   ) => {
     try {
-      const { token, selectedAccountType, isCastCrew, selectedSubCategories } = payload;
+      const { token, selectedAccountType, isCastCrew, selectedSubCategories } =
+        payload;
 
       if (isCastCrew) {
-        const [departmentId, subDepartmentId] = selectedSubCategories[0]?.split("::") ?? [];
+        const [departmentId, subDepartmentId] =
+          selectedSubCategories[0]?.split("::") ?? [];
         if (!departmentId || !subDepartmentId) {
           throw new Error("Please select both department and role");
         }
@@ -108,13 +115,13 @@ export const saveOnboarding = createAsyncThunk(
           token,
           selectedAccountType.id,
           departmentId,
-          subDepartmentId
+          subDepartmentId,
         );
       } else {
         await userProfileAPI.updateAccountServices(
           token,
           [selectedAccountType.id],
-          selectedSubCategories
+          selectedSubCategories,
         );
       }
 
@@ -123,7 +130,7 @@ export const saveOnboarding = createAsyncThunk(
     } catch (e: any) {
       return rejectWithValue(e.message);
     }
-  }
+  },
 );
 
 // ─── Slice ────────────────────────────────────────────────────────────────────
@@ -132,6 +139,12 @@ const onboardingSlice = createSlice({
   name: "onboarding",
   initialState,
   reducers: {
+    // Resets all onboarding state on new login so stale state from a
+    // previous user's session never bleeds into a new session
+    resetOnboarding() {
+      return { ...initialState };
+    },
+
     selectAccountType(state, action: PayloadAction<AccountType>) {
       state.selectedAccountType = action.payload;
       state.selectedDepartmentId = null;
@@ -147,13 +160,13 @@ const onboardingSlice = createSlice({
     },
     toggleSubCategory(
       state,
-      action: PayloadAction<{ id: string; isMultiSelect: boolean }>
+      action: PayloadAction<{ id: string; isMultiSelect: boolean }>,
     ) {
       const { id, isMultiSelect } = action.payload;
       if (isMultiSelect) {
         if (state.selectedSubCategories.includes(id)) {
           state.selectedSubCategories = state.selectedSubCategories.filter(
-            (s) => s !== id
+            (s) => s !== id,
           );
         } else {
           state.selectedSubCategories.push(id);
@@ -198,7 +211,6 @@ const onboardingSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // fetchAccountTypes
     builder
       .addCase(fetchAccountTypes.pending, (state) => {
         state.isLoadingTypes = true;
@@ -213,7 +225,6 @@ const onboardingSlice = createSlice({
         state.error = action.payload as string;
       });
 
-    // fetchServices
     builder
       .addCase(fetchServices.pending, (state) => {
         state.isLoadingServices = true;
@@ -228,7 +239,6 @@ const onboardingSlice = createSlice({
         state.error = action.payload as string;
       });
 
-    // fetchDepartments
     builder
       .addCase(fetchDepartments.pending, (state) => {
         state.isLoadingDepts = true;
@@ -243,7 +253,6 @@ const onboardingSlice = createSlice({
         state.error = action.payload as string;
       });
 
-    // saveOnboarding
     builder
       .addCase(saveOnboarding.pending, (state) => {
         state.isSaving = true;
@@ -260,6 +269,7 @@ const onboardingSlice = createSlice({
 });
 
 export const {
+  resetOnboarding,
   selectAccountType,
   setSelectedDepartmentId,
   toggleSubCategory,
