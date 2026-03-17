@@ -220,6 +220,7 @@ export function Pricing({ type }: PricingProps) {
                 onSuccess={(planId) => {
                     setSelectedPlanId(null);
                 }}
+                  settingsTarget={type === "crew" ? "crew" : "marketing"}
             />
         );
     }

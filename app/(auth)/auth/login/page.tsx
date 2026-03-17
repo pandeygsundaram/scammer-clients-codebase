@@ -66,6 +66,12 @@ const AnimatedCounter = ({
   return <span>{count.toLocaleString()}</span>;
 };
 
+// FIX: Always route agency/cast-crew users through settings?initial=true
+// The settings page checks subscription and routes to:
+//   - /pricing/* if not subscribed yet
+//   - workspace if fully set up
+// This eliminates the /marketing → /marketing/settings double-hop
+// and ensures the subscription gate is always applied on login
 function getDashboardRouteForRole(role: string): string {
   const normalized = (role || "").toLowerCase().trim();
 
@@ -79,11 +85,13 @@ function getDashboardRouteForRole(role: string): string {
     normalized.includes("movie network") ||
     normalized.includes("movie distribution")
   ) {
-    return "/marketing";
+    // Go through settings?initial=true — subscription check happens there
+    return "/marketing/settings?initial=true";
   }
 
   if (normalized.includes("cast") || normalized.includes("crew")) {
-    return "/cast-crew";
+    // Go through cast-crew settings?initial=true — same subscription check
+    return "/cast-crew/settings?initial=true";
   }
 
   return "/";
@@ -107,8 +115,6 @@ function LoginPageContent() {
   const [shakeOtp, setShakeOtp] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
 
-  // Stores is_new_user from the OTP send response
-  // Used as a fallback if the verify endpoint returns is_new_user: false
   const [isNewUserFromOtp, setIsNewUserFromOtp] = useState<boolean>(false);
 
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -190,7 +196,6 @@ function LoginPageContent() {
           setOtpAttempts(0);
           if (json.data) {
             const newUserFlag = json.data.is_new_user === true;
-            // Store this — the verify endpoint may return false even for new users
             setIsNewUserFromOtp(newUserFlag);
             console.log("📱 OTP sent, is_new_user:", newUserFlag);
           }
@@ -229,13 +234,10 @@ function LoginPageContent() {
           console.log("🔍 Session after login:", {
             role: user.role,
             isNewUser: user.isNewUser,
+            hasActiveSubscription: user.hasActiveSubscription,
             isNewUserFromOtp,
           });
 
-          // Use isNewUserFromOtp as additional signal because the verify
-          // endpoint sometimes returns is_new_user: false for new users.
-          // authConfig also checks hasNoAccountType as a reliable backend signal.
-          // Any one of these being true routes to onboarding.
           if (
             isNewUserFromOtp ||
             user.isNewUser === true ||
@@ -246,12 +248,13 @@ function LoginPageContent() {
             return;
           }
 
+          // FIX: getDashboardRouteForRole now returns settings?initial=true
+          // for all agency and cast-crew users, which runs the subscription check
           router.push(getDashboardRouteForRole(user.role));
           return;
         }
         await new Promise((r) => setTimeout(r, 200));
       }
-      // Session never loaded — fallback
       router.push("/");
     } else {
       setLoading(false);

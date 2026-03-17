@@ -1,6 +1,8 @@
-// lib/api/userProfile.ts - SPLIT BROADCAST MEDIA INTO RADIO & TV
+import { API_BASE_URL as CONFIG_API_BASE_URL } from './config';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-backend-to6oqnny4a-el.a.run.app';
+// Use the validated API_BASE_URL from config (throws if not set)
+// Fallback only for files that import this directly without config
+const API_BASE_URL = CONFIG_API_BASE_URL || process.env.NEXT_PUBLIC_DJANGO_BASE_URL || '';
 
 export interface UserAccountService {
   id: string;
@@ -70,6 +72,56 @@ export const userProfileAPI = {
     }
   },
 
+  // Check if user has an active subscription
+  // Returns true if subscription exists and is active
+  // Returns false on any error or if no active subscription
+  // Used to gate the settings skip — user must have PAID before
+  // we can skip them past settings to their workspace
+  checkSubscription: async (token: string): Promise<boolean> => {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/subscriptions/subscribe/`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          cache: 'no-store',
+        }
+      );
+
+      // 404 or 401 = no subscription
+      if (!response.ok) {
+        console.log(`ℹ️ Subscription check: HTTP ${response.status} — treating as no active subscription`);
+        return false;
+      }
+
+      const data = await response.json();
+
+      // Handle both paginated and direct response shapes
+      // Paginated: { data: { results: [...] } }
+      // Direct:    { data: { is_active: true } }
+      const results = data?.data?.results;
+      if (Array.isArray(results)) {
+        // Paginated — check if any active subscription exists
+        const hasActive = results.some((s: any) => s.is_active === true);
+        console.log(`ℹ️ Subscription check (paginated): hasActive=${hasActive}, count=${results.length}`);
+        return hasActive;
+      }
+
+      // Direct object
+      const isActive = !!(data?.data?.is_active);
+      console.log(`ℹ️ Subscription check (direct): isActive=${isActive}`);
+      return isActive;
+    } catch (error) {
+      console.error('❌ Error checking subscription:', error);
+      // On network error — return false so user is routed back to pricing
+      // This is safer than assuming they have a subscription
+      return false;
+    }
+  },
+
   // Update user's account services (for Marketing, Production, Content Acquisition, etc.)
   updateAccountServices: async (
     token: string,
@@ -106,10 +158,9 @@ export const userProfileAPI = {
   },
 
   // Update Cast & Crew user profile (account_type + department + subdepartment)
-  // DYNAMIC - No hardcoded account type ID
   updateCastCrewProfile: async (
     token: string,
-    accountTypeId: string,  // DYNAMIC - passed from the frontend
+    accountTypeId: string,
     departmentId: string,
     subDepartmentId: string
   ): Promise<UserProfileResponse> => {
@@ -129,7 +180,7 @@ export const userProfileAPI = {
             'Authorization': `Bearer ${token}`,
           },
           body: JSON.stringify({
-            account_type: [accountTypeId],  // DYNAMIC - from parameter
+            account_type: [accountTypeId],
             department: departmentId,
             sub_department: subDepartmentId,
           }),
@@ -153,27 +204,19 @@ export const userProfileAPI = {
 };
 
 // Helper: Map service names to sidebar routes
-// SPECIAL: "Broadcast Media" expands into BOTH Radio AND TV
 export const getInventoryRoutesForServices = (services: UserAccountService[]): Array<{
   id: string;
   label: string;
   href: string;
 }> => {
   const serviceRouteMap: { [key: string]: { id: string; label: string; href: string }[] } = {
-    // Print Media
-    // Print Media - EXPANDS TO BOTH NEWSPAPER AND MAGAZINE (same as Broadcast Media)
-'Print Media': [
-  { id: 'news-paper', label: 'News Paper', href: '/marketing/newspaper' },
-  { id: 'magazine', label: 'Magazine', href: '/marketing/magazines' },
-],
-
+    'Print Media': [
+      { id: 'news-paper', label: 'News Paper', href: '/marketing/newspaper' },
+      { id: 'magazine', label: 'Magazine', href: '/marketing/magazines' },
+    ],
     'Newspapers': [{ id: 'news-paper', label: 'News Paper', href: '/marketing/newspaper' }],
     'Magazines': [{ id: 'magazine', label: 'Magazine', href: '/marketing/magazines' }],
-
-    // Web Portal
     'Web Portal News': [{ id: 'web-portal', label: 'Web Portal', href: '/marketing/web-portal' }],
-
-    // Broadcast - EXPANDS TO BOTH RADIO AND TV
     'Broadcast Media': [
       { id: 'radio', label: 'Radio', href: '/marketing/radio' },
       { id: 'tv', label: 'TV', href: '/marketing/tv' },
@@ -181,29 +224,14 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
     'Radio': [{ id: 'radio', label: 'Radio', href: '/marketing/radio' }],
     'Television': [{ id: 'tv', label: 'TV', href: '/marketing/tv' }],
     'TV': [{ id: 'tv', label: 'TV', href: '/marketing/tv' }],
-    // ✅ Public Presence
-  'Public Presence': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/public-presence' }],
-  'Public Presence & SEO': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/public-presence' }],
-
-  // ✅ Posters
-  'Flex & Poster Printing': [{ id: 'posters', label: 'Posters', href: '/marketing/posters' }],
-
-    // Transit Media
+    'Public Presence': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/public-presence' }],
+    'Public Presence & SEO': [{ id: 'public-presence', label: 'Public Presence', href: '/marketing/public-presence' }],
+    'Flex & Poster Printing': [{ id: 'posters', label: 'Posters', href: '/marketing/posters' }],
     'Transit Media': [{ id: 'transit-media', label: 'Transit Media', href: '/marketing/transit-media' }],
-
-    // Social Media
     'Social Media & Influencer': [{ id: 'social-media', label: 'Social Media', href: '/marketing/social-media' }],
-
-    // OTT Streaming
     'OTT Streaming': [{ id: 'ott', label: 'OTT Streaming', href: '/marketing/ott' }],
-
-    // ✅ CHANGED: Digital Paid Service → /marketing/paid-ads (was /marketing/digital)
     'Digital Paid Service': [{ id: 'paid-ads', label: 'Paid Ads', href: '/marketing/paid-ads' }],
-
-    // Cinema Hall
     'Cinema Hall': [{ id: 'cinema', label: 'Cinema Hall', href: '/marketing/cinema' }],
-
-    // Hoardings
     'Hoardings': [{ id: 'hoardings', label: 'Hoardings', href: '/marketing/hoardings' }],
   };
 
@@ -212,9 +240,8 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
 
   services.forEach(service => {
     const routeList = serviceRouteMap[service.name];
-      console.log('🔍 Mapping service:', service.name, '->', routeList);
+    console.log('🔍 Mapping service:', service.name, '->', routeList);
     if (routeList) {
-      // Add all routes from this service (important for Broadcast Media which has 2)
       routeList.forEach(route => {
         if (!addedIds.has(route.id)) {
           routes.push(route);
@@ -222,7 +249,7 @@ export const getInventoryRoutesForServices = (services: UserAccountService[]): A
         }
       });
     } else {
-          console.warn('⚠️ No mapping for:', service.name);
+      console.warn('⚠️ No mapping for:', service.name);
     }
   });
 
