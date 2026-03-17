@@ -8,9 +8,7 @@ import type { Variants } from "motion/react";
 import { cn } from "@/lib/utils";
 import { AccountType } from "@/lib/api/accountType";
 
-// ─── Redux ────────────────────────────────────────────────────────────────────
 import { useAppDispatch, useAppSelector } from "@/shared/store/store";
-
 import {
   fetchAccountTypes,
   fetchServices,
@@ -24,6 +22,8 @@ import {
   handleFinish,
   clearError,
   goBack,
+  resetOnboarding,
+  setError,
 } from "@/store/slices/onboardingSlice";
 
 import {
@@ -31,8 +31,6 @@ import {
   Film, ArrowLeft, ArrowRight, Check, AlertCircle,
 } from "lucide-react";
 import cineArteryLogo from "@/public/logo.png";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface CategoryDisplay {
   shortName: string;
@@ -58,16 +56,6 @@ interface MappedService {
   description: string;
 }
 
-// ─── Category Display Config ──────────────────────────────────────────────────
-// Maps backend account type names → frontend-only concerns:
-//   icon        — Lucide icon component (backend has no icon data)
-//   isMultiSelect — whether multiple services can be selected
-//   isCastCrew  — triggers department/sub-department flow instead of service list
-//   shortName   — abbreviated label used in step 2 heading and step 3 summary
-//
-// displayName and displayDescription are NOT hardcoded here —
-// they come directly from at.name and at.description from the API.
-
 const CATEGORY_CONFIG: Record<string, CategoryDisplay> = {
   "Cast & Crew": {
     shortName: "Cast & Crew",
@@ -87,7 +75,7 @@ const CATEGORY_CONFIG: Record<string, CategoryDisplay> = {
     isMultiSelect: true,
     isCastCrew: false,
   },
-  "Marketing,Publicity & Promotion": {
+  "Marketing, Publicity & Promotion": {
     shortName: "Marketing",
     icon: Megaphone,
     isMultiSelect: true,
@@ -107,8 +95,6 @@ const CATEGORY_CONFIG: Record<string, CategoryDisplay> = {
   },
 };
 
-// ─── Animation Variants ───────────────────────────────────────────────────────
-
 const pageVariants: Variants = {
   enter: (direction: number) => ({ x: direction > 0 ? 60 : -60, opacity: 0 }),
   center: { x: 0, opacity: 1 },
@@ -125,33 +111,23 @@ const itemFadeUp: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
 };
 
-// ─── Main Component ───────────────────────────────────────────────────────────
-
 export default function OnboardingPage() {
   const router = useRouter();
   const { data: session, status, update: updateSession } = useSession();
   const dispatch = useAppDispatch();
 
-  // ─── Redux state ────────────────────────────────────────────────────────────
   const {
-    step,
-    direction,
-    accountTypes,
-    services,
-    departments,
-    selectedAccountType,
-    selectedDepartmentId,
-    selectedSubCategories,
-    isDeptOpen,
-    isSectorOpen,
-    isLoadingTypes,
-    isLoadingServices,
-    isLoadingDepts,
-    isSaving,
-    error,
+    step, direction, accountTypes, services, departments,
+    selectedAccountType, selectedDepartmentId, selectedSubCategories,
+    isDeptOpen, isSectorOpen, isLoadingTypes, isLoadingServices,
+    isLoadingDepts, isSaving, error,
   } = useAppSelector((state) => state.onboarding);
 
-  // ─── Derived / memoised state ─────────────────────────────────────────────
+  // Reset Redux onboarding state on mount so stale state from a
+  // previous login session never bleeds into a new session
+  useEffect(() => {
+    dispatch(resetOnboarding());
+  }, [dispatch]);
 
   const categories: MappedCategory[] = useMemo(() =>
     accountTypes.map((at) => {
@@ -160,11 +136,8 @@ export default function OnboardingPage() {
         id: at.id,
         accountTypeId: at.id,
         name: at.name,
-        // shortName falls back to the full API name if not in config
         shortName: config?.shortName ?? at.name,
-        // description comes entirely from the API — no hardcoded copy
         description: at.description,
-        // icon falls back to Film if not in config
         icon: config?.icon ?? Film,
         isMultiSelect: config?.isMultiSelect ?? false,
         isCastCrew: config?.isCastCrew ?? false,
@@ -183,7 +156,6 @@ export default function OnboardingPage() {
     [departments, selectedDepartmentId],
   );
 
-  // Services use name and description directly from the API — no icon mapping
   const mappedServices: MappedService[] = useMemo(
     () => services.map((s) => ({
       id: s.id,
@@ -208,15 +180,11 @@ export default function OnboardingPage() {
 
   const progress = ((step + 1) / 4) * 100;
 
-  // ─── Auth guards ─────────────────────────────────────────────────────────
-
   useEffect(() => {
     if (status !== "unauthenticated") return;
-    const check = async () => {
-      const fresh = await getSession();
+    getSession().then((fresh) => {
       if (!fresh) router.replace("/auth/login");
-    };
-    check();
+    });
   }, [status, router]);
 
   useEffect(() => {
@@ -227,8 +195,6 @@ export default function OnboardingPage() {
       router.replace("/");
     }
   }, [status, router]);
-
-  // ─── Data fetching ────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -249,8 +215,6 @@ export default function OnboardingPage() {
     dispatch(fetchDepartments());
   }, [selectedAccountType, categories, dispatch]);
 
-  // ─── Handlers ────────────────────────────────────────────────────────────
-
   const handleCategorySelect = (at: AccountType) => {
     dispatch(selectAccountType(at));
   };
@@ -268,7 +232,7 @@ export default function OnboardingPage() {
       localStorage.getItem("cineartery_auth_token");
 
     if (!token) {
-      dispatch({ type: "onboarding/setError", payload: "No authentication token found" });
+      dispatch(setError("No authentication token found"));
       return;
     }
 
@@ -278,7 +242,7 @@ export default function OnboardingPage() {
         selectedAccountType,
         isCastCrew: selectedCategory.isCastCrew,
         selectedSubCategories,
-      })
+      }),
     );
 
     if (saveOnboarding.fulfilled.match(result)) {
@@ -294,19 +258,30 @@ export default function OnboardingPage() {
       sessionStorage.setItem("isNewUser", "false");
 
       const name = selectedAccountType.name.toLowerCase();
-      if (name.includes("marketing")) {
-        router.push("/pricing/marketing");
-      } else if (name.includes("rental")) {
-        router.push("/pricing/rental");
-      } else if (name.includes("production") || name.includes("cast")) {
+
+      if (name.includes("cast") || name.includes("crew")) {
+     
         router.push("/pricing/crew");
+      } else if (name.includes("rental")) {
+
+        router.push("/pricing/rental");
+      } else if (name.includes("production")) {
+ 
+        router.push("/pricing/crew");
+      } else if (name.includes("marketing")) {
+       
+        router.push("/pricing/marketing");
+      } else if (name.includes("content acquisition")) {
+       
+        router.push("/pricing/marketing");
+      } else if (name.includes("distribution") || name.includes("movie distribution")) {
+        
+        router.push("/pricing/marketing");
       } else {
         router.push("/");
       }
     }
   };
-
-  // ─── Loading ──────────────────────────────────────────────────────────────
 
   if (status === "loading" || isLoadingTypes) {
     return (
@@ -321,14 +296,11 @@ export default function OnboardingPage() {
 
   if (status !== "authenticated") return null;
 
-  // ─── Render ───────────────────────────────────────────────────────────────
-
   return (
     <div
       className="min-h-screen relative overflow-hidden flex flex-col bg-white"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
-      {/* ─── Topbar ──────────────────────────────────────────────────────── */}
       {step > 0 && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -395,7 +367,6 @@ export default function OnboardingPage() {
         </motion.div>
       )}
 
-      {/* ─── Error Banner ─────────────────────────────────────────────────── */}
       {error && (
         <div className="mx-4 sm:mx-6 mt-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -404,11 +375,9 @@ export default function OnboardingPage() {
         </div>
       )}
 
-      {/* ─── Content ──────────────────────────────────────────────────────── */}
       <div className="flex-1 relative z-10 flex flex-col">
         <AnimatePresence mode="wait" custom={direction}>
 
-          {/* ══ Step 1: Category Selection ══ */}
           {step === 1 && (
             <motion.div
               key="step1"
@@ -441,47 +410,43 @@ export default function OnboardingPage() {
                   animate="show"
                   className="flex flex-col w-full gap-3 sm:gap-0"
                 >
-                  {categories.map((cat) => {
-                    const Icon = cat.icon;
-                    return (
-                      <motion.div key={cat.id} variants={itemFadeUp}>
-                        <button
-                          onClick={() =>
-                            handleCategorySelect(
-                              accountTypes.find((a) => a.id === cat.accountTypeId)!,
-                            )
-                          }
-                          className={cn(
-                            "group w-full min-h-[44px] py-3 sm:py-4 flex items-center justify-between text-left transition-colors duration-500",
-                            "sm:border-b sm:border-zinc-100 sm:hover:border-zinc-300",
-                            "rounded-xl sm:rounded-none bg-zinc-50/60 sm:bg-transparent px-4 sm:px-0",
-                            "shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:shadow-none",
-                          )}
-                        >
-                          <div className="flex-1 pr-4 sm:pr-8">
-                            <h3
-                              className="text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 tracking-tight mb-0 text-[22px] sm:text-[30px] md:text-[36px] lg:text-[40px] leading-[1.1] sm:leading-[1]"
-                              style={{ fontWeight: 600 }}
-                            >
-                              {cat.name}
-                            </h3>
-                            <p className="text-xs sm:text-sm md:text-base text-zinc-400 group-hover:text-zinc-600 transition-colors duration-300 font-light mt-0.5 sm:mt-1">
-                              {cat.description}
-                            </p>
-                          </div>
-                          <div className="shrink-0 opacity-100 sm:opacity-0 sm:-translate-x-4 sm:group-hover:opacity-100 sm:group-hover:translate-x-0 transition-all duration-500">
-                            <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 text-zinc-400 sm:text-zinc-900" />
-                          </div>
-                        </button>
-                      </motion.div>
-                    );
-                  })}
+                  {categories.map((cat) => (
+                    <motion.div key={cat.id} variants={itemFadeUp}>
+                      <button
+                        onClick={() =>
+                          handleCategorySelect(
+                            accountTypes.find((a) => a.id === cat.accountTypeId)!,
+                          )
+                        }
+                        className={cn(
+                          "group w-full min-h-[44px] py-3 sm:py-4 flex items-center justify-between text-left transition-colors duration-500",
+                          "sm:border-b sm:border-zinc-100 sm:hover:border-zinc-300",
+                          "rounded-xl sm:rounded-none bg-zinc-50/60 sm:bg-transparent px-4 sm:px-0",
+                          "shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:shadow-none",
+                        )}
+                      >
+                        <div className="flex-1 pr-4 sm:pr-8">
+                          <h3
+                            className="text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 tracking-tight mb-0 text-[22px] sm:text-[30px] md:text-[36px] lg:text-[40px] leading-[1.1] sm:leading-[1]"
+                            style={{ fontWeight: 600 }}
+                          >
+                            {cat.name}
+                          </h3>
+                          <p className="text-xs sm:text-sm md:text-base text-zinc-400 group-hover:text-zinc-600 transition-colors duration-300 font-light mt-0.5 sm:mt-1">
+                            {cat.description}
+                          </p>
+                        </div>
+                        <div className="shrink-0 opacity-100 sm:opacity-0 sm:-translate-x-4 sm:group-hover:opacity-100 sm:group-hover:translate-x-0 transition-all duration-500">
+                          <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 text-zinc-400 sm:text-zinc-900" />
+                        </div>
+                      </button>
+                    </motion.div>
+                  ))}
                 </motion.div>
               </div>
             </motion.div>
           )}
 
-          {/* ══ Step 2: Sub-selection ══ */}
           {step === 2 && selectedCategory && (
             <motion.div
               key="step2"
@@ -513,7 +478,6 @@ export default function OnboardingPage() {
                   </p>
                 </motion.div>
 
-                {/* Loading */}
                 {(isLoadingServices || isLoadingDepts) && (
                   <div className="flex items-center gap-3 py-12">
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-zinc-900" />
@@ -521,7 +485,6 @@ export default function OnboardingPage() {
                   </div>
                 )}
 
-                {/* Cast & Crew: Department + Sub-department dropdowns */}
                 {selectedCategory.isCastCrew && !isLoadingDepts && (
                   <motion.div
                     variants={containerStagger}
@@ -530,7 +493,6 @@ export default function OnboardingPage() {
                     className="flex flex-col w-full flex-1 mb-32"
                   >
                     <div className="flex flex-col gap-0 w-full mt-4 sm:mt-6">
-                      {/* Department */}
                       <div className="flex flex-col gap-2 pb-2">
                         <div className="relative">
                           <button
@@ -592,7 +554,6 @@ export default function OnboardingPage() {
                         </div>
                       </div>
 
-                      {/* Sub-department */}
                       <div
                         className={cn(
                           "flex flex-col gap-2 pt-6 sm:pt-8 pb-2 transition-all duration-500",
@@ -667,7 +628,6 @@ export default function OnboardingPage() {
                   </motion.div>
                 )}
 
-                {/* All other categories: service list */}
                 {!selectedCategory.isCastCrew && !isLoadingServices && (
                   <motion.div
                     variants={containerStagger}
@@ -732,7 +692,6 @@ export default function OnboardingPage() {
                   </motion.div>
                 )}
 
-                {/* Confirm Button */}
                 <motion.div
                   animate={{
                     opacity: selectedSubCategories.length > 0 ? 1 : 0,
@@ -753,7 +712,6 @@ export default function OnboardingPage() {
             </motion.div>
           )}
 
-          {/* ══ Step 3: Summary & Confirm ══ */}
           {step === 3 && selectedCategory && (
             <motion.div
               key="step3"
