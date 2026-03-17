@@ -26,9 +26,11 @@ import {
   MessageSquare,
   Phone,
   Plus,
+  Share,
   Share2,
   Smile,
   Star,
+  Twitter,
   UserCog,
   X,
   Youtube,
@@ -173,6 +175,28 @@ export default function TalentProfile({
   };
 
   const hasMorePhotos = portraitPhotos.length > 4 || landscapePhotos.length > 2;
+
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") {
+        setCurrentPhotoIndex((prev) =>
+          prev === lightboxImages.length - 1 ? 0 : prev + 1,
+        );
+      }
+
+      if (e.key === "ArrowLeft") {
+        setCurrentPhotoIndex((prev) =>
+          prev === 0 ? lightboxImages.length - 1 : prev - 1,
+        );
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isLightboxOpen, lightboxImages.length]);
   return (
     <Sheet
       open={!!userData}
@@ -400,8 +424,8 @@ export default function TalentProfile({
                 <div className="flex flex-col gap-4 min-w-[180px]">
                   <div className="flex items-center gap-3">
                     <a href={userData?.youtube_channel} target="_blank">
-                      <button className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center hover:opacity-90">
-                        <Youtube className="w-3.5 h-3.5 text-white" />
+                      <button className="w-8 h-8 rounded-full bg-gray-500 flex items-center justify-center hover:opacity-90">
+                        <Share2 className="w-3.5 h-3.5 text-white" />
                       </button>
                     </a>
 
@@ -418,15 +442,15 @@ export default function TalentProfile({
                         </button>
                       </a>
 
-                      <a href={userData?.linkedin_page} target="_blank">
-                        <button className="w-8 h-8 rounded-full bg-[#0077B5] flex items-center justify-center hover:opacity-90">
-                          <Linkedin className="w-3.5 h-3.5 text-white fill-white" />
+                      <a href={userData?.website} target="_blank">
+                        <button className="w-8 h-8 rounded-full bg-[#1DA1F2] flex items-center justify-center hover:opacity-90">
+                          <Twitter className="w-3.5 h-3.5 text-white fill-white" />
                         </button>
                       </a>
 
-                      <a href={userData?.website} target="_blank">
-                        <button className="w-8 h-8 rounded-full bg-[#1DA1F2] flex items-center justify-center hover:opacity-90">
-                          <Link className="w-3.5 h-3.5 text-white fill-white" />
+                      <a href={userData?.linkedin_page} target="_blank">
+                        <button className="w-8 h-8 rounded-full bg-[#0077B5] flex items-center justify-center hover:opacity-90">
+                          <Linkedin className="w-3.5 h-3.5 text-white fill-white" />
                         </button>
                       </a>
                     </div>
