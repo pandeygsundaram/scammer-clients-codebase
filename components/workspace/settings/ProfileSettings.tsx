@@ -56,21 +56,11 @@ async function apiFetch<T>(method: 'GET' | 'PATCH', body?: FormData): Promise<T>
 /**
  * Build a FormData with the bracket-notation field names Django DRF expects.
  *
- * WHY bracket notation:
- *   The backend uses nested serializers (not CharField) for billing_details,
- *   company_statistics, and outline. DRF's multipart parser reconstructs nested
- *   objects from bracket-notation keys like `billing_details[gst_number]`.
- *   Sending JSON.stringify'd strings causes:
- *     "Invalid data. Expected a dictionary, but got str."
+ * ✅ FIX: 'image' (URL string) and 'images' (gallery array) are explicitly
+ * excluded from flatFields iteration to prevent the backend error:
+ *   "images": "Maximum 10 gallery images allowed."
  *
- * Field encoding rules:
- *   flat scalars        →  key = String(value)
- *   billing_details     →  billing_details[subkey] = value   (one key per field)
- *   company_statistics  →  company_statistics[i][label] = UUID
- *                          company_statistics[i][value] = text
- *   outline             →  outline[work_with_us]       = JSON string of array
- *                          outline[execution_process]  = JSON string of array
- *   image               →  image = File (only when imageFile is passed)
+ * The profile logo image is only sent when imageFile (a File object) is passed.
  */
 function buildFormData(
   flatFields: Record<string, string | null>,
@@ -83,6 +73,10 @@ function buildFormData(
 
   // ── 1. flat scalar fields ────────────────────────────────────────────────────
   for (const [key, value] of Object.entries(flatFields)) {
+    // ✅ FIX: Never send 'image' (URL string) or 'images' (gallery array) back.
+    // 'image' as a URL string confuses Django; gallery images are managed elsewhere.
+    // Logo upload is handled below via imageFile (File object only).
+    if (key === 'image' || key === 'images') continue;
     if (value !== null && value !== undefined && value !== '') {
       fd.append(key, value);
     }
@@ -111,16 +105,13 @@ function buildFormData(
   }
 
   // ── 3. company_statistics  →  [i][label]=UUID, [i][value]=text ───────────────
-  // stat.id = UUID from statistics-list. Backend key is "label"; "value" is the display text.
   companyStatistics.forEach((stat, i) => {
-    if (!stat.id) return; // skip rows where user hasn't selected a metric yet
-    fd.append(`company_statistics[${i}][label]`, stat.id); // UUID required by backend
+    if (!stat.id) return;
+    fd.append(`company_statistics[${i}][label]`, stat.id);
     fd.append(`company_statistics[${i}][value]`, stat.value);
   });
 
   // ── 4. outline  →  JSON-stringified arrays inside bracket keys ───────────────
-  // The outline sub-fields (work_with_us, execution_process) are arrays, and DRF
-  // reads them via outline[work_with_us] as a JSON string — confirmed by backend.
   if (outline.work_with_us.length) {
     fd.append('outline[work_with_us]', JSON.stringify(outline.work_with_us));
   }
@@ -128,7 +119,7 @@ function buildFormData(
     fd.append('outline[execution_process]', JSON.stringify(outline.execution_process));
   }
 
-  // ── 5. image ──────────────────────────────────────────────────────────────────
+  // ── 5. image (File object only — never send URL strings) ─────────────────────
   if (imageFile) {
     fd.append('image', imageFile);
   }
@@ -137,15 +128,11 @@ function buildFormData(
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-// id = UUID from statistics-list (sent as company_statistics[i][label] to backend)
-// name = display label from statistics-list (shown in <select>)
-// value = the user-entered metric text (e.g. '500+')
 interface StatisticOption { id: string; name: string; }
 interface StatisticItem { id: string; name: string; value: string; }
 interface OutlineReason { title: string; description: string; subtitle?: string; }
 interface OutlinePhase { name: string; description: string; }
 
-// Payment Gateway
 interface PaymentGateway { id?: string; name: string; payment_link: string; }
 interface PaginatedGateways {
   links: { next: string; previous: string };
@@ -154,7 +141,6 @@ interface PaginatedGateways {
   results: PaymentGateway[];
 }
 
-// Team Management
 interface UserListItem { id: string; email: string | null; full_name: string | null; }
 interface TeamMemberEntry {
   id: string;
@@ -171,7 +157,6 @@ interface Team {
   movie_team: TeamMemberEntry[];
 }
 
-// API helpers for new endpoints
 const GW_ENDPOINT = `${BASE_URL}/api/accounts/payment-gateway/`;
 const TEAM_ENDPOINT = `${BASE_URL}/api/accounts/team-management/`;
 const USER_LIST_ENDPOINT = `${BASE_URL}/api/accounts/user-list/`;
@@ -265,14 +250,6 @@ const TABS = [
   { id: 'security', label: 'Security' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'help', label: 'Help & Support' },
-];
-
-// Statistic options are fetched from /api/accounts/statistics-list/ — see statisticOptions state
-
-const INVENTORY_FORMATS = [
-  'Newspaper', 'Magazine', 'Web Portal', 'Radio', 'TV', 'OTT Streaming',
-  'Paid Advertising', 'Public Presence & SEO', 'Social Media',
-  'Movie Piracy Control', 'Hoardings', 'Transit Media', 'Flex & Poster', 'Cinema Hall',
 ];
 
 const DEFAULT_BILLING: BillingDetails = {
@@ -435,7 +412,7 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
     brand_name: '',
     established_year: '',
     about_company: '',
-    image: null as string | null,
+    image: null as string | null,   // stored locally for display only — never sent to API as string
     location: '', city: '', address: '',
     pincode: '', state: '',
     screen_name: '',
@@ -507,7 +484,6 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
     setIsLoading(true);
     setLoadError(null);
     try {
-      // GET uses JSON — that's fine, only PATCH needs FormData
       const res = await fetch(ENDPOINT, {
         method: 'GET',
         headers: { ...authHeaders(), 'Content-Type': 'application/json' },
@@ -522,7 +498,7 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
         brand_name: n(data.brand_name),
         established_year: n(data.established_year),
         about_company: n(data.about_company),
-        image: data.image ?? null,
+        image: data.image ?? null,   // display only — excluded from PATCH payload
         location: n(data.location),
         city: n(data.city),
         address: n(data.address),
@@ -562,8 +538,6 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
 
       if (data.payment_gateway?.length) setGateways(data.payment_gateway);
 
-      // Fetch the statistics master-list (UUID → name) so the dropdown shows real names
-      // and saving sends valid UUIDs as company_statistics[i][label].
       try {
         const statsRes = await fetch(
           `${BASE_URL}/api/accounts/statistics-list/?paginate=False`,
@@ -575,8 +549,6 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
         );
         setStatisticOptions(opts);
 
-        // Map the profile's company_statistics onto the fetched options.
-        // Backend returns each stat with id=UUID and value=text.
         if (data.company_statistics?.length) {
           setStatistics(
             data.company_statistics
@@ -589,7 +561,7 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
           );
         }
       } catch {
-        // Stats list failure is non-fatal — saving will just omit company_statistics
+        // Stats list failure is non-fatal
       }
 
       if (data.billing_details) {
@@ -721,15 +693,22 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
 
   // ── SAVE ─────────────────────────────────────────────────────────────────────
   //
-  // Always multipart/form-data — NEVER application/json.
-  // Nested fields use bracket notation (billing_details[key], etc.).
-  // See buildFormData() above for the full encoding rules.
+  // ✅ FIX: 'image' is intentionally excluded from flatFields.
+  // Sending the image URL string back via PATCH caused Django to process
+  // the `images` gallery field and throw:
+  //   "images": "Maximum 10 gallery images allowed."
+  //
+  // Logo uploads are handled separately — only a File object is sent
+  // via pendingImageFile when the user actually picks a new photo.
   //
   const handleSave = async () => {
     setIsSaving(true);
     try {
       const s = (v: string): string | null => v.trim() || null;
 
+      // ✅ NOTE: 'image' key is deliberately absent from flatFields.
+      // The buildFormData function also has an explicit guard to skip
+      // 'image' and 'images' keys, providing double protection.
       const flatFields: Record<string, string | null> = {
         registered_name:            s(formData.registered_name),
         brand_name:                 s(formData.brand_name),
@@ -759,6 +738,7 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
         behance_dribbble:           s(formData.behance_dribbble),
         agency_showreel:            s(formData.agency_showreel),
         other_link:                 s(formData.other_link),
+        // ✅ 'image' is intentionally NOT here — display-only URL, never sent back
       };
 
       const fd = buildFormData(
@@ -766,11 +746,12 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
         billing,
         statistics,
         { work_with_us: reasons, execution_process: phases },
-        pendingImageFile
+        pendingImageFile   // only sent if user picked a new file
       );
 
       const updated = await apiFetch<UserAccountData>('PATCH', fd);
 
+      // Update displayed image only if backend returned a new URL
       if (updated.image) {
         setFormData(prev => ({ ...prev, image: updated.image ?? prev.image }));
       }
@@ -1367,7 +1348,7 @@ export default function ProfileSettings({ onComplete, isInitialSetup = false }: 
                     <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-4 items-end">
                       <div className="space-y-1.5">
                         <label className="block text-sm font-medium text-zinc-700">Label</label>
-                          <select
+                        <select
                           value={stat.id}
                           onChange={e => {
                             const chosen = statisticOptions.find(o => o.id === e.target.value);

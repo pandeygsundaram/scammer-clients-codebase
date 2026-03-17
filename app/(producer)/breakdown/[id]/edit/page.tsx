@@ -2,7 +2,7 @@ import BreakdownTopbar from "@/components/breakdown/breakdown_topbar";
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from "@/lib/screenplay/screenplay";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import BreakdownTable from "@/components/breakdown/BreakdownTable";
 import {
   getBreakdownByScreenplay,
@@ -15,11 +15,8 @@ export default async function BreakdownPage({
   params: Promise<{ id: string }>;
 }) {
   const session = await auth();
-  const user = session?.user;
+  const user = session!.user;
 
-  if (!user) {
-    redirect("/auth/login");
-  }
   const { id } = await params;
   const movies = await getMovieById(id);
   const movie = Array.isArray(movies) ? movies[0] : movies;
@@ -33,6 +30,7 @@ export default async function BreakdownPage({
     scene_label?: string | null;
     description?: string | null;
   }> = [];
+
   const spWithBreakdown = await getScreenplayIdWithBreakdown(id);
   if (spWithBreakdown) {
     breakdownRows = await getBreakdownByScreenplay(spWithBreakdown);
