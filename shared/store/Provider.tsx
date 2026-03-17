@@ -1,15 +1,22 @@
 "use client";
 
-import { Provider as ReduxProvider } from "react-redux";
+import { useRef } from "react";
+import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import { store, persistor } from "./store";
 
-export default function Provider({ children }: { children: React.ReactNode }) {
+export default function StoreProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const storeRef = useRef(store);
+
   return (
-    <ReduxProvider store={store}>
+    <Provider store={storeRef.current}>
       <PersistGate loading={null} persistor={persistor}>
         {children}
       </PersistGate>
-    </ReduxProvider>
+    </Provider>
   );
 }

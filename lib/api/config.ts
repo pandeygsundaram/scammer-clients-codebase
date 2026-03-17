@@ -1,5 +1,6 @@
 // lib/api/config.ts - COMPLETE UPDATED VERSION WITH AGENCY PROFILE
 
+import { verify } from "crypto";
 import { subscribe } from "diagnostics_channel";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
@@ -25,7 +26,15 @@ export const API_ENDPOINTS = {
     getToken: '/api/auth/get-token', // NextAuth token endpoint
     getProfile: `${API_BASE_URL}/api/users/profile/`, // User profile with agency
   },
-
+// ============================================
+  // SEO / PUBLIC PRESENCE ENDPOINTS
+  // ============================================
+  seo: {
+    agencyProfile: {
+      get:    `${API_BASE_URL}/api/seo/producer/agency-profile/`,
+      update: `${API_BASE_URL}/api/seo/producer/agency-profile/`,
+    },
+  },
   // ============================================
   // SOCIAL MEDIA ENDPOINTS
   // ============================================
@@ -259,7 +268,18 @@ export const API_ENDPOINTS = {
   // ============================================
   subscriptionPlan: {
     getAll: `${API_BASE_URL}/api/subscriptions/plans/`,
+    getPlanById: (id: string) => `${API_BASE_URL}/api/subscriptions/plans/${id}/`,
     subscribe: `${API_BASE_URL}/api/subscriptions/subscribe/`,
+  },
+
+   // ============================================
+  // PRODUCER ENDPOINTS
+  // ============================================
+  producerPlan: {
+    getAll: `${API_BASE_URL}/api/subscriptions/plans/`,
+    producerSubscribe: `${API_BASE_URL}/api/subscriptions/producer-plan/`,
+    verifyPayment: `${API_BASE_URL}/api/subscriptions/verify-purchase/`,
+    saveBillingAddress: `${API_BASE_URL}/api/subscriptions/billing-address/`,
   },
 };
 

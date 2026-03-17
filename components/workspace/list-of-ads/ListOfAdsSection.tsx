@@ -303,7 +303,7 @@ export default function ListOfAdsSection({
                 >
                   <TableCell className="py-2 pl-6">
                     <span className="text-[14px] font-medium text-slate-900 dark:text-white">
-                      {format.name || <span className="text-slate-400 italic font-normal">Unnamed</span>}
+                      {format.name || <span className="text-[14px] font-medium text-slate-900 dark:text-white ">Custom Sized Ad</span>}
                     </span>
                   </TableCell>
 

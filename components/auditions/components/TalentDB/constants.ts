@@ -142,7 +142,7 @@ export const PHYSICAL_FIELDS = [
     label: "Height",
     get: (u: any) => {
       const h = u?.physical_attribute?.height;
-      return h ? `${parseFloat(h)} cm` : null;
+      return h ? `${h} cm` : null;
     },
   },
   {
@@ -150,7 +150,7 @@ export const PHYSICAL_FIELDS = [
     label: "Weight",
     get: (u: any) => {
       const w = u?.physical_attribute?.weight;
-      return w ? `${parseFloat(w)} kg` : null;
+      return w ? `${w} kg` : null;
     },
   },
   {
@@ -182,34 +182,6 @@ export const PHYSICAL_FIELDS = [
     key: "hair_type",
     label: "Hair Type",
     get: (u: any) => u?.physical_attribute?.hair_type?.name || null,
-  },
-  {
-    key: "visible_tatoo",
-    label: "Visible Tattoo",
-    get: (u: any) => {
-      const v = u?.physical_attribute?.visible_tatoo;
-      if (!v) return null;
-      return v === "can_cover" ? "Can Cover" : v.replaceAll("_", " ");
-    },
-  },
-  {
-    key: "piercing",
-    label: "Piercing",
-    get: (u: any) => {
-      const p = u?.physical_attribute?.piercing;
-      if (!p) return null;
-      return p.replaceAll("_", " ");
-    },
-  },
-  {
-    key: "shoe_size",
-    label: "Shoe Size",
-    get: (u: any) => u?.physical_attribute?.shoe_size || null,
-  },
-  {
-    key: "clothing_size",
-    label: "Clothing Size",
-    get: (u: any) => u?.physical_attribute?.clothing_size || null,
   },
 ];
 
