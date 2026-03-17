@@ -47,6 +47,18 @@ export default function ExpFilm({ userData }: any) {
     }
   };
 
+  const hasSpecialSkills =
+    userData?.skills?.special_skills &&
+    Object.values(userData.skills.special_skills).some(
+      (arr: any) => Array.isArray(arr) && arr.length > 0,
+    );
+
+  const hasEducation = userData?.qualification?.some(
+    (edu: any) => edu?.qualification || edu?.college || edu?.year,
+  );
+
+  const showSection = hasSpecialSkills || hasEducation;
+
   const SkillChip = ({ name, level }: { name: string; level?: string }) => {
     const dots = levelToDots(level);
 
@@ -187,133 +199,148 @@ export default function ExpFilm({ userData }: any) {
       )}
 
       {/* Combined Experience, Education & Skills */}
-      <section id="experience">
-        <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
-          Knowledge, Skills & Educational
-        </h3>
+      {showSection && (
+        <section id="experience">
+          <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
+            Knowledge, Skills & Educational
+          </h3>
 
-        {/* Experience & Education Cards */}
-        <div className="mt-3 grid grid-cols-2 gap-6">
-          {/* Special Skills & Talents */}
-          {userData?.skills?.special_skills && (
-            <div className="border border-slate-200 rounded-lg bg-white shadow-sm">
-              {/* Header */}
-              <div className="px-5 pt-4 pb-2 border-b border-slate-200">
-                <div className="flex items-center gap-2">
-                  <Star className="w-5 h-5 text-purple-500" />
-                  <h4 className="text-base font-semibold text-slate-900">
-                    Special Skills & Talents
-                  </h4>
-                </div>
-              </div>
+          <div className="mt-3 grid grid-cols-2 gap-6">
+            {/* Special Skills & Talents */}
+            {hasSpecialSkills && (
+              <div className="border border-slate-200 rounded-lg bg-white shadow-sm">
+                {userData?.skills?.special_skills &&
+                  Object.keys(userData.skills.special_skills).length > 0 && (
+                    <div className="border border-slate-200 rounded-lg bg-white shadow-sm">
+                      {/* Header */}
+                      <div className="px-5 pt-4 pb-2 border-b border-slate-200">
+                        <div className="flex items-center gap-2">
+                          <Star className="w-5 h-5 text-purple-500" />
+                          <h4 className="text-base font-semibold text-slate-900">
+                            Special Skills & Talents
+                          </h4>
+                        </div>
+                      </div>
 
-              <div className="p-5 space-y-4 items-center">
-                {/* Skill Sections */}
-                {SKILL_SECTIONS.map(({ key, label }) =>
-                  userData?.skills?.special_skills?.[key]?.length ? (
-                    <div key={key}>
-                      {/* Section Title */}
-                      <h5 className="text-[12px] font-semibold text-[rgb(144,161,185)] mb-2">
-                        {label}
-                      </h5>
+                      <div className="p-5 space-y-4 items-center">
+                        {/* Skill Sections */}
+                        {SKILL_SECTIONS.map(({ key, label }) =>
+                          userData?.skills?.special_skills?.[key]?.length ? (
+                            <div key={key}>
+                              {/* Section Title */}
+                              <h5 className="text-[12px] font-semibold text-[rgb(144,161,185)] mb-2">
+                                {label}
+                              </h5>
 
-                      {/* Skills */}
-                      <div className="flex flex-wrap gap-1.5">
-                        {userData.skills.special_skills[key].map(
-                          (skill: any, i: number) => (
-                            <SkillChip
-                              key={i}
-                              name={skill.name}
-                              level={skill.experience}
-                            />
-                          ),
+                              {/* Skills */}
+                              <div className="flex flex-wrap gap-1.5">
+                                {userData.skills.special_skills[key].map(
+                                  (skill: any, i: number) => (
+                                    <SkillChip
+                                      key={i}
+                                      name={skill.name}
+                                      level={skill.experience}
+                                    />
+                                  ),
+                                )}
+                              </div>
+                            </div>
+                          ) : null,
                         )}
+
+                        {/* Skill Legend */}
+                        <div className="flex items-center justify-center gap-3 text-xs text-slate-600 pt-4 border-t border-slate-200">
+                          <span className="font-medium text-slate-700">
+                            Level:
+                          </span>
+
+                          {/* Expert */}
+                          <div className="flex items-center gap-1">
+                            <div className="flex gap-0.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            </div>
+                            <span className="ml-1">Expert</span>
+                          </div>
+
+                          {/* Mid */}
+                          <div className="flex items-center gap-1">
+                            <div className="flex gap-0.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                            </div>
+                            <span className="ml-1">Mid</span>
+                          </div>
+
+                          {/* Basic */}
+                          <div className="flex items-center gap-1">
+                            <div className="flex gap-0.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                            </div>
+                            <span className="ml-1">Basic</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  ) : null,
+                  )}
+              </div>
+            )}
+
+            {/* Education Details Card */}
+            {hasEducation && (
+              <div className="border border-zinc-200 rounded-lg p-5 bg-white">
+                {userData?.qualification.length > 0 && (
+                  <div className="border border-zinc-200 rounded-lg p-5 bg-white">
+                    <div className="flex items-center gap-2 mb-4">
+                      <Award className="w-5 h-5 text-[#007FFF]" />
+                      <h4 className="text-base font-bold text-zinc-900">
+                        Education Details
+                      </h4>
+                    </div>
+
+                    <div className="space-y-5">
+                      {userData?.qualification
+                        ?.filter(
+                          (edu: any) =>
+                            edu?.qualification || edu?.college || edu?.year,
+                        )
+                        .map((edu: any, index: any) => (
+                          <div key={edu.id || index} className="flex gap-3">
+                            <div className="flex-shrink-0 mt-1.5">
+                              <div
+                                className={`w-2 h-2 rounded-full ${
+                                  index === 0 ? "bg-[#007FFF]" : "bg-zinc-400"
+                                }`}
+                              ></div>
+                            </div>
+
+                            <div className="flex-1">
+                              <div className="font-bold text-[15px] text-zinc-900 mb-1">
+                                {edu.qualification || "—"}
+                              </div>
+
+                              <div className="text-sm text-zinc-600 mb-1">
+                                {edu.college || "—"}
+                              </div>
+
+                              <div className="text-xs text-zinc-500">
+                                {edu.year || "—"}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
                 )}
-
-                {/* Skill Legend */}
-                <div className="flex items-center justify-center gap-3 text-xs text-slate-600 pt-4 border-t border-slate-200">
-                  <span className="font-medium text-slate-700">Level:</span>
-
-                  {/* Expert */}
-                  <div className="flex items-center gap-1">
-                    <div className="flex gap-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    </div>
-                    <span className="ml-1">Expert</span>
-                  </div>
-
-                  {/* Mid */}
-                  <div className="flex items-center gap-1">
-                    <div className="flex gap-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                    </div>
-                    <span className="ml-1">Mid</span>
-                  </div>
-
-                  {/* Basic */}
-                  <div className="flex items-center gap-1">
-                    <div className="flex gap-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                    </div>
-                    <span className="ml-1">Basic</span>
-                  </div>
-                </div>
               </div>
-            </div>
-          )}
-
-          {/* Education Details Card */}
-          <div className="border border-zinc-200 rounded-lg p-5 bg-white">
-            <div className="flex items-center gap-2 mb-4">
-              <Award className="w-5 h-5 text-[#007FFF]" />
-              <h4 className="text-base font-bold text-zinc-900">
-                Education Details
-              </h4>
-            </div>
-
-            <div className="space-y-5">
-              <div className="flex gap-3">
-                <div className="flex-shrink-0 mt-1.5">
-                  <div className="w-2 h-2 rounded-full bg-[#007FFF]"></div>
-                </div>
-                <div className="flex-1">
-                  <div className="font-bold text-[15px] text-zinc-900 mb-1">
-                    Master of Arts in Film
-                  </div>
-                  <div className="text-sm text-zinc-600 mb-1">
-                    Film and Television Institute of India
-                  </div>
-                  <div className="text-xs text-zinc-500">2018 - 2020</div>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <div className="flex-shrink-0 mt-1.5">
-                  <div className="w-2 h-2 rounded-full bg-zinc-400"></div>
-                </div>
-                <div className="flex-1">
-                  <div className="font-bold text-[15px] text-zinc-900 mb-1">
-                    Bachelor of Arts
-                  </div>
-                  <div className="text-sm text-zinc-600 mb-1">
-                    University of Mumbai
-                  </div>
-                  <div className="text-xs text-zinc-500">2015 - 2018</div>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

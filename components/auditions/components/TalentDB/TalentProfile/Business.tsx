@@ -333,67 +333,69 @@ export default function Business({ userData }: any) {
       </section>
 
       {/* Entourage & Logistics */}
-      <section id="entourage">
-        <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
-          Entourage & Logistics
-        </h3>
+      {userData.logistics && (
+        <section id="entourage">
+          <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
+            Entourage & Logistics
+          </h3>
 
-        <Card className="border-slate-200 shadow-sm mt-3">
-          <div className="grid md:grid-cols-2 divide-x divide-slate-200">
-            {/* Personal Staff */}
-            <div className="p-4">
-              <h4 className="text-xs font-semibold text-slate-600 mb-2.5">
-                Personal Staff
-              </h4>
+          <Card className="border-slate-200 shadow-sm mt-3">
+            <div className="grid md:grid-cols-2 divide-x divide-slate-200">
+              {/* Personal Staff */}
+              <div className="p-4">
+                <h4 className="text-xs font-semibold text-slate-600 mb-2.5">
+                  Personal Staff
+                </h4>
 
-              <div className="flex flex-wrap gap-1.5">
-                {entourage.personalStaff.length ? (
-                  entourage.personalStaff.map((staff: string, i: number) => (
-                    <Badge
-                      key={i}
-                      variant="outline"
-                      className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50 px-2 py-0.5 text-xs"
-                    >
-                      {staff}
-                    </Badge>
-                  ))
-                ) : (
-                  <span className="text-xs text-slate-400">
-                    No staff specified
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Facilities & Logistics */}
-            <div className="p-4">
-              <h4 className="text-xs font-semibold text-slate-600 mb-2.5">
-                Facilities & Logistics
-              </h4>
-
-              <div className="flex flex-wrap gap-1.5">
-                {entourage.facilitiesLogistics.length ? (
-                  entourage.facilitiesLogistics.map(
-                    (item: string, i: number) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {entourage.personalStaff.length ? (
+                    entourage.personalStaff.map((staff: string, i: number) => (
                       <Badge
                         key={i}
                         variant="outline"
                         className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50 px-2 py-0.5 text-xs"
                       >
-                        {item}
+                        {staff}
                       </Badge>
-                    ),
-                  )
-                ) : (
-                  <span className="text-xs text-slate-400">
-                    No facilities listed
-                  </span>
-                )}
+                    ))
+                  ) : (
+                    <span className="text-xs text-slate-400">
+                      No staff specified
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Facilities & Logistics */}
+              <div className="p-4">
+                <h4 className="text-xs font-semibold text-slate-600 mb-2.5">
+                  Facilities & Logistics
+                </h4>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {entourage.facilitiesLogistics.length ? (
+                    entourage.facilitiesLogistics.map(
+                      (item: string, i: number) => (
+                        <Badge
+                          key={i}
+                          variant="outline"
+                          className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50 px-2 py-0.5 text-xs"
+                        >
+                          {item}
+                        </Badge>
+                      ),
+                    )
+                  ) : (
+                    <span className="text-xs text-slate-400">
+                      No facilities listed
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        </Card>
-      </section>
+          </Card>
+        </section>
+      )}
 
       {/* Payment Receiving Details */}
       <section id="payment">
@@ -551,7 +553,7 @@ export default function Business({ userData }: any) {
                 </div>
 
                 {/* QR */}
-                <div className="mt-4 pt-4 border-t border-dashed rounded-none flex items-center gap-4">
+                <div className="my-4 pt-4 border-t border-dashed rounded-none flex items-center gap-4">
                   <Dialog open={isQrOpen} onOpenChange={setIsQrOpen}>
                     <DialogTrigger asChild>
                       <button
