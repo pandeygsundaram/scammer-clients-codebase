@@ -181,7 +181,7 @@ export default function OnboardingPage() {
         name:         at.name,
         shortName:    config?.shortName ?? at.name,
         // Use detailed_description from the API when present, fall back to description
-        description:  (at as any).detailed_description || at.description,
+        description:  at.description,
         icon:         config?.icon ?? Film,
         isMultiSelect: config?.isMultiSelect ?? false,
         isCastCrew:   config?.isCastCrew ?? false,
