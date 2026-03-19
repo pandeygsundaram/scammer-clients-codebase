@@ -524,9 +524,7 @@ export default function OnboardingPage() {
                     </span>
                   </h2>
                   <p className="text-base sm:text-lg md:text-xl text-zinc-400 font-light max-w-2xl">
-                    {selectedCategory.isMultiSelect
-                      ? "Select all that apply. You may select multiple options."
-                      : "Select the option that best describes your work."}
+                    {selectedCategory.description}
                   </p>
                 </motion.div>
 
