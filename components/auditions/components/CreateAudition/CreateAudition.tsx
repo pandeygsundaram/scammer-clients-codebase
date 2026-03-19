@@ -331,7 +331,7 @@ export interface RoleData {
   residuals?: string;
   paymentSchedule?: string;
   paymentNotes?: string; // Description/notes for payment terms
-  balancePayment?:string;
+  balancePayment?: string;
 
   // BENEFITS & PERKS
   accommodation?: string;
