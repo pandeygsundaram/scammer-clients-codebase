@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession, getSession } from "next-auth/react";
 import { motion, AnimatePresence } from "motion/react";
@@ -17,6 +17,7 @@ import {
   selectAccountType,
   setSelectedDepartmentId,
   toggleSubCategory,
+  setOtherSubDepartmentValue,
   setIsDeptOpen,
   setIsSectorOpen,
   handleFinish,
@@ -32,6 +33,8 @@ import {
 } from "lucide-react";
 import cineArteryLogo from "@/public/logo.png";
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
 interface CategoryDisplay {
   shortName: string;
   icon: React.ElementType;
@@ -44,6 +47,7 @@ interface MappedCategory {
   accountTypeId: string;
   name: string;
   shortName: string;
+  // description shown under the name on step 1 (from detailed_description)
   description: string;
   icon: React.ElementType;
   isMultiSelect: boolean;
@@ -56,7 +60,41 @@ interface MappedService {
   description: string;
 }
 
+// ─── Category config ─────────────────────────────────────────────────────────
+// Keys must match the `name` field returned by /api/account-type exactly.
+// The `description` is now driven by the API's `detailed_description` field,
+// not hardcoded here — see the mapping in `categories` useMemo below.
+
 const CATEGORY_CONFIG: Record<string, CategoryDisplay> = {
+  // order 1
+  "Cast & Crew Talents": {
+    shortName: "Cast & Crew",
+    icon: Users,
+    isMultiSelect: false,
+    isCastCrew: true,
+  },
+  // order 2
+  "Film/ Ad/ Corporate Companies": {
+    shortName: "Production",
+    icon: Clapperboard,
+    isMultiSelect: false,
+    isCastCrew: false,
+  },
+  // order 3
+  "Rental Vendors": {
+    shortName: "Rentals",
+    icon: Camera,
+    isMultiSelect: true,
+    isCastCrew: false,
+  },
+  // order 4
+  "Marketing & Publicity Platform": {
+    shortName: "Marketing",
+    icon: Megaphone,
+    isMultiSelect: true,
+    isCastCrew: false,
+  },
+  // Legacy names — kept so any existing users / old builds still work
   "Cast & Crew": {
     shortName: "Cast & Crew",
     icon: Users,
@@ -95,52 +133,58 @@ const CATEGORY_CONFIG: Record<string, CategoryDisplay> = {
   },
 };
 
+// ─── Animation variants ───────────────────────────────────────────────────────
+
 const pageVariants: Variants = {
-  enter: (direction: number) => ({ x: direction > 0 ? 60 : -60, opacity: 0 }),
+  enter:  (d: number) => ({ x: d > 0 ? 60 : -60, opacity: 0 }),
   center: { x: 0, opacity: 1 },
-  exit: (direction: number) => ({ x: direction < 0 ? 60 : -60, opacity: 0 }),
+  exit:   (d: number) => ({ x: d < 0 ? 60 : -60, opacity: 0 }),
 };
 
 const containerStagger: Variants = {
   hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
+  show:   { opacity: 1, transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
 };
 
 const itemFadeUp: Variants = {
   hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
+  show:   { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
 };
 
+// ─── Component ────────────────────────────────────────────────────────────────
+
 export default function OnboardingPage() {
-  const router = useRouter();
+  const router   = useRouter();
   const { data: session, status, update: updateSession } = useSession();
   const dispatch = useAppDispatch();
 
   const {
     step, direction, accountTypes, services, departments,
     selectedAccountType, selectedDepartmentId, selectedSubCategories,
-    isDeptOpen, isSectorOpen, isLoadingTypes, isLoadingServices,
-    isLoadingDepts, isSaving, error,
-  } = useAppSelector((state) => state.onboarding);
+    otherSubDepartmentValue,
+    isDeptOpen, isSectorOpen,
+    isLoadingTypes, isLoadingServices, isLoadingDepts,
+    isSaving, error,
+  } = useAppSelector((s) => s.onboarding);
 
-  // Reset Redux onboarding state on mount so stale state from a
-  // previous login session never bleeds into a new session
-  useEffect(() => {
-    dispatch(resetOnboarding());
-  }, [dispatch]);
+  // Reset Redux state on mount — prevents stale state from a previous session
+  useEffect(() => { dispatch(resetOnboarding()); }, [dispatch]);
+
+  // ── Derived data ───────────────────────────────────────────────────────────
 
   const categories: MappedCategory[] = useMemo(() =>
     accountTypes.map((at) => {
       const config = CATEGORY_CONFIG[at.name];
       return {
-        id: at.id,
+        id:           at.id,
         accountTypeId: at.id,
-        name: at.name,
-        shortName: config?.shortName ?? at.name,
-        description: at.description,
-        icon: config?.icon ?? Film,
+        name:         at.name,
+        shortName:    config?.shortName ?? at.name,
+        // Use detailed_description from the API when present, fall back to description
+        description:  (at as any).detailed_description || at.description,
+        icon:         config?.icon ?? Film,
         isMultiSelect: config?.isMultiSelect ?? false,
-        isCastCrew: config?.isCastCrew ?? false,
+        isCastCrew:   config?.isCastCrew ?? false,
       };
     }),
     [accountTypes],
@@ -156,11 +200,19 @@ export default function OnboardingPage() {
     [departments, selectedDepartmentId],
   );
 
+  // Sub-departments sorted by their API `order` field
+  const sortedSubDepartments = useMemo(() => {
+    if (!currentDepartment) return [];
+    return [...currentDepartment.sub_departments].sort(
+      (a: any, b: any) => (a.order ?? 0) - (b.order ?? 0),
+    );
+  }, [currentDepartment]);
+
   const mappedServices: MappedService[] = useMemo(
     () => services.map((s) => ({
-      id: s.id,
-      name: s.name,
-      description: s.tags.join(" · ") || s.description || "",
+      id:          s.id,
+      name:        s.name,
+      description: s.tags?.join(" · ") || s.description || "",
     })),
     [services],
   );
@@ -170,7 +222,7 @@ export default function OnboardingPage() {
       if (selectedCategory?.isCastCrew) {
         const [deptId, subId] = id.split("::");
         const dept = departments.find((d) => d.id === deptId);
-        const sub = dept?.sub_departments.find((s) => s.id === subId);
+        const sub  = dept?.sub_departments.find((s) => s.id === subId);
         return sub?.name ?? id;
       }
       return mappedServices.find((s) => s.id === id)?.name ?? id;
@@ -178,24 +230,37 @@ export default function OnboardingPage() {
     [selectedSubCategories, selectedCategory, departments, mappedServices],
   );
 
+  // Is the currently selected sub-department an "Other" entry?
+  const selectedSubIsOther = useMemo(() => {
+    if (!selectedCategory?.isCastCrew || selectedSubCategories.length === 0) return false;
+    const [deptId, subId] = selectedSubCategories[0].split("::");
+    const dept = departments.find((d) => d.id === deptId);
+    const sub  = dept?.sub_departments.find((s) => s.id === subId);
+    return (sub as any)?.is_other === true;
+  }, [selectedSubCategories, selectedCategory, departments]);
+
+  // Step 2 "Confirm" is only enabled when:
+  //  - at least one sub-category is selected
+  //  - if the selection is an "Other" entry, the text field must be filled
+  const canConfirm = selectedSubCategories.length > 0
+    && (!selectedSubIsOther || otherSubDepartmentValue.trim().length > 0);
+
   const progress = ((step + 1) / 4) * 100;
 
+  // ── Auth guards ────────────────────────────────────────────────────────────
   useEffect(() => {
     if (status !== "unauthenticated") return;
-    getSession().then((fresh) => {
-      if (!fresh) router.replace("/auth/login");
-    });
+    getSession().then((fresh) => { if (!fresh) router.replace("/auth/login"); });
   }, [status, router]);
 
   useEffect(() => {
     if (status !== "authenticated") return;
     const completed = sessionStorage.getItem("onboardingCompleted");
     const isNewUser = sessionStorage.getItem("isNewUser");
-    if (completed === "true" || isNewUser === "false") {
-      router.replace("/");
-    }
+    if (completed === "true" || isNewUser === "false") router.replace("/");
   }, [status, router]);
 
+  // ── Data fetching ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (status !== "authenticated") return;
     dispatch(fetchAccountTypes());
@@ -215,9 +280,8 @@ export default function OnboardingPage() {
     dispatch(fetchDepartments());
   }, [selectedAccountType, categories, dispatch]);
 
-  const handleCategorySelect = (at: AccountType) => {
-    dispatch(selectAccountType(at));
-  };
+  // ── Handlers ───────────────────────────────────────────────────────────────
+  const handleCategorySelect = (at: AccountType) => dispatch(selectAccountType(at));
 
   const handleToggleSubCategory = (id: string) => {
     if (!selectedCategory) return;
@@ -231,10 +295,7 @@ export default function OnboardingPage() {
       (session as any)?.accessToken ??
       localStorage.getItem("cineartery_auth_token");
 
-    if (!token) {
-      dispatch(setError("No authentication token found"));
-      return;
-    }
+    if (!token) { dispatch(setError("No authentication token found")); return; }
 
     const result = await dispatch(
       saveOnboarding({
@@ -242,40 +303,30 @@ export default function OnboardingPage() {
         selectedAccountType,
         isCastCrew: selectedCategory.isCastCrew,
         selectedSubCategories,
+        otherSubDepartmentValue: selectedSubIsOther ? otherSubDepartmentValue : undefined,
       }),
     );
 
     if (saveOnboarding.fulfilled.match(result)) {
       if (updateSession) {
-        await updateSession({
-          onboardingComplete: true,
-          userProfile: result.payload,
-        });
+        await updateSession({ onboardingComplete: true, userProfile: result.payload });
         await new Promise((r) => setTimeout(r, 500));
       }
-
       sessionStorage.setItem("onboardingCompleted", "true");
       sessionStorage.setItem("isNewUser", "false");
 
       const name = selectedAccountType.name.toLowerCase();
-
       if (name.includes("cast") || name.includes("crew")) {
-     
         router.push("/pricing/crew");
       } else if (name.includes("rental")) {
-
         router.push("/pricing/rental");
-      } else if (name.includes("production")) {
- 
+      } else if (name.includes("film") || name.includes("production")) {
         router.push("/pricing/crew");
-      } else if (name.includes("marketing")) {
-       
+      } else if (name.includes("marketing") || name.includes("publicity")) {
         router.push("/pricing/marketing");
       } else if (name.includes("content acquisition")) {
-       
         router.push("/pricing/marketing");
-      } else if (name.includes("distribution") || name.includes("movie distribution")) {
-        
+      } else if (name.includes("distribution")) {
         router.push("/pricing/marketing");
       } else {
         router.push("/");
@@ -283,6 +334,7 @@ export default function OnboardingPage() {
     }
   };
 
+  // ── Loading / auth guard ───────────────────────────────────────────────────
   if (status === "loading" || isLoadingTypes) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
@@ -293,14 +345,15 @@ export default function OnboardingPage() {
       </div>
     );
   }
-
   if (status !== "authenticated") return null;
 
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div
       className="min-h-screen relative overflow-hidden flex flex-col bg-white"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
+      {/* Top nav (steps 2+) */}
       {step > 0 && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -316,9 +369,7 @@ export default function OnboardingPage() {
                 >
                   <div className="flex items-center gap-1.5 sm:gap-2.5">
                     <ArrowLeft className="w-4 h-4 text-zinc-950 group-hover:-translate-x-1.5 transition-transform duration-300" />
-                    <span className="text-[11px] sm:text-[12px] font-black uppercase tracking-[0.1em] text-zinc-950 leading-none">
-                      Back
-                    </span>
+                    <span className="text-[11px] sm:text-[12px] font-black uppercase tracking-[0.1em] text-zinc-950 leading-none">Back</span>
                   </div>
                   <div className="w-[1px] h-6 sm:h-8 bg-zinc-200 group-hover:bg-zinc-950 transition-colors duration-300 hidden md:block" />
                 </button>
@@ -337,9 +388,7 @@ export default function OnboardingPage() {
                   <span className="text-[10px] font-bold text-zinc-200 uppercase tracking-[0.1em]">/03</span>
                 </div>
                 <div className="hidden md:flex flex-col items-end leading-none">
-                  <span className="text-[8px] font-bold text-zinc-400 uppercase tracking-[0.4em] mb-1">
-                    Onboarding_Progress
-                  </span>
+                  <span className="text-[8px] font-bold text-zinc-400 uppercase tracking-[0.4em] mb-1">Onboarding_Progress</span>
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] font-black text-zinc-950 uppercase tracking-[0.1em]">Step 0{step}</span>
                     <span className="text-[10px] font-bold text-zinc-200 uppercase tracking-[0.1em]">/ 03</span>
@@ -367,6 +416,7 @@ export default function OnboardingPage() {
         </motion.div>
       )}
 
+      {/* Error banner */}
       {error && (
         <div className="mx-4 sm:mx-6 mt-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -378,6 +428,7 @@ export default function OnboardingPage() {
       <div className="flex-1 relative z-10 flex flex-col">
         <AnimatePresence mode="wait" custom={direction}>
 
+          {/* ═══════════════ STEP 1 — Choose account type ═══════════════ */}
           {step === 1 && (
             <motion.div
               key="step1"
@@ -410,13 +461,12 @@ export default function OnboardingPage() {
                   animate="show"
                   className="flex flex-col w-full gap-3 sm:gap-0"
                 >
+                  {/* Categories are already sorted by `order` from the thunk */}
                   {categories.map((cat) => (
                     <motion.div key={cat.id} variants={itemFadeUp}>
                       <button
                         onClick={() =>
-                          handleCategorySelect(
-                            accountTypes.find((a) => a.id === cat.accountTypeId)!,
-                          )
+                          handleCategorySelect(accountTypes.find((a) => a.id === cat.accountTypeId)!)
                         }
                         className={cn(
                           "group w-full min-h-[44px] py-3 sm:py-4 flex items-center justify-between text-left transition-colors duration-500",
@@ -432,6 +482,7 @@ export default function OnboardingPage() {
                           >
                             {cat.name}
                           </h3>
+                          {/* detailed_description from API */}
                           <p className="text-xs sm:text-sm md:text-base text-zinc-400 group-hover:text-zinc-600 transition-colors duration-300 font-light mt-0.5 sm:mt-1">
                             {cat.description}
                           </p>
@@ -447,6 +498,7 @@ export default function OnboardingPage() {
             </motion.div>
           )}
 
+          {/* ═══════════════ STEP 2 — Choose sub-category ═══════════════ */}
           {step === 2 && selectedCategory && (
             <motion.div
               key="step2"
@@ -485,6 +537,7 @@ export default function OnboardingPage() {
                   </div>
                 )}
 
+                {/* ─── Cast & Crew: dept + role dropdowns ─── */}
                 {selectedCategory.isCastCrew && !isLoadingDepts && (
                   <motion.div
                     variants={containerStagger}
@@ -493,6 +546,8 @@ export default function OnboardingPage() {
                     className="flex flex-col w-full flex-1 mb-32"
                   >
                     <div className="flex flex-col gap-0 w-full mt-4 sm:mt-6">
+
+                      {/* Department dropdown */}
                       <div className="flex flex-col gap-2 pb-2">
                         <div className="relative">
                           <button
@@ -524,6 +579,7 @@ export default function OnboardingPage() {
                                 exit={{ opacity: 0, y: 5 }}
                                 className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-zinc-950 max-h-[320px] overflow-y-auto shadow-xl shadow-zinc-950/5"
                               >
+                                {/* Departments are already sorted by `order` from thunk */}
                                 {departments.map((dept) => (
                                   <button
                                     key={dept.id}
@@ -538,9 +594,7 @@ export default function OnboardingPage() {
                                         : "bg-white text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50",
                                     )}
                                   >
-                                    <span className="text-[15px] sm:text-[16px]" style={{ fontWeight: 600 }}>
-                                      {dept.name}
-                                    </span>
+                                    <span className="text-[15px] sm:text-[16px]" style={{ fontWeight: 600 }}>{dept.name}</span>
                                     {selectedDepartmentId === dept.id && (
                                       <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
                                         <Check className="w-3 h-3 text-white" strokeWidth={3} />
@@ -554,6 +608,7 @@ export default function OnboardingPage() {
                         </div>
                       </div>
 
+                      {/* Role / Sector dropdown */}
                       <div
                         className={cn(
                           "flex flex-col gap-2 pt-6 sm:pt-8 pb-2 transition-all duration-500",
@@ -592,7 +647,8 @@ export default function OnboardingPage() {
                                 exit={{ opacity: 0, y: 5 }}
                                 className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-zinc-950 max-h-[320px] overflow-y-auto shadow-xl shadow-zinc-950/5"
                               >
-                                {currentDepartment.sub_departments.map((sub) => {
+                                {/* Sub-departments sorted by order */}
+                                {sortedSubDepartments.map((sub) => {
                                   const key = `${selectedDepartmentId}::${sub.id}`;
                                   return (
                                     <button
@@ -608,9 +664,17 @@ export default function OnboardingPage() {
                                           : "bg-white text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50",
                                       )}
                                     >
-                                      <span className="text-[15px] sm:text-[16px]" style={{ fontWeight: 600 }}>
-                                        {sub.name}
-                                      </span>
+                                      <div className="flex flex-col">
+                                        <span className="text-[15px] sm:text-[16px]" style={{ fontWeight: 600 }}>
+                                          {sub.name}
+                                        </span>
+                                        {/* Visual cue for "Other" entries */}
+                                        {(sub as any).is_other && (
+                                          <span className="text-[11px] text-zinc-400 font-normal mt-0.5">
+                                            You&apos;ll be asked to specify below
+                                          </span>
+                                        )}
+                                      </div>
                                       {selectedSubCategories.includes(key) && (
                                         <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
                                           <Check className="w-3 h-3 text-white" strokeWidth={3} />
@@ -624,10 +688,49 @@ export default function OnboardingPage() {
                           </AnimatePresence>
                         </div>
                       </div>
+
+                      {/* ── "Other" free-text input ────────────────────────
+                          Shown only when the user picks a sub-department with
+                          is_other === true. The value is sent as
+                          `other_sub_department` in the PATCH payload.        */}
+                      <AnimatePresence>
+                        {selectedSubIsOther && (
+                          <motion.div
+                            key="other-input"
+                            initial={{ opacity: 0, y: -8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            transition={{ duration: 0.3 }}
+                            className="pt-6 sm:pt-8"
+                          >
+                            <div className="relative">
+                              <label className="block text-sm sm:text-base text-zinc-400 font-light mb-3">
+                                Please specify your role
+                              </label>
+                              <input
+                                type="text"
+                                value={otherSubDepartmentValue}
+                                onChange={(e) =>
+                                  dispatch(setOtherSubDepartmentValue(e.target.value))
+                                }
+                                placeholder="e.g. Sound Recordist, Continuity Supervisor…"
+                                autoFocus
+                                className={cn(
+                                  "w-full bg-transparent border-0 border-b-2 border-zinc-200 focus:border-zinc-900",
+                                  "text-2xl sm:text-3xl md:text-4xl font-semibold text-zinc-900 tracking-tight",
+                                  "placeholder:text-zinc-300 focus:outline-none transition-colors duration-300 pb-2",
+                                )}
+                              />
+                            </div>
+                            <div className="h-[1.5px] bg-zinc-100 mt-3" />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   </motion.div>
                 )}
 
+                {/* ─── Non-CastCrew: service list ─── */}
                 {!selectedCategory.isCastCrew && !isLoadingServices && (
                   <motion.div
                     variants={containerStagger}
@@ -636,6 +739,7 @@ export default function OnboardingPage() {
                     className="flex flex-col w-full flex-1 mb-32"
                   >
                     <div className="flex flex-col w-full gap-3 sm:gap-0">
+                      {/* Services already sorted by `order` from thunk */}
                       {mappedServices.map((svc) => {
                         const isSelected = selectedSubCategories.includes(svc.id);
                         return (
@@ -692,11 +796,12 @@ export default function OnboardingPage() {
                   </motion.div>
                 )}
 
+                {/* Confirm button — disabled until canConfirm */}
                 <motion.div
                   animate={{
-                    opacity: selectedSubCategories.length > 0 ? 1 : 0,
-                    y: selectedSubCategories.length > 0 ? 0 : 20,
-                    pointerEvents: selectedSubCategories.length > 0 ? "auto" : "none",
+                    opacity: canConfirm ? 1 : 0,
+                    y: canConfirm ? 0 : 20,
+                    pointerEvents: canConfirm ? "auto" : "none",
                   }}
                   className="fixed bottom-6 sm:bottom-8 md:bottom-12 left-0 right-0 z-50 px-4 sm:px-6 flex justify-center"
                 >
@@ -712,6 +817,7 @@ export default function OnboardingPage() {
             </motion.div>
           )}
 
+          {/* ═══════════════ STEP 3 — Confirmation ═══════════════ */}
           {step === 3 && selectedCategory && (
             <motion.div
               key="step3"
@@ -735,10 +841,7 @@ export default function OnboardingPage() {
                     transition={{ duration: 0.4, delay: 0.2 }}
                     className="h-[2px] bg-zinc-950 overflow-hidden"
                   />
-                  <span
-                    className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em] sm:tracking-[0.4em] text-zinc-950"
-                    style={{ fontWeight: 900 }}
-                  >
+                  <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em] sm:tracking-[0.4em] text-zinc-950" style={{ fontWeight: 900 }}>
                     Setup Complete
                   </span>
                 </motion.div>
@@ -778,31 +881,19 @@ export default function OnboardingPage() {
                 >
                   <div className="grid grid-cols-2 gap-4 sm:gap-6 py-3 sm:py-4 border-b border-zinc-200 -mt-4 sm:-mt-8">
                     <div className="flex flex-col gap-1">
-                      <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">
-                        Category
-                      </span>
-                      <span
-                        className="text-[20px] sm:text-[24px] md:text-[28px] font-black text-zinc-900 tracking-tight leading-none uppercase"
-                        style={{ fontWeight: 900 }}
-                      >
+                      <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">Category</span>
+                      <span className="text-[20px] sm:text-[24px] md:text-[28px] font-black text-zinc-900 tracking-tight leading-none uppercase" style={{ fontWeight: 900 }}>
                         {selectedCategory.shortName}
                       </span>
                     </div>
                     <div className="flex flex-col gap-1 sm:border-l sm:border-zinc-100 sm:ml-8 sm:pl-6">
-                      <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">
-                        Status
-                      </span>
+                      <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400">Status</span>
                       <div className="flex items-center gap-2 sm:gap-3">
                         <div className="relative flex items-center justify-center w-2 h-2">
                           <div className="absolute inset-0 rounded-full bg-emerald-500/40 animate-ping" />
                           <div className="w-2 h-2 rounded-full bg-emerald-500" />
                         </div>
-                        <span
-                          className="text-[14px] sm:text-[16px] md:text-[18px] font-black uppercase tracking-tight text-emerald-600"
-                          style={{ fontWeight: 900 }}
-                        >
-                          Active
-                        </span>
+                        <span className="text-[14px] sm:text-[16px] md:text-[18px] font-black uppercase tracking-tight text-emerald-600" style={{ fontWeight: 900 }}>Active</span>
                       </div>
                     </div>
                   </div>
@@ -824,6 +915,18 @@ export default function OnboardingPage() {
                           {name}
                         </motion.span>
                       ))}
+                      {/* Show the "other" custom value if applicable */}
+                      {selectedSubIsOther && otherSubDepartmentValue.trim() && (
+                        <motion.span
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ duration: 0.3, delay: 0.6 + selectedNames.length * 0.06 }}
+                          className="px-2 sm:px-3 py-1 sm:py-1.5 border border-blue-200 bg-blue-50 font-black text-blue-700 uppercase tracking-[0.05em] text-[11px] sm:text-[12px] md:text-[14px]"
+                          style={{ fontWeight: 900 }}
+                        >
+                          {otherSubDepartmentValue}
+                        </motion.span>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -838,10 +941,7 @@ export default function OnboardingPage() {
                     onClick={() => dispatch(goBack())}
                     className="group flex items-center gap-2 min-h-[44px] order-2 sm:order-1"
                   >
-                    <span
-                      className="font-black uppercase tracking-[0.3em] text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 text-[12px] sm:text-[14px]"
-                      style={{ fontWeight: 900 }}
-                    >
+                    <span className="font-black uppercase tracking-[0.3em] text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 text-[12px] sm:text-[14px]" style={{ fontWeight: 900 }}>
                       ← Modify
                     </span>
                   </button>
@@ -854,9 +954,7 @@ export default function OnboardingPage() {
                     {isSaving ? (
                       <div className="flex items-center gap-3">
                         <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white sm:border-zinc-900" />
-                        <span className="text-xl sm:text-2xl font-black text-white sm:text-zinc-400 uppercase">
-                          Saving...
-                        </span>
+                        <span className="text-xl sm:text-2xl font-black text-white sm:text-zinc-400 uppercase">Saving...</span>
                       </div>
                     ) : (
                       <span
@@ -872,8 +970,8 @@ export default function OnboardingPage() {
                 <div className="mt-10 sm:mt-12 md:mt-16 pt-4 sm:pt-5 border-t border-zinc-200">
                   <div className="flex items-baseline justify-center gap-2 sm:gap-3 md:gap-5 mb-3 sm:mb-4 flex-wrap">
                     {[
-                      { word: "Lights", color: "#d4d4d8", delay: 0.15 },
-                      { word: "Camera", color: "#71717a", delay: 0.4 },
+                      { word: "Lights",  color: "#d4d4d8", delay: 0.15 },
+                      { word: "Camera",  color: "#71717a", delay: 0.4 },
                       { word: "Action!", color: "#18181b", delay: 0.65 },
                     ].map(({ word, color, delay }) => (
                       <motion.span
@@ -889,33 +987,13 @@ export default function OnboardingPage() {
                     ))}
                   </div>
                   <div className="flex items-center justify-center gap-2 sm:gap-3 -mt-1">
-                    <motion.div
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: 0.5, delay: 1.0 }}
-                      className="h-[1px] w-6 sm:w-8 bg-zinc-300 origin-left"
-                    />
+                    <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, delay: 1.0 }} className="h-[1px] w-6 sm:w-8 bg-zinc-300 origin-left" />
                     <div className="flex items-center gap-2 sm:gap-3">
-                      <span
-                        className="text-[7px] sm:text-[8px] font-black uppercase tracking-[0.4em] sm:tracking-[0.5em] text-zinc-500"
-                        style={{ fontWeight: 900 }}
-                      >
-                        CineArtery
-                      </span>
+                      <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-[0.4em] sm:tracking-[0.5em] text-zinc-500" style={{ fontWeight: 900 }}>CineArtery</span>
                       <span className="text-zinc-300">·</span>
-                      <span
-                        className="text-[7px] sm:text-[8px] uppercase tracking-[0.2em] sm:tracking-[0.3em] text-zinc-400"
-                        style={{ fontWeight: 500 }}
-                      >
-                        V1.0 — 2026
-                      </span>
+                      <span className="text-[7px] sm:text-[8px] uppercase tracking-[0.2em] sm:tracking-[0.3em] text-zinc-400" style={{ fontWeight: 500 }}>V1.0 — 2026</span>
                     </div>
-                    <motion.div
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: 0.5, delay: 1.0 }}
-                      className="h-[1px] w-6 sm:w-8 bg-zinc-300 origin-right"
-                    />
+                    <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, delay: 1.0 }} className="h-[1px] w-6 sm:w-8 bg-zinc-300 origin-right" />
                   </div>
                 </div>
               </div>

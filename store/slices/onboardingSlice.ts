@@ -14,6 +14,9 @@ interface OnboardingState {
   selectedAccountType: AccountType | null;
   selectedDepartmentId: string | null;
   selectedSubCategories: string[];
+  // When the user picks an "Other" sub-department, they must type in a custom value.
+  // This is sent as `other_sub_department` in the PATCH payload.
+  otherSubDepartmentValue: string;
   isDeptOpen: boolean;
   isSectorOpen: boolean;
   isLoadingTypes: boolean;
@@ -32,6 +35,7 @@ const initialState: OnboardingState = {
   selectedAccountType: null,
   selectedDepartmentId: null,
   selectedSubCategories: [],
+  otherSubDepartmentValue: "",
   isDeptOpen: false,
   isSectorOpen: false,
   isLoadingTypes: false,
@@ -51,7 +55,9 @@ export const fetchAccountTypes = createAsyncThunk(
       if (res.status_code === 200 && res.data) {
         return res.data
           .filter((t) => t.is_active)
-          .sort((a, b) => a.group - b.group);
+          // Sort by the API `order` field — this is the canonical ordering.
+          // The old sort by `group` was incorrect; the API now returns an `order` field.
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       }
       throw new Error(res.message || "Failed to load account types");
     } catch (e: any) {
@@ -66,7 +72,10 @@ export const fetchServices = createAsyncThunk(
     try {
       const res = await accountServicesAPI.getAccountServices(accountTypeId);
       if (res.status_code === 200 && res.data) {
-        return res.data.filter((s) => s.is_active);
+        return res.data
+          .filter((s) => s.is_active)
+          // Sort by the API `order` field so the list matches backend ordering
+          .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0));
       }
       throw new Error(res.message || "Failed to load services");
     } catch (e: any) {
@@ -79,11 +88,11 @@ export const fetchDepartments = createAsyncThunk(
   "onboarding/fetchDepartments",
   async (_, { rejectWithValue }) => {
     try {
-      // Use getAuthToken() from config — fetches from NextAuth session
-      // This is the canonical token source, no localStorage coupling
       const token = await getAuthToken();
       if (!token) throw new Error("Not authenticated");
-      return await departmentAPI.getActiveDepartments(token);
+      const depts = await departmentAPI.getActiveDepartments(token);
+      // Sort departments by their API `order` field
+      return [...depts].sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0));
     } catch (e: any) {
       return rejectWithValue(e.message);
     }
@@ -98,12 +107,19 @@ export const saveOnboarding = createAsyncThunk(
       selectedAccountType: AccountType;
       isCastCrew: boolean;
       selectedSubCategories: string[];
+      // Custom text value entered by the user when they selected an "Other" sub-department
+      otherSubDepartmentValue?: string;
     },
     { rejectWithValue },
   ) => {
     try {
-      const { token, selectedAccountType, isCastCrew, selectedSubCategories } =
-        payload;
+      const {
+        token,
+        selectedAccountType,
+        isCastCrew,
+        selectedSubCategories,
+        otherSubDepartmentValue,
+      } = payload;
 
       if (isCastCrew) {
         const [departmentId, subDepartmentId] =
@@ -116,6 +132,8 @@ export const saveOnboarding = createAsyncThunk(
           selectedAccountType.id,
           departmentId,
           subDepartmentId,
+          // Pass the "Other" text value if the chosen sub-department is an "Other" entry
+          otherSubDepartmentValue || undefined,
         );
       } else {
         await userProfileAPI.updateAccountServices(
@@ -139,8 +157,6 @@ const onboardingSlice = createSlice({
   name: "onboarding",
   initialState,
   reducers: {
-    // Resets all onboarding state on new login so stale state from a
-    // previous user's session never bleeds into a new session
     resetOnboarding() {
       return { ...initialState };
     },
@@ -149,15 +165,19 @@ const onboardingSlice = createSlice({
       state.selectedAccountType = action.payload;
       state.selectedDepartmentId = null;
       state.selectedSubCategories = [];
+      state.otherSubDepartmentValue = "";
       state.services = [];
       state.departments = [];
       state.direction = 1;
       state.step = 2;
     },
+
     setSelectedDepartmentId(state, action: PayloadAction<string>) {
       state.selectedDepartmentId = action.payload;
       state.selectedSubCategories = [];
+      state.otherSubDepartmentValue = "";
     },
+
     toggleSubCategory(
       state,
       action: PayloadAction<{ id: string; isMultiSelect: boolean }>,
@@ -173,22 +193,33 @@ const onboardingSlice = createSlice({
         }
       } else {
         state.selectedSubCategories = [id];
+        // Clear other value whenever the selection changes
+        state.otherSubDepartmentValue = "";
       }
     },
+
+    // Called when the user types into the "Other" free-text field
+    setOtherSubDepartmentValue(state, action: PayloadAction<string>) {
+      state.otherSubDepartmentValue = action.payload;
+    },
+
     setIsDeptOpen(state, action: PayloadAction<boolean>) {
       state.isDeptOpen = action.payload;
       if (action.payload) state.isSectorOpen = false;
     },
+
     setIsSectorOpen(state, action: PayloadAction<boolean>) {
       state.isSectorOpen = action.payload;
       if (action.payload) state.isDeptOpen = false;
     },
+
     handleFinish(state) {
       if (state.selectedSubCategories.length > 0) {
         state.direction = 1;
         state.step = 3;
       }
     },
+
     goBack(state) {
       if (state.step === 2) {
         state.direction = -1;
@@ -196,6 +227,7 @@ const onboardingSlice = createSlice({
         state.selectedAccountType = null;
         state.selectedDepartmentId = null;
         state.selectedSubCategories = [];
+        state.otherSubDepartmentValue = "";
         state.services = [];
         state.departments = [];
       } else if (state.step === 3) {
@@ -203,13 +235,16 @@ const onboardingSlice = createSlice({
         state.step = 2;
       }
     },
+
     clearError(state) {
       state.error = null;
     },
+
     setError(state, action: PayloadAction<string>) {
       state.error = action.payload;
     },
   },
+
   extraReducers: (builder) => {
     builder
       .addCase(fetchAccountTypes.pending, (state) => {
@@ -273,6 +308,7 @@ export const {
   selectAccountType,
   setSelectedDepartmentId,
   toggleSubCategory,
+  setOtherSubDepartmentValue,
   setIsDeptOpen,
   setIsSectorOpen,
   handleFinish,
