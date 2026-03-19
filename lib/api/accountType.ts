@@ -4,10 +4,16 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-
 export interface AccountType {
   id: string;
   name: string;
+  code?: string;
   description: string;
+  // Richer description shown in the onboarding step 1 list (from API)
+  detailed_description?: string;
   is_active: boolean;
+  have_service?: boolean;
   tags: string[];
   group: number;
+  // Canonical sort order from the backend — use this, not `group`
+  order: number;
 }
 
 export interface AccountTypeResponse {
@@ -29,17 +35,11 @@ export const accountTypeAPI = {
         `${API_BASE_URL}/api/account-type`,
         {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
         }
       );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data: AccountTypeResponse = await response.json();
       return data;
     } catch (error) {
@@ -49,106 +49,43 @@ export const accountTypeAPI = {
   },
 };
 
-// Helper function to format tags
-export const formatTags = (tags: string[]): string => {
-  return tags.join(' | ');
-};
+export const formatTags = (tags: string[]): string => tags.join(' | ');
 
-// Map account type names to their onboarding routes
 export const getOnboardingRouteForAccountType = (accountTypeName: string): string => {
-  // Normalize the name: lowercase and remove extra spaces
-  const normalizedName = accountTypeName.toLowerCase().trim();
-  
-  console.log('Getting onboarding route for:', accountTypeName, '→ normalized:', normalizedName);
-  
-  const routeMap: { [key: string]: string } = {
-    // Cast & Crew
+  const n = accountTypeName.toLowerCase().trim();
+  const routeMap: Record<string, string> = {
+    // New names (from current API)
+    'cast & crew talents':            '/onboarding/cast-crew',
+    'film/ ad/ corporate companies':  '/onboarding/production',
+    'rental vendors':                 '/onboarding/rentals',
+    'marketing & publicity platform': '/onboarding/marketing',
+    // Legacy names
     'cast & crew': '/onboarding/cast-crew',
     'cast and crew': '/onboarding/cast-crew',
-    'cast&crew': '/onboarding/cast-crew',
-    
-    // Marketing - ACTUAL BACKEND NAME
-    'marketing,publicity & promotion': '/onboarding/marketing',
-    'marketing': '/onboarding/marketing',
-    'marketing services': '/onboarding/marketing',
-    'marketing, publicity & promotion': '/onboarding/marketing',
-    
-    // Rentals - ACTUAL BACKEND NAME
-    'rental your gear easily': '/onboarding/rentals',
-    'rentals': '/onboarding/rentals',
-    'rental services': '/onboarding/rentals',
-    'rental': '/onboarding/rentals',
-    
-    // Content Acquisition
-    'content acquisition': '/onboarding/content-acquisition',
-    'contentacquisition': '/onboarding/content-acquisition',
-    
-    // Production
     'production': '/onboarding/production',
-    'production workflow': '/onboarding/production',
-    
-    // Movie Networks - ACTUAL BACKEND NAME
+    'rental your gear easily': '/onboarding/rentals',
+    'marketing, publicity & promotion': '/onboarding/marketing',
+    'marketing': '/onboarding/marketing',
     'movie distribution network': '/onboarding/movie-networks',
-    'movie networks': '/onboarding/movie-networks',
-    'movie network': '/onboarding/movie-networks',
-    'movienetworks': '/onboarding/movie-networks',
-    'moviedistributionnetwork': '/onboarding/movie-networks',
+    'content acquisition': '/onboarding/content-acquisition',
   };
-
-  const route = routeMap[normalizedName] || '/onboarding/default';
-  console.log('Returning route:', route);
-  return route;
+  return routeMap[n] || '/onboarding/default';
 };
 
-// Map account type names to their marketing/agency routes AFTER onboarding
 export const getWorkspaceRouteForAccountType = (accountTypeName: string): string => {
-  const normalizedName = accountTypeName.toLowerCase().trim();
-  
-  console.log('Getting marketing route for:', accountTypeName, '→ normalized:', normalizedName);
-  
-  const routeMap: { [key: string]: string } = {
-    // Cast & Crew
+  const n = accountTypeName.toLowerCase().trim();
+  const routeMap: Record<string, string> = {
+    'cast & crew talents':            '/marketing',
+    'film/ ad/ corporate companies':  '/marketing',
+    'rental vendors':                 '/marketing',
+    'marketing & publicity platform': '/marketing',
+    // Legacy
     'cast & crew': '/marketing',
-    'cast and crew': '/marketing',
-    'cast&crew': '/marketing',
-    
-    // Marketing - ACTUAL BACKEND NAME
-    'marketing,publicity & promotion': '/marketing',
-    'marketing': '/marketing',
-    'marketing services': '/marketing',
-    'marketing, publicity & promotion': '/marketing',
-    
-    // Rentals - ACTUAL BACKEND NAME  
-    'rental your gear easily': '/marketing',
-    'rentals': '/marketing',
-    'rental services': '/marketing',
-    'rental': '/marketing',
-    
-    // Content Acquisition
-    'content acquisition': '/marketing',
-    'contentacquisition': '/marketing',
-    
-    // Production
     'production': '/marketing',
-    'production workflow': '/marketing',
-    
-    // Movie Networks - ACTUAL BACKEND NAME
+    'rental your gear easily': '/marketing',
+    'marketing, publicity & promotion': '/marketing',
     'movie distribution network': '/marketing',
-    'movie networks': '/marketing',
-    'movie network': '/marketing',
-    'movienetworks': '/marketing',
-    'moviedistributionnetwork': '/marketing',
-    
-    // Web Portal
-    'web portal': '/marketing/web-portal',
-    'webportal': '/marketing/web-portal',
-    'web-portal': '/marketing/web-portal',
-    
-    // Agency
-    'agency': '/marketing',
+    'content acquisition': '/marketing',
   };
-
-  const route = routeMap[normalizedName] || '/marketing';
-  console.log('Returning marketing route:', route);
-  return route;
+  return routeMap[n] || '/marketing';
 };
