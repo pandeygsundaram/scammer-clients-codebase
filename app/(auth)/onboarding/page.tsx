@@ -49,6 +49,7 @@ interface MappedCategory {
   shortName: string;
   // description shown under the name on step 1 (from detailed_description)
   description: string;
+  detailed_description: string;
   icon: React.ElementType;
   isMultiSelect: boolean;
   isCastCrew: boolean;
@@ -136,25 +137,25 @@ const CATEGORY_CONFIG: Record<string, CategoryDisplay> = {
 // ─── Animation variants ───────────────────────────────────────────────────────
 
 const pageVariants: Variants = {
-  enter:  (d: number) => ({ x: d > 0 ? 60 : -60, opacity: 0 }),
+  enter: (d: number) => ({ x: d > 0 ? 60 : -60, opacity: 0 }),
   center: { x: 0, opacity: 1 },
-  exit:   (d: number) => ({ x: d < 0 ? 60 : -60, opacity: 0 }),
+  exit: (d: number) => ({ x: d < 0 ? 60 : -60, opacity: 0 }),
 };
 
 const containerStagger: Variants = {
   hidden: { opacity: 0 },
-  show:   { opacity: 1, transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
+  show: { opacity: 1, transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
 };
 
 const itemFadeUp: Variants = {
   hidden: { opacity: 0, y: 20 },
-  show:   { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function OnboardingPage() {
-  const router   = useRouter();
+  const router = useRouter();
   const { data: session, status, update: updateSession } = useSession();
   const dispatch = useAppDispatch();
 
@@ -176,15 +177,16 @@ export default function OnboardingPage() {
     accountTypes.map((at) => {
       const config = CATEGORY_CONFIG[at.name];
       return {
-        id:           at.id,
+        id: at.id,
         accountTypeId: at.id,
-        name:         at.name,
-        shortName:    config?.shortName ?? at.name,
+        name: at.name,
+        shortName: config?.shortName ?? at.name,
+        detailed_description: at.detailed_description ?? at.description,
         // Use detailed_description from the API when present, fall back to description
-        description:  at.description,
-        icon:         config?.icon ?? Film,
+        description: at.description,
+        icon: config?.icon ?? Film,
         isMultiSelect: config?.isMultiSelect ?? false,
-        isCastCrew:   config?.isCastCrew ?? false,
+        isCastCrew: config?.isCastCrew ?? false,
       };
     }),
     [accountTypes],
@@ -210,8 +212,8 @@ export default function OnboardingPage() {
 
   const mappedServices: MappedService[] = useMemo(
     () => services.map((s) => ({
-      id:          s.id,
-      name:        s.name,
+      id: s.id,
+      name: s.name,
       description: s.tags?.join(" · ") || s.description || "",
     })),
     [services],
@@ -222,7 +224,7 @@ export default function OnboardingPage() {
       if (selectedCategory?.isCastCrew) {
         const [deptId, subId] = id.split("::");
         const dept = departments.find((d) => d.id === deptId);
-        const sub  = dept?.sub_departments.find((s) => s.id === subId);
+        const sub = dept?.sub_departments.find((s) => s.id === subId);
         return sub?.name ?? id;
       }
       return mappedServices.find((s) => s.id === id)?.name ?? id;
@@ -235,7 +237,7 @@ export default function OnboardingPage() {
     if (!selectedCategory?.isCastCrew || selectedSubCategories.length === 0) return false;
     const [deptId, subId] = selectedSubCategories[0].split("::");
     const dept = departments.find((d) => d.id === deptId);
-    const sub  = dept?.sub_departments.find((s) => s.id === subId);
+    const sub = dept?.sub_departments.find((s) => s.id === subId);
     return (sub as any)?.is_other === true;
   }, [selectedSubCategories, selectedCategory, departments]);
 
@@ -524,7 +526,7 @@ export default function OnboardingPage() {
                     </span>
                   </h2>
                   <p className="text-base sm:text-lg md:text-xl text-zinc-400 font-light max-w-2xl">
-                    {selectedCategory.description}
+                    {selectedCategory.detailed_description}
                   </p>
                 </motion.div>
 
@@ -627,8 +629,8 @@ export default function OnboardingPage() {
                             >
                               {selectedSubCategories.length > 0
                                 ? currentDepartment?.sub_departments.find(
-                                    (s) => selectedSubCategories[0] === `${selectedDepartmentId}::${s.id}`,
-                                  )?.name ?? "Role"
+                                  (s) => selectedSubCategories[0] === `${selectedDepartmentId}::${s.id}`,
+                                )?.name ?? "Role"
                                 : "Role / Sector"}
                             </h3>
                             <p className="text-sm sm:text-base text-zinc-400 font-light mt-1">
@@ -968,8 +970,8 @@ export default function OnboardingPage() {
                 <div className="mt-10 sm:mt-12 md:mt-16 pt-4 sm:pt-5 border-t border-zinc-200">
                   <div className="flex items-baseline justify-center gap-2 sm:gap-3 md:gap-5 mb-3 sm:mb-4 flex-wrap">
                     {[
-                      { word: "Lights",  color: "#d4d4d8", delay: 0.15 },
-                      { word: "Camera",  color: "#71717a", delay: 0.4 },
+                      { word: "Lights", color: "#d4d4d8", delay: 0.15 },
+                      { word: "Camera", color: "#71717a", delay: 0.4 },
                       { word: "Action!", color: "#18181b", delay: 0.65 },
                     ].map(({ word, color, delay }) => (
                       <motion.span
