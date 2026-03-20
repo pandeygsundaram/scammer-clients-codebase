@@ -9,71 +9,93 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
 async function isProfileFilledOut(): Promise<boolean> {
   try {
     const res = await fetch("/api/accounts/user-account/", {
-      method: "GET",
+      method:      "GET",
       credentials: "include",
-      cache: "no-store",
+      cache:       "no-store",
     });
     if (!res.ok) return false;
     const json = await res.json();
-    const d = json?.data;
+    const d    = json?.data;
     if (!d) return false;
-    const hasName = !!(d.registered_name?.trim() || d.brand_name?.trim());
-    const hasCity = !!d.city?.trim();
+    const hasName    = !!(d.registered_name?.trim() || d.brand_name?.trim());
+    const hasCity    = !!d.city?.trim();
     const hasContact = !!(
       d.contact_person_email?.trim() ||
       d.contact_person_phone?.trim() ||
       d.user?.email?.trim()
     );
-    const filled = hasName && hasCity && hasContact;
-    console.log("🔍 isProfileFilledOut:", {
-      registered_name: d.registered_name,
-      brand_name: d.brand_name,
-      city: d.city,
-      contact_person_email: d.contact_person_email,
-      contact_person_phone: d.contact_person_phone,
-      filled,
-    });
-    return filled;
-  } catch (err) {
-    console.error("isProfileFilledOut error:", err);
+    return hasName && hasCity && hasContact;
+  } catch {
     return false;
   }
 }
 
+/**
+ * Check live subscription status from the backend.
+ *
+ * Returns { isActive, trialExpired }.
+ * This is called once per SettingsPage visit to keep the JWT in sync
+ * even after the JWT-cached value has become stale (e.g. trial expires
+ * 15 days after login without the user re-logging in).
+ */
+async function fetchSubscriptionStatus(
+  token: string,
+): Promise<{ isActive: boolean; trialExpired: boolean }> {
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/accounts/subscription-details/`,
+      {
+        method:  "GET",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        cache:   "no-store",
+      },
+    );
+    if (!res.ok) return { isActive: true, trialExpired: false }; // fail-open
+    const data = await res.json();
+    const sub  = data?.data?.subscription;
+    return {
+      isActive:     sub?.is_active === true,
+      trialExpired: sub?.trial_expired === true,
+    };
+  } catch {
+    // Network error — fail-open so the settings page still renders
+    return { isActive: true, trialExpired: false };
+  }
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
 export default function SettingsPage() {
   const searchParams = useSearchParams();
-  const router = useRouter();
-  const isInitial = searchParams.get("initial") === "true";
-  const nextRoute = searchParams.get("next");
-  const fromPayment = searchParams.get("from") === "payment";
-  const { data: session, status } = useSession();
+  const router       = useRouter();
+  const isInitial    = searchParams.get("initial") === "true";
+  const nextRoute    = searchParams.get("next");
+  const fromPayment  = searchParams.get("from") === "payment";
 
-  // Single source of truth for the top bar — same hook used by all pages
+  const { data: session, status, update: updateSession } = useSession();
   const { name, email, role } = useResolvedUser();
 
-  const [tokenSynced, setTokenSynced] = useState(false);
+  const [tokenSynced,        setTokenSynced]        = useState(false);
   const [shouldShowSettings, setShouldShowSettings] = useState<boolean | null>(null);
   const routingCheckDone = useRef(false);
 
-  // ── Step 1: Sync NextAuth token → localStorage ──────────────────────────────
+  // ── Step 1: Sync NextAuth token → localStorage ───────────────────────────
   useEffect(() => {
     if (status === "loading") return;
-    if (status === "unauthenticated") {
-      setTokenSynced(true);
-      return;
-    }
+    if (status === "unauthenticated") { setTokenSynced(true); return; }
     if (status === "authenticated" && session) {
       const token = (session as any).accessToken;
       if (token) localStorage.setItem("cineartery_auth_token", token);
-      console.log("✅ Auth token synced from session to localStorage");
       setTokenSynced(true);
     }
   }, [session, status]);
 
-  // ── Step 2: Routing logic — runs once only ──────────────────────────────────
+  // ── Step 2: Routing + subscription check ────────────────────────────────
   useEffect(() => {
     if (!tokenSynced || status !== "authenticated" || !session) return;
     if (routingCheckDone.current) return;
@@ -89,39 +111,52 @@ export default function SettingsPage() {
     const runRoutingCheck = async () => {
       try {
         const token = await getAuthToken();
-        if (!token) {
-          setShouldShowSettings(true);
-          return;
-        }
+        if (!token) { setShouldShowSettings(true); return; }
 
-        const response = await userProfileAPI.getProfile(token);
-        const profile = response?.data;
-        const services = profile?.account_service ?? [];
-        const hasActiveSubscription =
-          (session as any)?.user?.hasActiveSubscription === true;
+        // ── Live subscription check ────────────────────────────────────
+        // This keeps the JWT in sync after trial expiry.
+        // Even if the JWT says hasActiveSubscription=true (stale from
+        // login 15 days ago), we check the real status here and update
+        // the session token so middleware will gate correctly next request.
+        const { isActive, trialExpired } = await fetchSubscriptionStatus(token);
 
-        console.log("🔍 [marketing/settings] routing check:", {
-          fromPayment,
-          servicesCount: services.length,
-          hasActiveSubscription,
-          accountType: profile?.account_type?.[0]?.name,
-        });
-
-        if (services.length === 0) {
-          console.log("ℹ️ No services — showing settings");
-          setShouldShowSettings(true);
-          return;
-        }
-
-        if (!fromPayment && !hasActiveSubscription) {
-          console.log("⚠️ Has services but no subscription — redirecting to pricing");
+        if (!isActive) {
+          // Trial or subscription expired.
+          // 1. Update JWT so the middleware gate fires correctly immediately.
+          await updateSession({ subscriptionExpired: true });
+          // 2. Route to pricing — user must pay to continue.
+          console.log("⏰ Subscription/trial expired — redirecting to pricing");
           setShouldShowSettings(false);
           const accountTypeName = (
-            profile?.account_type?.[0]?.name ?? ""
+            (session as any)?.profile?.account_type?.[0]?.name ?? ""
           ).toLowerCase();
           if (accountTypeName.includes("rental")) {
             router.replace("/pricing/rental");
-          } else if (accountTypeName.includes("production")) {
+          } else if (accountTypeName.includes("cast") || accountTypeName.includes("crew")) {
+            router.replace("/pricing/crew");
+          } else {
+            router.replace("/pricing/marketing");
+          }
+          return;
+        }
+
+        // ── Active subscription — normal routing logic ─────────────────
+        const response     = await userProfileAPI.getProfile(token);
+        const profile      = response?.data;
+        const services     = profile?.account_service ?? [];
+        const hasActiveSub = (session as any)?.user?.hasActiveSubscription === true;
+
+        if (services.length === 0) {
+          setShouldShowSettings(true);
+          return;
+        }
+
+        if (!fromPayment && !hasActiveSub) {
+          setShouldShowSettings(false);
+          const accountTypeName = (profile?.account_type?.[0]?.name ?? "").toLowerCase();
+          if (accountTypeName.includes("rental")) {
+            router.replace("/pricing/rental");
+          } else if (accountTypeName.includes("cast") || accountTypeName.includes("crew")) {
             router.replace("/pricing/crew");
           } else {
             router.replace("/pricing/marketing");
@@ -130,47 +165,36 @@ export default function SettingsPage() {
         }
 
         if (fromPayment) {
-          console.log("💳 fromPayment=true — showing settings for profile completion");
           setShouldShowSettings(true);
           return;
         }
 
         const profileFilled = await isProfileFilledOut();
         if (!profileFilled) {
-          console.log("📝 Profile incomplete — showing settings");
           setShouldShowSettings(true);
           return;
         }
 
-        console.log("✅ Has services + subscription + complete profile — routing to workspace");
         setShouldShowSettings(false);
         await new Promise((r) => setTimeout(r, 50));
 
-        if (nextRoute) {
-          router.replace(nextRoute);
-          return;
-        }
+        if (nextRoute) { router.replace(nextRoute); return; }
+
         const routes = getInventoryRoutesForServices(services);
-        if (routes.length > 0) {
-          console.log("✅ Routing to:", routes[0].href);
-          router.replace(routes[0].href);
-          return;
-        }
+        if (routes.length > 0) { router.replace(routes[0].href); return; }
         router.replace("/marketing/newspaper");
       } catch (err) {
-        console.error("Settings check error:", err);
+        console.error("Settings routing check error:", err);
         setShouldShowSettings(true);
       }
     };
 
     runRoutingCheck();
-  }, [tokenSynced, status, session, isInitial, fromPayment, nextRoute, router]);
+  }, [tokenSynced, status, session, isInitial, fromPayment, nextRoute, router, updateSession]);
 
+  // ── Complete handler ─────────────────────────────────────────────────────
   const handleProfileComplete = async () => {
-    if (nextRoute) {
-      window.location.href = nextRoute;
-      return;
-    }
+    if (nextRoute) { window.location.href = nextRoute; return; }
     try {
       const token = await getAuthToken();
       if (token) {
@@ -178,10 +202,7 @@ export default function SettingsPage() {
         const services = response?.data?.account_service;
         if (services?.length) {
           const routes = getInventoryRoutesForServices(services);
-          if (routes.length > 0) {
-            window.location.href = routes[0].href;
-            return;
-          }
+          if (routes.length > 0) { window.location.href = routes[0].href; return; }
         }
       }
     } catch (err) {
@@ -190,6 +211,7 @@ export default function SettingsPage() {
     window.location.href = "/marketing/newspaper";
   };
 
+  // ── Loading states ───────────────────────────────────────────────────────
   if (status === "loading" || !tokenSynced || shouldShowSettings === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">

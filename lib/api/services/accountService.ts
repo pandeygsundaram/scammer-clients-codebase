@@ -184,11 +184,17 @@ export interface SubscriptionPrice {
 }
 export interface SubscriptionData {
   is_active: boolean;
-  reason: string;
-  plan: SubscriptionPlan;
-  price: SubscriptionPrice;
+  /** Present on paid plans; absent during trial or after expiry */
+  status?: string;
+  reason?: string;
+  trial_expired?: boolean;
+  trial_days_left?: number;
+  /** Only present when user has an active paid plan */
+  plan?: SubscriptionPlan;
+  /** Only present when user has an active paid plan */
+  price?: SubscriptionPrice;
   features: string[][];
-  plan_limit: { inventory_limit: number; user_limit: number };
+  plan_limit: { inventory_limit?: number; user_limit?: number };
 }
 export interface SubscriptionDetails {
   subscription: SubscriptionData;
@@ -521,9 +527,11 @@ export function buildPaymentDetailsFormData(params: {
   fd.append('billing_details[state]',             bd.state);
   if (bd.isRegistered)      fd.append('billing_details[is_registered]',      '1');
   if (bd.isDigitalInvoice)  fd.append('billing_details[is_digital_invoice]',  '1');
-  if (bd.billingEmail)  fd.append('billing_details[billing_email]',   bd.billingEmail);
-  if (bd.invoiceFormat) fd.append('billing_details[invoice_format]',  bd.invoiceFormat);
-  if (bd.billingName)   fd.append('billing_details[billing_name]',    bd.billingName);
+  // Always append these string fields — even empty string tells the server to clear the value.
+  // Using `if (value)` here would mean clearing a field is impossible.
+  fd.append('billing_details[billing_email]',   bd.billingEmail ?? '');
+  fd.append('billing_details[invoice_format]',  bd.invoiceFormat ?? '');
+  fd.append('billing_details[billing_name]',    bd.billingName ?? '');
 
   if (params.isPreferredBankTransfer) fd.append('is_preferred_bank_transfer', '1');
 
