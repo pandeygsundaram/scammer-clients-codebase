@@ -11,10 +11,8 @@ export default async function MoviesPage() {
   const user = session?.user;
 
   if (!user?.name) {
-    return null;
+    return <div>Loading...</div>;
   }
-
-  console.log("COMMING HERE");
 
   let movies: MovieQueryResult[] = [];
   try {
@@ -23,21 +21,22 @@ export default async function MoviesPage() {
     console.error("Failed to fetch movies:", e);
   }
 
-  const displayMovies = movies.map((m) => ({
-    id: String(m.id),
-    title: m.projectName ?? "Untitled",
-    production_house: m.productionHouseId ?? undefined,
-    display_picture: m.image ?? undefined,
-    created_at: m.created ?? undefined,
-    productionHouseName: m.productionHouseName ?? undefined,
-  }));
+  const displayMovies =
+    movies.map((m) => ({
+      id: String(m.id),
+      title: m.projectName ?? "Untitled",
+      production_house: m.productionHouseId ?? undefined,
+      display_picture: m.image ?? undefined,
+      created_at: m.created ?? undefined,
+      productionHouseName: m.productionHouseName ?? undefined,
+    })) || [];
 
   return (
     <div className="flex min-h-screen w-screen bg-gray-50 text-gray-800">
       <Sidebar active="Movies" />
       <div className="flex-1 flex flex-col md:ml-[216px]">
-        <Topbar name={user.name} />
-        {displayMovies.length > 0 ? (
+        <Topbar name={user?.name} />
+        {displayMovies?.length > 0 ? (
           <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
             <ViewMovies movies={displayMovies} />
           </main>
