@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
-import {
-  Lock,
-  ArrowLeft,
-  Building2,
-  CheckCircle2,
-  Loader
-} from "lucide-react";
+import { Lock, ArrowLeft, Building2, CheckCircle2, Loader } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
-import { listSubscriptionPlansAPI, PlanDataById } from "@/lib/api/listSubscriptionPlans";
+import {
+  listSubscriptionPlansAPI,
+  PlanDataById,
+} from "@/lib/api/listSubscriptionPlans";
 import { loadRazorpay } from "@/lib/scripts/razorPay";
 import { ErrorAlert } from "../auditions/components/Shared";
 import { ProcessingScreen } from "../payment/ProcessingScreen";
@@ -38,7 +35,9 @@ export function PaymentCheckout({
 }: PaymentCheckoutProps) {
   const [step, setStep] = useState<CheckoutStep>("checkout");
   const [processingProgress, setProcessingProgress] = useState(0);
-  const [paymentOutcome, setPaymentOutcome] = useState<"success" | "failure">("success");
+  const [paymentOutcome, setPaymentOutcome] = useState<"success" | "failure">(
+    "success",
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<PlanDataById | null>(null);
@@ -66,7 +65,6 @@ export function PaymentCheckout({
     state: "",
     pincode: "",
   });
-
 
   const validateBilling = () => {
     const newErrors: any = {};
@@ -111,7 +109,6 @@ export function PaymentCheckout({
     return Object.keys(newErrors).length === 0;
   };
 
-
   // Load selected plan by ID
   useEffect(() => {
     if (selectedPlanId) {
@@ -136,8 +133,6 @@ export function PaymentCheckout({
   const selectedPrice = useMemo(() => {
     return selectedPlan?.data?.movie_pricing?.[0] ?? null;
   }, [selectedPlan]);
-
-
 
   useEffect(() => {
     if (step === "processing") {
@@ -181,7 +176,6 @@ export function PaymentCheckout({
   // Simulate Razorpay checkout
   const handleRazorpayCheckout = async () => {
     try {
-
       const isValid = validateBilling();
 
       if (!isValid) {
@@ -219,11 +213,9 @@ export function PaymentCheckout({
         },
 
         handler: async function (response: any) {
-
           setStep("processing");
 
           try {
-
             const verify = await producerPlansAPI.verifyProducerPlanPayment({
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_order_id: response.razorpay_order_id,
@@ -236,7 +228,6 @@ export function PaymentCheckout({
             } else {
               setPaymentOutcome("failure");
             }
-
           } catch {
             setPaymentOutcome("failure");
           }
@@ -315,7 +306,10 @@ export function PaymentCheckout({
 
   // ── Main checkout page ──
   return (
-    <div className="min-h-screen bg-zinc-50" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div
+      className="min-h-screen bg-zinc-50"
+      style={{ fontFamily: "'Inter', sans-serif" }}
+    >
       {error && (
         <ErrorAlert
           message={error}
@@ -336,7 +330,11 @@ export function PaymentCheckout({
               Back to Plans
             </button>
             <div className="flex items-center">
-              <img src={"/mainlogo.svg"} alt="CineArtery" className="h-8 object-contain" />
+              <img
+                src={"/mainlogo.svg"}
+                alt="CineArtery"
+                className="h-8 object-contain"
+              />
             </div>
             <div className="flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-zinc-400" />
@@ -363,12 +361,10 @@ export function PaymentCheckout({
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-
           {/* ═══════════════════════════════════════════════ */}
           {/* LEFT COLUMN – Cart Items, Billing & Payment    */}
           {/* ════════════════════════════════════════════ */}
           <div className="lg:col-span-7 space-y-6">
-
             {/* Plan Cart Item Card */}
             <PlanSummary
               planName={selectedPlan?.data?.name || ""}

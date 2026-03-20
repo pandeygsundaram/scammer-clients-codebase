@@ -24,7 +24,7 @@ import { isAgencyRole, isProducerRole, isCastCrewRole } from "./roleMiddleware";
 const AGENCY_ROUTES = ["/marketing"];
 
 const PRODUCER_ROUTES = [
-  "/movies",
+  // "/movies",
   "/script",
   "/breakdown",
   "/audition",
@@ -51,9 +51,9 @@ export function routeMiddleware(
   }
 
   // Producer routes — block non-producer users
-  if (startsWithAny(pathname, PRODUCER_ROUTES) && !isProducerRole(role)) {
-    return NextResponse.redirect(new URL("/", req.nextUrl));
-  }
+  // if (startsWithAny(pathname, PRODUCER_ROUTES) && !isProducerRole(role)) {
+  //   return NextResponse.redirect(new URL("/", req.nextUrl));
+  // }
 
   // Cast & Crew routes — block non-cast-crew users
   if (startsWithAny(pathname, CAST_CREW_ROUTES) && !isCastCrewRole(role)) {
