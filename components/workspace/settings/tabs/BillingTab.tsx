@@ -269,56 +269,122 @@ export default function BillingTab() {
         </div>
 
         {subscription ? (
-          <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-zinc-100">
-            {/* Left — plan info */}
-            <div className="p-6 md:p-8 flex-1">
-              <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Current Plan</p>
-              <div className="flex items-baseline gap-3 mb-2">
-                <h2 className="text-4xl font-bold text-zinc-900">{subscription.plan.name}</h2>
-                <span className="text-2xl text-zinc-300 font-light">|</span>
-                <span className="text-xl font-semibold text-zinc-900">
-                  ₹{subscription.price.amount.toLocaleString('en-IN')}
-                  <span className="text-sm text-zinc-500 font-normal ml-1">/mo</span>
-                </span>
-              </div>
-              {subscription.reason && (
-                <p className="text-xs text-zinc-500 mb-4">{subscription.reason}</p>
-              )}
-              <div className="flex items-center gap-2 mb-6 text-sm text-zinc-600 bg-blue-50/50 w-fit px-3 py-1.5 rounded-md border border-blue-100/50">
-                <FileText className="w-4 h-4 text-blue-500" />
-                <span>Plan limits: <span className="font-semibold text-zinc-900">{subscription.plan_limit.inventory_limit} inventory · {subscription.plan_limit.user_limit} users</span></span>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button className="h-9 px-5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
-                  Upgrade Plan
-                </button>
-                <button className="h-9 px-5 border border-zinc-200 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
-                  <Download className="h-4 w-4" /> Download Invoice
-                </button>
-              </div>
-            </div>
+          (() => {
+            // ── Determine which of the 3 states we're in ───────────────────
+            // TRIAL ACTIVE:  is_active=true,  status="TRIAL ACTIVE", no plan/price
+            // PAID:          is_active=true,  no status field,        plan+price present
+            // EXPIRED:       is_active=false, status="TRIAL EXPIRED", no plan/price
+            const isTrial   = subscription.is_active && subscription.status === 'TRIAL ACTIVE';
+            const isExpired = !subscription.is_active;
+            const isPaid    = subscription.is_active && !!subscription.plan;
 
-            {/* Right — features */}
-            <div className="p-6 md:p-8 w-full md:w-[42%] bg-zinc-50/50">
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-sm font-semibold text-zinc-900">{subscription.plan.name} Features</p>
-                <button className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium">View all features</button>
-              </div>
-              <ul className="space-y-2.5">
-                {subscription.features.slice(0, 6).map((f, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
-                    <div className="mt-0.5 h-4 w-4 rounded-full bg-zinc-900 flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+            if (isTrial) {
+              return (
+                <div className="p-6 md:p-8">
+                  <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">Free Trial</p>
+                  <div className="flex items-baseline gap-3 mb-2">
+                    <h2 className="text-3xl font-bold text-zinc-900">Trial Active</h2>
+                  </div>
+                  {subscription.reason && (
+                    <p className="text-sm text-zinc-500 mb-3">{subscription.reason}</p>
+                  )}
+                  {(subscription.trial_days_left ?? 0) > 0 && (
+                    <div className="flex items-center gap-2 mb-6 text-sm text-zinc-600 bg-amber-50/60 w-fit px-3 py-1.5 rounded-md border border-amber-100">
+                      <FileText className="w-4 h-4 text-amber-500" />
+                      <span><span className="font-semibold text-zinc-900">{subscription.trial_days_left} day{subscription.trial_days_left !== 1 ? 's' : ''}</span> remaining in your free trial</span>
                     </div>
-                    {featureLabel(f[0] ?? '')}
-                  </li>
-                ))}
-              </ul>
-              {subscription.plan.description && (
-                <p className="text-xs text-zinc-400 mt-4 leading-relaxed">{subscription.plan.description}</p>
-              )}
-            </div>
-          </div>
+                  )}
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      onClick={() => window.location.href = '/pricing/marketing'}
+                      className="h-9 px-5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
+                    >
+                      Upgrade to Paid Plan
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            if (isExpired) {
+              return (
+                <div className="p-6 md:p-8">
+                  <p className="text-xs font-bold text-red-400 uppercase tracking-widest mb-3">Trial Expired</p>
+                  <div className="flex items-baseline gap-3 mb-2">
+                    <h2 className="text-3xl font-bold text-zinc-900">No Active Subscription</h2>
+                  </div>
+                  {subscription.reason && (
+                    <p className="text-sm text-zinc-500 mb-3">{subscription.reason}</p>
+                  )}
+                  <div className="flex items-center gap-2 mb-6 text-sm text-zinc-600 bg-red-50/60 w-fit px-3 py-1.5 rounded-md border border-red-100">
+                    <FileText className="w-4 h-4 text-red-400" />
+                    <span>Your trial has ended. Subscribe to continue using all features.</span>
+                  </div>
+                  <button
+                    onClick={() => window.location.href = '/pricing/marketing'}
+                    className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
+                  >
+                    Choose a Plan
+                  </button>
+                </div>
+              );
+            }
+
+            // isPaid — full plan details
+            return (
+              <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-zinc-100">
+                {/* Left — plan info */}
+                <div className="p-6 md:p-8 flex-1">
+                  <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Current Plan</p>
+                  <div className="flex items-baseline gap-3 mb-2">
+                    <h2 className="text-4xl font-bold text-zinc-900">{subscription.plan!.name}</h2>
+                    <span className="text-2xl text-zinc-300 font-light">|</span>
+                    <span className="text-xl font-semibold text-zinc-900">
+                      ₹{subscription.price!.amount.toLocaleString('en-IN')}
+                      <span className="text-sm text-zinc-500 font-normal ml-1">/mo</span>
+                    </span>
+                  </div>
+                  {subscription.reason && (
+                    <p className="text-xs text-zinc-500 mb-4">{subscription.reason}</p>
+                  )}
+                  {(subscription.plan_limit?.inventory_limit || subscription.plan_limit?.user_limit) && (
+                    <div className="flex items-center gap-2 mb-6 text-sm text-zinc-600 bg-blue-50/50 w-fit px-3 py-1.5 rounded-md border border-blue-100/50">
+                      <FileText className="w-4 h-4 text-blue-500" />
+                      <span>Plan limits: <span className="font-semibold text-zinc-900">{subscription.plan_limit.inventory_limit} inventory · {subscription.plan_limit.user_limit} users</span></span>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-3">
+                    <button className="h-9 px-5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
+                      Upgrade Plan
+                    </button>
+                    <button className="h-9 px-5 border border-zinc-200 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
+                      <Download className="h-4 w-4" /> Download Invoice
+                    </button>
+                  </div>
+                </div>
+                {/* Right — features */}
+                <div className="p-6 md:p-8 w-full md:w-[42%] bg-zinc-50/50">
+                  <div className="flex items-center justify-between mb-4">
+                    <p className="text-sm font-semibold text-zinc-900">{subscription.plan!.name} Features</p>
+                    <button className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium">View all features</button>
+                  </div>
+                  <ul className="space-y-2.5">
+                    {subscription.features.slice(0, 6).map((f, i) => (
+                      <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
+                        <div className="mt-0.5 h-4 w-4 rounded-full bg-zinc-900 flex items-center justify-center shrink-0">
+                          <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                        </div>
+                        {featureLabel(f[0] ?? '')}
+                      </li>
+                    ))}
+                  </ul>
+                  {subscription.plan!.description && (
+                    <p className="text-xs text-zinc-400 mt-4 leading-relaxed">{subscription.plan!.description}</p>
+                  )}
+                </div>
+              </div>
+            );
+          })()
         ) : (
           <div className="p-8 text-center text-sm text-zinc-400">No active subscription found.</div>
         )}

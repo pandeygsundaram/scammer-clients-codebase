@@ -47,8 +47,10 @@ interface MappedCategory {
   accountTypeId: string;
   name: string;
   shortName: string;
-  // description shown under the name on step 1 (from detailed_description)
+  /** Short description shown on step 1 list (from API `description`) */
   description: string;
+  /** Rich description shown on step 2 header after the category is selected (from API `detailed_description`) */
+  detailedDescription: string;
   icon: React.ElementType;
   isMultiSelect: boolean;
   isCastCrew: boolean;
@@ -176,15 +178,17 @@ export default function OnboardingPage() {
     accountTypes.map((at) => {
       const config = CATEGORY_CONFIG[at.name];
       return {
-        id:           at.id,
-        accountTypeId: at.id,
-        name:         at.name,
-        shortName:    config?.shortName ?? at.name,
-        // Use detailed_description from the API when present, fall back to description
-        description:  (at as any).detailed_description || at.description,
-        icon:         config?.icon ?? Film,
-        isMultiSelect: config?.isMultiSelect ?? false,
-        isCastCrew:   config?.isCastCrew ?? false,
+        id:                 at.id,
+        accountTypeId:      at.id,
+        name:               at.name,
+        shortName:          config?.shortName ?? at.name,
+        // Step 1: short tagline from API `description`
+        description:        at.description,
+        // Step 2: rich description from API `detailed_description`, falls back to description
+        detailedDescription: (at as any).detailed_description || at.description,
+        icon:               config?.icon ?? Film,
+        isMultiSelect:      config?.isMultiSelect ?? false,
+        isCastCrew:         config?.isCastCrew ?? false,
       };
     }),
     [accountTypes],
@@ -207,7 +211,6 @@ export default function OnboardingPage() {
       (a: any, b: any) => (a.order ?? 0) - (b.order ?? 0),
     );
   }, [currentDepartment]);
-
   const mappedServices: MappedService[] = useMemo(
     () => services.map((s) => ({
       id:          s.id,
@@ -309,7 +312,9 @@ export default function OnboardingPage() {
 
     if (saveOnboarding.fulfilled.match(result)) {
       if (updateSession) {
-        await updateSession({ onboardingComplete: true, userProfile: result.payload });
+        // result.payload may be null if getProfile failed (backend duplicate-row bug).
+        // Still mark onboarding complete — the PATCH already saved.
+        await updateSession({ onboardingComplete: true, ...(result.payload ? { userProfile: result.payload } : {}) });
         await new Promise((r) => setTimeout(r, 500));
       }
       sessionStorage.setItem("onboardingCompleted", "true");
@@ -440,17 +445,17 @@ export default function OnboardingPage() {
               transition={{ duration: 0.4, ease: "easeInOut" }}
               className="flex-1 flex flex-col overflow-auto py-10 sm:py-12 md:py-16 px-4 sm:px-6 md:px-12 bg-white items-center justify-center"
             >
-              <div className="w-full max-w-3xl xl:max-w-4xl mx-auto flex flex-col items-center justify-center flex-1">
+              <div className="w-full max-w-3xl xl:max-w-4xl mx-auto flex flex-col items-center justify-start pt-8 sm:pt-12 md:pt-16 lg:pt-20 flex-1">
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="mb-4 sm:mb-6 w-full"
+                  className="mb-4 sm:mb-5 md:mb-6 w-full"
                 >
-                  <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold text-zinc-900 tracking-tighter leading-none mb-2 sm:mb-3">
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold text-zinc-900 tracking-tighter leading-none mb-2 sm:mb-3 text-left">
                     Define Your <span className="text-zinc-300">Workspace</span>
                   </h2>
-                  <p className="text-base sm:text-lg md:text-xl text-zinc-400 font-light max-w-2xl">
+                  <p className="text-sm sm:text-base md:text-lg lg:text-xl text-zinc-400 font-light max-w-xl lg:max-w-2xl text-left">
                     Select your operational domain. Your workspace and Cinema industry network will be configured accordingly.
                   </p>
                 </motion.div>
@@ -477,7 +482,7 @@ export default function OnboardingPage() {
                       >
                         <div className="flex-1 pr-4 sm:pr-8">
                           <h3
-                            className="text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 tracking-tight mb-0 text-[22px] sm:text-[30px] md:text-[36px] lg:text-[40px] leading-[1.1] sm:leading-[1]"
+                            className="text-zinc-300 group-hover:text-zinc-900 transition-colors duration-300 tracking-tight mb-0 text-[22px] sm:text-[28px] md:text-[32px] lg:text-[36px] xl:text-[40px] leading-[1.1] sm:leading-[1]"
                             style={{ fontWeight: 600 }}
                           >
                             {cat.name}
@@ -515,18 +520,42 @@ export default function OnboardingPage() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="mb-4 sm:mb-6 w-full"
+                  className="mb-4 sm:mb-5 md:mb-6 w-full"
                 >
-                  <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold text-zinc-900 tracking-tighter leading-none mb-2 sm:mb-3">
-                    {selectedCategory.shortName}{" "}
+                  <h2 className={
+                    selectedCategory.isCastCrew
+                      // Cast & Crew: slightly smaller — matches mock exactly
+                      ? "text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-semibold text-zinc-900 tracking-tighter leading-none mb-2 sm:mb-3"
+                      // All others: full large size
+                      : "text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold text-zinc-900 tracking-tighter leading-none mb-2 sm:mb-3"
+                  }>
+                    {/* Primary word — dark */}
+                    {selectedCategory.isCastCrew
+                      ? "Department"
+                      : selectedCategory.shortName}{" "}
+                    {/* Secondary word — grey, per category */}
                     <span className="text-zinc-300">
-                      {selectedCategory.isCastCrew ? "Department & Role" : "Services"}
+                      {selectedCategory.isCastCrew
+                        ? "& Sector/Role"
+                        : selectedCategory.shortName === "Production"
+                          ? "Type"
+                          : selectedCategory.shortName === "Rentals"
+                            ? "Services"
+                            : selectedCategory.shortName === "Marketing"
+                              ? "Platform"
+                              : selectedCategory.shortName === "Distribution"
+                                ? "Network"
+                                : selectedCategory.shortName === "Acquisition"
+                                  ? "Channel"
+                                  : "Services"}
                     </span>
                   </h2>
-                  <p className="text-base sm:text-lg md:text-xl text-zinc-400 font-light max-w-2xl">
-                    {selectedCategory.isMultiSelect
-                      ? "Select all that apply. You may select multiple options."
-                      : "Select the option that best describes your work."}
+                  <p className={
+                    selectedCategory.shortName === "Rentals"
+                      ? "text-sm sm:text-base md:text-lg lg:text-xl text-zinc-400 font-light max-w-2xl lg:max-w-3xl"
+                      : "text-sm sm:text-base md:text-lg lg:text-xl text-zinc-400 font-light max-w-xl lg:max-w-2xl"
+                  }>
+                    {selectedCategory.detailedDescription}
                   </p>
                 </motion.div>
 
@@ -543,7 +572,7 @@ export default function OnboardingPage() {
                     variants={containerStagger}
                     initial="hidden"
                     animate="show"
-                    className="flex flex-col w-full flex-1 mb-32"
+                    className="flex flex-col w-full flex-1 mb-24 sm:mb-32"
                   >
                     <div className="flex flex-col gap-0 w-full mt-4 sm:mt-6">
 
@@ -736,7 +765,7 @@ export default function OnboardingPage() {
                     variants={containerStagger}
                     initial="hidden"
                     animate="show"
-                    className="flex flex-col w-full flex-1 mb-32"
+                    className="flex flex-col w-full flex-1 mb-24 sm:mb-32"
                   >
                     <div className="flex flex-col w-full gap-3 sm:gap-0">
                       {/* Services already sorted by `order` from thunk */}
@@ -766,7 +795,7 @@ export default function OnboardingPage() {
                                 </div>
                                 <h3
                                   className={cn(
-                                    "tracking-tight transition-colors duration-300 mb-0 text-[22px] sm:text-[30px] md:text-[36px] lg:text-[40px] leading-[1.1] sm:leading-tight pr-8 sm:pr-0",
+                                    "tracking-tight transition-colors duration-300 mb-0 text-[22px] sm:text-[28px] md:text-[32px] lg:text-[36px] xl:text-[40px] leading-[1.1] sm:leading-tight pr-8 sm:pr-0",
                                     isSelected ? "text-zinc-900" : "text-zinc-300 group-hover:text-zinc-900",
                                   )}
                                   style={{ fontWeight: 600 }}
