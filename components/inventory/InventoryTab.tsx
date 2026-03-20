@@ -1,12 +1,15 @@
 'use client';
 // components/inventory/InventoryTab.tsx
 //
-// Behaviour:
-//  - Loads user's added services on mount (from /api/accounts/user-account-service/)
-//  - Add Format modal shows ONLY services not yet added
-//  - Deleting a service removes it from the list and it reappears in the modal
-//  - Every add/delete fires a custom DOM event ("inventory:changed") so the
-//    SocialMediaSidebar can re-fetch and stay in sync without a page reload
+// Behaviour (matches mock in SettingsView):
+//  - Each inventory item is listed INDIVIDUALLY (Newspaper separate, Magazine separate etc.)
+//  - "Add Format" modal shows ALL available services from the backend
+//    → Already-added ones show a green "Added" badge — they are NOT hidden
+//    → Clicking an already-added item does nothing
+//    → Modal stays open after adding so user can add multiple items in one go
+//  - Active/inactive toggle per item
+//  - Delete removes item (it loses the "Added" badge in the modal)
+//  - Every change fires "inventory:changed" so SocialMediaSidebar stays in sync
 
 import React, {
   useState,
@@ -38,27 +41,19 @@ const inputCls =
   'transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-1 ' +
   'focus:ring-[#007FFF] focus:bg-white';
 
-/**
- * Fire a browser event so the sidebar updates its menu immediately.
- * Passes the current list of ACTIVE service names so the sidebar
- * does not need to re-fetch — it just reads the event detail.
- */
 function notifySidebarChanged(activeItems: InventoryUIItem[]) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent('inventory:changed', {
         detail: {
-          // Only active services should appear in the sidebar
-          activeServiceNames: activeItems
-            .filter(i => i.isActive)
-            .map(i => i.name),
+          activeServiceNames: activeItems.filter(i => i.isActive).map(i => i.name),
         },
       })
     );
   }
 }
 
-// ─── Shared micro-components ─────────────────────────────────────────────────
+// ─── Shared micro-components ──────────────────────────────────────────────────
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn('bg-white border border-zinc-200 shadow-sm rounded-xl', className)}>
@@ -69,21 +64,9 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 function CardContent({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return <div className={cn('px-6 pb-6', className)}>{children}</div>;
 }
-function CardTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-xl font-bold text-zinc-900">{children}</h3>;
-}
-function CardDescription({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-zinc-500 mt-0.5">{children}</p>;
-}
 
 // ─── InventoryConfigPanel ─────────────────────────────────────────────────────
-// Local-only fields — commission/GST/TDS have no backend endpoint yet.
-function InventoryConfigPanel({
-  onClose,
-}: {
-  item: InventoryUIItem;
-  onClose: () => void;
-}) {
+function InventoryConfigPanel({ item, onClose }: { item: InventoryUIItem; onClose: () => void }) {
   const [commission, setCommission] = useState('15');
   const [gst, setGst] = useState('18');
   const [tds, setTds] = useState('2');
@@ -93,35 +76,25 @@ function InventoryConfigPanel({
       <div className="border-t border-dashed border-zinc-200 mb-5" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
         <div className="space-y-1.5">
-          <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-            Agency Commission (%)
-          </label>
+          <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Agency Commission (%)</label>
           <input value={commission} onChange={e => setCommission(e.target.value)} className={inputCls} />
         </div>
         <div className="space-y-1.5">
-          <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-            GST Rate (%)
-          </label>
+          <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">GST Rate (%)</label>
           <input value={gst} onChange={e => setGst(e.target.value)} className={inputCls} />
         </div>
         <div className="space-y-1.5">
-          <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-            TDS (%)
-          </label>
+          <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider">TDS (%)</label>
           <input value={tds} onChange={e => setTds(e.target.value)} className={inputCls} />
         </div>
       </div>
       <div className="flex justify-end gap-3 items-center">
-        <button
-          onClick={() => { setCommission('15'); setGst('18'); setTds('2'); }}
-          className="h-8 px-4 text-xs font-medium text-zinc-500 hover:text-zinc-900 rounded-lg hover:bg-zinc-50 transition-colors"
-        >
+        <button onClick={() => { setCommission('15'); setGst('18'); setTds('2'); }}
+          className="h-8 px-4 text-xs font-medium text-zinc-500 hover:text-zinc-900 rounded-lg hover:bg-zinc-50 transition-colors">
           Reset Default
         </button>
-        <button
-          onClick={onClose}
-          className="h-8 px-4 bg-[#007FFF] hover:bg-[#0066CC] text-white text-xs font-medium rounded-lg shadow-sm transition-colors"
-        >
+        <button onClick={onClose}
+          className="h-8 px-4 bg-[#007FFF] hover:bg-[#0066CC] text-white text-xs font-medium rounded-lg shadow-sm transition-colors">
           Save Configuration
         </button>
       </div>
@@ -135,7 +108,6 @@ interface InventoryItemRowProps {
   onUpdated: (userServiceId: string, patch: Partial<InventoryUIItem>) => void;
   onDeleted: (userServiceId: string) => void;
   onToggleExpand: (serviceId: string) => void;
-  /** Called after a successful active/inactive toggle so the parent can sync the sidebar */
   onToggled: () => void;
 }
 
@@ -145,7 +117,6 @@ function InventoryItemRow({ item, onUpdated, onDeleted, onToggleExpand, onToggle
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
 
-  // Auto-dismiss errors after 4 s
   useEffect(() => {
     if (!toggleError) return;
     const t = setTimeout(() => setToggleError(null), 4000);
@@ -158,172 +129,121 @@ function InventoryItemRow({ item, onUpdated, onDeleted, onToggleExpand, onToggle
     return () => clearTimeout(t);
   }, [deleteError]);
 
-  // Toggle active/inactive — optimistic with rollback
   const handleToggleActive = useCallback(async () => {
     if (!item.userServiceId || isToggling) return;
     setIsToggling(true);
-    setToggleError(null);
-    onUpdated(item.userServiceId, { isActive: !item.isActive }); // optimistic
+    onUpdated(item.userServiceId, { isActive: !item.isActive });
     try {
       const updated = await patchUserService(item.userServiceId, { is_active: !item.isActive });
       onUpdated(item.userServiceId, { isActive: updated.is_active });
-      onToggled(); // tell parent to sync sidebar
+      onToggled();
     } catch (err: unknown) {
-      onUpdated(item.userServiceId, { isActive: item.isActive }); // rollback
+      onUpdated(item.userServiceId, { isActive: item.isActive });
       setToggleError(err instanceof Error ? err.message : 'Failed to update');
     } finally {
       setIsToggling(false);
     }
   }, [item.userServiceId, item.isActive, isToggling, onUpdated, onToggled]);
 
-  // Delete — removes from list, item reappears in modal automatically
   const handleDelete = useCallback(async () => {
     if (!item.userServiceId || isDeleting) return;
     setIsDeleting(true);
-    setDeleteError(null);
     try {
       await deleteUserService(item.userServiceId);
       onDeleted(item.userServiceId);
-      onToggled(); // tell parent to sync sidebar after delete
+      onToggled();
     } catch (err: unknown) {
       setDeleteError(err instanceof Error ? err.message : 'Failed to delete');
       setIsDeleting(false);
     }
-  }, [item.userServiceId, isDeleting, onDeleted]);
+  }, [item.userServiceId, isDeleting, onDeleted, onToggled]);
 
   return (
-    <div
-      className={cn(
-        'group relative bg-white border rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden',
-        item.expanded ? 'border-[#007FFF] ring-1 ring-[#007FFF]' : 'border-zinc-200 hover:border-[#007FFF]/30',
-        isDeleting && 'opacity-50 pointer-events-none'
-      )}
-    >
-      {/* Left accent bar */}
+    <div className={cn(
+      'group relative bg-white border rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden',
+      item.expanded ? 'border-[#007FFF] ring-1 ring-[#007FFF]' : 'border-zinc-200 hover:border-[#007FFF]/30',
+      isDeleting && 'opacity-50 pointer-events-none'
+    )}>
       <div className={cn(
         'absolute left-0 top-0 bottom-0 w-1 transition-all duration-300',
         item.isActive ? 'bg-[#007FFF]' : 'bg-zinc-200',
         item.expanded ? 'w-1.5' : 'group-hover:w-1.5'
       )} />
 
-      {/* Row */}
       <div className="flex items-center justify-between px-5 py-4 pl-6">
         <div className="flex flex-col gap-0.5 min-w-0">
           <span className="font-medium text-sm text-zinc-900 truncate">{item.name}</span>
           {item.tags.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1">
               {item.tags.slice(0, 3).map(tag => (
-                <span key={tag} className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded">
-                  {tag}
-                </span>
+                <span key={tag} className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded">{tag}</span>
               ))}
-              {item.tags.length > 3 && (
-                <span className="text-[10px] font-medium text-zinc-400">+{item.tags.length - 3}</span>
-              )}
+              {item.tags.length > 3 && <span className="text-[10px] font-medium text-zinc-400">+{item.tags.length - 3}</span>}
             </div>
           )}
         </div>
 
         <div className="flex items-center gap-4 md:gap-6 shrink-0">
-          {/* Active toggle */}
           <div className="flex items-center gap-3">
-            {toggleError && (
-              <span className="text-[10px] text-red-500 max-w-[120px] truncate">{toggleError}</span>
-            )}
-            <span className={cn(
-              'text-[10px] font-bold tracking-wider uppercase transition-colors',
-              item.isActive ? 'text-emerald-600' : 'text-zinc-400'
-            )}>
+            {toggleError && <span className="text-[10px] text-red-500 max-w-[120px] truncate">{toggleError}</span>}
+            <span className={cn('text-[10px] font-bold tracking-wider uppercase transition-colors',
+              item.isActive ? 'text-emerald-600' : 'text-zinc-400')}>
               {item.isActive ? 'Active' : 'Inactive'}
             </span>
             <button
               onClick={handleToggleActive}
               disabled={isToggling || !item.userServiceId}
-              aria-label={item.isActive ? 'Deactivate' : 'Activate'}
-              className={cn(
-                'relative w-10 h-5 rounded-full transition-colors shrink-0 disabled:opacity-60',
-                item.isActive ? 'bg-emerald-600' : 'bg-zinc-200'
-              )}
-            >
-              {isToggling ? (
-                <Loader2 className="absolute inset-0 m-auto h-3 w-3 animate-spin text-white" />
-              ) : (
-                <div className={cn(
-                  'absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform',
-                  item.isActive ? 'translate-x-5' : 'translate-x-0.5'
-                )} />
-              )}
+              className={cn('relative w-10 h-5 rounded-full transition-colors shrink-0 disabled:opacity-60',
+                item.isActive ? 'bg-emerald-600' : 'bg-zinc-200')}>
+              {isToggling
+                ? <Loader2 className="absolute inset-0 m-auto h-3 w-3 animate-spin text-white" />
+                : <div className={cn('absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform',
+                    item.isActive ? 'translate-x-5' : 'translate-x-0.5')} />
+              }
             </button>
           </div>
 
           <div className="h-8 w-px bg-zinc-100 hidden md:block" />
 
-          {/* Configure + Delete */}
           <div className="flex items-center gap-2">
             <button
               onClick={() => onToggleExpand(item.serviceId)}
-              className={cn(
-                'hidden md:flex h-8 px-4 text-xs font-medium rounded-lg border transition-colors items-center',
+              className={cn('hidden md:flex h-8 px-4 text-xs font-medium rounded-lg border transition-colors items-center',
                 item.expanded
                   ? 'bg-[#007FFF] text-white border-[#007FFF]'
-                  : 'border-zinc-200 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50'
-              )}
-            >
+                  : 'border-zinc-200 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50')}>
               Configure
             </button>
-            <button
-              onClick={handleDelete}
-              disabled={isDeleting}
-              aria-label="Remove service"
-              className="h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-            >
-              {isDeleting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
+            <button onClick={handleDelete} disabled={isDeleting}
+              className="h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50">
+              {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
             </button>
           </div>
         </div>
       </div>
 
-      {deleteError && (
-        <div className="px-6 pb-2">
-          <p className="text-xs text-red-500">{deleteError}</p>
-        </div>
-      )}
-
-      {item.expanded && (
-        <InventoryConfigPanel item={item} onClose={() => onToggleExpand(item.serviceId)} />
-      )}
+      {deleteError && <div className="px-6 pb-2"><p className="text-xs text-red-500">{deleteError}</p></div>}
+      {item.expanded && <InventoryConfigPanel item={item} onClose={() => onToggleExpand(item.serviceId)} />}
     </div>
   );
 }
 
 // ─── InventoryTab ─────────────────────────────────────────────────────────────
 export default function InventoryTab() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  /** User's currently-added services — shown in the main list */
-  const [items, setItems] = useState<InventoryUIItem[]>([]);
-  /** Full master list — used to build the "Add Format" modal */
+  const [isLoading, setIsLoading]     = useState(true);
+  const [loadError, setLoadError]     = useState<string | null>(null);
+  const [items, setItems]             = useState<InventoryUIItem[]>([]);
   const [allServices, setAllServices] = useState<AccountService[]>([]);
 
   const [isAddFormatOpen, setIsAddFormatOpen] = useState(false);
-  const [formatSearch, setFormatSearch] = useState('');
+  const [formatSearch, setFormatSearch]       = useState('');
   const [addingServiceId, setAddingServiceId] = useState<string | null>(null);
-  const [addError, setAddError] = useState<string | null>(null);
+  const [addError, setAddError]               = useState<string | null>(null);
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  /**
-   * When true, a useEffect will fire notifySidebarChanged(items) on the next
-   * render. This avoids calling notifySidebarChanged inside setState callbacks
-   * or during render, which causes the React "setState during render" error.
-   */
-  const pendingSidebarSync = useRef(false);
+  const searchInputRef      = useRef<HTMLInputElement>(null);
+  const pendingSidebarSync  = useRef(false);
 
-  // ── Load ───────────────────────────────────────────────────────────────────
+  // ── Load ────────────────────────────────────────────────────────────────────
   const loadInventory = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
@@ -341,7 +261,6 @@ export default function InventoryTab() {
 
   useEffect(() => { void loadInventory(); }, [loadInventory]);
 
-  // Auto-focus search when modal opens
   useEffect(() => {
     if (isAddFormatOpen) {
       const t = setTimeout(() => searchInputRef.current?.focus(), 50);
@@ -349,9 +268,7 @@ export default function InventoryTab() {
     }
   }, [isAddFormatOpen]);
 
-  // ── Sidebar sync effect ────────────────────────────────────────────────────
-  // Fires notifySidebarChanged safely AFTER React has committed the state
-  // update, avoiding the "setState during render" error.
+  // Sidebar sync — fires after state commit, not inside setState
   useEffect(() => {
     if (pendingSidebarSync.current) {
       pendingSidebarSync.current = false;
@@ -359,24 +276,18 @@ export default function InventoryTab() {
     }
   }, [items]);
 
-  // ── Derived: services NOT yet added → shown in modal ──────────────────────
-  // This is the core logic the user asked for:
-  // "in the add format it should be present only [if not already added]
-  //  should be removed from [the list] once added"
-  const availableServices = useMemo(() => {
-    const addedIds = new Set(items.map(i => i.serviceId));
-    return allServices.filter(s => !addedIds.has(s.id));
-  }, [allServices, items]);
+  // ── Set of already-added service IDs — drives badge in modal ──────────────
+  const addedServiceIds = useMemo(() => new Set(items.map(i => i.serviceId)), [items]);
 
-  const filteredAvailable = useMemo(
-    () => availableServices.filter(s =>
-      s.name.toLowerCase().includes(formatSearch.toLowerCase())
-    ),
-    [availableServices, formatSearch]
+  // All services filtered by search — shown in modal regardless of added state
+  const filteredServices = useMemo(
+    () => allServices.filter(s => s.name.toLowerCase().includes(formatSearch.toLowerCase())),
+    [allServices, formatSearch]
   );
 
   // ── Add a service ──────────────────────────────────────────────────────────
   const handleAddService = useCallback(async (service: AccountService) => {
+    if (addedServiceIds.has(service.id)) return; // already added — do nothing
     if (addingServiceId) return;
     setAddingServiceId(service.id);
     setAddError(null);
@@ -384,61 +295,42 @@ export default function InventoryTab() {
       const created = await addUserService(service.id);
       const newItem: InventoryUIItem = {
         userServiceId: created.id,
-        serviceId: service.id,
-        name: service.name,
-        tags: service.tags ?? [],
-        isActive: created.is_active,
-        expanded: false,
-        isSaving: false,
+        serviceId:     service.id,
+        name:          service.name,
+        tags:          service.tags ?? [],
+        isActive:      created.is_active,
+        expanded:      false,
+        isSaving:      false,
       };
-      // Append to list — service disappears from modal automatically
-      // (availableServices is derived and excludes items in the list)
       setItems(prev => [...prev, newItem]);
-      setIsAddFormatOpen(false);
-      setFormatSearch('');
-      // Schedule sidebar sync — the useEffect watching `items` will fire it
+      setFormatSearch(''); // clear search so user sees the updated badge immediately
       pendingSidebarSync.current = true;
+      // Modal stays open — user can keep adding more formats
     } catch (err: unknown) {
       setAddError(err instanceof Error ? err.message : 'Failed to add service');
     } finally {
       setAddingServiceId(null);
     }
-  }, [addingServiceId]);
+  }, [addedServiceIds, addingServiceId]);
 
   // ── Item callbacks ─────────────────────────────────────────────────────────
   const handleItemUpdated = useCallback(
-    (userServiceId: string, patch: Partial<InventoryUIItem>) => {
-      setItems(prev =>
-        prev.map(it => it.userServiceId === userServiceId ? { ...it, ...patch } : it)
-      );
-    },
+    (userServiceId: string, patch: Partial<InventoryUIItem>) =>
+      setItems(prev => prev.map(it => it.userServiceId === userServiceId ? { ...it, ...patch } : it)),
     []
   );
 
-  // When deleted: removed from list → reappears in modal via availableServices
   const handleItemDeleted = useCallback((userServiceId: string) => {
     setItems(prev => prev.filter(it => it.userServiceId !== userServiceId));
-    // Schedule sidebar sync — the useEffect watching `items` will fire it
     pendingSidebarSync.current = true;
   }, []);
 
-  /** Called by a row after a successful toggle — schedules a sidebar sync */
-  const handleSidebarSync = useCallback(() => {
-    // Mark that a sidebar sync is needed. The useEffect watching `items`
-    // will call notifySidebarChanged(items) on the next render cycle,
-    // safely outside of any setState callback or render phase.
-    pendingSidebarSync.current = true;
-    // Force a re-render so the useEffect runs even if items didn't change
-    // (toggle updates items via handleItemUpdated which already triggers a render)
-  }, []);
+  const handleSidebarSync = useCallback(() => { pendingSidebarSync.current = true; }, []);
 
   const handleToggleExpand = useCallback((serviceId: string) => {
-    setItems(prev =>
-      prev.map(it => it.serviceId === serviceId ? { ...it, expanded: !it.expanded } : it)
-    );
+    setItems(prev => prev.map(it => it.serviceId === serviceId ? { ...it, expanded: !it.expanded } : it));
   }, []);
 
-  // Auto-dismiss add error
   useEffect(() => {
     if (!addError) return;
     const t = setTimeout(() => setAddError(null), 4000);
@@ -449,13 +341,13 @@ export default function InventoryTab() {
   return (
     <Card className="min-h-[600px]">
 
-      {/* ── Header ── */}
+      {/* Header */}
       <div className="flex flex-row items-center justify-between px-6 py-5 border-b border-zinc-100">
         <div className="space-y-1">
-          <CardTitle>Inventory Definitions</CardTitle>
-          <CardDescription>
+          <h3 className="text-xl font-bold text-zinc-900">Inventory Definitions</h3>
+          <p className="text-sm text-zinc-500 mt-0.5">
             Configure standard terms and manage available inventory types.
-          </CardDescription>
+          </p>
         </div>
         <button
           onClick={() => { setIsAddFormatOpen(true); setFormatSearch(''); }}
@@ -466,33 +358,26 @@ export default function InventoryTab() {
         </button>
       </div>
 
-      {/* ── Add Format Modal ── */}
+      {/* Add Format Modal */}
       {isAddFormatOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => { setIsAddFormatOpen(false); setFormatSearch(''); }}
-        >
-          <div
-            className="bg-white rounded-2xl shadow-xl w-full max-w-[480px] overflow-hidden"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Modal header */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => { setIsAddFormatOpen(false); setFormatSearch(''); }}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-[480px] overflow-hidden"
+            onClick={e => e.stopPropagation()}>
+
             <div className="flex items-start justify-between px-6 pt-6 pb-4">
               <div>
                 <h3 className="text-lg font-semibold text-zinc-900">Add Media Format</h3>
                 <p className="text-sm text-zinc-500 mt-0.5">
-                  Select a format to add to your inventory. Already-added formats are not shown.
+                  Select formats to add individually. Already-added ones are shown with a badge.
                 </p>
               </div>
-              <button
-                onClick={() => { setIsAddFormatOpen(false); setFormatSearch(''); }}
-                className="h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors shrink-0 ml-4"
-              >
+              <button onClick={() => { setIsAddFormatOpen(false); setFormatSearch(''); }}
+                className="h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors shrink-0 ml-4">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Search */}
             <div className="px-6 pb-3">
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
@@ -506,7 +391,6 @@ export default function InventoryTab() {
               </div>
             </div>
 
-            {/* Error */}
             {addError && (
               <div className="mx-6 mb-3 flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-lg">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -514,39 +398,48 @@ export default function InventoryTab() {
               </div>
             )}
 
-            {/* Format list — only shows services NOT yet in the user's inventory */}
+            {/* ALL services — added ones show green badge */}
             <div className="px-3 pb-3 max-h-72 overflow-y-auto">
-              {filteredAvailable.length === 0 && (
-                <p className="text-sm text-zinc-400 px-3 py-6 text-center">
-                  {availableServices.length === 0
-                    ? 'All available formats have already been added to your inventory.'
-                    : 'No formats match your search.'}
-                </p>
+              {filteredServices.length === 0 && (
+                <p className="text-sm text-zinc-400 px-3 py-6 text-center">No formats match your search.</p>
               )}
-              {filteredAvailable.map(service => {
+              {filteredServices.map(service => {
+                const isAdded  = addedServiceIds.has(service.id);
                 const isAdding = addingServiceId === service.id;
+
                 return (
                   <button
                     key={service.id}
                     onClick={() => void handleAddService(service)}
-                    disabled={!!addingServiceId}
+                    disabled={isAdded || !!addingServiceId}
                     className={cn(
-                      'w-full text-left px-3 py-2.5 text-sm rounded-lg flex items-center justify-between mb-0.5 transition-colors',
-                      addingServiceId && addingServiceId !== service.id
-                        ? 'opacity-40 cursor-not-allowed'
-                        : 'hover:bg-zinc-50 cursor-pointer'
+                      'w-full text-left px-3 py-2.5 text-sm rounded-lg flex items-center justify-between mb-0.5 transition-colors group',
+                      isAdded
+                        ? 'cursor-default'
+                        : addingServiceId
+                          ? 'opacity-40 cursor-not-allowed'
+                          : 'hover:bg-zinc-50 cursor-pointer'
                     )}
                   >
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="font-medium text-zinc-700 truncate">{service.name}</span>
-                      {service.tags.length > 0 && (
+                      <span className={cn('font-medium truncate', isAdded ? 'text-zinc-400' : 'text-zinc-700')}>
+                        {service.name}
+                      </span>
+                      {service.tags?.length > 0 && (
                         <span className="text-[10px] text-zinc-400 truncate">
                           {service.tags.slice(0, 3).join(', ')}
                           {service.tags.length > 3 && ` +${service.tags.length - 3}`}
                         </span>
                       )}
                     </div>
-                    {isAdding ? (
+
+                    {isAdded ? (
+                      // Green "Added" badge — matches the mock exactly
+                      <div className="flex items-center gap-1.5 text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100 shrink-0 ml-2">
+                        <CheckCircle2 className="h-3 w-3" />
+                        <span className="text-[10px] font-medium">Added</span>
+                      </div>
+                    ) : isAdding ? (
                       <Loader2 className="h-4 w-4 animate-spin text-[#007FFF] shrink-0 ml-2" />
                     ) : (
                       <span className="text-[11px] font-medium text-[#007FFF] shrink-0 ml-2 opacity-0 group-hover:opacity-100">
@@ -558,15 +451,13 @@ export default function InventoryTab() {
               })}
             </div>
 
-            {/* Footer — count of what's already added */}
             <div className="px-6 py-3 border-t border-zinc-100 flex items-center justify-between">
               <span className="text-xs text-zinc-400">
-                {items.length} already added · {availableServices.length} available
+                {items.length} added · {allServices.length - items.length} available
               </span>
               <button
                 onClick={() => { setIsAddFormatOpen(false); setFormatSearch(''); }}
-                className="h-9 px-5 border border-zinc-200 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-50 transition-colors"
-              >
+                className="h-9 px-5 border border-zinc-200 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-50 transition-colors">
                 Close
               </button>
             </div>
@@ -574,10 +465,9 @@ export default function InventoryTab() {
         </div>
       )}
 
-      {/* ── Body ── */}
+      {/* Body */}
       <CardContent className="pt-5">
 
-        {/* Loading */}
         {isLoading && (
           <div className="flex items-center gap-2 text-zinc-400 text-sm py-8 justify-center">
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -585,22 +475,18 @@ export default function InventoryTab() {
           </div>
         )}
 
-        {/* Error */}
         {!isLoading && loadError && (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <AlertTriangle className="h-8 w-8 text-red-400" />
             <p className="text-sm text-zinc-600 font-medium">Failed to load inventory</p>
             <p className="text-xs text-zinc-400">{loadError}</p>
-            <button
-              onClick={() => void loadInventory()}
-              className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors mt-1"
-            >
+            <button onClick={() => void loadInventory()}
+              className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors mt-1">
               Retry
             </button>
           </div>
         )}
 
-        {/* Empty state */}
         {!isLoading && !loadError && items.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <div className="h-12 w-12 rounded-full bg-zinc-100 flex items-center justify-center">
@@ -608,12 +494,11 @@ export default function InventoryTab() {
             </div>
             <p className="text-sm font-medium text-zinc-600">No inventory formats added yet</p>
             <p className="text-xs text-zinc-400 max-w-xs">
-              Click &qouts;Add Format&quots; above to add services. Added services will also appear in the sidebar navigation.
+              Click &quot;Add Format&quot; to add services. Each one (e.g. Newspaper, Magazine, Radio) is added and managed separately.
             </p>
           </div>
         )}
 
-        {/* List */}
         {!isLoading && !loadError && items.length > 0 && (
           <>
             <div className="space-y-3">
@@ -629,7 +514,6 @@ export default function InventoryTab() {
               ))}
             </div>
 
-            {/* Footer summary */}
             <div className="mt-4 pt-4 border-t border-zinc-100 flex items-center justify-between">
               <span className="text-xs text-zinc-400">
                 {items.length} format{items.length !== 1 ? 's' : ''} configured
