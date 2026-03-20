@@ -119,6 +119,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
 
   const handleProjectClick = (project: any): void => {
     dispatch(clearSelectedMovie());
+    console.log("Hii");
     const fetchData = async () => {
       try {
         const data: any = await api.get(
@@ -170,7 +171,8 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
         <div className="flex items-center gap-3">
           {/* New Project button (use existing styling, but align horizontally) */}
           <button
-            onClick={() => router.push("/movies/producer-subscribe")}
+            // onClick={() => router.push("/movies/producer-subscribe")}
+            onClick={() => router.push("/movies/create")}
             className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200 min-w-[150px] justify-center"
           >
             <span className="font-semibold text-sm">New Project</span>
