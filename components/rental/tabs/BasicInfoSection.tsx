@@ -1,0 +1,371 @@
+"use client";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Calendar, Check, Plus, Trash2, Upload, X } from "lucide-react";
+import { Button } from "../Button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { Dispatch, SetStateAction, useEffect, useState } from "react";
+import { hoardingAgencyProfileAPI } from "@/lib/api/PublicationProfiles/hoardingAgencyProfile";
+import { hoardingProducerAPI, ProducerCity } from "@/lib/api/hoardingProducer";
+
+interface BasicInfoSectionProps {
+  setName: (name: string) => void;
+  name: string;
+  location: string;
+  setLocation: (location: string) => void;
+  studioState: string;
+  setStudioState: (state: string) => void;
+  responseTime: string;
+  setResponseTime: (time: string) => void;
+  establishedYear: string;
+  setEstablishedYear: (year: string) => void;
+  about: string;
+  setAbout: (about: string) => void;
+  featureInput: string;
+  setFeatureInput: (input: string) => void;
+  addFeature: () => void;
+  features: string[];
+  setFeatures: (value: SetStateAction<string[]>) => void;
+  studioType: string;
+  integrationOptions: Record<string, string[]>;
+  selectedIntegrations: string[];
+  toggleIntegration: (integration: string) => void;
+  addDemoPhoto: () => void;
+  photos: { id: string; url: string; name: string }[];
+  setPhotos: (
+    value: SetStateAction<{ id: string; url: string; name: string }[]>,
+  ) => void;
+  cities: any;
+  setCities: Dispatch<any>;
+}
+
+export const BasicInfoSection = ({
+  setName,
+  name,
+  location,
+  setLocation,
+  studioState,
+  setStudioState,
+  responseTime,
+  setResponseTime,
+  establishedYear,
+  setEstablishedYear,
+  about,
+  setFeatureInput,
+  setAbout,
+  featureInput,
+  addFeature,
+  features,
+  setFeatures,
+  integrationOptions,
+  studioType,
+  selectedIntegrations,
+  toggleIntegration,
+  addDemoPhoto,
+  photos,
+  setPhotos,
+  cities,
+  setCities,
+}: BasicInfoSectionProps) => {
+  useEffect(() => {
+    (async () => {
+      try {
+        const citiesData = await hoardingProducerAPI.getCities();
+        setCities(citiesData);
+      } catch (error) {
+        console.error("Failed to fetch cities:", error);
+      }
+    })();
+  }, []);
+  return (
+    <section id="section-details">
+      <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label className="text-[14px]">
+              Studio Name <span className="text-red-400">*</span>
+            </Label>
+            <Input
+              placeholder="e.g. Harmony Sound Lab"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="h-9 text-[13px] focus-visible:ring-[#007FFF]"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-[14px]">City</Label>
+              <Select value={location} onValueChange={setLocation}>
+                <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
+                  <SelectValue placeholder="Select response time" />
+                </SelectTrigger>
+                <SelectContent className="z-[200]">
+                  {cities?.map((item: any) => (
+                    <SelectItem key={item?.id} value={item?.id}>
+                      {item?.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[14px]">
+                State <span className="text-red-400">*</span>
+              </Label>
+              <Input
+                placeholder="e.g. Maharashtra"
+                value={studioState}
+                onChange={(e) => setStudioState(e.target.value)}
+                className="h-9 text-[13px] focus-visible:ring-[#007FFF]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label className="text-[14px]">Response Time</Label>
+            <Select value={responseTime} onValueChange={setResponseTime}>
+              <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
+                <SelectValue placeholder="Select response time" />
+              </SelectTrigger>
+              <SelectContent className="z-[200]">
+                <SelectItem value="Within 30min">Within 30min</SelectItem>
+                <SelectItem value="1-2 Hrs">1-2 Hrs</SelectItem>
+                <SelectItem value="Within 24Hrs">Within 24Hrs</SelectItem>
+                <SelectItem value="After 1 Day">After 1 Day</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-[14px]">Established Year</Label>
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
+              <Input
+                placeholder="e.g. 2018"
+                type="number"
+                value={establishedYear}
+                onChange={(e) => setEstablishedYear(e.target.value)}
+                className="h-9 text-[13px] pl-9 focus-visible:ring-[#007FFF]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label className="text-[14px]">About Studio</Label>
+            <span
+              className={`text-[12px] tabular-nums ${about.length > 300 ? "text-red-500" : about.length >= 150 && about.length <= 160 ? "text-emerald-500" : "text-zinc-400"}`}
+            >
+              {about.length}/300
+            </span>
+          </div>
+          <Textarea
+            placeholder="Describe your studio's capabilities, unique features, and what makes it special..."
+            value={about}
+            onChange={(e) => {
+              if (e.target.value.length <= 300) setAbout(e.target.value);
+            }}
+            maxLength={300}
+            className="min-h-[120px] resize-none rounded-xl border-zinc-200 bg-white p-4 text-[13px] shadow-sm transition-all placeholder:text-zinc-400 focus-visible:border-[#007FFF] focus-visible:ring-1 focus-visible:ring-[#007FFF]"
+          />
+          {about.length > 0 && about.length < 150 && (
+            <p className="text-[11px] text-zinc-400 text-right">
+              Aim for 150–160 characters for best results
+            </p>
+          )}
+        </div>
+
+        {/* Features & Amenities */}
+        <div className="space-y-1.5">
+          <Label className="text-[14px]">Features & Amenities</Label>
+          <div className="flex gap-2">
+            <Input
+              placeholder="Type a custom feature and press Enter..."
+              value={featureInput}
+              onChange={(e) => setFeatureInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addFeature();
+                }
+              }}
+              className="h-9 text-[13px] flex-1 focus-visible:ring-[#007FFF]"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 text-[12px]"
+              onClick={addFeature}
+            >
+              Add
+            </Button>
+          </div>
+          {features.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {features.map((f) => (
+                <Badge
+                  key={f}
+                  variant="secondary"
+                  className="text-[11px] px-2.5 py-0.5 gap-1.5 bg-zinc-100 hover:bg-zinc-200"
+                >
+                  {f}
+                  <button
+                    onClick={() =>
+                      setFeatures((prev) => prev.filter((x) => x !== f))
+                    }
+                    className="hover:text-red-500 transition-colors"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </Badge>
+              ))}
+            </div>
+          )}
+          {/* Quick-pick suggestions */}
+          {(() => {
+            const suggestions = [
+              "24/7 Access",
+              "WiFi Access",
+              "CCTV Live",
+              "Biometric Entry",
+              "2-Wheeler Parking",
+              "4-Wheeler Parking",
+              "Pantry",
+              "Power Backup",
+              "Private Lounge",
+              "Air Conditioning",
+              "Soundproof Rooms",
+              "Green Room",
+              "Freight Elevator",
+              "Wheelchair Accessible",
+              "Fire Safety System",
+              "Reception Desk",
+            ];
+            const available = suggestions.filter((s) => !features.includes(s));
+            return available.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                <span className="text-[10px] text-zinc-400 uppercase tracking-wider mr-0.5 self-center">
+                  Suggestions:
+                </span>
+                {available.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setFeatures((prev) => [...prev, s])}
+                    className="inline-flex items-center gap-1 rounded-full border border-dashed border-zinc-300 bg-white px-2.5 py-1 text-[10px] text-zinc-500 hover:border-[#007FFF] hover:text-[#007FFF] hover:bg-[#007FFF]/5 transition-colors"
+                  >
+                    <Plus className="h-2.5 w-2.5" />
+                    {s}
+                  </button>
+                ))}
+              </div>
+            ) : null;
+          })()}
+        </div>
+
+        {/* Integrations Section */}
+        <div className="pt-6 border-t border-zinc-100 space-y-3">
+          <div className="flex items-center gap-2">
+            <Label className="text-[14px]">Integrations</Label>
+          </div>
+          <div>
+            <div className="flex flex-wrap gap-2">
+              {integrationOptions[studioType].map((opt) => {
+                const isSelected = selectedIntegrations.includes(opt);
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => toggleIntegration(opt)}
+                    className={cn(
+                      "rounded-lg border px-2 py-1 text-[12px] font-medium transition-all",
+                      isSelected
+                        ? "border-[#007FFF] bg-[#007FFF] text-white shadow-sm"
+                        : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50",
+                    )}
+                  >
+                    {isSelected && <Check className="h-3 w-3 inline mr-1.5" />}
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+            {selectedIntegrations.length > 0 && (
+              <p className="text-[11px] text-zinc-400 mt-3">
+                {selectedIntegrations.length} workflow(s) selected
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Gallery Section */}
+        <div className="pt-6 border-t border-zinc-100 space-y-3">
+          <div className="flex items-center gap-2">
+            <Label className="text-[14px]">Gallery</Label>
+          </div>
+          <div>
+            <button
+              onClick={addDemoPhoto}
+              className="group relative flex w-full items-center justify-center gap-4 rounded-xl border border-dashed border-zinc-300 bg-white py-6 px-4 transition-all hover:border-[#007FFF] hover:bg-[#007FFF]/[0.02] hover:shadow-sm"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 ring-1 ring-zinc-200/50 group-hover:bg-[#007FFF]/10 group-hover:text-[#007FFF] group-hover:ring-[#007FFF]/20 transition-all">
+                <Upload className="h-5 w-5" />
+              </div>
+              <div className="text-left">
+                <p className="text-[13px] font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
+                  Upload studio images
+                </p>
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  Drag & drop or click to browse (Max 10MB)
+                </p>
+              </div>
+            </button>
+            {photos.length > 0 && (
+              <div className="grid grid-cols-4 gap-3 mt-4">
+                {photos.map((photo) => (
+                  <div
+                    key={photo.id}
+                    className="relative group/photo rounded-lg overflow-hidden border border-zinc-200"
+                  >
+                    <img
+                      src={photo.url}
+                      alt={photo.name}
+                      className="w-full h-24 object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/0 group-hover/photo:bg-black/30 transition-all flex items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPhotos((p) => p.filter((x) => x.id !== photo.id))
+                        }
+                        className="opacity-0 group-hover/photo:opacity-100 h-7 w-7 rounded-full bg-white/90 flex items-center justify-center transition-opacity hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-zinc-500 px-2 py-1 truncate">
+                      {photo.name}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

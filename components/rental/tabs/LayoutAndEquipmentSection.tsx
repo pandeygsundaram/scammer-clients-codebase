@@ -1,0 +1,393 @@
+"use client";
+
+import { DynSection } from "@/types/rental";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  LayoutDashboard,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
+import { Button } from "../Button";
+import { Input } from "../../ui/input";
+import { Badge } from "../../ui/badge";
+import { cn } from "@/lib/utils";
+
+interface LayoutAndEquipmentSectionProps {
+  subType: string[];
+  equipmentSections: DynSection[];
+  addEquipmentSection: () => void;
+  editingSectionHeader: string | null;
+  toggleCollapseSection: (sectionId: string) => void;
+  updateSection: (id: string, patch: Partial<DynSection>) => void;
+  setEditingSectionHeader: (id: string | null) => void;
+  deleteEquipmentSection: (id: string) => void;
+  editingFieldMap: Record<string, boolean>;
+  updateField: (
+    sectionId: string,
+    fieldId: string,
+    key: "value" | "label",
+    val: string,
+  ) => void;
+  toggleFieldEdit: (fieldId: string) => void;
+  deleteField: (sectionId: string, fieldId: string) => void;
+  newFieldSectionId: string | null;
+  newFieldLabel: string;
+  setNewFieldLabel: (val: string) => void;
+  newFieldValue: string;
+  setNewFieldValue: (val: string) => void;
+  addFieldToSection: (sectionId: string) => void;
+  setNewFieldSectionId: (id: string | null) => void;
+}
+
+export const LayoutAndEquipmentSection = ({
+  subType,
+  equipmentSections,
+  addEquipmentSection,
+  editingSectionHeader,
+  toggleCollapseSection,
+  updateSection,
+  setEditingSectionHeader,
+  deleteEquipmentSection,
+  editingFieldMap,
+  updateField,
+  toggleFieldEdit,
+  deleteField,
+  newFieldSectionId,
+  newFieldLabel,
+  setNewFieldLabel,
+  newFieldValue,
+  setNewFieldValue,
+  addFieldToSection,
+  setNewFieldSectionId,
+}: LayoutAndEquipmentSectionProps) => {
+  return (
+    <section id="section-layout">
+      <div className="space-y-4">
+        {/* Section Headline */}
+        <div>
+          <h3 className="text-[15px] font-semibold text-zinc-800">
+            Layout & Equipment
+          </h3>
+          <p className="text-[12px] text-zinc-400 mt-0.5">
+            Define the gear, setup, and technical specs for each area of your
+            studio.
+          </p>
+          <div className="border-b border-zinc-200 mt-3" />
+        </div>
+
+        {/* Top toolbar */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 flex-wrap">
+            {subType.length > 0 &&
+              subType.map((s) => (
+                <span
+                  key={s}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#007FFF]/10 text-[#007FFF] text-[12px] font-medium px-3 py-1"
+                >
+                  {s}
+                </span>
+              ))}
+            {subType.length === 0 && (
+              <span className="text-[13px] text-zinc-400">
+                No services selected — add sections manually or select services
+                above
+              </span>
+            )}
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 text-[12px] gap-1.5 shrink-0"
+            onClick={addEquipmentSection}
+          >
+            <Plus className="h-3.5 w-3.5" /> Add Section
+          </Button>
+        </div>
+
+        {/* Load defaults hint */}
+        {subType.length > 0 && equipmentSections.length === 0 && (
+          <div className="rounded-xl border border-dashed border-[#007FFF]/30 bg-[#007FFF]/5 p-6 text-center">
+            <LayoutDashboard className="h-8 w-8 text-[#007FFF]/40 mx-auto mb-2" />
+            <p className="text-[13px] text-zinc-600">
+              Default templates are loading for your selected services.
+            </p>
+          </div>
+        )}
+
+        {/* Empty state when nothing */}
+        {equipmentSections.length === 0 && subType.length === 0 && (
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/50 p-8 text-center">
+            <LayoutDashboard className="h-10 w-10 text-zinc-300 mx-auto mb-3" />
+            <p className="text-[14px] font-medium text-zinc-500">
+              No equipment sections yet
+            </p>
+            <p className="text-[12px] text-zinc-400 mt-1">
+              Select services above to auto-fill, or click "Add Section" to
+              create your own.
+            </p>
+          </div>
+        )}
+
+        {/* Dynamic Section Cards */}
+        {equipmentSections.map((section) => {
+          const isHeaderEditing = editingSectionHeader === section.id;
+          return (
+            <div
+              key={section.id}
+              className="rounded-xl border border-zinc-200 bg-white overflow-hidden shadow-sm"
+            >
+              {/* Section Header */}
+              <div className="flex items-center gap-3 px-4 py-3 bg-zinc-50/80 border-b border-zinc-100">
+                <button
+                  type="button"
+                  onClick={() => toggleCollapseSection(section.id)}
+                  className="text-zinc-400 hover:text-zinc-600 transition-colors"
+                >
+                  {section.isCollapsed ? (
+                    <ChevronRight className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </button>
+                {isHeaderEditing ? (
+                  <div className="flex-1 space-y-1.5">
+                    <Input
+                      value={section.title}
+                      onChange={(e) =>
+                        updateSection(section.id, {
+                          title: e.target.value,
+                        })
+                      }
+                      placeholder="Section title"
+                      className="h-8 text-[13px] font-semibold focus-visible:ring-[#007FFF]"
+                    />
+                    <Input
+                      value={section.subtitle}
+                      onChange={(e) =>
+                        updateSection(section.id, {
+                          subtitle: e.target.value,
+                        })
+                      }
+                      placeholder="Description (optional)"
+                      className="h-7 text-[12px] text-zinc-500 focus-visible:ring-[#007FFF]"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[14px] font-semibold text-zinc-800 truncate">
+                      {section.title}
+                    </p>
+                    <p className="text-[12px] text-zinc-400 truncate">
+                      {section.subtitle}
+                    </p>
+                  </div>
+                )}
+                <div className="flex items-center gap-1 shrink-0">
+                  <Badge
+                    variant="secondary"
+                    className="text-[10px] px-2 py-0.5 bg-zinc-100 text-zinc-500 mr-1"
+                  >
+                    {section.fields.length} field
+                    {section.fields.length !== 1 ? "s" : ""}
+                  </Badge>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingSectionHeader(
+                        isHeaderEditing ? null : section.id,
+                      )
+                    }
+                    className={cn(
+                      "flex h-7 w-7 items-center justify-center rounded-md transition-colors",
+                      isHeaderEditing
+                        ? "bg-[#007FFF] text-white"
+                        : "hover:bg-zinc-200 text-zinc-400",
+                    )}
+                  >
+                    {isHeaderEditing ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Pencil className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteEquipmentSection(section.id)}
+                    className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-red-50 text-zinc-400 hover:text-red-500 transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Section Body (collapsible) */}
+              {!section.isCollapsed && (
+                <div className="divide-y divide-zinc-100">
+                  {/* Field Rows */}
+                  {section.fields.map((field) => {
+                    const isFieldEditing = !!editingFieldMap[field.id];
+                    return (
+                      <div
+                        key={field.id}
+                        className="flex items-center gap-3 px-4 py-2.5 group hover:bg-zinc-50/50 transition-colors"
+                      >
+                        {isFieldEditing ? (
+                          <>
+                            <Input
+                              value={field.label}
+                              onChange={(e) =>
+                                updateField(
+                                  section.id,
+                                  field.id,
+                                  "label",
+                                  e.target.value,
+                                )
+                              }
+                              className="h-8 text-[14px] font-normal w-[160px] shrink-0 focus-visible:ring-[#007FFF]"
+                              placeholder="Label"
+                            />
+                            <Input
+                              value={field.value}
+                              onChange={(e) =>
+                                updateField(
+                                  section.id,
+                                  field.id,
+                                  "value",
+                                  e.target.value,
+                                )
+                              }
+                              className="h-8 text-[14px] font-medium flex-1 focus-visible:ring-[#007FFF]"
+                              placeholder="Value"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-[14px] font-normal text-zinc-500 w-[160px] shrink-0">
+                              {field.label}
+                            </span>
+                            <span className="text-[14px] font-medium text-zinc-800 flex-1">
+                              {field.value || (
+                                <span className="text-zinc-300 italic">
+                                  Empty
+                                </span>
+                              )}
+                            </span>
+                          </>
+                        )}
+                        <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button
+                            type="button"
+                            onClick={() => toggleFieldEdit(field.id)}
+                            className={cn(
+                              "flex h-7 w-7 items-center justify-center rounded-md transition-colors",
+                              isFieldEditing
+                                ? "bg-[#007FFF] text-white"
+                                : "hover:bg-zinc-200 text-zinc-400",
+                            )}
+                          >
+                            {isFieldEditing ? (
+                              <Check className="h-3 w-3" />
+                            ) : (
+                              <Pencil className="h-3 w-3" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteField(section.id, field.id)}
+                            className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-red-50 text-zinc-400 hover:text-red-500 transition-colors"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* Empty fields state */}
+                  {section.fields.length === 0 &&
+                    newFieldSectionId !== section.id && (
+                      <div className="px-4 py-5 text-center">
+                        <p className="text-[12px] text-zinc-400">
+                          No fields yet. Add your first field below.
+                        </p>
+                      </div>
+                    )}
+
+                  {/* Add new field inline form */}
+                  {newFieldSectionId === section.id ? (
+                    <div className="flex items-center gap-2 px-4 py-3 bg-[#007FFF]/5 border-t border-[#007FFF]/10">
+                      <Input
+                        value={newFieldLabel}
+                        onChange={(e) => setNewFieldLabel(e.target.value)}
+                        placeholder="Field label (e.g. Microphones)"
+                        className="h-8 text-[13px] w-[160px] shrink-0 focus-visible:ring-[#007FFF]"
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            addFieldToSection(section.id);
+                          }
+                        }}
+                      />
+                      <Input
+                        value={newFieldValue}
+                        onChange={(e) => setNewFieldValue(e.target.value)}
+                        placeholder="Value (e.g. Neumann U87, Sennheiser MKH 416)"
+                        className="h-8 text-[13px] flex-1 focus-visible:ring-[#007FFF]"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            addFieldToSection(section.id);
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-8 text-[12px] bg-[#007FFF] hover:bg-[#0066CC] px-3 shrink-0"
+                        onClick={() => addFieldToSection(section.id)}
+                      >
+                        <Check className="h-3.5 w-3.5 mr-1" /> Add
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-[12px] px-2 shrink-0"
+                        onClick={() => {
+                          setNewFieldSectionId(null);
+                          setNewFieldLabel("");
+                          setNewFieldValue("");
+                        }}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="px-4 py-2.5 border-t border-zinc-100">
+                      <button
+                        onClick={() => {
+                          setNewFieldSectionId(section.id);
+                          setNewFieldLabel("");
+                          setNewFieldValue("");
+                        }}
+                        className="inline-flex items-center gap-1.5 text-[12px] text-[#007FFF] hover:text-[#0066CC] font-medium transition-colors"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Field
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};

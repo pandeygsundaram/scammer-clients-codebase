@@ -1,0 +1,15 @@
+@import './fonts.css';
+@import './tailwind.css';
+@import './theme.css';
+
+/* New booking highlight pulse animation */
+@keyframes newBookingPulse {
+  0%, 100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+  50% {
+    background-color: rgba(0, 127, 255, 0.08);
+    box-shadow: inset 3px 0 0 0 #007FFF;
+  }
+}

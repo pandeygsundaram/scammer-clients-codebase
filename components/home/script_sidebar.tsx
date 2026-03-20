@@ -47,7 +47,7 @@ export default function ScriptSidebar({
   const [budgetOpen, setBudgetOpen] = useState(false);
 
   const movieId = useAppSelector(
-    (state) => state.audition?.selectedMovie.movie.id,
+    (state) => state.audition?.selectedMovie?.movie?.id,
   );
   console.log("MOVIE ID", movieId);
 
