@@ -143,8 +143,21 @@ export const saveOnboarding = createAsyncThunk(
         );
       }
 
-      const updatedProfile = await userProfileAPI.getProfile(token);
-      return updatedProfile.data;
+      // Fetch updated profile for session update.
+      // If this fails (e.g. backend "get() returned more than one UserAccount" —
+      // a duplicate-row issue on the backend), we don't block the onboarding flow.
+      // The PATCH above already saved the selection — the profile fetch is best-effort.
+      try {
+        const updatedProfile = await userProfileAPI.getProfile(token);
+        return updatedProfile.data;
+      } catch (profileErr: any) {
+        console.warn(
+          "⚠️ getProfile failed after saving onboarding (backend issue):",
+          profileErr?.message ?? profileErr,
+        );
+        // Return null so the fulfilled handler can still advance the step
+        return null;
+      }
     } catch (e: any) {
       return rejectWithValue(e.message);
     }
