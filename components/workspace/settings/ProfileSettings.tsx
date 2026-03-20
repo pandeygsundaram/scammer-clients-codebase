@@ -48,6 +48,10 @@ function cn(...c: (string | boolean | undefined | null)[]) {
   return c.filter(Boolean).join(' ');
 }
 
+// Tabs that have a Save button in the header (profile + outline).
+// For all other tabs the save button lives inside the tab itself.
+const HEADER_SAVE_TABS: TabId[] = ['profile', 'outline'];
+
 // ─── Shell ────────────────────────────────────────────────────────────────────
 export default function ProfileSettings({
   onComplete,
@@ -57,26 +61,65 @@ export default function ProfileSettings({
 }) {
   const [activeTab, setActiveTab] = useState<TabId>('profile');
 
+  // Shared save trigger — the shell calls this when the header button is clicked,
+  // and the active tab (ProfileTab / OutlineTab) registers its own handler here.
+  const saveRef = React.useRef<(() => Promise<void>) | null>(null);
+  const [isSaving, setIsSaving] = React.useState(false);
+
+  const handleHeaderSave = async () => {
+    if (!saveRef.current) return;
+    setIsSaving(true);
+    try { await saveRef.current(); } finally { setIsSaving(false); }
+  };
+
+  // Reset saveRef whenever the tab changes
+  React.useEffect(() => { saveRef.current = null; }, [activeTab]);
+
+  const showHeaderSave = HEADER_SAVE_TABS.includes(activeTab);
+
   return (
     <div className="space-y-6 pb-24">
 
-      {/* Page header */}
+      {/* Page header — Save/Cancel live here for profile + outline tabs */}
       <div className="bg-white border border-zinc-200 shadow-sm rounded-xl p-6">
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Agency Settings</h1>
-        <p className="text-zinc-500 mt-1">
-          Manage your agency profile, security preferences, and operational configurations.
-        </p>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Agency Settings</h1>
+            <p className="text-zinc-500">
+              Manage your agency profile, security preferences, and operational configurations.
+            </p>
+          </div>
+          {showHeaderSave && (
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                onClick={() => saveRef.current = null}
+                className="h-9 px-4 rounded-lg border border-zinc-200 text-zinc-700 text-sm font-medium hover:bg-zinc-50 transition-colors shadow-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => void handleHeaderSave()}
+                disabled={isSaving}
+                className="h-9 px-5  bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-lg text-sm font-medium shadow-sm disabled:opacity-50 flex items-center gap-2 transition-colors"
+              >
+                {isSaving
+                  ? <><span className="inline-block h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving…</>
+                  : 'Save Changes'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Tab bar */}
-      <div className="bg-white border border-zinc-200 shadow-sm rounded-xl overflow-hidden">
+      <div className="bg-white border border-zinc-200 shadow-sm rounded-md overflow-hidden">
         <div className="flex overflow-x-auto">
           {TABS.map(t => (
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
               className={cn(
-                'whitespace-nowrap px-6 py-3 text-sm font-medium transition-colors border-b-2 focus:outline-none',
+                'whitespace-nowrap px-10.5 py-3 text-sm font-medium transition-colors border-b-2 focus:outline-none',
                 activeTab === t.id
                   ? 'border-[#007FFF] text-[#007FFF]'
                   : 'border-transparent text-zinc-500 hover:text-zinc-800'
@@ -88,10 +131,10 @@ export default function ProfileSettings({
         </div>
       </div>
 
-      {/* Tab content — each tab manages its own data loading */}
+      {/* Tab content */}
       <div>
-        {activeTab === 'profile'       && <ProfileTab onSaved={onComplete} />}
-        {activeTab === 'outline'       && <OutlineTab />}
+        {activeTab === 'profile'       && <ProfileTab onSaved={onComplete} registerSave={fn => { saveRef.current = fn; }} />}
+        {activeTab === 'outline'       && <OutlineTab registerSave={fn => { saveRef.current = fn; }} />}
         {activeTab === 'team'          && <TeamTab />}
         {activeTab === 'billing'       && <BillingTab />}
         {activeTab === 'security'      && <SecurityTab />}

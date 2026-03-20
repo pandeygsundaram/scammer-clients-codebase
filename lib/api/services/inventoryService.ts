@@ -86,6 +86,10 @@ async function getAuthHeader(): Promise<HeadersInit> {
  */
 export async function fetchAllServices(): Promise<AccountService[]> {
   const headers = await getAuthHeader();
+
+  // Try fetching without any account_type filter first to get ALL services.
+  // Some backends filter by the user's account_type by default — we pass
+  // paginate=false to get the complete flat list in one request.
   const res = await fetch(`${INVENTORY_ENDPOINTS.allServices}?paginate=false`, {
     method: 'GET',
     headers: { ...headers, 'Content-Type': 'application/json' },
@@ -96,9 +100,20 @@ export async function fetchAllServices(): Promise<AccountService[]> {
     throw new Error(json.message ?? `Failed to fetch services: HTTP ${res.status}`);
   }
   // Handle both paginated { data: { results: [] } } and flat { data: [] }
-  // shapes — some APIs return a flat array when paginate=false
   const data = json.data;
-  return (Array.isArray(data) ? data : (data?.results ?? [])) as AccountService[];
+  const results = (Array.isArray(data) ? data : (data?.results ?? [])) as AccountService[];
+
+  // If the API returned an empty list but we know services exist,
+  // it may be filtering by account_type. Log a warning for debugging.
+  if (results.length === 0) {
+    console.warn(
+      '[InventoryTab] fetchAllServices returned 0 results. ' +
+      'The backend may be filtering by account_type. ' +
+      'Check GET /api/accounts/account-service/ response.'
+    );
+  }
+
+  return results;
 }
 
 /**
