@@ -4,10 +4,13 @@ import Topbar from "@/components/home/topbar";
 import ViewMovies from "@/components/movies/ViewMovies";
 import { getMovies } from "@/lib/movies/getMovies";
 import type { ExtendedSession, MovieQueryResult } from "@/types/screenplay";
+import ProjectsIntro from "@/components/movies/ProjectsIntro";
 
 export default async function MoviesPage() {
-  const session = (await auth()) as ExtendedSession;
-  const user = session.user;
+  const session = await auth();
+  const user = session?.user;
+
+  console.log("COMMING HERE");
 
   let movies: MovieQueryResult[] = [];
   try {
@@ -29,10 +32,14 @@ export default async function MoviesPage() {
     <div className="flex min-h-screen w-screen bg-gray-50 text-gray-800">
       <Sidebar active="Movies" />
       <div className="flex-1 flex flex-col md:ml-[216px]">
-        <Topbar name={user.name!} />
-        <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <ViewMovies movies={displayMovies} />
-        </main>
+        <Topbar name={user?.name!} />
+        {displayMovies.length > 0 ? (
+          <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <ViewMovies movies={displayMovies} />
+          </main>
+        ) : (
+          <ProjectsIntro />
+        )}
       </div>
     </div>
   );
