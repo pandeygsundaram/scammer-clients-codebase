@@ -89,7 +89,7 @@ export default function ScriptSidebar({
     {
       icon: "/icons/budget.svg",
       label: "Budget",
-      href: getMediaLink("/broadcast-media/radio-ad"),
+      href: "/budget",
       hasSubmenu: true,
     },
     { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
@@ -223,47 +223,13 @@ export default function ScriptSidebar({
           <nav className="flex-1 px-4 overflow-y-auto scrollbar-hide">
             <ul className="space-y-1 my-4">
               {menuItems.map((item) => {
-                const isItemActive =
-                  isActive(item.href) ||
-                  (item.label === "Budget" && isBudgetActive());
-
-                if (item.label === "Budget") {
-                  return (
-                    <li key={item.label}>
-                      <button
-                        onClick={() => setBudgetOpen(!budgetOpen)}
-                        className={cn(
-                          "text-sm w-full flex items-center justify-between gap-3 p-2.5 rounded-lg cursor-pointer transition-colors",
-                          isBudgetActive()
-                            ? "bg-blue-100 text-blue-600 font-medium"
-                            : "text-gray-700 hover:bg-blue-50",
-                        )}
-                      >
-                        <div className="flex items-center gap-3">
-                          <Image
-                            src={item.icon}
-                            alt={item.label}
-                            width={20}
-                            height={20}
-                            className={`${isBudgetActive() ? "opacity-100" : "opacity-70"} filter brightness-30`}
-                            unoptimized
-                          />
-                          <span>{item.label}</span>
-                        </div>
-                        <ChevronDown
-                          className={cn(
-                            "w-4 h-4 transition-transform",
-                            budgetOpen && "rotate-180",
-                          )}
-                        />
-                      </button>
-                    </li>
-                  );
-                }
-
+                const isItemActive = isActive(item.href);
                 return (
                   <li key={item.label}>
                     <Link
+                      onClick={() => {
+                        if (item.label === "Budget") setBudgetOpen(!budgetOpen);
+                      }}
                       href={item.href}
                       className={cn(
                         "text-sm flex items-center gap-3 p-2.5 rounded-lg transition-colors",
@@ -280,6 +246,14 @@ export default function ScriptSidebar({
                         className={isItemActive ? "opacity-100" : "opacity-70"}
                       />
                       <span>{item.label}</span>
+                      {item.label === "Budget" && (
+                        <ChevronDown
+                          className={cn(
+                            "w-4 h-4 ml-8 absolute right-8 transition-transform",
+                            budgetOpen && "rotate-180",
+                          )}
+                        />
+                      )}
                     </Link>
                   </li>
                 );
