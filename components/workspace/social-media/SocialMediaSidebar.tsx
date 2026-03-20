@@ -15,6 +15,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { userProfileAPI, getInventoryRoutesForServices } from "@/lib/api/userProfile";
+import { useSubscriptionGuard } from "@/hooks/useSubscriptionGuard";
 
 /* ─── Menu config ──────────────────────────────────────────────────────────── */
 
@@ -34,6 +35,12 @@ const pagesItems = [
 
 export function SocialMediaSidebar() {
   const pathname = usePathname();
+
+  // ── Subscription guard ────────────────────────────────────────────────────
+  // Runs once per browser session. If the trial/subscription has expired,
+  // updates the JWT and redirects to pricing immediately.
+  useSubscriptionGuard();
+
   const [inventoryOpen, setInventoryOpen] = React.useState(false);
   const [inventorySubmenu, setInventorySubmenu] = React.useState<
     Array<{ id: string; label: string; href: string }>
