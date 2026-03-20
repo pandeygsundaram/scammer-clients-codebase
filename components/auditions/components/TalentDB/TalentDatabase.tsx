@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+"use client";
+
+import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -651,7 +653,7 @@ export default function TalentDatabase() {
   console.log("SELECTED TALENT", selectedTalent);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-6 pr-4 min-w-6xl max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-linear-to-br from-white to-zinc-50/30">
         <div>
