@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
   ChevronLeft,
@@ -14,14 +14,14 @@ import {
   Car,
   Box,
   Users,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Poppins } from 'next/font/google';
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Poppins } from "next/font/google";
 
 const poppins = Poppins({
-  weight: ['400', '500', '600', '700', '800'],
-  subsets: ['latin'],
-  display: 'swap',
+  weight: ["400", "500", "600", "700", "800"],
+  subsets: ["latin"],
+  display: "swap",
 });
 
 export type SubmenuLinkItem = {
@@ -36,8 +36,16 @@ export type SubmenuGroup = {
 };
 
 type FilterItem =
-  | { icon: React.ComponentType<{ className?: string }>; label: string; isCastAndCrew?: true }
-  | { icon: React.ComponentType<{ className?: string }>; label: string; isMarketReacher?: true }
+  | {
+      icon: React.ComponentType<{ className?: string }>;
+      label: string;
+      isCastAndCrew?: true;
+    }
+  | {
+      icon: React.ComponentType<{ className?: string }>;
+      label: string;
+      isMarketReacher?: true;
+    }
   | { icon: React.ComponentType<{ className?: string }>; label: string }; // rental or others
 
 export interface BudgetSubmenuPanelProps {
@@ -54,7 +62,7 @@ export interface BudgetSubmenuPanelProps {
   rentalItems: SubmenuLinkItem[];
 
   /** Cast & crew links */
-  castAndCrewItems: { label: string; href: string }[];
+  // castAndCrewItems: { label: string; href: string }[];
 
   /** Optional: if you want to auto-open Market Reacher when on media routes */
   autoOpenMarketReacher?: boolean;
@@ -64,9 +72,9 @@ export interface BudgetSubmenuPanelProps {
 }
 
 const defaultFilterItems: FilterItem[] = [
-  { icon: Users, label: 'Cast and Crew', isCastAndCrew: true },
-  { icon: Film, label: 'Rental' },
-  { icon: MapPin, label: 'Market Reacher', isMarketReacher: true },
+  { icon: Users, label: "Cast and Crew", isCastAndCrew: true },
+  { icon: Film, label: "Rental" },
+  { icon: MapPin, label: "Market Reacher", isMarketReacher: true },
 ];
 
 export function BudgetSubmenuPanel({
@@ -74,12 +82,14 @@ export function BudgetSubmenuPanel({
   onClose,
   marketReacherGroups,
   rentalItems,
-  castAndCrewItems,
+  // castAndCrewItems,
   autoOpenMarketReacher = true,
-  marketReacherLabel = 'Market Reacher',
+  marketReacherLabel = "Market Reacher",
 }: BudgetSubmenuPanelProps) {
   const pathname = usePathname();
   const [openFilters, setOpenFilters] = useState<Record<string, boolean>>({});
+
+  const router = useRouter();
 
   const isActive = (path: string) => pathname === path;
 
@@ -92,14 +102,14 @@ export function BudgetSubmenuPanel({
     if (!autoOpenMarketReacher || !open) return;
 
     const isMediaRoute =
-      pathname.includes('/print-media') ||
-      pathname.includes('/broadcast-media') ||
-      pathname.includes('/web-portals') ||
-      pathname.includes('/social-media') ||
-      pathname.includes('/transit-media') ||
-      pathname.includes('/posters') ||
-      pathname.includes('/hoarding') ||
-      pathname.includes('/public-presence');
+      pathname.includes("/print-media") ||
+      pathname.includes("/broadcast-media") ||
+      pathname.includes("/web-portals") ||
+      pathname.includes("/social-media") ||
+      pathname.includes("/transit-media") ||
+      pathname.includes("/posters") ||
+      pathname.includes("/hoarding") ||
+      pathname.includes("/public-presence");
 
     if (isMediaRoute) {
       setOpenFilters((prev) => ({ ...prev, [marketReacherLabel]: true }));
@@ -114,7 +124,7 @@ export function BudgetSubmenuPanel({
           initial={{ x: -240, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: -240, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+          transition={{ type: "spring", stiffness: 300, damping: 30 }}
         >
           <div className="h-16 border-b border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.08)]" />
 
@@ -172,106 +182,94 @@ export function BudgetSubmenuPanel({
                 {defaultFilterItems.map((item) => (
                   <div key={item.label}>
                     <button
-                      onClick={() => toggleFilter(item.label)}
+                      onClick={() => {
+                        if (item.label !== "Cast and Crew")
+                          toggleFilter(item.label);
+                        else router.push("/audition?tab=talent");
+                      }}
                       className="w-full flex items-center justify-between px-3 py-1.5 rounded-[20px] bg-[#DEE6F6] dark:bg-[#2A2A3E] hover:bg-[#D0DCF2] dark:hover:bg-[#3A3A4E] transition-colors"
                     >
                       <span className="text-[12px] text-[#202224] dark:text-white font-semibold flex items-center gap-2.5">
                         <item.icon className="w-6 h-6 text-[#717182]" />
                         {item.label}
                       </span>
-                      <ChevronDown
-                        className={cn(
-                          'w-6 h-6 text-[#717182] transition-transform duration-200',
-                          openFilters[item.label] && 'rotate-180'
-                        )}
-                      />
-                    </button>
-
-                    <AnimatePresence>
-                      {openFilters[item.label] && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2, ease: 'easeInOut' }}
-                          className="overflow-hidden"
-                        >
-                          {/* Cast & Crew */}
-                          {'isCastAndCrew' in item && item.isCastAndCrew ? (
-                            <div className="mt-4 space-y-2.5">
-                              {castAndCrewItems.map((sub) => (
-                                <Link
-                                  key={sub.href}
-                                  href={sub.href}
-                                  className={cn(
-                                    'w-full flex items-center gap-2.5 px-3 py-1.5 rounded transition-colors',
-                                    isActive(sub.href)
-                                      ? 'text-[#4880FF] font-medium'
-                                      : 'text-[#202224] dark:text-white hover:bg-[#F3F3F5] dark:hover:bg-[#2A2A3E]'
-                                  )}
-                                >
-                                  <div className="w-6 h-6 flex items-center justify-center">
-                                    <Users className="w-4 h-4 text-[#717182]" />
-                                  </div>
-                                  <span className="text-[12px]">{sub.label}</span>
-                                </Link>
-                              ))}
-                            </div>
-                          ) : 'isMarketReacher' in item && item.isMarketReacher ? (
-                            /* Market Reacher Groups */
-                            <div className="space-y-4 mt-4">
-                              {marketReacherGroups.map((group) => (
-                                <div key={group.category}>
-                                  <div className="px-2 py-1.5 text-[11px] font-medium text-[#B3B3B3] uppercase tracking-wider">
-                                    {group.category}
-                                  </div>
-                                  <div className="space-y-2.5">
-                                    {group.items.map((subItem) => (
-                                      <Link
-                                        key={subItem.label}
-                                        href={subItem.href}
-                                        className={cn(
-                                          'flex items-center gap-2.5 px-3 py-1.5 rounded text-[12px] transition-colors',
-                                          isActive(subItem.href)
-                                            ? 'text-[#4880FF] font-medium'
-                                            : 'text-[#202224] dark:text-white hover:bg-[#F3F3F5] dark:hover:bg-[#2A2A3E]'
-                                        )}
-                                      >
-                                        <div className="w-6 h-6 flex items-center justify-center">
-                                          <subItem.icon className="w-4 h-4 text-[#717182]" />
-                                        </div>
-                                        {subItem.label}
-                                      </Link>
-                                    ))}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            /* Rental */
-                            <div className="space-y-2.5 mt-4">
-                              {rentalItems.map((sub) => (
-                                <Link
-                                  key={sub.href}
-                                  href={sub.href}
-                                  className={cn(
-                                    'flex items-center gap-2.5 px-3 py-1.5 rounded text-[12px] transition-colors',
-                                    isActive(sub.href)
-                                      ? 'text-[#4880FF] font-medium'
-                                      : 'text-[#717182] hover:bg-[#F3F3F5] dark:hover:bg-[#2A2A3E] hover:text-[#202224] dark:hover:text-white'
-                                  )}
-                                >
-                                  <div className="w-6 h-6 flex items-center justify-center">
-                                    <sub.icon className="w-4 h-4" />
-                                  </div>
-                                  {sub.label}
-                                </Link>
-                              ))}
-                            </div>
+                      {item.label !== "Cast and Crew" && (
+                        <ChevronDown
+                          className={cn(
+                            "w-6 h-6 text-[#717182] transition-transform duration-200",
+                            openFilters[item.label] && "rotate-180",
                           )}
-                        </motion.div>
+                        />
                       )}
-                    </AnimatePresence>
+                    </button>
+                    {item.label !== "Cast and Crew" && (
+                      <AnimatePresence>
+                        {openFilters[item.label] && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2, ease: "easeInOut" }}
+                            className="overflow-hidden"
+                          >
+                            {/* Cast & Crew */}
+                            {"isMarketReacher" in item &&
+                            item.isMarketReacher ? (
+                              /* Market Reacher Groups */
+                              <div className="space-y-4 mt-4">
+                                {marketReacherGroups.map((group) => (
+                                  <div key={group.category}>
+                                    <div className="px-2 py-1.5 text-[11px] font-medium text-[#B3B3B3] uppercase tracking-wider">
+                                      {group.category}
+                                    </div>
+                                    <div className="space-y-2.5">
+                                      {group.items.map((subItem) => (
+                                        <Link
+                                          key={subItem.label}
+                                          href={subItem.href}
+                                          className={cn(
+                                            "flex items-center gap-2.5 px-3 py-1.5 rounded text-[12px] transition-colors",
+                                            isActive(subItem.href)
+                                              ? "text-[#4880FF] font-medium"
+                                              : "text-[#202224] dark:text-white hover:bg-[#F3F3F5] dark:hover:bg-[#2A2A3E]",
+                                          )}
+                                        >
+                                          <div className="w-6 h-6 flex items-center justify-center">
+                                            <subItem.icon className="w-4 h-4 text-[#717182]" />
+                                          </div>
+                                          {subItem.label}
+                                        </Link>
+                                      ))}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              /* Rental */
+                              <div className="space-y-2.5 mt-4">
+                                {rentalItems.map((sub) => (
+                                  <Link
+                                    key={sub.href}
+                                    href={sub.href}
+                                    className={cn(
+                                      "flex items-center gap-2.5 px-3 py-1.5 rounded text-[12px] transition-colors",
+                                      isActive(sub.href)
+                                        ? "text-[#4880FF] font-medium"
+                                        : "text-[#717182] hover:bg-[#F3F3F5] dark:hover:bg-[#2A2A3E] hover:text-[#202224] dark:hover:text-white",
+                                    )}
+                                  >
+                                    <div className="w-6 h-6 flex items-center justify-center">
+                                      <sub.icon className="w-4 h-4" />
+                                    </div>
+                                    {sub.label}
+                                  </Link>
+                                ))}
+                              </div>
+                            )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    )}
                   </div>
                 ))}
               </div>
@@ -285,9 +283,9 @@ export function BudgetSubmenuPanel({
 
 /** Optional helper exports if you want */
 export const defaultRentalItems: SubmenuLinkItem[] = [
-  { icon: Package, label: 'Equipment', href: '/rental/equipment' },
-  { icon: Film, label: 'Studio', href: '/rental/studio' },
-  { icon: MapPin, label: 'Location', href: '/rental/location' },
-  { icon: Car, label: 'Vehicles', href: '/rental/vehicles' },
-  { icon: Box, label: 'Props', href: '/rental/props' },
+  { icon: Package, label: "Equipment", href: "/rental/equipment" },
+  { icon: Film, label: "Studio", href: "/rental/studio" },
+  { icon: MapPin, label: "Location", href: "/rental/location" },
+  { icon: Car, label: "Vehicles", href: "/rental/vehicles" },
+  { icon: Box, label: "Props", href: "/rental/props" },
 ];

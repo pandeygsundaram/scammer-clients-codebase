@@ -102,7 +102,6 @@ type Department = {
 
 export default function TalentDatabase() {
   const [talents, setTalents] = useState<any[]>([]);
-  console.log("TALENTS", talents);
 
   async function fetchDepartments(): Promise<Department[]> {
     const res: any = await api.get("/department");
@@ -652,7 +651,7 @@ export default function TalentDatabase() {
   console.log("SELECTED TALENT", selectedTalent);
 
   return (
-    <div className="space-y-6 w-full relative">
+    <div className="space-y-6 max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-linear-to-br from-white to-zinc-50/30">
         <div>
@@ -680,7 +679,7 @@ export default function TalentDatabase() {
           <div className="space-y-4">
             {/* Active Chats Filter Badge */}
             {showContactedOnly && (
-              <div className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap border border-green-200 w-fit">
+              <div className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap border border-green-200">
                 <CheckCircle2 className="w-4 h-4" />
                 Filtering Active Chats
                 <Button
@@ -761,7 +760,7 @@ export default function TalentDatabase() {
             </div>
 
             {/* Second Row: Department Filter Buttons (API driven) */}
-            <div className="flex gap-2 items-center overflow-x-auto pb-2 w-5xl">
+            <div className="flex gap-2 items-center overflow-x-auto pb-2 w-full">
               <div className="flex items-center gap-2 pr-4 border-r border-zinc-300 shrink-0">
                 <span className="font-bold text-zinc-900 leading-none text-[20px]">
                   {filteredTalents.length.toLocaleString()}
