@@ -39,7 +39,7 @@ export default function ListCard({
                   ? "Crew"
                   : "Talent";
 
-            const department = talent.user.department;
+            const department = talent?.user?.department;
 
             const experience = talent.cast_experiences?.total_experience
               ? `${talent.cast_experiences.total_experience} yrs`

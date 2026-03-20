@@ -279,7 +279,7 @@ export default function TalentProfile({
         </Dialog>
 
         <SheetHeader className="sr-only">
-          <SheetTitle>{userData?.user.full_name} - Talent Profile</SheetTitle>
+          <SheetTitle>{userData?.user?.full_name} - Talent Profile</SheetTitle>
           <SheetDescription>
             View complete profile information including experience, skills, and
             availability

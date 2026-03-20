@@ -185,7 +185,7 @@ export function BudgetSubmenuPanel({
                       onClick={() => {
                         if (item.label !== "Cast and Crew")
                           toggleFilter(item.label);
-                        else router.push("/audition?tab=talent");
+                        else router.push("/budget/cast-crew");
                       }}
                       className="w-full flex items-center justify-between px-3 py-1.5 rounded-[20px] bg-[#DEE6F6] dark:bg-[#2A2A3E] hover:bg-[#D0DCF2] dark:hover:bg-[#3A3A4E] transition-colors"
                     >
