@@ -126,7 +126,10 @@ function CompletionRow({ label, done, pending }: { label: string; done: boolean;
 }
 
 // ─── ProfileTab ───────────────────────────────────────────────────────────────
-export default function ProfileTab({ onSaved }: { onSaved?: () => void }) {
+export default function ProfileTab({ onSaved, registerSave }: {
+  onSaved?: () => void;
+  registerSave?: (fn: () => Promise<void>) => void;
+}) {
   const [isLoading, setIsLoading]     = useState(true);
   const [isSaving, setIsSaving]       = useState(false);
   const [loadError, setLoadError]     = useState<string | null>(null);
@@ -301,6 +304,9 @@ export default function ProfileTab({ onSaved }: { onSaved?: () => void }) {
     } catch (err: unknown) { alert(`Save failed: ${(err as Error).message}`); }
     finally { setIsSaving(false); }
   };
+
+  // Register with parent shell so the header "Save Changes" button triggers this
+  useEffect(() => { if (registerSave) registerSave(handleSave); });
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -651,14 +657,7 @@ export default function ProfileTab({ onSaved }: { onSaved?: () => void }) {
         </div>
       </div>
 
-      {/* Save bar */}
-      <div className="flex items-center justify-end gap-3 p-4 bg-white border border-zinc-200 rounded-xl shadow-sm sticky bottom-4">
-        <button onClick={() => void load()} className="h-9 px-4 rounded-lg border border-zinc-200 text-zinc-700 text-sm font-medium hover:bg-zinc-50 transition-colors shadow-sm">Cancel</button>
-        <button onClick={() => void handleSave()} disabled={isSaving}
-          className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-lg text-sm font-medium shadow-sm disabled:opacity-50 flex items-center gap-2 transition-colors">
-          {isSaving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving…</> : 'Save Changes'}
-        </button>
-      </div>
+      {/* Save is handled by the ProfileSettings header button */}
     </div>
   );
 }
