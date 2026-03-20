@@ -67,28 +67,22 @@ export function transformCastProfileToFormData(
   Object.entries(formData.physical_attribute || {}).forEach(([key, value]) => {
     if (
       value !== undefined &&
-      value !== null &&
-      !(typeof value === "string" && value.trim() === "")
+      value !== null
+      // &&
+      // !(typeof value === "string" && value.trim() === "")
     ) {
       data.append(`physical_attribute[${key}]`, String(value));
     }
   });
 
-  // Images (only append if files exist)
-  const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
-
-  newImages?.forEach((img, index) => {
-    data.append(`images[${index}]`, img.raw);
-  });
-
   // Experience level (acting_level array)
   if (
-    formData.experience_level?.acting_level &&
-    formData.experience_level.acting_level.length > 0
+    formData.experience?.acting_level &&
+    formData.experience.acting_level.length > 0
   ) {
     data.append(
       "experience_level[acting_level]",
-      JSON.stringify(formData.experience_level.acting_level),
+      JSON.stringify(formData.experience.acting_level),
     );
   }
 

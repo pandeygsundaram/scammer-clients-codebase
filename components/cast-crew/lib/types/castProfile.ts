@@ -23,25 +23,25 @@ export interface CastProfileFormData extends BaseProfileFormData {
     hair_length: string;
     hair_type: string;
     has_costume_details: boolean;
-    chest?: any;
-    waist?: any;
-    hips?: any;
-    shoe_size?: any;
-    clothing_size?: any;
+    chest: any;
+    waist: any;
+    hips: any;
+    shoe_size: any;
+    clothing_size: any;
     visible_tatoo: string;
     piercing: string;
   };
 
   // Media
-  images: File[];
+  // images: File[];
 
-  gallery: any[];
+  // gallery: any[];
 
- 
-    // Acting-specific experience
-    experience_level: BaseProfileFormData["experience_level"] & {
-        acting_level: Array<{ name: string; experience: string }>;
-    };
+  // Acting-specific experience
+  // cast_experiences: any;
+  // cast_experience_level: BaseProfileFormData["experience_level"] & {
+  //   acting_level: Array<{ name: string; experience: string }>;
+  // };
 }
 
 export interface SkillItem {

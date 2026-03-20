@@ -192,17 +192,17 @@ export default function ScriptSidebar({
     { icon: Box, label: "Props", href: "/rental/props" },
   ];
 
-  const castAndCrewItems = [
-    { label: "Direction Dept", href: "/cast-crew/direction" },
-    { label: "Artist Dept", href: "/cast-crew/artist" },
-    { label: "Camera Dept", href: "/cast-crew/camera" },
-    { label: "Writer Dept", href: "/cast-crew/writer" },
-    { label: "Choreographer Dept", href: "/cast-crew/choreographer" },
-    { label: "Styling Dept", href: "/cast-crew/styling" },
-    { label: "Production Dept", href: "/cast-crew/production" },
-    { label: "Art Dept", href: "/cast-crew/art" },
-    { label: "Editor Dept", href: "/cast-crew/editor" },
-  ];
+  // const castAndCrewItems = [
+  //   { label: "Direction Dept", href: "/cast-crew/direction" },
+  //   { label: "Artist Dept", href: "/cast-crew/artist" },
+  //   { label: "Camera Dept", href: "/cast-crew/camera" },
+  //   { label: "Writer Dept", href: "/cast-crew/writer" },
+  //   { label: "Choreographer Dept", href: "/cast-crew/choreographer" },
+  //   { label: "Styling Dept", href: "/cast-crew/styling" },
+  //   { label: "Production Dept", href: "/cast-crew/production" },
+  //   { label: "Art Dept", href: "/cast-crew/art" },
+  //   { label: "Editor Dept", href: "/cast-crew/editor" },
+  // ];
 
   return (
     <>
@@ -408,7 +408,7 @@ export default function ScriptSidebar({
         onClose={() => setBudgetOpen(false)}
         marketReacherGroups={marketReacherGroups}
         rentalItems={rentalItems}
-        castAndCrewItems={castAndCrewItems}
+        // castAndCrewItems={castAndCrewItems}
         autoOpenMarketReacher={true}
         marketReacherLabel="Market Reacher"
       />
