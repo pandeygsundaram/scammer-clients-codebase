@@ -88,12 +88,17 @@ import { toast } from "sonner";
 import { AddStudioPanel } from "./AddStudioPanel";
 import { StudioBookingsPanel } from "./StudioBookingsPanel";
 import { StudioResearchPanel } from "./StudioResearchPanel";
-import { addStudio } from "@/lib/api/rental/studio";
+import { addStudio, getStudiosListAgency } from "@/lib/api/rental/studio";
 
 // ── Types ──────────────────────────────────────────────────
 
 type StudioType = "Audio" | "Video" | "VFX & CG";
 type StudioStatus = "Available" | "Booked" | "Maintenance";
+const mapToStudioType: Record<string, StudioType> = {
+  audio_studio: "Audio",
+  video_studio: "Video",
+  vfx_studio: "VFX & CG",
+};
 
 interface Studio {
   id: string;
@@ -306,10 +311,11 @@ function StudioGridCard({
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
-  const typeConf = typeConfig[studio.type];
+  const mappedType = mapToStudioType[studio.type];
 
+  const typeConf = mappedType ? typeConfig[mappedType] : null;
+  const TypeIcon = typeConf?.icon;
   const statusConf = statusConfig[studio.status];
-  const TypeIcon = typeConf.icon;
 
   const utilization = studio.utilization ?? 0;
   const utilizationColor =
@@ -362,28 +368,28 @@ function StudioGridCard({
             variant="outline"
             className={cn(
               "text-[9px] px-1.5 py-0 font-medium shrink-0",
-              typeConf.bg,
-              typeConf.color,
-              typeConf.border,
+              typeConf?.bg,
+              typeConf?.color,
+              typeConf?.border,
             )}
           >
-            <TypeIcon className="h-2.5 w-2.5 mr-0.5" />
-            {studio.type}
+            {TypeIcon && <TypeIcon className="h-2.5 w-2.5 mr-0.5" />}
+            {studio?.type}
           </Badge>
           <Badge
             variant="outline"
             className={cn(
               "text-[9px] px-1.5 py-0 font-medium",
-              statusConf.className,
+              statusConf?.className,
             )}
           >
             <span
               className={cn(
                 "h-1.5 w-1.5 rounded-full mr-1 shrink-0",
-                statusConf.dot,
+                statusConf?.dot,
               )}
             />
-            {studio.status}
+            {studio?.status}
           </Badge>
         </div>
 
@@ -405,7 +411,7 @@ function StudioGridCard({
               <IndianRupee className="h-3 w-3 text-[#007FFF]" />
             </div>
             <p className="text-[14px] font-semibold text-zinc-800">
-              {(studio.monthlyRevenue || "₹0").replace("₹", "")}
+              {(studio?.monthlyRevenue || "₹0").replace("₹", "")}
             </p>
             <p className="text-[9px] text-zinc-400 mt-0.5">Mon. Rev.</p>
           </div>
@@ -414,7 +420,7 @@ function StudioGridCard({
               <BarChart3 className="h-3 w-3 text-violet-500" />
             </div>
             <p className="text-[14px] font-semibold text-zinc-800">
-              {studio.totalBookings ?? 0}
+              {studio?.totalBookings ?? 0}
             </p>
             <p className="text-[9px] text-zinc-400 mt-0.5">Bookings</p>
           </div>
@@ -443,7 +449,7 @@ function StudioGridCard({
               <span>Rate</span>
             </div>
             <span className="text-[12px] font-semibold text-zinc-800">
-              {studio.ratePerHour}/hr
+              {studio?.ratePerHour}/hr
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -708,9 +714,11 @@ function StudioListRow({
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
-  const typeConf = typeConfig[studio.type];
+  const mappedType = mapToStudioType[studio.type];
+
+  const typeConf = mappedType ? typeConfig[mappedType] : null;
+  const TypeIcon = typeConf?.icon;
   const statusConf = statusConfig[studio.status];
-  const TypeIcon = typeConf.icon;
 
   const utilization = studio.utilization ?? 0;
   const utilizationColor =
@@ -753,12 +761,12 @@ function StudioListRow({
                 variant="outline"
                 className={cn(
                   "text-[10px] px-1.5 py-0 font-medium shrink-0",
-                  typeConf.bg,
-                  typeConf.color,
-                  typeConf.border,
+                  typeConf?.bg,
+                  typeConf?.color,
+                  typeConf?.border,
                 )}
               >
-                <TypeIcon className="h-2.5 w-2.5 mr-1" />
+                {TypeIcon && <TypeIcon className="h-2.5 w-2.5 mr-1" />}
                 {studio.type}
               </Badge>
             </div>
@@ -802,13 +810,13 @@ function StudioListRow({
               variant="outline"
               className={cn(
                 "text-[10px] px-2 py-0.5 font-medium",
-                statusConf.className,
+                statusConf?.className,
               )}
             >
               <span
                 className={cn(
                   "h-1.5 w-1.5 rounded-full mr-1.5 shrink-0",
-                  statusConf.dot,
+                  statusConf?.dot,
                 )}
               />
               {studio.status}
@@ -1107,6 +1115,34 @@ export function StudiosView() {
     } catch {}
   }, [researchOpen]);
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await getStudiosListAgency();
+        const normalizedStudios = res?.data?.results?.map((item: any) => {
+          const rental = item?.rental_item;
+
+          const mappedType = mapToStudioType[rental?.category?.code] || "Audio"; // fallback
+
+          console.log(rental, mappedType, "mapping s 1147");
+
+          return {
+            id: item.id,
+            name: rental.name,
+            studioType: mappedType, // ✅ THIS FIXES EVERYTHING
+            city: rental.city?.name || "",
+            status: rental.status,
+            policies: rental.policies || [],
+            raw: item, // keep original if needed
+          };
+        });
+        setStudios(normalizedStudios);
+      } catch (error) {
+        console.error(error);
+      }
+    })();
+  }, []);
+
   // New studio form state
   const [newStudio, setNewStudio] = useState({
     name: "",
@@ -1135,6 +1171,8 @@ export function StudiosView() {
     Video: studios.filter((s) => s.type === "Video").length,
     "VFX & CG": studios.filter((s) => s.type === "VFX & CG").length,
   };
+
+  console.log(studios, "studios s 1153");
 
   // Placeholder images by type
   const placeholderImages: Record<StudioType, string> = {
