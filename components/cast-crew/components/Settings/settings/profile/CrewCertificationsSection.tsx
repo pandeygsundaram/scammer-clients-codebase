@@ -94,8 +94,11 @@ export function CrewCertificationsSection({
               </Label>
               <div className="flex flex-wrap gap-2">
                 {certifications.map((cert) => (
-                  <div className="inline-flex items-center pl-3 pr-2 py-1.5 my-1 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors">
-                    <span key={cert} className="font-medium text-zinc-900">
+                  <div
+                    key={cert}
+                    className="inline-flex items-center pl-3 pr-2 py-1.5 my-1 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors"
+                  >
+                    <span className="font-medium text-zinc-900">
                       {cert}
                       <button
                         onClick={() => removeCertification(cert)}
