@@ -75,9 +75,7 @@ export default function Topbar({ user, name }: TopbarProps) {
               <button
                 className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-3"
                 onClick={() => {
-                  if (user?.role === "Cast & Crew")
-                    router.push("/cast-crew/settings");
-                  else router.push("/settings");
+                  router.push("/cast-crew/settings");
                   setOpen(false);
                 }}
               >
