@@ -145,7 +145,7 @@ export function Settings() {
               { id: "profile", label: "Professional Profile" },
               {
                 id: "projects",
-                label: profileType === "cast" ? "Filmography" : "Projects",
+                label: "Projects",
               },
               { id: "payment", label: "Payment Details" },
               { id: "account-security", label: "Account & Security" },

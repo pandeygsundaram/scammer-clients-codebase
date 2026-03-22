@@ -13,13 +13,13 @@ import { ProfileSectionCard } from "@/components/cast-crew/lib/custom-ui/Profile
 /* -------------------- SOFTWARE TABS CONFIG -------------------- */
 
 const SOFTWARE_TABS = [
-  { key: "Video", label: "Video Editing Software" },
-  { key: "Vfx", label: "VFX & Motion Graphics Software" },
-  { key: "Color", label: "Color Grading Software" },
-  { key: "Audio", label: "Audio / Sound Software" },
-  { key: "Design", label: "Graphic Design Software" },
-  { key: "Production", label: "Production & Management Software" },
-  { key: "Camera", label: "Camera & Technical Software" },
+  { key: "video", label: "Video Editing" },
+  { key: "vfx", label: "VFX & Motion Graphics" },
+  { key: "color", label: "Color Grading" },
+  { key: "audio", label: "Audio / Sound" },
+  { key: "design", label: "Graphic Design" },
+  { key: "production", label: "Production & Management" },
+  { key: "camera", label: "Camera & Technical" },
 ];
 
 /* -------------------- PROPS -------------------- */
@@ -51,7 +51,7 @@ export function CrewTechnicalSkillsSection({
 
         const map: Record<string, any[]> = {};
         res.results.forEach((item: any) => {
-          map[item.code] = item.software_list || [];
+          map[item.code.toLowerCase()] = item.software_list || [];
         });
 
         setSoftwareMap(map);
@@ -174,11 +174,12 @@ export function CrewTechnicalSkillsSection({
                     : "text-zinc-500 hover:text-zinc-900"
                 }`}
               >
-                {tab.key}
+                {tab.label} {/* ✅ FIXED */}
                 {activeTab === tab.key && (
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#007FFF] rounded-t-full" />
                 )}
               </button>
+
               {index < SOFTWARE_TABS.length - 1 && (
                 <div className="h-4 w-px bg-zinc-300" />
               )}
