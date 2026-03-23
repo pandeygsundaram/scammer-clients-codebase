@@ -1,5 +1,5 @@
-import type { InferSelectModel } from 'drizzle-orm';
-import { screenplay, censor_script, movies_movie } from '@/lib/db/schema';
+import type { InferSelectModel } from "drizzle-orm";
+import { screenplay, censor_script, movies_movie } from "@/lib/db/schema";
 
 // Infer types from Drizzle schema
 export type Screenplay = InferSelectModel<typeof screenplay>;
@@ -33,6 +33,7 @@ export interface MovieQueryResult {
   productionHouseId: string;
   productionHouseName: string | null;
   created: string;
+  active_movie_plans: any;
 }
 
 // Extended types for parsed/formatted data
@@ -44,7 +45,13 @@ export type ParsedScene = {
 
 export type ContentNode = {
   id?: string;
-  type: 'scene' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'action';
+  type:
+    | "scene"
+    | "character"
+    | "parenthetical"
+    | "dialogue"
+    | "transition"
+    | "action";
   children?: Array<{ text: string }>;
   sceneLabel?: string;
   [key: string]: any;
