@@ -285,7 +285,7 @@ export const SOCIAL_MEDIA_ENDPOINTS = {
   packageDetail: (id: string) => `${API_BASE_URL}/api/social-media/social-media-ad/${id}/`,
   
   // Profile endpoints
-  accountProfile: `${API_BASE_URL}/api/social-media/account/profile/`,
+  accountProfile: `${API_BASE_URL}/social-media/account/profile/`,
 };
 
 // ============================================
