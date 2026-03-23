@@ -205,7 +205,7 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
   ).sort((a, b) => Number(b) - Number(a));
 
   return (
-    <div className="w-full space-y-6">
+    <div className="grid grid-cols-1 md:grid-cols-1 space-y-6">
       <Card className="w-full shadow-sm border-zinc-200 rounded-xl">
         {/* HEADER */}
         <CardHeader className="flex flex-row items-center justify-between pb-4">
@@ -665,7 +665,7 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                 </div>
 
                 {/* IMAGE */}
-                <div className="h-16 w-24 rounded-lg overflow-hidden border border-zinc-100">
+                <div className="h-16 w-24 rounded-lg relative overflow-hidden border border-zinc-100 group">
                   <Image
                     src={p.image || "/avatar-placeholder.png"}
                     alt={p.title}
@@ -673,6 +673,13 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                     height={112}
                     className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
                   />
+
+                  <button className="absolute w-6 items-center justify-center h-6 top-0 right-0 rounded-bl bg-white hidden group-hover:flex">
+                    <X
+                      className="size-4 text-black"
+                      onClick={() => deleteProject(p.id)}
+                    />
+                  </button>
                 </div>
               </div>
             ))}
