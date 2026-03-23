@@ -20,6 +20,7 @@ import { BillingInfoForm } from "./components/BillingInfo";
 
 interface PaymentCheckoutProps {
   selectedPlanId: string;
+  movie_id: string;
   selectedPlanName: string;
   onBack: () => void;
   onSuccess: (planId: string) => void;
@@ -28,6 +29,7 @@ interface PaymentCheckoutProps {
 type CheckoutStep = "checkout" | "processing" | "success" | "failure";
 
 export function PaymentCheckout({
+  movie_id,
   selectedPlanId,
   selectedPlanName,
   onBack,
@@ -186,6 +188,7 @@ export function PaymentCheckout({
 
       const order = await producerPlansAPI.createOrder({
         plan: selectedPrice?.id, // from selected price
+        movie_id: movie_id,
       });
 
       if (!order?.status) {
