@@ -106,7 +106,7 @@ export default function ProfilePhotoCard({
   const userType = initialProfile?.plan || "PRO";
 
   return (
-    <Card className="rounded-xl max-w-lg border border-zinc-200 shadow-sm sticky bg-white overflow-hidden">
+    <Card className="rounded-xl max-w-md min-w-xs border border-zinc-200 shadow-sm sticky bg-white overflow-hidden">
       <div
         className="absolute inset-0 opacity-[0.03] pointer-events-none"
         style={{

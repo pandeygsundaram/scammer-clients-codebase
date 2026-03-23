@@ -653,7 +653,7 @@ export default function TalentDatabase() {
   console.log("SELECTED TALENT", selectedTalent);
 
   return (
-    <div className="space-y-6 pr-4 min-w-6xl max-w-6xl mx-auto">
+    <div className="space-y-6 w-full min-w-0 overflow-x-hidden">
       {/* Header */}
       <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-linear-to-br from-white to-zinc-50/30">
         <div>
@@ -696,8 +696,8 @@ export default function TalentDatabase() {
             )}
 
             {/* First Row: Search, Cast Filter, Active Chats, Grid/List */}
-            <div className="flex gap-3 items-center">
-              <div className="flex-1 relative min-w-[250px]">
+            <div className="flex flex-wrap gap-3 items-center">
+              <div className="flex-1 relative min-w-0">
                 <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 {/* <Input
                   placeholder="Search by name or skills..."
@@ -762,7 +762,7 @@ export default function TalentDatabase() {
             </div>
 
             {/* Second Row: Department Filter Buttons (API driven) */}
-            <div className="flex gap-2 items-center overflow-x-auto pb-2 w-full">
+            <div className="flex gap-2 items-center overflow-x-auto pb-2 w-full min-w-0">
               <div className="flex items-center gap-2 pr-4 border-r border-zinc-300 shrink-0">
                 <span className="font-bold text-zinc-900 leading-none text-[20px]">
                   {filteredTalents.length.toLocaleString()}
@@ -795,7 +795,7 @@ export default function TalentDatabase() {
                 </span>
               )}
 
-              <div className="overflow-x-scroll flex items-center gap-2">
+              <div className="overflow-x-auto flex items-center gap-2 min-w-0">
                 {departments.map((dept) => (
                   <Button
                     key={dept.id}
@@ -823,7 +823,7 @@ export default function TalentDatabase() {
                   Roles:
                 </span>
 
-                <div className="w-5xl flex gap-3 items-center overflow-x-scroll">
+                <div className="flex gap-3 items-center overflow-x-auto">
                   {departments
                     .find((d) => d.id === filterDepartment)
                     ?.sub_departments.map((sub) => (

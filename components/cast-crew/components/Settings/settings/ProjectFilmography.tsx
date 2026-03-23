@@ -204,6 +204,8 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
     new Set(projects.map((p: any) => p.year).filter(Boolean)),
   ).sort((a, b) => Number(b) - Number(a));
 
+  console.log("role fdjkjfdjk", filteredProjects);
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-1 space-y-6">
       <Card className="w-full shadow-sm border-zinc-200 rounded-xl">
@@ -483,42 +485,6 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                     {" "}
                     <div className="space-y-2">
                       {" "}
-                      <Label>Status</Label>{" "}
-                      <Select
-                        value={formData.status}
-                        onValueChange={(value) =>
-                          setFormData({ ...formData, status: value })
-                        }
-                      >
-                        {" "}
-                        <SelectTrigger>
-                          {" "}
-                          <SelectValue placeholder="Select status" />{" "}
-                        </SelectTrigger>{" "}
-                        <SelectContent>
-                          {" "}
-                          <SelectItem value="development">
-                            Development
-                          </SelectItem>{" "}
-                          <SelectItem value="pre_production">
-                            {" "}
-                            Pre-Production{" "}
-                          </SelectItem>{" "}
-                          <SelectItem value="production">
-                            Production
-                          </SelectItem>{" "}
-                          <SelectItem value="post_production">
-                            {" "}
-                            Post-Production{" "}
-                          </SelectItem>{" "}
-                          <SelectItem value="released">
-                            Released
-                          </SelectItem>{" "}
-                        </SelectContent>{" "}
-                      </Select>{" "}
-                    </div>{" "}
-                    <div className="space-y-2">
-                      {" "}
                       <Label>Movie Link</Label>{" "}
                       <Input
                         placeholder="e.g. https://imdb.com/..."
@@ -618,7 +584,7 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
 
         {/* LIST */}
         <CardContent>
-          <div className="flex flex-col gap-4 mt-6">
+          {filteredProjects ? <div className="flex flex-col gap-4 mt-6">
             {filteredProjects.map((p: any) => (
               <div
                 key={p.id}
@@ -641,9 +607,9 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                     {p.title}
                   </h3>
                   <div className="flex flex-wrap font-semibold text-sm items-center gap-x-1">
-                    <p className="text-zinc-500">{p.projectType}</p>
-                    <span className="text-gray-500 text-sm">•</span>
                     <p className="text-zinc-500">{p.role}</p>
+                    <span className="text-gray-500 text-sm">•</span>
+                    <p className="text-zinc-500">{p.roleCategory}</p>
                   </div>
                 </div>
 
@@ -654,7 +620,7 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                       {p.productionHouse}
                     </span>
                     <span className="block text-[10px] text-zinc-400 font-bold uppercase tracking-wide mt-1">
-                      {p.status}
+                      {p.projectType}
                     </span>
 
                     <button className="flex items-center gap-1.5 mt-1.5 text-xs font-semibold text-[#007FFF] hover:text-[#0066CC] transition-colors group/link">
@@ -674,16 +640,16 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                     className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
                   />
 
-                  <button className="absolute w-6 items-center justify-center h-6 top-0 right-0 rounded-bl bg-white hidden group-hover:flex">
+                  <button className="absolute w-5 items-center justify-center h-5 top-0 right-0 rounded-bl bg-red-600/80 hidden group-hover:flex">
                     <X
-                      className="size-4 text-black"
+                      className="size-4 text-white"
                       onClick={() => deleteProject(p.id)}
                     />
                   </button>
                 </div>
               </div>
             ))}
-          </div>
+          </div> : <h1>No Projects</h1>}
         </CardContent>
       </Card>
     </div>
