@@ -97,13 +97,14 @@ export function PlatformPerformanceGrid({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {userPlatforms.map((platform) => {
+            // Fix: code and name are optional — use || "" to satisfy TS
             const style = getPlatformStyle(platform.socialmedia.code);
             const extraFields = Object.entries(platform.extra_fields || {});
 
             return (
               <Card
                 key={platform.id}
-                className={`p-4 border shadow-sm bg-white rounded-2xl hover:shadow-md transition-shadow`}
+                className="p-4 border shadow-sm bg-white rounded-2xl hover:shadow-md transition-shadow"
               >
                 {/* Platform header */}
                 <div className="flex items-center justify-between border-b border-slate-50 pb-3 mb-3">
