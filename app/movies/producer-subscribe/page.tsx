@@ -6,12 +6,13 @@ import ProjectSubscribe from "@/components/movies/ProjectSubscribe";
 export default async function ProducerSubscribe({
   searchParams,
 }: {
-  searchParams: { movie_id?: string };
+  searchParams: Promise<{ movie_id?: string }>;
 }) {
   const session = await auth();
   const user = session!.user;
 
-  const movieId = searchParams.movie_id;
+  const params = await searchParams;
+  const movieId = params.movie_id;
 
   return (
     <div className="flex min-h-screen text-gray-800">
