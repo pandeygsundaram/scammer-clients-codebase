@@ -119,7 +119,6 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
 
   const handleProjectClick = (project: any): void => {
     dispatch(clearSelectedMovie());
-    console.log("Hii");
     const fetchData = async () => {
       try {
         const data: any = await api.get(
@@ -142,7 +141,11 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
       }
     };
 
-    fetchData();
+    if (!project.active_movie_plans) {
+      router.push(`/movies/producer-subscribe?movie_id=${project.id}`);
+    } else {
+      fetchData();
+    }
   };
 
   return (

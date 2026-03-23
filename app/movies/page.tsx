@@ -29,6 +29,7 @@ export default async function MoviesPage() {
       display_picture: m.image ?? undefined,
       created_at: m.created ?? undefined,
       productionHouseName: m.productionHouseName ?? undefined,
+      active_movie_plans: m.active_movie_plans,
     })) || [];
 
   return (
