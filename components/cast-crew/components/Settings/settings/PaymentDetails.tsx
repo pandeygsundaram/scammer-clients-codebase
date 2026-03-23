@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Input } from "@/components/cast-crew/ui/input";
 import { Label } from "@/components/cast-crew/ui/label";
 import { Textarea } from "@/components/cast-crew/ui/textarea";
@@ -55,7 +55,14 @@ export const BUSINESS_TYPE_CHOICES = [
   { id: "sole_proprietorship", name: "Sole Proprietorship" },
 ];
 
-export function PaymentDetails() {
+export function PaymentDetails({
+  onRegisterSave,
+}: {
+  onRegisterSave?: (config: {
+    fn: () => Promise<void>;
+    isLoading: boolean;
+  }) => void;
+}) {
   const [paymentMode, setPaymentMode] = useState<
     "per-project" | "per-day" | "per-month"
   >("per-project");
@@ -306,7 +313,7 @@ export function PaymentDetails() {
   /* ===============================
      SUBMIT HANDLER
   ================================ */
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     const fd = new FormData();
 
     /* ---- BILL RATES ---- */
@@ -427,7 +434,30 @@ export function PaymentDetails() {
     if (res.id) {
       toast.success("Payment details updated successfully");
     }
-  };
+  }, [
+    projectAmount,
+    projectDays,
+    projectAllowance,
+    negotiableProject,
+    showPerDay,
+    perDayRate,
+    dayAllowance,
+    negotiableDay,
+    showPerMonth,
+    monthlyRate,
+    monthAllowance,
+    shootingDayTags,
+    internshipOpen,
+    form,
+    upiQrFile,
+    additionalRequirements,
+    showToDirector,
+    preferredBankTransfer,
+  ]);
+
+  useEffect(() => {
+    onRegisterSave?.({ fn: handleSubmit, isLoading: false });
+  }, [onRegisterSave, handleSubmit]);
 
   async function handleVisibility(val: string) {
     const fd = new FormData();
@@ -2072,9 +2102,9 @@ export function PaymentDetails() {
           </Card>
         </div>
       </div>
-      <Button className="col-span-1" onClick={handleSubmit}>
+      {/* <Button className="col-span-1" onClick={handleSubmit}>
         Save Payment Details
-      </Button>
+      </Button> */}
     </div>
   );
 }

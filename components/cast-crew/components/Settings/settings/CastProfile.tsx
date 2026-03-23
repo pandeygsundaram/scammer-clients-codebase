@@ -26,7 +26,6 @@ import {
   TextSearch,
 } from "lucide-react";
 import ProfilePhotoCard from "./profile/ProfilePhotoCard";
-import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 import type { CastProfileFormData } from "../../../lib/types/castProfile";
 
 import { initializeEmptyFormData } from "../../../lib/utils/formDataTransform.base";
@@ -325,10 +324,6 @@ export function CastProfile({
         <ProfilePhotoCard
           initialProfile={initialProfile}
           projects={projects.length}
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
-        <ProfileVisibilityCard
           formData={formData}
           onFormDataChange={handleFormDataChange}
         />

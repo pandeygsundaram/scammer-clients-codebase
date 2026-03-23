@@ -19,7 +19,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../ui/select";
-import { Plus, ExternalLink, Camera, Search, Filter, X } from "lucide-react";
+import {
+  Plus,
+  ExternalLink,
+  Camera,
+  Search,
+  Filter,
+  X,
+  FolderOpen,
+  BadgePlus,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -203,6 +212,8 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
   const availableYears = Array.from(
     new Set(projects.map((p: any) => p.year).filter(Boolean)),
   ).sort((a, b) => Number(b) - Number(a));
+
+  console.log("role fdjkjfdjk", filteredProjects);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-1 space-y-6">
@@ -483,42 +494,6 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                     {" "}
                     <div className="space-y-2">
                       {" "}
-                      <Label>Status</Label>{" "}
-                      <Select
-                        value={formData.status}
-                        onValueChange={(value) =>
-                          setFormData({ ...formData, status: value })
-                        }
-                      >
-                        {" "}
-                        <SelectTrigger>
-                          {" "}
-                          <SelectValue placeholder="Select status" />{" "}
-                        </SelectTrigger>{" "}
-                        <SelectContent>
-                          {" "}
-                          <SelectItem value="development">
-                            Development
-                          </SelectItem>{" "}
-                          <SelectItem value="pre_production">
-                            {" "}
-                            Pre-Production{" "}
-                          </SelectItem>{" "}
-                          <SelectItem value="production">
-                            Production
-                          </SelectItem>{" "}
-                          <SelectItem value="post_production">
-                            {" "}
-                            Post-Production{" "}
-                          </SelectItem>{" "}
-                          <SelectItem value="released">
-                            Released
-                          </SelectItem>{" "}
-                        </SelectContent>{" "}
-                      </Select>{" "}
-                    </div>{" "}
-                    <div className="space-y-2">
-                      {" "}
                       <Label>Movie Link</Label>{" "}
                       <Input
                         placeholder="e.g. https://imdb.com/..."
@@ -617,73 +592,102 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
         <Separator />
 
         {/* LIST */}
-        <CardContent>
-          <div className="flex flex-col gap-4 mt-6">
-            {filteredProjects.map((p: any) => (
-              <div
-                key={p.id}
-                className="group flex items-center p-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm hover:shadow-md transition-all"
-              >
-                {/* DATE */}
-                {/* <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100"> */}
-                <div className="flex flex-col items-center min-w-20 pr-5 pl-3 border-r border-zinc-100">
-                  <span className="text-[10px] text-center font-bold text-zinc-400 uppercase tracking-wider">
-                    {p.month}
-                  </span>
-                  <span className="text-2xl font-bold text-zinc-900 leading-none">
-                    {p.year}
-                  </span>
-                </div>
-
-                {/* INFO */}
-                <div className="flex-1 px-6">
-                  <h3 className="text-xl font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
-                    {p.title}
-                  </h3>
-                  <div className="flex flex-wrap font-semibold text-sm items-center gap-x-1">
-                    <p className="text-zinc-500">{p.projectType}</p>
-                    <span className="text-gray-500 text-sm">•</span>
-                    <p className="text-zinc-500">{p.role}</p>
+        <CardContent className="flex items-center justify-center">
+          {filteredProjects.length > 0 ? (
+            <div className="flex flex-col gap-4 mt-6">
+              {filteredProjects.map((p: any) => (
+                <div
+                  key={p.id}
+                  className="group flex items-center p-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm hover:shadow-md transition-all"
+                >
+                  {/* DATE */}
+                  {/* <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100"> */}
+                  <div className="flex flex-col items-center min-w-20 pr-5 pl-3 border-r border-zinc-100">
+                    <span className="text-[10px] text-center font-bold text-zinc-400 uppercase tracking-wider">
+                      {p.month}
+                    </span>
+                    <span className="text-2xl font-bold text-zinc-900 leading-none">
+                      {p.year}
+                    </span>
                   </div>
-                </div>
 
-                {/* META */}
-                <div className="flex items-center mr-6">
-                  <div className="text-right flex flex-col items-end">
-                    <span className="block text-sm font-bold text-zinc-900 leading-tight">
-                      {p.productionHouse}
-                    </span>
-                    <span className="block text-[10px] text-zinc-400 font-bold uppercase tracking-wide mt-1">
-                      {p.status}
-                    </span>
+                  {/* INFO */}
+                  <div className="flex-1 px-6">
+                    <h3 className="text-xl font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
+                      {p.title}
+                    </h3>
+                    <div className="flex flex-wrap font-semibold text-sm items-center gap-x-1">
+                      <p className="text-zinc-500">{p.role}</p>
+                      <span className="text-gray-500 text-sm">•</span>
+                      <p className="text-zinc-500">{p.roleCategory}</p>
+                    </div>
+                  </div>
 
-                    <button className="flex items-center gap-1.5 mt-1.5 text-xs font-semibold text-[#007FFF] hover:text-[#0066CC] transition-colors group/link">
-                      <span>Watch</span>
-                      <ExternalLink className="h-3 w-3 transition-transform group-hover/link:translate-x-0.5" />
+                  {/* META */}
+                  <div className="flex items-center mr-6">
+                    <div className="text-right flex flex-col items-end">
+                      <span className="block text-sm font-bold text-zinc-900 leading-tight">
+                        {p.productionHouse}
+                      </span>
+                      <span className="block text-[10px] text-zinc-400 font-bold uppercase tracking-wide mt-1">
+                        {p.projectType}
+                      </span>
+
+                      <button className="flex items-center gap-1.5 mt-1.5 text-xs font-semibold text-[#007FFF] hover:text-[#0066CC] transition-colors group/link">
+                        <span>Watch</span>
+                        <ExternalLink className="h-3 w-3 transition-transform group-hover/link:translate-x-0.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* IMAGE */}
+                  <div className="h-16 w-24 rounded-lg relative overflow-hidden border border-zinc-100 group">
+                    <Image
+                      src={p.image || "/avatar-placeholder.png"}
+                      alt={p.title}
+                      width={112}
+                      height={112}
+                      className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
+                    />
+
+                    <button className="absolute w-5 items-center justify-center h-5 top-0 right-0 rounded-bl bg-red-600/80 hidden group-hover:flex">
+                      <X
+                        className="size-4 text-white"
+                        onClick={() => deleteProject(p.id)}
+                      />
                     </button>
                   </div>
                 </div>
-
-                {/* IMAGE */}
-                <div className="h-16 w-24 rounded-lg relative overflow-hidden border border-zinc-100 group">
-                  <Image
-                    src={p.image || "/avatar-placeholder.png"}
-                    alt={p.title}
-                    width={112}
-                    height={112}
-                    className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-
-                  <button className="absolute w-6 items-center justify-center h-6 top-0 right-0 rounded-bl bg-white hidden group-hover:flex">
-                    <X
-                      className="size-4 text-black"
-                      onClick={() => deleteProject(p.id)}
-                    />
-                  </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center text-center py-14 animate-in fade-in zoom-in-95 duration-500">
+              {/* ICON */}
+              <div
+                className="relative mb-6"
+                onClick={() => setIsOpen((pre) => !pre)}
+              >
+                <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center">
+                  <FolderOpen className="w-10 h-10 text-[#007FFF]" />
                 </div>
+
+                {/* pulse ring */}
+                <div className="absolute inset-0 rounded-full border-2 border-blue-200 animate-ping opacity-30" />
+                <BadgePlus className="absolute -top-0 text-blue-500 -right-0" />
               </div>
-            ))}
-          </div>
+
+              {/* TITLE */}
+              <h2 className="text-xl font-semibold text-zinc-900 mb-2">
+                No Projects Yet
+              </h2>
+
+              {/* DESCRIPTION */}
+              <p className="text-sm text-zinc-500 max-w-sm mb-2 leading-relaxed">
+                Start building your portfolio by adding your first project.
+                Showcase your work and stand out.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

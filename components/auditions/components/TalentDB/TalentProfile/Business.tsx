@@ -333,7 +333,7 @@ export default function Business({ userData }: any) {
       </section>
 
       {/* Entourage & Logistics */}
-      {userData.logistics && (
+      {entourage.personalStaff.length > 0 && (
         <section id="entourage">
           <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
             Entourage & Logistics
