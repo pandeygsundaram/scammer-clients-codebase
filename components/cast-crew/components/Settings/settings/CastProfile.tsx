@@ -45,6 +45,7 @@ import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 import toast from "react-hot-toast";
 
 export function CastProfile({
+  projects,
   initialProfile,
   setInitialProfile,
   onRegisterSave,
@@ -52,6 +53,7 @@ export function CastProfile({
   initialProfile: ApiUserAccountResponse | null;
   onRegisterSave: (config: { fn: () => void; isLoading: boolean }) => void;
   setInitialProfile: any;
+  projects?: any;
 }) {
   const [isSaving, setIsSaving] = useState(false);
   const [profileMode, setProfileMode] = useState<
@@ -316,23 +318,13 @@ export function CastProfile({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-
-        {/* Save Button */}
-        {/* <div className="flex gap-4 pt-6 border-t border-zinc-200">
-          <Button
-            onClick={handleSubmit}
-            disabled={isSaving}
-            className="flex-1 h-11 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-            {isSaving ? "Saving..." : "Save Profile"}
-          </Button>
-        </div> */}
       </div>
 
       {/* Right Column - Profile Photo & Quick Info */}
       <div className="lg:col-span-1 flex flex-col gap-5">
         <ProfilePhotoCard
+          initialProfile={initialProfile}
+          projects={projects.length}
           formData={formData}
           onFormDataChange={handleFormDataChange}
         />

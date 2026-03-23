@@ -87,7 +87,7 @@ export function Settings() {
 
   return (
     <div
-      className={`space-y-6 ${inter.className} rounded-md mx-auto px-4 sm:px-6 lg:px-8 py-2 bg-zinc-50/50 min-h-screen`}
+      className={`space-y-6 ${inter.className} w-full py-2 bg-zinc-50/50 min-h-screen`}
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white border border-zinc-200 shadow-sm rounded-2xl p-6">
@@ -170,12 +170,14 @@ export function Settings() {
           >
             {profileType === "cast" ? (
               <CastProfile
+                projects={projects}
                 initialProfile={initialProfile}
                 setInitialProfile={setInitialProfile}
                 onRegisterSave={setSaveConfig}
               />
             ) : (
               <CrewProfile
+                projects={projects}
                 initialProfile={initialProfile}
                 setInitialProfile={setInitialProfile}
                 onRegisterSave={setSaveConfig}
