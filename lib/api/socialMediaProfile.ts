@@ -2,7 +2,7 @@
 
 import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL || "";
+const BASE = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -18,7 +18,7 @@ export interface City {
 
 export interface SocialMediaType {
   id: string;
-  name: string;
+  name: string;   // from socialmedia object inside platform results
   code: string;
 }
 
@@ -80,10 +80,11 @@ export async function getAgencyProfile(): Promise<AgencyProfile> {
 export async function updateAgencyProfile(
   payload: UpdateProfilePayload
 ): Promise<AgencyProfile> {
+  // Backend uses POST to update the profile (GET + POST only on this endpoint)
   const res = await apiRequest<{ data: AgencyProfile }>(
     `${BASE}/api/social-media/account/profile/`,
     {
-      method: "PUT",
+      method: "POST",
       body: JSON.stringify(payload),
     }
   );
@@ -162,10 +163,21 @@ export async function getCities(): Promise<City[]> {
 // ─── Available Social Media Platforms ────────────────────────────────────────
 
 export async function getAvailableSocialMedia(): Promise<SocialMediaType[]> {
-  const res = await apiRequest<{
-    data: { results: SocialMediaType[] };
-  }>(`${BASE}/api/social-media/platform-list/`, { method: "GET" });
-  return res.data.results;
+  // The user-platform list contains the socialmedia type objects we need for the dropdown.
+  // Extract unique platform types by socialmedia.id so the dropdown shows each type once.
+  const res = await apiRequest<{ data: { results: UserPlatform[] } }>(
+    `${BASE}/api/social-media/social-media-platform/`,
+    { method: "GET" }
+  );
+  const seen = new Set<string>();
+  const unique: SocialMediaType[] = [];
+  for (const p of res.data.results) {
+    if (p.socialmedia?.id && !seen.has(p.socialmedia.id)) {
+      seen.add(p.socialmedia.id);
+      unique.push(p.socialmedia);
+    }
+  }
+  return unique;
 }
 
 // ─── User Platform CRUD ───────────────────────────────────────────────────────
@@ -198,7 +210,7 @@ export async function updateUserPlatform(
   const res = await apiRequest<{ data: UserPlatform }>(
     `${BASE}/api/social-media/social-media-platform/${id}/`,
     {
-      method: "PUT",
+      method: "PATCH",
       body: JSON.stringify(payload),
     }
   );
