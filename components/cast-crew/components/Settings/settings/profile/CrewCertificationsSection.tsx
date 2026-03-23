@@ -88,27 +88,28 @@ export function CrewCertificationsSection({
         <div className="space-y-6">
           {/* -------- Professional Certifications -------- */}
           <div className="space-y-6">
-            <div className="flex flex-wrap gap-2">
-              {certifications.map((cert) => (
-                <span
-                  key={cert}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FEF3C7] text-[#D97706] rounded-xl text-sm font-medium"
-                >
-                  {cert}
-                  <button
-                    onClick={() => removeCertification(cert)}
-                    className="hover:text-[#B45309]"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 mt-6">
               <Label className="text-[#374151] text-sm font-semibold">
                 Professional Certifications
               </Label>
+              <div className="flex flex-wrap gap-2">
+                {certifications.map((cert) => (
+                  <div
+                    key={cert}
+                    className="inline-flex items-center pl-3 pr-2 py-1.5 my-1 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors"
+                  >
+                    <span className="font-medium text-zinc-900">
+                      {cert}
+                      <button
+                        onClick={() => removeCertification(cert)}
+                        className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  </div>
+                ))}
+              </div>
               <div className="flex gap-2">
                 <Input
                   value={newCertification}

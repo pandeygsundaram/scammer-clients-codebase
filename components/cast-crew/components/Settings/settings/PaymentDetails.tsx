@@ -472,7 +472,7 @@ export function PaymentDetails() {
                       handleVisibility(val);
                     }}
                   >
-                    <SelectTrigger className="h-8 w-35  border-zinc-200 text-xs font-medium focus:ring-[#007FFF]/10 focus:border-[#007FFF] shadow-sm">
+                    <SelectTrigger className="h-8 w-35 rounded-md border-zinc-200 text-xs font-medium focus:ring-[#007FFF]/10 focus:border-[#007FFF] shadow-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -552,10 +552,10 @@ export function PaymentDetails() {
                               if (paymentMode === "per-day")
                                 setPaymentMode("per-project");
                             }}
-                            className="absolute -top-2 -right-1.5  text-zinc-400 hover:text-red-500 rounded-full p-0.5 border border-zinc-200 shadow-sm transition-all z-10 hover:scale-110"
+                            className="absolute -top-2 -right-1.5  bg-white  text-zinc-400 hover:text-red-500 rounded-full p-0.5 border border-zinc-200 shadow-sm transition-all z-10 hover:scale-110"
                             title="Remove Per Day option"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-3 h-3 bg-white" />
                           </button>
                         </div>
                       ) : (
@@ -590,10 +590,10 @@ export function PaymentDetails() {
                               if (paymentMode === "per-month")
                                 setPaymentMode("per-project");
                             }}
-                            className="absolute -top-2 -right-1.5  text-zinc-400 hover:text-red-500 rounded-full p-0.5 border border-zinc-200 shadow-sm transition-all z-10 hover:scale-110"
+                            className="absolute bg-white -top-2 -right-1.5  text-zinc-400 hover:text-red-500 rounded-full p-0.5 border border-zinc-200 shadow-sm transition-all z-10 hover:scale-110"
                             title="Remove Per Month option"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-3 h-3 bg-white" />
                           </button>
                         </div>
                       ) : (
@@ -1099,7 +1099,7 @@ export function PaymentDetails() {
                             onClick={() => setInternshipOpen(true)}
                             className={`px-5 py-2 text-xs font-bold rounded-md transition-all shadow-sm ${
                               internshipOpen
-                                ? " text-[#007FFF] ring-1 ring-black/5"
+                                ? " text-[#007FFF] bg-white ring-1 ring-black/5"
                                 : "text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50 shadow-none"
                             }`}
                           >
@@ -1109,7 +1109,7 @@ export function PaymentDetails() {
                             onClick={() => setInternshipOpen(false)}
                             className={`px-5 py-2 text-xs font-bold rounded-md transition-all shadow-sm ${
                               !internshipOpen
-                                ? " text-zinc-900 ring-1 ring-black/5"
+                                ? " text-zinc-900 bg-white ring-1 ring-black/5"
                                 : "text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50 shadow-none"
                             }`}
                           >
@@ -1890,7 +1890,7 @@ export function PaymentDetails() {
                   </div>
 
                   {/* Divider */}
-                  <div className="col-span-1 md:col-span-2 border-t border-dashed border-gray-200 my-2"></div>
+                  <div className="col-span-1 md:col-span-2 border-t border-dashed border-gray-200"></div>
 
                   {/* Invoice Preferences (Merged) */}
                   <div className="space-y-2">
@@ -1938,7 +1938,7 @@ export function PaymentDetails() {
                     </Select>
                   </div>
 
-                  <div className="col-span-1 md:col-span-2 space-y-3">
+                  {/* <div className="col-span-1 md:col-span-2 space-y-3">
                     <Label className="text-zinc-900 font-semibold text-sm">
                       Payment Method Preferences
                     </Label>
@@ -1957,7 +1957,7 @@ export function PaymentDetails() {
                         </span>
                       </label>
                     </div>
-                  </div>
+                  </div> */}
                 </div>
               </div>
             )}
@@ -1966,104 +1966,111 @@ export function PaymentDetails() {
       </div>
 
       {/* Right Column - Summary & Tips */}
-      <div className="col-span-1 space-y-6">
-        <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm sticky top-6">
-          <div className="flex items-center gap-2 mb-4">
-            <IndianRupee className="w-5 h-5 text-[#4880FF]" />
-            <h3 className="text-[#111827] font-semibold text-base">
-              Payment Summary
+      <div className="col-span-1">
+        <div className="sticky top-6 space-y-6">
+          <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <IndianRupee className="w-5 h-5 text-[#4880FF]" />
+              <h3 className="text-[#111827] font-semibold text-base">
+                Payment Summary
+              </h3>
+            </div>
+            <div className="space-y-3">
+              <div className="p-3 bg-gradient-to-br from-[#4880FF] to-[#3D6FE6] rounded-lg text-white">
+                <p className="text-xs mb-1 opacity-90">Current Rate</p>
+                <p className="text-2xl font-bold">
+                  {paymentMode === "per-project" &&
+                    `₹${parseInt(projectAmount || "0").toLocaleString()}`}
+                  {paymentMode === "per-month" &&
+                    `₹${parseInt(monthlyRate || "0").toLocaleString()}/mo`}
+                  {paymentMode === "per-day" &&
+                    `₹${totalDayAmount.toLocaleString()}/day`}
+                </p>
+                <p className="text-xs mt-1 opacity-75">
+                  {paymentMode === "per-project" &&
+                    `${projectDays} days project`}
+                  {paymentMode === "per-month" && `Monthly Retainer`}
+                  {paymentMode === "per-day" && `Includes Daily Allowance`}
+                </p>
+              </div>
+              <div className="p-3 bg-[#F9FAFB] rounded-lg">
+                <p className="text-xs text-[#6B7280] mb-1">Negotiable</p>
+                <p className="text-sm font-semibold text-[#111827]">
+                  {paymentMode === "per-day"
+                    ? negotiableDay
+                      ? "Yes"
+                      : "No"
+                    : negotiableProject
+                      ? "Yes"
+                      : "No"}
+                </p>
+              </div>
+              <div className="p-3 bg-[#F9FAFB] rounded-lg">
+                <p className="text-xs text-[#6B7280] mb-1">Show to Director</p>
+                <p className="text-sm font-semibold text-[#111827]">
+                  {showToDirector ? "Visible" : "Hidden"}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-[#E5E7EB]">
+              <div className="flex items-center justify-between text-sm mb-2">
+                <span className="text-[#6B7280]">Profile Completion</span>
+                <span className="text-[#10B981] font-medium">85%</span>
+              </div>
+              <div className="w-full bg-[#E5E7EB] rounded-full h-2">
+                <div
+                  className="bg-[#10B981] h-2 rounded-full"
+                  style={{ width: "85%" }}
+                ></div>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm  sticky top-32">
+            <h3 className="text-[#111827] font-semibold text-sm mb-3">
+              💡 Payment Tips
             </h3>
-          </div>
-          <div className="space-y-3">
-            <div className="p-3 bg-gradient-to-br from-[#4880FF] to-[#3D6FE6] rounded-lg text-white">
-              <p className="text-xs mb-1 opacity-90">Current Rate</p>
-              <p className="text-2xl font-bold">
-                {paymentMode === "per-project" &&
-                  `₹${parseInt(projectAmount || "0").toLocaleString()}`}
-                {paymentMode === "per-month" &&
-                  `₹${parseInt(monthlyRate || "0").toLocaleString()}/mo`}
-                {paymentMode === "per-day" &&
-                  `₹${totalDayAmount.toLocaleString()}/day`}
-              </p>
-              <p className="text-xs mt-1 opacity-75">
-                {paymentMode === "per-project" && `${projectDays} days project`}
-                {paymentMode === "per-month" && `Monthly Retainer`}
-                {paymentMode === "per-day" && `Includes Daily Allowance`}
-              </p>
-            </div>
-            <div className="p-3 bg-[#F9FAFB] rounded-lg">
-              <p className="text-xs text-[#6B7280] mb-1">Negotiable</p>
-              <p className="text-sm font-semibold text-[#111827]">
-                {paymentMode === "per-day"
-                  ? negotiableDay
-                    ? "Yes"
-                    : "No"
-                  : negotiableProject
-                    ? "Yes"
-                    : "No"}
-              </p>
-            </div>
-            <div className="p-3 bg-[#F9FAFB] rounded-lg">
-              <p className="text-xs text-[#6B7280] mb-1">Show to Director</p>
-              <p className="text-sm font-semibold text-[#111827]">
-                {showToDirector ? "Visible" : "Hidden"}
-              </p>
-            </div>
-          </div>
+            <ul className="space-y-2 text-xs text-[#6B7280]">
+              <li className="flex gap-2">
+                <span className="text-[#4880FF]">•</span>
+                <span>Set clear payment structures to avoid confusion</span>
+              </li>
+              <li className="flex gap-2">
+                <span>
+                  Use &quot;Show to director&quot; to control rate visibility
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-[#4880FF]">•</span>
+                <span>
+                  Negotiate rates based on project budget and duration
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-[#4880FF]">•</span>
+                <span>Add shooting day specifics to clarify requirements</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-[#4880FF]">•</span>
+                <span>
+                  Keep bank and UPI details updated for quick payments
+                </span>
+              </li>
+            </ul>
+          </Card>
 
-          <div className="mt-4 pt-4 border-t border-[#E5E7EB]">
-            <div className="flex items-center justify-between text-sm mb-2">
-              <span className="text-[#6B7280]">Profile Completion</span>
-              <span className="text-[#10B981] font-medium">85%</span>
-            </div>
-            <div className="w-full bg-[#E5E7EB] rounded-full h-2">
-              <div
-                className="bg-[#10B981] h-2 rounded-full"
-                style={{ width: "85%" }}
-              ></div>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm">
-          <h3 className="text-[#111827] font-semibold text-sm mb-3">
-            💡 Payment Tips
-          </h3>
-          <ul className="space-y-2 text-xs text-[#6B7280]">
-            <li className="flex gap-2">
-              <span className="text-[#4880FF]">•</span>
-              <span>Set clear payment structures to avoid confusion</span>
-            </li>
-            <li className="flex gap-2">
-              <span>
-                Use &quot;Show to director&quot; to control rate visibility
-              </span>
-            </li>
-            <li className="flex gap-2">
-              <span className="text-[#4880FF]">•</span>
-              <span>Negotiate rates based on project budget and duration</span>
-            </li>
-            <li className="flex gap-2">
-              <span className="text-[#4880FF]">•</span>
-              <span>Add shooting day specifics to clarify requirements</span>
-            </li>
-            <li className="flex gap-2">
-              <span className="text-[#4880FF]">•</span>
-              <span>Keep bank and UPI details updated for quick payments</span>
-            </li>
-          </ul>
-        </Card>
-
-        <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm">
-          <h3 className="text-[#111827] font-semibold text-sm mb-3">
-            🔒 Security Notice
-          </h3>
-          <p className="text-xs text-[#6B7280] leading-relaxed">
-            Your financial information is encrypted using bank-grade security.
-            Payment details are only shared with production houses you
-            explicitly approve after contract verification.
-          </p>
-        </Card>
+          <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm  sticky top-6">
+            <h3 className="text-[#111827] font-semibold text-sm mb-3">
+              🔒 Security Notice
+            </h3>
+            <p className="text-xs text-[#6B7280] leading-relaxed">
+              Your financial information is encrypted using bank-grade security.
+              Payment details are only shared with production houses you
+              explicitly approve after contract verification.
+            </p>
+          </Card>
+        </div>
       </div>
       <Button className="col-span-1" onClick={handleSubmit}>
         Save Payment Details
