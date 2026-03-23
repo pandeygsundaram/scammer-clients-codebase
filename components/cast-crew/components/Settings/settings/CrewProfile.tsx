@@ -48,6 +48,7 @@ import { DocumentsSection } from "./profile/DocumentSection";
 import { CastProfileFormData } from "@/components/cast-crew/lib/types/castProfile";
 
 export function CrewProfile({
+  projects,
   initialProfile,
   setInitialProfile,
   onRegisterSave,
@@ -55,6 +56,7 @@ export function CrewProfile({
   initialProfile: ApiUserAccountResponse | null;
   onRegisterSave: (config: { fn: () => void; isLoading: boolean }) => void;
   setInitialProfile: any;
+  projects?: any;
 }) {
   const [profileMode, setProfileMode] = useState<
     "onboarding" | "upload" | "view"
@@ -341,6 +343,8 @@ export function CrewProfile({
       {/* Right Column - Profile Photo & Quick Info */}
       <div className="lg:col-span-1 flex flex-col gap-5">
         <ProfilePhotoCard
+          initialProfile={initialProfile}
+          projects={projects.length}
           formData={formData}
           onFormDataChange={handleFormDataChange}
         />
