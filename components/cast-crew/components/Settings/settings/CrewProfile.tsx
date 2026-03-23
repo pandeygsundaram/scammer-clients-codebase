@@ -13,7 +13,6 @@ import { LanguagesSection } from "./profile/LanguagesSection";
 import { UnionMembershipSection } from "./profile/UnionMembership";
 import { SocialLinksSection } from "./profile/SocialLinksSection";
 import ProfilePhotoCard from "./profile/ProfilePhotoCard";
-import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 
 // Crew-specific sections
 import { CrewTechnicalSkillsSection } from "./profile/CrewTechnicalSkillsSection";
@@ -345,10 +344,6 @@ export function CrewProfile({
         <ProfilePhotoCard
           initialProfile={initialProfile}
           projects={projects.length}
-          formData={formData}
-          onFormDataChange={handleFormDataChange}
-        />
-        <ProfileVisibilityCard
           formData={formData}
           onFormDataChange={handleFormDataChange}
         />

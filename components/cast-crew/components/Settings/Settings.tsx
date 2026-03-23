@@ -200,7 +200,7 @@ export function Settings() {
             value="payment"
             className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300"
           >
-            <PaymentDetails />
+            <PaymentDetails onRegisterSave={setSaveConfig} />
           </TabsContent>
 
           <TabsContent

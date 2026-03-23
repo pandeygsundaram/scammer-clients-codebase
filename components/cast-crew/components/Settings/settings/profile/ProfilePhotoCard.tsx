@@ -106,7 +106,7 @@ export default function ProfilePhotoCard({
   const userType = initialProfile?.plan || "PRO";
 
   return (
-    <Card className="rounded-xl max-w-lg border border-zinc-200 shadow-sm sticky bg-white overflow-hidden">
+    <Card className="rounded-xl max-w-sm min-w-xs border border-zinc-200 shadow-sm sticky bg-white overflow-hidden">
       <div
         className="absolute inset-0 opacity-[0.03] pointer-events-none"
         style={{
@@ -162,9 +162,10 @@ export default function ProfilePhotoCard({
 
         {/* Upload */}
         {profileMode === "upload" && (
-          <div className="p-6 flex flex-col items-center animate-in slide-in-from-right duration-300">
+          <div className="w-full max-w-sm min-w-xs bg-white rounded-2xl shadow-md border border-gray-100 p-8 flex flex-col items-center text-center">
+            {/* FILE INPUT */}
             <input
-              key={profileMode} // 🔑 forces re-mount
+              key={profileMode}
               type="file"
               accept="image/png,image/jpeg"
               className="hidden"
@@ -172,39 +173,58 @@ export default function ProfilePhotoCard({
               onChange={handleFileChange}
             />
 
+            {/* UPLOAD CIRCLE */}
             <div
-              className="w-full aspect-square max-w-[200px] rounded-full border-2 border-dashed border-[#007FFF] bg-blue-50/30 flex flex-col items-center justify-center mb-6 cursor-pointer"
               onClick={() =>
                 document.getElementById("profile-photo-input")?.click()
               }
+              className="relative w-40 h-40 rounded-full border-2 border-dashed border-gray-300 flex items-center justify-center cursor-pointer mb-6"
             >
-              <Upload className="w-10 h-10 text-[#007FFF] mb-2" />
-              <span className="text-xs font-bold text-[#007FFF]">
-                Upload Headshot
-              </span>
-              <span className="text-[10px] text-zinc-400">
-                JPG / PNG • Max 5MB
-              </span>
+              <div className="flex flex-col items-center text-gray-400">
+                <Camera className="w-6 h-6 mb-1" />
+                <span className="text-xs font-semibold tracking-wide">
+                  Upload
+                </span>
+              </div>
+
+              {/* PLUS BUTTON */}
+              <div className="absolute bottom-0.5 right-0.5 w-10 h-10 rounded-full bg-[#1D7AE2] flex items-center justify-center shadow-md border-2 border-white">
+                <span className="text-white text-xl leading-none">+</span>
+              </div>
             </div>
 
-            <Button
+            {/* TEXT CONTENT */}
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">
+              Welcome, Name!
+            </h2>
+
+            <p className="text-gray-500 text-sm mb-4 leading-relaxed">
+              Complete your profile to increase your visibility.
+            </p>
+
+            <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+              A professional headshot is your first impression. Make it count!
+            </p>
+
+            {/* CTA BUTTON */}
+            <button
               onClick={handleSave}
               disabled={!selectedFile || isUploading}
-              className="w-full h-11 bg-[#007FFF] text-white rounded-xl"
+              className="w-full h-12 bg-[#1D7AE2] text-white rounded-xl font-semibold shadow-md hover:bg-[#1669C1] transition disabled:opacity-50"
             >
-              {isUploading ? "Uploading..." : "Save & Continue"}
-            </Button>
+              {isUploading ? "Uploading..." : "Complete Profile Setup"}
+            </button>
 
-            <Button
-              variant="ghost"
+            {/* BACK BUTTON */}
+            <button
               onClick={() => {
                 if (!profilePhoto) setProfileMode("onboarding");
                 else setProfileMode("view");
               }}
-              className="mt-3"
+              className="mt-4 text-sm text-gray-500 hover:text-gray-700"
             >
               Back
-            </Button>
+            </button>
           </div>
         )}
 
