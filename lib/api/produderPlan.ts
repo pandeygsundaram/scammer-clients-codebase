@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, getAuthToken } from './config';
+import { API_ENDPOINTS, getAuthToken } from "./config";
 
 export interface ProducerPlan {
   data: Plan;
@@ -44,6 +44,7 @@ export interface Limit {
 
 export interface CreateOrderPayload {
   plan: string;
+  movie_id: string;
 }
 
 export interface SaveBillingAddressPayload {
@@ -62,23 +63,27 @@ export interface VerifyPaymentPayload {
 }
 
 export const producerPlansAPI = {
-
   // Get all Plans
   getAll: async (category: string): Promise<ProducerPlan> => {
     const token = await getAuthToken();
 
-    const response = await fetch(`${API_ENDPOINTS.producerPlan.getAll}?category=${category}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
+    const response = await fetch(
+      `${API_ENDPOINTS.producerPlan.getAll}?category=${category}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       },
-    });
+    );
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.log('❌ Error response:', errorText);
-      throw new Error(`Failed to fetch Plans: ${response.status} ${response.statusText}`);
+      console.log("❌ Error response:", errorText);
+      throw new Error(
+        `Failed to fetch Plans: ${response.status} ${response.statusText}`,
+      );
     }
 
     const data: ProducerPlan = await response.json();
@@ -88,28 +93,38 @@ export const producerPlansAPI = {
   async saveBillingAddress(payload: SaveBillingAddressPayload) {
     try {
       const token = await getAuthToken();
-      console.log('📡 Save Billing Address payload:', payload);
+      console.log("📡 Save Billing Address payload:", payload);
 
-      const response = await fetch(API_ENDPOINTS.producerPlan.saveBillingAddress, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
+      const response = await fetch(
+        API_ENDPOINTS.producerPlan.saveBillingAddress,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
+      );
 
       if (!response.ok) {
         let errorData: any = {};
-        try { errorData = await response.json(); } catch { }
-        console.log(`❌ Save Billing Address error (${response.status}):`, JSON.stringify(errorData, null, 2));
-        throw new Error(`Failed to Save Billing Address: ${response.status} ${response.statusText}`);
+        try {
+          errorData = await response.json();
+        } catch {}
+        console.log(
+          `❌ Save Billing Address error (${response.status}):`,
+          JSON.stringify(errorData, null, 2),
+        );
+        throw new Error(
+          `Failed to Save Billing Address: ${response.status} ${response.statusText}`,
+        );
       }
 
       const data = await response.json();
       return data;
     } catch (error: any) {
-      console.error('❌ Error saving billing address:', error);
+      console.error("❌ Error saving billing address:", error);
       throw error;
     }
   },
@@ -117,28 +132,38 @@ export const producerPlansAPI = {
   async createOrder(payload: CreateOrderPayload) {
     try {
       const token = await getAuthToken();
-      console.log('📡 Creating subscription plan with payload:', payload);
+      console.log("📡 Creating subscription plan with payload:", payload);
 
-      const response = await fetch(API_ENDPOINTS.producerPlan.producerSubscribe, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
+      const response = await fetch(
+        API_ENDPOINTS.producerPlan.producerSubscribe,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
+      );
 
       if (!response.ok) {
         let errorData: any = {};
-        try { errorData = await response.json(); } catch { }
-        console.log(`❌ Create billboard error (${response.status}):`, JSON.stringify(errorData, null, 2));
-        throw new Error(`Failed to Subscribe Plan: ${response.status} ${response.statusText}`);
+        try {
+          errorData = await response.json();
+        } catch {}
+        console.log(
+          `❌ Create billboard error (${response.status}):`,
+          JSON.stringify(errorData, null, 2),
+        );
+        throw new Error(
+          `Failed to Subscribe Plan: ${response.status} ${response.statusText}`,
+        );
       }
 
       const data = await response.json();
       return data;
     } catch (error: any) {
-      console.error('❌ Error subscribing to plan:', error);
+      console.error("❌ Error subscribing to plan:", error);
       throw error;
     }
   },
@@ -146,31 +171,36 @@ export const producerPlansAPI = {
   async verifyProducerPlanPayment(payload: VerifyPaymentPayload) {
     try {
       const token = await getAuthToken();
-      console.log('📡 Verifying producer plan payment:', payload);
+      console.log("📡 Verifying producer plan payment:", payload);
 
       const response = await fetch(API_ENDPOINTS.producerPlan.verifyPayment, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
         },
         body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         let errorData: any = {};
-        try { errorData = await response.json(); } catch { }
-        console.log(`❌ Verify payment error (${response.status}):`, JSON.stringify(errorData, null, 2));
-        throw new Error(`Failed to Verify Payment: ${response.status} ${response.statusText}`);
+        try {
+          errorData = await response.json();
+        } catch {}
+        console.log(
+          `❌ Verify payment error (${response.status}):`,
+          JSON.stringify(errorData, null, 2),
+        );
+        throw new Error(
+          `Failed to Verify Payment: ${response.status} ${response.statusText}`,
+        );
       }
 
       const data = await response.json();
       return data;
     } catch (error: any) {
-      console.error('❌ Error subscribing to plan:', error);
+      console.error("❌ Error subscribing to plan:", error);
       throw error;
     }
   },
-
-
 };

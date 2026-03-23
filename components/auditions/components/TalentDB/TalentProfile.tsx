@@ -530,7 +530,7 @@ export default function TalentProfile({
 
         {/* Fixed Footer */}
         <div className="flex gap-3 p-3 border-t border-zinc-200 bg-white shrink-0 z-20 overflow-x-auto">
-          <Button
+          {/* <Button
             className="flex-1 h-10 text-base font-semibold bg-[#007FFF] hover:bg-[#0066CC] text-white min-w-[140px] text-[14px]"
             onClick={() => {
               toast.success(
@@ -539,7 +539,7 @@ export default function TalentProfile({
             }}
           >
             Budget List
-          </Button>
+          </Button> */}
           <Button
             variant="outline"
             className="flex-1 h-10 text-base font-semibold border-zinc-300 hover:bg-zinc-50 whitespace-nowrap text-[14px]"
