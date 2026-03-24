@@ -1,4 +1,4 @@
-// types/transitMedia.ts - COMPLETE WITH AGENCY PROFILE TYPES
+// types/transitMedia.ts
 
 // ============================================
 // TRANSIT AGENCY PROFILE TYPES
@@ -121,7 +121,7 @@ export interface TransitModesResponse {
 }
 
 // ============================================
-// LOCATION TYPES (Extended for compatibility)
+// LOCATION TYPES
 // ============================================
 
 export interface CitiesResponse {
@@ -203,6 +203,31 @@ export interface TransitManagementListResponse {
 }
 
 // ============================================
+// RAW API AD FORMAT SHAPE
+// The backend returns these fields — different from the frontend CreateAdFormatPayload.
+// cost_per_day is a string, discount is split into vehicle/days, dimension is an object.
+// ============================================
+
+export interface ApiAdFormat {
+  id: string;
+  vehicle_detail: string;
+  name: string;
+  description: string;
+  material_specification: string;
+  cost_per_day: string;           // string, not number
+  installation: string | null;
+  maintenance: string | null;
+  tax: string;                    // GST %
+  images: string[];
+  dimension: Record<string, string | number> | null;
+  vehicle_data: Array<{ id: number; label: string; value: string }>;
+  discount: {
+    vehicle: Array<{ id: string; min_qty: number; max_qty: number; discount: string; type: string }>;
+    days:    Array<{ id: string; min_qty: number; max_qty: number; discount: string; type: string }>;
+  };
+}
+
+// ============================================
 // AD FORMAT TYPES (Frontend)
 // ============================================
 
@@ -272,16 +297,32 @@ export interface CreateAdFormatPayload {
 
 export interface AdFormatResponse {
   message: string;
-  data: TransitAdFormat;
+  // API returns the full array of formats for the vehicle on create
+  data: ApiAdFormat | ApiAdFormat[];
 }
 
 export interface AdFormatsListResponse {
   status: boolean;
-  data: TransitAdFormat[];
+  // GET /fetch/ad-formats/ returns array directly
+  data: ApiAdFormat[];
 }
 
 // ============================================
-// ROUTE TYPES - FIXED WITH UNDERSCORES
+// RAW API ROUTE SHAPE
+// Backend uses route_name / coverage_area / waypoint — different from frontend names.
+// ============================================
+
+export interface ApiRoute {
+  id: string;
+  type: string;
+  route_name: string;       // backend field name
+  coverage_area: string;    // backend field name
+  waypoint: string[];       // backend field name
+  is_active: boolean;
+}
+
+// ============================================
+// ROUTE TYPES
 // ============================================
 
 export type RouteType = 'point_to_point' | 'radius_area' | 'city_circuit' | 'entire_network';
@@ -310,12 +351,26 @@ export interface CreateRoutePayload {
 
 export interface RouteResponse {
   message: string;
-  data: TransitRoute;
+  data: ApiRoute | ApiRoute[];
 }
 
 export interface RoutesListResponse {
   status: boolean;
-  data: TransitRoute[];
+  // GET /fetch/route-details/ returns array directly
+  data: ApiRoute[];
+}
+
+// ============================================
+// RAW API SCHEDULE SHAPE
+// ============================================
+
+export interface ApiSchedule {
+  id: string;
+  start_time: string;
+  end_time: string;
+  daily_trips: number;
+  operating_days: string;
+  is_active: boolean;
 }
 
 // ============================================
@@ -344,7 +399,13 @@ export interface CreateSchedulePayload {
 
 export interface ScheduleResponse {
   message: string;
-  data: OperatingSchedule;
+  // POST returns array
+  data: ApiSchedule | ApiSchedule[] | OperatingSchedule;
+}
+
+export interface ScheduleListResponse {
+  status: boolean;
+  data: ApiSchedule[];
 }
 
 // ============================================
@@ -579,7 +640,7 @@ export function isTransitAgencyProfile(obj: any): obj is TransitAgencyProfile {
 }
 
 // ============================================
-// CONSTANTS - FIXED WITH UNDERSCORES
+// CONSTANTS
 // ============================================
 
 export const ROUTE_TYPES: Array<{ value: RouteType; label: string }> = [
@@ -602,7 +663,7 @@ export const OPERATING_DAYS_OPTIONS: Array<{ value: string; label: string }> = [
 ];
 
 // ============================================
-// DEFAULT VALUES - FIXED
+// DEFAULT VALUES
 // ============================================
 
 export const DEFAULT_SCHEDULE: CreateSchedulePayload = {
@@ -614,8 +675,8 @@ export const DEFAULT_SCHEDULE: CreateSchedulePayload = {
 };
 
 export const DEFAULT_BULK_DISCOUNT_TIERS: BulkDiscountTier[] = [
-  { id: '1', min_qty: 1, max_qty: 49, discount: 0 },
-  { id: '2', min_qty: 50, max_qty: 99, discount: 10 },
+  { id: '1', min_qty: 1,   max_qty: 49,  discount: 0 },
+  { id: '2', min_qty: 50,  max_qty: 99,  discount: 10 },
   { id: '3', min_qty: 100, max_qty: 149, discount: 15 },
   { id: '4', min_qty: 150, max_qty: 199, discount: 20 },
   { id: '5', min_qty: 200, max_qty: 499, discount: 25 },
@@ -623,10 +684,10 @@ export const DEFAULT_BULK_DISCOUNT_TIERS: BulkDiscountTier[] = [
 ];
 
 export const DEFAULT_DURATION_DISCOUNT_TIERS: DurationDiscountTier[] = [
-  { id: '1', min_days: 15, max_days: 29, discount: 0 },
-  { id: '2', min_days: 30, max_days: 59, discount: 0 },
-  { id: '3', min_days: 60, max_days: 89, discount: 5 },
-  { id: '4', min_days: 90, max_days: 179, discount: 8 },
+  { id: '1', min_days: 15,  max_days: 29,  discount: 0 },
+  { id: '2', min_days: 30,  max_days: 59,  discount: 0 },
+  { id: '3', min_days: 60,  max_days: 89,  discount: 5 },
+  { id: '4', min_days: 90,  max_days: 179, discount: 8 },
   { id: '5', min_days: 180, max_days: null, discount: 12 },
 ];
 
@@ -643,9 +704,6 @@ export const DEFAULT_TRANSIT_AGENCY_DATA: TransitAgencyDetailsData = {
 // HELPER FUNCTIONS
 // ============================================
 
-/**
- * Convert TransitAgencyProfile from API to TransitAgencyDetailsData for forms
- */
 export function convertProfileToDetailsData(profile: TransitAgencyProfile): TransitAgencyDetailsData {
   return {
     agencyName: profile.name,
@@ -657,9 +715,6 @@ export function convertProfileToDetailsData(profile: TransitAgencyProfile): Tran
   };
 }
 
-/**
- * Convert TransitAgencyDetailsData from form to UpdateTransitProfilePayload for API
- */
 export function convertDetailsDataToPayload(
   data: TransitAgencyDetailsData
 ): UpdateTransitProfilePayload {
@@ -673,42 +728,24 @@ export function convertDetailsDataToPayload(
   };
 }
 
-/**
- * Validate agency profile data
- */
 export function validateAgencyProfile(data: TransitAgencyDetailsData): FormValidationResult {
   const errors: ValidationError[] = [];
 
   if (!data.agencyName || data.agencyName.trim() === '') {
-    errors.push({
-      field: 'agencyName',
-      message: 'Agency name is required',
-    });
+    errors.push({ field: 'agencyName', message: 'Agency name is required' });
   }
 
   if (data.gstRate < 0 || data.gstRate > 100) {
-    errors.push({
-      field: 'gstRate',
-      message: 'GST rate must be between 0 and 100',
-    });
+    errors.push({ field: 'gstRate', message: 'GST rate must be between 0 and 100' });
   }
 
   if (data.cities.length === 0) {
-    errors.push({
-      field: 'cities',
-      message: 'At least one city must be selected',
-    });
+    errors.push({ field: 'cities', message: 'At least one city must be selected' });
   }
 
-  return {
-    isValid: errors.length === 0,
-    errors,
-  };
+  return { isValid: errors.length === 0, errors };
 }
 
-/**
- * Format city names for display
- */
 export function formatCityNames(cities: City[]): string {
   if (cities.length === 0) return 'No cities selected';
   if (cities.length === 1) return cities[0].name;
@@ -716,9 +753,6 @@ export function formatCityNames(cities: City[]): string {
   return `${cities[0].name}, ${cities[1].name} and ${cities.length - 2} more`;
 }
 
-/**
- * Calculate total coverage area from cities
- */
 export function calculateCoverageArea(cities: City[]): string {
   const count = cities.length;
   if (count === 0) return 'No coverage';

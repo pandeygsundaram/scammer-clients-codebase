@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Package } from '@/types/package';
 import {
-  getPlatformList,
   getPackageList,
   createSocialMediaPackage,
   updateSocialMediaPackage,
@@ -14,6 +13,8 @@ import {
   transformPackageToPayload,
   transformResponseToPackage,
 } from '@/lib/transformers/package-transformer';
+
+const BASE = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || '';
 
 interface UseSocialMediaPackagesReturn {
   packages: Package[];
@@ -26,6 +27,53 @@ interface UseSocialMediaPackagesReturn {
   deletePackage: (id: string) => Promise<void>;
 }
 
+/**
+ * Fetch platform catalogue for the package transformer.
+ *
+ * The /api/social-media/social-media-ad/ endpoint expects the USER-PLATFORM
+ * INSTANCE id (the top-level "id" from social-media-platform results) — NOT
+ * the nested socialmedia type id.
+ *
+ * Confirmed from working Postman payload:
+ *   YouTube → "fce59bd3-..." (= up.id, the instance)
+ *   Meta    → "6aef6bb5-..." (= up.id, the instance)
+ *
+ * We deduplicate by socialmedia.code so each platform type appears once,
+ * and map platform_code → instance id for the transformer.
+ */
+async function fetchPlatformCatalogue(token: string): Promise<Platform[]> {
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+  const res = await fetch(`${BASE}/api/social-media/social-media-platform/`, { headers });
+  if (!res.ok) throw new Error(`Failed to fetch platform types: ${res.status}`);
+
+  const json = await res.json();
+  const userPlatforms: Array<{
+    id: string;                                         // INSTANCE id — what API wants
+    socialmedia: { id: string; name: string; code: string };
+  }> = json?.data?.results ?? [];
+
+  // Deduplicate by socialmedia.code — keep first instance per platform type.
+  // Use up.id (instance id) because that is what social-media-ad expects.
+  const seen = new Set<string>();
+  const unique: Platform[] = [];
+  for (const up of userPlatforms) {
+    const code = up.socialmedia?.code?.toLowerCase();
+    if (code && !seen.has(code)) {
+      seen.add(code);
+      unique.push({
+        id: up.id,                        // ← USER-PLATFORM INSTANCE id (what API wants)
+        platform_name: up.socialmedia.name,
+        platform_code: up.socialmedia.code,
+        extra_fields: {},
+      });
+    }
+  }
+
+  console.log('✅ Platform catalogue (instance IDs):', unique.map(p => `${p.platform_code}:${p.id}`));
+  return unique;
+}
+
 export function useSocialMediaPackages(): UseSocialMediaPackagesReturn {
   const [packages, setPackages] = useState<Package[]>([]);
   const [platforms, setPlatforms] = useState<Platform[]>([]);
@@ -33,24 +81,20 @@ export function useSocialMediaPackages(): UseSocialMediaPackagesReturn {
   const [error, setError] = useState<Error | null>(null);
   const [platformsLoaded, setPlatformsLoaded] = useState(false);
 
-  // Fetch platforms
+  const getToken = (): string => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('cineartery_auth_token') || '';
+    }
+    return '';
+  };
+
   const fetchPlatforms = useCallback(async () => {
     try {
-      console.log('🔄 Fetching platforms...');
-      const response = await getPlatformList();
-      
-      console.log('📦 Platform API Response:', response);
-      
-      if (response.status && response.data.results) {
-        setPlatforms(response.data.results);
-        setPlatformsLoaded(true);
-        console.log('✅ Platforms loaded:', response.data.results.length, response.data.results);
-        return response.data.results;
-      } else {
-        console.warn('⚠️ Platform response invalid:', response);
-        setPlatformsLoaded(false);
-        return [];
-      }
+      const token = getToken();
+      const results = await fetchPlatformCatalogue(token);
+      setPlatforms(results);
+      setPlatformsLoaded(results.length > 0);
+      return results;
     } catch (err) {
       console.error('❌ Error fetching platforms:', err);
       setPlatformsLoaded(false);
@@ -59,21 +103,14 @@ export function useSocialMediaPackages(): UseSocialMediaPackagesReturn {
     }
   }, []);
 
-  // Fetch packages
   const fetchPackages = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-
-      console.log('🔄 Fetching packages...');
       const response = await getPackageList();
-      
-      console.log('📦 Package API Response:', response);
-
       if (response.status && response.data.results) {
         const transformedPackages = response.data.results.map(transformResponseToPackage);
         setPackages(transformedPackages);
-        console.log('✅ Packages loaded:', transformedPackages.length);
       }
     } catch (err) {
       console.error('❌ Error fetching packages:', err);
@@ -84,127 +121,62 @@ export function useSocialMediaPackages(): UseSocialMediaPackagesReturn {
     }
   }, []);
 
-  // Create package
-  const createPackage = useCallback(
-    async (pkg: Omit<Package, 'id' | 'createdAt' | 'updatedAt'>) => {
-      try {
-        console.log('🔄 Creating package...', pkg);
-        console.log('📊 Current platforms state:', platforms);
-        console.log('📊 Platforms loaded:', platformsLoaded);
-        
-        setIsLoading(true);
-        setError(null);
+  const ensurePlatforms = useCallback(async (): Promise<Platform[]> => {
+    if (platformsLoaded && platforms.length > 0) return platforms;
+    console.log('🔄 Re-fetching platforms before package operation...');
+    const fresh = await fetchPlatforms();
+    if (!fresh.length) throw new Error('Unable to load platform types. Please refresh and try again.');
+    return fresh;
+  }, [platforms, platformsLoaded, fetchPlatforms]);
 
-        // Check if platforms are loaded
-        if (!platformsLoaded || platforms.length === 0) {
-          console.error('❌ Platforms not loaded, attempting to fetch...');
-          
-          // Try to fetch platforms again
-          const fetchedPlatforms = await fetchPlatforms();
-          
-          if (!fetchedPlatforms || fetchedPlatforms.length === 0) {
-            throw new Error('Unable to load platforms. Please refresh the page and try again.');
-          }
-          
-          console.log('✅ Platforms fetched successfully:', fetchedPlatforms);
-          
-          // Use the freshly fetched platforms
-          const payload = transformPackageToPayload(pkg, fetchedPlatforms);
-          console.log('📤 Sending payload:', payload);
-          
-          const response = await createSocialMediaPackage(payload);
-
-          if (response.status && response.data) {
-            const newPackage = transformResponseToPackage(response.data);
-            setPackages((prev) => [newPackage, ...prev]);
-            console.log('✅ Package created:', newPackage.id);
-          }
-        } else {
-          // Platforms already loaded, proceed normally
-          const payload = transformPackageToPayload(pkg, platforms);
-          console.log('📤 Sending payload:', payload);
-          
-          const response = await createSocialMediaPackage(payload);
-
-          if (response.status && response.data) {
-            const newPackage = transformResponseToPackage(response.data);
-            setPackages((prev) => [newPackage, ...prev]);
-            console.log('✅ Package created:', newPackage.id);
-          }
-        }
-      } catch (err) {
-        console.error('❌ Error creating package:', err);
-        const errorMessage = err instanceof Error ? err.message : 'Failed to create package';
-        setError(err instanceof Error ? err : new Error(errorMessage));
-        throw err;
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [platforms, platformsLoaded, fetchPlatforms]
-  );
-
-  // Update package
-  const updatePackage = useCallback(
-    async (id: string, pkg: Omit<Package, 'id' | 'createdAt' | 'updatedAt'>) => {
-      try {
-        console.log('🔄 Updating package:', id);
-        setIsLoading(true);
-        setError(null);
-
-        // Check if platforms are loaded
-        if (!platformsLoaded || platforms.length === 0) {
-          console.error('❌ Platforms not loaded, attempting to fetch...');
-          
-          const fetchedPlatforms = await fetchPlatforms();
-          
-          if (!fetchedPlatforms || fetchedPlatforms.length === 0) {
-            throw new Error('Unable to load platforms. Please refresh the page and try again.');
-          }
-          
-          const payload = transformPackageToPayload(pkg, fetchedPlatforms);
-          const response = await updateSocialMediaPackage(id, payload);
-
-          if (response.status && response.data) {
-            const updatedPackage = transformResponseToPackage(response.data);
-            setPackages((prev) =>
-              prev.map((p) => (p.id === id ? updatedPackage : p))
-            );
-            console.log('✅ Package updated:', id);
-          }
-        } else {
-          const payload = transformPackageToPayload(pkg, platforms);
-          const response = await updateSocialMediaPackage(id, payload);
-
-          if (response.status && response.data) {
-            const updatedPackage = transformResponseToPackage(response.data);
-            setPackages((prev) =>
-              prev.map((p) => (p.id === id ? updatedPackage : p))
-            );
-            console.log('✅ Package updated:', id);
-          }
-        }
-      } catch (err) {
-        console.error('❌ Error updating package:', err);
-        setError(err instanceof Error ? err : new Error('Failed to update package'));
-        throw err;
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [platforms, platformsLoaded, fetchPlatforms]
-  );
-
-  // Delete package
-  const deletePackage = useCallback(async (id: string) => {
+  const createPackage = useCallback(async (pkg: Omit<Package, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
-      console.log('🔄 Deleting package:', id);
       setIsLoading(true);
       setError(null);
+      const availablePlatforms = await ensurePlatforms();
+      const payload = transformPackageToPayload(pkg, availablePlatforms);
+      console.log('📤 Create payload:', payload);
+      const response = await createSocialMediaPackage(payload);
+      if (response.status && response.data) {
+        const newPackage = transformResponseToPackage(response.data);
+        setPackages(prev => [newPackage, ...prev]);
+        console.log('✅ Package created:', newPackage.id);
+      }
+    } catch (err) {
+      console.error('❌ Error creating package:', err);
+      setError(err instanceof Error ? err : new Error('Failed to create package'));
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [ensurePlatforms]);
 
+  const updatePackage = useCallback(async (id: string, pkg: Omit<Package, 'id' | 'createdAt' | 'updatedAt'>) => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const availablePlatforms = await ensurePlatforms();
+      const payload = transformPackageToPayload(pkg, availablePlatforms);
+      const response = await updateSocialMediaPackage(id, payload);
+      if (response.status && response.data) {
+        const updatedPackage = transformResponseToPackage(response.data);
+        setPackages(prev => prev.map(p => p.id === id ? updatedPackage : p));
+      }
+    } catch (err) {
+      console.error('❌ Error updating package:', err);
+      setError(err instanceof Error ? err : new Error('Failed to update package'));
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [ensurePlatforms]);
+
+  const deletePackage = useCallback(async (id: string) => {
+    try {
+      setIsLoading(true);
+      setError(null);
       await deleteSocialMediaPackage(id);
-      setPackages((prev) => prev.filter((p) => p.id !== id));
-      console.log('✅ Package deleted:', id);
+      setPackages(prev => prev.filter(p => p.id !== id));
     } catch (err) {
       console.error('❌ Error deleting package:', err);
       setError(err instanceof Error ? err : new Error('Failed to delete package'));
@@ -214,31 +186,17 @@ export function useSocialMediaPackages(): UseSocialMediaPackagesReturn {
     }
   }, []);
 
-  // Refetch data
   const refetch = useCallback(async () => {
-    console.log('🔄 Refetching all data...');
     await Promise.all([fetchPlatforms(), fetchPackages()]);
   }, [fetchPlatforms, fetchPackages]);
 
-  // Initial load
   useEffect(() => {
-    const loadData = async () => {
-      console.log('🚀 Initial data load...');
+    const load = async () => {
       await fetchPlatforms();
       await fetchPackages();
     };
-
-    loadData();
+    load();
   }, [fetchPlatforms, fetchPackages]);
 
-  return {
-    packages,
-    platforms,
-    isLoading,
-    error,
-    refetch,
-    createPackage,
-    updatePackage,
-    deletePackage,
-  };
+  return { packages, platforms, isLoading, error, refetch, createPackage, updatePackage, deletePackage };
 }
