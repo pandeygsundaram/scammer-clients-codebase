@@ -23,8 +23,8 @@ export default async function PricingPage({ params }: PageProps) {
         backgroundAttachment: "fixed",
       }}
     >
-      {/* <Sidebar active="Pricing" /> */}
-      <div className="flex-1 flex flex-col">
+      <Sidebar active="Pricing" />
+      <div className="flex-1 flex flex-col md:ml-[216px]">
         <Topbar name={user.name!} />
         <Pricing type={type} />
       </div>
