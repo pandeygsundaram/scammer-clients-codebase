@@ -1,4 +1,4 @@
-import ScriptSidebar from "@/components/home/script_sidebar";
+import ScriptSidebar from "@/shared/components/sidebars/ProducerSidebar";
 import ScriptTopbar from "@/components/home/script_topbar";
 import ScriptIntro from "@/components/scriptwriting/ScriptIntro";
 import { auth } from "@/lib/auth/authConfig";
@@ -69,7 +69,9 @@ export default async function ScriptPage({
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4">
-                            <div className="text-sm text-gray-900">{sp.title}</div>
+                            <div className="text-sm text-gray-900">
+                              {sp.title}
+                            </div>
                             <div className="text-sm text-gray-700">
                               v{sp.version ?? 1}
                             </div>
@@ -84,7 +86,9 @@ export default async function ScriptPage({
                 </ul>
               </div>
             </div>
-            <br /><br /><br />
+            <br />
+            <br />
+            <br />
           </div>
         ) : null}
       </div>

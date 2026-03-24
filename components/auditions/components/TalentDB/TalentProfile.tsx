@@ -302,7 +302,7 @@ export default function TalentProfile({
                   <img
                     src={userData?.image}
                     className="w-full h-full object-cover"
-                    alt={userData?.user.full_name || "Talent"}
+                    alt={userData?.user?.full_name || "Talent"}
                   />
                 </div>
 
@@ -353,14 +353,12 @@ export default function TalentProfile({
                   )}
 
                   {/* View All */}
-                  {hasMorePhotos && (
-                    <button
-                      onClick={() => setIsLightboxOpen(true)}
-                      className="text-sm text-[#5B8DEF] hover:underline text-left font-medium"
-                    >
-                      View All Photos
-                    </button>
-                  )}
+                  <button
+                    onClick={() => setIsLightboxOpen(true)}
+                    className="text-sm text-[#5B8DEF] hover:underline text-left font-medium"
+                  >
+                    View All Photos
+                  </button>
                 </div>
               </div>
             </div>
