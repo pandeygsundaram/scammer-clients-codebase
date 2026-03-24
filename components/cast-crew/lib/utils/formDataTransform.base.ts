@@ -107,6 +107,16 @@ export function transformBaseProfileToFormData(
     data.append("agency_showreel", formData.agency_showreel);
   if (formData.other_link) data.append("other_link", formData.other_link);
 
+  // Manager / Agent
+  if (formData.contact_person)
+    data.append("contact_person", formData.contact_person);
+  if (formData.contact_person_designation)
+    data.append("contact_person_designation", formData.contact_person_designation);
+  if (formData.contact_person_email)
+    data.append("contact_person_email", formData.contact_person_email);
+  if (formData.contact_person_phone)
+    data.append("contact_person_phone", formData.contact_person_phone);
+
   return data;
 }
 
@@ -173,5 +183,9 @@ export function initializeEmptyFormData(): CastProfileFormData {
     agency_showreel: "",
     other_link: "",
     images: [],
+    contact_person: "",
+    contact_person_designation: "",
+    contact_person_email: "",
+    contact_person_phone: "",
   };
 }

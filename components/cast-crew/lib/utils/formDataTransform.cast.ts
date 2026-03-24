@@ -86,5 +86,17 @@ export function transformCastProfileToFormData(
     );
   }
 
+  if (formData.experience?.experience_level)
+    data.append(
+      "experience_level[experience_level]",
+      formData.experience.experience_level,
+    );
+
+  if (formData.experience?.total_experience)
+    data.append(
+      "experience_level[total_experience]",
+      String(formData.experience.total_experience),
+    );
+
   return data;
 }
