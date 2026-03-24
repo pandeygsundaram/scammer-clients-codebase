@@ -136,6 +136,9 @@ export default function BillingTab() {
   const [_isDigitalInvoice, _setIsDigitalInvoice] = useState(false);
   const [_invoiceFormat, _setInvoiceFormat]   = useState('standard_invoice');
 
+  // Tax ID / Email toggle for billing details form
+  const [showTaxId, setShowTaxId] = useState(true);
+
   // ── Section 4: Transaction History ────────────────────────────────────────
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
   const [txTotal, setTxTotal]           = useState(0);
@@ -144,43 +147,45 @@ export default function BillingTab() {
   const load = useCallback(async () => {
     setIsLoading(true); setLoadError(null);
     try {
-      const [subData, txData, payData] = await Promise.all([
+      // Subscription and transactions are always available.
+      // Payment details may not exist yet for trial users — fetch separately and fail-open.
+      const [subData, txData] = await Promise.all([
         getSubscriptionDetails(),
         getTransactionDetails(),
-        getPaymentDetails(),
       ]);
 
-      // Subscription
       setSubscription(subData.subscription);
-
-      // Transactions
       setTransactions(txData.results);
       setTxTotal(txData.total_count);
 
-      // Billing details — hydrate form fields
-      const bd = payData.billing_details;
-      setCompanyName(bd.billing_name ?? '');
-      setGstinTaxId(bd.gst_number ?? '');
-      setBillingEmail(bd.billing_email ?? '');
-      setStreetAddress(bd.address ?? '');
-      setCity(bd.city ?? '');
-      setPostalCode(bd.pincode ?? '');
-      setStateName(bd.state ?? '');
-
-      // Preserve other fields to send back on PATCH
-      _setPanNumber(bd.pan_number ?? '');
-      _setIsPanVerified(bd.is_pan_verified ?? false);
-      _setTanNumber(bd.tan_number ?? '');
-      _setIsTanVerified(bd.is_tan_verified ?? false);
-      _setIsGstVerified(bd.is_gst_verified ?? false);
-      _setTdsType(bd.tds_type ?? '');
-      _setBusinessType(bd.business_type ?? '');
-      _setBankName(bd.bank_name ?? '');
-      _setAccountNumber(bd.account_number ?? '');
-      _setIfscCode(bd.ifsc_code ?? '');
-      _setIsRegistered(bd.is_registered ?? false);
-      _setIsDigitalInvoice(bd.is_digital_invoice ?? false);
-      _setInvoiceFormat(bd.invoice_format ?? 'standard_invoice');
+      // Payment details — fail-open for trial users who haven't set up billing yet
+      try {
+        const payData = await getPaymentDetails();
+        const bd = payData.billing_details ?? {};
+        setCompanyName((bd as any).billing_name ?? '');
+        setGstinTaxId((bd as any).gst_number ?? '');
+        setBillingEmail((bd as any).billing_email ?? '');
+        setStreetAddress((bd as any).address ?? '');
+        setCity((bd as any).city ?? '');
+        setPostalCode((bd as any).pincode ?? '');
+        setStateName((bd as any).state ?? '');
+        _setPanNumber((bd as any).pan_number ?? '');
+        _setIsPanVerified((bd as any).is_pan_verified ?? false);
+        _setTanNumber((bd as any).tan_number ?? '');
+        _setIsTanVerified((bd as any).is_tan_verified ?? false);
+        _setIsGstVerified((bd as any).is_gst_verified ?? false);
+        _setTdsType((bd as any).tds_type ?? '');
+        _setBusinessType((bd as any).business_type ?? '');
+        _setBankName((bd as any).bank_name ?? '');
+        _setAccountNumber((bd as any).account_number ?? '');
+        _setIfscCode((bd as any).ifsc_code ?? '');
+        _setIsRegistered((bd as any).is_registered ?? false);
+        _setIsDigitalInvoice((bd as any).is_digital_invoice ?? false);
+        _setInvoiceFormat((bd as any).invoice_format ?? 'standard_invoice');
+      } catch {
+        // Trial user with no payment details yet — form starts empty, that's fine
+        console.info('[BillingTab] No payment details yet (likely trial user)');
+      }
     } catch (err: unknown) {
       setLoadError(err instanceof Error ? err.message : 'Failed to load billing');
     } finally { setIsLoading(false); }
@@ -247,314 +252,341 @@ export default function BillingTab() {
   return (
     <div className="space-y-6">
 
-      {/* ── 1. Subscription Status ── */}
+      {/* ── 1. Subscription & Billing ── */}
       <Card className="overflow-hidden">
-        <div className="px-6 pt-6 pb-5 border-b border-zinc-100 bg-zinc-50/40">
-          <div className="flex justify-between items-start">
-            <div>
-              <h3 className="text-lg font-semibold text-zinc-900">Subscription Status</h3>
-              <p className="text-sm text-zinc-500 mt-1">Manage your billing cycle and plan preferences</p>
+        <div className="px-6 pt-5 pb-5 border-b border-zinc-100">
+          <div className="flex justify-between items-center">
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold text-zinc-900">Subscription &amp; Billing</h3>
+              <p className="text-sm text-zinc-500">Manage your plan, billing details and invoices.</p>
             </div>
             {subscription && (
-              <span className={cn(
-                'inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border',
+              <div className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold uppercase tracking-wide',
                 subscription.is_active
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
                   : 'bg-zinc-100 text-zinc-500 border-zinc-200'
               )}>
+                {subscription.is_active && <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />}
                 {subscription.is_active ? 'Active' : 'Inactive'}
-              </span>
+              </div>
             )}
           </div>
         </div>
 
-        {subscription ? (
-          (() => {
-            // ── Determine which of the 3 states we're in ───────────────────
-            // TRIAL ACTIVE:  is_active=true,  status="TRIAL ACTIVE", no plan/price
-            // PAID:          is_active=true,  no status field,        plan+price present
-            // EXPIRED:       is_active=false, status="TRIAL EXPIRED", no plan/price
-            const isTrial   = subscription.is_active && subscription.status === 'TRIAL ACTIVE';
-            const isExpired = !subscription.is_active;
-            const isPaid    = subscription.is_active && !!subscription.plan;
+        <div className="p-0">
+          {subscription ? (
+            (() => {
+              const isTrial   = subscription.is_active && subscription.status === 'TRIAL ACTIVE';
+              const isExpired = !subscription.is_active;
 
-            if (isTrial) {
-              return (
-                <div className="p-6 md:p-8">
-                  <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">Free Trial</p>
-                  <div className="flex items-baseline gap-3 mb-2">
-                    <h2 className="text-3xl font-bold text-zinc-900">Trial Active</h2>
-                  </div>
-                  {subscription.reason && (
-                    <p className="text-sm text-zinc-500 mb-3">{subscription.reason}</p>
-                  )}
-                  {(subscription.trial_days_left ?? 0) > 0 && (
-                    <div className="flex items-center gap-2 mb-6 text-sm text-zinc-600 bg-amber-50/60 w-fit px-3 py-1.5 rounded-md border border-amber-100">
-                      <FileText className="w-4 h-4 text-amber-500" />
-                      <span><span className="font-semibold text-zinc-900">{subscription.trial_days_left} day{subscription.trial_days_left !== 1 ? 's' : ''}</span> remaining in your free trial</span>
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      onClick={() => window.location.href = '/pricing/marketing'}
-                      className="h-9 px-5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
-                    >
-                      Upgrade to Paid Plan
-                    </button>
-                  </div>
-                </div>
-              );
-            }
-
-            if (isExpired) {
-              return (
-                <div className="p-6 md:p-8">
-                  <p className="text-xs font-bold text-red-400 uppercase tracking-widest mb-3">Trial Expired</p>
-                  <div className="flex items-baseline gap-3 mb-2">
-                    <h2 className="text-3xl font-bold text-zinc-900">No Active Subscription</h2>
-                  </div>
-                  {subscription.reason && (
-                    <p className="text-sm text-zinc-500 mb-3">{subscription.reason}</p>
-                  )}
-                  <div className="flex items-center gap-2 mb-6 text-sm text-zinc-600 bg-red-50/60 w-fit px-3 py-1.5 rounded-md border border-red-100">
-                    <FileText className="w-4 h-4 text-red-400" />
-                    <span>Your trial has ended. Subscribe to continue using all features.</span>
-                  </div>
-                  <button
-                    onClick={() => window.location.href = '/pricing/marketing'}
-                    className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
-                  >
-                    Choose a Plan
-                  </button>
-                </div>
-              );
-            }
-
-            // isPaid — full plan details
-            return (
-              <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-zinc-100">
-                {/* Left — plan info */}
-                <div className="p-6 md:p-8 flex-1">
-                  <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Current Plan</p>
-                  <div className="flex items-baseline gap-3 mb-2">
-                    <h2 className="text-4xl font-bold text-zinc-900">{subscription.plan!.name}</h2>
-                    <span className="text-2xl text-zinc-300 font-light">|</span>
-                    <span className="text-xl font-semibold text-zinc-900">
-                      ₹{subscription.price!.amount.toLocaleString('en-IN')}
-                      <span className="text-sm text-zinc-500 font-normal ml-1">/mo</span>
-                    </span>
-                  </div>
-                  {subscription.reason && (
-                    <p className="text-xs text-zinc-500 mb-4">{subscription.reason}</p>
-                  )}
-                  {(subscription.plan_limit?.inventory_limit || subscription.plan_limit?.user_limit) && (
-                    <div className="flex items-center gap-2 mb-6 text-sm text-zinc-600 bg-blue-50/50 w-fit px-3 py-1.5 rounded-md border border-blue-100/50">
-                      <FileText className="w-4 h-4 text-blue-500" />
-                      <span>Plan limits: <span className="font-semibold text-zinc-900">{subscription.plan_limit.inventory_limit} inventory · {subscription.plan_limit.user_limit} users</span></span>
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-3">
-                    <button className="h-9 px-5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
-                      Upgrade Plan
-                    </button>
-                    <button className="h-9 px-5 border border-zinc-200 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
-                      <Download className="h-4 w-4" /> Download Invoice
-                    </button>
-                  </div>
-                </div>
-                {/* Right — features */}
-                <div className="p-6 md:p-8 w-full md:w-[42%] bg-zinc-50/50">
-                  <div className="flex items-center justify-between mb-4">
-                    <p className="text-sm font-semibold text-zinc-900">{subscription.plan!.name} Features</p>
-                    <button className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium">View all features</button>
-                  </div>
-                  <ul className="space-y-2.5">
-                    {subscription.features.slice(0, 6).map((f, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
-                        <div className="mt-0.5 h-4 w-4 rounded-full bg-zinc-900 flex items-center justify-center shrink-0">
-                          <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+              if (isTrial) {
+                return (
+                  <div className="flex flex-col md:flex-row">
+                    <div className="p-6 md:p-8 flex-1 flex flex-col justify-center">
+                      <div className="flex flex-col gap-6">
+                        <div>
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="text-sm font-medium text-zinc-500">Current Plan</span>
+                          </div>
+                          <h2 className="text-3xl font-bold text-zinc-900 mb-1">Free Trial</h2>
+                          {(subscription.trial_days_left ?? 0) > 0 && (
+                            <p className="text-sm text-zinc-500">
+                              <span className="font-semibold text-zinc-900">{subscription.trial_days_left} day{subscription.trial_days_left !== 1 ? 's' : ''}</span> remaining
+                            </p>
+                          )}
                         </div>
-                        {featureLabel(f[0] ?? '')}
-                      </li>
-                    ))}
-                  </ul>
-                  {subscription.plan!.description && (
-                    <p className="text-xs text-zinc-400 mt-4 leading-relaxed">{subscription.plan!.description}</p>
-                  )}
-                </div>
-              </div>
-            );
-          })()
-        ) : (
-          <div className="p-8 text-center text-sm text-zinc-400">No active subscription found.</div>
-        )}
-      </Card>
+                        <div className="flex flex-wrap gap-3">
+                          <button
+                            onClick={() => window.location.href = '/pricing/marketing'}
+                            className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
+                          >
+                            Upgrade Plan
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="p-6 md:py-8 w-full md:w-[380px] bg-zinc-50/80 border-t md:border-t-0 md:border-l border-zinc-100 flex flex-col justify-center">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="text-sm font-semibold text-zinc-900">What&paos;s included in trial</h4>
+                      </div>
+                      <ul className="space-y-3">
+                        {['Branded Portfolio', 'Booking Inquiries', 'Order Management', 'Invoice Automation', 'Smart Calendar'].map((benefit, i) => (
+                          <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
+                            <CheckCircle2 className="w-4 h-4 text-[#007FFF] shrink-0 mt-0.5" />
+                            <span className="leading-tight">{benefit}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                );
+              }
 
-      {/* ── 2. Payment Methods (static — no CRUD API) ── */}
-      <Card>
-        <div className="flex flex-row items-center justify-between px-6 py-5 border-b border-zinc-100">
-          <h3 className="text-xl font-bold text-zinc-900">Payment Methods</h3>
-          <button className="h-9 px-4 border border-zinc-200 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-50 transition-colors flex items-center gap-2">
-            <Plus className="h-4 w-4" /> Add New
-          </button>
+              if (isExpired) {
+                return (
+                  <div className="flex flex-col md:flex-row">
+                    <div className="p-6 md:p-8 flex-1 flex flex-col justify-center">
+                      <div className="flex flex-col gap-4">
+                        <div>
+                          <p className="text-xs font-bold text-red-400 uppercase tracking-widest mb-2">Trial Expired</p>
+                          <h2 className="text-3xl font-bold text-zinc-900 mb-2">No Active Subscription</h2>
+                          <p className="text-sm text-zinc-500">Your trial has ended. Subscribe to continue using all features.</p>
+                        </div>
+                        <button
+                          onClick={() => window.location.href = '/pricing/marketing'}
+                          className="w-fit h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
+                        >
+                          Choose a Plan
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              // Paid
+              return (
+                <div className="flex flex-col md:flex-row">
+                  <div className="p-6 md:p-8 flex-1 flex flex-col justify-center">
+                    <div className="flex flex-col gap-6">
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-sm font-medium text-zinc-500">Current Plan</span>
+                          <span className="text-xs bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-full font-normal">
+                            {subscription.reason ?? 'Active'}
+                          </span>
+                        </div>
+                        <div className="flex items-baseline gap-1.5">
+                          <h2 className="text-3xl font-bold text-zinc-900">{subscription.plan!.name}</h2>
+                          <span className="text-2xl text-zinc-300 font-light mx-2">|</span>
+                          <div className="flex items-baseline gap-0.5">
+                            <span className="text-2xl font-bold text-zinc-900">₹{subscription.price!.amount.toLocaleString('en-IN')}</span>
+                            <span className="text-sm text-zinc-500 font-medium">/mo</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-3">
+                        <button className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
+                          Upgrade Plan
+                        </button>
+                        <button className="h-9 px-5 border border-zinc-200 text-zinc-700 hover:bg-zinc-50 text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-zinc-400" /> Invoices
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-6 md:py-8 w-full md:w-[380px] bg-zinc-50/80 border-t md:border-t-0 md:border-l border-zinc-100 flex flex-col justify-center">
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="text-sm font-semibold text-zinc-900">Included in {subscription.plan!.name}</h4>
+                      <button className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium">Full comparison</button>
+                    </div>
+                    <ul className="space-y-3">
+                      {subscription.features.slice(0, 5).map((f, i) => (
+                        <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
+                          <CheckCircle2 className="w-4 h-4 text-[#007FFF] shrink-0 mt-0.5" />
+                          <span className="leading-tight">{featureLabel(f[0] ?? '')}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              );
+            })()
+          ) : (
+            <div className="p-8 text-center text-sm text-zinc-400">No active subscription found.</div>
+          )}
         </div>
-        <CardContent className="pt-5 space-y-3">
-          {/* Visa — default */}
-          <div className="flex items-center justify-between p-4 rounded-xl border border-zinc-100 bg-white hover:border-zinc-200 transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="h-10 w-16 bg-zinc-100 rounded flex items-center justify-center">
-                <CreditCard className="h-6 w-6 text-zinc-600" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-zinc-900">Visa •••• 4242</p>
-                  <span className="text-xs font-medium text-[#007FFF] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full">Default</span>
-                </div>
-                <p className="text-sm text-zinc-500">Expires 12/25</p>
-              </div>
-            </div>
-            <button className="text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors">
-              Remove
-            </button>
-          </div>
-
-          {/* UPI */}
-          <div className="flex items-center justify-between p-4 rounded-xl border border-zinc-100 bg-white hover:border-zinc-200 transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="h-10 w-16 bg-zinc-100 rounded flex items-center justify-center">
-                <CreditCard className="h-6 w-6 text-zinc-600" />
-              </div>
-              <div>
-                <p className="font-medium text-zinc-900">UPI</p>
-                <p className="text-sm text-zinc-500">jane@upi</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button className="text-sm font-medium text-zinc-600 hover:text-zinc-900 px-3 py-1.5 rounded-lg hover:bg-zinc-50 transition-colors">
-                Set as Default
-              </button>
-              <button className="text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors">
-                Remove
-              </button>
-            </div>
-          </div>
-        </CardContent>
       </Card>
 
-      {/* ── 3. Billing Details — matches mock form exactly ── */}
-      <Card>
-        <CardHeader>
-          <h3 className="text-xl font-bold text-zinc-900">Billing Details</h3>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <Field label="Company Name">
-              <input value={companyName} onChange={e => setCompanyName(e.target.value)} className={inputCls} />
-            </Field>
+      {/* ── 2 & 3. Payment Methods + Billing Details — side by side ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Field label="GSTIN / Tax ID">
-                <input value={gstinTaxId} onChange={e => setGstinTaxId(e.target.value)} className={inputCls} />
-              </Field>
-              <Field label="Billing Email">
-                <input type="email" value={billingEmail} onChange={e => setBillingEmail(e.target.value)} className={inputCls} />
-              </Field>
+        {/* Payment Methods */}
+        <Card className="overflow-hidden h-full flex flex-col">
+          <div className="border-b border-zinc-100 bg-zinc-50/30 px-6 py-5">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <h3 className="text-base font-semibold text-zinc-900">Payment Methods</h3>
+                <p className="text-sm text-zinc-500">Manage your saved cards and billing options.</p>
+              </div>
+              <button className="h-8 px-3 border border-zinc-200 bg-white text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-50 transition-colors flex items-center gap-1.5 shadow-sm">
+                <Plus className="h-3.5 w-3.5" /> Add New
+              </button>
             </div>
-
-            <div className="w-full h-px bg-zinc-100" />
-
-            <Field label="Street Address">
-              <input value={streetAddress} onChange={e => setStreetAddress(e.target.value)} className={inputCls} />
-            </Field>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Field label="City">
-                <input value={city} onChange={e => setCity(e.target.value)} className={inputCls} />
-              </Field>
-              <Field label="Postal Code">
-                <input value={postalCode} onChange={e => setPostalCode(e.target.value)} className={inputCls} />
-              </Field>
+          </div>
+          <CardContent className="pt-5 space-y-3 flex-1">
+            <div className="flex items-center justify-between p-4 rounded-lg border border-zinc-200 bg-white shadow-sm hover:border-zinc-300 transition-all group">
+              <div className="flex items-center gap-4">
+                <div className="h-10 w-16 bg-zinc-100 border border-zinc-200 rounded flex items-center justify-center">
+                  <CreditCard className="h-5 w-5 text-zinc-500" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium text-sm text-zinc-900">Visa ending in 4242</p>
+                    <span className="text-[10px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200 px-2 h-5 inline-flex items-center rounded-full">Default</span>
+                  </div>
+                  <p className="text-xs text-zinc-500 mt-0.5">Expires 12/2025</p>
+                </div>
+              </div>
+              <button className="text-xs font-medium text-zinc-400 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors">Remove</button>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Field label="State">
-                <input value={stateName} onChange={e => setStateName(e.target.value)} className={inputCls} />
-              </Field>
-              <Field label="Country">
-                <input value={country} onChange={e => setCountry(e.target.value)} className={inputCls} />
-              </Field>
+            <div className="flex items-center justify-between p-4 rounded-lg border border-zinc-200 bg-white hover:border-zinc-300 transition-all group">
+              <div className="flex items-center gap-4">
+                <div className="h-10 w-16 bg-zinc-100 border border-zinc-200 rounded flex items-center justify-center">
+                  <CreditCard className="h-5 w-5 text-zinc-500" />
+                </div>
+                <div>
+                  <p className="font-medium text-sm text-zinc-900">UPI</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">jane@upi</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button className="text-xs font-medium text-zinc-500 hover:text-zinc-900 px-3 py-1.5 rounded-lg hover:bg-zinc-50 transition-colors">Set as Default</button>
+                <div className="h-4 w-px bg-zinc-200" />
+                <button className="text-xs font-medium text-zinc-400 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors">Remove</button>
+              </div>
             </div>
+          </CardContent>
+        </Card>
 
-            {/* Feedback row + save button — matches mock */}
-            <div className="flex items-center justify-between pt-2">
-              <div className="min-h-[20px]">
-                {saveError && (
-                  <span className="flex items-center gap-2 text-sm text-red-600">
-                    <AlertTriangle className="h-4 w-4" /> {saveError}
-                  </span>
-                )}
-                {saveSuccess && (
-                  <span className="flex items-center gap-2 text-sm text-emerald-600">
-                    <CheckCircle2 className="h-4 w-4" /> Saved successfully
-                  </span>
+        {/* Billing Details */}
+        <Card className="h-full flex flex-col">
+          <div className="px-6 py-5 border-b border-zinc-100">
+            <h3 className="text-base font-semibold text-zinc-900">Billing Details</h3>
+            <p className="text-sm text-zinc-500 mt-0.5">Manage your payment methods and billing information.</p>
+          </div>
+          <CardContent className="pt-5 flex-1">
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-zinc-700">Company Name</label>
+                <input value={companyName} onChange={e => setCompanyName(e.target.value)} className={inputCls} />
+              </div>
+
+              {/* Tax ID / Email toggle */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between bg-zinc-50/50 p-3 rounded-lg border border-zinc-100">
+                  <label className="text-sm font-medium text-zinc-700">Billing Identification Method</label>
+                  <div className="flex items-center gap-2">
+                    <span className={cn('text-xs font-medium transition-colors', showTaxId ? 'text-zinc-900 font-bold' : 'text-zinc-400')}>Tax ID</span>
+                    <button
+                      onClick={() => setShowTaxId((v: boolean) => !v)}
+                      className={cn('relative w-9 h-5 rounded-full transition-colors shrink-0', !showTaxId ? 'bg-[#007FFF]' : 'bg-zinc-200')}
+                    >
+                      <div className={cn('absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform', !showTaxId ? 'translate-x-4' : 'translate-x-0.5')} />
+                    </button>
+                    <span className={cn('text-xs font-medium transition-colors', !showTaxId ? 'text-zinc-900 font-bold' : 'text-zinc-400')}>Email</span>
+                  </div>
+                </div>
+                {showTaxId ? (
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-zinc-700">GSTIN / Tax ID</label>
+                    <input value={gstinTaxId} onChange={e => setGstinTaxId(e.target.value)} className={inputCls} />
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-medium text-zinc-700">Billing Email</label>
+                    <input type="email" value={billingEmail} onChange={e => setBillingEmail(e.target.value)} className={inputCls} />
+                  </div>
                 )}
               </div>
+
+              <div className="w-full h-px bg-zinc-100" />
+
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-zinc-700">Street Address</label>
+                <input value={streetAddress} onChange={e => setStreetAddress(e.target.value)} className={inputCls} />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-zinc-700">City</label>
+                  <input value={city} onChange={e => setCity(e.target.value)} className={inputCls} />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-zinc-700">Postal Code</label>
+                  <input value={postalCode} onChange={e => setPostalCode(e.target.value)} className={inputCls} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-zinc-700">State</label>
+                  <input value={stateName} onChange={e => setStateName(e.target.value)} className={inputCls} />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-zinc-700">Country</label>
+                  <input value={country} onChange={e => setCountry(e.target.value)} className={inputCls} />
+                </div>
+              </div>
+
+              {saveError && (
+                <p className="text-sm text-red-600 flex items-center gap-1.5"><AlertTriangle className="h-4 w-4" />{saveError}</p>
+              )}
+              {saveSuccess && (
+                <p className="text-sm text-emerald-600 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Saved successfully</p>
+              )}
+
               <button
                 onClick={() => void handleSave()}
                 disabled={isSaving}
-                className="w-full md:w-auto h-9 px-6 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full h-10 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
               >
                 {isSaving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving…</> : 'Save Changes'}
               </button>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
-      {/* ── 4. Transaction History — real API ── */}
-      <Card>
-        <CardHeader>
-          <h3 className="text-xl font-bold text-zinc-900">Transaction History</h3>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-zinc-100">
-                  {(['Date', 'Description', 'Amount', 'Status', 'Invoice'] as const).map((h, i) => (
-                    <th key={h} className={cn('py-3 px-2 text-xs font-semibold text-zinc-500 uppercase tracking-wider', i === 4 ? 'text-right' : 'text-left')}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-50">
-                {transactions.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="py-10 text-center text-sm text-zinc-400">No transactions yet.</td>
-                  </tr>
-                )}
-                {transactions.map(tx => (
-                  <tr key={tx.id} className="hover:bg-zinc-50/50 transition-colors">
-                    <td className="py-3 px-2 font-medium text-zinc-900">{formatDate(tx.created_at)}</td>
-                    <td className="py-3 px-2 text-zinc-600 capitalize">{tx.payment_type.replace(/_/g, ' ')}</td>
-                    <td className="py-3 px-2 text-zinc-900">{formatAmount(tx.amount, tx.currency)}</td>
-                    <td className="py-3 px-2">{statusBadge(tx.status)}</td>
-                    <td className="py-3 px-2 text-right">
-                      <button className="text-xs font-medium text-[#007FFF] hover:text-[#0066CC] flex items-center gap-1 ml-auto">
-                        <Download className="h-3.5 w-3.5" /> Download
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {txTotal > transactions.length && (
-              <p className="text-xs text-zinc-400 text-center mt-4">
-                Showing {transactions.length} of {txTotal} transactions
-              </p>
-            )}
+      {/* ── 4. Transaction History ── */}
+      <Card className="overflow-hidden">
+        <div className="px-6 py-5 border-b border-zinc-100 bg-white">
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <h3 className="text-base font-semibold text-zinc-900">Transaction History</h3>
+              <p className="text-sm text-zinc-500">View and manage your recent billing activity.</p>
+            </div>
+            <button className="h-8 px-3 border border-zinc-200 bg-white text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-50 flex items-center gap-1.5 shadow-sm transition-all">
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </button>
           </div>
+        </div>
+        <CardContent className="p-0">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-white border-b border-zinc-100">
+                <th className="text-left py-3 px-6 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Due Date</th>
+                <th className="text-left py-3 px-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Description</th>
+                <th className="text-left py-3 px-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Status</th>
+                <th className="text-right py-3 px-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Total Amt</th>
+                <th className="text-right py-3 px-6 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Invoice</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-50">
+              {transactions.length === 0 && (
+                <tr><td colSpan={5} className="py-10 text-center text-sm text-zinc-400">No transactions yet.</td></tr>
+              )}
+              {transactions.map(tx => (
+                <tr key={tx.id} className="hover:bg-zinc-50/50 transition-colors">
+                  <td className="py-3.5 px-6 font-medium text-zinc-700 text-sm">{formatDate(tx.created_at)}</td>
+                  <td className="py-3.5 px-2 text-zinc-600 capitalize">{tx.payment_type.replace(/_/g, ' ')}</td>
+                  <td className="py-3.5 px-2">
+                    <span className="text-zinc-700 font-medium text-sm capitalize">{tx.status}</span>
+                  </td>
+                  <td className="py-3.5 px-2 text-right font-bold text-zinc-900 text-sm">{formatAmount(tx.amount, tx.currency)}</td>
+                  <td className="py-3.5 px-6 text-right">
+                    <button className="text-xs font-medium text-[#007FFF] hover:text-[#0066CC] flex items-center gap-1 ml-auto">
+                      <Download className="h-3.5 w-3.5" /> Download
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {txTotal > transactions.length && (
+            <div className="border-t border-zinc-100 p-4 flex justify-center">
+              <button className="text-xs text-zinc-400 hover:text-zinc-900 font-normal transition-colors">View all transactions</button>
+            </div>
+          )}
         </CardContent>
       </Card>
 
