@@ -38,6 +38,7 @@ import {
   Shapes,
   Tally4,
   TextSearch,
+  UserRound,
 } from "lucide-react";
 import { getChangedFields } from "@/components/cast-crew/lib/utils/getChangedFields";
 import { Separator } from "@/components/ui/separator";
@@ -45,6 +46,7 @@ import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 import toast from "react-hot-toast";
 import { DocumentsSection } from "./profile/DocumentSection";
 import { CastProfileFormData } from "@/components/cast-crew/lib/types/castProfile";
+import { ManagerDetailsSection } from "./profile/ManagerDetailsSection";
 
 export function CrewProfile({
   projects,
@@ -300,6 +302,26 @@ export function CrewProfile({
             <AccordionContent>
               <Separator />
               <SocialLinksSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem
+            value="manager"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <UserRound className="mr-2 p-1 text-blue-500" />
+                Manager & Agent
+                <StatusBadge completed={!!formData?.contact_person} />
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <Separator />
+              <ManagerDetailsSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
               />

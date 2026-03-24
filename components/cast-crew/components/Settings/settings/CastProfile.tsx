@@ -24,6 +24,7 @@ import {
   PersonStanding,
   ShieldPlus,
   TextSearch,
+  UserRound,
 } from "lucide-react";
 import ProfilePhotoCard from "./profile/ProfilePhotoCard";
 import type { CastProfileFormData } from "../../../lib/types/castProfile";
@@ -42,6 +43,7 @@ import { Separator } from "@/components/ui/separator";
 import { SelectSeparator } from "@/components/ui/select";
 import { StatusBadge } from "@/components/cast-crew/lib/custom-ui/StatusBadge";
 import toast from "react-hot-toast";
+import { ManagerDetailsSection } from "./profile/ManagerDetailsSection";
 
 export function CastProfile({
   projects,
@@ -292,6 +294,26 @@ export function CastProfile({
             <AccordionContent>
               <Separator />
               <SocialLinksSection
+                formData={formData}
+                onFormDataChange={handleFormDataChange}
+              />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem
+            value="manager"
+            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+          >
+            <AccordionTrigger className="px-5 py-6 text-xl font-semibold text-zinc-900">
+              <div className="flex items-center">
+                <UserRound className="mr-2 p-1 text-blue-500" />
+                Manager & Agent
+                <StatusBadge completed={!!formData?.contact_person} />
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <Separator />
+              <ManagerDetailsSection
                 formData={formData}
                 onFormDataChange={handleFormDataChange}
               />

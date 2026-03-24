@@ -81,6 +81,9 @@ export function PaymentDetails({
   const [upiQrPreview, setUpiQrPreview] = useState<string | null>(null); // local preview
   const upiInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Tracks the values as loaded from the server — used to diff on save
+  const initialState = useRef<Record<string, any>>({});
+
   const fetchPaymentMaster = async (category: string) => {
     const res: any = await api.get(
       `/audition-projects/payment-master/?paginate=False&category=${category}`,
@@ -167,7 +170,16 @@ export function PaymentDetails({
       }
 
       /* ================= LOGISTICS ================= */
-      setShootingDayTags(payment.logistics ?? []);
+      const lp = payment.logistics_personal ?? {};
+      const logisticsTags = (lp.logistics ?? []).map((item: string) => ({
+        label: item,
+        category: "logistics",
+      }));
+      const personalTags = (lp.personal_staff ?? []).map((item: string) => ({
+        label: item,
+        category: "personal_staff",
+      }));
+      setShootingDayTags([...logisticsTags, ...personalTags]);
 
       /* ================= WORK PREFERENCES ================= */
       setInternshipOpen(payment.open_to_unpaid_internship);
@@ -208,6 +220,41 @@ export function PaymentDetails({
         // upi
         upiId: billing.upi_id ?? "",
       }));
+
+      /* ================= SNAPSHOT FOR DIRTY TRACKING ================= */
+      initialState.current = {
+        projectAmount: String(perProject?.total_project_fee ?? ""),
+        projectDays: String(perProject?.duration_days ?? ""),
+        projectAllowanceEnabled: perProject?.has_daily_allowance ?? true,
+        projectAllowanceAmount: String(perProject?.daily_allowance_amount ?? ""),
+        negotiableProject: perProject?.rate_is_negotiable ?? true,
+        showPerDay: !!perDay,
+        perDayRate: String(perDay?.daily_rate ?? ""),
+        negotiableDay: perDay?.rate_is_negotiable ?? false,
+        showPerMonth: !!perMonth,
+        monthlyRate: String(perMonth?.monthly_retainer ?? ""),
+        shootingDayTags: JSON.stringify([...logisticsTags, ...personalTags]),
+        internshipOpen: payment.open_to_unpaid_internship ?? false,
+        additionalRequirements: payment.additional_note ?? "",
+        paymentCycle: payment.payment_cycle?.id ?? "",
+        otPolicy: payment.crew_ot_policy?.id ?? "",
+        taxation: payment.crew_taxation?.id ?? "",
+        cancellationTerms: payment.cancellation_terms ?? "",
+        billingName: billing.billing_name ?? "",
+        panNumber: billing.pan_number ?? "",
+        gstNumber: billing.gst_number ?? "",
+        tanNumber: billing.tan_number ?? "",
+        tdsType: billing.tds_type ?? "yes",
+        businessType: billing.business_type ?? "",
+        addressLine1: billing.address ?? "",
+        city: billing.city ?? "",
+        state: billing.state ?? "",
+        pincode: billing.pincode ?? "",
+        bankName: billing.bank_name ?? "",
+        accountNumber: billing.account_number ?? "",
+        ifscCode: billing.ifsc_code ?? "",
+        upiId: billing.upi_id ?? "",
+      };
     }
 
     loadPaymentDetails();
@@ -248,19 +295,21 @@ export function PaymentDetails({
   });
 
   // Shooting day specifics
-  const [shootingDayTags, setShootingDayTags] = useState<string[]>([]);
+  const [shootingDayTags, setShootingDayTags] = useState<{ label: string; category: string }[]>([]);
   const [newTag, setNewTag] = useState("");
+  const [newTagCategory, setNewTagCategory] = useState("personal_staff");
+  const newTagInputRef = useRef<HTMLInputElement | null>(null);
   const [additionalRequirements, setAdditionalRequirements] = useState("");
 
   const addTag = () => {
-    if (newTag.trim() && !shootingDayTags.includes(newTag.trim())) {
-      setShootingDayTags((prev) => [...prev, newTag.trim()]);
+    if (newTag.trim() && !shootingDayTags.find((t) => t.label === newTag.trim())) {
+      setShootingDayTags((prev) => [...prev, { label: newTag.trim(), category: newTagCategory }]);
       setNewTag("");
     }
   };
 
-  const removeTag = (tag: string) => {
-    setShootingDayTags((prev) => prev.filter((t) => t !== tag));
+  const removeTag = (label: string) => {
+    setShootingDayTags((prev) => prev.filter((t) => t.label !== label));
   };
 
   const totalDayAmount =
@@ -315,11 +364,23 @@ export function PaymentDetails({
   ================================ */
   const handleSubmit = useCallback(async () => {
     const fd = new FormData();
+    const init = initialState.current;
+
+    // Helper: only append if value changed from initial
+    const changed = (key: string, current: any) =>
+      String(current) !== String(init[key] ?? "");
 
     /* ---- BILL RATES ---- */
-    const billRates = [];
+    const billRates: any[] = [];
 
-    if (projectAmount || projectDays) {
+    const perProjectChanged =
+      changed("projectAmount", projectAmount) ||
+      changed("projectDays", projectDays) ||
+      changed("projectAllowanceEnabled", projectAllowance.enabled) ||
+      changed("projectAllowanceAmount", projectAllowance.amount) ||
+      changed("negotiableProject", negotiableProject);
+
+    if (perProjectChanged && (projectAmount || projectDays)) {
       billRates.push({
         billing_type: "per_project",
         total_project_fee: projectAmount,
@@ -330,7 +391,12 @@ export function PaymentDetails({
       });
     }
 
-    if (showPerDay && perDayRate) {
+    const perDayChanged =
+      changed("showPerDay", showPerDay) ||
+      changed("perDayRate", perDayRate) ||
+      changed("negotiableDay", negotiableDay);
+
+    if (perDayChanged && showPerDay && perDayRate) {
       billRates.push({
         billing_type: "per_day",
         daily_rate: perDayRate,
@@ -340,7 +406,11 @@ export function PaymentDetails({
       });
     }
 
-    if (showPerMonth && monthlyRate) {
+    const perMonthChanged =
+      changed("showPerMonth", showPerMonth) ||
+      changed("monthlyRate", monthlyRate);
+
+    if (perMonthChanged && showPerMonth && monthlyRate) {
       billRates.push({
         billing_type: "per_month",
         monthly_retainer: monthlyRate,
@@ -359,80 +429,153 @@ export function PaymentDetails({
     });
 
     /* ---- LOGISTICS ---- */
-    shootingDayTags.forEach((tag, i) => {
-      fd.append(`payment_details[logistics][${i}]`, tag);
-    });
+    const currentTagsJson = JSON.stringify(shootingDayTags);
+    if (changed("shootingDayTags", currentTagsJson)) {
+      const logisticsPersonal = {
+        logistics: shootingDayTags
+          .filter((t) => t.category === "logistics")
+          .map((t) => t.label),
+        personal_staff: shootingDayTags
+          .filter((t) => t.category === "personal_staff")
+          .map((t) => t.label),
+      };
+      fd.append(
+        "payment_details[logistics_personal]",
+        JSON.stringify(logisticsPersonal)
+      );
+    }
 
     /* ---- PAYMENT DETAILS ---- */
-    fd.append(
-      "payment_details[open_to_unpaid_internship]",
-      String(internshipOpen),
-    );
-    fd.append("payment_details[cancellation_terms]", form.cancellationTerms);
-    fd.append("payment_details[payment_cycle]", form.paymentCycle);
-    fd.append("payment_details[crew_ot_policy]", form.otPolicy);
-    fd.append("payment_details[crew_taxation]", form.taxation);
-    fd.append("payment_details[preferred_currency]", "INR");
+    if (changed("internshipOpen", internshipOpen))
+      fd.append("payment_details[open_to_unpaid_internship]", String(internshipOpen));
 
-    // UPI QR image
+    if (changed("cancellationTerms", form.cancellationTerms))
+      fd.append("payment_details[cancellation_terms]", form.cancellationTerms);
+
+    if (changed("paymentCycle", form.paymentCycle))
+      fd.append("payment_details[payment_cycle]", form.paymentCycle);
+
+    if (changed("otPolicy", form.otPolicy))
+      fd.append("payment_details[crew_ot_policy]", form.otPolicy);
+
+    if (changed("taxation", form.taxation))
+      fd.append("payment_details[crew_taxation]", form.taxation);
+
+    if (changed("additionalRequirements", additionalRequirements))
+      fd.append("payment_details[additional_note]", additionalRequirements);
+
+    // UPI QR image — always send if a new file was picked
     if (upiQrFile) {
       fd.append("billing_details[qr_code]", upiQrFile);
     }
 
-    // additional note
-    if (additionalRequirements) {
-      fd.append("payment_details[additional_note]", additionalRequirements);
+    /* ---- BILLING DETAILS ---- */
+    if (changed("billingName", form.billingName))
+      fd.append("billing_details[billing_name]", form.billingName);
+
+    if (changed("panNumber", form.panNumber))
+      fd.append("billing_details[pan_number]", form.panNumber);
+
+    if (changed("gstNumber", form.gstNumber))
+      fd.append("billing_details[gst_number]", form.gstNumber);
+
+    if (changed("tanNumber", form.tanNumber))
+      fd.append("billing_details[tan_number]", form.tanNumber);
+
+    if (changed("tdsType", form.tdsType))
+      fd.append("billing_details[tds_type]", form.tdsType);
+
+    if (changed("businessType", form.businessType))
+      fd.append("billing_details[business_type]", form.businessType);
+
+    if (form.billingEmail)
+      fd.append("billing_details[billing_email]", form.billingEmail);
+
+    if (form.invoiceFormat)
+      fd.append("billing_details[invoice_format]", form.invoiceFormat);
+
+    if (changed("addressLine1", form.addressLine1)) {
+      const composedAddress = `${form.addressLine1}${form.addressLine2 ? "\n" + form.addressLine2 : ""}`;
+      fd.append("billing_details[address]", composedAddress);
     }
 
-    /* ---- BILLING DETAILS ---- */
-    fd.append("billing_details[billing_name]", form.billingName);
-    fd.append("billing_details[pan_number]", form.panNumber);
-    fd.append("billing_details[gst_number]", form.gstNumber);
-    fd.append("billing_details[tan_number]", form.tanNumber);
-    fd.append("billing_details[tds_type]", form.tdsType);
-    fd.append("billing_details[business_type]", form.businessType);
-    fd.append("billing_details[billing_email]", form.billingEmail);
-    fd.append("billing_details[invoice_format]", form.invoiceFormat);
+    if (changed("city", form.city))
+      fd.append("billing_details[city]", form.city);
 
-    // Compose address from lines
-    const composedAddress = `${form.addressLine1}${form.addressLine2 ? "\n" + form.addressLine2 : ""}`;
-    fd.append("billing_details[address]", composedAddress);
-    fd.append("billing_details[city]", form.city);
-    fd.append("billing_details[state]", form.state);
-    fd.append("billing_details[pincode]", form.pincode);
+    if (changed("state", form.state))
+      fd.append("billing_details[state]", form.state);
 
-    fd.append("billing_details[bank_name]", form.bankName);
-    fd.append("billing_details[account_number]", form.accountNumber);
-    fd.append("billing_details[ifsc_code]", form.ifscCode);
+    if (changed("pincode", form.pincode))
+      fd.append("billing_details[pincode]", form.pincode);
 
-    fd.append("billing_details[upi_id]", form.upiId);
+    if (changed("bankName", form.bankName))
+      fd.append("billing_details[bank_name]", form.bankName);
 
-    // Verification & registration flags
-    const isGstVerified = Boolean(form.gstNumber);
-    const isPanVerified = Boolean(form.panNumber);
-    const isTanVerified = Boolean(form.tanNumber);
-    const isRegistered = Boolean(form.gstNumber);
-    const isDigitalInvoice = form.invoiceFormat !== "";
+    if (changed("accountNumber", form.accountNumber))
+      fd.append("billing_details[account_number]", form.accountNumber);
 
-    fd.append("billing_details[is_gst_verified]", String(isGstVerified));
-    fd.append("billing_details[is_pan_verified]", String(isPanVerified));
-    fd.append("billing_details[is_tan_verified]", String(isTanVerified));
-    fd.append("billing_details[is_registered]", String(isRegistered));
-    fd.append("billing_details[is_digital_invoice]", String(isDigitalInvoice));
+    if (changed("ifscCode", form.ifscCode))
+      fd.append("billing_details[ifsc_code]", form.ifscCode);
 
-    // Root level preferences
+    if (changed("upiId", form.upiId))
+      fd.append("billing_details[upi_id]", form.upiId);
+
+    // Only send derived flags if their source fields changed
+    if (changed("gstNumber", form.gstNumber)) {
+      fd.append("billing_details[is_gst_verified]", String(Boolean(form.gstNumber)));
+      fd.append("billing_details[is_registered]", String(Boolean(form.gstNumber)));
+    }
+    if (changed("panNumber", form.panNumber))
+      fd.append("billing_details[is_pan_verified]", String(Boolean(form.panNumber)));
+    if (changed("tanNumber", form.tanNumber))
+      fd.append("billing_details[is_tan_verified]", String(Boolean(form.tanNumber)));
+
     fd.append("is_preferred_bank_transfer", String(preferredBankTransfer));
-    fd.append("payment_details[visibility]", showToDirector);
 
-    // 🔍 DEBUG
-    for (const pair of fd.entries()) {
-      console.log(pair[0], pair[1]);
+    // Nothing changed — skip the API call
+    if ([...fd.entries()].length === 1) {
+      toast("No changes to save.");
+      return;
     }
 
     const res = await savePayments(fd);
-    console.log("RES Is:- ", res);
     if (res.id) {
       toast.success("Payment details updated successfully");
+      // Update snapshot so subsequent saves are diffed against the new state
+      initialState.current = {
+        ...init,
+        projectAmount: String(projectAmount),
+        projectDays: String(projectDays),
+        projectAllowanceEnabled: projectAllowance.enabled,
+        projectAllowanceAmount: String(projectAllowance.amount),
+        negotiableProject,
+        showPerDay,
+        perDayRate: String(perDayRate),
+        negotiableDay,
+        showPerMonth,
+        monthlyRate: String(monthlyRate),
+        shootingDayTags: currentTagsJson,
+        internshipOpen,
+        additionalRequirements,
+        paymentCycle: form.paymentCycle,
+        otPolicy: form.otPolicy,
+        taxation: form.taxation,
+        cancellationTerms: form.cancellationTerms,
+        billingName: form.billingName,
+        panNumber: form.panNumber,
+        gstNumber: form.gstNumber,
+        tanNumber: form.tanNumber,
+        tdsType: form.tdsType,
+        businessType: form.businessType,
+        addressLine1: form.addressLine1,
+        city: form.city,
+        state: form.state,
+        pincode: form.pincode,
+        bankName: form.bankName,
+        accountNumber: form.accountNumber,
+        ifscCode: form.ifscCode,
+        upiId: form.upiId,
+      };
     }
   }, [
     projectAmount,
@@ -932,7 +1075,7 @@ export function PaymentDetails({
                     {/* Shooting Requirements */}
                     <div className="pt-4 border-t border-zinc-100">
                       <Label className="text-xs font-bold text-zinc-500 uppercase tracking-wider block mb-3">
-                        Entourage & Logistics
+                        {/* Entourage & Logistics */}
                       </Label>
                       <div className="bg-zinc-50 rounded-xl border border-dashed border-zinc-200 p-5 transition-all hover:border-[#007FFF]/30 hover:bg-[#007FFF]/5">
                         {/* Header with Counter */}
@@ -961,15 +1104,17 @@ export function PaymentDetails({
                           <div className="flex flex-wrap gap-2 mb-6 animate-in fade-in slide-in-from-top-1 duration-200">
                             {shootingDayTags.map((tag) => (
                               <div
-                                key={tag}
+                                key={tag.label}
                                 className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors"
                               >
-                                <span className="font-medium text-zinc-900">
-                                  {tag}
+                                <span className={`mr-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${tag.category === "personal_staff" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`}>
+                                  {tag.category === "personal_staff" ? "Staff" : "Logistics"}
                                 </span>
-
+                                <span className="font-medium text-zinc-900">
+                                  {tag.label}
+                                </span>
                                 <button
-                                  onClick={() => removeTag(tag)}
+                                  onClick={() => removeTag(tag.label)}
                                   className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
                                 >
                                   <X className="w-3.5 h-3.5" />
@@ -984,6 +1129,7 @@ export function PaymentDetails({
                           <div className="relative flex-1 group">
                             <Plus className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 group-focus-within:text-[#007FFF] transition-colors" />
                             <Input
+                              ref={newTagInputRef}
                               value={newTag}
                               onChange={(e) => setNewTag(e.target.value)}
                               onKeyPress={(e) =>
@@ -994,6 +1140,15 @@ export function PaymentDetails({
                               className=" pl-9 h-10 border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10 transition-all shadow-sm rounded-lg text-zinc-900 placeholder:text-zinc-400 hover:border-zinc-300"
                             />
                           </div>
+                          <Select value={newTagCategory} onValueChange={setNewTagCategory}>
+                            <SelectTrigger className="w-[150px] h-10 border-zinc-200 shadow-sm rounded-lg text-xs font-medium">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="personal_staff">Personal Staff</SelectItem>
+                              <SelectItem value="logistics">Logistics</SelectItem>
+                            </SelectContent>
+                          </Select>
                           <Button
                             onClick={addTag}
                             className="bg-zinc-900 text-white h-10 hover:bg-black px-5 shadow-sm rounded-lg font-semibold"
@@ -1019,16 +1174,15 @@ export function PaymentDetails({
                                   "Costume Assistant",
                                   "Bodyguards",
                                 ]
-                                  .filter((t) => !shootingDayTags.includes(t))
+                                  .filter((t) => !shootingDayTags.find((x) => x.label === t))
                                   .map((suggestion) => (
                                     <button
                                       key={suggestion}
-                                      onClick={() =>
-                                        setShootingDayTags([
-                                          ...shootingDayTags,
-                                          suggestion,
-                                        ])
-                                      }
+                                      onClick={() => {
+                                        setNewTag(suggestion);
+                                        setNewTagCategory("personal_staff");
+                                        newTagInputRef.current?.focus();
+                                      }}
                                       className="px-2.5 py-1  border border-zinc-200 rounded-md text-xs font-medium text-zinc-600 hover:border-[#007FFF] hover:text-[#007FFF] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all"
                                     >
                                       + {suggestion}
@@ -1050,16 +1204,15 @@ export function PaymentDetails({
                                   "Business Class Travel",
                                   "5-Star Hotel Stay",
                                 ]
-                                  .filter((t) => !shootingDayTags.includes(t))
+                                  .filter((t) => !shootingDayTags.find((x) => x.label === t))
                                   .map((suggestion) => (
                                     <button
                                       key={suggestion}
-                                      onClick={() =>
-                                        setShootingDayTags([
-                                          ...shootingDayTags,
-                                          suggestion,
-                                        ])
-                                      }
+                                      onClick={() => {
+                                        setNewTag(suggestion);
+                                        setNewTagCategory("logistics");
+                                        newTagInputRef.current?.focus();
+                                      }}
                                       className="px-2.5 py-1  border border-zinc-200 rounded-md text-xs font-medium text-zinc-600 hover:border-[#007FFF] hover:text-[#007FFF] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all"
                                     >
                                       + {suggestion}
