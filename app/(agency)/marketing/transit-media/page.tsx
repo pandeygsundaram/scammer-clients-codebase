@@ -5,38 +5,33 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { useResolvedUser } from '@/hooks/useResolvedUser';
 import { VehicleInventory, Vehicle } from '@/components/workspace/transit-media/VehicleInventory';
 import { VehicleDetailModal } from '@/components/workspace/transit-media/VehicleDetailModal';
 import { AddVehicleForm } from '@/components/workspace/transit-media/vehicle-form/AddVehicleForm';
-import { SocialMediaTopbar } from '@/components/workspace/social-media/SocialMediaTopbar';
+import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 import { TransitAgencyDetails, TransitAgencyDetailsData } from '@/components/workspace/transit-media/TransitAgencyDetails';
 import { ArrowLeft, Bus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getUserInfo } from '@/lib/utils/getUserInfo';
 import { transitAgencyProfileAPI } from '@/lib/api/PublicationProfiles/transitAgencyProfile';
 import toast from 'react-hot-toast';
 
 type View = 'inventory' | 'add-vehicle';
 type MainTab = 'fleet' | 'profile-settings';
 
-// Mirrors hoardings exactly:
 // "agency_profile" = no agency profile → show setup
 // "complete"       = profile exists    → show workspace
-// Profile settings (userAccountAPI) are handled during onboarding — NOT re-checked here
 type SetupStep = 'agency_profile' | 'complete';
 
 export default function TransitMediaPage() {
   const router = useRouter();
+  const { data: session, status } = useSession();
+  const { name, email, role, loading } = useResolvedUser();
 
   const [activeMainTab, setActiveMainTab] = useState<MainTab>('fleet');
   const [currentView, setCurrentView] = useState<View>('inventory');
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
-  const [userInfo, setUserInfo] = useState({
-    name: 'User',
-    email: 'user@cineartery.com',
-    role: 'Admin',
-    accountType: 'Transit Media',
-  });
 
   const [currentStep, setCurrentStep] = useState<SetupStep>('complete');
   const [isLoadingSetup, setIsLoadingSetup] = useState(true);
@@ -50,20 +45,24 @@ export default function TransitMediaPage() {
     logo: '',
   });
 
+  // Sync NextAuth accessToken → localStorage so all downstream API calls stay authenticated
+  useEffect(() => {
+    if (status !== 'authenticated' || !session) return;
+    const token = (session as any).accessToken;
+    if (token) {
+      localStorage.setItem('cineartery_auth_token', token);
+      console.log('✅ [transit-media] Auth token synced from session to localStorage');
+    }
+  }, [session, status]);
+
   useEffect(() => {
     initializeWorkspace();
-    const info = getUserInfo();
-    setUserInfo(info);
   }, []);
 
   const initializeWorkspace = async () => {
     try {
       setIsLoadingSetup(true);
 
-      // ── Check transit agency profile only (mirrors hoardings exactly) ──────
-      // Hoardings does NOT check userAccountAPI.isProfileComplete here.
-      // Profile settings are handled during onboarding (/workspace/settings?initial=true).
-      // Removing that check here eliminates the redirect loop to /workspace/settings.
       const agencyProfile = await transitAgencyProfileAPI.getProfile();
 
       if (!agencyProfile || !agencyProfile.id) {
@@ -140,12 +139,12 @@ export default function TransitMediaPage() {
   if (isLoadingSetup) {
     return (
       <>
-        <SocialMediaTopbar />
+        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
         <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-              <p className="text-gray-600 dark:text-gray-400">Loading workspace...</p>
+              <p className="text-gray-600 dark:text-gray-400 text-sm font-medium">Loading workspace...</p>
             </div>
           </div>
         </main>
@@ -160,7 +159,7 @@ export default function TransitMediaPage() {
   if (currentStep === 'agency_profile') {
     return (
       <>
-        <SocialMediaTopbar />
+        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
         <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto">
             <motion.div
@@ -207,9 +206,9 @@ export default function TransitMediaPage() {
 
   return (
     <>
-      <SocialMediaTopbar />
+      <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
 
-      <main className="flex-1 overflow-y-auto pt-4 bg-gray-50 dark:bg-gray-950">
+      <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
         <div className="px-4 md:px-6 max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
