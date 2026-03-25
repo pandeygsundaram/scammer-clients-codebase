@@ -4,7 +4,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Building2, MapPin, DollarSign, Calendar, Globe, Info } from 'lucide-react';
+import { Plus, Building2, DollarSign, Globe, Info } from 'lucide-react';
 
 import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 import { BillboardStats } from '@/components/workspace/hoardings/BillboardStats';
@@ -22,6 +22,8 @@ import { hoardingAgencyProfileAPI } from '@/lib/api/PublicationProfiles/hoarding
 import { getUserInfo } from '@/lib/utils/getUserInfo';
 import toast from 'react-hot-toast';
 import type { HoardingAgencyProfile } from '@/lib/api/PublicationProfiles/hoardingAgencyProfile';
+import { EntityProfileHeader } from '@/components/ui/entity-profile-header';
+import { MetadataStat } from '@/components/ui/metadata-stat';
 
 // ─── Flow matches newspaper exactly: ────────────────
 // "agency_profile" = no profile or incomplete → show setup
@@ -336,72 +338,48 @@ setBillboards(converted);
               className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-3 shadow-sm w-full"
             >
               <div className="p-6">
-                <div className="flex flex-col md:flex-row gap-8 items-start">
-                  {/* Logo */}
-                  <div className="w-36 h-36 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden">
-                    {agencyProfile.image ? (
-                      <img src={agencyProfile.image} alt={agencyProfile.name} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-4xl font-bold text-gray-400">
-                        {agencyProfile.name ? agencyProfile.name.charAt(0) : 'A'}
+                <EntityProfileHeader
+                  logoSrc={agencyProfile.image}
+                  logoAlt={agencyProfile.name || 'Agency'}
+                  entityName={agencyProfile.name || ''}
+                  namePlaceholder="Agency Name"
+                  initialFallback="A"
+                  description={
+                    agencyProfile.description ||
+                    publicationData.description ||
+                    'No description provided'
+                  }
+                  badge={
+                    agencyProfile.is_active ? (
+                      <span className="inline-flex items-center rounded-full bg-[#4880FF]/10 px-3 py-1 text-xs font-bold text-[#4880FF]">
+                        Active Agency
                       </span>
-                    )}
-                  </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0 py-1">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-                      <div>
-                        <div className="flex items-center gap-3 mb-2">
-                          <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
-                            {agencyProfile.name || 'Agency Name'}
-                          </h1>
-                          {agencyProfile.is_active && (
-                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#4880FF]/10 text-[#4880FF]">
-                              Active Agency
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-slate-600 text-sm leading-relaxed line-clamp-2">
-                          {agencyProfile.description || publicationData.description || 'No description provided'}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Metadata row */}
-                    <div className="flex flex-wrap items-center gap-y-3 gap-x-6 text-sm text-slate-600">
-                      <div className="flex items-center gap-2 group">
-                        <div className="p-1.5 rounded-full bg-slate-100 group-hover:bg-[#4880FF]/10 transition-colors">
-                          <Globe className="w-4 h-4 text-slate-500 group-hover:text-[#4880FF]" />
-                        </div>
-                        <span className="font-semibold">{formatCoverage(agencyProfile)}</span>
-                      </div>
-
+                    ) : undefined
+                  }
+                  metadata={
+                    <>
+                      <MetadataStat icon={Globe}>
+                        {formatCoverage(agencyProfile)}
+                      </MetadataStat>
                       {agencyProfile.portfolio_value && (
-                        <div className="flex items-center gap-2 group">
-                          <div className="p-1.5 rounded-full bg-slate-100 group-hover:bg-[#4880FF]/10 transition-colors">
-                            <DollarSign className="w-4 h-4 text-slate-500 group-hover:text-[#4880FF]" />
-                          </div>
-                          <span className="font-semibold">{agencyProfile.portfolio_value} Portfolio</span>
-                        </div>
+                        <MetadataStat icon={DollarSign}>
+                          {agencyProfile.portfolio_value} Portfolio
+                        </MetadataStat>
                       )}
-
-                      <div className="flex items-center gap-2 group">
-                        <div className="p-1.5 rounded-full bg-slate-100 group-hover:bg-[#4880FF]/10 transition-colors">
-                          <Info className="w-4 h-4 text-slate-500 group-hover:text-[#4880FF]" />
-                        </div>
-                        <span className="font-semibold">GST {agencyProfile.campaign_tax}%</span>
-                      </div>
-
+                      <MetadataStat icon={Info}>
+                        GST {agencyProfile.campaign_tax}%
+                      </MetadataStat>
                       {agencyProfile.estd_year && (
-                        <div className="flex items-center gap-2 text-slate-700">
-                          <div className="w-1 h-1 rounded-full bg-slate-500" />
-                          <span className="font-semibold">Est. {agencyProfile.estd_year}</span>
+                        <div className="flex items-center gap-2 text-slate-700 dark:text-gray-300">
+                          <div className="h-1 w-1 rounded-full bg-slate-500" />
+                          <span className="font-semibold">
+                            Est. {agencyProfile.estd_year}
+                          </span>
                         </div>
                       )}
-                    </div>
-                  </div>
-                </div>
+                    </>
+                  }
+                />
               </div>
 
               {/* ── Main Tabs (exact newspaper pattern) ── */}

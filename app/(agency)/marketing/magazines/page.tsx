@@ -35,6 +35,8 @@ import { agencyProfileAPI, LocationItem } from "@/lib/api/PublicationProfiles/ag
 import toast from "react-hot-toast";
 import { AdFormat } from "@/lib/api/adFormats";
 import { MagazinePricingRules } from "@/components/workspace/pricing-rules/MagazinePricingRules";
+import { EntityProfileHeader } from "@/components/ui/entity-profile-header";
+import { MetadataStat } from "@/components/ui/metadata-stat";
 
 // ─── Media type constant for magazines ───────────────────────────────────────
 // All API calls from this page append ?media_type=magazine so the backend
@@ -407,105 +409,64 @@ export default function WorkspacePage() {
             className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden mb-6 shadow-sm w-full"
           >
             <div className="p-6">
-              <div className="flex flex-col md:flex-row gap-8 items-start">
-                {/* Logo */}
-                <div className="w-36 h-36 rounded-2xl bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden">
-                  {publicationData.logo ? (
-                    <img
-                      src={publicationData.logo}
-                      alt={publicationData.newspaperName}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-4xl font-bold text-gray-400 dark:text-gray-600">
-                      {publicationData.newspaperName
-                        ? publicationData.newspaperName.charAt(0)
-                        : "P"}
-                    </span>
-                  )}
-                </div>
-
-                {/* Details */}
-                <div className="flex-1 min-w-0 py-1">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-                    <div>
-                      <div className="flex items-center gap-3 mb-2">
-                        <h1 className="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-                          {publicationData.newspaperName || "Publication Name"}
-                        </h1>
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#4880FF]/10 text-[#4880FF] border-0">
-                          Verified Publication
-                        </span>
-                      </div>
-                      <p className="text-slate-600 dark:text-gray-400 text-sm leading-relaxed line-clamp-2">
-                        {publicationData.description || "No description provided"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-y-3 gap-x-6 text-sm text-slate-600 dark:text-gray-400">
+              <EntityProfileHeader
+                logoSrc={publicationData.logo}
+                logoAlt={publicationData.newspaperName || "Publication"}
+                entityName={publicationData.newspaperName || ""}
+                description={
+                  publicationData.description || "No description provided"
+                }
+                badge={
+                  <span className="inline-flex items-center rounded-full border-0 bg-[#4880FF]/10 px-3 py-1 text-xs font-bold text-[#4880FF]">
+                    Verified Publication
+                  </span>
+                }
+                metadata={
+                  <>
                     {publicationData.language && (
-                      <div className="flex items-center gap-2 group">
-                        <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
-                          <Languages className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
-                        </div>
-                        <span className="font-semibold">{publicationData.language}</span>
-                      </div>
+                      <MetadataStat icon={Languages}>
+                        {publicationData.language}
+                      </MetadataStat>
                     )}
-
                     {publicationData.schedule && (
-                      <div className="flex items-center gap-2 group">
-                        <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
-                          <Calendar className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
-                        </div>
-                        <span className="font-semibold">{publicationData.schedule}</span>
-                      </div>
+                      <MetadataStat icon={Calendar}>
+                        {publicationData.schedule}
+                      </MetadataStat>
                     )}
-
                     {publicationData.readership && (
-                      <div className="flex items-center gap-2 group">
-                        <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
-                          <Users className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
-                        </div>
-                        <span className="font-semibold">{publicationData.readership} Readership</span>
-                      </div>
+                      <MetadataStat icon={Users}>
+                        {publicationData.readership} Readership
+                      </MetadataStat>
                     )}
-
                     {publicationData.circulation && (
-                      <div className="flex items-center gap-2 group">
-                        <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
-                          <Newspaper className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
-                        </div>
-                        <span className="font-semibold">
-                          {formatToReadableNumber(publicationData.circulation)} Circulation
-                        </span>
-                      </div>
+                      <MetadataStat icon={Newspaper}>
+                        {formatToReadableNumber(publicationData.circulation)}{" "}
+                        Circulation
+                      </MetadataStat>
                     )}
-
                     {publicationData.establishedYear && (
-                      <div className="flex items-center gap-2 group">
-                        <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
-                          <Calendar className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
-                        </div>
-                        <span className="font-semibold">{publicationData.establishedYear}</span>
-                      </div>
+                      <MetadataStat icon={Calendar}>
+                        {publicationData.establishedYear}
+                      </MetadataStat>
                     )}
-
-                    {(selectedStateNames.length > 0 || selectedCityNames.length > 0) && (
-                      <div className="flex items-center gap-2 group">
-                        <div className="p-1.5 rounded-full bg-slate-100 dark:bg-gray-800 group-hover:bg-[#4880FF]/10 transition-colors">
-                          <MapPin className="w-4 h-4 text-slate-500 dark:text-gray-400 group-hover:text-[#4880FF]" />
-                        </div>
-                        <span className="font-semibold text-slate-700 dark:text-white">
-                          {selectedCityNames.length > 0 && selectedCityNames.join(", ")}
-                          {selectedCityNames.length > 0 && selectedStateNames.length > 0 && ", "}
-                          {selectedStateNames.length > 0 && selectedStateNames.join(", ")}
-                        </span>
-                      </div>
+                    {(selectedStateNames.length > 0 ||
+                      selectedCityNames.length > 0) && (
+                      <MetadataStat
+                        icon={MapPin}
+                        labelClassName="text-slate-700 dark:text-white"
+                      >
+                        {selectedCityNames.length > 0 &&
+                          selectedCityNames.join(", ")}
+                        {selectedCityNames.length > 0 &&
+                          selectedStateNames.length > 0 &&
+                          ", "}
+                        {selectedStateNames.length > 0 &&
+                          selectedStateNames.join(", ")}
+                      </MetadataStat>
                     )}
-                  </div>
-                </div>
-              </div>
+                  </>
+                }
+              />
             </div>
 
             {/* Main navigation tabs */}
