@@ -14,7 +14,11 @@ import { api } from "@/shared/lib/api/client";
 interface RecentProject {
   id: string;
   title: string;
-  image: string;
+  production_house: any;
+  display_picture: any;
+  created_at: any;
+  productionHouseName: any;
+  active_movie_plans: any;
 }
 
 interface ProjectSetupResponse {
@@ -34,12 +38,18 @@ export default function RecentProjects() {
     const fetchProjects = async () => {
       try {
         const movies = await getMovies();
+        console.log("MOVIES IS: ", movies);
         if (Array.isArray(movies) && movies.length > 0) {
-          const mapped = movies.slice(0, 3).map((m) => ({
-            id: m.id,
-            title: m.projectName,
-            image: m.image,
-          }));
+          const mapped =
+            movies.map((m) => ({
+              id: String(m.id),
+              title: m.projectName ?? "Untitled",
+              production_house: m.productionHouseId ?? undefined,
+              display_picture: m.image ?? undefined,
+              created_at: m.created ?? undefined,
+              productionHouseName: m.productionHouseName ?? undefined,
+              active_movie_plans: m.active_movie_plans,
+            })) || [];
           setProjects(mapped);
         }
       } catch (e) {
@@ -52,13 +62,41 @@ export default function RecentProjects() {
     fetchProjects();
   }, []);
 
-  const handleProjectClick = (project: RecentProject): void => {
+  // const handleProjectClick = (project: RecentProject): void => {
+  //   dispatch(clearSelectedMovie());
+  //   const fetchData = async () => {
+  //     try {
+  //       const data = (await api.get(
+  //         `/audition-projects/project-setup-details/${project.id}/`,
+  //       )) as ProjectSetupResponse;
+
+  //       if (!data || typeof data.is_completed !== "boolean") {
+  //         throw new Error("Invalid project setup response");
+  //       }
+
+  //       if (data.is_completed === false) {
+  //         dispatch(selectMovie(project));
+  //         router.push(`/script/${project.id}`);
+  //       } else {
+  //         dispatch(selectMovie(data));
+  //         router.push(`/script/${project.id}`);
+  //       }
+  //     } catch (error) {
+  //       console.error("Failed to fetch project setup details:", error);
+  //     }
+  //   };
+
+  //   fetchData();
+  // };
+
+  const handleProjectClick = (project: any): void => {
+    console.log("PROJECT IS: ", project);
     dispatch(clearSelectedMovie());
     const fetchData = async () => {
       try {
-        const data = (await api.get(
+        const data: any = await api.get(
           `/audition-projects/project-setup-details/${project.id}/`,
-        )) as ProjectSetupResponse;
+        );
 
         if (!data || typeof data.is_completed !== "boolean") {
           throw new Error("Invalid project setup response");
@@ -76,7 +114,11 @@ export default function RecentProjects() {
       }
     };
 
-    fetchData();
+    if (!project.active_movie_plans) {
+      router.push(`/movies/producer-subscribe?movie_id=${project.id}`);
+    } else {
+      fetchData();
+    }
   };
 
   if (loading || projects.length === 0) {
@@ -96,7 +138,7 @@ export default function RecentProjects() {
           >
             <div className="w-24 h-24 rounded-lg overflow-hidden relative bg-gray-100">
               <Image
-                src={p.image}
+                src={p.display_picture}
                 alt={p.title}
                 fill
                 className="object-cover"
