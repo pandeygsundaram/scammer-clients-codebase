@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useEffect, useMemo } from "react";
 import { Lock, ArrowLeft, Building2, CheckCircle2, Loader } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -185,15 +187,17 @@ export function PaymentCheckout({
       }
 
       await producerPlansAPI.saveBillingAddress(billing);
-
+      console.log("ORDER");
       const order = await producerPlansAPI.createOrder({
         plan: selectedPrice?.id, // from selected price
-        movie_id: movie_id,
+        movie: movie_id,
       });
 
       if (!order?.status) {
         throw new Error("Failed to create order. Please try again.");
       }
+
+      // console.log("ORDER", order);
 
       const loaded = await loadRazorpay();
       if (!loaded) {

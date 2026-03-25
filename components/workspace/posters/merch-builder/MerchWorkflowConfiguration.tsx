@@ -3,10 +3,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const productTypes = [
-  { name: "Poster", route: "/workspace/posters" },
-  { name: "Standee", route: "/workspace/standee" },
-  { name: "Flex", route: "/workspace/flex" },
-  { name: "Merch", route: "/workspace/merch" },
+  { name: "Poster", route: "/marketing/posters" },
+  { name: "Standee", route: "/marketing/standee" },
+  { name: "Flex", route: "/marketing/flex" },
+  { name: "Merch", route: "/marketing/merch" },
 ];
 
 const merchandiseCategories = [
