@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
@@ -8,10 +8,16 @@ import { CategoryTabs } from './components/CategoryTabs';
 import { FilterBar, FilterState } from './components/FilterBar';
 import { ServiceCard } from './components/ServiceCard';
 import { ServiceDrawer } from './components/ServiceDrawer';
-import { services, getServicesByCategory } from './data/services';
 import { Service, ServiceCategory } from './types/service';
 import { LayoutProvider } from '@/contexts/LayoutContext';
 import { CartProvider } from '@/contexts/CartContext';
+import {
+  getSEOProducerListing,
+  getSEOProducerCategories,
+  SEOProducerServiceListItem,
+  SEOProducerCategory,
+} from '@/lib/api/seoProducerAPI';
+import { Loader2, Search } from 'lucide-react';
 
 interface PublicPresencePageClientProps {
   movieId: string;
@@ -27,100 +33,127 @@ const initialFilters: FilterState = {
   sortBy: 'popularity',
 };
 
-// Map service titles to filter categories
-const serviceTypeMap: Record<string, string> = {
-  'google-review': 'Google Reviews',
-  'wikipedia': 'Wikipedia',
-  'official-website': 'Website',
-  'seo-optimization': 'SEO',
-  'bookmyshow': 'BookMyShow',
-  'imdb': 'IMDb',
-};
+// Map API category name → frontend ServiceCategory
+function mapCategoryName(name: string): ServiceCategory {
+  const n = name.toLowerCase();
+  if (n.includes('reputation'))  return 'reputation';
+  if (n.includes('seo') || n.includes('search')) return 'seo';
+  if (n.includes('ticket') || n.includes('database') || n.includes('profile')) return 'profiles';
+  return 'reputation';
+}
 
-function PublicPresencePageContent({ movieId, movieName, userName, userEmail }: PublicPresencePageClientProps) {
+// Map API listing item → frontend Service shape
+function mapAPIServiceToService(item: SEOProducerServiceListItem): Service {
+  const imageUrl = item.service_image?.[0]?.image || null;
+  return {
+    id:           item.id,
+    category:     mapCategoryName(item.category.name),
+    title:        item.base_package_name || item.platform?.name || 'Service',
+    vendor:       item.media?.name       || 'Agency',
+    rating:       4.8,
+    reviewCount:  0,
+    description:  item.description       || item.base_package_description || '',
+    image:        imageUrl               ?? null,
+    images:       (item.service_image?.map((i) => i.image).filter(Boolean)) || [],
+    deliveryDays: item.delivery_time     || 7,
+    hasSupport:   true,
+    basePrice:    parseFloat(item.base_package_price) || 0,
+    badge:        item.category?.name    || '',
+    aboutService: item.description       || '',
+    deliveryTime: item.base_package_delivery || `${item.delivery_time} Business Days`,
+    features:     (item.features || []).map((f) => ({ text: f })),
+    addOns:       [],   // Populated when drawer opens and loads detail
+    // Store raw IDs for drawer to use
+    _serviceId:   item.id,
+    _categoryId:  item.category?.id,
+    _platformId:  item.platform?.id,
+    _categoryName: item.category?.name,
+    _platformName: item.platform?.name,
+    _mediaName:   item.media?.name,
+    _isGST:       item.is_gst_included,
+    _gst:         item.gst,
+  } as Service & Record<string, any>;
+}
+
+function PublicPresencePageContent({
+  movieId, movieName, userName, userEmail,
+}: PublicPresencePageClientProps) {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
-   const [submenuOpen, setSubmenuOpen] = useState(false);
+  const [submenuOpen, setSubmenuOpen]         = useState(false);
+
   const [activeCategory, setActiveCategory] = useState<ServiceCategory>('reputation');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState<FilterState>(initialFilters);
+  const [searchQuery, setSearchQuery]       = useState('');
+  const [filters, setFilters]               = useState<FilterState>(initialFilters);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-const handleCloseSubmenu = () => {
-  setSubmenuOpen(false);
-};
+  const [drawerOpen, setDrawerOpen]           = useState(false);
 
+  // API data
+  const [allServices, setAllServices]   = useState<Service[]>([]);
+  const [apiCategories, setApiCategories] = useState<SEOProducerCategory[]>([]);
+  const [loading, setLoading]           = useState(true);
 
-const handleToggleSubmenu = () => {
-  setSubmenuOpen(prev => {
-    const next = !prev;
-    setSubmenuOpen(next);
-    return next; 
-  })
-};
+  const handleCloseSubmenu  = () => setSubmenuOpen(false);
+  const handleToggleSubmenu = () => setSubmenuOpen((p) => !p);
 
+  // ── Load categories (for filter mapping) ──────────────────────────────────
+  useEffect(() => {
+    getSEOProducerCategories()
+      .then(setApiCategories)
+      .catch((e) => console.error("Failed to load categories:", e));
+  }, []);
+
+  // ── Load services ──────────────────────────────────────────────────────────
+  const loadServices = useCallback(async (search?: string) => {
+    try {
+      setLoading(true);
+      const items = await getSEOProducerListing({ search: search || undefined });
+      setAllServices(items.map(mapAPIServiceToService));
+    } catch (err) {
+      console.error("Failed to load SEO services:", err);
+      setAllServices([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadServices(); }, [loadServices]);
+
+  // Debounced search
+  useEffect(() => {
+    const t = setTimeout(() => loadServices(searchQuery), 400);
+    return () => clearTimeout(t);
+  }, [searchQuery, loadServices]);
+
+  // ── Client-side filtering / sorting ───────────────────────────────────────
   const filteredServices = useMemo(() => {
-    let result = getServicesByCategory(activeCategory);
-    
-    // Search filter
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
+    let result = allServices.filter((s) => s.category === activeCategory);
+
+    if (filters.priceRange) {
       result = result.filter(
-        service =>
-          service.title.toLowerCase().includes(query) ||
-          service.description.toLowerCase().includes(query) ||
-          service.vendor.toLowerCase().includes(query)
+        (s) => s.basePrice >= filters.priceRange[0] && s.basePrice <= filters.priceRange[1],
       );
     }
 
-    // Service type filter
-    if (filters.serviceTypes.length > 0) {
-      result = result.filter(service => {
-        const serviceType = serviceTypeMap[service.id];
-        return serviceType && filters.serviceTypes.includes(serviceType);
-      });
-    }
-
-    // Price range filter
-    result = result.filter(
-      service => 
-        service.basePrice >= filters.priceRange[0] && 
-        service.basePrice <= filters.priceRange[1]
-    );
-
-    // Delivery time filter
     if (filters.deliveryTimes.length > 0) {
-      result = result.filter(service => {
-        const serviceDays = service.deliveryDays;
-        return filters.deliveryTimes.some(time => {
-          const days = parseInt(time);
-          if (time === '3 Days') return serviceDays <= 3;
-          if (time === '7 Days') return serviceDays <= 7;
-          if (time === '14 Days') return serviceDays <= 14;
-          if (time === '30 Days') return serviceDays <= 30;
+      result = result.filter((s) =>
+        filters.deliveryTimes.some((t) => {
+          if (t === '3 Days')  return s.deliveryDays <= 3;
+          if (t === '7 Days')  return s.deliveryDays <= 7;
+          if (t === '14 Days') return s.deliveryDays <= 14;
+          if (t === '30 Days') return s.deliveryDays <= 30;
           return false;
-        });
-      });
+        }),
+      );
     }
 
-    // Sorting
     switch (filters.sortBy) {
-      case 'price-low-high':
-        result.sort((a, b) => a.basePrice - b.basePrice);
-        break;
-      case 'price-high-low':
-        result.sort((a, b) => b.basePrice - a.basePrice);
-        break;
-      case 'fastest':
-        result.sort((a, b) => a.deliveryDays - b.deliveryDays);
-        break;
-      case 'popularity':
-      default:
-        result.sort((a, b) => b.rating - a.rating);
-        break;
+      case 'price-low-high': result.sort((a, b) => a.basePrice - b.basePrice);     break;
+      case 'price-high-low': result.sort((a, b) => b.basePrice - a.basePrice);     break;
+      case 'fastest':         result.sort((a, b) => a.deliveryDays - b.deliveryDays); break;
     }
-    
+
     return result;
-  }, [activeCategory, searchQuery, filters]);
+  }, [allServices, activeCategory, filters]);
 
   const handleViewDetails = (service: Service) => {
     setSelectedService(service);
@@ -132,37 +165,32 @@ const handleToggleSubmenu = () => {
     setTimeout(() => setSelectedService(null), 300);
   };
 
-  const handleSidebarToggle = (isOpen: boolean) => {
-    setSidebarExpanded(isOpen);
-  };
+  // Counts per category for display
+  const categoryCounts = useMemo(() => {
+    const counts: Record<ServiceCategory, number> = { reputation: 0, seo: 0, profiles: 0 };
+    allServices.forEach((s) => { counts[s.category] = (counts[s.category] || 0) + 1; });
+    return counts;
+  }, [allServices]);
 
   return (
     <div className="min-h-screen bg-gray-50">
-    <Sidebar movieId={movieId} 
-  submenuOpen={submenuOpen}
-  setSubmenuOpen={setSubmenuOpen} />
+      <Sidebar movieId={movieId} submenuOpen={submenuOpen} setSubmenuOpen={setSubmenuOpen} />
 
-
-     <TopBar 
-       sidebarExpanded={sidebarExpanded}
-  onCloseSubmenu={handleCloseSubmenu}   // ✅ new prop
-  onToggleSubmenu={handleToggleSubmenu} // ✅ optional if you want toggle
-  userName={userName}
-  userEmail={userEmail}
-  movieName={movieName}
-  pageName="Newspaper Advertising"
-  searchPlaceholder="Search newspapers..."
-  showFilters={false}
+      <TopBar
+        sidebarExpanded={sidebarExpanded}
+        onCloseSubmenu={handleCloseSubmenu}
+        onToggleSubmenu={handleToggleSubmenu}
+        userName={userName}
+        userEmail={userEmail}
+        movieName={movieName}
+        pageName="Public Presence & SEO"
+        searchPlaceholder="Search services..."
+        showFilters={false}
       />
 
-
-      <motion.div
-        className="min-h-screen"
-        animate={{ 
-          marginLeft: sidebarExpanded ? 480 : 220
-        }}
-        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-      >
+      <motion.div className="min-h-screen"
+        animate={{ marginLeft: sidebarExpanded ? 480 : 220 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 30 }}>
         <div className="pt-[120px]">
           <main className="px-6 py-8">
             {/* Header */}
@@ -177,16 +205,13 @@ const handleToggleSubmenu = () => {
 
             {/* Category Tabs */}
             <div className="mb-6 lg:mb-8">
-              <CategoryTabs 
-                activeCategory={activeCategory} 
-                onCategoryChange={setActiveCategory} 
-              />
+              <CategoryTabs activeCategory={activeCategory} onCategoryChange={setActiveCategory} />
             </div>
 
             {/* Filter Bar */}
             <div className="mb-6 lg:mb-8">
-              <FilterBar 
-                serviceCount={filteredServices.length}
+              <FilterBar
+                serviceCount={loading ? 0 : filteredServices.length}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 filters={filters}
@@ -194,33 +219,53 @@ const handleToggleSubmenu = () => {
               />
             </div>
 
+            {/* Loading state */}
+            {loading && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                  <div key={i} className="bg-white rounded-2xl border border-gray-200 overflow-hidden animate-pulse">
+                    <div className="aspect-[4/3] bg-gray-200" />
+                    <div className="p-4 space-y-3">
+                      <div className="h-4 bg-gray-200 rounded w-3/4" />
+                      <div className="h-3 bg-gray-200 rounded w-1/2" />
+                      <div className="h-3 bg-gray-200 rounded" />
+                      <div className="h-3 bg-gray-200 rounded w-5/6" />
+                      <div className="flex justify-between items-end">
+                        <div className="h-6 bg-gray-200 rounded w-1/3" />
+                        <div className="h-8 bg-gray-200 rounded w-24" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Services Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
-              {filteredServices.map((service) => (
-                <ServiceCard
-                  key={service.id}
-                  service={service}
-                  onViewDetails={handleViewDetails}
-                />
-              ))}
-            </div>
+            {!loading && filteredServices.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
+                {filteredServices.map((service) => (
+                  <ServiceCard key={service.id} service={service} onViewDetails={handleViewDetails} />
+                ))}
+              </div>
+            )}
 
             {/* Empty state */}
-            {filteredServices.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-gray-600">No services found matching your criteria.</p>
+            {!loading && filteredServices.length === 0 && (
+              <div className="text-center py-20">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Search className="w-8 h-8 text-gray-300" />
+                </div>
+                <p className="text-gray-900 font-semibold text-lg mb-1">No services found</p>
+                <p className="text-gray-500 text-sm">
+                  {searchQuery ? 'Try a different search term' : 'No services available in this category yet'}
+                </p>
               </div>
             )}
           </main>
         </div>
       </motion.div>
 
-      {/* Service Detail Drawer */}
-      <ServiceDrawer
-        service={selectedService}
-        isOpen={drawerOpen}
-        onClose={handleCloseDrawer}
-      />
+      <ServiceDrawer service={selectedService} isOpen={drawerOpen} onClose={handleCloseDrawer} />
     </div>
   );
 }
