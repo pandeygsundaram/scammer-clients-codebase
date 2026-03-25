@@ -44,7 +44,7 @@ export interface Limit {
 
 export interface CreateOrderPayload {
   plan: string;
-  movie_id: string;
+  movie: string;
 }
 
 export interface SaveBillingAddressPayload {
