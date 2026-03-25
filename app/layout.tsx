@@ -10,6 +10,7 @@ import { SavedProvider } from "@/contexts/SavedContext";
 import SessionProvider from "@/components/SessionProvider";
 import { Toaster } from "react-hot-toast";
 import { RouteTracker } from "@/components/RouteTracker"; // ✅ ADDED
+import { QueryProvider } from "@/lib/QueryProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 const poppins = Poppins({
@@ -33,21 +34,23 @@ export default function RootLayout({
         className={`${inter.className} ${poppins.className}`}
         suppressHydrationWarning
       >
-        <Provider>
-          <SessionProvider>
-            <AuthProvider>
-              <CompareProvider>
-                <CartProvider>
-                  <SavedProvider>
-                    <Toaster position="top-right" />
-                    <RouteTracker /> {/* ✅ ADDED */}
-                    {children}
-                  </SavedProvider>
-                </CartProvider>
-              </CompareProvider>
-            </AuthProvider>
-          </SessionProvider>
-        </Provider>
+        <QueryProvider>
+          <Provider>
+            <SessionProvider>
+              <AuthProvider>
+                <CompareProvider>
+                  <CartProvider>
+                    <SavedProvider>
+                      <Toaster position="top-right" />
+                      <RouteTracker />
+                      {children}
+                    </SavedProvider>
+                  </CartProvider>
+                </CompareProvider>
+              </AuthProvider>
+            </SessionProvider>
+          </Provider>
+        </QueryProvider>
       </body>
     </html>
   );
