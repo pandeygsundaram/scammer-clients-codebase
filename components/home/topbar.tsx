@@ -9,13 +9,14 @@ import { useRouter } from "next/navigation";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { persistor } from "@/shared/store/store";
 import { setProfile } from "../cast-crew/redux/castCrewSlice";
-import { useAppDispatch } from "@/shared/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 interface TopbarProps {
   user?: any;
   name?: string | null;
 }
 
 export default function Topbar({ user, name }: TopbarProps) {
+  console.log("USER", user);
   const { name: displayName } = useResolvedUser(name ?? undefined);
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -24,6 +25,7 @@ export default function Topbar({ user, name }: TopbarProps) {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
+    dispatch(setProfile(user));
     function onDoc(e: MouseEvent) {
       if (!wrapperRef.current) return;
       if (!wrapperRef.current.contains(e.target as Node)) {
@@ -65,8 +67,8 @@ export default function Topbar({ user, name }: TopbarProps) {
           >
             <FaUserCircle className="text-2xl text-gray-700" />
             <div className="text-left">
-              <p className="font-medium text-sm">{displayName}</p>
-              <p className="text-xs text-gray-500">Admin</p>
+              <p className="font-medium text-sm">{user?.name}</p>
+              <p className="text-xs text-gray-500">{user?.role}</p>
             </div>
           </button>
 
@@ -106,7 +108,7 @@ export default function Topbar({ user, name }: TopbarProps) {
                   alt="Log out"
                   className="inline-block align-middle h-5 w-5 flex-shrink-0"
                 />
-                <span className="align-middle leading-none">Log off</span>
+                <span className="align-middle leading-none">Log out</span>
               </button>
             </div>
           )}

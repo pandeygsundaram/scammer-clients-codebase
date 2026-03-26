@@ -41,7 +41,6 @@ export function Settings() {
           const res: any = await api.get("/accounts/user-account/");
           setInitialProfile(res);
           setProfileType(res.user_type);
-          dispatch(setProfile(res));
         } else {
           setInitialProfile(profile);
           setProfileType(profile.user_type);
@@ -53,6 +52,8 @@ export function Settings() {
 
     loadProfile();
   }, []);
+
+  console.log("PROFILEEEE", profile);
 
   const fetchProjects = async () => {
     const res: any = await api.get("/accounts/filmography/");
@@ -192,6 +193,7 @@ export function Settings() {
             <CrewProjects
               projects={projects}
               setProjects={setProjects}
+              profileType={profileType}
               fetchProjects={fetchProjects}
             />
           </TabsContent>

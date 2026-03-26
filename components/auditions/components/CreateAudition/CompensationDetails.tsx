@@ -101,7 +101,7 @@ const ICON_MAP: Record<string, any> = {
   banknote: Banknote,
   creditcard: CreditCard,
   award: Award,
-  dollarsign: DollarSign,
+  "dollar-sign": DollarSign,
   indianrupee: IndianRupee,
 };
 
@@ -178,6 +178,8 @@ export default function CompensationDetails({
       .trim()
       .replace(/\s+(.)/g, (_, c) => c.toUpperCase());
   }
+
+  console.log("COMPENS", paymentTypes);
 
   const addCustomBenefit = () => {
     const name = customBenefitName.trim();
@@ -320,8 +322,8 @@ export default function CompensationDetails({
           } gap-3`}
         >
           {paymentTypes?.map((type: any) => {
-            const ICON = ICON_MAP[type.icon_name?.toLowerCase()];
-            console.log("ICON", ICON);
+            const ICON = ICON_MAP[type.icon_name];
+            console.log("ICON", type);
             return (
               <button
                 key={type.id}
