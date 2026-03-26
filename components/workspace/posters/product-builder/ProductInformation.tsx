@@ -1,3 +1,5 @@
+// components/workspace/posters/product-builder/ProductInformation.tsx
+
 import { FileText } from "lucide-react";
 
 interface ProductInformationProps {

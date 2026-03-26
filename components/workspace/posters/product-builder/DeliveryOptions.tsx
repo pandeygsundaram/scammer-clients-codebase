@@ -1,3 +1,5 @@
+// components/workspace/posters/product-builder/DeliveryOptions.tsx
+
 import { Truck } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 
