@@ -9,6 +9,7 @@ import {
   SheetTitle,
 } from "../ui/sheet";
 import { Badge } from "../ui/badge";
+import toast from "react-hot-toast";
 import {
   Award,
   Briefcase,
@@ -51,7 +52,6 @@ import {
   useGetTalentByUserIdQuery,
   useGetTalentsQuery,
 } from "../../api/talentDatabaseApi";
-import { toast } from "sonner";
 import { Input } from "../ui/input";
 import OfferLeeter from "./OfferLeeter";
 import { Card, CardContent } from "../ui/card";
@@ -75,6 +75,7 @@ import Overview from "./TalentProfile/Overview";
 import ExpFilm from "./TalentProfile/ExpFilm";
 import Business from "./TalentProfile/Business";
 import Review from "./TalentProfile/Review";
+import { useAppSelector } from "@/shared/store/hooks";
 
 interface TalentProps {
   selectedTalent: any;
@@ -90,6 +91,7 @@ export default function TalentProfile({
   const [orientedGallery, setOrientedGallery] = useState<
     { image: string; orientation: "portrait" | "landscape"; index: number }[]
   >([]);
+  const { selectedMovie } = useAppSelector((state) => state.audition);
 
   console.log("USER DATAAAAA", userData);
 
@@ -541,7 +543,10 @@ export default function TalentProfile({
           <Button
             variant="outline"
             className="flex-1 h-10 text-base font-semibold border-zinc-300 hover:bg-zinc-50 whitespace-nowrap text-[14px]"
-            onClick={() => setIsContactOpen(true)}
+            onClick={() => {
+              if (selectedMovie.project_type.id) setIsContactOpen(true);
+              else toast.error("Complete the project setup");
+            }}
           >
             Contact/Send Offer
           </Button>

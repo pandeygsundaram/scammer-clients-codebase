@@ -13,7 +13,7 @@ type OfferListingParams = {
 
 type UpdateOfferStatusPayload = {
   id: string;
-  formData: FormData; // for file upload support
+  body: Record<string, any>;
 };
 
 export const auditionApiCastCrew = createApi({
@@ -39,12 +39,9 @@ export const auditionApiCastCrew = createApi({
     }),
     getOfferListings: builder.query<any, any>({
       keepUnusedDataFor: 0,
-      async queryFn({ page = 1, status = "all" }) {
+      async queryFn({ page = 1 }) {
         try {
-          const url =
-            status === "roles"
-              ? "/audition-projects/audition-role-listing/"
-              : "/audition-projects/audition-listing/";
+          const url = "/audition-projects/offer-listing/";
 
           const res = await api.getWithParams(url, { page });
 
@@ -54,8 +51,24 @@ export const auditionApiCastCrew = createApi({
         }
       },
     }),
+    updateOfferStatus: builder.mutation<any, any>({
+      async queryFn({ id, formData }) {
+        try {
+          const res: any = await api.uploadPatch(
+            `/audition-projects/offer-listing/${id}/status`,
+            formData,
+          );
+          return { data: res };
+        } catch (error: any) {
+          return { error };
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetAuditionsQuery, useGetOfferListingsQuery } =
-  auditionApiCastCrew;
+export const {
+  useGetAuditionsQuery,
+  useGetOfferListingsQuery,
+  useUpdateOfferStatusMutation,
+} = auditionApiCastCrew;
