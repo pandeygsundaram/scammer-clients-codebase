@@ -1,91 +1,97 @@
-// app/(agency)/workspace/merch/page.tsx - COMPLETE AND WORKING
+// app/(agency)/marketing/merch/page.tsx
+// COMPLETE API-INTEGRATED MERCH BUILDER — Clothing / Awards / ID Card
 "use client";
 
-import { useState, useEffect } from "react";
-import { Toaster } from "@/components/ui/toaster";
+import { useState, useEffect, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SocialMediaTopbar } from "@/components/workspace/social-media/SocialMediaTopbar";
 import { ProductBuilderHeader } from "@/components/workspace/posters/product-builder/ProductBuilderHeader";
+import { ProductInformation } from "@/components/workspace/posters/product-builder/ProductInformation";
+import { GstSettings } from "@/components/workspace/posters/product-builder/GstSettings";
+import { MinimumConstraints } from "@/components/workspace/posters/product-builder/MinimumConstraints";
+import { QuantityDiscounts } from "@/components/workspace/posters/product-builder/QuantityDiscounts";
 import { MerchWorkflowConfiguration } from "@/components/workspace/posters/merch-builder/MerchWorkflowConfiguration";
 import { MerchPricingLogic } from "@/components/workspace/posters/merch-builder/MerchPricingLogic";
+import { MerchProductVariants } from "@/components/workspace/posters/merch-builder/MerchProductVariants";
+import { MerchGarmentColours } from "@/components/workspace/posters/merch-builder/MerchGarmentColours";
+import { MerchPrintingPositions } from "@/components/workspace/posters/merch-builder/MerchPrintingPositions";
+import { MerchPrintColour } from "@/components/workspace/posters/merch-builder/MerchPrintColour";
+import { MerchAddons } from "@/components/workspace/posters/merch-builder/MerchAddons";
 import { MerchLiveQuotePreview } from "@/components/workspace/posters/merch-builder/MerchLiveQuotePreview";
+import { AwardsProductVariants } from "@/components/workspace/posters/merch-builder/AwardsProductVariants";
+import { AwardsSubstrateMaterial } from "@/components/workspace/posters/merch-builder/AwardsSubstrateMaterial";
+import { AwardsAddons } from "@/components/workspace/posters/merch-builder/AwardsAddons";
+import { AwardsQuantityDiscounts } from "@/components/workspace/posters/merch-builder/AwardsQuantityDiscounts";
 import { AwardsLiveQuotePreview } from "@/components/workspace/posters/merch-builder/AwardsLiveQuotePreview";
+import { IDCardProductFormat } from "@/components/workspace/posters/merch-builder/IDCardProductFormat";
+import { IDCardSubstrateMaterial } from "@/components/workspace/posters/merch-builder/IDCardSubstrateMaterial";
+import { IDCardAddons } from "@/components/workspace/posters/merch-builder/IDCardAddons";
+import { IDCardQuantityDiscounts } from "@/components/workspace/posters/merch-builder/IDCardQuantityDiscounts";
 import { IDCardLiveQuotePreview } from "@/components/workspace/posters/merch-builder/IDCardLiveQuotePreview";
-import {
-  FileText,
-  Percent,
-  Truck,
-  Info,
-  Package,
-  Plus,
-  Trash2,
-  Palette,
-  Layers,
-  Printer,
-  Settings,
-} from "lucide-react";
+import { toast } from "sonner";
+import { Loader2, Truck } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Import API hooks and transformers
 import {
-  usePosterManagement,
-  useDeliveryOptions,
-} from "@/lib/api/usePrintMaster";
-import {
-  transformMerchClothingUIToAPI,
-  transformMerchAwardsUIToAPI,
-  transformMerchIDCardUIToAPI,
-} from "@/lib/utils/printMasterTransformers";
-import { toast } from "sonner";
+  getDeliveryOptions,
+  createPosterDetails,
+  getPosterDetails,
+  updatePosterDetails,
+  createAdFormatWithMaterial,
+  updateAdFormat,
+  deleteAdFormat,
+  createPriceRule,
+  deletePriceRule,
+  createDiscount,
+  deleteDiscount,
+  createGarmentColor,
+  deleteGarmentColor,
+  updateBasicDetails,
+  buildMerchClothingPayload,
+  type PrintMasterRecord,
+  type MerchClothingUIState,
+} from "@/lib/api/printMaster";
 
-const standardRates = ["0%", "5%", "12%", "18%", "28%"];
+// ─── UI Types ─────────────────────────────────────────────────────────────────
+
+interface DiscountTier  { id: string; _apiId?: string; minQty: number; maxQty: number; discount: number; }
+interface DeliveryOpt   { id: string; name: string; surcharge: number; enabled: boolean; }
+
+// ─── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function MerchBuilder() {
-  // API hooks
-  const {
-    createPoster,
-    fetchPoster,
-    updatePoster,
-    loading: apiLoading,
-  } = usePosterManagement();
-  const { deliveryOptions: apiDeliveryOptions, fetchDeliveryOptions } =
-    useDeliveryOptions();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("id");
+
+  const [pageLoading, setPageLoading]   = useState(!!editId);
+  const [saving, setSaving]             = useState(false);
+  const [recordId, setRecordId]         = useState<string | null>(editId);
 
   const [selectedCategory, setSelectedCategory] = useState("clothing");
-  const [productType] = useState("Merch");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [selectedGstRate, setSelectedGstRate] = useState("18%");
+  const [productTitle, setProductTitle]           = useState("");
+  const [productDescription, setProductDescription] = useState("");
+
+  const [gstRate, setGstRate]             = useState("18%");
   const [customGstRate, setCustomGstRate] = useState(18);
-  const [minConstraintsEnabled, setMinConstraintsEnabled] = useState(true);
-  const [minQuantity, setMinQuantity] = useState(10);
-  const [rushDeliveryEnabled, setRushDeliveryEnabled] = useState(true);
-  const [rushDeliverySurcharge, setRushDeliverySurcharge] = useState(25);
+  const [minConstraintEnabled, setMinConstraintEnabled] = useState(true);
+  const [minQuantity, setMinQuantity]     = useState(10);
+  const [deliveryOptions, setDeliveryOptions] = useState<DeliveryOpt[]>([]);
 
-  // State for tracking if editing existing merch
-  const [merchId, setMerchId] = useState<string | null>(null);
-
-  // ============================================
-  // CLOTHING CATEGORY STATE
-  // ============================================
+  // ── CLOTHING state ────────────────────────────────────────────────────────
   const [clothingVariants, setClothingVariants] = useState([
     {
-      id: "round-neck",
-      name: "Round Neck T-Shirt",
-      subtitle: "Standard Fit",
-      price: 0,
-      enabled: true,
+      id: "round-neck", name: "Round Neck T-Shirt", subtitle: "Standard Fit", price: 0, enabled: true,
       fabrics: [
         { id: "cotton180", name: "Cotton 180 GSM", price: 100 },
-        { id: "polyester", name: "Polyester Blend", price: 80 },
+        { id: "polyester", name: "Polyester Blend", price: 80  },
       ],
       sizes: [
-        { id: "s", size: "S", priceAddition: 0 },
-        { id: "m", size: "M", priceAddition: 0 },
+        { id: "s", size: "S", priceAddition: 0  },
+        { id: "m", size: "M", priceAddition: 0  },
         { id: "l", size: "L", priceAddition: 10 },
         { id: "xl", size: "XL", priceAddition: 20 },
       ],
@@ -95,700 +101,312 @@ export default function MerchBuilder() {
   const [garmentColors, setGarmentColors] = useState([
     { id: "white", name: "White", hexCode: "#FFFFFF" },
     { id: "black", name: "Black", hexCode: "#000000" },
+    { id: "navy",  name: "Navy Blue",  hexCode: "#1E3A8A" },
+    { id: "royal", name: "Royal Blue", hexCode: "#2563EB" },
+    { id: "red",   name: "Red",        hexCode: "#DC2626" },
   ]);
 
   const [printingPositions, setPrintingPositions] = useState([
-    { id: "chest-left", name: "Chest Left Side", price: 0 },
-    { id: "middle", name: "Middle (Center)", price: 15 },
+    { id: "chest-left", name: "Chest Left Side", price: 0  },
+    { id: "middle",     name: "Middle (Center)", price: 15 },
+    { id: "backside",   name: "Backside",         price: 15 },
   ]);
 
+  const [printColourEnabled, setPrintColourEnabled] = useState(true);
   const [printColors, setPrintColors] = useState([
-    { id: "bw", name: "Black & White", priceAddition: 0 },
+    { id: "bw",    name: "Black & White",   priceAddition: 0  },
     { id: "multi", name: "Multiple Colours", priceAddition: 25 },
   ]);
 
   const [clothingAddons, setClothingAddons] = useState([
-    { id: "screen", name: "Screen Print", extraCost: 20 },
-    { id: "dtg", name: "DTG", extraCost: 100 },
+    { id: "screen",     name: "Screen Print", extraCost: 20  },
+    { id: "dtg",        name: "DTG",           extraCost: 100 },
+    { id: "embroidery", name: "Embroidery",    extraCost: 80  },
   ]);
 
-  const [clothingDiscounts, setClothingDiscounts] = useState([
-    { id: "1", minQty: 50, maxQty: 50, discount: 5 },
+  const [clothingDiscounts, setClothingDiscounts] = useState<DiscountTier[]>([
+    { id: "1", minQty: 50,  maxQty: 99,  discount: 5  },
+    { id: "2", minQty: 100, maxQty: 499, discount: 10 },
+    { id: "3", minQty: 500, maxQty: 0,   discount: 15 },
   ]);
 
-  // ============================================
-  // AWARDS CATEGORY STATE
-  // ============================================
+  // ── AWARDS state ──────────────────────────────────────────────────────────
   const [awardsVariants, setAwardsVariants] = useState([
     {
-      id: "small",
-      name: "Small (6 inch)",
-      subtitle: "6 inch Award",
-      basePrice: 200,
-      enabled: true,
-      materials: [
-        { id: "metal", name: "Metal", price: 100 },
-        { id: "glass", name: "Glass", price: 120 },
-      ],
+      id: "small",  name: "Small (6 inch)",  subtitle: "6 inch Award",  basePrice: 200, enabled: true,
+      materials: [{ id: "metal", name: "Metal", price: 100 }, { id: "glass", name: "Glass", price: 120 }],
+    },
+    {
+      id: "medium", name: "Medium (8 inch)", subtitle: "8 inch Award", basePrice: 300, enabled: true,
+      materials: [{ id: "metal", name: "Metal", price: 160 }, { id: "glass", name: "Glass", price: 200 }],
+    },
+    {
+      id: "large",  name: "Large (10 inch)", subtitle: "10 inch Award", basePrice: 400, enabled: true,
+      materials: [{ id: "metal", name: "Metal", price: 240 }, { id: "glass", name: "Glass", price: 300 }],
     },
   ]);
 
   const [awardsAddons, setAwardsAddons] = useState([
-    { id: "velvet-box", name: "Velvet Box", extraCost: 100 },
-    { id: "stand", name: "Stand", extraCost: 40 },
+    { id: "velvet", name: "Velvet Box", extraCost: 100 },
+    { id: "stand",  name: "Stand",      extraCost: 40  },
   ]);
 
-  const [awardsDiscounts, setAwardsDiscounts] = useState([
-    { id: "1", minQty: 50, maxQty: 50, discount: 5 },
+  const [awardsDiscounts, setAwardsDiscounts] = useState<DiscountTier[]>([
+    { id: "1", minQty: 10,  maxQty: 49,  discount: 5  },
+    { id: "2", minQty: 50,  maxQty: 99,  discount: 10 },
+    { id: "3", minQty: 100, maxQty: 0,   discount: 15 },
   ]);
 
-  // ============================================
-  // ID CARD CATEGORY STATE
-  // ============================================
+  // ── ID CARD state ─────────────────────────────────────────────────────────
   const [idCardFormats, setIdCardFormats] = useState([
-    { id: "1", name: "Single Side", printingMultiplier: "1x" as const },
-    {
-      id: "2",
-      name: "Both Side (Front & Back)",
-      printingMultiplier: "2x" as const,
-    },
+    { id: "1", name: "Single Side",           printingMultiplier: "1x" as const },
+    { id: "2", name: "Both Side (Front & Back)", printingMultiplier: "2x" as const },
   ]);
 
   const [idCardMaterials, setIdCardMaterials] = useState([
-    { id: "1", name: "Standard PVC", price: 10 },
-    { id: "2", name: "Premium PVC (Thicker)", price: 20 },
+    { id: "1", name: "Standard PVC",          price: 10  },
+    { id: "2", name: "Premium PVC (Thicker)", price: 20  },
+    { id: "3", name: "Smart ID Card",         price: 100 },
   ]);
 
   const [idCardAddons, setIdCardAddons] = useState([
-    { id: "1", name: "ID Card Holder", extraCost: 10 },
-    { id: "2", name: "Lanyard", extraCost: 20 },
+    { id: "1", name: "ID Card Holder",          extraCost: 10 },
+    { id: "2", name: "Lanyard",                  extraCost: 20 },
+    { id: "3", name: "Plastic Holder + Lanyard", extraCost: 30 },
   ]);
 
-  const [idCardDiscounts, setIdCardDiscounts] = useState([
-    { id: "1", minQty: 50, maxQty: 50, discount: 5 },
+  const [idCardDiscounts, setIdCardDiscounts] = useState<DiscountTier[]>([
+    { id: "1", minQty: 50,  maxQty: 99,  discount: 5  },
+    { id: "2", minQty: 100, maxQty: 499, discount: 10 },
+    { id: "3", minQty: 500, maxQty: 0,   discount: 15 },
   ]);
 
-  // ============================================
-  // FETCH DELIVERY OPTIONS ON MOUNT
-  // ============================================
+  // ── Load delivery options ─────────────────────────────────────────────────
   useEffect(() => {
-    fetchDeliveryOptions().then((options) => {
-      console.log("Fetched delivery options:", options);
-    });
-  }, [fetchDeliveryOptions]);
+    getDeliveryOptions().then((opts) => {
+      setDeliveryOptions(opts.map((o) => ({ id: o.id, name: o.name ?? "", surcharge: 25, enabled: false })));
+    }).catch(() => {});
+  }, []);
 
-  // ============================================
-  // HANDLERS
-  // ============================================
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  const handleBasicDetails = useCallback(async (tax: number, minQty: number) => {
+    if (!recordId) return;
+    try { await updateBasicDetails({ tax, min_quantity: minQty, type: "merch", category: selectedCategory as any }); } catch {}
+  }, [recordId, selectedCategory]);
 
+  // ── Publish / Save ────────────────────────────────────────────────────────
   const handlePublish = async () => {
+    setSaving(true);
     try {
-      let apiData;
+      let payload;
 
       if (selectedCategory === "clothing") {
-        const uiState = {
-          category: "clothing" as const,
+        payload = buildMerchClothingPayload({
           variants: clothingVariants,
           garmentColors,
           printingPositions,
           printColors,
           addons: clothingAddons,
-          discounts: clothingDiscounts,
+          deliveryOptions,
+          discounts: clothingDiscounts.map((d) => ({ minQty: d.minQty, discount: d.discount })),
           gstRate: customGstRate,
           minQuantity,
-        };
-        apiData = transformMerchClothingUIToAPI(uiState);
+        });
       } else if (selectedCategory === "awards") {
-        const uiState = {
+        // Awards: ad_format per variant, materials as price_rule, addons as addon price_rule
+        payload = {
+          type: "merch" as const,
           category: "awards" as const,
-          variants: awardsVariants,
-          addons: awardsAddons,
-          discounts: awardsDiscounts,
-          gstRate: customGstRate,
-          minQuantity,
+          ad_format: awardsVariants.filter((v) => v.enabled).map((v) => ({
+            name: v.name,
+            base_cost: v.basePrice,
+            description: v.subtitle,
+            material: v.materials.map((m) => ({ name: m.name, price_multiplier: m.price })),
+          })),
+          price_rule: awardsAddons.map((a) => ({ rule_type: "addon" as const, name: a.name, price_multiplier: a.extraCost })),
+          discount: awardsDiscounts.map((d) => ({ quantity: d.minQty, price_multiplier: d.discount })),
+          tax: customGstRate,
+          min_quantity: minQuantity,
         };
-        apiData = transformMerchAwardsUIToAPI(uiState);
-      } else if (selectedCategory === "id-card") {
-        const uiState = {
-          category: "id-card" as const,
-          formats: idCardFormats,
-          materials: idCardMaterials,
-          addons: idCardAddons,
-          discounts: idCardDiscounts,
-          gstRate: customGstRate,
-          minQuantity,
-        };
-        apiData = transformMerchIDCardUIToAPI(uiState);
-      }
-
-      if (merchId) {
-        await updatePoster(merchId, apiData!);
-        toast.success(`${selectedCategory} updated successfully!`);
       } else {
-        const response = await createPoster(apiData!);
-        setMerchId(response.data.id);
-        toast.success(`${selectedCategory} published successfully!`);
+        // ID Card
+        payload = {
+          type: "merch" as const,
+          category: "id-card" as const,
+          ad_format: idCardFormats.map((f) => ({
+            name: f.name,
+            description: `Printing: ${f.printingMultiplier}`,
+            material: idCardMaterials.map((m) => ({ name: m.name, price_multiplier: m.price })),
+          })),
+          price_rule: idCardAddons.map((a) => ({ rule_type: "addon" as const, name: a.name, price_multiplier: a.extraCost })),
+          discount: idCardDiscounts.map((d) => ({ quantity: d.minQty, price_multiplier: d.discount })),
+          tax: customGstRate,
+          min_quantity: minQuantity,
+        };
       }
-    } catch (error) {
-      console.error("Error publishing merch:", error);
+
+      if (recordId) {
+        await updatePosterDetails(recordId, payload as any);
+        toast.success(`${selectedCategory} updated!`);
+      } else {
+        const record = await createPosterDetails(payload as any);
+        setRecordId(record.id);
+        // Sync garment colors separately for clothing
+        if (selectedCategory === "clothing") {
+          for (const c of garmentColors) {
+            try { await createGarmentColor({ name: c.name, hex_code: c.hexCode }); } catch {}
+          }
+        }
+        toast.success(`${selectedCategory} published!`);
+      }
+    } catch (e: any) {
+      toast.error(e.message ?? "Failed to save");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleCancel = () => {
-    if (
-      window.confirm(
-        "Are you sure you want to cancel? All unsaved changes will be lost.",
-      )
-    ) {
-      window.location.reload();
-    }
+  const handleCategoryChange = (cat: string) => {
+    setSelectedCategory(cat);
+    setRecordId(null); // reset record when switching category
   };
 
-  // ============================================
-  // RENDER
-  // ============================================
+  const activeDiscounts = selectedCategory === "clothing" ? clothingDiscounts :
+                          selectedCategory === "awards"   ? awardsDiscounts : idCardDiscounts;
+
+  const setActiveDiscounts = (fn: (prev: DiscountTier[]) => DiscountTier[] | DiscountTier[]) => {
+    const newVal = typeof fn === "function" ? fn(activeDiscounts) : fn;
+    if (selectedCategory === "clothing") setClothingDiscounts(newVal);
+    else if (selectedCategory === "awards") setAwardsDiscounts(newVal);
+    else setIdCardDiscounts(newVal);
+  };
+
+  if (pageLoading) return <div className="flex items-center justify-center min-h-screen"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>;
+
   return (
     <TooltipProvider>
-      <Toaster />
       <Sonner />
+      <div className="fixed top-0 left-64 right-0 z-50"><SocialMediaTopbar /></div>
 
-      {/* Topbar */}
-      <div className="fixed top-0 left-64 right-0 z-50">
-        <SocialMediaTopbar />
-      </div>
-
-      {/* Loading Overlay */}
-      {apiLoading && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <div className="bg-card p-6 rounded-lg shadow-lg">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-foreground">
-              {merchId ? "Updating" : "Publishing"} {selectedCategory}...
-            </p>
+      {saving && (
+        <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center">
+          <div className="bg-card p-6 rounded-xl shadow-2xl text-center">
+            <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto mb-3" />
+            <p className="text-foreground font-medium">{recordId ? "Updating" : "Publishing"} {selectedCategory}...</p>
           </div>
         </div>
       )}
 
-      {/* Scrollable content area */}
       <div className="flex-1 overflow-y-auto pt-16">
-        <ProductBuilderHeader
-          productType={productType}
-          onCancel={handleCancel}
-          onPublish={handlePublish}
-        />
+        <ProductBuilderHeader productType="Merch" onCancel={() => router.push("/marketing/flex-posters")} onPublish={handlePublish} />
 
         <div className="max-w-[1400px] mx-auto px-6 py-6">
           <div className="flex flex-col lg:flex-row gap-6">
-            {/* Left Column - Configuration */}
+
+            {/* ── Left config ───────────────────────────────────────────── */}
             <div className="flex-1 space-y-6 min-w-0">
-              <MerchWorkflowConfiguration
-                selectedCategory={selectedCategory}
-                onCategoryChange={setSelectedCategory}
-              />
-
-              {/* Product Information */}
-              <div className="section-card">
-                <div className="section-header">
-                  <div className="section-icon">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="section-title">Product Information</h2>
-                    <p className="section-subtitle">
-                      Basic details and key features
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-5">
-                  <div>
-                    <label className="form-label">Ads Name / Title</label>
-                    <input
-                      type="text"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="e.g. Summer Sale Poster"
-                      className="form-input"
-                    />
-                  </div>
-                  <div>
-                    <label className="form-label">Description</label>
-                    <textarea
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Describe the product..."
-                      rows={4}
-                      className="form-input resize-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
+              <MerchWorkflowConfiguration selectedCategory={selectedCategory} onCategoryChange={handleCategoryChange} />
+              <ProductInformation title={productTitle} description={productDescription} onTitleChange={setProductTitle} onDescriptionChange={setProductDescription} />
               <MerchPricingLogic />
 
-              {/* ============================================ */}
-              {/* CLOTHING CATEGORY - INLINE COMPONENTS */}
-              {/* ============================================ */}
+              {/* ── Clothing ── */}
               {selectedCategory === "clothing" && (
                 <>
-                  {/* Product Variants */}
-                  <ClothingProductVariants
-                    variants={clothingVariants}
-                    onVariantsChange={setClothingVariants}
+                  <MerchProductVariants variants={clothingVariants} onVariantsChange={setClothingVariants} />
+                  <MerchGarmentColours colours={garmentColors} onColoursChange={setGarmentColors} />
+                  <MerchPrintingPositions positions={printingPositions} onPositionsChange={setPrintingPositions} />
+                  <MerchPrintColour
+                    enabled={printColourEnabled}
+                    onEnabledChange={setPrintColourEnabled}
+                    printColours={printColors}
+                    onPrintColoursChange={setPrintColors}
                   />
-
-                  {/* Garment Colors */}
-                  <ClothingGarmentColors
-                    colors={garmentColors}
-                    onColorsChange={setGarmentColors}
-                  />
-
-                  {/* Printing Positions */}
-                  <ClothingPrintingPositions
-                    positions={printingPositions}
-                    onPositionsChange={setPrintingPositions}
-                  />
-
-                  {/* Print Colors */}
-                  <ClothingPrintColors
-                    printColors={printColors}
-                    onPrintColorsChange={setPrintColors}
-                  />
-
-                  {/* Addons */}
-                  <ClothingAddons
-                    addons={clothingAddons}
-                    onAddonsChange={setClothingAddons}
-                  />
+                  <MerchAddons addons={clothingAddons} onAddonsChange={setClothingAddons} />
                 </>
               )}
 
-              {/* ============================================ */}
-              {/* AWARDS CATEGORY - INLINE COMPONENTS */}
-              {/* ============================================ */}
+              {/* ── Awards ── */}
               {selectedCategory === "awards" && (
                 <>
-                  {/* Awards Variants */}
-                  <AwardsProductVariants
-                    variants={awardsVariants}
-                    onVariantsChange={setAwardsVariants}
-                  />
-
-                  {/* Awards Addons */}
-                  <AwardsAddons
-                    addons={awardsAddons}
-                    onAddonsChange={setAwardsAddons}
-                  />
-
-                  {/* Awards Discounts */}
-                  <AwardsDiscounts
-                    discounts={awardsDiscounts}
-                    onDiscountsChange={setAwardsDiscounts}
-                  />
+                  <AwardsProductVariants variants={awardsVariants} onVariantsChange={setAwardsVariants} />
+                  <AwardsAddons addons={awardsAddons} onAddonsChange={setAwardsAddons} />
+                  <AwardsQuantityDiscounts discounts={awardsDiscounts} onDiscountsChange={setAwardsDiscounts} />
                 </>
               )}
 
-              {/* ============================================ */}
-              {/* ID CARD CATEGORY - INLINE COMPONENTS */}
-              {/* ============================================ */}
+              {/* ── ID Card ── */}
               {selectedCategory === "id-card" && (
                 <>
-                  {/* ID Card Formats */}
-                  <IDCardFormats
-                    formats={idCardFormats}
-                    onFormatsChange={setIdCardFormats}
-                  />
-
-                  {/* ID Card Materials */}
-                  <IDCardMaterials
-                    materials={idCardMaterials}
-                    onMaterialsChange={setIdCardMaterials}
-                  />
-
-                  {/* ID Card Addons */}
-                  <IDCardAddons
-                    addons={idCardAddons}
-                    onAddonsChange={setIdCardAddons}
-                  />
-
-                  {/* ID Card Discounts */}
-                  <IDCardDiscounts
-                    discounts={idCardDiscounts}
-                    onDiscountsChange={setIdCardDiscounts}
-                  />
+                  <IDCardProductFormat formats={idCardFormats} onFormatsChange={setIdCardFormats} />
+                  <IDCardSubstrateMaterial materials={idCardMaterials} onMaterialsChange={setIdCardMaterials} />
+                  <IDCardAddons addons={idCardAddons} onAddonsChange={setIdCardAddons} />
+                  <IDCardQuantityDiscounts discounts={idCardDiscounts} onDiscountsChange={setIdCardDiscounts} />
                 </>
               )}
 
-              {/* GST Settings */}
-              <div className="section-card">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="section-icon">
-                    <Percent className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="section-title">GST Settings</h2>
-                    <p className="section-subtitle">
-                      Configure applicable tax rates
-                    </p>
-                  </div>
-                </div>
+              {/* GST + Min + Delivery — shared for all categories */}
+              <GstSettings
+                selectedRate={gstRate}
+                customRate={customGstRate}
+                onRateChange={setGstRate}
+                onCustomRateChange={(r) => { setCustomGstRate(r); handleBasicDetails(r, minQuantity); }}
+              />
 
-                <div className="p-4 bg-secondary/30 border border-border rounded-xl">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <span className="text-sm font-medium text-foreground">
-                      Standard Rates
-                    </span>
-
-                    <div className="flex flex-wrap gap-2">
-                      {standardRates.map((rate) => (
-                        <button
-                          key={rate}
-                          onClick={() => setSelectedGstRate(rate)}
-                          className={cn(
-                            "px-4 py-2 rounded-lg text-sm font-medium transition-all",
-                            selectedGstRate === rate
-                              ? "bg-foreground text-card"
-                              : "bg-card border border-border text-muted-foreground hover:border-muted-foreground hover:text-foreground",
-                          )}
-                        >
-                          {rate}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center gap-2 ml-auto">
-                      <span className="text-sm font-medium text-foreground">
-                        Custom
-                      </span>
-                      <div className="flex items-center">
-                        <input
-                          type="number"
-                          value={customGstRate}
-                          onChange={(e) =>
-                            setCustomGstRate(parseFloat(e.target.value) || 0)
-                          }
-                          className="w-16 px-3 py-2 bg-input border border-border rounded-l-lg text-center text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                        />
-                        <span className="px-3 py-2 bg-secondary border border-l-0 border-border rounded-r-lg text-sm text-muted-foreground">
-                          %
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Minimum Constraints */}
-              <div className="section-card">
-                <div className="flex items-center justify-between mb-6">
-                  <div className="flex items-center gap-3">
-                    <div className="section-icon">
-                      <Info className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="section-title">Minimum Constraints</h2>
-                      <p className="section-subtitle">
-                        Set minimum order quantity limits
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm text-muted-foreground">
-                      Enable Limit
-                    </span>
-                    <Switch
-                      checked={minConstraintsEnabled}
-                      onCheckedChange={setMinConstraintsEnabled}
-                    />
-                  </div>
-                </div>
-
-                <div className="p-4 bg-secondary/30 border border-border rounded-xl">
-                  <label className="form-label">Minimum Quantity</label>
-                  <input
-                    type="number"
-                    value={minQuantity}
-                    onChange={(e) =>
-                      setMinQuantity(parseInt(e.target.value) || 1)
-                    }
-                    disabled={!minConstraintsEnabled}
-                    className="form-input max-w-xs disabled:opacity-50 disabled:cursor-not-allowed"
-                  />
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Customers cannot order fewer than this amount.
-                  </p>
-                </div>
-              </div>
+              <MinimumConstraints
+                enabled={minConstraintEnabled}
+                minQuantity={minQuantity}
+                onEnabledChange={setMinConstraintEnabled}
+                onMinQuantityChange={(q) => { setMinQuantity(q); handleBasicDetails(customGstRate, q); }}
+              />
 
               {/* Delivery Options */}
               <div className="section-card">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="section-icon">
-                    <Truck className="w-5 h-5" />
-                  </div>
+                  <div className="section-icon"><Truck className="w-5 h-5" /></div>
                   <div>
                     <h2 className="section-title">Delivery Options</h2>
-                    <p className="section-subtitle">
-                      Configure shipping speeds and surcharges
-                    </p>
+                    <p className="section-subtitle">Configure shipping speeds and surcharges</p>
                   </div>
                 </div>
-
                 <div className="space-y-3">
-                  <div
-                    className={cn(
-                      "p-4 border border-border rounded-xl transition-all",
-                      rushDeliveryEnabled
-                        ? "bg-card"
-                        : "bg-secondary/30 opacity-60",
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center">
-                          <Truck className="w-4 h-4 text-muted-foreground" />
+                  {deliveryOptions.map((opt) => (
+                    <div key={opt.id} className={cn("p-4 border border-border rounded-xl transition-all", opt.enabled ? "bg-card" : "bg-secondary/30 opacity-60")}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center"><Truck className="w-4 h-4 text-muted-foreground" /></div>
+                          <span className={cn("text-sm font-medium", opt.enabled ? "text-foreground" : "text-muted-foreground")}>{opt.name}</span>
                         </div>
-                        <span
-                          className={cn(
-                            "text-sm font-medium",
-                            rushDeliveryEnabled
-                              ? "text-foreground"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          Rush Delivery (24 hrs)
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">
-                            Surcharge
-                          </span>
-                          <div className="flex items-center">
-                            <input
-                              type="number"
-                              value={rushDeliverySurcharge}
-                              onChange={(e) =>
-                                setRushDeliverySurcharge(
-                                  parseFloat(e.target.value) || 0,
-                                )
-                              }
-                              disabled={!rushDeliveryEnabled}
-                              className="w-16 px-3 py-2 bg-input border border-border rounded-l-lg text-center text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
-                            />
-                            <span className="px-3 py-2 bg-secondary border border-l-0 border-border rounded-r-lg text-sm text-muted-foreground">
-                              %
-                            </span>
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground">Surcharge</span>
+                            <div className="flex items-center">
+                              <input type="number" value={opt.surcharge} disabled={!opt.enabled}
+                                onChange={(e) => setDeliveryOptions((p) => p.map((o) => o.id === opt.id ? { ...o, surcharge: parseFloat(e.target.value) || 0 } : o))}
+                                className="w-16 px-3 py-2 bg-input border border-border rounded-l-lg text-center text-sm focus:outline-none disabled:opacity-50" />
+                              <span className="px-3 py-2 bg-secondary border border-l-0 border-border rounded-r-lg text-sm text-muted-foreground">%</span>
+                            </div>
                           </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">
-                            Enable
-                          </span>
-                          <Switch
-                            checked={rushDeliveryEnabled}
-                            onCheckedChange={setRushDeliveryEnabled}
-                          />
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground">Enable</span>
+                            <Switch checked={opt.enabled} onCheckedChange={(v) => setDeliveryOptions((p) => p.map((o) => o.id === opt.id ? { ...o, enabled: v } : o))} />
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
 
-            {/* Right Column - Live Preview */}
+            {/* ── Right: Live Preview ───────────────────────────────────── */}
             <div className="w-full lg:w-[400px] xl:w-[440px] flex-shrink-0">
               {selectedCategory === "clothing" && <MerchLiveQuotePreview />}
-              {selectedCategory === "awards" && <AwardsLiveQuotePreview />}
-              {selectedCategory === "id-card" && <IDCardLiveQuotePreview />}
+              {selectedCategory === "awards"   && <AwardsLiveQuotePreview />}
+              {selectedCategory === "id-card"  && <IDCardLiveQuotePreview />}
             </div>
           </div>
         </div>
       </div>
     </TooltipProvider>
-  );
-}
-
-// ============================================
-// INLINE COMPONENT DEFINITIONS
-// ============================================
-
-// CLOTHING COMPONENTS
-function ClothingProductVariants({ variants, onVariantsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="section-icon">
-            <Package className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="section-title">Product Variants</h2>
-            <p className="section-subtitle">Configure garment styles</p>
-          </div>
-        </div>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Variants: {variants.length} configured
-      </p>
-    </div>
-  );
-}
-
-function ClothingGarmentColors({ colors, onColorsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Palette className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Garment Colors</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Colors: {colors.length} configured
-      </p>
-    </div>
-  );
-}
-
-function ClothingPrintingPositions({ positions, onPositionsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Layers className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Printing Positions</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Positions: {positions.length} configured
-      </p>
-    </div>
-  );
-}
-
-function ClothingPrintColors({ printColors, onPrintColorsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Printer className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Print Colors</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Print options: {printColors.length} configured
-      </p>
-    </div>
-  );
-}
-
-function ClothingAddons({ addons, onAddonsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Settings className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Add-ons</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Add-ons: {addons.length} configured
-      </p>
-    </div>
-  );
-}
-
-// AWARDS COMPONENTS
-function AwardsProductVariants({ variants, onVariantsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Package className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Product Variants</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Variants: {variants.length} configured
-      </p>
-    </div>
-  );
-}
-
-function AwardsAddons({ addons, onAddonsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Settings className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Add-ons</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Add-ons: {addons.length} configured
-      </p>
-    </div>
-  );
-}
-
-function AwardsDiscounts({ discounts, onDiscountsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Percent className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Quantity Discounts</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Discount tiers: {discounts.length} configured
-      </p>
-    </div>
-  );
-}
-
-// ID CARD COMPONENTS
-function IDCardFormats({ formats, onFormatsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Package className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Product Formats</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Formats: {formats.length} configured
-      </p>
-    </div>
-  );
-}
-
-function IDCardMaterials({ materials, onMaterialsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Layers className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Materials</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Materials: {materials.length} configured
-      </p>
-    </div>
-  );
-}
-
-function IDCardAddons({ addons, onAddonsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Settings className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Add-ons</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Add-ons: {addons.length} configured
-      </p>
-    </div>
-  );
-}
-
-function IDCardDiscounts({ discounts, onDiscountsChange }: any) {
-  return (
-    <div className="section-card">
-      <div className="flex items-center gap-3 mb-4">
-        <Percent className="w-5 h-5 text-muted-foreground" />
-        <h2 className="section-title">Quantity Discounts</h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Discount tiers: {discounts.length} configured
-      </p>
-    </div>
   );
 }

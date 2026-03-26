@@ -7,11 +7,17 @@ import {
   updatePosterDetails,
   updateBasicDetails,
   type DeliveryOption,
-  type PosterDetailsRequest,
-  type PosterDetailsResponse,
-  type BasicDetailsRequest,
+  type PosterDetailsInput,
+  type PrintMasterRecord,
+  type BasicDetailsInput,
 } from '../api/printMaster';
 import { toast } from 'sonner';
+
+// ─── Backward-compat aliases so any other file importing the old names
+//     from this hook file still compiles without changes ─────────────────────
+export type PosterDetailsRequest  = PosterDetailsInput;
+export type PosterDetailsResponse = PrintMasterRecord;
+export type BasicDetailsRequest   = BasicDetailsInput;
 
 // ============================================
 // DELIVERY OPTIONS HOOK
@@ -54,15 +60,17 @@ export function useDeliveryOptions() {
 export function useCreatePoster() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<PosterDetailsResponse | null>(null);
+  const [data, setData] = useState<PrintMasterRecord | null>(null);
 
-  const createPoster = useCallback(async (posterData: PosterDetailsRequest) => {
+  const createPoster = useCallback(async (posterData: PosterDetailsInput) => {
     setLoading(true);
     setError(null);
     try {
       const response = await createPosterDetails(posterData);
       setData(response);
-      toast.success(response.message || 'Poster created successfully!');
+      // createPosterDetails returns PrintMasterRecord — no .message field,
+      // so we always use the fallback string
+      toast.success('Poster created successfully!');
       return response;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to create poster';
@@ -87,10 +95,14 @@ export function useCreatePoster() {
 // ============================================
 
 export function usePosterDetails(posterId?: string) {
-  const [poster, setPoster] = useState<PosterDetailsResponse | null>(null);
+  const [poster, setPoster] = useState<PrintMasterRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // NOTE: getPosterDetails() takes NO arguments — it fetches the current
+  // agency's poster record. The posterId / targetId logic from the original
+  // hook is preserved here for call-site compatibility, but the actual API
+  // call does not forward the id (the backend derives it from the auth token).
   const fetchPoster = useCallback(async (id?: string) => {
     const targetId = id || posterId;
     if (!targetId) {
@@ -101,7 +113,7 @@ export function usePosterDetails(posterId?: string) {
     setLoading(true);
     setError(null);
     try {
-      const response = await getPosterDetails(targetId);
+      const response = await getPosterDetails();   // ← no argument
       setPoster(response);
       return response;
     } catch (err) {
@@ -131,7 +143,7 @@ export function useUpdatePoster() {
   const [error, setError] = useState<string | null>(null);
 
   const updatePoster = useCallback(
-    async (id: string, posterData: Partial<PosterDetailsRequest>) => {
+    async (id: string, posterData: Partial<PosterDetailsInput>) => {
       setLoading(true);
       setError(null);
       try {
@@ -147,7 +159,7 @@ export function useUpdatePoster() {
         setLoading(false);
       }
     },
-    []
+    [],
   );
 
   return {
@@ -165,7 +177,7 @@ export function useUpdateBasicDetails() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const updateDetails = useCallback(async (detailsData: BasicDetailsRequest) => {
+  const updateDetails = useCallback(async (detailsData: BasicDetailsInput) => {
     setLoading(true);
     setError(null);
     try {
@@ -194,17 +206,13 @@ export function useUpdateBasicDetails() {
 // ============================================
 
 export function usePosterManagement() {
-  const { createPoster, loading: createLoading, error: createError } = useCreatePoster();
-  const { fetchPoster, loading: fetchLoading, error: fetchError, poster } = usePosterDetails();
-  const { updatePoster, loading: updateLoading, error: updateError } = useUpdatePoster();
-  const {
-    deliveryOptions,
-    fetchDeliveryOptions,
-    loading: deliveryLoading,
-  } = useDeliveryOptions();
+  const { createPoster, loading: createLoading, error: createError }           = useCreatePoster();
+  const { fetchPoster, loading: fetchLoading, error: fetchError, poster }       = usePosterDetails();
+  const { updatePoster, loading: updateLoading, error: updateError }            = useUpdatePoster();
+  const { deliveryOptions, fetchDeliveryOptions, loading: deliveryLoading }     = useDeliveryOptions();
 
   const loading = createLoading || fetchLoading || updateLoading || deliveryLoading;
-  const error = createError || fetchError || updateError;
+  const error   = createError   || fetchError   || updateError;
 
   return {
     // Creation

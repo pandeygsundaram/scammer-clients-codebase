@@ -1,3 +1,4 @@
+// components/workspace/posters/product-builder/FabricMaterial.tsx
 import { Layers, Plus, Trash2 } from "lucide-react";
 
 interface MaterialItem {

@@ -1,3 +1,5 @@
+// components/workspace/posters/product-builder/MinimumConstraints.tsx
+
 import { Info } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 

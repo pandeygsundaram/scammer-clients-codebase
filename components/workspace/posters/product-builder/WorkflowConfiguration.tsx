@@ -1,13 +1,16 @@
+//components/workspace/posters/product-builder/WorkflowConfiguration.tsx
 import { Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 
+// ─── Update these to match your actual Next.js routes ─────────────────────────
 const productTypes = [
-  { name: "Poster", route: "/marketing/posters" },
+  { name: "Poster",  route: "/marketing/posters" },
   { name: "Standee", route: "/marketing/standee" },
-  { name: "Flex", route: "/marketing/flex" },
-  { name: "Merch", route: "/marketing/merch" },
+  { name: "Flex",    route: "/marketing/flex"    },
+  { name: "Merch",   route: "/marketing/merch"   },
 ];
+// ──────────────────────────────────────────────────────────────────────────────
 
 interface WorkflowConfigurationProps {
   selectedType: string;
@@ -20,18 +23,13 @@ export function WorkflowConfiguration({ selectedType, onTypeChange }: WorkflowCo
 
   const handleTypeChange = (type: { name: string; route: string }) => {
     onTypeChange(type.name);
-    // Navigate to the corresponding route if not already there
-    if (pathname !== type.route) {
-      router.push(type.route);
-    }
+    if (pathname !== type.route) router.push(type.route);
   };
 
   return (
     <div className="section-card">
       <div className="section-header">
-        <div className="section-icon">
-          <Layers className="w-5 h-5" />
-        </div>
+        <div className="section-icon"><Layers className="w-5 h-5" /></div>
         <div>
           <h2 className="section-title">Workflow Configuration</h2>
           <p className="section-subtitle">Select product type and category</p>
