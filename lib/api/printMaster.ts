@@ -1,9 +1,64 @@
 // lib/api/printMaster.ts
-import { apiRequest, API_BASE_URL } from './config';
+// Complete API layer for Print Master — Poster, Flex, Standee, Merch
 
-// ============================================
-// TYPE DEFINITIONS
-// ============================================
+import { API_BASE_URL, getAuthToken } from './config';
+
+const BASE = API_BASE_URL;
+
+// ─── Shared helpers ───────────────────────────────────────────────────────────
+
+async function authFetch(
+  url: string,
+  options: RequestInit = {},
+): Promise<any> {
+  const token = await getAuthToken();
+  if (!token) throw new Error('Not authenticated');
+
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...options.headers,
+    },
+  });
+
+  const text = await res.text();
+  let json: any;
+  try { json = JSON.parse(text); } catch { json = { message: text }; }
+
+  if (!res.ok) {
+    throw new Error(
+      json?.message || json?.detail || json?.error || `HTTP ${res.status}`,
+    );
+  }
+  return json;
+}
+
+async function authFetchForm(url: string, fd: FormData, method = 'POST'): Promise<any> {
+  const token = await getAuthToken();
+  if (!token) throw new Error('Not authenticated');
+
+  const res = await fetch(url, {
+    method,
+    headers: { Authorization: `Bearer ${token}` },
+    body: fd,
+  });
+
+  const text = await res.text();
+  let json: any;
+  try { json = JSON.parse(text); } catch { json = { message: text }; }
+
+  if (!res.ok) {
+    throw new Error(json?.message || json?.detail || `HTTP ${res.status}`);
+  }
+  return json;
+}
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+export type ProductType = 'poster' | 'flex' | 'standee' | 'merch';
+export type MerchCategory = 'clothing' | 'awards' | 'id-card';
+export type RuleType = 'material' | 'addon' | 'delivery' | 'position' | 'print_color' | 'size';
 
 export interface DeliveryOption {
   id: string;
@@ -11,380 +66,749 @@ export interface DeliveryOption {
   name: string | null;
 }
 
-export interface PriceRule {
-  id?: string;
-  rule_type: 'material' | 'addon' | 'delivery' | 'position' | 'print_color' | 'size';
+export interface PriceRuleItem {
+  id: string;
+  rule_type: RuleType;
+  name: string | null;
+  price_multiplier: string;
+  delivery_option: {
+    id: string;
+    code: string;
+    name: string;
+  } | null;
+}
+
+export interface AdFormatMaterial {
+  id: string;
+  rule_type: 'material';
   name: string;
-  price_multiplier: number;
-  delivery_option?: string | null;
+  price_multiplier: string;
+  delivery_option: null;
+}
+
+export interface AdFormatSize {
+  id: string;
+  rule_type: 'size';
+  name: string;
+  price_multiplier: string;
+  delivery_option: null;
 }
 
 export interface AdFormat {
-  id?: string;
+  id: string;
   name: string;
-  width?: number | null;
-  height?: number | null;
-  base_cost?: number | null;
-  description?: string | null;
-  area?: number | null;
-  images?: File[] | string[];
-  material?: PriceRule[];
-  size?: PriceRule[];
+  width: string | null;
+  height: string | null;
+  images: string[];
+  base_cost: string | null;
+  description: string | null;
+  area: string | null;
+  material: AdFormatMaterial[];
+  size: AdFormatSize[];
 }
 
 export interface AdDimension {
-  id?: string;
+  id: string;
   name: string;
-  width: number;
-  height: number;
-  area?: number;
+  width: string;
+  height: string;
+  area: string;
 }
 
 export interface GarmentColor {
-  id?: string;
+  id: string;
   name: string;
   hex_code: string;
 }
 
 export interface Discount {
-  id?: string;
+  id: string;
   quantity: number;
-  price_multiplier: number;
+  price_multiplier: string;
 }
 
-export interface PosterDetailsRequest {
-  type: 'poster' | 'flex' | 'standee' | 'merch';
-  category?: 'clothing' | 'awards' | 'id-card' | null;
+export interface PrintMasterRecord {
+  id: string;
+  name: string | null;
+  description: string | null;
+  features: string[] | null;
+  category: MerchCategory | null;
+  type: ProductType | null;
   ad_format: AdFormat[];
-  price_rule: PriceRule[];
-  discount?: Discount[];
-  ad_dimension?: AdDimension[];
-  garment_color?: GarmentColor[];
+  price_rule: {
+    material?: PriceRuleItem[];
+    addon?: PriceRuleItem[];
+    delivery?: PriceRuleItem[];
+    position?: PriceRuleItem[];
+    print_color?: PriceRuleItem[];
+    size?: PriceRuleItem[];
+  };
+  tax: number;
+  min_quantity: number | null;
+  discount: Discount[];
+  ad_dimension: AdDimension[];
+  garment_color: GarmentColor[];
+}
+
+export interface LivePreviewResponse {
+  'ad-details': PrintMasterRecord;
+  base_price: number;
+  tax_percentage: number;
+  total_price: number;
+  finishing: number;
+  tax_amount: number;
+  total_amount: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DELIVERY OPTIONS
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** GET /api/print-master/delivery-option/ */
+export async function getDeliveryOptions(): Promise<DeliveryOption[]> {
+  const json = await authFetch(`${BASE}/api/print-master/delivery-option/`);
+  return (json?.data?.results ?? []).filter(
+    (o: DeliveryOption) => o.code && o.name,
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POSTER DETAILS  (works for poster + flex + standee + merch)
+// POST / GET / PATCH /api/print-master/poster-details/
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface PosterDetailsInput {
+  type: ProductType;
+  category?: MerchCategory;
+  name?: string;
+  description?: string;
+  features?: string[];
+
+  // formats — each item can carry nested material[] and size[]
+  ad_format?: Array<{
+    name: string;
+    width?: number;
+    height?: number;
+    base_cost?: number;
+    description?: string;
+    // standee / merch variants carry per-format materials
+    material?: Array<{ name: string; price_multiplier: number }>;
+    size?: Array<{ name: string; price_multiplier: number }>;
+    images?: File[];
+  }>;
+
+  // flat price rules (materials, addons, delivery for poster / flex / standee)
+  price_rule?: Array<{
+    rule_type: RuleType;
+    name?: string;
+    price_multiplier?: number;
+    delivery_option?: string; // delivery option UUID
+  }>;
+
+  discount?: Array<{ quantity: number; price_multiplier: number }>;
+
+  // standee dimensions
+  ad_dimension?: Array<{ name: string; width: number; height: number }>;
+
+  // merch
+  garment_color?: Array<{ name: string; hex_code: string }>;
+
   tax?: number;
   min_quantity?: number;
 }
 
-export interface PosterDetailsResponse {
-  message: string;
-  data: {
-    id: string;
-    type: string;
-    category: string | null;
-    ad_format: AdFormat[];
-    price_rule: {
-      material?: PriceRule[];
-      addon?: PriceRule[];
-      delivery?: PriceRule[];
-      position?: PriceRule[];
-      print_color?: PriceRule[];
-    };
-    discount: Discount[];
-    ad_dimension: AdDimension[];
-    garment_color: GarmentColor[];
-    tax: number;
-    min_quantity: number | null;
+function buildPosterFormData(input: PosterDetailsInput): FormData {
+  const fd = new FormData();
+
+  fd.append('type', input.type);
+  if (input.category)    fd.append('category',    input.category);
+  if (input.name)        fd.append('name',        input.name);
+  if (input.description) fd.append('description', input.description);
+  if (input.features?.length) {
+    fd.append('features', JSON.stringify(input.features));
+  }
+  if (input.tax         !== undefined) fd.append('tax',          String(input.tax));
+  if (input.min_quantity !== undefined) fd.append('min_quantity', String(input.min_quantity));
+
+  // ad_format
+  input.ad_format?.forEach((fmt, i) => {
+    fd.append(`ad_format[${i}][name]`, fmt.name);
+    if (fmt.width    !== undefined) fd.append(`ad_format[${i}][width]`,     String(fmt.width));
+    if (fmt.height   !== undefined) fd.append(`ad_format[${i}][height]`,    String(fmt.height));
+    if (fmt.base_cost !== undefined) fd.append(`ad_format[${i}][base_cost]`, String(fmt.base_cost));
+    if (fmt.description)            fd.append(`ad_format[${i}][description]`, fmt.description);
+
+    // nested materials per format (standee / merch)
+    fmt.material?.forEach((m, mi) => {
+      fd.append(`ad_format[${i}][material][${mi}][name]`,             m.name);
+      fd.append(`ad_format[${i}][material][${mi}][price_multiplier]`, String(m.price_multiplier));
+    });
+
+    // nested sizes per format (merch clothing)
+    fmt.size?.forEach((s, si) => {
+      fd.append(`ad_format[${i}][size][${si}][name]`,             s.name);
+      fd.append(`ad_format[${i}][size][${si}][price_multiplier]`, String(s.price_multiplier));
+    });
+
+    // images
+    fmt.images?.forEach((img) => {
+      if (img instanceof File) fd.append(`ad_format[${i}][images]`, img);
+    });
+  });
+
+  // price_rule
+  input.price_rule?.forEach((rule, i) => {
+    fd.append(`price_rule[${i}][rule_type]`, rule.rule_type);
+    if (rule.name             !== undefined) fd.append(`price_rule[${i}][name]`,             rule.name);
+    if (rule.price_multiplier !== undefined) fd.append(`price_rule[${i}][price_multiplier]`, String(rule.price_multiplier));
+    if (rule.delivery_option)               fd.append(`price_rule[${i}][delivery_option]`,  rule.delivery_option);
+  });
+
+  // discount
+  input.discount?.forEach((d, i) => {
+    fd.append(`discount[${i}][quantity]`,         String(d.quantity));
+    fd.append(`discount[${i}][price_multiplier]`, String(d.price_multiplier));
+  });
+
+  // ad_dimension (standee)
+  input.ad_dimension?.forEach((dim, i) => {
+    fd.append(`ad_dimension[${i}][name]`,   dim.name);
+    fd.append(`ad_dimension[${i}][width]`,  String(dim.width));
+    fd.append(`ad_dimension[${i}][height]`, String(dim.height));
+  });
+
+  // garment_color (merch)
+  input.garment_color?.forEach((gc, i) => {
+    fd.append(`garment_color[${i}][name]`,     gc.name);
+    fd.append(`garment_color[${i}][hex_code]`, gc.hex_code);
+  });
+
+  return fd;
+}
+
+/** POST /api/print-master/poster-details/ — creates a new record */
+export async function createPosterDetails(
+  input: PosterDetailsInput,
+): Promise<PrintMasterRecord> {
+  const fd  = buildPosterFormData(input);
+  const res = await authFetchForm(`${BASE}/api/print-master/poster-details/`, fd, 'POST');
+  return res.data;
+}
+
+/** GET /api/print-master/poster-details/?type={type} — lists all records of a given type */
+export async function getPosterList(type: ProductType, category?: string): Promise<PrintMasterRecord[]> {
+  const params = new URLSearchParams({ type });
+  if (category) params.set('category', category);
+  const res = await authFetch(`${BASE}/api/print-master/poster-details/?${params}`);
+  // API may return { results: [...] } or { data: [...] } or just an array
+  const data = res?.data;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.results)) return data.results;
+  if (data && typeof data === 'object' && !Array.isArray(data) && data.id) return [data];
+  return [];
+}
+
+/** DELETE /api/print-master/poster-details/{id}/ */
+export async function deletePosterDetails(id: string): Promise<void> {
+  await authFetch(`${BASE}/api/print-master/poster-details/${id}/`, { method: 'DELETE' });
+}
+
+/** GET /api/print-master/poster-details/ — gets the current agency record */
+export async function getPosterDetails(): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/poster-details/`);
+  return res.data;
+}
+
+/** PATCH /api/print-master/poster-details/{id}/ — updates an existing record */
+export async function updatePosterDetails(
+  id: string,
+  input: Partial<PosterDetailsInput>,
+): Promise<PrintMasterRecord> {
+  const fd  = buildPosterFormData(input as PosterDetailsInput);
+  const res = await authFetchForm(`${BASE}/api/print-master/poster-details/${id}/`, fd, 'PATCH');
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AD FORMAT  (individual format CRUD)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface AdFormatInput {
+  name: string;
+  width?: number;
+  height?: number;
+  base_cost?: number;
+  description?: string;
+  type?: ProductType;
+  category?: MerchCategory;
+  images?: File[];
+}
+
+function buildAdFormatFD(input: AdFormatInput): FormData {
+  const fd = new FormData();
+  fd.append('name', input.name);
+  if (input.width       !== undefined) fd.append('width',       String(input.width));
+  if (input.height      !== undefined) fd.append('height',      String(input.height));
+  if (input.base_cost   !== undefined) fd.append('base_cost',   String(input.base_cost));
+  if (input.description)               fd.append('description', input.description);
+  if (input.type)                      fd.append('type',        input.type);
+  if (input.category)                  fd.append('category',    input.category);
+  input.images?.forEach((img) => {
+    if (img instanceof File) fd.append('images', img);
+  });
+  return fd;
+}
+
+/** POST /api/print-master/ad-format/ */
+export async function createAdFormat(input: AdFormatInput): Promise<PrintMasterRecord> {
+  const fd  = buildAdFormatFD(input);
+  const res = await authFetchForm(`${BASE}/api/print-master/ad-format/`, fd, 'POST');
+  return res.data;
+}
+
+/** PATCH /api/print-master/ad-format/{id}/ */
+export async function updateAdFormat(
+  id: string,
+  input: Partial<AdFormatInput>,
+): Promise<PrintMasterRecord> {
+  const fd  = buildAdFormatFD(input as AdFormatInput);
+  const res = await authFetchForm(`${BASE}/api/print-master/ad-format/${id}/`, fd, 'PATCH');
+  return res.data;
+}
+
+/** DELETE /api/print-master/ad-format/{id}/ */
+export async function deleteAdFormat(id: string): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/ad-format/${id}/`, { method: 'DELETE' });
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AD FORMAT MATERIAL  (standee / merch — creates format WITH nested materials)
+// POST /api/print-master/ad-format-material/
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface AdFormatMaterialInput {
+  name: string;
+  base_cost?: number;
+  description?: string;
+  type: ProductType;
+  category?: MerchCategory;
+  material: Array<{ name: string; price_multiplier: number }>;
+  size?: Array<{ name: string; price_multiplier: number }>;
+}
+
+export async function createAdFormatWithMaterial(
+  input: AdFormatMaterialInput,
+): Promise<PrintMasterRecord> {
+  const fd = new FormData();
+  fd.append('name', input.name);
+  if (input.base_cost   !== undefined) fd.append('base_cost',   String(input.base_cost));
+  if (input.description)               fd.append('description', input.description);
+  fd.append('type', input.type);
+  if (input.category) fd.append('category', input.category);
+
+  input.material.forEach((m, i) => {
+    fd.append(`material[${i}][name]`,             m.name);
+    fd.append(`material[${i}][price_multiplier]`, String(m.price_multiplier));
+  });
+
+  input.size?.forEach((s, i) => {
+    fd.append(`size[${i}][name]`,             s.name);
+    fd.append(`size[${i}][price_multiplier]`, String(s.price_multiplier));
+  });
+
+  const res = await authFetchForm(`${BASE}/api/print-master/ad-format-material/`, fd, 'POST');
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRICE RULE
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface PriceRuleInput {
+  rule_type: RuleType;
+  name: string;
+  price_multiplier: number;
+  type: ProductType;
+  category?: MerchCategory;
+  delivery_option?: string;
+}
+
+/** POST /api/print-master/price-rule/ */
+export async function createPriceRule(input: PriceRuleInput): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/price-rule/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** PATCH /api/print-master/price-rule/{id}/ */
+export async function updatePriceRule(
+  id: string,
+  input: Partial<{ name: string; price_multiplier: number; delivery_option: string }>,
+): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/price-rule/${id}/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** DELETE /api/print-master/price-rule/{id}/ */
+export async function deletePriceRule(id: string): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/price-rule/${id}/`, { method: 'DELETE' });
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AD DIMENSION  (standee)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface AdDimensionInput {
+  name: string;
+  width: number;
+  height: number;
+  type?: ProductType;
+}
+
+/** POST /api/print-master/ad-dimension/ */
+export async function createAdDimension(input: AdDimensionInput): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/ad-dimension/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** PATCH /api/print-master/ad-dimension/{id}/ */
+export async function updateAdDimension(
+  id: string,
+  input: Partial<AdDimensionInput>,
+): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/ad-dimension/${id}/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** DELETE /api/print-master/ad-dimension/{id}/ */
+export async function deleteAdDimension(id: string): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/ad-dimension/${id}/`, { method: 'DELETE' });
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DISCOUNT DETAILS
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface DiscountInput {
+  quantity: number;
+  price_multiplier: number;
+  type: ProductType;
+  category?: MerchCategory;
+}
+
+/** POST /api/print-master/discount-details/ */
+export async function createDiscount(input: DiscountInput): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/discount-details/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** PATCH /api/print-master/discount-details/{id}/ */
+export async function updateDiscount(
+  id: string,
+  input: Partial<{ quantity: number; price_multiplier: number }>,
+): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/discount-details/${id}/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** DELETE /api/print-master/discount-details/{id}/ */
+export async function deleteDiscount(id: string): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/discount-details/${id}/`, { method: 'DELETE' });
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BASIC DETAILS  (tax + min_quantity per type)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface BasicDetailsInput {
+  tax: number;
+  min_quantity: number;
+  type: ProductType;
+  category?: MerchCategory;
+}
+
+/** POST /api/print-master/basic-details/ */
+export async function updateBasicDetails(input: BasicDetailsInput): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/basic-details/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GARMENT COLOR  (merch clothing)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface GarmentColorInput {
+  name: string;
+  hex_code: string;
+}
+
+/** POST /api/print-master/garment-color/ */
+export async function createGarmentColor(input: GarmentColorInput): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/garment-color/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** PATCH /api/print-master/garment-color/{id}/ */
+export async function updateGarmentColor(
+  id: string,
+  input: Partial<GarmentColorInput>,
+): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/garment-color/${id}/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** DELETE /api/print-master/garment-color/{id}/ */
+export async function deleteGarmentColor(id: string): Promise<PrintMasterRecord> {
+  const res = await authFetch(`${BASE}/api/print-master/garment-color/${id}/`, { method: 'DELETE' });
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AD IMAGE  (delete only per Postman)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** DELETE /api/print-master/ad-image/{id}/ */
+export async function deleteAdImage(id: string): Promise<void> {
+  await authFetch(`${BASE}/api/print-master/ad-image/${id}/`, { method: 'DELETE' });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AGENCY LIVE PREVIEW
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** GET /api/print-master/agency-live-preview/?type={type} */
+export async function getAgencyLivePreview(
+  type: ProductType,
+): Promise<LivePreviewResponse> {
+  const res = await authFetch(
+    `${BASE}/api/print-master/agency-live-preview/?type=${type}`,
+  );
+  return res.data;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CONVENIENCE: full "save all at once" for Poster & Flex
+// Calls createPosterDetails with the full flattened payload
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface PosterFlexUIState {
+  type: 'poster' | 'flex';
+  name: string;
+  description: string;
+  features: string[];
+  formats: Array<{ name: string; widthFt: number; heightFt: number; images?: File[] }>;
+  materials: Array<{ name: string; price: number }>;
+  finishes: Array<{ name: string; extraCost: number }>;
+  deliveryOptions: Array<{ id: string; name: string; surcharge: number; enabled: boolean }>;
+  discounts: Array<{ minQty: number; discount: number }>;
+  gstRate: number;
+  minQuantity: number;
+}
+
+export function buildPosterFlexPayload(ui: PosterFlexUIState): PosterDetailsInput {
+  const priceRules: PosterDetailsInput['price_rule'] = [];
+
+  ui.materials.forEach((m) =>
+    priceRules.push({ rule_type: 'material', name: m.name, price_multiplier: m.price }),
+  );
+  ui.finishes.forEach((f) =>
+    priceRules.push({ rule_type: 'addon', name: f.name, price_multiplier: f.extraCost }),
+  );
+  ui.deliveryOptions
+    .filter((d) => d.enabled && d.id)
+    .forEach((d) =>
+      priceRules.push({
+        rule_type: 'delivery',
+        delivery_option: d.id,
+        price_multiplier: d.surcharge,
+      }),
+    );
+
+  return {
+    type: ui.type,
+    name: ui.name,
+    description: ui.description,
+    features: ui.features.filter(Boolean),
+    ad_format: ui.formats.map((f) => ({
+      name: f.name,
+      width: f.widthFt,
+      height: f.heightFt,
+      images: f.images,
+    })),
+    price_rule: priceRules,
+    discount: ui.discounts.map((d) => ({
+      quantity: d.minQty,
+      price_multiplier: d.discount,
+    })),
+    tax: ui.gstRate,
+    min_quantity: ui.minQuantity,
   };
 }
 
-export interface BasicDetailsRequest {
-  tax: number;
-  min_quantity: number;
-  type: string;
+// ─────────────────────────────────────────────────────────────────────────────
+// CONVENIENCE: full "save all at once" for Standee
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface StandeeUIState {
+  variants: Array<{
+    name: string;
+    baseCost: number;
+    subtitle: string;
+    enabled: boolean;
+    materials: Array<{ name: string; price: number }>;
+  }>;
+  finishes: Array<{ name: string; extraCost: number }>;
+  dimensions: Array<{ name: string; width: number; height: number }>;
+  deliveryOptions: Array<{ id: string; surcharge: number; enabled: boolean }>;
+  discounts: Array<{ minQty: number; discount: number }>;
+  gstRate: number;
+  minQuantity: number;
 }
 
-// ============================================
-// API ENDPOINTS
-// ============================================
+export function buildStandeePayload(ui: StandeeUIState): PosterDetailsInput {
+  const priceRules: PosterDetailsInput['price_rule'] = [];
 
-const PRINT_MASTER_ENDPOINTS = {
-  deliveryOptions: `${API_BASE_URL}/api/print-master/delivery-option/`,
-  posterDetails: `${API_BASE_URL}/api/print-master/poster-details/`,
-  basicDetails: `${API_BASE_URL}/api/print-master/basic-details/`,
-  
-  // Individual record operations
-  posterDetail: (id: string) => `${API_BASE_URL}/api/print-master/poster-details/${id}/`,
-};
-
-// ============================================
-// API FUNCTIONS
-// ============================================
-
-/**
- * Get all delivery options
- */
-export async function getDeliveryOptions(): Promise<DeliveryOption[]> {
-  try {
-    const response = await apiRequest<{
-      status_code: number;
-      status: boolean;
-      message: string;
-      data: {
-        results: DeliveryOption[];
-      };
-    }>(PRINT_MASTER_ENDPOINTS.deliveryOptions);
-
-    return response.data.results;
-  } catch (error) {
-    console.error('❌ Error fetching delivery options:', error);
-    throw error;
-  }
-}
-
-/**
- * Create poster/flex/standee/merch details
- */
-export async function createPosterDetails(
-  data: PosterDetailsRequest
-): Promise<PosterDetailsResponse> {
-  try {
-    const formData = new FormData();
-
-    // Log the data being sent for debugging
-    console.log('🔍 Creating poster with data:', data);
-
-    // Add basic fields
-    formData.append('type', data.type);
-    if (data.category) {
-      formData.append('category', data.category);
-    }
-    if (data.tax !== undefined) {
-      formData.append('tax', data.tax.toString());
-    }
-    if (data.min_quantity !== undefined) {
-      formData.append('min_quantity', data.min_quantity.toString());
-    }
-
-    // Add ad_format array
-    data.ad_format.forEach((format, index) => {
-      formData.append(`ad_format[${index}][name]`, format.name);
-      
-      if (format.width !== null && format.width !== undefined) {
-        formData.append(`ad_format[${index}][width]`, format.width.toString());
-      }
-      if (format.height !== null && format.height !== undefined) {
-        formData.append(`ad_format[${index}][height]`, format.height.toString());
-      }
-      if (format.base_cost !== null && format.base_cost !== undefined) {
-        formData.append(`ad_format[${index}][base_cost]`, format.base_cost.toString());
-      }
-      if (format.description) {
-        formData.append(`ad_format[${index}][description]`, format.description);
-      }
-
-      // Add images if present
-      if (format.images && format.images.length > 0) {
-        format.images.forEach((image, imgIndex) => {
-          if (image instanceof File) {
-            formData.append(`ad_format[${index}][images][${imgIndex}]`, image);
-          }
-        });
-      }
-
-      // Add materials for this format (nested structure)
-      if (format.material && format.material.length > 0) {
-        format.material.forEach((mat, matIndex) => {
-          formData.append(`ad_format[${index}][material][${matIndex}][name]`, mat.name);
-          formData.append(
-            `ad_format[${index}][material][${matIndex}][price_multiplier]`,
-            mat.price_multiplier.toString()
-          );
-        });
-      }
-
-      // Add sizes for this format (for merch)
-      if (format.size && format.size.length > 0) {
-        format.size.forEach((size, sizeIndex) => {
-          formData.append(`ad_format[${index}][size][${sizeIndex}][name]`, size.name);
-          formData.append(
-            `ad_format[${index}][size][${sizeIndex}][price_multiplier]`,
-            size.price_multiplier.toString()
-          );
-        });
-      }
-    });
-
-    // Add price_rule array
-    data.price_rule.forEach((rule, index) => {
-      formData.append(`price_rule[${index}][rule_type]`, rule.rule_type);
-      formData.append(`price_rule[${index}][name]`, rule.name);
-      formData.append(
-        `price_rule[${index}][price_multiplier]`,
-        rule.price_multiplier.toString()
-      );
-      if (rule.delivery_option) {
-        formData.append(`price_rule[${index}][delivery_option]`, rule.delivery_option);
-      }
-    });
-
-    // Add discount array
-    if (data.discount && data.discount.length > 0) {
-      data.discount.forEach((disc, index) => {
-        formData.append(`discount[${index}][quantity]`, disc.quantity.toString());
-        formData.append(
-          `discount[${index}][price_multiplier]`,
-          disc.price_multiplier.toString()
-        );
-      });
-    }
-
-    // Add ad_dimension array (for standee)
-    if (data.ad_dimension && data.ad_dimension.length > 0) {
-      data.ad_dimension.forEach((dim, index) => {
-        formData.append(`ad_dimension[${index}][name]`, dim.name);
-        formData.append(`ad_dimension[${index}][width]`, dim.width.toString());
-        formData.append(`ad_dimension[${index}][height]`, dim.height.toString());
-      });
-    }
-
-    // Add garment_color array (for merch)
-    if (data.garment_color && data.garment_color.length > 0) {
-      data.garment_color.forEach((color, index) => {
-        formData.append(`garment_color[${index}][name]`, color.name);
-        formData.append(`garment_color[${index}][hex_code]`, color.hex_code);
-      });
-    }
-
-    // Log FormData contents for debugging
-    console.log('📤 FormData being sent:');
-    for (const [key, value] of formData.entries()) {
-      console.log(`  ${key}:`, value);
-    }
-
-    const token = await getAuthToken();
-    console.log('🔑 Using auth token:', token ? 'Present' : 'Missing');
-
-    const response = await fetch(PRINT_MASTER_ENDPOINTS.posterDetails, {
-      method: 'POST',
-      headers: {
-        // Note: Don't set Content-Type for FormData, browser will set it with boundary
-        Authorization: `Bearer ${token}`,
-      },
-      body: formData,
-    });
-
-    console.log('📥 Response status:', response.status);
-
-    if (!response.ok) {
-      let errorData;
-      try {
-        errorData = await response.json();
-        console.error('❌ Server error response:', errorData);
-      } catch {
-        const textError = await response.text();
-        console.error('❌ Server error (text):', textError);
-        errorData = { message: textError || 'Request failed' };
-      }
-
-      // Parse and format validation errors
-      let errorMessage = `HTTP ${response.status}: `;
-      
-      if (errorData.errors && typeof errorData.errors === 'object') {
-        const validationErrors: string[] = [];
-        for (const [field, errors] of Object.entries(errorData.errors)) {
-          if (Array.isArray(errors)) {
-            validationErrors.push(`${field}: ${errors.join(', ')}`);
-          } else if (typeof errors === 'string') {
-            validationErrors.push(`${field}: ${errors}`);
-          }
-        }
-        errorMessage += validationErrors.join('; ');
-      } else if (errorData.message || errorData.error || errorData.detail) {
-        errorMessage += errorData.message || errorData.error || errorData.detail;
-      } else {
-        errorMessage += response.statusText;
-      }
-
-      throw new Error(errorMessage);
-    }
-
-    const result = await response.json();
-    console.log('✅ Success response:', result);
-    return result;
-  } catch (error) {
-    console.error('❌ Error creating poster details:', error);
-    throw error;
-  }
-}
-
-/**
- * Get poster details by ID
- */
-export async function getPosterDetails(id: string): Promise<PosterDetailsResponse> {
-  try {
-    return await apiRequest<PosterDetailsResponse>(
-      PRINT_MASTER_ENDPOINTS.posterDetail(id)
+  ui.finishes.forEach((f) =>
+    priceRules.push({ rule_type: 'addon', name: f.name, price_multiplier: f.extraCost }),
+  );
+  ui.deliveryOptions
+    .filter((d) => d.enabled && d.id)
+    .forEach((d) =>
+      priceRules.push({
+        rule_type: 'delivery',
+        delivery_option: d.id,
+        price_multiplier: d.surcharge,
+      }),
     );
-  } catch (error) {
-    console.error('❌ Error fetching poster details:', error);
-    throw error;
-  }
+
+  return {
+    type: 'standee',
+    ad_format: ui.variants
+      .filter((v) => v.enabled)
+      .map((v) => ({
+        name: v.name,
+        base_cost: v.baseCost,
+        description: v.subtitle,
+        material: v.materials.map((m) => ({ name: m.name, price_multiplier: m.price })),
+      })),
+    price_rule: priceRules,
+    ad_dimension: ui.dimensions.map((d) => ({
+      name: d.name,
+      width: d.width,
+      height: d.height,
+    })),
+    discount: ui.discounts.map((d) => ({
+      quantity: d.minQty,
+      price_multiplier: d.discount,
+    })),
+    tax: ui.gstRate,
+    min_quantity: ui.minQuantity,
+  };
 }
 
-/**
- * Update poster details by ID
- */
-export async function updatePosterDetails(
-  id: string,
-  data: Partial<PosterDetailsRequest>
-): Promise<PosterDetailsResponse> {
-  try {
-    const formData = new FormData();
+// ─────────────────────────────────────────────────────────────────────────────
+// CONVENIENCE: full "save all at once" for Merch Clothing
+// ─────────────────────────────────────────────────────────────────────────────
 
-    // Same logic as create but using PATCH
-    if (data.type) formData.append('type', data.type);
-    if (data.category) formData.append('category', data.category);
-    if (data.tax !== undefined) formData.append('tax', data.tax.toString());
-    if (data.min_quantity !== undefined) {
-      formData.append('min_quantity', data.min_quantity.toString());
-    }
-
-    // Add other fields similar to create...
-    // (Shortened for brevity - use same logic as createPosterDetails)
-
-    const response = await fetch(PRINT_MASTER_ENDPOINTS.posterDetail(id), {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${await getAuthToken()}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('❌ Error updating poster details:', error);
-    throw error;
-  }
+export interface MerchClothingUIState {
+  variants: Array<{
+    name: string;
+    price: number;
+    subtitle: string;
+    enabled: boolean;
+    fabrics: Array<{ name: string; price: number }>;
+    sizes: Array<{ size: string; priceAddition: number }>;
+  }>;
+  garmentColors: Array<{ name: string; hexCode: string }>;
+  printingPositions: Array<{ name: string; price: number }>;
+  printColors: Array<{ name: string; priceAddition: number }>;
+  addons: Array<{ name: string; extraCost: number }>;
+  deliveryOptions: Array<{ id: string; surcharge: number; enabled: boolean }>;
+  discounts: Array<{ minQty: number; discount: number }>;
+  gstRate: number;
+  minQuantity: number;
 }
 
-/**
- * Update basic details (tax and min_quantity)
- */
-export async function updateBasicDetails(
-  data: BasicDetailsRequest
-): Promise<PosterDetailsResponse> {
-  try {
-    return await apiRequest<PosterDetailsResponse>(
-      PRINT_MASTER_ENDPOINTS.basicDetails,
-      {
-        method: 'POST',
-        body: JSON.stringify(data),
-      }
+export function buildMerchClothingPayload(ui: MerchClothingUIState): PosterDetailsInput {
+  const priceRules: PosterDetailsInput['price_rule'] = [];
+
+  ui.printingPositions.forEach((p) =>
+    priceRules.push({ rule_type: 'position', name: p.name, price_multiplier: p.price }),
+  );
+  ui.printColors.forEach((c) =>
+    priceRules.push({ rule_type: 'print_color', name: c.name, price_multiplier: c.priceAddition }),
+  );
+  ui.addons.forEach((a) =>
+    priceRules.push({ rule_type: 'addon', name: a.name, price_multiplier: a.extraCost }),
+  );
+  ui.deliveryOptions
+    .filter((d) => d.enabled && d.id)
+    .forEach((d) =>
+      priceRules.push({
+        rule_type: 'delivery',
+        delivery_option: d.id,
+        price_multiplier: d.surcharge,
+      }),
     );
-  } catch (error) {
-    console.error('❌ Error updating basic details:', error);
-    throw error;
-  }
-}
 
-// Helper function to get auth token (imported from config)
-async function getAuthToken(): Promise<string> {
-  const { getAuthToken: getToken } = await import('./config');
-  const token = await getToken();
-  if (!token) throw new Error('Not authenticated');
-  return token;
+  return {
+    type: 'merch',
+    category: 'clothing',
+    ad_format: ui.variants
+      .filter((v) => v.enabled)
+      .map((v) => ({
+        name: v.name,
+        base_cost: v.price,
+        description: v.subtitle,
+        material: v.fabrics.map((f) => ({ name: f.name, price_multiplier: f.price })),
+        size: v.sizes.map((s) => ({ name: s.size, price_multiplier: s.priceAddition })),
+      })),
+    price_rule: priceRules,
+    garment_color: ui.garmentColors.map((c) => ({ name: c.name, hex_code: c.hexCode })),
+    discount: ui.discounts.map((d) => ({
+      quantity: d.minQty,
+      price_multiplier: d.discount,
+    })),
+    tax: ui.gstRate,
+    min_quantity: ui.minQuantity,
+  };
 }
