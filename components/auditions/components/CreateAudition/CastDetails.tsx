@@ -507,7 +507,7 @@ export default function CastDetails({
                         <SelectValue placeholder="Select facial hair" />
                       </SelectTrigger>
                       <SelectContent>
-                        {(attr["Hair / Facial Hair"] || []).map((item) => (
+                        {(attr["Facial Hair"] || []).map((item) => (
                           <SelectItem key={item.id} value={item.id}>
                             {item.name}
                           </SelectItem>
