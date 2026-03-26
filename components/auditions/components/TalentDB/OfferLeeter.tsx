@@ -36,6 +36,7 @@ import {
 import { useAppSelector } from "@/shared/store/hooks";
 import { handleForm } from "../../lib/hooks";
 import { Separator } from "../ui/separator";
+import toast from "react-hot-toast";
 
 interface SendOfferPayload {
   receiver: string;
@@ -197,6 +198,9 @@ export default function OfferLeeter({
   async function sendOffer() {
     const id = selectedTalent.user.id;
     const res = await handleForm(contactForm, id, selectedMovie);
+    if (res.status_code === 200) toast.success(res.message);
+    else toast.error(res.message);
+    setIsContactOpen((pre: boolean) => !pre);
   }
 
   return (
