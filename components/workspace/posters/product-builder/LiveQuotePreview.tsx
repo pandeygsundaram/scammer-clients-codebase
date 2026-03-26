@@ -1,3 +1,5 @@
+// components/workspace/posters/product-builder/LiveQuotePreview.tsx
+
 import { ChevronDown, ShoppingCart, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
