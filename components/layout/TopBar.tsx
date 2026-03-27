@@ -25,7 +25,7 @@ import { useRouter } from "next/navigation";
 import { clearAuthData, getAuthToken, API_BASE_URL } from "@/lib/api/config";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import toast from "react-hot-toast";
-// FONT_DISABLED import { Poppins } from "next/font/google";
+import { Poppins } from "next/font/google";
 import { persistor } from "@/shared/store/store";
 import { useAppDispatch } from "@/shared/store/hooks";
 import { setProfile } from "../cast-crew/redux/castCrewSlice";
@@ -477,7 +477,7 @@ export function TopBar({
 
       {/* Movable Sections — z-[40] */}
       <motion.div
-        className={`fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-[40] shadow-sm`}
+        className={`  fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-[40] shadow-sm`}
         animate={{
           y: isVisible ? 0 : -400,
           left: sidebarExpanded ? 460 : 220,
