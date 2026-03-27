@@ -75,6 +75,7 @@ export function Settings() {
         productionHouse: item.production,
         platform: item.project_link,
         description: item.stats,
+        awards: item.awards,
 
         status:
           typeof item.status === "string"

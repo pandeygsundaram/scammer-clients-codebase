@@ -101,7 +101,7 @@ const ICON_MAP: Record<string, any> = {
   banknote: Banknote,
   creditcard: CreditCard,
   award: Award,
-  "dollar-sign": DollarSign,
+  dollarsign: DollarSign,
   indianrupee: IndianRupee,
 };
 
