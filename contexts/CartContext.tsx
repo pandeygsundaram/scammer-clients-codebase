@@ -8,6 +8,10 @@ import React, {
 import { useSession } from "next-auth/react";
 import { cartAPI, CartItemCreate, CartSummary } from "@/lib/api/cart";
 import { API_BASE_URL, getAuthToken } from "@/lib/api/config";
+import {
+  printMasterProducerAPI,
+  type PMAddToCartPayload,
+} from "@/lib/api/printMasterProducer";
 import toast from "react-hot-toast";
 
 // ─── Context type ─────────────────────────────────────────────────────────────
@@ -37,6 +41,13 @@ interface CartContextType {
   ) => Promise<void>;
   isSEOInCart: (serviceId: string) => boolean;
 
+  // Print Master (Posters, Flex, Standee, Merch, ID Card)
+  addPrintMasterToCart: (
+    payload: PMAddToCartPayload,
+    assetName?: string,
+  ) => Promise<string | null>;
+  isPrintMasterInCart: (assetId: string) => boolean;
+
   // Common
   removeFromCart: (id: string | number) => Promise<void>;
   updateQuantity: (id: string | number, quantity: number) => Promise<void>;
@@ -57,7 +68,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart]           = useState<CartSummary>(EMPTY_CART);
   const [isLoading, setIsLoading] = useState(false);
 
-  // ── Refresh ─────────────────────────────────────────────────────────────────
+  // ── Refresh ──────────────────────────────────────────────────────────────────
 
   const refreshCart = useCallback(async () => {
     if (status !== "authenticated") { setCart(EMPTY_CART); return; }
@@ -71,11 +82,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [status]);
 
   useEffect(() => {
-    if (status === "authenticated")       refreshCart();
+    if (status === "authenticated")        refreshCart();
     else if (status === "unauthenticated") setCart(EMPTY_CART);
   }, [status, refreshCart]);
 
-  // ── In-cart helpers ──────────────────────────────────────────────────────────
+  // ── In-cart helpers ───────────────────────────────────────────────────────────
 
   const isBillboardInCart = useCallback(
     (billboardId: string) =>
@@ -95,7 +106,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [cart.items],
   );
 
-  // ── Add Print / Broadcast ────────────────────────────────────────────────────
+  const isPrintMasterInCart = useCallback(
+    (assetId: string) =>
+      cart.items.some(
+        (i) =>
+          i.item_type === "printmaster" &&
+          (i.media_asset === assetId || i.bill_board === assetId),
+      ),
+    [cart.items],
+  );
+
+  // ── Add Print / Broadcast ─────────────────────────────────────────────────────
 
   const addToCart = useCallback(
     async (item: CartItemCreate) => {
@@ -145,7 +166,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [cart.items, refreshCart, status],
   );
 
-  // ── Add Billboard ─────────────────────────────────────────────────────────────
+  // ── Add Billboard ──────────────────────────────────────────────────────────────
 
   const addBillboardToCart = useCallback(
     async (billboardId: string, billboardName?: string) => {
@@ -191,7 +212,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [status, refreshCart, isBillboardInCart],
   );
 
-  // ── Bulk Add Billboards ───────────────────────────────────────────────────────
+  // ── Bulk Add Billboards ────────────────────────────────────────────────────────
 
   const bulkAddBillboardsToCart = useCallback(
     async (billboardIds: string[]) => {
@@ -232,7 +253,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [status, refreshCart, isBillboardInCart],
   );
 
-  // ── Add Social Media ──────────────────────────────────────────────────────────
+  // ── Add Social Media ───────────────────────────────────────────────────────────
 
   const addSocialMediaToCart = useCallback(
     async (adId: string, adName?: string) => {
@@ -257,7 +278,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [status, refreshCart, isSocialMediaInCart],
   );
 
-  // ── Add SEO / Public Presence ─────────────────────────────────────────────────
+  // ── Add SEO / Public Presence ──────────────────────────────────────────────────
 
   const addSEOToCart = useCallback(
     async (
@@ -286,7 +307,48 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [status, refreshCart, isSEOInCart],
   );
 
-  // ── Remove ────────────────────────────────────────────────────────────────────
+  // ── Add Print Master (Poster / Flex / Standee / Merch / ID Card) ──────────────
+  // Returns the cart_item_id so the caller (ProductDetailDrawer) can
+  // immediately fire the PATCH call to attach format / dimension / price_rules.
+
+  const addPrintMasterToCart = useCallback(
+    async (
+      payload: PMAddToCartPayload,
+      assetName?: string,
+    ): Promise<string | null> => {
+      if (status !== "authenticated") {
+        toast.error("Please log in to add items to cart");
+        return null;
+      }
+
+      // Duplicate check — use media_asset or bill_board depending on the payload
+      const assetId = payload.media_asset ?? payload.bill_board ?? "";
+      if (assetId && isPrintMasterInCart(assetId)) {
+        toast.error(`${assetName || "This item"} is already in your cart`);
+        return null;
+      }
+
+      try {
+        setIsLoading(true);
+        const res = await printMasterProducerAPI.addToCart(payload);
+        // Don't refresh immediately — caller may PATCH next; refresh after that
+        return res.cart_item_id || null;
+      } catch (err: any) {
+        console.error("❌ addPrintMasterToCart:", err);
+        toast.error(
+          err.message?.toLowerCase().includes("already")
+            ? `${assetName || "This item"} is already in your cart`
+            : err.message || "Failed to add to cart",
+        );
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [status, isPrintMasterInCart],
+  );
+
+  // ── Remove ─────────────────────────────────────────────────────────────────────
 
   const removeFromCart = useCallback(
     async (id: string | number) => {
@@ -320,7 +382,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [status],
   );
 
-  // ── Update Quantity ───────────────────────────────────────────────────────────
+  // ── Update Quantity ────────────────────────────────────────────────────────────
 
   const updateQuantity = useCallback(
     async (id: string | number, quantity: number) => {
@@ -341,7 +403,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [refreshCart, status],
   );
 
-  // ── Clear ─────────────────────────────────────────────────────────────────────
+  // ── Clear ──────────────────────────────────────────────────────────────────────
 
   const clearCart = useCallback(async () => {
     if (status !== "authenticated") { toast.error("Please log in"); return; }
@@ -375,6 +437,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         isSocialMediaInCart,
         addSEOToCart,
         isSEOInCart,
+        addPrintMasterToCart,
+        isPrintMasterInCart,
         removeFromCart,
         updateQuantity,
         clearCart,

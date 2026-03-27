@@ -14,7 +14,7 @@ import { ApiUserAccountResponse } from "../../lib/types/apiProfile";
 import { api } from "@/shared/lib/api/client";
 import { useAppDispatch, useAppSelector } from "@/shared/store/hooks";
 import { setProfile } from "../../redux/castCrewSlice";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 const inter = Inter({ subsets: ["latin"] });
 
 export function Settings() {

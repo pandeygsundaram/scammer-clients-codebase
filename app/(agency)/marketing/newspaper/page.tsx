@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import {
   Settings,

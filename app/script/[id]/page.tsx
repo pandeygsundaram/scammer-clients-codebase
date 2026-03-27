@@ -1,3 +1,4 @@
+// script/[id]/page.tsx
 import ScriptSidebar from "@/shared/components/sidebars/ProducerSidebar";
 import ScriptTopbar from "@/components/home/script_topbar";
 import ScriptIntro from "@/components/scriptwriting/ScriptIntro";
@@ -30,7 +31,7 @@ export default async function ScriptPage({
 
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
-      <ScriptSidebar active="Script Writing" />
+      <ScriptSidebar active="Script Writing" disableSubmenu={true} />
       <div className="flex-1 flex flex-col md:ml-54">
         <ScriptTopbar
           name={user.name!}

@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // app/script/[id]/broadcast-media/radio-ad/page.tsx
 
 import { auth } from '@/lib/auth/authConfig';

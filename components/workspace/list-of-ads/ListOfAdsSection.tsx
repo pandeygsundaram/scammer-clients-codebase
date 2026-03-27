@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 import { Search, Edit2, Trash2, Ruler, Library, AlertCircle, Newspaper } from "lucide-react";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,

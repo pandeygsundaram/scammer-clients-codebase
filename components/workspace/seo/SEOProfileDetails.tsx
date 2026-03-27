@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 import { Save, X, Loader2, Upload, Trash2 } from "lucide-react";
 import {
   seoAgencyProfileAPI,

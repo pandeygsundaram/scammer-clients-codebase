@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SocialMediaTopbar } from "@/components/workspace/social-media/SocialMediaTopbar";
+import { AgencyTopbar} from "@/components/workspace/social-media/AgencyTopbar";
 import { ProductBuilderHeader } from "@/components/workspace/posters/product-builder/ProductBuilderHeader";
 import { WorkflowConfiguration } from "@/components/workspace/posters/product-builder/WorkflowConfiguration";
 import { ProductInformation } from "@/components/workspace/posters/product-builder/ProductInformation";
@@ -430,7 +430,7 @@ export default function PosterBuilder() {
     <TooltipProvider>
       <Sonner />
       <div className="fixed top-0 left-64 right-0 z-50">
-        <SocialMediaTopbar />
+        <AgencyTopbar/>
       </div>
 
       {saving && (

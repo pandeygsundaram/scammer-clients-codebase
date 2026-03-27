@@ -7,7 +7,7 @@ import { X, Check, ChevronRight, Save, ChevronDown, Loader2, Upload, Trash2, Plu
 import { cn } from '@/lib/utils';
 import { hoardingAPI, HoardingFieldOption } from '@/lib/api/hoarding';
 import { toast } from 'react-hot-toast';
-import {Poppins} from 'next/font/google';
+// FONT_DISABLED import {Poppins} from 'next/font/google';
 
 interface CreateBillboardDrawerProps {
   isOpen: boolean;

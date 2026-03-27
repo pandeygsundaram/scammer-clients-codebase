@@ -2,14 +2,14 @@
 
 import { API_ENDPOINTS, API_BASE_URL, getAuthToken } from './config';
 
-const CART_BASE         = `${API_BASE_URL}/api/cart/producer/cart/`;
+const CART_BASE           = `${API_BASE_URL}/api/cart/producer/cart/`;
 const CART_BULK_BILLBOARD = `${API_BASE_URL}/api/cart/producer/cart/bulk-add-billboard/`;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface CartItem {
   id: string | number;
-  item_type?: 'print' | 'broadcast' | 'billboard' | 'socialmedia' | 'seo';
+  item_type?: 'print' | 'broadcast' | 'billboard' | 'socialmedia' | 'seo' | 'printmaster';
 
   // Print fields
   newspaper_id?: string | number;
@@ -48,6 +48,7 @@ export interface CartItem {
   duration?: number;
 
   // Billboard fields
+  bill_board?: string;           // raw key used by printmaster too
   billboard_id?: string;
   billboard_name?: string;
   billboard_location?: string;
@@ -76,12 +77,22 @@ export interface CartItem {
   seo_agency_image?: string | null;
   seo_addons?: Array<{ id: string; name: string; quantity: number }>;
 
+  // Print Master fields (Poster / Flex / Standee / Merch / ID Card)
+  media_asset?: string;                  // asset id for poster/merch/id-card/clothing
+  printmaster_type?: string;             // "poster" | "flex" | "standee" | "merch"
+  printmaster_category?: string;         // "clothing" | "awards" | "id-card"
+  printmaster_name?: string;
+  printmaster_adformat_id?: string;
+  printmaster_adformat_name?: string;
+  printmaster_min_quantity?: number;
+  printmaster_min_amount?: number;
+
   [key: string]: any;
 }
 
 export interface CartItemCreate {
   base_price: number;
-  item_type?: 'print' | 'broadcast' | 'billboard' | 'socialmedia' | 'seo';
+  item_type?: 'print' | 'broadcast' | 'billboard' | 'socialmedia' | 'seo' | 'printmaster';
   selected_days?: string[];
   insertions?: number;
 
@@ -210,28 +221,14 @@ async function verifyMediaExists(
 }
 
 // ─── Tax helper ───────────────────────────────────────────────────────────────
-// The API returns `tax` as a RATE (18) not an amount when it's < 100.
-// Convert to actual GST amount given a subtotal.
+
 function resolveGst(rawTax: any, subtotal: number): number {
   if (typeof rawTax !== 'number') return 0;
-  // If tax looks like a percentage rate (0–100), compute the amount
   if (rawTax <= 100) return Math.round(subtotal * rawTax / 100);
-  // Otherwise it's already the GST amount
   return Math.round(rawTax);
 }
 
 // ─── Unified normalizer ───────────────────────────────────────────────────────
-//
-// Detects all five item types from the single cart GET endpoint:
-//
-//   seo         → item has "service" key (object with category/platform)
-//   socialmedia → item has "ad_format_cart" key
-//   billboard   → item has "billboard" key
-//   broadcast   → item_type === "broadcast" OR has "ad_time_slot"
-//   print       → everything else
-//
-// Raw envelope per item:
-//   { cart: { id, item: { ... } }, sub_total, tax, total }
 
 function normalizeAllCartItems(data: any): CartSummary {
   let rawItems: any[] = [];
@@ -249,8 +246,39 @@ function normalizeAllCartItems(data: any): CartSummary {
 
       const itemData = cartObj.item || {};
 
-      // ── SEO / Public Presence ───────────────────────────────────────────
-      // Detection: item has a "service" object with nested category/platform
+      // ── Print Master ────────────────────────────────────────────────────
+      // Detection: item_type === "printmaster" OR has "media_asset" key
+      const isPrintMaster =
+        cartObj.item_type === 'printmaster' ||
+        !!itemData.media_asset              ||
+        !!cartObj.media_asset;
+
+      if (isPrintMaster) {
+        const asset    = itemData.media_asset   || cartObj.media_asset   || {};
+        const format   = itemData.ad_format     || cartObj.ad_format     || {};
+        const subtotal = raw.sub_total          ?? 0;
+        const gst      = resolveGst(raw.tax, subtotal);
+        const total    = raw.total              ?? subtotal + gst;
+
+        return {
+          id,
+          item_type:                'printmaster',
+          // asset id — used by isPrintMasterInCart
+          media_asset:              typeof asset === 'object' ? asset.id   : asset,
+          bill_board:               itemData.bill_board       || cartObj.bill_board || undefined,
+          printmaster_name:         typeof asset === 'object' ? asset.name : undefined,
+          printmaster_type:         typeof asset === 'object' ? asset.type : undefined,
+          printmaster_category:     typeof asset === 'object' ? asset.category : undefined,
+          printmaster_adformat_id:  typeof format === 'object' ? format.id   : format,
+          printmaster_adformat_name:typeof format === 'object' ? format.name : undefined,
+          printmaster_min_quantity: itemData.quantity         || cartObj.quantity  || undefined,
+          subtotal,
+          gst,
+          total,
+        };
+      }
+
+      // ── SEO / Public Presence ────────────────────────────────────────────
       const isSEO =
         (typeof itemData.service === 'object' && itemData.service !== null && itemData.service.id)
         || cartObj.item_type === 'seo';
@@ -282,7 +310,7 @@ function normalizeAllCartItems(data: any): CartSummary {
         };
       }
 
-      // ── Social Media ────────────────────────────────────────────────────
+      // ── Social Media ─────────────────────────────────────────────────────
       const isSocialMedia =
         !!itemData.ad_format_cart || cartObj.item_type === 'socialmedia';
 
@@ -301,21 +329,21 @@ function normalizeAllCartItems(data: any): CartSummary {
 
         return {
           id,
-          item_type:               'socialmedia',
-          socialmedia_ad_id:       adFormat.id          || '',
-          socialmedia_ad_name:     adFormat.name        || 'Social Media Package',
-          socialmedia_agency_id:   media.id             || '',
-          socialmedia_agency_name: media.name           || '',
-          socialmedia_agency_image: media.image         ?? null,
-          socialmedia_description: adFormat.description || '',
-          socialmedia_platforms:   platforms,
+          item_type:                'socialmedia',
+          socialmedia_ad_id:        adFormat.id          || '',
+          socialmedia_ad_name:      adFormat.name        || 'Social Media Package',
+          socialmedia_agency_id:    media.id             || '',
+          socialmedia_agency_name:  media.name           || '',
+          socialmedia_agency_image: media.image          ?? null,
+          socialmedia_description:  adFormat.description || '',
+          socialmedia_platforms:    platforms,
           subtotal,
           gst,
           total,
         };
       }
 
-      // ── Billboard ───────────────────────────────────────────────────────
+      // ── Billboard ────────────────────────────────────────────────────────
       const isBillboard =
         !!itemData.billboard || cartObj.item_type === 'billboard';
 
@@ -332,18 +360,19 @@ function normalizeAllCartItems(data: any): CartSummary {
 
         return {
           id,
-          item_type:            'billboard',
-          billboard_id:         itemData.billboard      || '',
-          billboard_name:       loc
+          item_type:               'billboard',
+          billboard_id:            itemData.billboard      || '',
+          bill_board:              itemData.billboard      || '',
+          billboard_name:          loc
             ? `${loc.area || ''}, ${loc.city?.name || ''}`
             : 'Billboard',
-          billboard_location:   loc
+          billboard_location:      loc
             ? `${loc.address_1 || ''}, ${loc.area || ''}, ${loc.city?.name || ''}`
             : '',
-          billboard_city:       loc?.city?.name         || '',
-          billboard_status:     itemData.current_status || '',
-          billboard_area_type:  loc?.area_type?.name    || '',
-          billboard_grand_total: priceDetails?.grand_total || 0,
+          billboard_city:          loc?.city?.name         || '',
+          billboard_status:        itemData.current_status || '',
+          billboard_area_type:     loc?.area_type?.name    || '',
+          billboard_grand_total:   priceDetails?.grand_total || 0,
           billboard_price_details: priceDetails,
           subtotal,
           gst,
@@ -351,10 +380,10 @@ function normalizeAllCartItems(data: any): CartSummary {
         };
       }
 
-      // ── Print / Broadcast ───────────────────────────────────────────────
+      // ── Print / Broadcast ────────────────────────────────────────────────
       const item_type    = cartObj.item_type ?? 'print';
       const mediaData    = itemData.media    ?? {};
-      const media_id     = typeof mediaData === 'object' ? mediaData.id          : mediaData;
+      const media_id     = typeof mediaData === 'object' ? mediaData.id              : mediaData;
       const media_name   = typeof mediaData === 'object' ? (mediaData.name ?? '')    : '';
       const media_desc   = typeof mediaData === 'object' ? (mediaData.description ?? '') : '';
       const selected_days: string[] = itemData.ad_day    ?? [];
@@ -383,15 +412,15 @@ function normalizeAllCartItems(data: any): CartSummary {
       const pos = itemData.ad_position ?? {};
       return {
         id,
-        item_type:        'print',
-        newspaper_id:     media_id,      media:             media_id,
-        newspaper_name:   media_name,    newspaper_description: media_desc,
-        format_id:        fmt.id,        format_display:    fmt.name ?? 'Half Page',
-        ad_format:        fmt.id,
-        position_id:      pos.id,        position_display:  pos.name ?? 'Main',
-        ad_position:      pos.id,
-        selected_days,    ad_days:       selected_days,     insertions,
-        base_price:       fmt.price      ?? 0,
+        item_type:             'print',
+        newspaper_id:          media_id,   media:                 media_id,
+        newspaper_name:        media_name, newspaper_description: media_desc,
+        format_id:             fmt.id,     format_display:        fmt.name ?? 'Half Page',
+        ad_format:             fmt.id,
+        position_id:           pos.id,     position_display:      pos.name ?? 'Main',
+        ad_position:           pos.id,
+        selected_days,         ad_days:    selected_days,         insertions,
+        base_price:            fmt.price   ?? 0,
         subtotal: itemSubtotal, gst: itemGst, total: itemTotal,
       };
     })
@@ -415,7 +444,8 @@ function normalizeAllCartItems(data: any): CartSummary {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export const cartAPI = {
-  // ── GET all items ─────────────────────────────────────────────────────────
+
+  // ── GET all items ──────────────────────────────────────────────────────────
   async getAll(): Promise<CartSummary> {
     try {
       const token = await getAuthToken();
@@ -428,7 +458,7 @@ export const cartAPI = {
       if (!response.ok) {
         if (response.status === 401)
           return { items: [], total_items: 0, subtotal: 0, gst: 0, total: 0 };
-        console.warn(`⚠️ Cart API returned ${response.status} — returning empty cart. Backend may have an issue with existing cart items.`);
+        console.warn(`⚠️ Cart API returned ${response.status} — returning empty cart.`);
         return { items: [], total_items: 0, subtotal: 0, gst: 0, total: 0 };
       }
 

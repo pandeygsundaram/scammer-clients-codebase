@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { AlertCircle, Grid3x3, List, X, ChevronDown, LayoutGrid } from 'lucide-react';
 import { getAuthToken } from '@/lib/api/config';
 import { useSettingsGuard } from '@/hooks/useSettingsGuard';
-import { Poppins } from 'next/font/google';
+// FONT_DISABLED import { Poppins } from 'next/font/google';
 
 const poppins = Poppins({
   weight: ['300', '400', '500', '600', '700'],

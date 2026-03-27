@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 import { Plus, X, Upload, Info, Save, Image as ImageIcon } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";

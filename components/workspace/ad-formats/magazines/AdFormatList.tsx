@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 import { Plus, Ruler } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 

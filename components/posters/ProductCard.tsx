@@ -16,13 +16,20 @@ interface ProductCardProps {
 export function ProductCard({ product, onViewDetails, viewMode = 'grid' }: ProductCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+ const imageSrc =
+  product.images?.length > 0 &&
+  typeof product.images[currentImageIndex] === "string" &&
+  product.images[currentImageIndex].trim() !== ""
+    ? product.images[currentImageIndex]
+    : null;
 
-  const nextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % product.images.length);
-  };
+ const nextImage = () => {
+  if (!product.images?.length) return;
+  setCurrentImageIndex((prev) => (prev + 1) % product.images?.length);
+};
 
   const prevImage = () => {
-    setCurrentImageIndex((prev) => (prev - 1 + product.images.length) % product.images.length);
+    setCurrentImageIndex((prev) => (prev - 1 + product.images?.length) % product.images?.length);
   };
 
   const categoryColors: Record<string, string> = {
@@ -43,14 +50,24 @@ export function ProductCard({ product, onViewDetails, viewMode = 'grid' }: Produ
         <div className="grid grid-cols-1 md:grid-cols-[240px_1fr_220px] gap-5 p-5 items-center">
           {/* Image - Left Side */}
           <div className="relative w-full h-[120px] flex-shrink-0 rounded-lg overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200">
-            <Image
-              src={product.images[currentImageIndex]}
-              alt={product.name}
-              fill
-              className="object-cover"
-              sizes="240px"
-            />
-            {product.images.length > 1 && (
+           {imageSrc ? (
+  <Image
+    src={imageSrc}
+    alt={product.name}
+    fill
+    className="object-cover"
+  />
+) : (
+  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4">
+    <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+      <Building2 className="w-5 h-5 text-blue-500" />
+    </div>
+    <p className="text-xs font-semibold text-blue-700 text-center line-clamp-2">
+      {product.name}
+    </p>
+  </div>
+)}
+            {product.images?.length > 1 && (
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1">
                 {product.images.map((_, index) => (
                   <div
@@ -164,16 +181,26 @@ export function ProductCard({ product, onViewDetails, viewMode = 'grid' }: Produ
     >
       {/* Image Section - Reduced Height */}
       <div className="relative h-36 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 flex-shrink-0">
-        <Image
-          src={product.images[currentImageIndex]}
-          alt={product.name}
-          fill
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-        />
-        
+        {imageSrc ? (
+  <Image
+    src={imageSrc}
+    alt={product.name}
+    fill
+    className="object-cover"
+    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+  />
+) : (
+  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4">
+    <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+      <Building2 className="w-5 h-5 text-blue-500" />
+    </div>
+    <p className="text-xs font-semibold text-blue-700 text-center line-clamp-2">
+      {product.name}
+    </p>
+  </div>
+)}
         {/* Navigation arrows - show on hover */}
-        {isHovered && product.images.length > 1 && (
+        {isHovered && product.images?.length > 1 && (
           <>
             <button
               onClick={(e) => { e.stopPropagation(); prevImage(); }}
@@ -191,7 +218,7 @@ export function ProductCard({ product, onViewDetails, viewMode = 'grid' }: Produ
         )}
 
         {/* Image indicators */}
-        {product.images.length > 1 && (
+        {product.images?.length > 1 && (
           <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1">
             {product.images.map((_, index) => (
               <button

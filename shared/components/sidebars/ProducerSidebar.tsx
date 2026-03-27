@@ -1,7 +1,6 @@
-// script_sidebar.tsx
-
+// shared/components/sidebars/ProducerSidebar.tsx
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
@@ -10,21 +9,9 @@ import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  Radio,
-  Tv,
-  Newspaper,
-  BookOpen,
-  Youtube,
-  Package,
-  MapPin,
-  Car,
-  Box,
-  Film,
-  Instagram,
-  Bus,
-  Image as ImageIcon,
-  Building2,
-  Users,
+  Radio, Tv, Newspaper, BookOpen, Youtube,
+  Package, MapPin, Car, Box, Film, Instagram,
+  Bus, Image as ImageIcon, Building2, Users,
 } from "lucide-react";
 import {
   BudgetSubmenuPanel,
@@ -35,18 +22,18 @@ import { useAppSelector } from "@/shared/store/hooks";
 
 interface SidebarProps {
   active?: string;
-  // movieId?: string;
+  disableSubmenu?: boolean;
 }
 
 export default function ScriptSidebar({
   active = "Dashboard",
-  // movieId,
+  disableSubmenu = false,
 }: SidebarProps) {
-  const router = useRouter();
+  const router   = useRouter();
   const pathname = usePathname();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const [budgetOpen, setBudgetOpen] = useState(false);
+  const [signingOut,        setSigningOut]        = useState(false);
+  const [budgetOpen,        setBudgetOpen]        = useState(false);
 
   const movieId = useAppSelector(
     (state) =>
@@ -54,166 +41,127 @@ export default function ScriptSidebar({
       state.audition?.selectedMovie?.id,
   );
 
-  const getMediaLink = (path: string) => {
-    return movieId ? `/script/${movieId}${path}` : "#";
-  };
+  const getMediaLink = (path: string) =>
+    movieId ? `/script/${movieId}${path}` : "#";
 
   const isActive = (path: string) => {
-    if (!path) return false;
+    if (!path || path === "#") return false;
     return pathname === path || pathname.startsWith(path + "/");
   };
 
-  const isBudgetActive = () => {
-    return (
-      pathname.includes("/print-media") ||
-      pathname.includes("/broadcast-media") ||
-      pathname.includes("/web-portals") ||
-      pathname.includes("/social-media") ||
-      pathname.includes("/transit-media") ||
-      pathname.includes("/posters") ||
-      pathname.includes("/hoarding") ||
-      pathname.includes("/public-presence")
-    );
-  };
+  const isBudgetActive = () =>
+    pathname.startsWith("/budget")          ||
+    pathname.includes("/print-media")       ||
+    pathname.includes("/broadcast-media")   ||
+    pathname.includes("/web-portals")       ||
+    pathname.includes("/social-media")      ||
+    pathname.includes("/transit-media")     ||
+    pathname.includes("/posters")           ||
+    pathname.includes("/hoarding")          ||
+    pathname.includes("/public-presence");
+
+  // Auto-open ONLY on /budget page — skipped when disableSubmenu=true
+  useEffect(() => {
+    if (!disableSubmenu && pathname === "/budget") {
+      setBudgetOpen(true);
+    }
+  }, [pathname, disableSubmenu]);
+
+  // Listen for toggle event from TopBar — skipped when disableSubmenu=true
+  useEffect(() => {
+    if (disableSubmenu) return;
+    const handler = () => {
+      if (window.location.pathname.startsWith('/budget')) {
+        setBudgetOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('toggle-budget-submenu', handler);
+    return () => window.removeEventListener('toggle-budget-submenu', handler);
+  }, [disableSubmenu]);
 
   const menuItems = [
-    { icon: "/icons/home.svg", label: "Overview", href: "/" },
-    {
-      icon: "/icons/write.svg",
-      label: "Script Writing",
-      href: `/script/${movieId}`,
-    },
-    {
-      icon: "/icons/breakdown.svg",
-      label: "Breakdown",
-      href: `/breakdown/${movieId}`,
-    },
-    {
-      icon: "/icons/budget.svg",
-      label: "Budget",
-      href: "/budget",
-      hasSubmenu: true,
-    },
-    { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
-    { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
+    { icon: "/icons/home.svg",      label: "Overview",       href: "/" },
+    { icon: "/icons/write.svg",     label: "Script Writing", href: `/script/${movieId}` },
+    { icon: "/icons/breakdown.svg", label: "Breakdown",      href: `/breakdown/${movieId}` },
+    { icon: "/icons/budget.svg",    label: "Budget",         href: "/budget", hasSubmenu: true },
+    { icon: "/icons/schedule.svg",  label: "Schedule",       href: "/agreements" },
+    { icon: "/icons/audition.svg",  label: "Audition",       href: "/audition" },
   ];
 
   const pages = [
-    // { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
-    { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar" },
+    { icon: "/icons/cal.svg",     label: "Calendar", href: "/calendar" },
     { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts" },
   ];
 
-  // Build dynamic submenus for BudgetSubmenuPanel
   const marketReacherGroups: SubmenuGroup[] = [
     {
       category: "Print Media",
       items: [
-        {
-          icon: Newspaper,
-          label: "Newspaper",
-          href: getMediaLink("/print-media/newspaper"),
-        },
-        {
-          icon: BookOpen,
-          label: "Magazines",
-          href: getMediaLink("/print-media/magazines"),
-        },
+        { icon: Newspaper, label: "Newspaper", href: "/budget/print-media/newspaper" },
+        { icon: BookOpen,  label: "Magazines", href: "/budget/print-media/magazines" },
       ],
     },
     {
       category: "Broadcast Media",
       items: [
-        {
-          icon: Radio,
-          label: "Radio",
-          href: getMediaLink("/broadcast-media/radio-ad"),
-        },
-        { icon: Tv, label: "TV", href: getMediaLink("/broadcast-media/tv-ad") },
+        { icon: Radio, label: "Radio", href: "/budget/broadcast-media/radio-ad" },
+        { icon: Tv,    label: "TV",    href: "/budget/broadcast-media/tv-ad" },
       ],
     },
     {
       category: "Web Portals",
       items: [
-        {
-          icon: Youtube,
-          label: "Web Portals",
-          href: getMediaLink("/web-portals"),
-        },
+        { icon: Youtube, label: "Web Portals", href: "/budget/web-portals" },
       ],
     },
     {
       category: "Social Media",
       items: [
-        {
-          icon: Instagram,
-          label: "Social Media",
-          href: getMediaLink("/social-media"),
-        },
+        { icon: Instagram, label: "Social Media", href: "/budget/social-media" },
       ],
     },
     {
       category: "Transmit Media",
       items: [
-        {
-          icon: Bus,
-          label: "Transmission Media",
-          href: getMediaLink("/transit-media"),
-        },
+        { icon: Bus, label: "Transmission Media", href: "/budget/transit-media" },
       ],
     },
     {
       category: "Posters",
       items: [
-        { icon: ImageIcon, label: "Posters", href: getMediaLink("/posters") },
+        { icon: ImageIcon, label: "Posters", href: "/budget/posters" },
       ],
     },
     {
       category: "Hoarding",
       items: [
-        { icon: Building2, label: "Hoarding", href: getMediaLink("/hoarding") },
+        { icon: Building2, label: "Hoarding", href: "/budget/hoarding" },
       ],
     },
     {
       category: "Public Presence",
       items: [
-        {
-          icon: Users,
-          label: "Public Presence",
-          href: getMediaLink("/public-presence"),
-        },
+        { icon: Users, label: "Public Presence", href: "/budget/public-presence" },
       ],
     },
   ];
 
   const rentalItems: SubmenuLinkItem[] = [
     { icon: Package, label: "Equipment", href: "/rental/equipment" },
-    { icon: Film, label: "Studio", href: "/rental/studio" },
-    { icon: MapPin, label: "Location", href: "/rental/location" },
-    { icon: Car, label: "Vehicles", href: "/rental/vehicles" },
-    { icon: Box, label: "Props", href: "/rental/props" },
+    { icon: Film,    label: "Studio",    href: "/rental/studio" },
+    { icon: MapPin,  label: "Location",  href: "/rental/location" },
+    { icon: Car,     label: "Vehicles",  href: "/rental/vehicles" },
+    { icon: Box,     label: "Props",     href: "/rental/props" },
   ];
-
-  // const castAndCrewItems = [
-  //   { label: "Direction Dept", href: "/cast-crew/direction" },
-  //   { label: "Artist Dept", href: "/cast-crew/artist" },
-  //   { label: "Camera Dept", href: "/cast-crew/camera" },
-  //   { label: "Writer Dept", href: "/cast-crew/writer" },
-  //   { label: "Choreographer Dept", href: "/cast-crew/choreographer" },
-  //   { label: "Styling Dept", href: "/cast-crew/styling" },
-  //   { label: "Production Dept", href: "/cast-crew/production" },
-  //   { label: "Art Dept", href: "/cast-crew/art" },
-  //   { label: "Editor Dept", href: "/cast-crew/editor" },
-  // ];
 
   return (
     <>
-      {/* Main Sidebar - REDUCED WIDTH FROM w-64 (256px) TO w-[220px] */}
       <aside className="w-[220px] bg-white flex flex-col h-screen fixed left-0 top-0 border-r border-gray-100 z-50">
-        {/* === TOP SECTION === */}
+
+        {/* Logo */}
         <div className="flex flex-col">
           <div className="px-6 pt-6 pb-4 border-b border-gray-100">
-            <Link href={"/"}>
+            <Link href="/">
               <div className="text-xl font-bold">
                 <span className="text-blue-600">Cine</span>
                 <span className="text-gray-800">Artery</span>
@@ -221,42 +169,69 @@ export default function ScriptSidebar({
             </Link>
           </div>
 
-          {/* === MENU === */}
+          {/* Nav */}
           <nav className="flex-1 px-4 overflow-y-auto scrollbar-hide">
             <ul className="space-y-1 my-4">
               {menuItems.map((item) => {
                 const isItemActive = isActive(item.href);
                 return (
                   <li key={item.label}>
-                    <Link
-                      onClick={() => {
-                        if (item.label === "Budget") setBudgetOpen(!budgetOpen);
-                      }}
-                      href={item.href}
-                      className={cn(
-                        "text-sm flex items-center gap-3 p-2.5 rounded-lg transition-colors",
-                        isItemActive
-                          ? "bg-blue-100 text-blue-600 font-medium"
-                          : "text-gray-700 hover:bg-blue-50",
-                      )}
-                    >
-                      <Image
-                        src={item.icon}
-                        alt={item.label}
-                        width={20}
-                        height={20}
-                        className={isItemActive ? "opacity-100" : "opacity-70"}
-                      />
-                      <span>{item.label}</span>
-                      {item.label === "Budget" && (
-                        <ChevronDown
-                          className={cn(
-                            "w-4 h-4 ml-8 absolute right-8 transition-transform",
-                            budgetOpen && "rotate-180",
-                          )}
+                    {item.label === "Budget" ? (
+                      <Link
+                        href={item.href}
+                        onClick={(e) => {
+                          // On script pages (disableSubmenu=true): just navigate, no submenu
+                          if (disableSubmenu) return;
+                          if (isBudgetActive()) {
+                            e.preventDefault();
+                          }
+                          setBudgetOpen((prev) => !prev);
+                        }}
+                        className={cn(
+                          "text-sm flex items-center gap-3 p-2.5 rounded-lg transition-colors relative",
+                          isBudgetActive()
+                            ? "bg-blue-100 text-blue-600 font-medium"
+                            : "text-gray-700 hover:bg-blue-50",
+                        )}
+                      >
+                        <Image
+                          src={item.icon}
+                          alt={item.label}
+                          width={20}
+                          height={20}
+                          className={isBudgetActive() ? "opacity-100" : "opacity-70"}
                         />
-                      )}
-                    </Link>
+                        <span>{item.label}</span>
+                        {/* Hide chevron on pages where submenu is disabled */}
+                        {!disableSubmenu && (
+                          <ChevronDown
+                            className={cn(
+                              "w-4 h-4 ml-auto transition-transform",
+                              budgetOpen && "rotate-180",
+                            )}
+                          />
+                        )}
+                      </Link>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "text-sm flex items-center gap-3 p-2.5 rounded-lg transition-colors",
+                          isItemActive
+                            ? "bg-blue-100 text-blue-600 font-medium"
+                            : "text-gray-700 hover:bg-blue-50",
+                        )}
+                      >
+                        <Image
+                          src={item.icon}
+                          alt={item.label}
+                          width={20}
+                          height={20}
+                          className={isItemActive ? "opacity-100" : "opacity-70"}
+                        />
+                        <span>{item.label}</span>
+                      </Link>
+                    )}
                   </li>
                 );
               })}
@@ -264,7 +239,7 @@ export default function ScriptSidebar({
 
             <hr className="border-gray-200 my-4" />
 
-            {/* === PAGES === */}
+            {/* Pages */}
             <div className="mb-4">
               <h4 className="text-[11px] font-semibold mb-2 text-gray-500 uppercase tracking-wide px-2">
                 Pages
@@ -272,7 +247,6 @@ export default function ScriptSidebar({
               <ul className="space-y-1">
                 {pages.map((item) => {
                   const isItemActive = item.label === active;
-
                   return (
                     <li key={item.label}>
                       <Link
@@ -289,9 +263,7 @@ export default function ScriptSidebar({
                           alt={item.label}
                           width={20}
                           height={20}
-                          className={
-                            isItemActive ? "opacity-100" : "opacity-70"
-                          }
+                          className={isItemActive ? "opacity-100" : "opacity-70"}
                         />
                         <span>{item.label}</span>
                       </Link>
@@ -303,7 +275,7 @@ export default function ScriptSidebar({
           </nav>
         </div>
 
-        {/* === BOTTOM CARD === */}
+        {/* Bottom promo card */}
         <div className="px-2 pb-2 m-3 mt-auto">
           <div
             className="relative rounded-2xl p-4 text-center bg-[#4D7DF9] overflow-hidden flex flex-col items-center justify-center"
@@ -316,12 +288,7 @@ export default function ScriptSidebar({
             <div className="absolute inset-0 bg-blue-500/20 rounded-2xl" />
             <div className="relative z-10 flex flex-col items-center space-y-1">
               <div className="bg-white/20 rounded-2xl p-3">
-                <Image
-                  src="/logo.svg"
-                  alt="CineArtery Logo"
-                  width={24}
-                  height={24}
-                />
+                <Image src="/logo.svg" alt="CineArtery Logo" width={24} height={24} />
               </div>
               <h2 className="text-white font-semibold">CineArtery</h2>
               <p className="text-blue-100 text-xs leading-tight">
@@ -337,7 +304,7 @@ export default function ScriptSidebar({
           </div>
         </div>
 
-        {/* === LOGOUT CONFIRM === */}
+        {/* Logout confirm modal */}
         {showLogoutConfirm && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center">
             <div
@@ -346,9 +313,7 @@ export default function ScriptSidebar({
             />
             <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
               <h3 className="text-lg font-semibold">Confirm Logout</h3>
-              <p className="mt-3 text-gray-600">
-                Are you sure you want to logout?
-              </p>
+              <p className="mt-3 text-gray-600">Are you sure you want to logout?</p>
               <div className="mt-6 flex gap-3">
                 <button
                   onClick={() => setShowLogoutConfirm(false)}
@@ -378,16 +343,17 @@ export default function ScriptSidebar({
         )}
       </aside>
 
-      {/* Budget Submenu Panel - Using BudgetSubmenuPanel Component */}
-      <BudgetSubmenuPanel
-        open={budgetOpen}
-        onClose={() => setBudgetOpen(false)}
-        marketReacherGroups={marketReacherGroups}
-        rentalItems={rentalItems}
-        // castAndCrewItems={castAndCrewItems}
-        autoOpenMarketReacher={true}
-        marketReacherLabel="Market Reacher"
-      />
+      {/* Budget Submenu Panel — not rendered when disableSubmenu=true */}
+      {!disableSubmenu && (
+        <BudgetSubmenuPanel
+          open={budgetOpen}
+          onClose={() => setBudgetOpen(false)}
+          marketReacherGroups={marketReacherGroups}
+          rentalItems={rentalItems}
+          autoOpenMarketReacher={true}
+          marketReacherLabel="Market Reacher"
+        />
+      )}
     </>
   );
 }

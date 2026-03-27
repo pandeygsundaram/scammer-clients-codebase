@@ -10,7 +10,7 @@ import CreateAudition from "./components/CreateAudition/CreateAudition";
 import AuditionDashboard from "./components/Dashboard/AuditionDashboard";
 import AllAudition from "./components/AllAudition/AllAudition";
 import { ProjectSetup } from "./components/ProjectSetup/ProjectSetup";
-import { Poppins } from "next/font/google";
+// FONT_DISABLED import { Poppins } from "next/font/google";
 import { useAppSelector } from "@/shared/store/hooks";
 
 const poppins = Poppins({ subsets: ["latin"], weight: ["600"] });

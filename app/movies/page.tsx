@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { auth } from "@/lib/auth/authConfig";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";

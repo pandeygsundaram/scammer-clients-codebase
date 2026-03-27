@@ -3,7 +3,7 @@
 
 import { useState, useEffect, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 import {
   PlaySquare, Package, DollarSign, Gift, Settings,
   ShoppingBag, Loader2, AlertCircle, CheckCircle2,

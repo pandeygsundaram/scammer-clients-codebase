@@ -20,7 +20,7 @@
  * (React StrictMode double-invocation) but resets on every page mount,
  * so refresh always triggers a fresh check.
  *
- * Usage: Call this hook in SocialMediaSidebar (renders on every workspace page).
+ * Usage: Call this hook in AgencySidebar (renders on every workspace page).
  */
 
 import { useEffect, useRef } from "react";

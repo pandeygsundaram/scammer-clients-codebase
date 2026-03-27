@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+// FONT_DISABLED import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 
 import Provider from "@/shared/store/Provider";

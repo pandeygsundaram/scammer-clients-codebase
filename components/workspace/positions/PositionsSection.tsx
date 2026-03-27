@@ -4,7 +4,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 import { Plus, Edit2, Trash2, MapPin, X, Save, Info } from "lucide-react";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import toast from "react-hot-toast";

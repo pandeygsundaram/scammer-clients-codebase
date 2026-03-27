@@ -12,7 +12,7 @@ import {
   Settings, Save, Building2, MapPin, Percent,
 } from "lucide-react";
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { getPosterList, deletePosterDetails, type PrintMasterRecord } from "@/lib/api/printMaster";

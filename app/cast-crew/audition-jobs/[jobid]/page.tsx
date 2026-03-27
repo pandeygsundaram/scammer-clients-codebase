@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // app/auditions-jobs/[id]/page.tsx
 "use client";
 

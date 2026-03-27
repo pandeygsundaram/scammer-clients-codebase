@@ -27,7 +27,7 @@ import { Service, TabType, ViewMode } from "./types/service";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { Inter } from "next/font/google";
+// FONT_DISABLED import { Inter } from "next/font/google";
 
 type SetupStep   = "profile_setup" | "complete";
 type MainTabType = "List of Ads" | "Profile Setting";
