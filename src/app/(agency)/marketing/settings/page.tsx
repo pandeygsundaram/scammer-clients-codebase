@@ -8,19 +8,14 @@ import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { apiClient } from "@/lib/api-client";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 async function isProfileFilledOut(): Promise<boolean> {
   try {
-    const res = await fetch("/api/accounts/user-account/", {
-      method:      "GET",
-      credentials: "include",
-      cache:       "no-store",
-    });
-    if (!res.ok) return false;
-    const json = await res.json();
-    const d    = json?.data;
+    const res = await apiClient.get("/api/accounts/user-account/") as any;
+    const d = res?.data;
     if (!d) return false;
     const hasName    = !!(d.registered_name?.trim() || d.brand_name?.trim());
     const hasCity    = !!d.city?.trim();
@@ -43,21 +38,10 @@ async function isProfileFilledOut(): Promise<boolean> {
  * even after the JWT-cached value has become stale (e.g. trial expires
  * 15 days after login without the user re-logging in).
  */
-async function fetchSubscriptionStatus(
-  token: string,
-): Promise<{ isActive: boolean; trialExpired: boolean }> {
+async function fetchSubscriptionStatus(): Promise<{ isActive: boolean; trialExpired: boolean }> {
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/accounts/subscription-details/`,
-      {
-        method:  "GET",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        cache:   "no-store",
-      },
-    );
-    if (!res.ok) return { isActive: true, trialExpired: false }; // fail-open
-    const data = await res.json();
-    const sub  = data?.data?.subscription;
+    const res = await apiClient.get("/api/accounts/subscription-details/") as any;
+    const sub  = res?.data?.subscription;
     return {
       isActive:     sub?.is_active === true,
       trialExpired: sub?.trial_expired === true,
@@ -110,15 +94,14 @@ export default function SettingsPage() {
 
     const runRoutingCheck = async () => {
       try {
-        const token = await getAuthToken();
-        if (!token) { setShouldShowSettings(true); return; }
-
         // ── Live subscription check ────────────────────────────────────
+
         // This keeps the JWT in sync after trial expiry.
         // Even if the JWT says hasActiveSubscription=true (stale from
         // login 15 days ago), we check the real status here and update
         // the session token so middleware will gate correctly next request.
-        const { isActive, trialExpired } = await fetchSubscriptionStatus(token);
+        const { isActive, trialExpired } = await fetchSubscriptionStatus();
+
 
         if (!isActive) {
           // Trial or subscription expired.
@@ -141,7 +124,7 @@ export default function SettingsPage() {
         }
 
         // ── Active subscription — normal routing logic ─────────────────
-        const response     = await userProfileAPI.getProfile(token);
+        const response     = await userProfileAPI.getProfile();
         const profile      = response?.data;
         const services     = profile?.account_service ?? [];
         const hasActiveSub = (session as any)?.user?.hasActiveSubscription === true;
@@ -196,20 +179,19 @@ export default function SettingsPage() {
   const handleProfileComplete = async () => {
     if (nextRoute) { window.location.href = nextRoute; return; }
     try {
-      const token = await getAuthToken();
-      if (token) {
-        const response = await userProfileAPI.getProfile(token);
-        const services = response?.data?.account_service;
-        if (services?.length) {
-          const routes = getInventoryRoutesForServices(services);
-          if (routes.length > 0) { window.location.href = routes[0].href; return; }
-        }
+      const response = await userProfileAPI.getProfile();
+      const services = response?.data?.account_service;
+
+      if (services?.length) {
+        const routes = getInventoryRoutesForServices(services);
+        if (routes.length > 0) { window.location.href = routes[0].href; return; }
       }
     } catch (err) {
       console.error("Could not fetch services for redirect:", err);
     }
     window.location.href = "/marketing/newspaper";
   };
+
 
   // ── Loading states ───────────────────────────────────────────────────────
   if (status === "loading" || !tokenSynced || shouldShowSettings === null) {

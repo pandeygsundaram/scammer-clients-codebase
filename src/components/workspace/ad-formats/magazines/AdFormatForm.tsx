@@ -5,8 +5,8 @@ import { motion, AnimatePresence } from "motion/react";
 import { Inter } from "next/font/google";
 import { Plus, X, Upload, Info, Save, Trash2 } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
-import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
+
 
 const inter = Inter({
   subsets: ["latin"],
@@ -129,37 +129,24 @@ format_type: "standard" as const,
   const loadCategories = async () => {
     try {
       setCategoriesLoading(true);
-      const token = await getAuthToken();
-      const urls = [
-        `${API_ENDPOINTS.adCategory.getAll}?media_type=${mediaType}&page_size=100`,
-        `${API_ENDPOINTS.adCategory.getAll}?page_size=100`,
-        API_ENDPOINTS.adCategory.getAll,
-      ];
-      for (const url of urls) {
-        try {
-          const response = await fetch(url, {
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          });
-          if (!response.ok) continue;
-          const data = await response.json();
-          const cats: Category[] =
-            data?.data?.results ?? data?.results ?? data?.data ?? (Array.isArray(data) ? data : []);
-          if (cats.length > 0) {
-            setCategories(cats);
-            if (!editingFormat) setFormData((p) => ({ ...p, category: cats[0].id }));
-            return;
-          }
-        } catch { continue; }
+      const cats = await adFormatsAPI.getCategories(mediaType);
+      
+      if (cats.length > 0) {
+        setCategories(cats);
+        if (!editingFormat) setFormData((p) => ({ ...p, category: cats[0].id }));
+      } else {
+        toast.error("No categories available.");
+        setCategories([]);
       }
-      toast.error("No categories available.");
-      setCategories([]);
     } catch (error: any) {
-      toast.error(`Failed to load categories: ${error.message}`);
+      console.error("Failed to load categories:", error);
+      toast.error(`Loading failed: ${error.message}`);
       setCategories([]);
     } finally {
       setCategoriesLoading(false);
     }
   };
+
 
   // ── Auto-calculate area ───────────────────────────────────────────────────
   useEffect(() => {
@@ -210,7 +197,6 @@ format_type: "standard" as const,
     onCancelEdit?.();
   };
 
-  // ── Submit — all API logic exactly preserved ──────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -229,7 +215,6 @@ format_type: "standard" as const,
             return;
           }
 
-          const token = await getAuthToken();
           const fd = new FormData();
           fd.append("name", formData.name);
           if (formData.description) fd.append("description", formData.description);
@@ -248,15 +233,7 @@ format_type: "standard" as const,
             if (formData.image) fd.append("image", formData.image);
           }
 
-          const response = await fetch(API_ENDPOINTS.adFormat.update(editingFormat.id), {
-            method: "PATCH",
-            headers: { Authorization: `Bearer ${token}` },
-            body: fd,
-          });
-          if (!response.ok) {
-            const err = await response.json().catch(() => ({}));
-            throw new Error(err.message || err.detail || JSON.stringify(err) || `HTTP ${response.status}`);
-          }
+          await adFormatsAPI.update(editingFormat.id, fd);
           toast.success("Format updated successfully!");
 
         } else {
@@ -268,7 +245,6 @@ format_type: "standard" as const,
           );
           if (invalidDim) { toast.error("Please fill in all dimension length and width values"); return; }
 
-          const token = await getAuthToken();
           const fd = new FormData();
           const defaultCategory = categories[0]?.id || "";
           fd.append("category", defaultCategory);
@@ -284,15 +260,7 @@ format_type: "standard" as const,
             if (dim.image) fd.append(`custom_dimensions[${i}][image]`, dim.image);
           });
 
-          const response = await fetch(API_ENDPOINTS.adFormat.update(editingFormat.id), {
-            method: "PATCH",
-            headers: { Authorization: `Bearer ${token}` },
-            body: fd,
-          });
-          if (!response.ok) {
-            const err = await response.json().catch(() => ({}));
-            throw new Error(err.message || err.detail || `HTTP ${response.status}`);
-          }
+          await adFormatsAPI.update(editingFormat.id, fd);
           toast.success("Custom format updated successfully!");
         }
 
@@ -300,7 +268,6 @@ format_type: "standard" as const,
         setTimeout(() => onSuccess?.(), 500);
 
       } else {
-        // ── CREATE ──
         if (ftype === "standard") {
           if (!formData.category || !formData.name || !formData.base_price) {
             toast.error("Please fill all required fields");
@@ -311,7 +278,7 @@ format_type: "standard" as const,
             const length = parseFloat(formData.length_cm);
             const width = parseFloat(formData.width_cm);
             const price = parseFloat(formData.base_price);
-            const token = await getAuthToken();
+            
             const fd = new FormData();
             fd.append("name", formData.name);
             if (formData.description) fd.append("description", formData.description);
@@ -324,15 +291,8 @@ format_type: "standard" as const,
             formData.images.forEach((img, i) => {
               if (img) fd.append(`image_${i + 1}`, img);
             });
-            const response = await fetch(API_ENDPOINTS.adFormat.create, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${token}` },
-              body: fd,
-            });
-            if (!response.ok) {
-              const err = await response.json().catch(() => ({}));
-              throw new Error(err.message || err.detail || `HTTP ${response.status}`);
-            }
+            
+            await adFormatsAPI.create(fd); 
           } else {
             await adFormatsAPI.create({
               format_type: "standard",
@@ -341,23 +301,12 @@ format_type: "standard" as const,
               dimensions: `${formData.length_cm}*${formData.width_cm}`,
               area_sq_cm: parseFloat(formData.length_cm) * parseFloat(formData.width_cm),
               price: parseFloat(formData.base_price),
-          images: formData.image ? [formData.image] : undefined,
+              images: formData.image ? [formData.image] : undefined,
             });
           }
 
           toast.success("Format added successfully!");
-          setFormData({
-            format_type: "standard",
-            name: "",
-            description: "",
-            length_cm: "",
-            width_cm: "",
-            base_price: "",
-            category: categories[0]?.id || "",
-            images: [null, null, null],
-            imagePreviews: ["", "", ""],
-            image: null,
-          });
+          resetForm();
 
         } else {
           if (customDimensions.length === 0) { toast.error("Please add at least one dimension"); return; }
@@ -368,7 +317,6 @@ format_type: "standard" as const,
           );
           if (invalidDim) { toast.error("Please fill in all dimension values"); return; }
 
-          const token = await getAuthToken();
           const fd = new FormData();
           const defaultCategory = categories[0]?.id || "";
           fd.append("category", defaultCategory);
@@ -382,20 +330,10 @@ format_type: "standard" as const,
             const dimPrice = parseFloat(dim.length) * parseFloat(dim.width) * pricePerSqCm;
             fd.append(`custom_dimensions[${i}][price]`, dimPrice.toString());
           });
-          const response = await fetch(API_ENDPOINTS.adFormat.create, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
-            body: fd,
-          });
-          if (!response.ok) {
-            const err = await response.json().catch(() => ({}));
-            throw new Error(err.message || err.detail || `HTTP ${response.status}`);
-          }
+
+          await adFormatsAPI.create(fd);
           toast.success("Custom format added successfully!");
-          setCustomDimensions([]);
-          setCustomPrice("25");
-          setTempLength(""); setTempWidth("");
-          setFormData((p) => ({ ...p, category: categories[0]?.id || "", image: null }));
+          resetForm();
         }
 
         setTimeout(() => onSuccess?.(), 500);
@@ -407,6 +345,7 @@ format_type: "standard" as const,
       setLoading(false);
     }
   };
+
 
   const isStandard = true;
   const priceNum = parseFloat(customPrice) || 0;

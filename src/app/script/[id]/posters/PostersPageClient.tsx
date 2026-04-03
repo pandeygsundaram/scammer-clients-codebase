@@ -6,8 +6,6 @@ import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { ProductCard } from '@/components/posters/ProductCard';
 import { ProductDetailDrawer } from '@/components/posters/ProductDetailsDrawer';
-import { LayoutProvider } from '@/contexts/LayoutContext';
-import { CartProvider } from '@/contexts/CartContext';
 import { cn } from '@/lib/utils';
 import { AlertCircle, Grid3x3, List, X, ChevronDown } from 'lucide-react';
 import { sampleProducts } from '@/lib/products';
@@ -559,10 +557,6 @@ const handleToggleSubmenu = () => {
 
 export default function PostersPageClient(props: PostersPageClientProps) {
   return (
-    <CartProvider>
-      <LayoutProvider>
-        <PostersPageContent {...props} />
-      </LayoutProvider>
-    </CartProvider>
+    <PostersPageContent {...props} />
   );
 }

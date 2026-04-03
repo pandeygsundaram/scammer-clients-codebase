@@ -1,55 +1,56 @@
 // lib/api/webPortalConfig.ts - API CONFIGURATION
 
-import { getAuthToken } from './config';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-backend-to6oqnny4a-el.a.run.app';
 
 export const WEB_PORTAL_ENDPOINTS = {
   contentRequirements: {
-    base: `${API_BASE_URL}/api/web-portals/content-requirements/`,
-    byId: (id: string) => `${API_BASE_URL}/api/web-portals/content-requirements/${id}/`,
+    base: '/api/web-portals/content-requirements/',
+    byId: (id: string) => `/api/web-portals/content-requirements/${id}/`,
   },
   adType: {
-    base: `${API_BASE_URL}/api/web-portals/ad-type/`,
-    byId: (id: string) => `${API_BASE_URL}/api/web-portals/ad-type/${id}/`,
+    base: '/api/web-portals/ad-type/',
+    byId: (id: string) => `/api/web-portals/ad-type/${id}/`,
   },
   adPrice: {
-    base: `${API_BASE_URL}/api/web-portals/ad-price/`,
-    byId: (id: string) => `${API_BASE_URL}/api/web-portals/ad-price/${id}/`,
+    base: '/api/web-portals/ad-price/',
+    byId: (id: string) => `/api/web-portals/ad-price/${id}/`,
   },
   premiumAdOn: {
-    base: `${API_BASE_URL}/api/web-portals/premium-ad-on/`,
-    byId: (id: string) => `${API_BASE_URL}/api/web-portals/premium-ad-on/${id}/`,
+    base: '/api/web-portals/premium-ad-on/',
+    byId: (id: string) => `/api/web-portals/premium-ad-on/${id}/`,
   },
   contentPriority: {
-    base: `${API_BASE_URL}/api/web-portals/content-priority/`,
-    byId: (id: string) => `${API_BASE_URL}/api/web-portals/content-priority/${id}/`,
+    base: '/api/web-portals/content-priority/',
+    byId: (id: string) => `/api/web-portals/content-priority/${id}/`,
   },
   targeting: {
-    base: `${API_BASE_URL}/api/web-portals/targeting/`,
-    byId: (id: string) => `${API_BASE_URL}/api/web-portals/targeting/${id}/`,
+    base: '/api/web-portals/targeting/',
+    byId: (id: string) => `/api/web-portals/targeting/${id}/`,
   },
   campaignDuration: {
-    base: `${API_BASE_URL}/api/web-portals/campaign-duration/`,
-    byId: (id: string) => `${API_BASE_URL}/api/web-portals/campaign-duration/${id}/`,
+    base: '/api/web-portals/campaign-duration/',
+    byId: (id: string) => `/api/web-portals/campaign-duration/${id}/`,
   },
 };
 
-export async function fetchWithAuth(url: string, options: RequestInit = {}) {
-  const token = await getAuthToken();
-  
-  if (!token) {
-    throw new Error('No authentication token available');
-  }
+import apiClient from "@/lib/api-client";
 
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-      ...options.headers,
-    },
+export async function fetchWithAuth(url: string, options: any = {}) {
+  const { method = 'GET', body, headers, params } = options;
+  
+  const response = await apiClient({
+    method,
+    url,
+    data: body ? JSON.parse(body) : undefined,
+    headers,
+    params,
   });
 
-  return response;
+  // Return a fetch-compatible response object to avoid breaking existing code
+  return {
+    ok: true,
+    status: response.status,
+    json: async () => response.data,
+    text: async () => JSON.stringify(response.data),
+  };
 }

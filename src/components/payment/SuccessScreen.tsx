@@ -125,7 +125,7 @@ const handleGoToDashboard = async () => {
                   Paid
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1">
+              <div className="flex items-center justify-between py-1" suppressHydrationWarning>
                 <span className="text-sm text-zinc-400">Date & Time</span>
                 <span className="text-sm text-black font-medium">
                   {new Date().toLocaleDateString("en-IN", {

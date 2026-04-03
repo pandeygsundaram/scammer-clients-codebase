@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import axios from "axios";
 
 export async function POST(req: Request) {
   try {
@@ -13,16 +14,21 @@ export async function POST(req: Request) {
     }
 
     try {
-      const resp = await fetch(`${base.replace(/\/$/, '')}/api/users/login/`, {
-        method: 'POST',
+      const url = `${base.replace(/\/$/, '')}/api/users/login/`;
+      console.log('📡 Requesting from Django (Axios):', url, body);
+      
+      const response = await axios.post(url, body, {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10000),
+        timeout: 30000,
       });
-      const json = await resp.json().catch(() => ({}));
-      return NextResponse.json(json, { status: resp.status });
+      
+      return NextResponse.json(response.data, { status: response.status });
     } catch (err: any) {
-      console.error('OTP send proxy error - fetch failed', err);
+      if (err.response) {
+        console.error('OTP send proxy Django error:', err.response.data);
+        return NextResponse.json(err.response.data, { status: err.response.status });
+      }
+      console.error('OTP send proxy error - request failed', err);
       const message = err?.message || String(err);
       return NextResponse.json({ success: false, message: 'Failed to reach Django backend', details: message }, { status: 502 });
     }

@@ -3,7 +3,8 @@
   import { useRouter } from 'next/navigation';
   import { motion } from 'framer-motion';
   import { useVirtualizer } from '@tanstack/react-virtual';
-  import { NewsAgency } from '@/lib/api/newsAgency';
+  import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
+import apiClient from '@/lib/api-client';
   import { NewsCard } from '@/components/magazines/NewsCard';
   import { CompareBar } from '@/components/newspaper/CompareBar';
   import { CompareDrawer } from '@/components/newspaper/CompareDrawer';
@@ -13,13 +14,11 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
   import toast from 'react-hot-toast';
   import { Sidebar } from '@/components/layout/SideBar';
   import { TopBar } from '@/components/layout/TopBar';
-  import { LayoutProvider } from '@/contexts/LayoutContext';
   import { cn } from '@/lib/utils';
   import {
     AlertCircle, X, ChevronDown, LayoutGrid, List,
     Search, MapPin, Languages, LayoutPanelTop, Loader2
   } from 'lucide-react';
-  import { getAuthToken, API_BASE_URL } from '@/lib/api/config';
   import { Poppins } from 'next/font/google';
 
   const poppins = Poppins({
@@ -46,7 +45,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
   // ─────────────────────────────────────────────
   //  TYPES
   // ─────────────────────────────────────────────
-  interface NewspaperPageClientProps {
+  interface MagazinePageClientProps {
     movieId?: string;
     movieName?: string;
     userName?: string;
@@ -71,7 +70,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
   // ─────────────────────────────────────────────
   //  INNER COMPONENT
   // ─────────────────────────────────────────────
-  function NewspaperPageContent({ movieId, movieName, userName, userEmail }: NewspaperPageClientProps) {
+  function MagazinePageContent({ movieId, movieName, userName, userEmail }: MagazinePageClientProps) {
     const router = useRouter();
     const [submenuOpen, setSubmenuOpen] = useState(false);
 
@@ -150,29 +149,23 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
 
     // ── Auth ──
     useEffect(() => {
-      const token = getAuthToken();
-      if (!token) { toast.error('Please login to continue'); router.push('/auth/login'); return; }
       fetchUserProfile();
-    }, [router]);
+    }, []);
 
     const fetchUserProfile = async () => {
       try {
-        const token = await getAuthToken();
-        if (!token) return;
-        const res = await fetch(`${API_BASE_URL}/api/users/profile/`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const u = data.data ?? data.user ?? data;
-          const name  = u.name || u.username || u.first_name || u.full_name || u.display_name
-            || (u.first_name && u.last_name ? `${u.first_name} ${u.last_name}` : null) || 'User';
-          const email = u.email || u.mobile_number || u.phone || u.phone_number || u.contact || 'user@example.com';
-          setActualUserName(name);
-          setActualUserEmail(email);
-        }
-      } catch (e) { console.error(e); }
+        const res: any = await apiClient.get('/api/users/profile/');
+        const u = res.data ?? res.user ?? res;
+        const name  = u.name || u.username || u.first_name || u.full_name || u.display_name
+          || (u.first_name && u.last_name ? `${u.first_name} ${u.last_name}` : null) || 'User';
+        const email = u.email || u.mobile_number || u.phone || u.phone_number || u.contact || 'user@example.com';
+        setActualUserName(name);
+        setActualUserEmail(email);
+      } catch (e) { 
+        console.error('❌ Profile fetch failed:', e);
+      }
     };
+
 
     // ── Reset + reload when search changes ──
     useEffect(() => {
@@ -194,22 +187,14 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
         else setIsFetchingMore(true);
         setError(null);
 
-        const token = await getAuthToken();
-        if (!token) throw new Error('Not authenticated');
-
-        const params = new URLSearchParams({
+        const params: any = {
           media_type: 'newsagency',
-          page: String(page),
-          page_size: String(ITEMS_PER_PAGE),
-        });
-        if (searchQuery.trim()) params.set('search', searchQuery.trim());
+          page,
+          page_size: ITEMS_PER_PAGE,
+        };
+        if (searchQuery.trim()) params.search = searchQuery.trim();
 
-        const res = await fetch(`${API_BASE_URL}/api/newspaper/newsagency-listing?${params}`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const api: NewspaperAPIResponse = await res.json();
+        const api = await newsAgencyAPI.getListingDetails(params);
 
         if (!api.data.results?.length) {
           if (isReset) { setError('No newspapers available.'); setNewspapers([]); setTotalCount(0); }
@@ -235,6 +220,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
         isFetchingRef.current = false;
       }
     };
+
 
     // ── Filter logic ──
     const toggleLocation = useCallback((v: string) => setSelectedLocations(p => p.includes(v) ? p.filter(x => x !== v) : [...p, v]), []);
@@ -384,7 +370,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
           <div className="pt-32">
 
             {/* ━━━ HEADER ━━━ */}
-            <div className="bg-white dark:bg-card px-6 py-3 relative z-[1]">
+            <div className="bg-white dark:bg-card px-6 py-3 relative z-1">
               <h1 className="text-[24px] font-bold tracking-tight text-black dark:text-white leading-tight">
                 Magazines Advertising
               </h1>
@@ -397,7 +383,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
                   <span className="text-[#030213] font-medium text-[12px]">Premium Placements Available</span>
                 </div>
                 <div className="flex-1 h-px bg-[#E8E8EF] dark:bg-border mx-4" />
-                <div className="hidden lg:flex items-center p-1 bg-[#F5F6FA] dark:bg-[#1A1A2E] rounded-lg border border-[#E8E8EF] dark:border-border flex-shrink-0">
+                <div className="hidden lg:flex items-center p-1 bg-[#F5F6FA] dark:bg-[#1A1A2E] rounded-lg border border-[#E8E8EF] dark:border-border shrink-0">
                   <button onClick={() => setViewMode('grid')}
                     className={cn('h-7 px-3 rounded-md text-[12px] font-medium flex items-center gap-1.5 transition-all',
                       viewMode === 'grid' ? 'bg-white dark:bg-[#030213] text-[#030213] dark:text-white shadow-sm' : 'text-[#717182] hover:text-[#030213]')}>
@@ -414,7 +400,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
             </div>
 
             {/* ━━━ FILTERS ━━━ */}
-            <div className="bg-white dark:bg-card border-b border-[#E8E8EF] dark:border-border px-6 pb-3 pt-2 relative z-[40]">
+            <div className="bg-white dark:bg-card border-b border-[#E8E8EF] dark:border-border px-6 pb-3 pt-2 relative z-40">
               <div className="flex items-center gap-3 flex-wrap">
 
                 {/* Search */}
@@ -440,7 +426,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
                     {selectedLocations.length > 0 && <span className="ml-0.5 px-1.5 py-0.5 text-[10px] bg-[#030213] text-white rounded-xl font-bold">{selectedLocations.length}</span>}
                   </button>
                   {locationDropdownOpen && (
-                    <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-[#E8E8EF] rounded-xl shadow-lg z-[50] min-w-[200px]">
+                    <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-[#E8E8EF] rounded-xl shadow-lg z-50 min-w-[200px]">
                       <div className="p-2 space-y-0.5">
                         {locationOptions.map(o => (
                           <label key={o.value} className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-[#F5F6FA] rounded-lg cursor-pointer"
@@ -464,7 +450,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
                     {selectedLanguages.length > 0 && <span className="ml-0.5 px-1.5 py-0.5 text-[10px] bg-[#030213] text-white rounded-full font-bold">{selectedLanguages.length}</span>}
                   </button>
                   {languageDropdownOpen && (
-                    <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-[#E8E8EF] rounded-xl shadow-lg z-[50] min-w-[200px]">
+                    <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-[#E8E8EF] rounded-xl shadow-lg z-50 min-w-[200px]">
                       <div className="p-2 space-y-0.5">
                         {languageOptions.map(o => (
                           <label key={o.value} className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-[#F5F6FA] rounded-lg cursor-pointer"
@@ -488,7 +474,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
                     {selectedFormats.length > 0 && <span className="ml-0.5 px-1.5 py-0.5 text-[10px] bg-[#030213] text-white rounded-full font-bold">{selectedFormats.length}</span>}
                   </button>
                   {formatDropdownOpen && (
-                    <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-[#E8E8EF] rounded-xl shadow-lg z-[50] min-w-[200px]">
+                    <div className="absolute top-full mt-2 left-0 bg-white dark:bg-card border border-[#E8E8EF] rounded-xl shadow-lg z-50 min-w-[200px]">
                       <div className="p-2 space-y-0.5">
                         {formatOptions.map(o => (
                           <label key={o.value} className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-[#F5F6FA] rounded-lg cursor-pointer"
@@ -510,7 +496,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
                     <ChevronDown className="w-4 h-4" />
                   </button>
                   {sortDropdownOpen && (
-                    <div className="absolute top-full mt-2 right-0 bg-white dark:bg-card border border-[#E8E8EF] rounded-xl shadow-lg z-[50] min-w-[180px]">
+                    <div className="absolute top-full mt-2 right-0 bg-white dark:bg-card border border-[#E8E8EF] rounded-xl shadow-lg z-50 min-w-[180px]">
                       <div className="p-2 space-y-0.5">
                         {sortOptions.map(o => (
                           <button key={o} onMouseDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setSortOption(o); setSortDropdownOpen(false); }}
@@ -695,10 +681,6 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
     );
   }
 
-  export default function NewspaperPageClient(props: NewspaperPageClientProps) {
-    return (
-      <LayoutProvider>
-        <NewspaperPageContent {...props} />
-      </LayoutProvider>
-    );
+  export default function MagazinePage(props: MagazinePageClientProps) {
+    return <MagazinePageContent {...props} />;
   }

@@ -1,10 +1,10 @@
 import { auth } from "@/lib/auth/authConfig";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
-import ViewMovies from "@/components/movies/ViewMovies";
+import ViewMovies from "@/features/movies/components/ViewMovies";
 import { getMovies } from "@/lib/movies/getMovies";
 import type { ExtendedSession, MovieQueryResult } from "@/types/screenplay";
-import ProjectsIntro from "@/components/movies/ProjectsIntro";
+import ProjectsIntro from "@/features/movies/components/ProjectsIntro";
 
 export default async function MoviesPage() {
   const session = await auth();

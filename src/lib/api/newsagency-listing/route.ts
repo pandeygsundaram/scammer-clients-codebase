@@ -1,30 +1,30 @@
 import { NextResponse } from "next/server";
+import axios from "axios";
 import { API_BASE_URL } from "@/lib/api/config";
 
 export async function GET(req: Request) {
   try {
-    const authHeader = req.headers.get("authorization"); // "Bearer xyz"
+    const authHeader = req.headers.get("authorization");
     if (!authHeader) {
       return NextResponse.json({ message: "Missing Authorization header" }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);
+    const backendUrl = `${API_BASE_URL}/api/newspaper/newsagency-listing/`;
 
-    const backendUrl =
-      `${API_BASE_URL}/api/newspaper/newsagency-listing/?` + searchParams.toString();
-
-    const res = await fetch(backendUrl, {
-      method: "GET",
+    const response = await axios.get(backendUrl, {
+      params: Object.fromEntries(searchParams.entries()),
       headers: {
         Authorization: authHeader,
         "Content-Type": "application/json",
       },
-      cache: "no-store",
     });
 
-    const data = await res.json().catch(() => ({}));
-    return NextResponse.json(data, { status: res.status });
+    return NextResponse.json(response.data, { status: response.status });
   } catch (err: any) {
+    if (err.response) {
+      return NextResponse.json(err.response.data, { status: err.response.status });
+    }
     return NextResponse.json({ message: err?.message || "Proxy failed" }, { status: 500 });
   }
 }

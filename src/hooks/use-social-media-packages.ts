@@ -13,8 +13,7 @@ import {
   transformPackageToPayload,
   transformResponseToPackage,
 } from '@/lib/transformers/package-transformer';
-
-const BASE = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || '';
+import apiClient from '@/lib/api-client';
 
 interface UseSocialMediaPackagesReturn {
   packages: Package[];
@@ -29,49 +28,35 @@ interface UseSocialMediaPackagesReturn {
 
 /**
  * Fetch platform catalogue for the package transformer.
- *
- * The /api/social-media/social-media-ad/ endpoint expects the USER-PLATFORM
- * INSTANCE id (the top-level "id" from social-media-platform results) — NOT
- * the nested socialmedia type id.
- *
- * Confirmed from working Postman payload:
- *   YouTube → "fce59bd3-..." (= up.id, the instance)
- *   Meta    → "6aef6bb5-..." (= up.id, the instance)
- *
- * We deduplicate by socialmedia.code so each platform type appears once,
- * and map platform_code → instance id for the transformer.
  */
-async function fetchPlatformCatalogue(token: string): Promise<Platform[]> {
-  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+async function fetchPlatformCatalogue(): Promise<Platform[]> {
+  try {
+    const json: any = await apiClient.get('/social-media/social-media-platform/');
+    const userPlatforms: Array<{
+      id: string;                                         
+      socialmedia: { id: string; name: string; code: string };
+    }> = json?.data?.results ?? [];
 
-  const res = await fetch(`${BASE}/api/social-media/social-media-platform/`, { headers });
-  if (!res.ok) throw new Error(`Failed to fetch platform types: ${res.status}`);
-
-  const json = await res.json();
-  const userPlatforms: Array<{
-    id: string;                                         // INSTANCE id — what API wants
-    socialmedia: { id: string; name: string; code: string };
-  }> = json?.data?.results ?? [];
-
-  // Deduplicate by socialmedia.code — keep first instance per platform type.
-  // Use up.id (instance id) because that is what social-media-ad expects.
-  const seen = new Set<string>();
-  const unique: Platform[] = [];
-  for (const up of userPlatforms) {
-    const code = up.socialmedia?.code?.toLowerCase();
-    if (code && !seen.has(code)) {
-      seen.add(code);
-      unique.push({
-        id: up.id,                        // ← USER-PLATFORM INSTANCE id (what API wants)
-        platform_name: up.socialmedia.name,
-        platform_code: up.socialmedia.code,
-        extra_fields: {},
-      });
+    const seen = new Set<string>();
+    const unique: Platform[] = [];
+    for (const up of userPlatforms) {
+      const code = up.socialmedia?.code?.toLowerCase();
+      if (code && !seen.has(code)) {
+        seen.add(code);
+        unique.push({
+          id: up.id,                        
+          platform_name: up.socialmedia.name,
+          platform_code: up.socialmedia.code,
+          extra_fields: {},
+        });
+      }
     }
-  }
 
-  console.log('✅ Platform catalogue (instance IDs):', unique.map(p => `${p.platform_code}:${p.id}`));
-  return unique;
+    console.log('✅ Platform catalogue (instance IDs):', unique.map(p => `${p.platform_code}:${p.id}`));
+    return unique;
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || `Failed to fetch platform types: ${error.message}`);
+  }
 }
 
 export function useSocialMediaPackages(): UseSocialMediaPackagesReturn {
@@ -81,17 +66,9 @@ export function useSocialMediaPackages(): UseSocialMediaPackagesReturn {
   const [error, setError] = useState<Error | null>(null);
   const [platformsLoaded, setPlatformsLoaded] = useState(false);
 
-  const getToken = (): string => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('cineartery_auth_token') || '';
-    }
-    return '';
-  };
-
   const fetchPlatforms = useCallback(async () => {
     try {
-      const token = getToken();
-      const results = await fetchPlatformCatalogue(token);
+      const results = await fetchPlatformCatalogue();
       setPlatforms(results);
       setPlatformsLoaded(results.length > 0);
       return results;

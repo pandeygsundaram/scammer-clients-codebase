@@ -4,29 +4,12 @@
  *
  * Runs on every workspace page mount to check live subscription status
  * and sync it into the NextAuth JWT.
- *
- * WHY THIS IS NEEDED:
- * The middleware reads `hasActiveSubscription` from the JWT which is set at
- * login time. If the trial expires 15 days later, the user is still logged in
- * with a stale JWT that says hasActiveSubscription=true. The middleware will
- * keep letting them through until the JWT is updated.
- *
- * This hook bridges that gap by:
- *   1. Calling /api/accounts/subscription-details/ on every page mount
- *   2. If is_active=false → updateSession({ subscriptionExpired: true }) + redirect
- *   3. If is_active=true  → does nothing (one lightweight API call, no side effects)
- *
- * The `didCheck` ref prevents double-firing within the same render cycle
- * (React StrictMode double-invocation) but resets on every page mount,
- * so refresh always triggers a fresh check.
- *
- * Usage: Call this hook in SocialMediaSidebar (renders on every workspace page).
  */
 
 import { useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { getAuthToken } from "@/lib/api/config";
+import apiClient from "@/lib/api-client";
 
 // Route to redirect to based on account type role
 function pricingRouteForRole(role: string): string {
@@ -45,28 +28,17 @@ export function useSubscriptionGuard() {
     // Only run for authenticated users
     if (!session?.user) return;
 
-    // Prevent double-fire within the same render cycle (React StrictMode etc.)
-    // but DO re-run on every page mount so refresh always triggers the check.
+    // Prevent double-fire within the same render cycle
     if (didCheck.current) return;
     didCheck.current = true;
 
     const check = async () => {
       try {
-        const token = await getAuthToken();
-        if (!token) return;
-
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/accounts/subscription-details/`,
-          {
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            cache: "no-store",   // always fetch fresh — never serve a cached response
-          },
-        );
-
-        if (!res.ok) return;
-
-        const data = await res.json();
-        const sub  = data?.data?.subscription;
+        // apiClient handles baseURL and token injection automatically
+        const response: any = await apiClient.get("/accounts/subscription-details/");
+        
+        // apiClient unwraps response.data, so response is actually the data object
+        const sub = response?.data?.subscription;
         if (!sub) return;
 
         if (sub.is_active === false) {
@@ -75,7 +47,7 @@ export function useSubscriptionGuard() {
           // 1. Update JWT so middleware gates correctly on subsequent requests
           await updateSession({ subscriptionExpired: true });
 
-          // 2. Redirect immediately — don't wait for middleware revalidation
+          // 2. Redirect immediately
           const role = (session.user as any)?.role ?? "";
           router.replace(pricingRouteForRole(role));
           return;

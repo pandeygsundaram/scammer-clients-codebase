@@ -1,8 +1,5 @@
 // lib/api/seoService.ts
-
-import { apiRequest, getAuthToken } from "./config";
-
-const BASE = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "";
+import apiClient from "./api-client";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -124,29 +121,25 @@ export interface SEOCategoryListResponse {
 // ─── Category API ─────────────────────────────────────────────────────────────
 
 export async function getSEOCategories(): Promise<SEOCategory[]> {
-  const res = await apiRequest<SEOCategoryListResponse>(
-    `${BASE}/api/seo/category/`,
-    { method: "GET" }
-  );
-  return res.data.results;
+  const res = await apiClient.get('/api/seo/category/') as any;
+  const json = res.data || res;
+  return json.data.results;
 }
 
 // ─── Service List & Detail ────────────────────────────────────────────────────
 
 export async function getSEOServices(search?: string): Promise<SEOServiceListItem[]> {
-  const url = search
-    ? `${BASE}/api/seo/service/?search=${encodeURIComponent(search)}`
-    : `${BASE}/api/seo/service/`;
-  const res = await apiRequest<SEOServiceListResponse>(url, { method: "GET" });
-  return res.data.results;
+  const res = await apiClient.get('/api/seo/service/', {
+    params: search ? { search } : {}
+  }) as any;
+  const json = res.data || res;
+  return json.data.results;
 }
 
 export async function getSEOServiceById(id: string): Promise<SEOServiceDetail> {
-  const res = await apiRequest<SEOServiceDetailResponse>(
-    `${BASE}/api/seo/service/${id}/`,
-    { method: "GET" }
-  );
-  return res.data;
+  const res = await apiClient.get(`/api/seo/service/${id}/`) as any;
+  const json = res.data || res;
+  return json.data;
 }
 
 // ─── Create Service (multipart/form-data) ────────────────────────────────────
@@ -168,23 +161,9 @@ export interface CreateServicePayload {
 }
 
 export async function createSEOService(payload: CreateServicePayload): Promise<SEOServiceDetail> {
-  const token = await getAuthToken();
-  if (!token) throw new Error("Not authenticated");
-
   const fd = buildServiceFormData(payload);
-
-  const res = await fetch(`${BASE}/api/seo/service/`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: fd,
-  });
-
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`HTTP ${res.status}: ${err}`);
-  }
-
-  const json = await res.json();
+  const res = await apiClient.post('/api/seo/service/', fd) as any;
+  const json = res.data || res;
   return json.data;
 }
 
@@ -194,69 +173,46 @@ export async function updateSEOService(
   id: string,
   payload: Partial<CreateServicePayload>
 ): Promise<SEOServiceDetail> {
-  const token = await getAuthToken();
-  if (!token) throw new Error("Not authenticated");
-
   const fd = buildServiceFormData(payload as CreateServicePayload, true);
-
-  const res = await fetch(`${BASE}/api/seo/service/${id}/`, {
-    method: "PATCH",
-    headers: { Authorization: `Bearer ${token}` },
-    body: fd,
-  });
-
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`HTTP ${res.status}: ${err}`);
-  }
-
-  const json = await res.json();
+  const res = await apiClient.patch(`/api/seo/service/${id}/`, fd) as any;
+  const json = res.data || res;
   return json.data;
 }
 
 // ─── Delete Service ───────────────────────────────────────────────────────────
 
 export async function deleteSEOService(id: string): Promise<void> {
-  await apiRequest<void>(`${BASE}/api/seo/service/${id}/`, { method: "DELETE" });
+  await apiClient.delete(`/api/seo/service/${id}/`);
 }
 
 // ─── Delete Process Step ──────────────────────────────────────────────────────
 
 export async function deleteSEOProcess(serviceId: string, processId: string): Promise<SEOServiceDetail> {
-  const res = await apiRequest<SEOServiceDetailResponse>(
-    `${BASE}/api/seo/service/${serviceId}/process/${processId}/`,
-    { method: "DELETE" }
-  );
-  return res.data;
+  const res = await apiClient.delete(`/api/seo/service/${serviceId}/process/${processId}/`) as any;
+  const json = res.data || res;
+  return json.data;
 }
 
 // ─── Delete Add-On ────────────────────────────────────────────────────────────
 
 export async function deleteSEOAddOn(serviceId: string, addOnId: string): Promise<SEOServiceDetail> {
-  const res = await apiRequest<SEOServiceDetailResponse>(
-    `${BASE}/api/seo/service/${serviceId}/addon/${addOnId}/`,
-    { method: "DELETE" }
-  );
-  return res.data;
+  const res = await apiClient.delete(`/api/seo/service/${serviceId}/addon/${addOnId}/`) as any;
+  const json = res.data || res;
+  return json.data;
 }
 
 // ─── Delete Discount ──────────────────────────────────────────────────────────
 
 export async function deleteSEODiscount(serviceId: string, discountId: string): Promise<SEOServiceDetail> {
-  const res = await apiRequest<SEOServiceDetailResponse>(
-    `${BASE}/api/seo/service/${serviceId}/discount/${discountId}/`,
-    { method: "DELETE" }
-  );
-  return res.data;
+  const res = await apiClient.delete(`/api/seo/service/${serviceId}/discount/${discountId}/`) as any;
+  const json = res.data || res;
+  return json.data;
 }
 
 // ─── Delete Image ──────────────────────────────────────────────────────────────
 
 export async function deleteSEOImage(serviceId: string, imageId: string): Promise<void> {
-  await apiRequest<void>(
-    `${BASE}/api/seo/service/${serviceId}/image/${imageId}/`,
-    { method: "DELETE" }
-  );
+  await apiClient.delete(`/api/seo/service/${serviceId}/image/${imageId}/`);
 }
 
 // ─── FormData Builder ─────────────────────────────────────────────────────────

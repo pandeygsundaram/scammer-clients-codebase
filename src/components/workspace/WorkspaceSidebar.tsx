@@ -15,8 +15,9 @@ import {
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
+import { signOut } from "next-auth/react";
 import { useTheme } from "@/contexts/ThemeContext";
+
 
 const navItems = [
   { name: "Overview", icon: LayoutGrid, href: "/overview" },
@@ -30,8 +31,12 @@ const navItems = [
 
 export default function WorkspaceSidebar() {
   const pathname = usePathname();
-  const { logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+
+  const handleLogout = async () => {
+    await signOut({ callbackUrl: "/auth/login" });
+  };
+
 
   return (
     <aside className="w-52 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 min-h-screen flex flex-col">
@@ -82,7 +87,7 @@ export default function WorkspaceSidebar() {
         </button>
 
         <button
-          onClick={logout}
+          onClick={handleLogout}
           className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/30 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors"
         >
           <LogOut className="w-5 h-5" />

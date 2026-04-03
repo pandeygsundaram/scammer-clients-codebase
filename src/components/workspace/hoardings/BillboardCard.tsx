@@ -142,14 +142,14 @@ export function BillboardCard({ billboard, index, onEdit, onView, onDelete, onSt
 
         {/* Pricing Box */}
         <div className="bg-slate-50 rounded-lg p-2.5 mb-3">
-          <div className="flex items-baseline gap-1">
+          <div className="flex items-baseline gap-1" suppressHydrationWarning>
             <span className="text-lg font-bold text-[#0F172A]">
-              ₹{billboard.pricePerDay > 0 ? billboard.pricePerDay.toLocaleString() : '—'}
+              ₹{billboard.pricePerDay > 0 ? billboard.pricePerDay.toLocaleString('en-IN') : '—'}
             </span>
             <span className="text-xs text-slate-600">/day</span>
           </div>
-          <div className="text-xs text-slate-600 mt-0.5 flex items-center gap-1.5">
-            Monthly: ₹{billboard.pricePerMonth > 0 ? billboard.pricePerMonth.toLocaleString() : '—'}
+          <div className="text-xs text-slate-600 mt-0.5 flex items-center gap-1.5" suppressHydrationWarning>
+            Monthly: ₹{billboard.pricePerMonth > 0 ? billboard.pricePerMonth.toLocaleString('en-IN') : '—'}
             {billboard.discount > 0 && (
               <span className="text-emerald-600 font-medium text-[10px] bg-emerald-50 px-1.5 py-0.5 rounded">
                 {billboard.discount}% OFF
@@ -160,8 +160,8 @@ export function BillboardCard({ billboard, index, onEdit, onView, onDelete, onSt
             <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
               <span>GST: {billboard.gstRate}%</span>
               {billboard.grandTotal > 0 && (
-                <span className="font-medium text-[#0F172A]">
-                  Total: ₹{billboard.grandTotal.toLocaleString()}
+                <span className="font-medium text-[#0F172A]" suppressHydrationWarning>
+                  Total: ₹{billboard.grandTotal.toLocaleString('en-IN')}
                 </span>
               )}
             </div>

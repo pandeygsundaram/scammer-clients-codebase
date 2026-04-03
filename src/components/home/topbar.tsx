@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
-import { useCastCrewStore } from "@/store/useCastCrewStore";
+import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
 
 interface TopbarProps {
   user?: any;

@@ -1,6 +1,5 @@
 // lib/api/compareMedia.ts
-
-import { API_ENDPOINTS, apiRequest } from './config';
+import apiClient from "../api-client";
 
 export interface MediaComparison {
   newspapers?: Array<{
@@ -18,20 +17,14 @@ export interface MediaComparison {
 
 export const compareMediaAPI = {
   async get(params?: Record<string, unknown>): Promise<MediaComparison> {
-    let url = API_ENDPOINTS.compareMedia.compare;
-
-    if (params) {
-      const queryParams = new URLSearchParams();
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          queryParams.append(key, String(value));
-        }
-      });
-      url = `${url}?${queryParams.toString()}`;
+    try {
+      const res = await apiClient.get('/api/newspaper/compare-media/', {
+        params
+      }) as any;
+      return res.data || res;
+    } catch (error) {
+      console.error('❌ Error comparing media:', error);
+      throw error;
     }
-
-    return apiRequest<MediaComparison>(url, {
-      method: 'GET',
-    });
   },
 };

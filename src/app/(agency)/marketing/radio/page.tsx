@@ -5,17 +5,19 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { CreateAdsTab } from "@/components/radio/CreateAdsTab";
-import { TimeSlotsTab } from "@/components/radio/TimeSlotsTab";
-import { LivePreviewTab } from "@/components/radio/LivePreviewTab";
-import { DayWiseRatesTab } from "@/components/radio/DayWiseRatesTab";
-import { ListOfAdsTab } from "@/components/radio/ListOfAdsTab";
+import { CreateAdsTab } from "@/features/radio/components/CreateAdsTab";
+import { TimeSlotsTab } from "@/features/radio/components/TimeSlotsTab";
+import { LivePreviewTab } from "@/features/radio/components/LivePreviewTab";
+import { DayWiseRatesTab } from "@/features/radio/components/DayWiseRatesTab";
+import { ListOfAdsTab } from "@/features/radio/components/ListOfAdsTab";
 import {
   RadioStationDetails,
   RadioStationData,
-} from "@/components/radio/RadioStationDetails";
+} from "@/features/radio/components/RadioStationDetails";
 import ProfileSettings from "@/components/workspace/settings/ProfileSettings";
+import { useUserStore } from "@/store/useUserStore";
 import { getUserInfo } from "@/lib/utils/getUserInfo";
+
 import { radioProfileAPI } from "@/lib/api/PublicationProfiles/radioProfileAPI";
 import { userAccountAPI } from "@/lib/api/userAccountAPI";
 import {
@@ -34,12 +36,8 @@ export default function RadioAdManagementPage() {
   const [activeSubTab, setActiveSubTab] = useState("create-ads");
   const [activeActionButton, setActiveActionButton] =
     useState("manage-settings");
-  const [userInfo, setUserInfo] = useState({
-    name: "User",
-    email: "user@cineartery.com",
-    role: "Admin",
-    accountType: "Radio Station",
-  });
+  const { profile: userInfo, setInitialProfile } = useUserStore();
+
 
   // Setup flow state
   const [currentStep, setCurrentStep] = useState<SetupStep>("complete");
@@ -63,7 +61,12 @@ export default function RadioAdManagementPage() {
   useEffect(() => {
     initializeWorkspace();
     const info = getUserInfo();
-    setUserInfo(info);
+    setInitialProfile({
+      name: info.name,
+      email: info.email,
+      role: info.role,
+    });
+
   }, []);
 
   const initializeWorkspace = async () => {

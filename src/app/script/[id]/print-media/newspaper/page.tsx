@@ -1,31 +1,11 @@
 import { getMovies } from '@/lib/movies/getMovies';
 import NewspaperPageClient from './NewspaperPageClient';
-import { API_BASE_URL } from '@/lib/api/config';
-import { cookies } from 'next/headers';
+import serverApiClient from '@/lib/server-api-client';
 
 // Fetch user profile from Django API
 async function getUserProfile() {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get('django_token')?.value;
-
-    if (!token) {
-      return null;
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/users/profile/`, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const data = await response.json();
+    const data: any = await serverApiClient.get('/users/profile/');
     return data;
   } catch (error) {
     console.error('Error fetching user profile:', error);
@@ -43,7 +23,7 @@ export default async function NewspaperPage({
   // Fetch the specific movie to get its name
   const movieName = 'Project';
   try {
-    const movies = await getMovies();
+    await getMovies();
   } catch (error) {
     // Re-throw Next.js redirect errors so they are handled correctly
     if (error instanceof Error && (error as any).digest?.startsWith('NEXT_REDIRECT')) {

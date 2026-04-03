@@ -85,15 +85,8 @@ export default function MarketingServicesPage() {
     );
 
     try {
-      const token = localStorage.getItem("cineartery_auth_token");
-
-      if (!token) {
-        throw new Error("No authentication token found");
-      }
-
       // 1. Save services to backend
       const response = await userProfileAPI.updateAccountServices(
-        token,
         [ACCOUNT_TYPE_IDS.MARKETING],
         selectedServices,
       );
@@ -102,8 +95,9 @@ export default function MarketingServicesPage() {
       // 2. Fetch updated profile — we use THIS to determine the marketing/agency route
       //    so we're using the exact same data source as the sidebar.
       console.log("🔄 Fetching updated profile...");
-      const updatedProfile = await userProfileAPI.getProfile(token);
+      const updatedProfile = await userProfileAPI.getProfile();
       console.log("✅ Updated profile:", updatedProfile.data);
+
 
       // 3. Determine marketing/agency route from REAL services on the profile
       //    getInventoryRoutesForServices correctly maps:

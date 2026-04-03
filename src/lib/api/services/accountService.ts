@@ -1,37 +1,5 @@
 // lib/api/services/accountService.ts
-// All API calls for the ProfileSettings page.
-// Auth token always comes from getAuthToken() in config — never from localStorage directly.
-
-import { getAuthToken, API_BASE_URL } from '@/lib/api/config';
-
-// ─── Auth header helper ───────────────────────────────────────────────────────
-async function authHeader(): Promise<HeadersInit> {
-  let token: string | null = null;
-  try { token = await getAuthToken(); } catch { /* ignore */ }
-  if (!token && typeof window !== 'undefined') {
-    token = localStorage.getItem('cineartery_auth_token');
-  }
-  if (!token) throw new Error('Not authenticated. Please login first.');
-  return { Authorization: `Bearer ${token}` };
-}
-
-// ─── Endpoints ────────────────────────────────────────────────────────────────
-export const ACCOUNT_ENDPOINTS = {
-  userAccount:        `${API_BASE_URL}/api/accounts/user-account/`,
-  statisticsList:     `${API_BASE_URL}/api/accounts/statistics-list/?paginate=False`,
-  paymentGateway:     `${API_BASE_URL}/api/accounts/payment-gateway/`,
-  paymentGatewayById: (id: string) => `${API_BASE_URL}/api/accounts/payment-gateway/${id}/`,
-  teamManagement:     `${API_BASE_URL}/api/accounts/team-management/`,
-  teamManagementById: (id: string) => `${API_BASE_URL}/api/accounts/team-management/${id}/`,
-  addTeamMember:      (teamId: string) => `${API_BASE_URL}/api/accounts/team-management/${teamId}/add-member/`,
-  teamMemberById:     (memberId: string) => `${API_BASE_URL}/api/accounts/team-member/${memberId}/`,
-  userList:           `${API_BASE_URL}/api/accounts/user-list/`,
-  paymentDetails:     `${API_BASE_URL}/api/accounts/payment-details/`,
-  subscriptionDetails:`${API_BASE_URL}/api/accounts/subscription-details/`,
-  transactionDetails: `${API_BASE_URL}/api/accounts/transaction-details/`,
-  paymentMaster:      (category: string) =>
-    `${API_BASE_URL}/api/audition-projects/payment-master/?paginate=False&category=${category}`,
-} as const;
+import apiClient from '@/lib/api-client';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -116,8 +84,6 @@ export interface UserAccountData {
   } | null;
 }
 
-// ─── Payment Details types ────────────────────────────────────────────────────
-
 export interface BillRate {
   id?: string;
   billing_type: 'per_project' | 'per_day' | 'per_month';
@@ -165,14 +131,12 @@ export interface FullAccountData {
     is_preferred_upi: boolean;
     is_preferred_cheque: boolean;
     is_preferred_cash: boolean;
-    // Extra fields returned by the payment-details endpoint
     billing_email?: string;
     invoice_format?: string;
     crew_taxation?: string | null;
   };
 }
 
-// ── Subscription types ────────────────────────────────────────────────────────
 export interface SubscriptionPlan {
   id: string;
   name: string;
@@ -184,14 +148,11 @@ export interface SubscriptionPrice {
 }
 export interface SubscriptionData {
   is_active: boolean;
-  /** Present on paid plans; absent during trial or after expiry */
   status?: string;
   reason?: string;
   trial_expired?: boolean;
   trial_days_left?: number;
-  /** Only present when user has an active paid plan */
   plan?: SubscriptionPlan;
-  /** Only present when user has an active paid plan */
   price?: SubscriptionPrice;
   features: string[][];
   plan_limit: { inventory_limit?: number; user_limit?: number };
@@ -201,7 +162,6 @@ export interface SubscriptionDetails {
   active_movie_plans: unknown[];
 }
 
-// ── Transaction types ─────────────────────────────────────────────────────────
 export interface TransactionItem {
   id: string;
   amount: number;
@@ -220,119 +180,86 @@ export interface TransactionDetails {
 
 /** GET /api/accounts/user-account/ */
 export async function getUserAccount(): Promise<UserAccountData> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.userAccount, {
-    method: 'GET',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    cache: 'no-store',
-  });
-  const json = await res.json();
-  if (!res.ok || !json.status) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.get('/api/accounts/user-account/') as any;
+  const json = res.data || res;
+  if (!json.status) throw new Error(json.message ?? 'Failed to get user account');
   return json.data as UserAccountData;
 }
 
 /** PATCH /api/accounts/user-account/ (FormData) */
 export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.userAccount, {
-    method: 'PATCH',
-    headers,           // no Content-Type — browser sets multipart boundary
-    cache: 'no-store',
-    body: fd,
-  });
-  const json = await res.json();
-  if (!res.ok || !json.status) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.patch('/api/accounts/user-account/', fd) as any;
+  const json = res.data || res;
+  if (!json.status) throw new Error(json.message ?? 'Failed to update user account');
   return json.data as UserAccountData;
 }
 
 /** GET /api/accounts/statistics-list/?paginate=False */
 export async function getStatisticsList(): Promise<StatisticOption[]> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.statisticsList, { headers, cache: 'no-store' });
-  const json = await res.json();
+  const res = await apiClient.get('/api/accounts/statistics-list/', {
+    params: { paginate: 'False' }
+  }) as any;
+  const json = res.data || res;
   return (json.data?.results ?? []) as StatisticOption[];
 }
 
 // ── Payment Gateways ──────────────────────────────────────────────────────────
 
 export async function getPaymentGateways(page = 1): Promise<{ results: PaymentGateway[]; total_count: number }> {
-  const headers = await authHeader();
-  const res = await fetch(`${ACCOUNT_ENDPOINTS.paymentGateway}?page=${page}`, { headers, cache: 'no-store' });
-  const json = await res.json();
+  const res = await apiClient.get('/api/accounts/payment-gateway/', {
+    params: { page }
+  }) as any;
+  const json = res.data || res;
   return { results: json.data?.results ?? [], total_count: json.data?.total_count ?? 0 };
 }
 
 export async function createPaymentGateway(name: string, payment_link: string): Promise<PaymentGateway> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.paymentGateway, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, payment_link }),
-  });
-  const json = await res.json();
-  if (!res.ok || json.status === false) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.post('/api/accounts/payment-gateway/', { name, payment_link }) as any;
+  const json = res.data || res;
+  if (json.status === false) throw new Error(json.message ?? 'Failed to create payment gateway');
   return json.data as PaymentGateway;
 }
 
 export async function updatePaymentGateway(id: string, name: string, payment_link: string): Promise<PaymentGateway> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.paymentGatewayById(id), {
-    method: 'PATCH',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, payment_link }),
-  });
-  const json = await res.json();
-  if (!res.ok || json.status === false) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.patch(`/api/accounts/payment-gateway/${id}/`, { name, payment_link }) as any;
+  const json = res.data || res;
+  if (json.status === false) throw new Error(json.message ?? 'Failed to update payment gateway');
   return json.data as PaymentGateway;
 }
 
 export async function deletePaymentGateway(id: string): Promise<void> {
-  const headers = await authHeader();
-  await fetch(ACCOUNT_ENDPOINTS.paymentGatewayById(id), { method: 'DELETE', headers });
+  await apiClient.delete(`/api/accounts/payment-gateway/${id}/`);
 }
 
 // ── Teams ─────────────────────────────────────────────────────────────────────
 
 export async function getTeams(): Promise<Team[]> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.teamManagement, { headers, cache: 'no-store' });
-  const json = await res.json();
+  const res = await apiClient.get('/api/accounts/team-management/') as any;
+  const json = res.data || res;
   return (json.data ?? []) as Team[];
 }
 
 export async function createTeam(name: string, members: object[]): Promise<Team> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.teamManagement, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, members }),
-  });
-  const json = await res.json();
-  if (!res.ok || json.status === false) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.post('/api/accounts/team-management/', { name, members }) as any;
+  const json = res.data || res;
+  if (json.status === false) throw new Error(json.message ?? 'Failed to create team');
   return json.data as Team;
 }
 
 export async function addTeamMember(teamId: string, members: object[]): Promise<Team> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.addTeamMember(teamId), {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ members }),
-  });
-  const json = await res.json();
-  if (!res.ok || json.status === false) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.post(`/api/accounts/team-management/${teamId}/add-member/`, { members }) as any;
+  const json = res.data || res;
+  if (json.status === false) throw new Error(json.message ?? 'Failed to add team member');
   return json.data as Team;
 }
 
 export async function deleteTeamMember(memberId: string): Promise<void> {
-  const headers = await authHeader();
-  await fetch(ACCOUNT_ENDPOINTS.teamMemberById(memberId), { method: 'DELETE', headers });
+  await apiClient.delete(`/api/accounts/team-member/${memberId}/`);
 }
 
 export async function getUserList(): Promise<UserListItem[]> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.userList, { headers, cache: 'no-store' });
-  const json = await res.json();
+  const res = await apiClient.get('/api/accounts/user-list/') as any;
+  const json = res.data || res;
   return ((json.data ?? []) as UserListItem[]).filter(u => u.full_name || u.email);
 }
 
@@ -340,28 +267,17 @@ export async function getUserList(): Promise<UserListItem[]> {
 
 /** PATCH /api/accounts/payment-details/ (FormData) */
 export async function patchPaymentDetails(fd: FormData): Promise<FullAccountData> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.paymentDetails, {
-    method: 'PATCH',
-    headers,           // no Content-Type — browser sets multipart boundary
-    cache: 'no-store',
-    body: fd,
-  });
-  const json = await res.json();
-  if (!res.ok || !json.status) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.patch('/api/accounts/payment-details/', fd) as any;
+  const json = res.data || res;
+  if (!json.status) throw new Error(json.message ?? 'Failed to update payment details');
   return json.data as FullAccountData;
 }
 
 /** GET /api/accounts/payment-details/ */
 export async function getPaymentDetails(): Promise<FullAccountData> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.paymentDetails, {
-    method: 'GET',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    cache: 'no-store',
-  });
-  const json = await res.json();
-  if (!res.ok || !json.status) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.get('/api/accounts/payment-details/') as any;
+  const json = res.data || res;
+  if (!json.status) throw new Error(json.message ?? 'Failed to get payment details');
   return json.data as FullAccountData;
 }
 
@@ -369,46 +285,31 @@ export async function getPaymentDetails(): Promise<FullAccountData> {
 export async function getPaymentMasterOptions(
   category: 'crew_taxation' | 'crew_payment_cycle' | 'crew_ot_policy'
 ): Promise<PaymentMasterOption[]> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.paymentMaster(category), {
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    cache: 'no-store',
-  });
-  const json = await res.json();
+  const res = await apiClient.get('/api/audition-projects/payment-master/', {
+    params: { paginate: 'False', category }
+  }) as any;
+  const json = res.data || res;
   return (json.data?.results ?? []) as PaymentMasterOption[];
 }
 
 /** GET /api/accounts/subscription-details/ */
 export async function getSubscriptionDetails(): Promise<SubscriptionDetails> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.subscriptionDetails, {
-    method: 'GET',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    cache: 'no-store',
-  });
-  const json = await res.json();
-  if (!res.ok || !json.status) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.get('/api/accounts/subscription-details/') as any;
+  const json = res.data || res;
+  if (!json.status) throw new Error(json.message ?? 'Failed to get subscription details');
   return json.data as SubscriptionDetails;
 }
 
 /** GET /api/accounts/transaction-details/ */
 export async function getTransactionDetails(): Promise<TransactionDetails> {
-  const headers = await authHeader();
-  const res = await fetch(ACCOUNT_ENDPOINTS.transactionDetails, {
-    method: 'GET',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    cache: 'no-store',
-  });
-  const json = await res.json();
-  if (!res.ok || !json.status) throw new Error(json.message ?? `HTTP ${res.status}`);
+  const res = await apiClient.get('/api/accounts/transaction-details/') as any;
+  const json = res.data || res;
+  if (!json.status) throw new Error(json.message ?? 'Failed to get transaction details');
   const d = json.data;
   return { count: d.count, total_count: d.total_count, results: d.results ?? [] } as TransactionDetails;
 }
 
 // ─── FormData builder ────────────────────────────────────────────────────────
-// Builds the FormData for PATCH /api/accounts/user-account/
-// 'image' and 'images' keys are intentionally excluded from flatFields
-// (URL strings must never be sent back — only File objects go via imageFile param)
 
 export function buildUserAccountFormData(
   flatFields: Record<string, string | null>,
@@ -461,7 +362,6 @@ export function buildUserAccountFormData(
   return fd;
 }
 
-// Builds FormData for PATCH /api/accounts/payment-details/
 export function buildPaymentDetailsFormData(params: {
   billRates: BillRate[];
   logistics: string[];
@@ -527,8 +427,6 @@ export function buildPaymentDetailsFormData(params: {
   fd.append('billing_details[state]',             bd.state);
   if (bd.isRegistered)      fd.append('billing_details[is_registered]',      '1');
   if (bd.isDigitalInvoice)  fd.append('billing_details[is_digital_invoice]',  '1');
-  // Always append these string fields — even empty string tells the server to clear the value.
-  // Using `if (value)` here would mean clearing a field is impossible.
   fd.append('billing_details[billing_email]',   bd.billingEmail ?? '');
   fd.append('billing_details[invoice_format]',  bd.invoiceFormat ?? '');
   fd.append('billing_details[billing_name]',    bd.billingName ?? '');

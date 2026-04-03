@@ -1,6 +1,6 @@
 'use client';
 
-import { NewsAgency } from '@/lib/api/newsAgency';
+import { NewsAgency } from '@/features/newspaper/api/newsAgency';
 import { ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import { Poppins, Inter } from 'next/font/google';

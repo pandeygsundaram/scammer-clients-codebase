@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth/authConfig";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
-import ProjectsIntro from "@/components/movies/ProjectsIntro";
+import ProjectsIntro from "@/features/movies/components/ProjectsIntro";
 
 export default async function MoviesCreateNewPage() {
   const session = await auth();

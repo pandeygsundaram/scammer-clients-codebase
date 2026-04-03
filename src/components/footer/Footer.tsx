@@ -4,7 +4,7 @@ export function Footer() {
     return (
         <div className="border-t border-zinc-200 pt-5 pb-3 max-w-5xl mx-auto">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
-                <p className="text-[12px] text-zinc-400 tracking-wide">
+                <p className="text-[12px] text-zinc-400 tracking-wide" suppressHydrationWarning>
                     &copy; {year} CineArtery. All rights reserved.
                 </p>
                 <div className="flex items-center gap-1.5">

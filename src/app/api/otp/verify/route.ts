@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import axios from "axios";
 
 /**
  * Plain API route: verifies OTP with Django and returns the response.
@@ -24,21 +25,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const res = await fetch(`${base.replace(/\/$/, "")}/api/users/login/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mobile, otp }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      return NextResponse.json(data ?? { error: "Verification failed" }, {
-        status: res.status,
+    try {
+      const url = `${base.replace(/\/$/, "")}/api/users/login/`;
+      const response = await axios.post(url, { mobile, otp }, {
+        headers: { "Content-Type": "application/json" },
+        timeout: 30000,
       });
-    }
 
-    return NextResponse.json(data);
+      return NextResponse.json(response.data);
+    } catch (err: any) {
+      if (err.response) {
+        return NextResponse.json(err.response.data ?? { error: "Verification failed" }, {
+          status: err.response.status,
+        });
+      }
+      throw err;
+    }
   } catch (error) {
     console.error("OTP verify error:", error);
     return NextResponse.json(

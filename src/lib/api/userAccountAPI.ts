@@ -3,10 +3,9 @@
  *
  */
 
-import { API_BASE_URL, getAuthToken } from './config';
+import apiClient from '../api-client';
 
 // ─── Re-export canonical types from types/userAccount ────────────────────────
-// Callers that import types from this file continue to work unchanged.
 export type {
   UserAccountData,
   UserAccountResponse,
@@ -24,19 +23,16 @@ export type {
   Document,
 } from '@/types/userAccount';
 
-// Import locally so we can use them in function signatures
 import type {
   UserAccountData,
   UserAccountResponse,
   UserAccountUpdatePayload,
 } from '@/types/userAccount';
 
-// ─── API-lib-only types (not shared with UI) ──────────────────────────────────
-
 /** One row from GET /api/accounts/statistics-list/ */
 export interface StatisticOption {
-  id: string;   // UUID
-  name: string; // display name, e.g. "Inventory Items"
+  id: string;
+  name: string;
 }
 
 export interface OutlineReason {
@@ -99,42 +95,12 @@ export interface SettingsTeamMember {
   image?: string;
 }
 
-/**
- * Legacy type alias — kept so `import type { UpdateUserAccountPayload }` (the
- * internal API name) continues to resolve when used inside this file.
- */
 type UpdateUserAccountPayload = UserAccountUpdatePayload;
 
 // ============================================
 // INTERNAL HELPERS
 // ============================================
 
-async function extractError(res: Response): Promise<string> {
-  const body = await res.json().catch(() => ({}));
-  if (body.errors && typeof body.errors === 'object') {
-    const msgs: string[] = [];
-    for (const [field, val] of Object.entries(body.errors)) {
-      msgs.push(`${field}: ${Array.isArray(val) ? (val as string[]).join(', ') : val}`);
-    }
-    if (msgs.length) return `Validation: ${msgs.join('; ')}`;
-  }
-  return body.message || 'Request failed';
-}
-
-/**
- * Shared FormData builder — used by updateProfile() and updateUserAccountWithImage().
- * Encodes all non-image fields with the correct Django bracket notation.
- * Pass imageFile to include the image in the same request.
- *
- * Field naming conventions (confirmed against backend serializer):
- *   flat scalars          →  key = value
- *   billing_details       →  billing_details[key] = value
- *   payment_gateway       →  payment_gateway[i][name], [i][payment_link]
- *   company_statistics    →  company_statistics[i][label]=UUID, [i][value]=text
- *   outline               →  outline[work_with_us] = JSON string
- *   user                  →  user[email], user[designation], etc.
- *   image                 →  handled separately; do NOT include in normal save
- */
 function buildProfileFormData(
   payload: UpdateUserAccountPayload,
   imageFile?: File | null
@@ -161,7 +127,7 @@ function buildProfileFormData(
     }
   }
 
-  // ── 2. billing_details  →  billing_details[key] ─────────────────────────────
+  // ── 2. billing_details ──────────────────────────────────────────────────────
   if ((payload as Record<string, unknown>).billing_details) {
     const b = (payload as Record<string, unknown>).billing_details as Record<string, unknown>;
     const billingMap: Record<string, unknown> = {
@@ -180,8 +146,6 @@ function buildProfileFormData(
       account_type:       b.account_type,
       bank_branch:        b.bank_branch,
       upi_id:             b.upi_id,
-      // address, city, pincode, state, is_registered, is_digital_invoice
-      // intentionally omitted — backend dev confirmed these should not be sent here.
     };
 
     for (const [key, val] of Object.entries(billingMap)) {
@@ -190,8 +154,8 @@ function buildProfileFormData(
     }
   }
 
-  // ── 3. payment_gateway  →  payment_gateway[i][name|payment_link] ────────────
-  const paymentGateway = (payload as Record<string, unknown>).payment_gateway as Array<{ name?: string; payment_link?: string }> | undefined;
+  // ── 3. payment_gateway ──────────────────────────────────────────────────────
+  const paymentGateway = (payload as Record<string, unknown>).payment_gateway as Array<{ name?: string; payment_link?: string }>;
   if (paymentGateway) {
     paymentGateway.forEach((gw, i) => {
       formData.append(`payment_gateway[${i}][name]`,         gw.name         ?? '');
@@ -199,9 +163,8 @@ function buildProfileFormData(
     });
   }
 
-  // ── 4. company_statistics  →  [i][label]=UUID, [i][value]=text ──────────────
-  // stat.id is the UUID from statistics-list; backend key is "label".
-  const companyStatistics = (payload as Record<string, unknown>).company_statistics as Array<{ id: string; value: string }> | undefined;
+  // ── 4. company_statistics ───────────────────────────────────────────────────
+  const companyStatistics = (payload as Record<string, unknown>).company_statistics as Array<{ id: string; value: string }>;
   if (companyStatistics) {
     companyStatistics.forEach((stat, i) => {
       formData.append(`company_statistics[${i}][label]`, stat.id);
@@ -209,8 +172,8 @@ function buildProfileFormData(
     });
   }
 
-  // ── 5. outline  →  JSON strings inside bracket keys ─────────────────────────
-  const outline = (payload as Record<string, unknown>).outline as { work_with_us?: unknown; execution_process?: unknown } | undefined;
+  // ── 5. outline ──────────────────────────────────────────────────────────────
+  const outline = (payload as Record<string, unknown>).outline as { work_with_us?: unknown; execution_process?: unknown };
   if (outline) {
     if (outline.work_with_us) {
       formData.append('outline[work_with_us]', JSON.stringify(outline.work_with_us));
@@ -220,8 +183,8 @@ function buildProfileFormData(
     }
   }
 
-  // ── 6. user  →  user[email], user[designation], etc. ────────────────────────
-  const user = (payload as Record<string, unknown>).user as { email?: string; designation?: string; mobile?: string; full_name?: string } | undefined;
+  // ── 6. user ─────────────────────────────────────────────────────────────────
+  const user = (payload as Record<string, unknown>).user as { email?: string; designation?: string; mobile?: string; full_name?: string };
   if (user) {
     if (user.email)       formData.append('user[email]',       user.email);
     if (user.designation) formData.append('user[designation]', user.designation);
@@ -230,27 +193,12 @@ function buildProfileFormData(
   }
 
   // ── 7. user_type ─────────────────────────────────────────────────────────────
-  const userType = (payload as Record<string, unknown>).user_type as string | undefined;
+  const userType = (payload as Record<string, unknown>).user_type as string;
   if (userType) formData.append('user_type', userType);
 
   // ── 8. optional image file ───────────────────────────────────────────────────
-  // image is intentionally NOT included by updateProfile() — use uploadImage() /
-  // clearImage() for image ops. updateUserAccountWithImage() passes it here.
   if (imageFile) {
     formData.append('image', imageFile);
-  }
-
-  // ── DEBUG (dev only) ─────────────────────────────────────────────────────────
-  if (process.env.NODE_ENV !== 'production') {
-    const debugEntries: Record<string, string> = {};
-    formData.forEach((value, key) => {
-      debugEntries[key] = value instanceof Blob
-        ? `[Blob type=${value.type} size=${value.size}]`
-        : value;
-    });
-    console.log('─── buildProfileFormData ───');
-    console.table(debugEntries);
-    console.log('────────────────────────────');
   }
 
   return formData;
@@ -262,119 +210,39 @@ function buildProfileFormData(
 
 export const userAccountAPI = {
 
-  // ─── GET profile ──────────────────────────────────────────────────────────
   async getProfile(): Promise<UserAccountData> {
-    const token = await getAuthToken();
-    if (!token) throw new Error('Not authenticated. Please login first.');
-
-    const response = await fetch(`${API_BASE_URL}/api/accounts/user-account/`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) throw new Error(await extractError(response));
-    const result: UserAccountResponse = await response.json();
-    return result.data;
+    const res = await apiClient.get('/api/accounts/user-account/') as any;
+    return res.data || res;
   },
 
-  // ─── GET statistics options (master-list) ─────────────────────────────────
   async fetchStatisticsList(): Promise<StatisticOption[]> {
-    const token = await getAuthToken();
-    if (!token) throw new Error('Not authenticated.');
-
-    const response = await fetch(
-      `${API_BASE_URL}/api/accounts/statistics-list/?paginate=False`,
-      {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store',
-      }
-    );
-
-    if (!response.ok) throw new Error(await extractError(response));
-    const result = await response.json();
-    return result.data.results as StatisticOption[];
+    const res = await apiClient.get('/api/accounts/statistics-list/', {
+      params: { paginate: false }
+    }) as any;
+    const data = res.data || res;
+    return data.results as StatisticOption[];
   },
 
-  // ─── PATCH profile (no image) ─────────────────────────────────────────────
-  //
-  // Always FormData — never JSON — so Django's getlist() works on nested fields.
-  // image is intentionally excluded; use uploadImage() / clearImage() for image ops.
   async updateProfile(payload: UserAccountUpdatePayload): Promise<UserAccountData> {
-    const token = await getAuthToken();
-    if (!token) throw new Error('Not authenticated. Please login first.');
-
     const formData = buildProfileFormData(payload);
-
-    const response = await fetch(`${API_BASE_URL}/api/accounts/user-account/`, {
-      method: 'PATCH',
-      headers: { 'Authorization': `Bearer ${token}` }, // NO Content-Type — browser sets boundary
-      body: formData,
-    });
-
-    if (!response.ok) throw new Error(await extractError(response));
-    const result: UserAccountResponse = await response.json();
-    return result.data;
+    const res = await apiClient.patch('/api/accounts/user-account/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }) as any;
+    return res.data || res;
   },
 
-  // ─── image-only upload ────────────────────────────────────────────────────
-  // Only 'image' field in this request — nothing else.
   async uploadImage(file: File): Promise<string> {
-    console.log('─── uploadImage ENTERED ───', { name: file.name, size: file.size, type: file.type });
-
-    const token = await getAuthToken();
-    if (!token) throw new Error('Not authenticated.');
-
     const formData = new FormData();
     formData.append('image', file);
 
-    const response = await fetch(`${API_BASE_URL}/api/accounts/user-account/`, {
-      method: 'PATCH',
-      headers: { 'Authorization': `Bearer ${token}` },
-      body: formData,
-    });
-
-    const raw = await response.text();
-    console.log('─── uploadImage: status', response.status, '| raw body ───', raw);
-
-    if (!response.ok) {
-      let msg = 'Upload failed';
-      try {
-        const body = JSON.parse(raw);
-        if (body.errors) {
-          msg = Object.entries(body.errors)
-            .map(([k, v]) => `${k}: ${Array.isArray(v) ? (v as string[]).join(', ') : v}`)
-            .join('; ');
-        } else if (body.message) {
-          msg = body.message;
-        }
-      } catch { /* raw is not JSON */ }
-      throw new Error(msg);
-    }
-
-    const result = JSON.parse(raw) as UserAccountResponse;
-    console.log('─── uploadImage: returned image URL ───', result.data.image);
-    return result.data.image ?? '';
+    const res = await apiClient.patch('/api/accounts/user-account/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }) as any;
+    const data = res.data || res;
+    return data.image ?? '';
   },
 
-  // ─── clear image ─────────────────────────────────────────────────────────
-  // Django's ImageField rejects all non-file values ("", "null", etc.) with 400.
-  // Workaround: upload a 1×1 transparent PNG (valid image → accepted by serializer).
-  // The returned URL is saved to sessionStorage as CLEARED_IMAGE_PLACEHOLDER_URL.
-  // Every profile load checks against this URL and treats it as "no image".
   async clearImage(): Promise<{ cleared: boolean }> {
-    console.log('─── clearImage ENTERED (1×1 placeholder strategy) ───');
-
-    const token = await getAuthToken();
-    if (!token) throw new Error('Not authenticated.');
-
     const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
     const binary = atob(b64);
     const bytes  = new Uint8Array(binary.length);
@@ -384,39 +252,29 @@ export const userAccountAPI = {
     const formData = new FormData();
     formData.append('image', placeholderFile);
 
-    const response = await fetch(`${API_BASE_URL}/api/accounts/user-account/`, {
-      method: 'PATCH',
-      headers: { 'Authorization': `Bearer ${token}` },
-      body: formData,
-    });
+    try {
+      const res = await apiClient.patch('/api/accounts/user-account/', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      }) as any;
+      const data = res.data || res;
+      const placeholderUrl = data.image;
 
-    const raw = await response.text();
-    console.log('─── clearImage: status', response.status, '| raw body ───', raw);
-
-    if (!response.ok) {
-      console.warn('─── clearImage: upload failed ───', raw);
+      if (placeholderUrl && typeof window !== 'undefined') {
+        sessionStorage.setItem('CLEARED_IMAGE_PLACEHOLDER_URL', placeholderUrl);
+      }
+      return { cleared: true };
+    } catch (error) {
+      console.warn('─── clearImage failed ───', error);
       return { cleared: false };
     }
-
-    const result = JSON.parse(raw) as UserAccountResponse;
-    const placeholderUrl = result.data.image;
-
-    if (placeholderUrl) {
-      sessionStorage.setItem('CLEARED_IMAGE_PLACEHOLDER_URL', placeholderUrl);
-      console.log('─── clearImage: placeholder saved ───', placeholderUrl);
-    }
-
-    return { cleared: true };
   },
 
-  // ─── helper: is this URL our 1×1 placeholder? ─────────────────────────────
   isPlaceholderImage(url: string | null): boolean {
-    if (!url) return false;
+    if (!url || typeof window === 'undefined') return false;
     const saved = sessionStorage.getItem('CLEARED_IMAGE_PLACEHOLDER_URL');
     return saved !== null && url === saved;
   },
 
-  // ─── utility helpers ──────────────────────────────────────────────────────
   isProfileComplete(profile: UserAccountData): boolean {
     const required = [
       profile.registered_name, profile.brand_name, profile.city,
@@ -438,9 +296,6 @@ export const userAccountAPI = {
     return Math.round((filled / fields.length) * 100);
   },
 
-  // ─── Legacy method aliases ─────────────────────────────────────────────────
-  // Callers using userAccountAPI.update(...) / .updateWithImage(...) / .updateImage(...)
-  // continue to work without any changes at the call-site.
   get update() { return updateUserAccount; },
   get updateWithImage() { return updateUserAccountWithImage; },
   get updateImage() { return updateProfileImage; },
@@ -448,54 +303,31 @@ export const userAccountAPI = {
 
 // ============================================
 // NAMED EXPORTS — legacy aliases
-// Kept so files importing by named export continue to compile unchanged.
 // ============================================
 
-/** GET profile — delegates to userAccountAPI.getProfile() */
 export async function fetchUserAccount(): Promise<UserAccountData> {
   return userAccountAPI.getProfile();
 }
 
-/**
- * PATCH profile (no image) — delegates to userAccountAPI.updateProfile().
- * Old version sent application/json; this correctly sends FormData.
- */
 export async function updateUserAccount(
   payload: UserAccountUpdatePayload
 ): Promise<UserAccountData> {
   return userAccountAPI.updateProfile(payload);
 }
 
-/**
- * PATCH profile + image in one request.
- * Old version naively stringified all fields; this uses buildProfileFormData.
- */
 export async function updateUserAccountWithImage(
   payload: UserAccountUpdatePayload,
   imageFile: File
 ): Promise<UserAccountData> {
-  const token = await getAuthToken();
-  if (!token) throw new Error('Not authenticated. Please login first.');
-
-  // Strip image from payload object — passed separately as imageFile
-  const { image: _image, ...rest } = payload as Record<string, unknown>;
+  const { image: _image, ...rest } = payload as Record<string, any>;
   const formData = buildProfileFormData(rest as UserAccountUpdatePayload, imageFile);
 
-  const response = await fetch(`${API_BASE_URL}/api/accounts/user-account/`, {
-    method: 'PATCH',
-    headers: { 'Authorization': `Bearer ${token}` },
-    body: formData,
-  });
-
-  if (!response.ok) throw new Error(await extractError(response));
-  const result: UserAccountResponse = await response.json();
-  return result.data;
+  const res = await apiClient.patch('/api/accounts/user-account/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  }) as any;
+  return res.data || res;
 }
 
-/**
- * Image-only upload, returns the full updated UserAccountData.
- * Legacy named export — uploadImage() + getProfile() in sequence.
- */
 export async function updateProfileImage(imageFile: File): Promise<UserAccountData> {
   await userAccountAPI.uploadImage(imageFile);
   return userAccountAPI.getProfile();

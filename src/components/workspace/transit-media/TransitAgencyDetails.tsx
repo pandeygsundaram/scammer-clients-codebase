@@ -6,9 +6,10 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, X, Loader2 } from "lucide-react";
 import { transitAgencyProfileAPI } from "@/lib/api/PublicationProfiles/transitAgencyProfile";
-import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
+import { hoardingAPI } from "@/lib/api/hoarding";
 import { City } from "@/types/transitMedia";
 import toast from "react-hot-toast";
+
 
 export interface TransitAgencyDetailsData {
   agencyName: string;
@@ -56,41 +57,9 @@ export function TransitAgencyDetails({
   const loadCities = async () => {
     try {
       setCitiesLoading(true);
-      const token = await getAuthToken();
-
-      console.log('🔍 Fetching cities from:', API_ENDPOINTS.locations.cities);
-
-      const response = await fetch(API_ENDPOINTS.locations.cities, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      console.log("Cities API Response:", data);
-
-      let cities: City[] = [];
-
-      // Handle response structure
-      if (data?.data?.results && Array.isArray(data.data.results)) {
-        cities = data.data.results;
-      } else if (data?.results && Array.isArray(data.results)) {
-        cities = data.results;
-      } else if (Array.isArray(data?.data)) {
-        cities = data.data;
-      } else if (Array.isArray(data)) {
-        cities = data;
-      }
-
+      const cities = await hoardingAPI.getCities();
       console.log(`✅ Loaded ${cities.length} cities:`, cities);
-      setAvailableCities(cities);
-
+      setAvailableCities(cities as City[]);
     } catch (error: any) {
       console.error("Failed to load cities:", error);
       toast.error(`Failed to load cities: ${error.message}`);
@@ -99,6 +68,7 @@ export function TransitAgencyDetails({
       setCitiesLoading(false);
     }
   };
+
 
   // Update formData when initialData changes (from parent)
   useEffect(() => {

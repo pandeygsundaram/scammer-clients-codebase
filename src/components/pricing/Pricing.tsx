@@ -12,9 +12,9 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { PaymentCheckout } from "./OrderSummary";
 import { ListAllPlans, listSubscriptionPlansAPI } from "@/lib/api/listSubscriptionPlans";
-import { ErrorAlert } from "../auditions/components/Shared";
+import { ErrorAlert } from "@/features/audition/components/Shared";
 import { Footer } from "../footer/Footer";
-import { getAuthToken } from "@/lib/api/config";
+import { apiClient } from "@/lib/api-client";
 
 interface PricingProps {
     type?: string;
@@ -94,15 +94,8 @@ export function Pricing({ type }: PricingProps) {
     // Determines which button label to show and whether to show the trial banner.
     const loadSubscriptionStatus = async () => {
         try {
-            const token = await getAuthToken();
-            if (!token) return;
-            const res = await fetch(
-                `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/accounts/subscription-details/`,
-                { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, cache: "no-store" },
-            );
-            if (!res.ok) return;
-            const data = await res.json();
-            const sub  = data?.data?.subscription;
+            const data = await apiClient.get("/api/accounts/subscription-details/") as any;
+            const sub = data?.data?.subscription;
             if (!sub) return;
             setSubStatus({
                 isActive:  sub.is_active === true,
@@ -211,7 +204,7 @@ export function Pricing({ type }: PricingProps) {
 
             {/* Header */}
             <div className="relative overflow-hidden">
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-100 via-white to-white" />
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-zinc-100 via-white to-white" />
                 <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-4 text-center">
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                         <div className="inline-flex items-center gap-2 bg-black text-white px-4 py-1.5 rounded-full text-xs tracking-wide mb-4">

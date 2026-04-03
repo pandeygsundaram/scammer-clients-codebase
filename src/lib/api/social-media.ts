@@ -1,6 +1,4 @@
-// lib/api/social-media.ts
-
-import { apiRequest, API_BASE_URL } from './config';
+import apiClient from "../api-client";
 
 // ============================================
 // PLATFORM TYPES & INTERFACES
@@ -273,22 +271,6 @@ export interface UpdatePlatformPayload {
 }
 
 // ============================================
-// API ENDPOINTS
-// ============================================
-
-export const SOCIAL_MEDIA_ENDPOINTS = {
-  // Platform endpoints
-  platformList: `${API_BASE_URL}/api/social-media/platform-list/`,
-  
-  // Package endpoints
-  socialMediaAd: `${API_BASE_URL}/api/social-media/social-media-ad/`,
-  packageDetail: (id: string) => `${API_BASE_URL}/api/social-media/social-media-ad/${id}/`,
-  
-  // Profile endpoints
-  accountProfile: `${API_BASE_URL}/social-media/account/profile/`,
-};
-
-// ============================================
 // PLATFORM API FUNCTIONS
 // ============================================
 
@@ -296,20 +278,7 @@ export const SOCIAL_MEDIA_ENDPOINTS = {
  * Get list of all available platforms
  */
 export async function getPlatformList(): Promise<PlatformListResponse> {
-  try {
-    console.log('📡 Fetching platform list...');
-    
-    const response = await apiRequest<PlatformListResponse>(
-      SOCIAL_MEDIA_ENDPOINTS.platformList,
-      { method: 'GET' }
-    );
-
-    console.log('✅ Platforms loaded:', response.data.results.length);
-    return response;
-  } catch (error) {
-    console.error('❌ Error fetching platform list:', error);
-    throw error;
-  }
+  return await apiClient.get('/api/social-media/platform-list/');
 }
 
 // ============================================
@@ -322,23 +291,7 @@ export async function getPlatformList(): Promise<PlatformListResponse> {
 export async function createSocialMediaPackage(
   payload: CreatePackagePayload
 ): Promise<PackageResponse> {
-  try {
-    console.log('📡 Creating package:', payload.name);
-    
-    const response = await apiRequest<PackageResponse>(
-      SOCIAL_MEDIA_ENDPOINTS.socialMediaAd,
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }
-    );
-
-    console.log('✅ Package created successfully:', response.data.id);
-    return response;
-  } catch (error) {
-    console.error('❌ Error creating package:', error);
-    throw error;
-  }
+  return await apiClient.post('/api/social-media/social-media-ad/', payload);
 }
 
 /**
@@ -348,53 +301,14 @@ export async function getPackageList(params?: {
   page?: number;
   page_size?: number;
 }): Promise<PackageListResponse> {
-  try {
-    console.log('📡 Fetching package list...');
-    
-    const queryParams = new URLSearchParams();
-    
-    if (params?.page) {
-      queryParams.append('page', params.page.toString());
-    }
-    
-    if (params?.page_size) {
-      queryParams.append('page_size', params.page_size.toString());
-    }
-
-    const url = params 
-      ? `${SOCIAL_MEDIA_ENDPOINTS.socialMediaAd}?${queryParams.toString()}`
-      : SOCIAL_MEDIA_ENDPOINTS.socialMediaAd;
-
-    const response = await apiRequest<PackageListResponse>(url, {
-      method: 'GET',
-    });
-
-    console.log('✅ Packages loaded:', response.data.results.length);
-    return response;
-  } catch (error) {
-    console.error('❌ Error fetching package list:', error);
-    throw error;
-  }
+  return await apiClient.get('/api/social-media/social-media-ad/', { params });
 }
 
 /**
  * Get package details by ID
  */
 export async function getPackageById(id: string): Promise<PackageResponse> {
-  try {
-    console.log('📡 Fetching package:', id);
-    
-    const response = await apiRequest<PackageResponse>(
-      SOCIAL_MEDIA_ENDPOINTS.packageDetail(id),
-      { method: 'GET' }
-    );
-
-    console.log('✅ Package loaded:', response.data.name);
-    return response;
-  } catch (error) {
-    console.error(`❌ Error fetching package ${id}:`, error);
-    throw error;
-  }
+  return await apiClient.get(`/api/social-media/social-media-ad/${id}/`);
 }
 
 /**
@@ -404,42 +318,14 @@ export async function updateSocialMediaPackage(
   id: string,
   payload: CreatePackagePayload
 ): Promise<PackageResponse> {
-  try {
-    console.log('📡 Updating package:', id);
-    
-    const response = await apiRequest<PackageResponse>(
-      SOCIAL_MEDIA_ENDPOINTS.packageDetail(id),
-      {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      }
-    );
-
-    console.log('✅ Package updated successfully:', id);
-    return response;
-  } catch (error) {
-    console.error(`❌ Error updating package ${id}:`, error);
-    throw error;
-  }
+  return await apiClient.put(`/api/social-media/social-media-ad/${id}/`, payload);
 }
 
 /**
  * Delete a social media package
  */
 export async function deleteSocialMediaPackage(id: string): Promise<void> {
-  try {
-    console.log('📡 Deleting package:', id);
-    
-    await apiRequest<void>(
-      SOCIAL_MEDIA_ENDPOINTS.packageDetail(id),
-      { method: 'DELETE' }
-    );
-
-    console.log('✅ Package deleted successfully:', id);
-  } catch (error) {
-    console.error(`❌ Error deleting package ${id}:`, error);
-    throw error;
-  }
+  await apiClient.delete(`/api/social-media/social-media-ad/${id}/`);
 }
 
 // ============================================
@@ -450,20 +336,7 @@ export async function deleteSocialMediaPackage(id: string): Promise<void> {
  * Get social media account profile
  */
 export async function getAccountProfile(): Promise<ProfileResponse> {
-  try {
-    console.log('📡 Fetching account profile...');
-    
-    const response = await apiRequest<ProfileResponse>(
-      SOCIAL_MEDIA_ENDPOINTS.accountProfile,
-      { method: 'GET' }
-    );
-
-    console.log('✅ Profile loaded:', response.data.name);
-    return response;
-  } catch (error) {
-    console.error('❌ Error fetching profile:', error);
-    throw error;
-  }
+  return await apiClient.get('/api/social-media/account/profile/');
 }
 
 /**
@@ -473,104 +346,37 @@ export async function getAccountProfile(): Promise<ProfileResponse> {
 export async function updateAccountProfile(
   payload: UpdateProfilePayload
 ): Promise<ProfileResponse> {
-  try {
-    console.log('📡 Updating account profile with PUT method...');
-    console.log('📝 Payload:', payload);
-    
-    const response = await apiRequest<ProfileResponse>(
-      SOCIAL_MEDIA_ENDPOINTS.accountProfile,
-      {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      }
-    );
-
-    console.log('✅ Profile updated successfully');
-    return response;
-  } catch (error) {
-    console.error('❌ Error updating profile:', error);
-    throw error;
-  }
+  return await apiClient.put('/api/social-media/account/profile/', payload);
 }
 
 /**
  * Add a new platform to account
- * POST /api/social-media/account/profile/
  */
 export async function addAccountPlatform(
   payload: AddPlatformPayload
 ): Promise<ProfileResponse> {
-  try {
-    console.log('📡 Adding platform to account...');
-    
-    const response = await apiRequest<ProfileResponse>(
-      SOCIAL_MEDIA_ENDPOINTS.accountProfile,
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }
-    );
-
-    console.log('✅ Platform added successfully');
-    return response;
-  } catch (error) {
-    console.error('❌ Error adding platform:', error);
-    throw error;
-  }
+  return await apiClient.post('/api/social-media/account/profile/', payload);
 }
 
 /**
  * Update an existing platform
- * PATCH /api/social-media/account/profile/?platform={id}
  */
 export async function updateAccountPlatform(
   platformId: string,
   payload: UpdatePlatformPayload
 ): Promise<ProfileResponse> {
-  try {
-    console.log('📡 Updating platform:', platformId);
-    
-    // Use query parameter for platform ID
-    const url = `${SOCIAL_MEDIA_ENDPOINTS.accountProfile}?platform=${platformId}`;
-    
-    const response = await apiRequest<ProfileResponse>(
-      url,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      }
-    );
-
-    console.log('✅ Platform updated successfully');
-    return response;
-  } catch (error) {
-    console.error('❌ Error updating platform:', error);
-    throw error;
-  }
+  return await apiClient.patch('/api/social-media/account/profile/', payload, {
+    params: { platform: platformId }
+  });
 }
 
 /**
  * Delete a platform from account
- * DELETE /api/social-media/account/profile/?platform={id}
  */
 export async function deleteAccountPlatform(platformId: string): Promise<ProfileResponse> {
-  try {
-    console.log('📡 Deleting platform:', platformId);
-    
-    // Try with 'platform' query parameter (not 'platform_id')
-    const url = `${SOCIAL_MEDIA_ENDPOINTS.accountProfile}?platform=${platformId}`;
-    
-    const response = await apiRequest<ProfileResponse>(
-      url,
-      { method: 'DELETE' }
-    );
-
-    console.log('✅ Platform deleted successfully');
-    return response;
-  } catch (error) {
-    console.error('❌ Error deleting platform:', error);
-    throw error;
-  }
+  return await apiClient.delete('/api/social-media/account/profile/', {
+    params: { platform: platformId }
+  });
 }
 
 // ============================================

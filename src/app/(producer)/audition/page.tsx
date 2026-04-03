@@ -1,10 +1,16 @@
-import AuditionsPage from "@/components/auditions/Auditions";
+import AuditionsPage from "@/features/audition/Auditions";
 import ScriptTopbar from "@/components/home/script_topbar";
 import { auth } from "@/lib/auth/authConfig";
+import { redirect } from "next/navigation";
 
 export default async function ScriptPage() {
   const session = await auth();
-  const user = session!.user;
+
+  if (!session) {
+    redirect("/auth/login");
+  }
+
+  const user = session.user;
 
   return (
     <>

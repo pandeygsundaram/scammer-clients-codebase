@@ -77,8 +77,16 @@ export function DetailsSidebar({ package: pkg, onClose, onAddToCart }: DetailsSi
   const [languageInput, setLanguageInput] = useState('');
   const [showLangSuggestions, setShowLangSuggestions] = useState(false);
   const [metricQuantities, setMetricQuantities] = useState<Record<string, number>>({});
-  const [startDate, setStartDate] = useState<Date | undefined>(new Date());
-  const [endDate, setEndDate] = useState<Date | undefined>(addDays(new Date(), (pkg?.durationOptions[0] || 7) - 1));
+  const [startDate, setStartDate] = useState<Date | undefined>(undefined);
+  const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+
+  useState(() => {
+    if (typeof window !== 'undefined') {
+      const now = new Date();
+      setStartDate(now);
+      setEndDate(addDays(now, (pkg?.durationOptions[0] || 7) - 1));
+    }
+  });
   const languageInputRef = useRef<HTMLInputElement>(null);
 
   if (!pkg) return null;
@@ -163,7 +171,7 @@ export function DetailsSidebar({ package: pkg, onClose, onAddToCart }: DetailsSi
       languages: languages.length > 0 ? languages : undefined,
     };
     onAddToCart(cartItem);
-    toast.success(`Added to Cart ✓ — ₹${total.toLocaleString(undefined, { maximumFractionDigits: 0 })} total`, {
+    toast.success(`Added to Cart ✓ — ₹${total.toLocaleString("en-IN", { maximumFractionDigits: 0 })} total`, {
       description: `${pkg.title} for ${duration} day${duration !== 1 ? 's' : ''}`,
     });
   };
@@ -416,7 +424,7 @@ export function DetailsSidebar({ package: pkg, onClose, onAddToCart }: DetailsSi
 
                           <div className="flex items-end justify-between gap-2">
                             <div className="flex flex-col -space-y-0.5">
-                              <span className="text-base font-bold tracking-tight text-zinc-900">₹{itemCost.toLocaleString()}</span>
+                              <span className="text-base font-bold tracking-tight text-zinc-900" suppressHydrationWarning>₹{itemCost.toLocaleString("en-IN")}</span>
                               <span className="text-[9px] font-medium text-zinc-400">Min: {minLimit.toLocaleString()}</span>
                             </div>
 
@@ -502,7 +510,7 @@ export function DetailsSidebar({ package: pkg, onClose, onAddToCart }: DetailsSi
                       <label className="text-[10px] font-medium text-gray-500 uppercase">Start Date</label>
                       <Popover>
                         <PopoverTrigger asChild>
-                          <Button variant="outline" className="w-full justify-start text-left font-normal h-8 text-xs">
+                          <Button variant="outline" className="w-full justify-start text-left font-normal h-8 text-xs" suppressHydrationWarning>
                             {startDate ? format(startDate, 'dd MMM, yyyy') : 'Pick date'}
                           </Button>
                         </PopoverTrigger>
@@ -516,7 +524,7 @@ export function DetailsSidebar({ package: pkg, onClose, onAddToCart }: DetailsSi
                       <label className="text-[10px] font-medium text-gray-500 uppercase">End Date</label>
                       <Popover>
                         <PopoverTrigger asChild>
-                          <Button variant="outline" className="w-full justify-start text-left font-normal h-8 text-xs">
+                          <Button variant="outline" className="w-full justify-start text-left font-normal h-8 text-xs" suppressHydrationWarning>
                             {endDate ? format(endDate, 'dd MMM, yyyy') : 'Pick date'}
                           </Button>
                         </PopoverTrigger>
@@ -685,16 +693,16 @@ export function DetailsSidebar({ package: pkg, onClose, onAddToCart }: DetailsSi
             <div className="space-y-1">
               <p className="text-xs text-gray-500">Total Estimation</p>
               <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-bold text-[#0E1116]">₹{total.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                <span className="text-2xl font-bold text-[#0E1116]" suppressHydrationWarning>₹{total.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</span>
                 <span className="text-xs text-gray-400">incl. GST</span>
               </div>
             </div>
             <div className="text-right space-y-1">
               <div className="text-xs text-gray-500 flex justify-end gap-2">
-                <span>Base: ₹{baseSubtotal.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-                {regionalCharge > 0 && <span className="text-[#E63946]">+ Region: ₹{regionalCharge.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>}
+                <span>Base: ₹{baseSubtotal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</span>
+                {regionalCharge > 0 && <span className="text-[#E63946]">+ Region: ₹{regionalCharge.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</span>}
               </div>
-              <div className="text-[10px] text-gray-400">GST (18%): ₹{gst.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+              <div className="text-[10px] text-gray-400" suppressHydrationWarning>GST (18%): ₹{gst.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</div>
             </div>
           </div>
           <Button

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getMovies } from "@/lib/movies/getMovies";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
 import apiClient from "@/lib/api-client";
 
 interface RecentProject {
@@ -42,7 +42,7 @@ export default function RecentProjects() {
     clearSelectedMovie();
     try {
       const { data } = await apiClient.get<ProjectSetupResponse>(
-        `/audition-projects/project-setup-details/${project.id}/`
+        `/api/audition-projects/project-setup-details/${project.id}/`
       );
 
       if (!data || typeof data.is_completed !== "boolean") {

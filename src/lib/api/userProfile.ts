@@ -1,6 +1,5 @@
-import { API_BASE_URL as CONFIG_API_BASE_URL } from './config';
-
-const API_BASE_URL = CONFIG_API_BASE_URL || process.env.NEXT_PUBLIC_DJANGO_BASE_URL || '';
+// lib/api/userProfile.ts
+import apiClient from "@/lib/api-client";
 
 export interface UserAccountService { id: string; name: string; }
 export interface UserAccountType    { id: string; name: string; }
@@ -30,25 +29,13 @@ export interface UserProfileResponse {
 }
 
 export const userProfileAPI = {
-  getProfile: async (token: string): Promise<UserProfileResponse> => {
-    const response = await fetch(`${API_BASE_URL}/api/users/me/`, {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    return response.json();
+  getProfile: async (): Promise<UserProfileResponse> => {
+    return apiClient.get('/api/users/me/');
   },
 
-  checkSubscription: async (token: string): Promise<boolean> => {
+  checkSubscription: async (): Promise<boolean> => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/subscriptions/subscribe/`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-      if (!response.ok) return false;
-      const data = await response.json();
+      const data: any = await apiClient.get('/api/subscriptions/subscribe/');
       const results = data?.data?.results;
       if (Array.isArray(results)) return results.some((s: any) => s.is_active === true);
       return !!(data?.data?.is_active);
@@ -56,32 +43,15 @@ export const userProfileAPI = {
   },
 
   updateAccountServices: async (
-    token: string,
     accountTypeIds: string[],
     serviceIds: string[],
   ): Promise<UserProfileResponse> => {
-    const response = await fetch(`${API_BASE_URL}/api/users/partial_update/`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ account_type: accountTypeIds, services: serviceIds }),
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(err.message || `HTTP error! status: ${response.status}`);
-    }
-    return response.json();
+    return apiClient.patch('/api/users/partial_update/', 
+      { account_type: accountTypeIds, services: serviceIds }
+    );
   },
 
-  /**
-   * Update a Cast & Crew user's profile.
-   *
-   * @param otherSubDepartmentValue  Free-text value entered when the user
-   *   chose a sub-department with `is_other === true`.
-   *   Sent as `other_sub_department` in the request body.
-   *   Pass `undefined` to omit the field when not applicable.
-   */
   updateCastCrewProfile: async (
-    token: string,
     accountTypeId: string,
     departmentId: string,
     subDepartmentId: string,
@@ -93,30 +63,16 @@ export const userProfileAPI = {
       sub_department: subDepartmentId,
     };
 
-    // Only include other_sub_department when the user actually filled it in
     if (otherSubDepartmentValue && otherSubDepartmentValue.trim()) {
       body.other_sub_department = otherSubDepartmentValue.trim();
     }
 
     console.log('📤 Sending Cast & Crew update:', body);
 
-    const response = await fetch(`${API_BASE_URL}/api/users/partial_update/`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error('❌ Backend error response:', errorData);
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-    }
-
-    const data: UserProfileResponse = await response.json();
-    console.log('✅ Cast & Crew profile updated:', data);
-    return data;
+    return apiClient.patch('/api/users/partial_update/', body);
   },
 };
+
 
 // ─── Sidebar route mapping ────────────────────────────────────────────────────
 export const getInventoryRoutesForServices = (

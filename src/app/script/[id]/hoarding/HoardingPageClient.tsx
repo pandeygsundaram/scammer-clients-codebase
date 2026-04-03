@@ -7,9 +7,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { HoardingCard } from '@/components/hoarding/HoardingCard';
+import { HoardingCard } from '@/components/hoarding/HoardingCard';
 import { DetailDrawer } from '@/components/hoarding/DetailDrawer';
-import { LayoutProvider } from '@/contexts/LayoutContext';
-import { CartProvider } from '@/contexts/CartContext';
 import { ProducerHoardingUI } from '@/types/hoarding-producer';
 import {
   hoardingProducerAPI,
@@ -705,10 +704,6 @@ export default function HoardingPageClient(props: HoardingPageClientProps) {
   };
 
   return (
-    <CartProvider>
-      <LayoutProvider>
-        <HoardingPageContent {...safeProps} />
-      </LayoutProvider>
-    </CartProvider>
+    <HoardingPageContent {...safeProps} />
   );
 }

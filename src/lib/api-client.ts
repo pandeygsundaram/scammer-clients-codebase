@@ -1,17 +1,28 @@
 import axios from "axios";
+import { getAuthToken } from "./api/auth-utils";
 
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "/api",
+  baseURL: process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "/api",
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 10000, // 10 seconds timeout
+  timeout: 120000, 
 });
 
 // Request interceptor to attach authentication tokens if needed
 apiClient.interceptors.request.use(
-  (config) => {
-    // We can add logic here later if NextAuth or Zustand needs to pass a specific bearer token
+  async (config) => {
+    // Prefix relative URLs with /api if not already present
+    if (config.url && config.url.startsWith("/") && !config.url.startsWith("/api/") && !/^https?:\/\//.test(config.url)) {
+      config.url = `/api${config.url}`;
+    }
+
+    if (typeof window !== "undefined") {
+      const token = await getAuthToken();
+      if (token && config.headers) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    }
     return config;
   },
   (error) => {

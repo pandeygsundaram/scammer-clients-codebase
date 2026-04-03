@@ -51,13 +51,8 @@ export function SocialMediaSidebar() {
   const loadUserServices = React.useCallback(async () => {
     try {
       setIsLoadingMenu(true);
-      const token = localStorage.getItem('cineartery_auth_token');
-      if (!token) {
-        setIsLoadingMenu(false);
-        return;
-      }
+      const response = await userProfileAPI.getProfile();
 
-      const response = await userProfileAPI.getProfile(token);
 
       if (response.data?.account_service) {
         const routes = getInventoryRoutesForServices(response.data.account_service);

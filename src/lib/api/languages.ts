@@ -1,8 +1,8 @@
-import { API_ENDPOINTS, getAuthToken } from "./config";
+import apiClient from "../api-client";
 
 export interface Language {
-  id: string;   // UUID
-  name: string; // English, Hindi...
+  id: string;
+  name: string;
 }
 
 type LanguageListResponse = {
@@ -16,19 +16,13 @@ type LanguageListResponse = {
 
 export const languagesAPI = {
   async list(): Promise<Language[]> {
-    const token = await getAuthToken();
-    if (!token) throw new Error("Not authenticated");
-
-    const resp = await fetch(API_ENDPOINTS.locations.languages, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const json: LanguageListResponse = await resp.json();
-    return json?.data?.results || [];
+    try {
+      const res = await apiClient.get('/api/locations/language/?paginate=false') as any;
+      const data = res.data || res;
+      return data?.results || [];
+    } catch (error) {
+      console.error("Error fetching languages:", error);
+      return [];
+    }
   },
 };

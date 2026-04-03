@@ -72,8 +72,8 @@ export function DisplayAdCard({ portal, onViewDetails, viewMode = 'grid' }: Disp
                 <div className="text-[9px] text-gray-500 dark:text-muted-foreground uppercase mb-0.5 tracking-wide">
                   Est. Views
                 </div>
-                <div className="text-sm font-bold text-gray-900 dark:text-foreground">
-                  {estViews.toLocaleString()}
+                <div className="text-sm font-bold text-gray-900 dark:text-foreground" suppressHydrationWarning>
+                  {estViews.toLocaleString('en-IN')}
                 </div>
               </div>
               <div>
@@ -186,8 +186,8 @@ export function DisplayAdCard({ portal, onViewDetails, viewMode = 'grid' }: Disp
             <div className="text-[10px] text-gray-500 dark:text-muted-foreground mb-0.5 uppercase tracking-wide">
               Est. Views
             </div>
-            <div className="text-xs font-semibold text-gray-900 dark:text-foreground">
-              {estViews.toLocaleString()}
+            <div className="text-xs font-semibold text-gray-900 dark:text-foreground" suppressHydrationWarning>
+              {estViews.toLocaleString('en-IN')}
             </div>
           </div>
           <div>

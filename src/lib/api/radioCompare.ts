@@ -1,6 +1,5 @@
 // lib/api/radioCompare.ts
-
-import { getAuthToken, API_ENDPOINTS } from './config';
+import apiClient from '../api-client';
 
 // ============================================
 // RADIO COMPARE TYPE DEFINITIONS
@@ -83,12 +82,6 @@ export async function compareRadioStations(
   params: RadioCompareParams
 ): Promise<RadioCompareResponse> {
   try {
-    const token = await getAuthToken();
-
-    if (!token) {
-      throw new Error('No authentication token found. Please login first.');
-    }
-
     if (!params.media || params.media.length < 2) {
       throw new Error('At least 2 radio stations are required for comparison');
     }
@@ -98,50 +91,21 @@ export async function compareRadioStations(
     }
 
     // Build query parameters
-    const queryParams = new URLSearchParams();
-    
-    // Add media IDs (can be multiple)
-    params.media.forEach(id => {
-      queryParams.append('media', id);
-    });
+    const queryParams: Record<string, any> = {
+      media: params.media,
+      ad_format: params.ad_format,
+      time_slot: params.time_slot,
+      days: params.days
+    };
 
-    // Add optional filters
-    if (params.ad_format) {
-      queryParams.append('ad_format', params.ad_format);
-    }
+    const res = await apiClient.get('/api/radio/compare/', {
+      params: queryParams,
+      paramsSerializer: {
+        indexes: null // to support multiple media/days as ?media=id1&media=id2
+      }
+    }) as any;
 
-    if (params.time_slot) {
-      queryParams.append('time_slot', params.time_slot);
-    }
-
-    if (params.days && params.days.length > 0) {
-      params.days.forEach(day => {
-        queryParams.append('days', day);
-      });
-}
-
-    const url = `${API_ENDPOINTS.radio.compare}?${queryParams.toString()}`;
-    console.log('🔍 Compare radio stations URL:', url);
-
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(
-        errorData.message || `Failed to compare radio stations: HTTP ${response.status}`
-      );
-    }
-
-    const data: RadioCompareResponse = await response.json();
-    console.log('✅ Radio stations compared:', data);
-
-    return data;
+    return res.data || res;
 
   } catch (error) {
     console.error('❌ Error comparing radio stations:', error);

@@ -8,42 +8,46 @@ import RecentProjects from "@/components/home/recentprojects";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
 import ProjectList from "@/components/home/projectlist";
-import { UserProfileProvider } from "@/contexts/UserProfileContext";
+import { useUserStore } from "@/store/useUserStore";
 
 export default function AdminPage({ user }: { user: any }) {
-  return (
-    <UserProfileProvider
-      initialProfile={{
+  const setInitialProfile = useUserStore((s) => s.setInitialProfile);
+
+  React.useEffect(() => {
+    if (user) {
+      setInitialProfile({
         name: user?.name ?? "User",
-        email: user?.email ?? null,
+        email: user?.email ?? undefined,
         role: "Admin",
-      }}
-    >
-      <div className="flex min-h-screen w-screen bg-gray-50 text-gray-800">
-        <Sidebar />
+      });
+    }
+  }, [user, setInitialProfile]);
 
-        <div className="flex-1 flex flex-col md:ml-[216px]">
-          <Topbar name={user?.name ?? undefined} />
+  return (
+    <div className="flex min-h-screen w-screen bg-gray-50 text-gray-800">
+      <Sidebar />
 
-          <DashboardCards name={user?.name ?? "User"} date={new Date()} />
+      <div className="flex-1 flex flex-col md:ml-[216px]">
+        <Topbar name={user?.name ?? undefined} />
 
-          <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="flex flex-col gap-6">
-                  <RecentProjects />
-                  <ProjectList />
-                </div>
-                <MySchedules />
+        <DashboardCards name={user?.name ?? "User"} />
+
+        <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="flex flex-col gap-6">
+                <RecentProjects />
+                <ProjectList />
               </div>
+              <MySchedules />
             </div>
+          </div>
 
-            <div className="h-full flex flex-col">
-              <RecentActivity />
-            </div>
-          </main>
-        </div>
+          <div className="h-full flex flex-col">
+            <RecentActivity />
+          </div>
+        </main>
       </div>
-    </UserProfileProvider>
+    </div>
   );
 }

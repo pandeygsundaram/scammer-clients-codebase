@@ -3,61 +3,28 @@
 import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
 import { DJANGO_BREAKDOWN } from '../apiRoutes';
+import serverApiClient from '../server-api-client';
 
 /**
- * Helper to get auth token
+ * Helper to ensure authentication and get session
  */
-async function getAuthToken() {
+async function ensureAuth() {
   const session = await auth();
-  const user = session?.user;
-  if (!user) redirect('/auth/login');
-
-  const token = (session as any)?.accessToken;
-  if (!token) throw new Error('No access token');
-
-  return { token, user };
+  if (!session?.user) redirect('/auth/login');
+  return session;
 }
 
-/**
- * Helper to safely parse JSON response
- */
-async function safeJsonParse(res: Response) {
-  const text = await res.text();
-  if (!text || text.trim() === '') {
-    return null;
-  }
-  try {
-    return JSON.parse(text);
-  } catch {
-    console.error('Failed to parse JSON:', text);
-    throw new Error('Invalid JSON response from server');
-  }
-}
+// ============ LOCATION OPERATIONS ============
 
 /**
  * Return a list of available locations (id + name)
  */
 export async function getLocations() {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return [];
-
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  if (!session?.user) return [];
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.locations(), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to fetch locations:', res.status);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    return data || [];
+    return await serverApiClient.get(DJANGO_BREAKDOWN.locations());
   } catch (error) {
     console.error('Error fetching locations:', error);
     return [];
@@ -66,35 +33,15 @@ export async function getLocations() {
 
 /**
  * Fetch location names for a set of breakdown row ids
- * Returns a map of breakdown id to location name
  */
 export async function getBreakdownLocations(breakdownIds: string[]) {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return {};
-
-  if (!breakdownIds || breakdownIds.length === 0) return {};
-
-  const token = (session as any)?.accessToken;
-  if (!token) return {};
+  if (!session?.user || !breakdownIds || breakdownIds.length === 0) return {};
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.locationsByBreakdowns(), {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ breakdown_ids: breakdownIds }),
+    return await serverApiClient.post(DJANGO_BREAKDOWN.locationsByBreakdowns(), { 
+      breakdown_ids: breakdownIds 
     });
-
-    if (!res.ok) {
-      console.error('Failed to fetch breakdown locations:', res.status);
-      return {};
-    }
-
-    const data = await safeJsonParse(res);
-    return data || {};
   } catch (error) {
     console.error('Error fetching breakdown locations:', error);
     return {};
@@ -105,72 +52,45 @@ export async function getBreakdownLocations(breakdownIds: string[]) {
  * Create a new location row and return its id and name
  */
 export async function createLocation(name: string, googleMapUrl?: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.createLocation(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name, google_map_url: googleMapUrl }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to create location: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createLocation(), { 
+      name, 
+      google_map_url: googleMapUrl 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to create location: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Assign a location to a set of breakdown rows
  */
 export async function assignLocations(breakdownIds: string[], locationId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.assignLocations(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ breakdown_ids: breakdownIds, location_id: locationId }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to assign locations: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.assignLocations(), { 
+      breakdown_ids: breakdownIds, 
+      location_id: locationId 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to assign locations: ${error.message}`);
   }
-
-  return res.json();
 }
+
+// ============ CAST OPERATIONS ============
 
 /**
  * Return a list of available cast members (id + name)
  */
 export async function getCast() {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return [];
-
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  if (!session?.user) return [];
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.cast(), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to fetch cast:', res.status);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    return data || [];
+    return await serverApiClient.get(DJANGO_BREAKDOWN.cast());
   } catch (error) {
     console.error('Error fetching cast:', error);
     return [];
@@ -179,35 +99,15 @@ export async function getCast() {
 
 /**
  * Fetch cast names for a set of breakdown row ids
- * Returns a map of breakdown id to array of cast assignments (with character names)
  */
 export async function getBreakdownCasts(breakdownIds: string[]) {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return {};
-
-  if (!breakdownIds || breakdownIds.length === 0) return {};
-
-  const token = (session as any)?.accessToken;
-  if (!token) return {};
+  if (!session?.user || !breakdownIds || breakdownIds.length === 0) return {};
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.castsByBreakdowns(), {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ breakdown_ids: breakdownIds }),
+    return await serverApiClient.post(DJANGO_BREAKDOWN.castsByBreakdowns(), { 
+      breakdown_ids: breakdownIds 
     });
-
-    if (!res.ok) {
-      console.error('Failed to fetch breakdown casts:', res.status);
-      return {};
-    }
-
-    const data = await safeJsonParse(res);
-    return data || {};
   } catch (error) {
     console.error('Error fetching breakdown casts:', error);
     return {};
@@ -218,112 +118,72 @@ export async function getBreakdownCasts(breakdownIds: string[]) {
  * Create a new cast member and return its id and name
  */
 export async function createCast(name: string, age?: number, gender?: string, contactInfo?: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.createCast(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name, age, gender, contact_info: contactInfo }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to create cast: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createCast(), { 
+      name, age, gender, contact_info: contactInfo 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to create cast: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
- * Assign cast members to a breakdown row with character mappings (replaces existing assignments)
+ * Assign cast members to a breakdown row with character mappings
  */
 export async function assignCasts(breakdownId: string, assignments: Array<{ castId: string; characterName?: string }>) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.assignCasts(breakdownId), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ assignments }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to assign casts: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.assignCasts(breakdownId), { assignments });
+  } catch (error: any) {
+    throw new Error(`Failed to assign casts: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Tag all mentions of a character across all breakdown rows with a specific cast member
  */
 export async function tagAllMentions(screenplayId: string, characterName: string, castId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.tagAllMentions(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ screenplay_id: screenplayId, character_name: characterName, cast_id: castId }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to tag all mentions: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.tagAllMentions(), { 
+      screenplay_id: screenplayId, 
+      character_name: characterName, 
+      cast_id: castId 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to tag all mentions: ${error.message}`);
   }
-
-  return res.json();
 }
+
+// ============ BREAKDOWN OPERATIONS ============
 
 /**
  * Create breakdown rows for a screenplay
  */
 export async function createBreakdownFromScreenplay(screenplayId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.createFromScreenplay(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ screenplay_id: screenplayId }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to create breakdown: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createFromScreenplay(), { 
+      screenplay_id: screenplayId 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to create breakdown: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Check if breakdown exists for a screenplay
  */
 export async function breakdownExists(screenplayId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.exists(screenplayId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to check breakdown exists:', res.status);
-      return false;
-    }
-
-    const data = await safeJsonParse(res);
+    const data: any = await serverApiClient.get(DJANGO_BREAKDOWN.exists(screenplayId));
     return data?.exists || false;
   } catch (error) {
     console.error('Error checking breakdown exists:', error);
@@ -335,22 +195,10 @@ export async function breakdownExists(screenplayId: string) {
  * Fetch breakdown rows for a given screenplay id
  */
 export async function getBreakdownByScreenplay(screenplayId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.byScreenplay(screenplayId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch breakdown: ${res.status} - ${error}`);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    return data || [];
+    return await serverApiClient.get(DJANGO_BREAKDOWN.byScreenplay(screenplayId));
   } catch (error) {
     console.error('Error fetching breakdown by screenplay:', error);
     return [];
@@ -362,24 +210,10 @@ export async function getBreakdownByScreenplay(screenplayId: string) {
  */
 export async function getBreakdownExistsForMovie(movieId: string) {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return false;
-
-  const token = (session as any)?.accessToken;
-  if (!token) return false;
+  if (!session?.user) return false;
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.existsForMovie(movieId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to check breakdown exists for movie:', res.status);
-      return false;
-    }
-
-    const data = await safeJsonParse(res);
+    const data: any = await serverApiClient.get(DJANGO_BREAKDOWN.existsForMovie(movieId));
     return data?.exists || false;
   } catch (error) {
     console.error('Error checking breakdown exists for movie:', error);
@@ -392,24 +226,10 @@ export async function getBreakdownExistsForMovie(movieId: string) {
  */
 export async function getScreenplayIdWithBreakdown(movieId: string) {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return null;
-
-  const token = (session as any)?.accessToken;
-  if (!token) return null;
+  if (!session?.user) return null;
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.screenplayWithBreakdown(movieId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to get screenplay with breakdown:', res.status);
-      return null;
-    }
-
-    const data = await safeJsonParse(res);
+    const data: any = await serverApiClient.get(DJANGO_BREAKDOWN.screenplayWithBreakdown(movieId));
     return data?.screenplayId || null;
   } catch (error) {
     console.error('Error getting screenplay with breakdown:', error);
@@ -421,48 +241,24 @@ export async function getScreenplayIdWithBreakdown(movieId: string) {
  * Get scene preview for a breakdown row
  */
 export async function getScenePreview(breakdownId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.preview(breakdownId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch scene preview: ${res.status} - ${error}`);
-      return null;
-    }
-
-    const data = await safeJsonParse(res);
-    return data || null;
+    return await serverApiClient.get(DJANGO_BREAKDOWN.preview(breakdownId));
   } catch (error) {
     console.error('Error fetching scene preview:', error);
     return null;
   }
-
 }
+
 /**
  * Get breakdown row by ID
  */
 export async function getBreakdownById(breakdownId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.getById(breakdownId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch breakdown: ${res.status} - ${error}`);
-      return null;
-    }
-
-    const data = await safeJsonParse(res);
-    return data || null;
+    return await serverApiClient.get(DJANGO_BREAKDOWN.getById(breakdownId));
   } catch (error) {
     console.error('Error fetching breakdown by id:', error);
     return null;
@@ -480,23 +276,10 @@ export async function getBreakdownsByScreenplayId(screenplayId: string) {
  * Get scene content for a breakdown row
  */
 export async function getSceneContent(breakdownId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.content(breakdownId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch scene content: ${res.status} - ${error}`);
-      return null;
-    }
-
-    const data = await safeJsonParse(res);
-    // console.log('Fetched scene content:', data);
-    return data || null;
+    return await serverApiClient.get(DJANGO_BREAKDOWN.content(breakdownId));
   } catch (error) {
     console.error('Error fetching scene content:', error);
     return null;
@@ -507,44 +290,23 @@ export async function getSceneContent(breakdownId: string) {
  * Save scene note for a breakdown row
  */
 export async function saveSceneNote(breakdownId: string, note: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.saveNote(breakdownId), {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ note }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to save scene note: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.put(DJANGO_BREAKDOWN.saveNote(breakdownId), { note });
+  } catch (error: any) {
+    throw new Error(`Failed to save scene note: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Get scene note for a breakdown row
  */
 export async function getSceneNote(breakdownId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.getNote(breakdownId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch scene note: ${res.status} - ${error}`);
-      return '';
-    }
-
-    const data = await safeJsonParse(res);
+    const data: any = await serverApiClient.get(DJANGO_BREAKDOWN.getNote(breakdownId));
     return data?.notes || '';
   } catch (error) {
     console.error('Error fetching scene note:', error);
@@ -559,30 +321,12 @@ export async function getSceneNote(breakdownId: string) {
  */
 export async function getElementCategories(screenplayId?: string) {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return [];
-
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  if (!session?.user) return [];
 
   try {
     let url = DJANGO_BREAKDOWN.elementCategories();
-    if (screenplayId) {
-      url += `?screenplay_id=${screenplayId}`;
-    }
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to fetch element categories:', res.status);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    // console.log('Fetched element categories:', data);
-    return data || [];
+    if (screenplayId) url += `?screenplay_id=${screenplayId}`;
+    return await serverApiClient.get(url);
   } catch (error) {
     console.error('Error fetching element categories:', error);
     return [];
@@ -593,65 +337,44 @@ export async function getElementCategories(screenplayId?: string) {
  * Create a new element category
  */
 export async function createElementCategory(name: string, screenplayId?: string, description?: string, defaultColor?: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.createElementCategory(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name, screenplay_id: screenplayId, description, default_color: defaultColor }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to create element category: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createElementCategory(), { 
+      name, screenplay_id: screenplayId, description, default_color: defaultColor 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to create element category: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Update element category
  */
 export async function updateElementCategory(categoryId: string, name: string, description?: string, defaultColor?: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.updateElementCategory(categoryId), {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name, description, default_color: defaultColor }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to update element category: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.put(DJANGO_BREAKDOWN.updateElementCategory(categoryId), { 
+      name, description, default_color: defaultColor 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to update element category: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Delete element category
  */
 export async function deleteElementCategory(categoryId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.deleteElementCategory(categoryId), {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to delete element category: ${res.status} - ${error}`);
+  try {
+    await serverApiClient.delete(DJANGO_BREAKDOWN.deleteElementCategory(categoryId));
+    return { success: true };
+  } catch (error: any) {
+    throw new Error(`Failed to delete element category: ${error.message}`);
   }
-
-  return { success: res.status === 204 || res.status === 200 };
 }
 
 // ============ ELEMENT OPERATIONS ============
@@ -661,30 +384,12 @@ export async function deleteElementCategory(categoryId: string) {
  */
 export async function getElementsByCategory(categoryId: string, breakdownId?: string) {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return [];
-
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  if (!session?.user) return [];
 
   try {
     let url = DJANGO_BREAKDOWN.elementsByCategory(categoryId);
-    if (breakdownId) {
-      url += `?breakdown_id=${breakdownId}`;
-    }
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to fetch elements:', res.status);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    // console.log('Fetched elements by category:', data);
-    return data || [];
+    if (breakdownId) url += `?breakdown_id=${breakdownId}`;
+    return await serverApiClient.get(url);
   } catch (error) {
     console.error('Error fetching elements by category:', error);
     return [];
@@ -695,111 +400,72 @@ export async function getElementsByCategory(categoryId: string, breakdownId?: st
  * Create a new element under a category
  */
 export async function createElement(categoryId: string, name: string, icon?: string, defaultColor?: string, defaultQty?: number) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.createElement(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ category_id: categoryId, name, icon, default_color: defaultColor, default_qty: defaultQty }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to create element: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createElement(), { 
+      category_id: categoryId, name, icon, default_color: defaultColor, default_qty: defaultQty 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to create element: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Get existing element or create a new one
  */
 export async function getOrCreateElement(categoryId: string, name: string, screenplayId?: string, icon?: string, defaultColor?: string, defaultQty?: number) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.getOrCreateElement(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ category_id: categoryId, name, screenplay_id: screenplayId, icon, default_color: defaultColor, default_qty: defaultQty }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to get or create element: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.getOrCreateElement(), { 
+      category_id: categoryId, name, screenplay_id: screenplayId, icon, default_color: defaultColor, default_qty: defaultQty 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to get or create element: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Update element
  */
 export async function updateElement(elementId: string, name: string, icon?: string, defaultColor?: string, defaultQty?: number) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.updateElement(elementId), {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name, icon, default_color: defaultColor, default_qty: defaultQty }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to update element: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.put(DJANGO_BREAKDOWN.updateElement(elementId), { 
+      name, icon, default_color: defaultColor, default_qty: defaultQty 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to update element: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Delete element
  */
 export async function deleteElement(elementId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.deleteElement(elementId), {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to delete element: ${res.status} - ${error}`);
+  try {
+    await serverApiClient.delete(DJANGO_BREAKDOWN.deleteElement(elementId));
+    return { success: true };
+  } catch (error: any) {
+    throw new Error(`Failed to delete element: ${error.message}`);
   }
-
-  return { success: res.status === 204 || res.status === 200 };
 }
 
 /**
  * Update element notes
  */
 export async function updateElementNotes(elementId: string, notes: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.updateElementNotes(elementId), {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ notes }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to update element notes: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.put(DJANGO_BREAKDOWN.updateElementNotes(elementId), { notes });
+  } catch (error: any) {
+    throw new Error(`Failed to update element notes: ${error.message}`);
   }
-
-  return res.json();
 }
 
 // ============ TAG OPERATIONS ============
@@ -809,25 +475,10 @@ export async function updateElementNotes(elementId: string, notes: string) {
  */
 export async function getTagsByElement(elementId: string) {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return [];
-
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  if (!session?.user) return [];
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.tagsByElement(elementId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to fetch tags:', res.status);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    return data || [];
+    return await serverApiClient.get(DJANGO_BREAKDOWN.tagsByElement(elementId));
   } catch (error) {
     console.error('Error fetching tags by element:', error);
     return [];
@@ -838,65 +489,44 @@ export async function getTagsByElement(elementId: string) {
  * Create a new tag under an element
  */
 export async function createTag(elementId: string, name: string, screenplayId?: string, color?: string, shortCode?: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.createTag(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ element_id: elementId, screenplay_id: screenplayId, name, color, short_code: shortCode }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to create tag: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createTag(), { 
+      element_id: elementId, screenplay_id: screenplayId, name, color, short_code: shortCode 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to create tag: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Update tag
  */
 export async function updateTag(tagId: string, name: string, color?: string, shortCode?: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.updateTag(tagId), {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name, color, short_code: shortCode }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to update tag: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.put(DJANGO_BREAKDOWN.updateTag(tagId), { 
+      name, color, short_code: shortCode 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to update tag: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Delete tag
  */
 export async function deleteTag(tagId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.deleteTag(tagId), {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to delete tag: ${res.status} - ${error}`);
+  try {
+    await serverApiClient.delete(DJANGO_BREAKDOWN.deleteTag(tagId));
+    return { success: true };
+  } catch (error: any) {
+    throw new Error(`Failed to delete tag: ${error.message}`);
   }
-
-  return { success: res.status === 204 || res.status === 200 };
 }
 
 // ============ BREAKDOWN TAG OPERATIONS ============
@@ -906,32 +536,10 @@ export async function deleteTag(tagId: string) {
  */
 export async function getBreakdownTags(breakdownId: string, screenplayId?: string) {
   const session = await auth();
-  const user = session?.user;
-  if (!user) return [];
-
-  const token = (session as any)?.accessToken;
-  if (!token) return [];
+  if (!session?.user) return [];
 
   try {
-    // Use breakdownId in the URL path - don't pass screenplay_id as it may cause the backend
-    // to return all tags for the screenplay instead of just this breakdown
-    const url = DJANGO_BREAKDOWN.breakdownTags(breakdownId);
-    // console.log('Fetching breakdown tags for breakdownId:', breakdownId);
-
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      console.error('Failed to fetch breakdown tags:', res.status);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    // console.log('Fetched breakdown tags:', data);
-
-    return data || [];
+    return await serverApiClient.get(DJANGO_BREAKDOWN.breakdownTags(breakdownId));
   } catch (error) {
     console.error('Error fetching breakdown tags:', error);
     return [];
@@ -951,15 +559,10 @@ export async function createBreakdownTag(
   contextText?: string,
   occurrenceIndex?: number
 ) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.createBreakdownTag(breakdownId), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createBreakdownTag(breakdownId), {
       element_id: elementId,
       screenplay_id: screenplayId,
       tag_id: tagId,
@@ -967,104 +570,65 @@ export async function createBreakdownTag(
       anchor_end: anchorEnd,
       context_text: contextText,
       occurrence_index: occurrenceIndex,
-    }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to create breakdown tag: ${res.status} - ${error}`);
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to create breakdown tag: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Delete a breakdown tag instance
  */
 export async function deleteBreakdownTag(breakdownTagId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.deleteBreakdownTag(breakdownTagId), {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to delete breakdown tag: ${res.status} - ${error}`);
+  try {
+    await serverApiClient.delete(DJANGO_BREAKDOWN.deleteBreakdownTag(breakdownTagId));
+    return { success: true };
+  } catch (error: any) {
+    throw new Error(`Failed to delete breakdown tag: ${error.message}`);
   }
-
-  return { success: res.status === 204 || res.status === 200 };
 }
 
 /**
  * Delete a single breakdown by ID
  */
 export async function deleteBreakdown(breakdownId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.deleteBreakdown(breakdownId), {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to delete breakdown: ${res.status} - ${error}`);
+  try {
+    await serverApiClient.delete(DJANGO_BREAKDOWN.deleteBreakdown(breakdownId));
+    return { success: true };
+  } catch (error: any) {
+    throw new Error(`Failed to delete breakdown: ${error.message}`);
   }
-
-  return { success: res.status === 204 || res.status === 200 };
 }
 
 /**
  * Delete multiple breakdowns by their IDs
  */
 export async function deleteBreakdownsMultiple(breakdownIds: string[]) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.deleteBreakdownMultiple(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ breakdown_ids: breakdownIds }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to delete breakdowns: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.deleteBreakdownMultiple(), { 
+      breakdown_ids: breakdownIds 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to delete breakdowns: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Get all elements with their tagged scenes for a screenplay
  */
 export async function getElementsWithScenes(screenplayId: string, breakdownId?: string) {
-  console.log('breakdownId hh', breakdownId);
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
     let url = DJANGO_BREAKDOWN.elementsWithScenes(screenplayId);
-    if (breakdownId) {
-      url += `?breakdown_id=${breakdownId}`;
-    }
-
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch elements with scenes: ${res.status} - ${error}`);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    return data || [];
+    if (breakdownId) url += `?breakdown_id=${breakdownId}`;
+    return await serverApiClient.get(url);
   } catch (error) {
     console.error('Error fetching elements with scenes:', error);
     return [];
@@ -1075,68 +639,40 @@ export async function getElementsWithScenes(screenplayId: string, breakdownId?: 
  * Delete multiple elements by their IDs
  */
 export async function deleteElements(elementIds: string[]) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.deleteElements(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ element_ids: elementIds }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to delete elements: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.deleteElements(), { 
+      element_ids: elementIds 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to delete elements: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Delete breakdown tags for specific elements
  */
 export async function deleteElementTags(elementIds: string[]) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
-  const res = await fetch(DJANGO_BREAKDOWN.deleteElementTags(), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ element_ids: elementIds }),
-  });
-
-  if (!res.ok) {
-    const error = await res.text();
-    throw new Error(`Failed to delete element tags: ${res.status} - ${error}`);
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.deleteElementTags(), { 
+      element_ids: elementIds 
+    });
+  } catch (error: any) {
+    throw new Error(`Failed to delete element tags: ${error.message}`);
   }
-
-  return res.json();
 }
 
 /**
  * Get screenplay metadata with author info
  */
 export async function getScreenplayMetadata(screenplayId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.screenplayMetadata(screenplayId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch screenplay metadata: ${res.status} - ${error}`);
-      return null;
-    }
-
-    const data = await safeJsonParse(res);
-    return data || null;
+    return await serverApiClient.get(DJANGO_BREAKDOWN.screenplayMetadata(screenplayId));
   } catch (error) {
     console.error('Error fetching screenplay metadata:', error);
     return null;
@@ -1147,22 +683,10 @@ export async function getScreenplayMetadata(screenplayId: string) {
  * Get location info for a specific breakdown
  */
 export async function getBreakdownLocationInfo(breakdownId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.locationInfo(breakdownId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch breakdown location info: ${res.status} - ${error}`);
-      return null;
-    }
-
-    const data = await safeJsonParse(res);
-    return data || null;
+    return await serverApiClient.get(DJANGO_BREAKDOWN.locationInfo(breakdownId));
   } catch (error) {
     console.error('Error fetching breakdown location info:', error);
     return null;
@@ -1173,22 +697,10 @@ export async function getBreakdownLocationInfo(breakdownId: string) {
  * Get breakdown summary
  */
 export async function getBreakdownSummary(breakdownId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.breakdownSummary(breakdownId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch breakdown summary: ${res.status} - ${error}`);
-      return null;
-    }
-
-    const data = await safeJsonParse(res);
-    return data || null;
+    return await serverApiClient.get(DJANGO_BREAKDOWN.breakdownSummary(breakdownId));
   } catch (error) {
     console.error('Error fetching breakdown summary:', error);
     return null;
@@ -1199,22 +711,10 @@ export async function getBreakdownSummary(breakdownId: string) {
  * Get element list for all scenes in a screenplay
  */
 export async function getElementList(screenplayId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.elementList(screenplayId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch element list: ${res.status} - ${error}`);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    return data || [];
+    return await serverApiClient.get(DJANGO_BREAKDOWN.elementList(screenplayId));
   } catch (error) {
     console.error('Error fetching element list:', error);
     return [];
@@ -1225,22 +725,10 @@ export async function getElementList(screenplayId: string) {
  * Get element list for a specific scene
  */
 export async function getElementListByScene(breakdownId: string) {
-  const { token } = await getAuthToken();
+  await ensureAuth();
 
   try {
-    const res = await fetch(DJANGO_BREAKDOWN.elementListByScene(breakdownId), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch element list by scene: ${res.status} - ${error}`);
-      return [];
-    }
-
-    const data = await safeJsonParse(res);
-    return data || [];
+    return await serverApiClient.get(DJANGO_BREAKDOWN.elementListByScene(breakdownId));
   } catch (error) {
     console.error('Error fetching element list by scene:', error);
     return [];

@@ -2342,10 +2342,14 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           foundScene = true;
           // Find DOM position for dropdown
           setTimeout(() => {
-            const domRange = ReactEditor.toDOMRange(editor, selection);
-            const rect = domRange.getBoundingClientRect();
-            setDropdownPos({ top: rect.bottom + 4, left: rect.left });
-            setDropdownVisible(true);
+            try {
+              const domRange = ReactEditor.toDOMRange(editor, selection);
+              const rect = domRange.getBoundingClientRect();
+              setDropdownPos({ top: rect.bottom + 4, left: rect.left });
+              setDropdownVisible(true);
+            } catch (e) {
+              // ignore: node might not be in DOM yet or selection is stale
+            }
           }, 0);
         }
       }

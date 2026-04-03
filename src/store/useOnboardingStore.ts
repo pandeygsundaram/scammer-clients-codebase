@@ -1,12 +1,13 @@
 import { create } from "zustand";
 import { AccountType } from "@/lib/api/accountType";
 import { Department } from "@/lib/api/department";
+import { AccountService } from "@/lib/api/accountServices";
 
 interface OnboardingState {
   step: number;
   direction: number;
   accountTypes: AccountType[];
-  services: any[];
+  services: AccountService[];
   departments: Department[];
   selectedAccountType: AccountType | null;
   selectedDepartmentId: string | null;
@@ -25,7 +26,7 @@ interface OnboardingState {
   setStep: (step: number) => void;
   setDirection: (direction: number) => void;
   setAccountTypes: (types: AccountType[]) => void;
-  setServices: (services: any[]) => void;
+  setServices: (services: AccountService[]) => void;
   setDepartments: (departments: Department[]) => void;
   selectAccountType: (at: AccountType) => void;
   setSelectedDepartmentId: (id: string | null) => void;
@@ -61,7 +62,7 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
   ...initialState,
 
   resetOnboarding: () => set(initialState),
-  
+
   setStep: (step) => set({ step }),
   setDirection: (direction) => set({ direction }),
   setAccountTypes: (accountTypes) => set({ accountTypes }),
@@ -93,7 +94,8 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
         : [...selectedSubCategories, id];
       set({ selectedSubCategories: next });
     } else {
-      set({ selectedSubCategories: [id], otherSubDepartmentValue: "" });
+      const isSelected = selectedSubCategories.length === 1 && selectedSubCategories[0] === id;
+      set({ selectedSubCategories: isSelected ? [] : [id], otherSubDepartmentValue: "" });
     }
   },
 

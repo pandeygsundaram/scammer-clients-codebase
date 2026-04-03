@@ -6,8 +6,6 @@ import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { SocialMediaCard, type SocialMediaInfluencer } from '@/components/social-media/SocialMediaCard';
 import { SocialMediaDetailsDrawer } from '@/components/social-media/SocialMediaDetailsDrawer';
-import { LayoutProvider } from '@/contexts/LayoutContext';
-import { CartProvider } from '@/contexts/CartContext';
 import { cn } from '@/lib/utils';
 import { AlertCircle, Grid3x3, List, X, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -685,10 +683,6 @@ const handleToggleSubmenu = () => {
 
 export default function SocialMediaPageClient(props: SocialMediaPageClientProps) {
   return (
-    <LayoutProvider>
-      <CartProvider>
-        <SocialMediaPageContent {...props} />
-      </CartProvider>
-    </LayoutProvider>
+    <SocialMediaPageContent {...props} />
   );
 }

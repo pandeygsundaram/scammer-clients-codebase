@@ -1,6 +1,5 @@
 // lib/api/radioFields.ts
-
-import { getAuthToken, API_ENDPOINTS } from './config';
+import apiClient from '../api-client';
 
 // ============================================
 // RADIO FIELDS TYPE DEFINITIONS
@@ -80,44 +79,10 @@ export interface RadioFieldsResponse {
  */
 export async function fetchRadioFields(mediaId: string): Promise<RadioFieldsResponse> {
   try {
-    const token = await getAuthToken();
-
-    if (!token) {
-      throw new Error('No authentication token found. Please login first.');
-    }
-
-    if (!mediaId) {
-      throw new Error('Media ID is required');
-    }
-
-    const url = `${API_ENDPOINTS.radio.fieldsList}?media=${mediaId}`;
-    console.log('📡 Fetching radio fields:', url);
-
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(
-        errorData.message || `Failed to fetch radio fields: HTTP ${response.status}`
-      );
-    }
-
-    const data: RadioFieldsResponse = await response.json();
-    console.log('✅ Radio fields fetched:', {
-      mediaId,
-      adFormats: data.data.ad_formats?.length || 0,
-      timeSlots: data.data.time_slots?.length || 0,
-      days: data.data.days?.length || 0,
-    });
-
-    return data;
-
+    const res = await apiClient.get('/api/radio/fields-list/', {
+      params: { media: mediaId }
+    }) as any;
+    return res.data || res;
   } catch (error) {
     console.error('❌ Error fetching radio fields:', error);
     throw error;
@@ -134,8 +99,6 @@ export async function fetchMultipleRadioFields(
   mediaIds: string[]
 ): Promise<RadioFieldsResponse[]> {
   try {
-    console.log('📡 Fetching fields for', mediaIds.length, 'stations');
-
     const promises = mediaIds.map(id => fetchRadioFields(id));
     const results = await Promise.allSettled(promises);
 
@@ -144,14 +107,6 @@ export async function fetchMultipleRadioFields(
         result.status === 'fulfilled'
       )
       .map(result => result.value);
-
-    const failed = results.filter(result => result.status === 'rejected');
-
-    if (failed.length > 0) {
-      console.warn(`⚠️ ${failed.length} field fetch(es) failed`);
-    }
-
-    console.log('✅ Fetched fields for', successful.length, 'stations');
 
     return successful;
 
@@ -237,17 +192,13 @@ export function calculateAdFormatPrice(
   adFormat: RadioAdFormat,
   duration?: number
 ): number {
-  // Fixed pricing with specific durations
   if (adFormat.adformat_fixed_price && adFormat.adformat_fixed_price.length > 0) {
     if (duration) {
       const pricing = adFormat.adformat_fixed_price.find(p => p.duration === duration);
       return pricing?.price || adFormat.price || 0;
     }
-    // Return first option price if no duration specified
     return adFormat.adformat_fixed_price[0].price;
   }
-
-  // Simple base price
   return adFormat.price || 0;
 }
 

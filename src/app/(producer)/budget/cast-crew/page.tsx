@@ -1,4 +1,4 @@
-import TalentDatabase from "@/components/auditions/components/TalentDB/TalentDatabase";
+import TalentDatabase from "@/features/audition/components/TalentDB/TalentDatabase";
 import React from "react";
 
 export default function page() {

@@ -10,8 +10,6 @@ import { ServiceCard } from './components/ServiceCard';
 import { ServiceDrawer } from './components/ServiceDrawer';
 import { services, getServicesByCategory } from './data/services';
 import { Service, ServiceCategory } from './types/service';
-import { LayoutProvider } from '@/contexts/LayoutContext';
-import { CartProvider } from '@/contexts/CartContext';
 
 interface PublicPresencePageClientProps {
   movieId: string;
@@ -227,10 +225,6 @@ const handleToggleSubmenu = () => {
 
 export default function PublicPresencePageClient(props: PublicPresencePageClientProps) {
   return (
-    <LayoutProvider>
-      <CartProvider>
-        <PublicPresencePageContent {...props} />
-      </CartProvider>
-    </LayoutProvider>
+    <PublicPresencePageContent {...props} />
   );
 }
