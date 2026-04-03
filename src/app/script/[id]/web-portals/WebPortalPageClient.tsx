@@ -9,8 +9,6 @@ import { ArticleCard } from '@/components/webportal/ArticleCard';
 import { DisplayAdCard } from '@/components/webportal/DisplayAdCard';
 import { ArticleDetailsDrawer } from '@/components/webportal/ArticleDetailsDrawer';
 import { DisplayAdDetailsDrawer } from '@/components/webportal/DisplayAdDetailsDrawer';
-import { LayoutProvider } from '@/contexts/LayoutContext';
-import { CartProvider } from '@/contexts/CartContext';
 import { cn } from '@/lib/utils';
 import { webPortalAPI, type WebPortal } from '@/lib/api/webportals';
 import toast from 'react-hot-toast';
@@ -386,10 +384,6 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
 
 export default function WebPortalPageClient(props: WebPortalPageClientProps) {
   return (
-    <CartProvider>
-      <LayoutProvider>
-        <WebPortalPageContent {...props} />
-      </LayoutProvider>
-    </CartProvider>
+    <WebPortalPageContent {...props} />
   );
 }

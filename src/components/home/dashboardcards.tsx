@@ -1,3 +1,5 @@
+import React, { useState, useEffect } from "react";
+
 type Props = {
   name?: string;
   date?: string | Date;
@@ -5,16 +7,25 @@ type Props = {
 
 export default function DashboardCards({
   name = "Sam",
-  date = new Date(),
+  date,
 }: Props) {
-  let d: Date;
-  if (typeof date === "string") {
-    const parsed = new Date(date);
-    d = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-  } else {
-    d = date ?? new Date();
+  const [mounted, setMounted] = useState(false);
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+    setCurrentDate(date ? (typeof date === "string" ? new Date(date) : date) : new Date());
+  }, [date]);
+
+  if (!mounted || !currentDate) {
+    return (
+      <div className="bg-white rounded-xl shadow p-6 text-center m-4 min-h-[100px] flex items-center justify-center">
+        <div className="animate-pulse bg-gray-100 h-6 w-32 rounded"></div>
+      </div>
+    );
   }
 
+  const d = currentDate;
   const hour = d.getHours();
   const emoji =
     hour >= 5 && hour < 12
@@ -28,7 +39,7 @@ export default function DashboardCards({
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
-  const formatted = d.toLocaleDateString(undefined, {
+  const formatted = d.toLocaleDateString("en-IN", {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -37,7 +48,7 @@ export default function DashboardCards({
 
   return (
     <div className="bg-white rounded-xl shadow p-6 text-center m-4">
-      <h2 className="text-lg font-semibold">{formatted}</h2>
+      <h2 className="text-lg font-semibold" suppressHydrationWarning>{formatted}</h2>
       <p className="text-gray-600 mt-1">
         <span className="mr-2" aria-hidden>
           {emoji}

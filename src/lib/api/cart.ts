@@ -1,13 +1,8 @@
 // lib/api/cart.ts — WITH BILLBOARD SUPPORT
 
-import { API_ENDPOINTS, API_BASE_URL, getAuthToken } from './config';
+import apiClient from "@/lib/api-client";
 
-// ─── Billboard Cart Endpoints ────────────────────────
-const BILLBOARD_CART_ENDPOINTS = {
-  base: `${API_BASE_URL}/api/cart/producer/cart/`,
-  getById: (id: string) => `${API_BASE_URL}/api/cart/producer/cart/${id}/`,
-  bulkAdd: `${API_BASE_URL}/api/cart/producer/cart/bulk-add-billboard/`,
-};
+
 
 export interface CartItem {
   id: string | number;
@@ -155,17 +150,12 @@ export function calculateRadioCartItemPrice(
 // Helper — verify media
 async function verifyMediaExists(mediaId: string, itemType: 'print' | 'broadcast'): Promise<boolean> {
   try {
-    const token = await getAuthToken();
-    if (!token) return false;
     const endpoint = itemType === 'broadcast'
-      ? API_ENDPOINTS.radio.details(mediaId)
-      : API_ENDPOINTS.newsAgency.getDetails(mediaId);
+      ? `/api/broadcast-media/producer/details/${mediaId}/`
+      : `/api/newspaper/newsagency-details/${mediaId}/`;
 
-    const response = await fetch(endpoint, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    });
-    return response.ok;
+    await apiClient.get(endpoint);
+    return true;
   } catch { return false; }
 }
 
@@ -385,22 +375,9 @@ export const cartAPI = {
    */
   async getAll(): Promise<CartSummary> {
     try {
-      const token = await getAuthToken();
-      if (!token) return { items: [], total_items: 0, subtotal: 0, gst: 0, total: 0 };
-
       // Single fetch — the endpoint returns all item types
-      const response = await fetch(BILLBOARD_CART_ENDPOINTS.base, {
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-
-      if (!response.ok) {
-        if (response.status === 401) return { items: [], total_items: 0, subtotal: 0, gst: 0, total: 0 };
-        console.error('❌ Cart API failed:', response.status);
-        return { items: [], total_items: 0, subtotal: 0, gst: 0, total: 0 };
-      }
-
-      const data = await response.json();
-      return normalizeAllCartItems(data);
+      const res: any = await apiClient.get('/api/cart/producer/cart/');
+      return normalizeAllCartItems(res);
     } catch (error) {
       console.error('❌ Error fetching cart:', error);
       return { items: [], total_items: 0, subtotal: 0, gst: 0, total: 0 };
@@ -409,13 +386,8 @@ export const cartAPI = {
 
   async getById(id: string | number): Promise<CartItem | null> {
     try {
-      const token = await getAuthToken();
-      if (!token) return null;
-      const response = await fetch(API_ENDPOINTS.cart.getById(id), {
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-      if (response.ok) { const data = await response.json(); return data?.data || data; }
-      return null;
+      const res: any = await apiClient.get(`/api/cart/producer/cart/${id}/`);
+      return res?.data || res;
     } catch { return null; }
   },
 
@@ -423,50 +395,31 @@ export const cartAPI = {
    * Add billboard to cart — uses producer cart endpoint
    */
   async addBillboard(billboardId: string): Promise<{ cart_item_id: string }> {
-    const token = await getAuthToken();
-    if (!token) throw new Error('Not authenticated');
-
-    const response = await fetch(BILLBOARD_CART_ENDPOINTS.base, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item_type: 'billboard', bill_board: billboardId }),
-    });
-
-    const text = await response.text();
-    if (!response.ok) {
-      let err: any = {};
-      try { err = JSON.parse(text); } catch { err = { message: text }; }
-      throw new Error(err.message || err.detail || `Failed to add to cart: ${response.status}`);
+    try {
+      const res: any = await apiClient.post('/api/cart/producer/cart/', { 
+        item_type: 'billboard', 
+        bill_board: billboardId 
+      });
+      return { cart_item_id: res?.data?.cart_item_id || res?.cart_item_id || res?.data?.id };
+    } catch (error: any) {
+      const errorData = error.response?.data;
+      throw new Error(errorData?.message || errorData?.detail || `Failed to add to cart: ${error.response?.status}`);
     }
-
-    const data = JSON.parse(text);
-    return { cart_item_id: data?.data?.cart_item_id || data?.cart_item_id || data?.data?.id };
   },
 
   /**
    * Bulk add billboards to cart
    */
   async bulkAddBillboards(billboardIds: string[]): Promise<{ message: string; cart_item_ids: string[] }> {
-    const token = await getAuthToken();
-    if (!token) throw new Error('Not authenticated');
-
-    const response = await fetch(BILLBOARD_CART_ENDPOINTS.bulkAdd, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    try {
+      return await apiClient.post('/api/cart/producer/cart/bulk-add-billboard/', {
         item_type: 'billboard',
         billboards: billboardIds.map((id) => ({ bill_board: id })),
-      }),
-    });
-
-    const text = await response.text();
-    if (!response.ok) {
-      let err: any = {};
-      try { err = JSON.parse(text); } catch { err = { message: text }; }
-      throw new Error(err.message || `Bulk add failed: ${response.status}`);
+      });
+    } catch (error: any) {
+      const errorData = error.response?.data;
+      throw new Error(errorData?.message || `Bulk add failed: ${error.response?.status}`);
     }
-
-    return JSON.parse(text);
   },
 
   /**
@@ -474,9 +427,6 @@ export const cartAPI = {
    */
   async create(item: CartItemCreate): Promise<CartItem | null> {
     try {
-      const token = await getAuthToken();
-      if (!token) throw new Error('Not authenticated. Please log in first.');
-
       const itemType = item.item_type || (item.radio_id ? 'broadcast' : 'print');
       const mediaId = String(itemType === 'broadcast' ? item.radio_id : item.newspaper_id).trim();
 
@@ -491,23 +441,20 @@ export const cartAPI = {
       }
 
       // Step 1: Create
-      const createRes = await fetch(API_ENDPOINTS.cart.create, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ item_type: itemType, media: mediaId }),
-      });
-
-      const createText = await createRes.text();
-      if (!createRes.ok) {
-        let errorData: any;
-        try { errorData = JSON.parse(createText); } catch { errorData = { message: createText }; }
+      let createData: any;
+      try {
+        createData = await apiClient.post('/api/cart/producer/cart/', { 
+          item_type: itemType, 
+          media: mediaId 
+        });
+      } catch (error: any) {
+        const errorData = error.response?.data || {};
         if (errorData.media && Array.isArray(errorData.media)) {
           throw new Error(`Media validation failed: ${errorData.media[0]}`);
         }
-        throw new Error(errorData.message || `Failed to create cart item: ${createRes.status}`);
+        throw new Error(errorData.message || `Failed to create cart item: ${error.response?.status}`);
       }
 
-      const createData = JSON.parse(createText);
       const cartItemId = createData?.data?.cart_item_id || createData?.data?.id || createData?.cart_item_id;
       if (!cartItemId) throw new Error('No cart item ID returned from server');
 
@@ -524,11 +471,7 @@ export const cartAPI = {
       if (item.insertions && item.insertions > 0) updatePayload.insertions = item.insertions;
 
       if (Object.keys(updatePayload).length > 0) {
-        await fetch(API_ENDPOINTS.cart.update(cartItemId), {
-          method: 'PATCH',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(updatePayload),
-        });
+        await apiClient.patch(`/api/cart/producer/cart/${cartItemId}/`, updatePayload);
       }
 
       let pricing;
@@ -564,9 +507,6 @@ export const cartAPI = {
 
   async update(id: string | number, updates: CartItemUpdate): Promise<CartItem | null> {
     try {
-      const token = await getAuthToken();
-      if (!token) throw new Error('Not authenticated.');
-
       const payload: any = {};
       if (updates.ad_format !== undefined) payload.ad_format = String(updates.ad_format).trim();
       if (updates.ad_position !== undefined) payload.ad_position = String(updates.ad_position).trim();
@@ -575,42 +515,21 @@ export const cartAPI = {
       if (updates.ad_days !== undefined) payload.ad_days = updates.ad_days;
       if (updates.insertions !== undefined) payload.insertions = updates.insertions;
 
-      const response = await fetch(API_ENDPOINTS.cart.update(id), {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (response.ok) { const data = await response.json(); return data?.data || data; }
-      return null;
+      const res: any = await apiClient.patch(`/api/cart/producer/cart/${id}/`, payload);
+      return res?.data || res;
     } catch { return null; }
   },
 
   async delete(id: string | number): Promise<boolean> {
     if (!id) return false;
     try {
-      const token = await getAuthToken();
-      if (!token) throw new Error('Not authenticated.');
-
-      // Try billboard endpoint first, then media endpoint
-      let response = await fetch(BILLBOARD_CART_ENDPOINTS.getById(String(id)), {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-
-      if (response.ok || response.status === 204) return true;
-
-      // Fallback: try media cart endpoint
-      if (response.status === 404) {
-        response = await fetch(API_ENDPOINTS.cart.delete(id), {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
-        return response.ok || response.status === 204 || response.status === 404;
-      }
-
-      return false;
-    } catch { return false; }
+      await apiClient.delete(`/api/cart/producer/cart/${id}/`);
+      return true;
+    } catch (error: any) {
+        // If 404, it's already gone
+        if (error.response?.status === 404) return true;
+        return false;
+    }
   },
 
   async clear(): Promise<boolean> {

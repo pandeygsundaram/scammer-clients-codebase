@@ -3,17 +3,17 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
-import { NewsCard } from '@/components/newspaper/NewsCard';
-import { CompareBar } from '@/components/newspaper/CompareBar';
-import { CompareDrawer } from '@/components/newspaper/CompareDrawer';
-import { DetailsDrawer } from '@/components/newspaper/DetailsDrawer';
-import { CartDrawer } from '@/components/newspaper/CartDrawer';
-import { useCompare } from '@/contexts/CompareContext';
+import { NewsAgency, newsAgencyAPI } from '@/features/newspaper/api/newsAgency';
+import { NewsCard } from '@/features/newspaper/components/NewsCard';
+import { CompareBar } from '@/features/newspaper/components/CompareBar';
+import { CompareDrawer } from '@/features/newspaper/components/CompareDrawer';
+import { DetailsDrawer } from '@/features/newspaper/components/DetailsDrawer';
+import { CartDrawer } from '@/features/newspaper/components/CartDrawer';
+import { useNewspaperStore } from '@/features/newspaper/store/useNewspaperStore';
 import toast from 'react-hot-toast';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
-import { LayoutProvider } from '@/contexts/LayoutContext';
+import { LayoutProvider } from '@/store/useLayoutStore';
 import { cn } from '@/lib/utils';
 import { AlertCircle, Grid3x3, List, X, ChevronDown, LayoutGrid } from 'lucide-react';
 import { getAuthToken } from '@/lib/api/config';
@@ -75,7 +75,7 @@ const handleCloseSubmenu = () => {
   const [cartOpen, setCartOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
-  const { compareList } = useCompare();
+  const { compareList } = useNewspaperStore();
 
   // Available filter options
   const locationOptions: FilterOption[] = [

@@ -1,7 +1,22 @@
 // lib/api/config.ts - COMPLETE UPDATED VERSION WITH AGENCY PROFILE
 
-import { verify } from "crypto";
-import { subscribe } from "diagnostics_channel";
+import axios from "axios";
+import apiClient from "../api-client";
+import { 
+  getAuthToken, 
+  getAuthTokenSilent, 
+  clearAuthData, 
+  isAuthenticated, 
+  getAuthHeaderValue 
+} from "./auth-utils";
+
+export { 
+  getAuthToken, 
+  getAuthTokenSilent, 
+  clearAuthData, 
+  isAuthenticated, 
+  getAuthHeaderValue 
+};
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
 
@@ -288,282 +303,46 @@ export const API_ENDPOINTS = {
 // ============================================
 
 /**
- * Get authentication token from NextAuth session
- * This fetches the token from the server-side session via API endpoint
- */
-export async function getAuthToken(): Promise<string | null> {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  try {
-    // Fetch token from NextAuth API endpoint
-    const response = await fetch('/api/auth/get-token', {
-      method: 'GET',
-      credentials: 'include', // Include session cookie
-      cache: 'no-store', // Don't cache token requests
-    });
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        console.warn('⚠️ Not authenticated. Redirecting to login...');
-        // Check if already on auth page to prevent redirect loop
-        const currentPath = window.location.pathname;
-        const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
-
-        if (!isAuthPage) {
-          window.location.href = '/auth/login';
-        }
-      }
-      return null;
-    }
-
-    const data = await response.json();
-
-    if (data.token) {
-      console.log('✅ Auth token retrieved from session');
-      return data.token;
-    }
-
-    return null;
-  } catch (error) {
-    console.error('❌ Error fetching auth token:', error);
-    return null;
-  }
-}
-
-/**
- * Get authentication token without redirecting
- * Useful for checking auth status without forcing redirect
- */
-export async function getAuthTokenSilent(): Promise<string | null> {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    const response = await fetch('/api/auth/get-token', {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    });
-
-    if (!response.ok) return null;
-
-    const data = await response.json();
-    return data.token || null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Set authentication token (legacy - not needed with NextAuth)
- * Kept for backward compatibility but not used in new flow
- * @deprecated Use NextAuth session instead
- */
-export function setAuthToken(token: string): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem('cineartery_auth_token', token);
-  console.log('✅ Auth token set successfully (legacy method)');
-}
-
-/**
- * Get refresh token (legacy - not needed with NextAuth)
- * @deprecated Use NextAuth session instead
- */
-export function getRefreshToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('cineartery_refresh_token');
-}
-export function getAuthHeaderValue(token: string): string {
-  return `Token ${token}`; // <-- switch here if needed
-}
-/**
- * Set refresh token (legacy - not needed with NextAuth)
- * @deprecated Use NextAuth session instead
- */
-export function setRefreshToken(token: string): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem('cineartery_refresh_token', token);
-}
-
-/**
- * Save user profile data (legacy - not needed with NextAuth)
- * @deprecated Use NextAuth session instead
- */
-export function setUserProfile(profile: Record<string, unknown>): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem('cineartery_user_profile', JSON.stringify(profile));
-}
-
-/**
- * Get user profile data (legacy - not needed with NextAuth)
- * @deprecated Use NextAuth session instead
- */
-export function getUserProfile(): Record<string, unknown> | null {
-  if (typeof window === 'undefined') return null;
-
-  const profile = localStorage.getItem('cineartery_user_profile');
-  if (!profile) return null;
-
-  try {
-    return JSON.parse(profile);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Clear all auth data (logout)
- * This will redirect to NextAuth signOut
- */
-export function clearAuthData(): void {
-  if (typeof window === 'undefined') return;
-
-  // Clear legacy localStorage items
-  localStorage.removeItem('cineartery_auth_token');
-  localStorage.removeItem('cineartery_refresh_token');
-  localStorage.removeItem('cineartery_user_profile');
-  localStorage.removeItem('cineartery_user_data');
-
-  // Clear sessionStorage items
-  sessionStorage.removeItem('userAuthenticated');
-  sessionStorage.removeItem('isNewUser');
-
-  // Redirect to NextAuth signout
-  window.location.href = '/api/auth/signout';
-
-  console.log('🔒 Logging out via NextAuth...');
-}
-
-/**
- * Check if user is authenticated
- */
-export async function isAuthenticated(): Promise<boolean> {
-  const token = await getAuthTokenSilent();
-  return !!token;
-}
-
-// ============================================
-// API REQUEST HELPER
-// ============================================
-
-/**
- * Generic API request helper with NextAuth integration
+ * Generic API request helper using the centralized apiClient
  */
 export async function apiRequest<T>(
   url: string,
-  options: RequestInit = {}
+  options: any = {}
 ): Promise<T> {
-  const token = await getAuthToken();
-
-  if (!token) {
-    throw new Error('Not authenticated. Please login first.');
-  }
-
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-    ...options.headers,
-  };
-
+  const method = (options.method || 'GET').toLowerCase();
+  
   try {
-    console.log('📡 API Request:', options.method || 'GET', url);
-
-    // Log request body for POST/PATCH/PUT
-    if (options.body && (options.method === 'POST' || options.method === 'PATCH' || options.method === 'PUT')) {
-      console.log('📤 Request Body:', options.body);
-    }
-
-    const response = await fetch(url, {
+    console.log('📡 API Request (apiClient):', method.toUpperCase(), url);
+    
+    // apiClient already handles token injection and data unwrapping via interceptors
+    const data = await apiClient({
+      url,
+      method,
+      headers: options.headers,
+      data: options.body ? (typeof options.body === 'string' ? JSON.parse(options.body) : options.body) : undefined,
       ...options,
-      headers,
     });
+    
+    return data as T;
+  } catch (error: any) {
+    if (error.response) {
+      const response = error.response;
+      const errorData = response.data || {};
 
-    if (!response.ok) {
-      let errorData;
-      const contentType = response.headers.get('content-type');
-
-      if (contentType && contentType.includes('application/json')) {
-        errorData = await response.json();
-      } else {
-        const textError = await response.text();
-        errorData = { message: textError || 'Request failed' };
-      }
-
-      // LOG THE FULL ERROR RESPONSE
       console.error('❌ API Error Response:', {
         status: response.status,
-        statusText: response.statusText,
-        errorData: errorData,
         url: url,
+        errorData
       });
 
-      // Handle 401 Unauthorized
       if (response.status === 401) {
-        console.error('🔒 Unauthorized - session expired');
         clearAuthData();
         throw new Error('Session expired. Please login again.');
       }
 
-      // For 400 errors, parse and format validation errors
-      if (response.status === 400 && errorData) {
-        const validationErrors: string[] = [];
-
-        // Handle different error formats
-        if (errorData.errors && typeof errorData.errors === 'object') {
-          // Django REST Framework style: { "errors": { "field": ["error1", "error2"] } }
-          for (const [field, errors] of Object.entries(errorData.errors)) {
-            if (Array.isArray(errors)) {
-              validationErrors.push(`${field}: ${errors.join(', ')}`);
-            } else if (typeof errors === 'string') {
-              validationErrors.push(`${field}: ${errors}`);
-            }
-          }
-        } else if (typeof errorData === 'object' && !errorData.message && !errorData.detail) {
-          // Direct field errors: { "field": ["error1"] }
-          for (const [field, errors] of Object.entries(errorData)) {
-            if (field !== 'status' && field !== 'status_code') {
-              if (Array.isArray(errors)) {
-                validationErrors.push(`${field}: ${errors.join(', ')}`);
-              } else if (typeof errors === 'string') {
-                validationErrors.push(`${field}: ${errors}`);
-              }
-            }
-          }
-        }
-
-        if (validationErrors.length > 0) {
-          const errorMessage = `Validation Error: ${validationErrors.join('; ')}`;
-          console.error('❌ Formatted Error:', errorMessage);
-          throw new Error(errorMessage);
-        }
-      }
-
-      const errorMessage = errorData.message
-        || errorData.error
-        || errorData.detail
-        || (typeof errorData === 'string' ? errorData : null)
-        || `HTTP ${response.status}: ${response.statusText}`;
-
-      console.error('❌ API Error:', errorMessage);
-      throw new Error(errorMessage);
+      const msg = errorData.message || errorData.error || errorData.detail || 'Request failed';
+      throw new Error(msg);
     }
-
-    // Handle 204 No Content
-    if (response.status === 204) {
-      console.log('✅ API Success (No Content)');
-      return null as T;
-    }
-
-    const data = await response.json();
-    console.log('✅ API Success:', data);
-    return data;
-
-  } catch (error) {
-    console.error('💥 API Request Failed:', {
-      url,
-      error: error instanceof Error ? error.message : error
-    });
     throw error;
   }
 }
@@ -621,58 +400,26 @@ export interface CompareMediaResponse {
 
 export async function compareMedia(params: CompareMediaParams): Promise<CompareMediaResponse> {
   try {
-    const token = await getAuthToken();
-
-    if (!token) {
-      throw new Error('Not authenticated. Please login first.');
-    }
-
     if (!params.print_media || params.print_media.length < 2) {
       throw new Error('At least 2 newspapers are required for comparison');
     }
 
-    const queryParams = new URLSearchParams();
+    const queryParams: Record<string, string | string[]> = {
+      print_media: params.print_media
+    };
+    if (params.ad_format) queryParams.ad_format = params.ad_format;
+    if (params.position)  queryParams.position = params.position;
+    if (params.days)      queryParams.days = params.days;
 
-    params.print_media.forEach(id => {
-      queryParams.append('print_media', id);
+    return await apiClient.get(`${API_ENDPOINTS.compareMedia.compare}`, {
+      params: queryParams,
     });
 
-    if (params.ad_format) {
-      queryParams.append('ad_format', params.ad_format);
-    }
-
-    if (params.position) {
-      queryParams.append('position', params.position);
-    }
-
-    if (params.days) {
-      queryParams.append('days', params.days);
-    }
-
-    const url = `${API_ENDPOINTS.compareMedia.compare}?${queryParams.toString()}`;
-
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error('❌ Compare media error:', errorData);
-      throw new Error(
-        errorData.message || `Compare media failed: HTTP ${response.status}`
-      );
-    }
-
-    const data: CompareMediaResponse = await response.json();
-
-    return data;
-
-  } catch (error) {
+  } catch (error: any) {
     console.error('❌ Error comparing media:', error);
+    if (error.response) {
+      throw new Error(error.response.data?.message || 'Compare media failed');
+    }
     throw error;
   }
 }

@@ -6,8 +6,8 @@ import { usePathname } from 'next/navigation';
 import { Menu, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { useCart } from '@/contexts/CartContext';
-import { CartDrawer } from '@/components/newspaper/CartDrawer';
+import { useCartStore } from "@/store/useCartStore";
+import { CartDrawer } from '@/features/newspaper/components/CartDrawer';
 import {
   Home,
   Newspaper,
@@ -42,7 +42,8 @@ const pageItems = [
 export function MobileNav() {
   const [open, setOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const { cartCount } = useCart();
+  const { cartCount } = useCartStore();
+
   const pathname = usePathname();
 
   return (

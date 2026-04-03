@@ -1,6 +1,5 @@
 // lib/api/SEOProfiles/seoAgencyProfile.ts
-
-import { API_BASE_URL, getAuthToken } from "../config";
+import apiClient from "../api-client";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -36,10 +35,6 @@ export interface SEOProfilePayload {
   image?: File | null;
 }
 
-// ── Endpoint ──────────────────────────────────────────────────────────────────
-
-const SEO_PROFILE_URL = `${API_BASE_URL}/api/seo/producer/agency-profile/`;
-
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const seoAgencyProfileAPI = {
@@ -47,64 +42,36 @@ export const seoAgencyProfileAPI = {
   // ── GET profile ──────────────────────────────────────────────────────────────
   getProfile: async function (): Promise<SEOAgencyProfile | null> {
     try {
-      const token = await getAuthToken();
-      if (!token) throw new Error("Authentication required. Please log in again.");
-
-      console.log(`📍 Fetching SEO agency profile: ${SEO_PROFILE_URL}`);
-
-      const response = await fetch(SEO_PROFILE_URL, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        cache: "no-store",
-      });
-
-      console.log(`📡 SEO Agency Profile API status: ${response.status}`);
-
-      if (response.status === 401) {
-        throw new Error("Authentication failed. Please log in again.");
-      }
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        console.log("📍 SEO Profile error response:", errorData);
-
-        // No profile yet — same handling as newspaper agencyProfile
-        if (
-          response.status === 400 ||
-          errorData?.errors?.agency?.[0] === "No agency found for this user"
-        ) {
-          console.log("ℹ️ No SEO agency profile exists yet — new user");
-          return null;
-        }
-
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result: SEOAgencyProfileResponse = await response.json();
-      console.log("📍 SEO Profile raw response:", result);
-
-      if (result.data && result.data.id) {
-        console.log(`✅ SEO profile loaded — Name: "${result.data.name}"`);
-        return result.data;
+      const res = await apiClient.get('/api/seo/producer/agency-profile/') as any;
+      const json = res.data || res;
+      
+      if (json.data && json.data.id) {
+        return json.data;
       }
 
       // Handle array-wrapped response (some DRF views)
-      const dataAsAny = result.data as any;
+      const dataAsAny = json.data as any;
       if (Array.isArray(dataAsAny) && dataAsAny.length > 0 && dataAsAny[0].id) {
         return dataAsAny[0] as SEOAgencyProfile;
       }
 
-      console.log("ℹ️ No profile data in response — treating as new user");
       return null;
-    } catch (error) {
+    } catch (error: any) {
       console.error("❌ Error fetching SEO agency profile:", error);
-      if (error instanceof Error && error.message.includes("Authentication")) {
-        throw error;
+      
+      const errorData = error.response?.data || {};
+      // No profile yet — same handling as newspaper agencyProfile
+      if (
+        error.response?.status === 400 ||
+        errorData?.errors?.agency?.[0] === "No agency found for this user"
+      ) {
+        return null;
       }
-      // Same as newspaper: treat fetch errors as "no profile" → setup wizard shows
+      
+      if (error.response?.status === 401) {
+        throw new Error("Authentication failed. Please log in again.");
+      }
+      
       return null;
     }
   },
@@ -112,10 +79,6 @@ export const seoAgencyProfileAPI = {
   // ── CREATE / UPDATE — POST to same endpoint (mirrors newspaper updateProfile) ─
   saveProfile: async function (payload: SEOProfilePayload): Promise<SEOAgencyProfile> {
     try {
-      const token = await getAuthToken();
-      if (!token) throw new Error("Authentication required. Please log in again.");
-
-      // FormData so optional image upload works — same as newspaper
       const fd = new FormData();
 
       if (payload.name         !== undefined) fd.append("name",         payload.name);
@@ -129,28 +92,15 @@ export const seoAgencyProfileAPI = {
         fd.append("tags", JSON.stringify(payload.tags));
       }
 
-      console.log("📤 Saving SEO agency profile:", payload);
+      const res = await apiClient.post('/api/seo/producer/agency-profile/', fd) as any;
+      const json = res.data || res;
 
-      const response = await fetch(SEO_PROFILE_URL, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` }, // No Content-Type — browser sets multipart boundary
-        body: fd,
-      });
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        console.error("❌ SEO profile save error:", err);
-        throw new Error(err?.message || err?.detail || `HTTP ${response.status}`);
-      }
-
-      const result: SEOAgencyProfileResponse = await response.json();
-      console.log("✅ SEO profile saved:", result);
-
-      if (result.data) return result.data;
+      if (json.data) return json.data;
       throw new Error("No data returned from API");
-    } catch (error) {
+    } catch (error: any) {
       console.error("❌ Error saving SEO agency profile:", error);
-      throw error;
+      const err = error.response?.data || {};
+      throw new Error(err?.message || err?.detail || `Error: ${error.message}`);
     }
   },
 

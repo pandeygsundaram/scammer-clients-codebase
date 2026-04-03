@@ -3,18 +3,18 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
-import { NewsCard } from '@/components/newspaper/NewsCard';
-import { CompareBar } from '@/components/newspaper/CompareBar';
-import { CompareDrawer } from '@/components/newspaper/CompareDrawer';
-import { DetailsDrawer } from '@/components/newspaper/DetailsDrawer';
-import { CartDrawer } from '@/components/newspaper/CartDrawer';
-import { useCompare } from '@/contexts/CompareContext';
-import { useCart } from '@/contexts/CartContext';
+import { NewsAgency, newsAgencyAPI } from '@/features/newspaper/api/newsAgency';
+import { NewsCard } from '@/features/newspaper/components/NewsCard';
+import { CompareBar } from '@/features/newspaper/components/CompareBar';
+import { CompareDrawer } from '@/features/newspaper/components/CompareDrawer';
+import { DetailsDrawer } from '@/features/newspaper/components/DetailsDrawer';
+import { CartDrawer } from '@/features/newspaper/components/CartDrawer';
+import { useNewspaperStore } from '@/features/newspaper/store/useNewspaperStore';
+import { useCartStore } from '@/store/useCartStore';
 import toast from 'react-hot-toast';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
-import { LayoutProvider } from '@/contexts/LayoutContext';
+import { LayoutProvider } from '@/store/useLayoutStore';
 import { cn } from '@/lib/utils';
 import { AlertCircle } from 'lucide-react';
 
@@ -44,7 +44,7 @@ function MagazinePageContent({ userName, userEmail }: MagazinePageClientProps) {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [submenuOpen, setSubmenuOpen] = useState(false);
 
-  const { compareList } = useCompare();
+  const { compareList } = useNewspaperStore();
 
   useEffect(() => {
     loadNewspapers();

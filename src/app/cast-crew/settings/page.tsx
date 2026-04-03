@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings } from "@/components/cast-crew/components/Settings/Settings";
+import { Settings } from "@/features/cast-crew/components/Settings/Settings";
 import { userProfileAPI } from "@/lib/api/userProfile";
 import { getAuthToken } from "@/lib/api/config";
 import { useState, useEffect } from "react";
@@ -48,14 +48,9 @@ export default function CastCrewSettingsPage() {
 
     const checkAndRedirect = async () => {
       try {
-        const token = await getAuthToken();
-        if (!token) {
-          setShouldShowSettings(true);
-          return;
-        }
-
-        const response = await userProfileAPI.getProfile(token);
+        const response = await userProfileAPI.getProfile();
         const profile = response?.data;
+
 
         // Stage 1: No department → onboarding incomplete, show settings
         const hasDepartment = !!(profile?.department?.id);

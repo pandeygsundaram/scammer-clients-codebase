@@ -1,8 +1,4 @@
-import { getAuthToken } from "@/lib/api/config";
-
-// No hardcoded fallback URL — config.ts validates and exports API_BASE_URL
-// If NEXT_PUBLIC_DJANGO_BASE_URL is not set, config.ts throws at startup
-import { API_BASE_URL } from "@/lib/api/config";
+import apiClient from "../api-client";
 
 export interface SubDepartment {
   id: string;
@@ -43,43 +39,20 @@ export interface DepartmentResponseLegacy {
 }
 
 export const departmentAPI = {
-  // Uses getAuthToken() from config.ts which fetches from NextAuth session
-  // Falls back to the passed token for Redux thunk callers that already have it
-  getDepartments: async (token?: string): Promise<DepartmentResponse> => {
+  getDepartments: async (): Promise<DepartmentResponse> => {
     try {
-      // Prefer explicitly passed token, otherwise fetch from NextAuth session
-      const authToken = token || (await getAuthToken());
-
-      if (!authToken) {
-        throw new Error("Not authenticated. Please login first.");
-      }
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/department-list?paginate=false`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${authToken}`,
-          },
-          cache: "no-store",
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return response.json();
+      return await apiClient.get('/api/department-list/', {
+        params: { paginate: false }
+      });
     } catch (error) {
       console.error("Error fetching departments:", error);
       throw error;
     }
   },
 
-  getActiveDepartments: async (token?: string): Promise<Department[]> => {
+  getActiveDepartments: async (): Promise<Department[]> => {
     try {
-      const response = await departmentAPI.getDepartments(token);
+      const response = await departmentAPI.getDepartments();
 
       if (response.status_code === 200 && response.data?.results) {
         return response.data.results.filter((dept) => dept.is_active);
@@ -92,12 +65,9 @@ export const departmentAPI = {
     }
   },
 
-  getDepartmentById: async (
-    departmentId: string,
-    token?: string,
-  ): Promise<Department | null> => {
+  getDepartmentById: async (departmentId: string): Promise<Department | null> => {
     try {
-      const departments = await departmentAPI.getActiveDepartments(token);
+      const departments = await departmentAPI.getActiveDepartments();
       return departments.find((dept) => dept.id === departmentId) || null;
     } catch (error) {
       console.error("Error fetching department by ID:", error);
@@ -105,15 +75,9 @@ export const departmentAPI = {
     }
   },
 
-  getSubDepartments: async (
-    departmentId: string,
-    token?: string,
-  ): Promise<SubDepartment[]> => {
+  getSubDepartments: async (departmentId: string): Promise<SubDepartment[]> => {
     try {
-      const department = await departmentAPI.getDepartmentById(
-        departmentId,
-        token,
-      );
+      const department = await departmentAPI.getDepartmentById(departmentId);
       return department?.sub_departments || [];
     } catch (error) {
       console.error("Error fetching sub-departments:", error);

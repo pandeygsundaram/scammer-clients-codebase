@@ -1,6 +1,4 @@
-// lib/api/transit-media.ts
-
-import { API_BASE_URL, getAuthToken } from './config';
+import apiClient from "../api-client";
 
 // ============================================
 // TYPE DEFINITIONS
@@ -119,15 +117,6 @@ export interface TransitMediaDetailsResponse {
 }
 
 // ============================================
-// API ENDPOINTS
-// ============================================
-
-const TRANSIT_MEDIA_ENDPOINTS = {
-  listing: `${API_BASE_URL}/api/transit-mode/producer/transit-listing/`,
-  details: (id: string) => `${API_BASE_URL}/api/transit-mode/producer/transit/${id}/`,
-};
-
-// ============================================
 // API FUNCTIONS
 // ============================================
 
@@ -137,40 +126,8 @@ const TRANSIT_MEDIA_ENDPOINTS = {
  */
 export async function getTransitMediaListing(): Promise<TransitMediaCategory[]> {
   try {
-    // ✅ FIXED: Await the async getAuthToken() function
-    const token = await getAuthToken();
-    
-    if (!token) {
-      throw new Error('Authentication required. Please login.');
-    }
-
-    console.log('🚀 Fetching transit media listing...');
-    
-    const response = await fetch(TRANSIT_MEDIA_ENDPOINTS.listing, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('❌ Transit media listing error:', {
-        status: response.status,
-        statusText: response.statusText,
-        body: errorText,
-      });
-      
-      if (response.status === 401) {
-        throw new Error('Session expired. Please login again.');
-      }
-      
-      throw new Error(`Failed to fetch transit media: ${response.statusText}`);
-    }
-
-    const data = await response.json();
+    const res = await apiClient.get('/api/transit-mode/producer/transit-listing/') as any;
+    const data = res.data || res;
     
     // Handle different response formats
     let categories: TransitMediaCategory[] = [];
@@ -181,18 +138,9 @@ export async function getTransitMediaListing(): Promise<TransitMediaCategory[]> 
       categories = data.data;
     } else if (data.results && Array.isArray(data.results)) {
       categories = data.results;
-    } else {
-      console.warn('⚠️ Unexpected response format:', data);
-      categories = [];
     }
-
-    console.log('✅ Transit media listing loaded:', {
-      categoriesCount: categories.length,
-      totalVehicles: categories.reduce((sum, cat) => sum + cat.results_count, 0),
-    });
-
+    
     return categories;
-
   } catch (error) {
     console.error('❌ Error fetching transit media listing:', error);
     throw error;
@@ -214,83 +162,13 @@ export async function getTransitMediaDetails(
   }
 ): Promise<TransitMediaDetailsResponse> {
   try {
-    // ✅ FIXED: Await the async getAuthToken() function
-    const token = await getAuthToken();
-    
-    if (!token) {
-      throw new Error('Authentication required. Please login.');
-    }
-
-    // Validate parameters
-    if (!id) {
-      throw new Error('Vehicle ID is required');
-    }
-
-    if (!params.ad_format) {
-      throw new Error('Ad format is required');
-    }
-
-    if (params.duration < 1) {
-      throw new Error('Duration must be at least 1 day');
-    }
-
-    if (params.no_of_vehicles < 1) {
-      throw new Error('Number of vehicles must be at least 1');
-    }
-
-    // Build query string
-    const queryParams = new URLSearchParams({
-      duration: params.duration.toString(),
-      no_of_vehicles: params.no_of_vehicles.toString(),
-      ad_format: params.ad_format,
-    });
-
-    const url = `${TRANSIT_MEDIA_ENDPOINTS.details(id)}?${queryParams.toString()}`;
-
-    console.log('🚀 Fetching transit media details:', {
-      id,
-      params,
-      url,
-    });
-
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('❌ Transit media details error:', {
-        status: response.status,
-        statusText: response.statusText,
-        body: errorText,
-      });
-      
-      if (response.status === 401) {
-        throw new Error('Session expired. Please login again.');
+    return await apiClient.get(`/api/transit-mode/producer/transit/${id}/`, {
+      params: {
+        duration: params.duration,
+        no_of_vehicles: params.no_of_vehicles,
+        ad_format: params.ad_format
       }
-      
-      if (response.status === 404) {
-        throw new Error('Vehicle not found');
-      }
-      
-      throw new Error(`Failed to fetch vehicle details: ${response.statusText}`);
-    }
-
-    const data: TransitMediaDetailsResponse = await response.json();
-
-    console.log('✅ Transit media details loaded:', {
-      vehicleId: id,
-      vehicleName: data.data.ad_details.name,
-      totalCost: data.data.total,
     });
-
-    return data;
-
   } catch (error) {
     console.error('❌ Error fetching transit media details:', error);
     throw error;

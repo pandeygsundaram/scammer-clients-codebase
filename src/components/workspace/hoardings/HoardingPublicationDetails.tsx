@@ -6,8 +6,9 @@ import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Save, X, Loader2, Building2, MapPin, Globe, Calendar } from "lucide-react";
 import { hoardingAgencyProfileAPI } from "@/lib/api/PublicationProfiles/hoardingAgencyProfile";
-import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
+import { hoardingAPI } from "@/lib/api/hoarding";
 import toast from "react-hot-toast";
+
 
 export interface HoardingPublicationDetailsData {
   agencyName: string;
@@ -58,19 +59,8 @@ export function HoardingPublicationDetails({
   const loadCities = async () => {
     try {
       setCitiesLoading(true);
-      const token = await getAuthToken();
-      const response = await fetch(`${API_ENDPOINTS.locations.cities}?paginate=False`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      let list: City[] = [];
-      if (data?.data?.results && Array.isArray(data.data.results)) list = data.data.results;
-      else if (data?.results && Array.isArray(data.results)) list = data.results;
-      else if (Array.isArray(data?.data)) list = data.data;
-      else if (Array.isArray(data)) list = data;
-      setCities(list);
+      const list = await hoardingAPI.getCities();
+      setCities(list as City[]);
     } catch (error: any) {
       console.error("Failed to load cities:", error);
       setCities([]);
@@ -80,24 +70,14 @@ export function HoardingPublicationDetails({
   const loadStates = async () => {
     try {
       setStatesLoading(true);
-      const token = await getAuthToken();
-      const response = await fetch(`${API_ENDPOINTS.locations.states}?paginate=False`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      let list: State[] = [];
-      if (data?.data?.results && Array.isArray(data.data.results)) list = data.data.results;
-      else if (data?.results && Array.isArray(data.results)) list = data.results;
-      else if (Array.isArray(data?.data)) list = data.data;
-      else if (Array.isArray(data)) list = data;
-      setStates(list);
+      const list = await hoardingAPI.getStates();
+      setStates(list as State[]);
     } catch (error: any) {
       console.error("Failed to load states:", error);
       setStates([]);
     } finally { setStatesLoading(false); }
   };
+
 
   useEffect(() => {
     if (initialData) setFormData(initialData);

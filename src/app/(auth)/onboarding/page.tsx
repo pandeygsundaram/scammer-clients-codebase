@@ -17,7 +17,7 @@ import {
   Users, Clapperboard, Camera, Megaphone, Network, ShoppingBag,
   Film, ArrowLeft, ArrowRight, Check, AlertCircle,
 } from "lucide-react";
-import cineArteryLogo from "@/public/logo.png";
+import cineArteryLogo from "../../../../public/logo.png";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -73,7 +73,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { data: session, status, update: updateSession } = useSession();
   const store = useOnboardingStore();
-  const accessToken = (session as any)?.accessToken ?? localStorage.getItem("cineartery_auth_token");
+
 
   // Queries
   const { data: accountTypes = [], isLoading: isLoadingTypes } = useQuery({
@@ -97,10 +97,11 @@ export default function OnboardingPage() {
   const { data: departments = [], isLoading: isLoadingDepts } = useQuery({
     queryKey: ["departments"],
     queryFn: async () => {
-      const depts = await departmentAPI.getActiveDepartments(accessToken!);
+      const depts = await departmentAPI.getActiveDepartments();
       return [...depts].sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0));
     },
-    enabled: !!accessToken && CATEGORY_CONFIG[store.selectedAccountType?.name || ""]?.isCastCrew,
+    enabled: status === "authenticated" && CATEGORY_CONFIG[store.selectedAccountType?.name || ""]?.isCastCrew,
+
   });
 
   // Mutation
@@ -112,11 +113,12 @@ export default function OnboardingPage() {
       if (isCastCrew) {
         const [departmentId, subDepartmentId] = selectedSubCategories[0]?.split("::") ?? [];
         if (!departmentId || !subDepartmentId) throw new Error("Please select both department and role");
-        await userProfileAPI.updateCastCrewProfile(accessToken!, selectedAccountType!.id, departmentId, subDepartmentId, otherSubDepartmentValue || undefined);
+        await userProfileAPI.updateCastCrewProfile(selectedAccountType!.id, departmentId, subDepartmentId, otherSubDepartmentValue || undefined);
       } else {
-        await userProfileAPI.updateAccountServices(accessToken!, [selectedAccountType!.id], selectedSubCategories);
+        await userProfileAPI.updateAccountServices([selectedAccountType!.id], selectedSubCategories);
       }
-      return await userProfileAPI.getProfile(accessToken!).catch(() => null);
+      return await userProfileAPI.getProfile().catch(() => null);
+
     },
     onSuccess: async (updatedProfile) => {
       if (updateSession) {
@@ -189,7 +191,23 @@ export default function OnboardingPage() {
   const canConfirm = store.selectedSubCategories.length > 0
     && (!selectedSubIsOther || store.otherSubDepartmentValue.trim().length > 0);
 
+  const selectedNames = useMemo(() => {
+    if (selectedCategory?.isCastCrew) {
+      if (store.selectedSubCategories.length === 0) return [];
+      const [_, subId] = store.selectedSubCategories[0].split("::");
+      const sub = currentDepartment?.sub_departments.find((s) => s.id === subId);
+      return sub ? [sub.name] : [];
+    }
+    return store.selectedSubCategories
+      .map((id) => mappedServices.find((s) => s.id === id)?.name)
+      .filter(Boolean) as string[];
+  }, [store.selectedSubCategories, selectedCategory, currentDepartment, mappedServices]);
+
   const progress = ((store.step + 1) / 4) * 100;
+
+  const handleCategorySelect = (at: AccountType) => {
+    store.selectAccountType(at);
+  };
 
   // Effects
   useEffect(() => {
@@ -223,7 +241,7 @@ export default function OnboardingPage() {
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
       {/* Top nav (steps 2+) */}
-      {step > 0 && (
+      {store.step > 0 && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -233,7 +251,7 @@ export default function OnboardingPage() {
             {store.step > 1 && (
               <div className="flex-1">
                 <button
-                   onClick={() => store.goBack()}
+                  onClick={() => store.goBack()}
                   className="group flex items-center gap-2 sm:gap-4 focus:outline-none min-h-[44px]"
                 >
                   <div className="flex items-center gap-1.5 sm:gap-2.5">
@@ -501,7 +519,7 @@ export default function OnboardingPage() {
                       <div
                         className={cn(
                           "flex flex-col gap-2 pt-6 sm:pt-8 pb-2 transition-all duration-500",
-                          !selectedDepartmentId ? "opacity-30 pointer-events-none" : "opacity-100",
+                          !store.selectedDepartmentId ? "opacity-30 pointer-events-none" : "opacity-100",
                         )}
                       >
                         <div className="relative">

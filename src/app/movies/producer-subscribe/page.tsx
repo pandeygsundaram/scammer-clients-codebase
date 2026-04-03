@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth/authConfig";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
-import ProjectSubscribe from "@/components/movies/ProjectSubscribe";
+import ProjectSubscribe from "@/features/movies/components/ProjectSubscribe";
 
 export default async function ProducerSubscribe({
   searchParams,

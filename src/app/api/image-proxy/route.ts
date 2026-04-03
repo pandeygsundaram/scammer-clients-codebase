@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import axios from "axios";
 
 export async function GET(req: NextRequest) {
   const imageUrl = req.nextUrl.searchParams.get("url");
@@ -13,26 +14,24 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const imageRes = await fetch(imageUrl, {
+    const response = await axios.get(imageUrl, {
       headers: {
         "User-Agent": "NextImageProxy",
       },
-      cache: "force-cache",
+      responseType: 'arraybuffer',
+      timeout: 10000,
     });
 
-    if (!imageRes.ok) {
-      return new Response("Failed to fetch image", { status: 404 });
-    }
+    const contentType = response.headers["content-type"] || "image/jpeg";
 
-    const contentType = imageRes.headers.get("content-type") || "image/jpeg";
-
-    return new Response(imageRes.body, {
+    return new Response(response.data, {
       headers: {
         "Content-Type": contentType,
         "Cache-Control": "public, max-age=86400",
       },
     });
-  } catch {
+  } catch (error: any) {
+    console.error("Image proxy error:", error.message);
     return new Response("Error fetching image", { status: 500 });
   }
 }

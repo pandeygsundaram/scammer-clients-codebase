@@ -1,90 +1,42 @@
-// lib/movies/moviesServer.ts
-
-"use server";
+'use server';
 
 import { DJANGO_MOVIES } from "../apiRoutes";
+import serverApiClient from '../server-api-client';
 
-/**
- * Helper to safely parse JSON response
- */
-async function safeJsonParse(res: Response) {
-  const text = await res.text();
-  if (!text || text.trim() === "") {
-    return null;
-  }
+export async function getMovies(productionHouseId: string, token?: string) {
   try {
-    return JSON.parse(text);
-  } catch {
-    console.error("Failed to parse JSON:", text);
-    throw new Error("Invalid JSON response from server");
+    return await serverApiClient.get(
+      `/movies/list/?production_house_id=${encodeURIComponent(productionHouseId)}`
+    );
+  } catch (error: any) {
+    console.error("Failed to fetch movies:", error.response?.data || error.message);
+    throw new Error(`Failed to fetch movies: ${error.message}`);
   }
-}
-
-export async function getMovies(productionHouseId: string, token: string) {
-  const prodId = productionHouseId;
-  const res = await fetch(
-    `${process.env.DJANGO_BASE_URL || "http://localhost:8080"}/api/movies/list/?production_house_id=${encodeURIComponent(prodId)}`,
-    {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    },
-  );
-  if (!res.ok) throw new Error(`Failed to fetch movies: ${res.status}`);
-  return res.json();
 }
 
 export async function createMovie({
   title,
   image,
-  token,
 }: {
   title: string;
   image: string;
-  token: string;
+  token?: string; // Kept for backward compatibility but not used
 }) {
-  const url = DJANGO_MOVIES.create();
   const body = { title, display_picture: image };
 
-  console.log("Creating movie with:", {
-    url,
-    body,
-    token: token?.substring(0, 20) + "...",
-  });
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-  });
-
-  const responseText = await res.text();
-  console.log("Django response:", { status: res.status, body: responseText });
-
-  if (!res.ok)
-    throw new Error(`Failed to create movie: ${res.status} - ${responseText}`);
-  return JSON.parse(responseText);
+  try {
+    return await serverApiClient.post(DJANGO_MOVIES.create(), body);
+  } catch (error: any) {
+    console.error("Failed to create movie:", error.response?.data || error.message);
+    throw new Error(`Failed to create movie: ${error.message}`);
+  }
 }
 
-export async function getMovieById(id: string, token: string) {
+export async function getMovieById(id: string, token?: string) {
   try {
-    const res = await fetch(DJANGO_MOVIES.getById(id), {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    console.log("RES", res);
-    if (!res.ok) {
-      const error = await res.text();
-      console.error(`Failed to fetch movie: ${res.status} - ${error}`);
-      throw new Error(`Failed to fetch movie: ${res.status}`);
-    }
-    const data = await safeJsonParse(res);
-    console.log("getMovieById raw response:", data);
-    return data;
-  } catch (error) {
-    console.error("Error fetching movie by id:", error);
+    return await serverApiClient.get(DJANGO_MOVIES.getById(id));
+  } catch (error: any) {
+    console.error("Error fetching movie by id:", error.response?.data || error.message);
     throw error;
   }
 }
@@ -92,44 +44,25 @@ export async function getMovieById(id: string, token: string) {
 export async function editMovie({
   id,
   updates,
-  token,
 }: {
   id: string;
   updates: Record<string, string | number | boolean | null>;
-  token: string;
+  token?: string;
 }) {
-  const url = DJANGO_MOVIES.edit(id);
-  console.log("Editing movie with:", {
-    url,
-    updates,
-    token: token?.substring(0, 20) + "...",
-  });
-
-  const res = await fetch(url, {
-    method: "PUT",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(updates),
-  });
-
-  const responseText = await res.text();
-  console.log("Django edit response:", {
-    status: res.status,
-    body: responseText,
-  });
-
-  if (!res.ok)
-    throw new Error(`Failed to edit movie: ${res.status} - ${responseText}`);
-  return JSON.parse(responseText);
+  try {
+    return await serverApiClient.put(DJANGO_MOVIES.edit(id), updates);
+  } catch (error: any) {
+    console.error("Failed to edit movie:", error.response?.data || error.message);
+    throw new Error(`Failed to edit movie: ${error.message}`);
+  }
 }
 
-export async function deleteMovie(id: string, token: string) {
-  const res = await fetch(DJANGO_MOVIES.delete(id), {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error(`Failed to delete movie: ${res.status}`);
-  return { success: res.status === 204 };
+export async function deleteMovie(id: string, token?: string) {
+  try {
+    await serverApiClient.delete(DJANGO_MOVIES.delete(id));
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to delete movie:", error.response?.data || error.message);
+    throw new Error(`Failed to delete movie: ${error.message}`);
+  }
 }

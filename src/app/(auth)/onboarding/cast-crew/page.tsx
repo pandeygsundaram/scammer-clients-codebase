@@ -68,19 +68,16 @@ export default function CastCrewPage() {
     setIsSaving(true);
 
     try {
-      const token = localStorage.getItem("cineartery_auth_token");
-      if (!token) throw new Error("Authentication required. Please log in again.");
-
       // 1. Save to backend
       const res: any = await userProfileAPI.updateCastCrewProfile(
-        token,
         castCrewAccountTypeId,
         selectedDepartment,
         selectedSubDepartment,
       );
 
       // 2. Fetch updated profile
-      const updatedProfile = await userProfileAPI.getProfile(token);
+      const updatedProfile = await userProfileAPI.getProfile();
+
 
       // 3. Update session — onboardingComplete: true clears isNewUser in JWT
       if (updateSession) {

@@ -2,13 +2,13 @@
 'use client';
 
 import { useState } from 'react';
-import { RadioSidebar } from '@/components/radio/RadioSidebar';
-import { RadioTopBar } from '@/components/radio/RadioTopBar';
-import { CreateAdsTab } from '@/components/radio/CreateAdsTab';
-import { TimeSlotsTab } from '@/components/radio/TimeSlotsTab';
-import { LivePreviewTab } from '@/components/radio/LivePreviewTab';
-import { DayWiseRatesTab } from '@/components/radio/DayWiseRatesTab';
-import { ListOfAdsTab } from '@/components/radio/ListOfAdsTab';
+import { RadioSidebar } from '@/features/radio/components/RadioSidebar';
+import { RadioTopBar } from '@/features/radio/components/RadioTopBar';
+import { CreateAdsTab } from '@/features/radio/components/CreateAdsTab';
+import { TimeSlotsTab } from '@/features/radio/components/TimeSlotsTab';
+import { LivePreviewTab } from '@/features/radio/components/LivePreviewTab';
+import { DayWiseRatesTab } from '@/features/radio/components/DayWiseRatesTab';
+import { ListOfAdsTab } from '@/features/radio/components/ListOfAdsTab';
 import { List, Settings as SettingsIcon, Eye } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 

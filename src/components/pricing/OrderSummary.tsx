@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { listSubscriptionPlansAPI, PlanDataById } from "@/lib/api/listSubscriptionPlans";
 import { loadRazorpay } from "@/lib/scripts/razorPay";
-import { ErrorAlert } from "../auditions/components/Shared";
+import { ErrorAlert } from "@/features/audition/components/Shared";
 import { ProcessingScreen } from "../payment/ProcessingScreen";
 import { SuccessScreen } from "../payment/SuccessScreen";
 import { FailureScreen } from "../payment/FailureScreen";

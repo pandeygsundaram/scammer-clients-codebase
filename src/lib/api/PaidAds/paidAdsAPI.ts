@@ -1,9 +1,5 @@
 // lib/api/PaidAds/paidAdsAPI.ts
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ─────────────────────────────────────────────────────────────────────────────
-
-import { API_BASE_URL, getAuthToken } from "@/lib/api/config";
+import apiClient from "@/lib/api-client";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -94,47 +90,37 @@ interface PaginatedEnvelope<T> {
   };
 }
 
-// ── Auth header — always await getAuthToken() ─────────────────────────────────
-
-async function authHeaders(): Promise<Record<string, string>> {
-  const token = await getAuthToken();
-  if (!token) throw new Error("Authentication required. Please log in again.");
-  return { Authorization: `Bearer ${token}` };
-}
-
-const BASE = `${API_BASE_URL}/api/paid-ads`;
-
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const paidAdsAPI = {
 
   // ── Metrics — real endpoint ──────────────────────────────────────────────────
   async getMetrics(): Promise<PaidAdsMetric[]> {
-    const headers = await authHeaders();
-    const res = await fetch(`${BASE}/paid-ad-metrics/?paginate=False`, {
-      headers: { ...headers, "Content-Type": "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error(`Failed to fetch metrics: ${res.status}`);
-    const json: PaginatedEnvelope<PaidAdsMetric> = await res.json();
-    return json.data?.results ?? [];
+    try {
+      const res = await apiClient.get('/api/paid-ads/paid-ad-metrics/', {
+        params: { paginate: 'False' }
+      }) as any;
+      const data = res.data || res;
+      return data?.results || [];
+    } catch (error) {
+      console.error('❌ Error fetching metrics:', error);
+      throw error;
+    }
   },
 
   // ── List all paid ads ────────────────────────────────────────────────────────
   async list(): Promise<PaidAd[]> {
-    const headers = await authHeaders();
-    const res = await fetch(`${BASE}/paid-ads/`, {
-      headers: { ...headers, "Content-Type": "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error(`Failed to fetch paid ads: ${res.status}`);
-    const json: PaginatedEnvelope<PaidAd> = await res.json();
-    return json.data?.results ?? [];
+    try {
+      const res = await apiClient.get('/api/paid-ads/paid-ads/') as any;
+      const data = res.data || res;
+      return data?.results || [];
+    } catch (error) {
+      console.error('❌ Error fetching paid ads:', error);
+      throw error;
+    }
   },
 
-  // ── Derive unique categories from existing ads ────────────────────────────────
-  // The backend has no separate /paid-ad-categories/ route.
-  // We expose a helper that returns distinct values seen in the ads list.
+  // ── Helpers for lookups derived from existing ads ─────────────────────────────
   async getCategories(): Promise<LookupItem[]> {
     try {
       const ads = await this.list();
@@ -146,7 +132,6 @@ export const paidAdsAPI = {
     }
   },
 
-  // ── Derive unique platforms from existing ads ─────────────────────────────────
   async getPlatforms(): Promise<LookupItem[]> {
     try {
       const ads = await this.list();
@@ -158,7 +143,6 @@ export const paidAdsAPI = {
     }
   },
 
-  // ── Derive unique ad formats from existing ads ────────────────────────────────
   async getAdFormats(): Promise<LookupItem[]> {
     try {
       const ads = await this.list();
@@ -172,22 +156,20 @@ export const paidAdsAPI = {
 
   // ── Get single paid ad ────────────────────────────────────────────────────────
   async getById(id: string): Promise<PaidAd | null> {
-    const headers = await authHeaders();
-    const res = await fetch(`${BASE}/paid-ads/${id}/`, {
-      headers: { ...headers, "Content-Type": "application/json" },
-      cache: "no-store",
-    });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`Failed to fetch paid ad: ${res.status}`);
-    const json: ApiEnvelope<PaidAd> = await res.json();
-    return json.data;
+    try {
+      const res = await apiClient.get(`/api/paid-ads/paid-ads/${id}/`) as any;
+      const data = res.data || res;
+      return data;
+    } catch (error: any) {
+      if (error.response?.status === 404) return null;
+      console.error(`❌ Error fetching paid ad ${id}:`, error);
+      throw error;
+    }
   },
 
-  // ── Create paid ad ────────────────────────────────────────────────────────────
+  // ── Create paid ad (FormData) ─────────────────────────────────────────────────
   async create(payload: CreatePaidAdPayload): Promise<PaidAd> {
-    const headers = await authHeaders();
     const fd = new FormData();
-
     fd.append("category",               payload.category);
     fd.append("platform",               payload.platform);
     fd.append("ad_format",              payload.ad_format);
@@ -210,25 +192,12 @@ export const paidAdsAPI = {
       });
     });
 
-    // No Content-Type header — browser sets multipart boundary automatically
-    const res = await fetch(`${BASE}/paid-ads/`, {
-      method: "POST",
-      headers,
-      body: fd,
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err?.message || err?.detail || `HTTP ${res.status}`);
-    }
-
-    const json: ApiEnvelope<PaidAd> = await res.json();
-    return json.data;
+    const res = await apiClient.post('/api/paid-ads/paid-ads/', fd) as any;
+    return res.data || res;
   },
 
   // ── Update paid ad (PATCH) ────────────────────────────────────────────────────
   async update(id: string, payload: Partial<CreatePaidAdPayload>): Promise<PaidAd> {
-    const headers = await authHeaders();
     const fd = new FormData();
 
     if (payload.category)                   fd.append("category",               payload.category);
@@ -255,40 +224,19 @@ export const paidAdsAPI = {
       });
     }
 
-    const res = await fetch(`${BASE}/paid-ads/${id}/`, {
-      method: "PATCH",
-      headers,
-      body: fd,
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err?.message || err?.detail || `HTTP ${res.status}`);
-    }
-    const json: ApiEnvelope<PaidAd> = await res.json();
-    return json.data;
+    const res = await apiClient.patch(`/api/paid-ads/paid-ads/${id}/`, fd) as any;
+    return res.data || res;
   },
 
   // ── Delete ────────────────────────────────────────────────────────────────────
   async delete(id: string): Promise<void> {
-    const headers = await authHeaders();
-    const res = await fetch(`${BASE}/paid-ads/${id}/`, {
-      method: "DELETE",
-      headers,
-    });
-    if (!res.ok) throw new Error(`Failed to delete paid ad: ${res.status}`);
+    await apiClient.delete(`/api/paid-ads/paid-ads/${id}/`);
   },
 
   // ── Toggle active ─────────────────────────────────────────────────────────────
   async toggleActive(id: string, isActive: boolean): Promise<void> {
-    const headers = await authHeaders();
     const fd = new FormData();
     fd.append("is_active", String(isActive));
-    const res = await fetch(`${BASE}/paid-ads/${id}/`, {
-      method: "PATCH",
-      headers,
-      body: fd,
-    });
-    if (!res.ok) throw new Error(`Failed to toggle paid ad: ${res.status}`);
+    await apiClient.patch(`/api/paid-ads/paid-ads/${id}/`, fd);
   },
 };

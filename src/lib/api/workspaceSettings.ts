@@ -1,22 +1,8 @@
-// lib/api/workspaceSettings.ts
-// ─────────────────────────────────────────────────────────────────────────────
-//
-// FIX: The /api/workspace/settings/ endpoint returns 404 when no settings
-// record exists yet. We treat 404 as "not configured" and return null
-// instead of throwing, so the workspace page doesn't crash on first load.
-// ─────────────────────────────────────────────────────────────────────────────
-
-import { API_BASE_URL, getAuthToken } from "@/lib/api/config";
+import apiClient from "@/lib/api-client";
 
 export interface WorkspaceSettings {
   custom_ad_pricing: number;
   // extend as needed
-}
-
-function buildUrl(base: string, mediaType?: string): string {
-  if (!mediaType) return base;
-  const separator = base.includes("?") ? "&" : "?";
-  return `${base}${separator}media_type=${encodeURIComponent(mediaType)}`;
 }
 
 export const workspaceSettingsAPI = {
@@ -29,34 +15,19 @@ export const workspaceSettingsAPI = {
    * @param mediaType  Optional — pass "magazine" from the magazine workspace.
    */
   async get(mediaType?: string): Promise<WorkspaceSettings | null> {
-    const token = getAuthToken();
-    const url = buildUrl(`${API_BASE_URL}/api/workspace/settings/`, mediaType);
-
-    let res: Response;
     try {
-      res = await fetch(url, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+      const res: any = await apiClient.get('/api/workspace/settings/', {
+        params: mediaType ? { media_type: mediaType } : {}
       });
-    } catch (networkErr) {
-      console.warn("workspaceSettingsAPI.get — network error:", networkErr);
+      return res;
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        console.warn("workspaceSettingsAPI.get — 404: no settings configured yet");
+        return null;
+      }
+      console.warn("workspaceSettingsAPI.get — error:", error);
       return null;
     }
-
-    // 404 = record doesn't exist yet — treat as "not configured"
-    if (res.status === 404) {
-      console.warn("workspaceSettingsAPI.get — 404: no settings configured yet");
-      return null;
-    }
-
-    if (!res.ok) {
-      throw new Error(`Failed to fetch workspace settings: ${res.status}`);
-    }
-
-    return res.json();
   },
 
   /**
@@ -67,33 +38,19 @@ export const workspaceSettingsAPI = {
    * @param mediaType  Optional — pass "magazine" from the magazine workspace.
    */
   async update(value: number, mediaType?: string): Promise<WorkspaceSettings | null> {
-    const token = getAuthToken();
-    const url = buildUrl(`${API_BASE_URL}/api/workspace/settings/`, mediaType);
-
-    let res: Response;
     try {
-      res = await fetch(url, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ custom_ad_pricing: value }),
-      });
-    } catch (networkErr) {
-      console.warn("workspaceSettingsAPI.update — network error:", networkErr);
+      const res: any = await apiClient.patch('/api/workspace/settings/', 
+        { custom_ad_pricing: value },
+        { params: mediaType ? { media_type: mediaType } : {} }
+      );
+      return res;
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        console.warn("workspaceSettingsAPI.update — 404: settings record not found");
+        return null;
+      }
+      console.warn("workspaceSettingsAPI.update — error:", error);
       return null;
     }
-
-    if (res.status === 404) {
-      console.warn("workspaceSettingsAPI.update — 404: settings record not found");
-      return null;
-    }
-
-    if (!res.ok) {
-      throw new Error(`Failed to update workspace settings: ${res.status}`);
-    }
-
-    return res.json();
   },
 };

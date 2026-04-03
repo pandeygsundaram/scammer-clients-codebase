@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { newspapersAPI } from "@/lib/api/newspapers";
+import { apiClient } from "@/lib/api-client";
 
 export default function ApiTestPanel() {
   const [results, setResults] = useState<any>(null);
@@ -9,25 +10,10 @@ export default function ApiTestPanel() {
   const [newspaperId, setNewspaperId] = useState("");
   const [newspapersData, setNewspapersData] = useState<any>(null);
 
-  const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL;
-
-  const token =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcxMjE3NDAxLCJpYXQiOjE3NjM0NDE0MDEsImp0aSI6IjE1MjZmY2M5NjljODQ0ZDlhN2RjYTY3MmJhYjA0NDcwIiwidXNlcl9pZCI6IjgyZGFjZmJjLWNiZmUtNGJhNi1hY2I1LTAxNmYzZGQ2NmJjYSJ9.RHyeYMV4LKQb_1nzYWW8oGYxGC-4Olgt9kqp9BOjVBw";
-
   const fetchNewspapers = async () => {
     try {
       setLoading(true);
-      const response = await fetch(
-        `${API_BASE_URL}/newspaper/`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      const data = await response.json();
+      const data = await apiClient.get("/newspaper/") as any;
       console.log("📰 NEWSPAPERS RESPONSE:");
       console.log(JSON.stringify(data, null, 2));
 
@@ -71,45 +57,34 @@ export default function ApiTestPanel() {
 
     setLoading(true);
 
-    const tests = [
-      {
-        name: "With newspaper_id",
-        url: `${API_BASE_URL}/newspaper/ad-format/?newspaper_id=${newspaperId}`,
-      },
-      {
-        name: "With newspaper",
-        url: `${API_BASE_URL}/newspaper/ad-format/?newspaper=${newspaperId}`,
-      },
-      {
-        name: "With newspaper_id + page_size",
-        url: `${API_BASE_URL}/newspaper/ad-format/?newspaper_id=${newspaperId}&page_size=100`,
-      },
-      {
-        name: "With newspaper + page_size",
-        url: `${API_BASE_URL}/newspaper/ad-format/?newspaper=${newspaperId}&page_size=100`,
-      },
-      {
-        name: "Default (no newspaper)",
-        url: `${API_BASE_URL}/newspaper/ad-format/`,
-      },
+    const endpoints = [
+      `/newspaper/ad-format/?newspaper_id=${newspaperId}`,
+      `/newspaper/ad-format/?newspaper=${newspaperId}`,
+      `/newspaper/ad-format/?newspaper_id=${newspaperId}&page_size=100`,
+      `/newspaper/ad-format/?newspaper=${newspaperId}&page_size=100`,
+      `/newspaper/ad-format/`,
+    ];
+
+    const names = [
+        "With newspaper_id",
+        "With newspaper",
+        "With newspaper_id + page_size",
+        "With newspaper + page_size",
+        "Default (no newspaper)",
     ];
 
     const testResults = [];
 
-    for (const test of tests) {
+    for (let i = 0; i < endpoints.length; i++) {
+      const url = endpoints[i];
+      const name = names[i];
       try {
-        const response = await fetch(test.url, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
+        const data = await apiClient.get(url) as any;
 
-        const data = await response.json();
         testResults.push({
-          name: test.name,
-          url: test.url,
-          status: response.status,
+          name,
+          url,
+          status: 200, // apiClient throws on non-200 by default
           count: data?.data?.count || data?.count || 0,
           total_count: data?.data?.total_count || data?.total_count || 0,
           results_length:
@@ -119,9 +94,10 @@ export default function ApiTestPanel() {
         });
       } catch (error: any) {
         testResults.push({
-          name: test.name,
-          url: test.url,
+          name,
+          url,
           error: error.message,
+          status: error.response?.status,
         });
       }
     }
@@ -141,19 +117,17 @@ export default function ApiTestPanel() {
       formData.append("format_type", "standard");
       formData.append("media_type", "newspaper");
 
-      const response = await fetch(
-        `${API_BASE_URL}/newspaper/ad-format/`,
+      const response = await apiClient.post(
+        "/newspaper/ad-format/",
+        formData,
         {
-          method: "POST",
           headers: {
-            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
           },
-          body: formData,
         }
       );
 
-      const data = await response.json();
-      console.log("Created format response:", data);
+      console.log("Created format response:", response);
       alert(
         "✅ Test format created! Check console for response.\n\nNow click 'Fetch Newspapers' to get the newspaper_id."
       );

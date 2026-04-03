@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
-import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
 import toast from "react-hot-toast";
+
 
 const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
 
@@ -100,27 +100,12 @@ export default function ListOfAdsSection({
     setTogglingIds((prev) => new Set(prev).add(id));
 
     try {
-      const token = await getAuthToken();
-      const fd = new FormData();
-      fd.append("is_active", newValue.toString());
-
-      const response = await fetch(API_ENDPOINTS.adFormat.update(id), {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
-        body: fd,
-      });
-
-      if (!response.ok) {
-        // Revert on failure
-        setActiveStates((prev) => ({ ...prev, [id]: !newValue }));
-        const err = await response.json().catch(() => ({}));
-        toast.error(err.message || err.detail || "Failed to update status");
-      }
+      await adFormatsAPI.updateStatus(id, newValue);
       // No success toast — toggle UX should be silent
-    } catch (error) {
-      // Revert on network failure
+    } catch (error: any) {
+      // Revert on failure
       setActiveStates((prev) => ({ ...prev, [id]: !newValue }));
-      toast.error("Network error — status not saved");
+      toast.error(error.message || "Failed to update status");
     } finally {
       setTogglingIds((prev) => {
         const next = new Set(prev);
@@ -129,6 +114,7 @@ export default function ListOfAdsSection({
       });
     }
   };
+
 
   const openDeleteDialog = (id: string | number, name: string) =>
     setDeleteDialog({ isOpen: true, formatId: id, formatName: name || "this format" });

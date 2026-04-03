@@ -18,16 +18,17 @@ import {
   LogOut,
   User,
 } from "lucide-react";
-import { useCart } from "@/contexts/CartContext";
-import { CartDrawer } from "@/components/newspaper/CartDrawer";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { useCartStore } from "@/store/useCartStore";
+
 import { clearAuthData, getAuthToken, API_BASE_URL } from "@/lib/api/config";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
+import { signOut } from "next-auth/react";
 import toast from "react-hot-toast";
 import { Poppins } from "next/font/google";
-import { useCastCrewStore } from "@/store/useCastCrewStore";
-import { useAuthStore } from "@/store/useAuthStore";
+import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
+
 
 const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
@@ -135,8 +136,9 @@ export function TopBar({
   onFormatFilter,
   onSortChange,
 }: TopBarProps) {
-  const { cartCount } = useCart();
+  const { cartCount } = useCartStore();
   const router = useRouter();
+
   const pathname = usePathname();
 
   const [cartOpen, setCartOpen] = useState(false);
@@ -162,7 +164,7 @@ export function TopBar({
   const displayPageName = pageName || pageNames[pathname] || "Project";
   const displayMovieName = movieName || "Project";
   const { setProfile } = useCastCrewStore();
-  const { logout } = useAuthStore();
+
 
   useEffect(() => {
     const handleScroll = () => {
@@ -289,14 +291,13 @@ export function TopBar({
         document.cookie = `last_visited_route=${encodeURIComponent(currentPath)}; path=/; max-age=${60 * 60 * 24 * 30}`;
       }
 
-      logout();
-      await handleSignOut();
-      router.push("/auth/login");
+      await signOut({ callbackUrl: "/auth/login" });
     } catch (e) {
       console.error("Logout error", e);
       router.push("/auth/login");
     }
   };
+
 
   /*
    * ============================================================

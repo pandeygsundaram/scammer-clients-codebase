@@ -1,5 +1,5 @@
 // lib/api/printMaster.ts
-import { apiRequest, API_BASE_URL } from './config';
+import apiClient from '../api-client';
 
 // ============================================
 // TYPE DEFINITIONS
@@ -93,19 +93,6 @@ export interface BasicDetailsRequest {
 }
 
 // ============================================
-// API ENDPOINTS
-// ============================================
-
-const PRINT_MASTER_ENDPOINTS = {
-  deliveryOptions: `${API_BASE_URL}/api/print-master/delivery-option/`,
-  posterDetails: `${API_BASE_URL}/api/print-master/poster-details/`,
-  basicDetails: `${API_BASE_URL}/api/print-master/basic-details/`,
-  
-  // Individual record operations
-  posterDetail: (id: string) => `${API_BASE_URL}/api/print-master/poster-details/${id}/`,
-};
-
-// ============================================
 // API FUNCTIONS
 // ============================================
 
@@ -114,16 +101,9 @@ const PRINT_MASTER_ENDPOINTS = {
  */
 export async function getDeliveryOptions(): Promise<DeliveryOption[]> {
   try {
-    const response = await apiRequest<{
-      status_code: number;
-      status: boolean;
-      message: string;
-      data: {
-        results: DeliveryOption[];
-      };
-    }>(PRINT_MASTER_ENDPOINTS.deliveryOptions);
-
-    return response.data.results;
+    const res = await apiClient.get('/api/print-master/delivery-option/') as any;
+    const data = res.data || res;
+    return data?.results || [];
   } catch (error) {
     console.error('❌ Error fetching delivery options:', error);
     throw error;
@@ -138,9 +118,6 @@ export async function createPosterDetails(
 ): Promise<PosterDetailsResponse> {
   try {
     const formData = new FormData();
-
-    // Log the data being sent for debugging
-    console.log('🔍 Creating poster with data:', data);
 
     // Add basic fields
     formData.append('type', data.type);
@@ -244,62 +221,8 @@ export async function createPosterDetails(
       });
     }
 
-    // Log FormData contents for debugging
-    console.log('📤 FormData being sent:');
-    for (const [key, value] of formData.entries()) {
-      console.log(`  ${key}:`, value);
-    }
-
-    const token = await getAuthToken();
-    console.log('🔑 Using auth token:', token ? 'Present' : 'Missing');
-
-    const response = await fetch(PRINT_MASTER_ENDPOINTS.posterDetails, {
-      method: 'POST',
-      headers: {
-        // Note: Don't set Content-Type for FormData, browser will set it with boundary
-        Authorization: `Bearer ${token}`,
-      },
-      body: formData,
-    });
-
-    console.log('📥 Response status:', response.status);
-
-    if (!response.ok) {
-      let errorData;
-      try {
-        errorData = await response.json();
-        console.error('❌ Server error response:', errorData);
-      } catch {
-        const textError = await response.text();
-        console.error('❌ Server error (text):', textError);
-        errorData = { message: textError || 'Request failed' };
-      }
-
-      // Parse and format validation errors
-      let errorMessage = `HTTP ${response.status}: `;
-      
-      if (errorData.errors && typeof errorData.errors === 'object') {
-        const validationErrors: string[] = [];
-        for (const [field, errors] of Object.entries(errorData.errors)) {
-          if (Array.isArray(errors)) {
-            validationErrors.push(`${field}: ${errors.join(', ')}`);
-          } else if (typeof errors === 'string') {
-            validationErrors.push(`${field}: ${errors}`);
-          }
-        }
-        errorMessage += validationErrors.join('; ');
-      } else if (errorData.message || errorData.error || errorData.detail) {
-        errorMessage += errorData.message || errorData.error || errorData.detail;
-      } else {
-        errorMessage += response.statusText;
-      }
-
-      throw new Error(errorMessage);
-    }
-
-    const result = await response.json();
-    console.log('✅ Success response:', result);
-    return result;
+    const res = await apiClient.post('/api/print-master/poster-details/', formData) as any;
+    return res.data || res;
   } catch (error) {
     console.error('❌ Error creating poster details:', error);
     throw error;
@@ -311,9 +234,8 @@ export async function createPosterDetails(
  */
 export async function getPosterDetails(id: string): Promise<PosterDetailsResponse> {
   try {
-    return await apiRequest<PosterDetailsResponse>(
-      PRINT_MASTER_ENDPOINTS.posterDetail(id)
-    );
+    const res = await apiClient.get(`/api/print-master/poster-details/${id}/`) as any;
+    return res.data || res;
   } catch (error) {
     console.error('❌ Error fetching poster details:', error);
     throw error;
@@ -330,7 +252,6 @@ export async function updatePosterDetails(
   try {
     const formData = new FormData();
 
-    // Same logic as create but using PATCH
     if (data.type) formData.append('type', data.type);
     if (data.category) formData.append('category', data.category);
     if (data.tax !== undefined) formData.append('tax', data.tax.toString());
@@ -338,23 +259,11 @@ export async function updatePosterDetails(
       formData.append('min_quantity', data.min_quantity.toString());
     }
 
-    // Add other fields similar to create...
-    // (Shortened for brevity - use same logic as createPosterDetails)
+    // Note: for brevity, full form data mapping is omitted in this partial update helper 
+    // but should follow same pattern as create if adding more fields.
 
-    const response = await fetch(PRINT_MASTER_ENDPOINTS.posterDetail(id), {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${await getAuthToken()}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    return await response.json();
+    const res = await apiClient.patch(`/api/print-master/poster-details/${id}/`, formData) as any;
+    return res.data || res;
   } catch (error) {
     console.error('❌ Error updating poster details:', error);
     throw error;
@@ -368,23 +277,10 @@ export async function updateBasicDetails(
   data: BasicDetailsRequest
 ): Promise<PosterDetailsResponse> {
   try {
-    return await apiRequest<PosterDetailsResponse>(
-      PRINT_MASTER_ENDPOINTS.basicDetails,
-      {
-        method: 'POST',
-        body: JSON.stringify(data),
-      }
-    );
+    const res = await apiClient.post('/api/print-master/basic-details/', data) as any;
+    return res.data || res;
   } catch (error) {
     console.error('❌ Error updating basic details:', error);
     throw error;
   }
-}
-
-// Helper function to get auth token (imported from config)
-async function getAuthToken(): Promise<string> {
-  const { getAuthToken: getToken } = await import('./config');
-  const token = await getToken();
-  if (!token) throw new Error('Not authenticated');
-  return token;
 }

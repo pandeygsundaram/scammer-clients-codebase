@@ -1,6 +1,4 @@
-// lib/api/accountServices.ts
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || 'https://django-backend-to6oqnny4a-el.a.run.app';
+import apiClient from "../api-client";
 import { userProfileAPI } from './userProfile';
 
 export interface AccountService {
@@ -30,23 +28,9 @@ export const accountServicesAPI = {
   // Get account services by account type ID
   getAccountServices: async (accountTypeId: string): Promise<AccountServicesResponse> => {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/account-services?account_type=${accountTypeId}`,
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          cache: 'no-store',
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data: AccountServicesResponse = await response.json();
-      return data;
+      return await apiClient.get('/api/account-services/', {
+        params: { account_type: accountTypeId }
+      });
     } catch (error) {
       console.error('Error fetching account services:', error);
       throw error;

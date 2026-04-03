@@ -7,8 +7,9 @@ import { motion } from "framer-motion";
 import { Inter } from "next/font/google";
 import { Save, X, Loader2 } from "lucide-react";
 import { agencyProfileAPI, LocationItem } from "@/lib/api/PublicationProfiles/agencyProfile";
-import { API_ENDPOINTS, getAuthToken } from "@/lib/api/config";
+import { hoardingAPI } from "@/lib/api/hoarding";
 import toast from "react-hot-toast";
+
 
 const inter = Inter({ 
   subsets: ["latin"],
@@ -116,43 +117,9 @@ const stripCommas = (value: string) => {
   const loadLanguages = async () => {
     try {
       setLanguagesLoading(true);
-      const token = await getAuthToken();
-
-      console.log(
-        "🔍 Fetching languages from:",
-        API_ENDPOINTS.locations.languages,
-      );
-
-      const response = await fetch(API_ENDPOINTS.locations.languages, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      console.log("Languages API Response:", data);
-
-      let langs: Language[] = [];
-
-      // Handle response structure
-      if (data?.data?.results && Array.isArray(data.data.results)) {
-        langs = data.data.results;
-      } else if (data?.results && Array.isArray(data.results)) {
-        langs = data.results;
-      } else if (Array.isArray(data?.data)) {
-        langs = data.data;
-      } else if (Array.isArray(data)) {
-        langs = data;
-      }
-
+      const langs = await hoardingAPI.getLanguages();
       console.log(`✅ Loaded ${langs.length} languages:`, langs);
-      setLanguages(langs);
+      setLanguages(langs as Language[]);
 
       // If initialData has a languageId, find and set the language name
       if (initialData?.languageId && langs.length > 0) {
@@ -173,6 +140,7 @@ const stripCommas = (value: string) => {
       setLanguagesLoading(false);
     }
   };
+
   
 
   // Update formData when initialData changes (from parent)

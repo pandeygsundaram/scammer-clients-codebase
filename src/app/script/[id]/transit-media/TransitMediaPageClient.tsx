@@ -8,10 +8,8 @@ import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { TransitMediaCard, type TransitMediaVehicle } from '@/components/transit-media/TransitMediaCard';
 import { TransitMediaDetailsDrawer } from '@/components/transit-media/TransitMediaDetailsDrawer';
-import { LayoutProvider } from '@/contexts/LayoutContext';
 import { HiOutlineLocationMarker } from "react-icons/hi";
 import { CiWallet } from "react-icons/ci";
-import { CartProvider } from '@/contexts/CartContext';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { 
@@ -597,10 +595,6 @@ export default function TransitMediaPageClient(props: TransitMediaPageClientProp
   };
 
   return (
-    <CartProvider>
-      <LayoutProvider>
-        <TransitMediaPageContent {...safeProps} />
-      </LayoutProvider>
-    </CartProvider>
+    <TransitMediaPageContent {...safeProps} />
   );
 }

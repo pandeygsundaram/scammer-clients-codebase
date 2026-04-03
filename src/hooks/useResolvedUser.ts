@@ -22,7 +22,7 @@ const isPhoneNumber = (val: string) =>
   /^\d{8,}$/.test((val ?? "").replace(/\s/g, ""));
 
 async function fetchUserAccount(accessToken: string): Promise<any> {
-  const response: any = await apiClient.get("/accounts/user-account/", {
+  const response: any = await apiClient.get("/api/accounts/user-account/", {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
@@ -84,4 +84,4 @@ export function useResolvedUser(fallbackName?: string): ResolvedUser {
     ...sessionValues,
     isLoading: status === "loading" || (status === "authenticated" && isLoading),
   };
-}
+}

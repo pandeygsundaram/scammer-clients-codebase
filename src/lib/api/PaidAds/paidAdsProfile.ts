@@ -1,6 +1,5 @@
 // lib/api/PaidAds/paidAdsProfile.ts
-
-import { API_ENDPOINTS, getAuthToken } from "../config";
+import apiClient from "@/lib/api-client";
 
 export interface PaidAdsProfile {
   id: string;
@@ -32,39 +31,10 @@ export const paidAdsProfileAPI = {
    */
   getProfile: async (): Promise<PaidAdsProfile | null> => {
     try {
-      const token = await getAuthToken();
-      if (!token) throw new Error("Authentication required. Please log in again.");
-
-      const url = `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL || ""}/api/paid-ads/producer/agency-profile/`;
-      console.log("📍 Fetching paid-ads profile:", url);
-
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        cache: "no-store",
-      });
-
-      console.log(`📡 Paid Ads Profile API status: ${response.status}`);
-
-      if (response.status === 401) throw new Error("Authentication failed. Please log in again.");
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        console.log("📍 Paid Ads Profile error response:", errorData);
-
-        if (response.status === 400 || response.status === 404) {
-          console.log("ℹ️ No paid-ads profile exists yet — new user");
-          return null;
-        }
-
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result: PaidAdsProfileResponse = await response.json();
-      console.log("📍 Paid Ads Profile raw response:", result);
+      console.log("📍 Fetching paid-ads profile...");
+      const res: any = await apiClient.get('/api/paid-ads/producer/agency-profile/');
+      
+      const result = res.data || res;
 
       if (result.data && result.data.id) {
         console.log(`✅ Paid-ads profile loaded — Name: "${result.data.name}"`);
@@ -73,9 +43,18 @@ export const paidAdsProfileAPI = {
 
       console.log("ℹ️ No profile data in response — treating as new user");
       return null;
-    } catch (error) {
+    } catch (error: any) {
       console.error("❌ Error fetching paid-ads profile:", error);
-      if (error instanceof Error && error.message.includes("Authentication")) throw error;
+      
+      if (error.response?.status === 401) {
+        throw new Error("Authentication failed. Please log in again.");
+      }
+      
+      if (error.response?.status === 400 || error.response?.status === 404) {
+        console.log("ℹ️ No paid-ads profile exists yet — new user");
+        return null;
+      }
+
       console.log('ℹ️ Treating error as "no profile exists"');
       return null;
     }
@@ -84,18 +63,12 @@ export const paidAdsProfileAPI = {
   /**
    * POST /api/paid-ads/producer/agency-profile/
    * Create or update the paid-ads agency profile.
-   * Uses FormData when an image (base64) is included so Django sees it as a file upload.
    */
   updateProfile: async (payload: UpdatePaidAdsProfilePayload): Promise<PaidAdsProfile> => {
     try {
-      const token = await getAuthToken();
-      if (!token) throw new Error("Authentication required.");
+      console.log("📤 Updating paid-ads profile...");
 
-      const url = `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL || ""}/api/paid-ads/producer/agency-profile/`;
-      console.log("📤 Updating paid-ads profile:", url);
-
-      let body: FormData | string;
-      const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+      let body: FormData | UpdatePaidAdsProfilePayload;
 
       if (payload.image && payload.image.startsWith("data:")) {
         // Convert base64 data-URL → Blob → append to FormData
@@ -112,33 +85,19 @@ export const paidAdsProfileAPI = {
         fd.append("image", blob, `logo.${ext}`);
         if (payload.name        !== undefined) fd.append("name",        payload.name ?? "");
         if (payload.description !== undefined) fd.append("description", payload.description ?? "");
+        if (payload.campaign_tax !== undefined) fd.append("campaign_tax", String(payload.campaign_tax ?? ""));
 
-        body    = fd;
-        // Do NOT set Content-Type — browser sets multipart/form-data + boundary automatically
-      } else if (payload.image === null) {
-        // Explicitly clearing the image — send as JSON with null
-        headers["Content-Type"] = "application/json";
-        body = JSON.stringify(payload);
+        body = fd;
       } else {
-        // Text-only update (no image change)
-        headers["Content-Type"] = "application/json";
-        body = JSON.stringify(payload);
+        body = payload;
       }
 
-      const response = await fetch(url, { method: "POST", headers, body });
-
-      if (!response.ok) {
-        const error = await response.text();
-        console.error("❌ Paid Ads Profile update error:", error);
-        throw new Error(error || `HTTP ${response.status}`);
-      }
-
-      const result: PaidAdsProfileResponse = await response.json();
-      console.log("📍 Paid Ads Profile update response:", result);
+      const res: any = await apiClient.post('/api/paid-ads/producer/agency-profile/', body);
+      const result = res.data || res;
 
       if (result.data) return result.data;
       throw new Error("Failed to update profile — no data returned");
-    } catch (error) {
+    } catch (error: any) {
       console.error("❌ Error updating paid-ads profile:", error);
       throw error;
     }

@@ -5,15 +5,15 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { CreateAdsTab } from "@/components/radio/CreateAdsTab";
-import { TimeSlotsTab } from "@/components/radio/TimeSlotsTab";
-import { LivePreviewTab } from "@/components/radio/LivePreviewTab";
-import { DayWiseRatesTab } from "@/components/radio/DayWiseRatesTab";
-import { ListOfAdsTab } from "@/components/radio/ListOfAdsTab";
+import { CreateAdsTab } from "@/features/radio/components/CreateAdsTab";
+import { TimeSlotsTab } from "@/features/radio/components/TimeSlotsTab";
+import { LivePreviewTab } from "@/features/radio/components/LivePreviewTab";
+import { DayWiseRatesTab } from "@/features/radio/components/DayWiseRatesTab";
+import { ListOfAdsTab } from "@/features/radio/components/ListOfAdsTab";
 import {
   RadioStationDetails,
   RadioStationData,
-} from "@/components/radio/RadioStationDetails";
+} from "@/features/radio/components/RadioStationDetails";
 import ProfileSettings from "@/components/workspace/settings/ProfileSettings";
 import { getUserInfo } from "@/lib/utils/getUserInfo";
 import { radioProfileAPI } from "@/lib/api/PublicationProfiles/radioProfileAPI";

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/authConfig";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
@@ -5,7 +6,12 @@ import Success from "@/components/subscription/Success";
 
 export default async function SubscriptionSuccess() {
   const session = await auth();
-  const user = session!.user;
+
+  if (!session) {
+    redirect("/auth/login");
+  }
+
+  const user = session.user;
 
   return (
     <div

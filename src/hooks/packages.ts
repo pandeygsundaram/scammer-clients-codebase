@@ -1,8 +1,7 @@
 // API utilities for social media package management
 
 import { PackageData } from "@/types";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "/api";
+import apiClient from "@/lib/api-client";
 
 // API response types
 interface ApiResponse<T> {
@@ -30,58 +29,36 @@ export const packageApi = {
     status?: string;
     platform?: string;
   }): Promise<PaginatedResponse<PackageData>> {
-    const queryParams = new URLSearchParams();
-    if (params?.page) queryParams.append("page", params.page.toString());
-    if (params?.pageSize) queryParams.append("pageSize", params.pageSize.toString());
-    if (params?.search) queryParams.append("search", params.search);
-    if (params?.status) queryParams.append("status", params.status);
-    if (params?.platform) queryParams.append("platform", params.platform);
+    const queryParams: any = {};
+    if (params?.page) queryParams.page = params.page;
+    if (params?.pageSize) queryParams.pageSize = params.pageSize;
+    if (params?.search) queryParams.search = params.search;
+    if (params?.status) queryParams.status = params.status;
+    if (params?.platform) queryParams.platform = params.platform;
 
-    const response = await fetch(`${API_BASE_URL}/packages?${queryParams}`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch packages");
+    try {
+      return await apiClient.get("/packages", { params: queryParams });
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to fetch packages");
     }
-
-    return response.json();
   },
 
   // Get single package by ID
   async getPackage(id: string): Promise<ApiResponse<PackageData>> {
-    const response = await fetch(`${API_BASE_URL}/packages/${id}`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch package");
+    try {
+      return await apiClient.get(`/packages/${id}`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to fetch package");
     }
-
-    return response.json();
   },
 
   // Create new package
   async createPackage(data: PackageData): Promise<ApiResponse<PackageData>> {
-    const response = await fetch(`${API_BASE_URL}/packages`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to create package");
+    try {
+      return await apiClient.post("/packages", data);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to create package");
     }
-
-    return response.json();
   },
 
   // Update existing package
@@ -89,83 +66,50 @@ export const packageApi = {
     id: string,
     data: Partial<PackageData>
   ): Promise<ApiResponse<PackageData>> {
-    const response = await fetch(`${API_BASE_URL}/packages/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to update package");
+    try {
+      return await apiClient.put(`/packages/${id}`, data);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to update package");
     }
-
-    return response.json();
   },
 
   // Delete package
   async deletePackage(id: string): Promise<ApiResponse<void>> {
-    const response = await fetch(`${API_BASE_URL}/packages/${id}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to delete package");
+    try {
+      return await apiClient.delete(`/packages/${id}`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to delete package");
     }
-
-    return response.json();
   },
 
   // Duplicate package
   async duplicatePackage(id: string): Promise<ApiResponse<PackageData>> {
-    const response = await fetch(`${API_BASE_URL}/packages/${id}/duplicate`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to duplicate package");
+    try {
+      return await apiClient.post(`/packages/${id}/duplicate`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to duplicate package");
     }
-
-    return response.json();
   },
 
   // Toggle package status (active/paused)
   async toggleStatus(id: string): Promise<ApiResponse<PackageData>> {
-    const response = await fetch(`${API_BASE_URL}/packages/${id}/toggle-status`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to toggle package status");
+    try {
+      return await apiClient.patch(`/packages/${id}/toggle-status`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to toggle package status");
     }
-
-    return response.json();
   },
 
   // Export package as JSON
   async exportPackage(id: string): Promise<Blob> {
-    const response = await fetch(`${API_BASE_URL}/packages/${id}/export`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to export package");
+    try {
+      const response = await apiClient.get(`/packages/${id}/export`, {
+        responseType: 'blob'
+      });
+      return response as unknown as Blob;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to export package");
     }
-
-    return response.blob();
   },
 
   // Import package from JSON
@@ -173,16 +117,15 @@ export const packageApi = {
     const formData = new FormData();
     formData.append("file", file);
 
-    const response = await fetch(`${API_BASE_URL}/packages/import`, {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to import package");
+    try {
+      return await apiClient.post("/packages/import", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to import package");
     }
-
-    return response.json();
   },
 
   // Get package analytics
@@ -190,22 +133,13 @@ export const packageApi = {
     id: string,
     timeframe?: "7d" | "30d" | "90d" | "1y"
   ): Promise<ApiResponse<unknown>> {
-    const queryParams = timeframe ? `?timeframe=${timeframe}` : "";
-    const response = await fetch(
-      `${API_BASE_URL}/packages/${id}/analytics${queryParams}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch package analytics");
+    try {
+      return await apiClient.get(`/packages/${id}/analytics`, {
+        params: timeframe ? { timeframe } : {}
+      });
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to fetch package analytics");
     }
-
-    return response.json();
   },
 };
 
@@ -213,18 +147,11 @@ export const packageApi = {
 export const templateApi = {
   // Get all templates
   async getTemplates(): Promise<ApiResponse<PackageData[]>> {
-    const response = await fetch(`${API_BASE_URL}/templates`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch templates");
+    try {
+      return await apiClient.get("/templates");
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to fetch templates");
     }
-
-    return response.json();
   },
 
   // Create template from package
@@ -232,35 +159,20 @@ export const templateApi = {
     packageId: string,
     templateName: string
   ): Promise<ApiResponse<PackageData>> {
-    const response = await fetch(`${API_BASE_URL}/templates`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ packageId, templateName }),
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to create template");
+    try {
+      return await apiClient.post("/templates", { packageId, templateName });
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to create template");
     }
-
-    return response.json();
   },
 
   // Create package from template
   async useTemplate(templateId: string): Promise<ApiResponse<PackageData>> {
-    const response = await fetch(`${API_BASE_URL}/templates/${templateId}/use`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to use template");
+    try {
+      return await apiClient.post(`/templates/${templateId}/use`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to use template");
     }
-
-    return response.json();
   },
 };
 
@@ -401,23 +313,22 @@ export class ApiError extends Error {
   }
 }
 
-// Fetch with error handling
+// Fetch with error handling (Axios wrapper)
 export async function apiFetch<T>(
   url: string,
-  options?: RequestInit
+  options?: any
 ): Promise<T> {
   try {
-    const response = await fetch(url, options);
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new ApiError(response.status, errorData.message || "API request failed", errorData);
-    }
-
-    return response.json();
-  } catch (error) {
-    if (error instanceof ApiError) {
-      throw error;
+    const response = await apiClient({
+      url,
+      method: options?.method || 'GET',
+      data: options?.body ? JSON.parse(options.body) : undefined,
+      headers: options?.headers,
+    });
+    return response as T;
+  } catch (error: any) {
+    if (error.response) {
+      throw new ApiError(error.response.status, error.response.data?.message || "API request failed", error.response.data);
     }
     throw new Error("Network error occurred");
   }

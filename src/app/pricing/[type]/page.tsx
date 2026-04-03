@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/authConfig";
 import Sidebar from "@/components/home/sidebar";
 import Topbar from "@/components/home/topbar";
@@ -9,7 +10,12 @@ type PageProps = {
 
 export default async function PricingPage({ params }: PageProps) {
   const session = await auth();
-  const user = session!.user;
+
+  if (!session) {
+    redirect("/auth/login");
+  }
+
+  const user = session.user;
   const { type } = await params;
 
   return (

@@ -89,7 +89,7 @@ export function FailureScreen({ planName, amount, onRetry, onBack }: Props & { p
                   <span className="text-sm text-zinc-400">Status</span>
                   <span className="text-xs text-red-500 bg-red-50 px-3 py-1 rounded-full">Failed</span>
                 </div>
-                <div className="flex items-center justify-between py-1">
+                <div className="flex items-center justify-between py-1" suppressHydrationWarning>
                   <span className="text-sm text-zinc-400">Date & Time</span>
                   <span className="text-sm text-black font-medium">
                     {new Date().toLocaleDateString("en-IN", {

@@ -1,38 +1,23 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import "../globals.css";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { CompareProvider } from "@/contexts/CompareContext";
-import { CartProvider } from "@/contexts/CartContext";
-import { SavedProvider } from "@/contexts/SavedContext";
 import { Toaster } from "react-hot-toast";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "CineArtery - Film Production Management",
-  description: "Manage your film production workflow",
+  title: "CineArtery - News Advertisements",
+  description: "Manage your news agency ad inventory",
 };
 
-export default function RootLayout({
+export default function NewspaperLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <AuthProvider>
-          <SavedProvider>
-            <CompareProvider>
-              <CartProvider>
-                {children}
-                <Toaster position="top-right" />
-              </CartProvider>
-            </CompareProvider>
-          </SavedProvider>
-        </AuthProvider>
-      </body>
-    </html>
+    <div className={inter.className}>
+        {children}
+        <Toaster position="top-right" />
+    </div>
   );
 }

@@ -44,12 +44,10 @@ export default function ProductionWorkflowPage() {
   const handleServiceSelect = async (service: AccountService) => {
     setIsSaving(true);
     try {
-      const token = localStorage.getItem("cineartery_auth_token");
-      if (!token) throw new Error("No authentication token found");
+      await userProfileAPI.updateAccountServices([ACCOUNT_TYPE_IDS.PRODUCTION], [service.id]);
 
-      await userProfileAPI.updateAccountServices(token, [ACCOUNT_TYPE_IDS.PRODUCTION], [service.id]);
+      const updatedProfile = await userProfileAPI.getProfile();
 
-      const updatedProfile = await userProfileAPI.getProfile(token);
 
       if (updateSession) {
         await updateSession({

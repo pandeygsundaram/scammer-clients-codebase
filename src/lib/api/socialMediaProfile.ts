@@ -1,8 +1,4 @@
-// lib/api/socialMediaProfile.ts
-
-import { API_ENDPOINTS, apiRequest, getAuthToken } from "./config";
-
-const BASE = process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "";
+import apiClient from "../api-client";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -89,48 +85,23 @@ export interface UpdatePlatformPayload {
 // ─── Profile API ─────────────────────────────────────────────────────────────
 
 export async function getAgencyProfile(): Promise<AgencyProfile> {
-  const res = await apiRequest<{ data: AgencyProfile }>(
-    `${BASE}/api/social-media/account/profile/`,
-    { method: "GET" }
-  );
+  const res = await apiClient.get('/api/social-media/account/profile/') as any;
   return res.data;
 }
 
-/**
- * Update profile via POST.
- * Platforms and core_deliverable are sent as part of the same request body —
- * no separate PATCH calls needed per the Postman working example.
- */
-export async function updateAgencyProfile(
-  payload: UpdateProfilePayload
-): Promise<AgencyProfile> {
-  const res = await apiRequest<{ data: AgencyProfile }>(
-    `${BASE}/api/social-media/account/profile/`,
-    {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }
-  );
+export async function updateAgencyProfile(payload: UpdateProfilePayload): Promise<AgencyProfile> {
+  const res = await apiClient.post('/api/social-media/account/profile/', payload) as any;
   return res.data;
 }
 
 export async function uploadProfileImage(file: File): Promise<AgencyProfile> {
-  const token = getAuthToken();
   const formData = new FormData();
   formData.append("image", file);
 
-  const response = await fetch(
-    `${BASE}/api/social-media/account/profile/?image`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: formData,
-    }
-  );
-
-  if (!response.ok) throw new Error("Failed to upload image");
-  const json = await response.json();
-  return json.data;
+  const res = await apiClient.post('/api/social-media/account/profile/?image', formData, {
+    headers: { "Content-Type": "multipart/form-data" }
+  }) as any;
+  return res.data;
 }
 
 // ─── Language & City ─────────────────────────────────────────────────────────
@@ -140,17 +111,11 @@ export async function getLanguages(page = 1): Promise<{
   total_count: number;
   next: number | null;
 }> {
-  const res = await apiRequest<{
-    data: {
-      results: Language[];
-      total_count: number;
-      page: { next: number | null };
-    };
-  }>(`${BASE}/api/hoarding/language-list/?page=${page}`, { method: "GET" });
+  const res = await apiClient.get(`/api/hoarding/language-list/?page=${page}`) as any;
   return {
-    results: res.data.results,
-    total_count: res.data.total_count,
-    next: res.data.page.next,
+    results: res.data?.results || [],
+    total_count: res.data?.total_count || 0,
+    next: res.data?.page?.next || null,
   };
 }
 
@@ -168,27 +133,18 @@ export async function getAllLanguages(): Promise<Language[]> {
 }
 
 export async function getCities(): Promise<City[]> {
-  const res = await apiRequest<{ data: { results: City[] } }>(
-    `${BASE}/api/hoarding/city-list/`,
-    { method: "GET" }
-  );
-  return res.data.results;
+  const res = await apiClient.get('/api/hoarding/city-list/') as any;
+  return res.data?.results || [];
 }
 
 // ─── Available Social Media Platforms ────────────────────────────────────────
 
-/**
- * Returns unique platform TYPE objects (deduplicated by socialmedia.id).
- * Used to populate the platform dropdown in EditProfileSheet.
- */
 export async function getAvailableSocialMedia(): Promise<SocialMediaType[]> {
-  const res = await apiRequest<{ data: { results: UserPlatform[] } }>(
-    `${BASE}/api/social-media/social-media-platform/`,
-    { method: "GET" }
-  );
+  const res = await apiClient.get('/api/social-media/social-media-platform/') as any;
+  const results = res.data?.results || [];
   const seen = new Set<string>();
   const unique: SocialMediaType[] = [];
-  for (const p of res.data.results) {
+  for (const p of results) {
     if (p.socialmedia?.id && !seen.has(p.socialmedia.id)) {
       seen.add(p.socialmedia.id);
       unique.push(p.socialmedia);
@@ -200,43 +156,20 @@ export async function getAvailableSocialMedia(): Promise<SocialMediaType[]> {
 // ─── User Platform CRUD ───────────────────────────────────────────────────────
 
 export async function getUserPlatforms(): Promise<UserPlatform[]> {
-  const res = await apiRequest<{ data: { results: UserPlatform[] } }>(
-    `${BASE}/api/social-media/social-media-platform/`,
-    { method: "GET" }
-  );
-  return res.data.results;
+  const res = await apiClient.get('/api/social-media/social-media-platform/') as any;
+  return res.data?.results || [];
 }
 
-export async function createUserPlatform(
-  payload: CreatePlatformPayload
-): Promise<UserPlatform> {
-  const res = await apiRequest<{ data: UserPlatform }>(
-    `${BASE}/api/social-media/social-media-platform/`,
-    {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }
-  );
+export async function createUserPlatform(payload: CreatePlatformPayload): Promise<UserPlatform> {
+  const res = await apiClient.post('/api/social-media/social-media-platform/', payload) as any;
   return res.data;
 }
 
-export async function updateUserPlatform(
-  id: string,
-  payload: UpdatePlatformPayload
-): Promise<UserPlatform> {
-  const res = await apiRequest<{ data: UserPlatform }>(
-    `${BASE}/api/social-media/social-media-platform/${id}/`,
-    {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }
-  );
+export async function updateUserPlatform(id: string, payload: UpdatePlatformPayload): Promise<UserPlatform> {
+  const res = await apiClient.patch(`/api/social-media/social-media-platform/${id}/`, payload) as any;
   return res.data;
 }
 
 export async function deleteUserPlatform(id: string): Promise<void> {
-  await apiRequest<void>(
-    `${BASE}/api/social-media/social-media-platform/${id}/`,
-    { method: "DELETE" }
-  );
+  await apiClient.delete(`/api/social-media/social-media-platform/${id}/`);
 }

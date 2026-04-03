@@ -80,9 +80,9 @@ export function WebPortalCard({ portal, onViewDetails, variant = 'display_ad' }:
           </h3>
           
           <div className="flex items-center gap-3 text-xs text-gray-600">
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1" suppressHydrationWarning>
               <Eye className="w-3.5 h-3.5" />
-              {estViews.toLocaleString()} Views
+              {estViews.toLocaleString('en-IN')} Views
             </div>
             <div className="flex items-center gap-1">
               Impact: {portal.impact || 'N/A'}
@@ -99,8 +99,8 @@ export function WebPortalCard({ portal, onViewDetails, variant = 'display_ad' }:
           
           <div className="bg-gray-50 rounded-lg p-2.5 text-center">
             <div className="text-xs text-gray-600 mb-1">👁️ Views</div>
-            <div className="text-xs font-bold text-gray-900">
-              {estViews.toLocaleString()}
+            <div className="text-sm font-bold text-gray-900 dark:text-foreground" suppressHydrationWarning>
+              {estViews.toLocaleString('en-IN')}
             </div>
           </div>
           
@@ -109,7 +109,7 @@ export function WebPortalCard({ portal, onViewDetails, variant = 'display_ad' }:
               <Globe className="w-3 h-3" />
               Lang
             </div>
-            <div className="text-xs font-bold text-gray-900 line-clamp-1">
+            <div className="text-xs font-bold text-gray-900 line-clamp-1" suppressHydrationWarning>
               {allLanguages}
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, getAuthToken } from './config';
+import apiClient from '../api-client';
 
 export interface ListAllPlans {
   monthly: Plan[];
@@ -63,82 +63,40 @@ export interface SubscriptionPayload {
 
 export const listSubscriptionPlansAPI = {
   getAll: async (category: string): Promise<ListAllPlans> => {
-    const token = await getAuthToken();
-    const response = await fetch(
-      `${API_ENDPOINTS.subscriptionPlan.getAll}?category=${category}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.log("❌ Error response:", errorText);
-      throw new Error(`Failed to fetch Plans: ${response.status} ${response.statusText}`);
+    try {
+      const res = await apiClient.get('/api/subscriptions/plans/', {
+        params: { category }
+      }) as any;
+      return res;
+    } catch (error: any) {
+      console.error("❌ Error fetching Plans:", error);
+      throw new Error(error.response?.data?.message || error.message || `Failed to fetch Plans: HTTP ${error.response?.status}`);
     }
-    const data: ListAllPlans = await response.json();
-    return data;
   },
 
   getPlanById: async (id: string): Promise<PlanDataById> => {
-    const token = await getAuthToken();
-    const response = await fetch(
-      `${API_ENDPOINTS.subscriptionPlan.getPlanById(id)}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.log("❌ Error response:", errorText);
-      throw new Error(`Failed to fetch Plan: ${response.status} ${response.statusText}`);
+    try {
+      const res = await apiClient.get(`/api/subscriptions/plans/${id}/`) as any;
+      return res;
+    } catch (error: any) {
+      console.error("❌ Error fetching Plan:", error);
+      throw new Error(error.response?.data?.message || error.message || `Failed to fetch Plan: HTTP ${error.response?.status}`);
     }
-    const data: PlanDataById = await response.json();
-    return data;
   },
 
   async createSubscriptionPlan(payload: SubscriptionPayload) {
-    const token = await getAuthToken();
-
-    console.log("📡 Creating subscription with payload:", payload);
-
-    const response = await fetch(API_ENDPOINTS.subscriptionPlan.subscribe, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    let responseData: any = {};
     try {
-      responseData = await response.json();
-    } catch {
-      responseData = {};
-    }
-
-    console.log(
-      `📡 Subscribe response (${response.status}):`,
-      JSON.stringify(responseData, null, 2)
-    );
-
-    if (!response.ok) {
+      const res = await apiClient.post('/api/subscriptions/subscribe/', payload) as any;
+      return res;
+    } catch (error: any) {
+      console.error("❌ Subscribe response error:", error);
+      const err = error.response?.data || {};
       const message =
-        responseData?.error?.error?.description ||
-        responseData?.message ||
-        responseData?.detail ||
-        `Failed to subscribe: HTTP ${response.status}`;
+        err.error?.error?.description ||
+        err.message ||
+        err.detail ||
+        `Failed to subscribe: HTTP ${error.response?.status || 'Unknown'}`;
       throw new Error(message);
     }
-
-    return responseData;
   },
 };  

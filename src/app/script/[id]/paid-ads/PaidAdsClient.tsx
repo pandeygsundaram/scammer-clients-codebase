@@ -8,7 +8,6 @@ import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Poppins } from 'next/font/google';
 import { ShoppingCart } from 'lucide-react';
-import { LayoutProvider } from '@/contexts/LayoutContext';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { AdPackageCard } from '@/components/paid-ads/AdPackageCard';
@@ -48,13 +47,8 @@ const DEFAULT_FILTERS: FilterState = {
 
 const CATEGORY_MAP: Record<TabId, string> = { search: 'Search', social: 'Social', misc: 'Misc' };
 
-// ── Outer shell: provides LayoutContext (mirrors NewspaperPageClient) ──
 export default function PaidAdsClient(props: PaidAdsClientProps) {
-  return (
-    <LayoutProvider>
-      <PaidAdsContent {...props} />
-    </LayoutProvider>
-  );
+  return <PaidAdsContent {...props} />;
 }
 
 // ── Inner component: consumes LayoutContext via Sidebar ──

@@ -12,9 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
-import logoImage from "@/public/logo.png";
+import logoImage from "../../../../../public/logo.png";
 import { useRouter } from "next/navigation";
 import { signIn, useSession, getSession } from "next-auth/react";
+import { apiClient } from "@/lib/api-client";
 
 const SLIDES = [
   {
@@ -178,33 +179,27 @@ function LoginPageContent() {
     }
     setLoading(true);
     const digits = phoneNumber.replace(/\D/g, "");
-    fetch("/api/otp/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ mobile: digits }),
-    })
-      .then(async (res) => {
-        setLoading(false);
-        const text = await res.text();
-        const json = text
-          ? (() => { try { return JSON.parse(text); } catch { return {}; } })()
-          : {};
-        if (!res.ok || !json.success) {
-          setPhoneError(json.message || "Failed to send OTP");
-        } else {
-          setOtpError("");
-          setOtpAttempts(0);
-          if (json.data) {
-            const newUserFlag = json.data.is_new_user === true;
-            setIsNewUserFromOtp(newUserFlag);
-            console.log("📱 OTP sent, is_new_user:", newUserFlag);
-          }
-          setStep("otp");
-          setResendCountdown(30);
+    try {
+      const response = await apiClient.post("/api/otp/send", { mobile: digits }) as any;
+      if (!response.success) {
+        setPhoneError(response.message || "Failed to send OTP");
+      } else {
+        setOtpError("");
+        setOtpAttempts(0);
+        if (response.data) {
+          const newUserFlag = response.data.is_new_user === true;
+          setIsNewUserFromOtp(newUserFlag);
+          console.log("📱 OTP sent, is_new_user:", newUserFlag);
         }
-      })
-      .catch(() => setPhoneError("Network error sending OTP"))
-      .finally(() => setLoading(false));
+        setStep("otp");
+        setResendCountdown(30);
+      }
+    } catch (err: any) {
+      console.error("OTP send error:", err);
+      setPhoneError(err.response?.data?.message || "Network error sending OTP");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const MAX_OTP_ATTEMPTS = 3;
@@ -268,9 +263,8 @@ function LoginPageContent() {
         setOtpError(
           res?.error === "CredentialsSignin"
             ? "Invalid OTP or session expired. Please try again."
-            : `Incorrect code. ${MAX_OTP_ATTEMPTS - newAttempts} attempt${
-                MAX_OTP_ATTEMPTS - newAttempts > 1 ? "s" : ""
-              } remaining.`,
+            : `Incorrect code. ${MAX_OTP_ATTEMPTS - newAttempts} attempt${MAX_OTP_ATTEMPTS - newAttempts > 1 ? "s" : ""
+            } remaining.`,
         );
       }
       setOtp("");
@@ -565,15 +559,14 @@ function LoginPageContent() {
                     </Label>
                     <div className="relative group">
                       <div
-                        className={`flex items-center h-14 bg-zinc-50/80 rounded-[10px] transition-all overflow-hidden ${
-                          phoneError && phoneTouched
-                            ? "border border-red-400 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-100"
-                            : isPhoneValidIndian
-                              ? "border border-blue-400 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100"
-                              : isPhoneValid && !isPhoneValidIndian
-                                ? "border border-red-400 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-100"
-                                : "border border-zinc-200/80 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100"
-                        }`}
+                        className={`flex items-center h-14 bg-zinc-50/80 rounded-[10px] transition-all overflow-hidden ${phoneError && phoneTouched
+                          ? "border border-red-400 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-100"
+                          : isPhoneValidIndian
+                            ? "border border-blue-400 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100"
+                            : isPhoneValid && !isPhoneValidIndian
+                              ? "border border-red-400 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-100"
+                              : "border border-zinc-200/80 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100"
+                          }`}
                       >
                         <div className="flex items-center pl-4 pr-0 h-full shrink-0 select-none pointer-events-none">
                           <span className="text-zinc-700 text-[15px]" style={{ fontWeight: 600 }}>+91</span>
@@ -710,9 +703,8 @@ function LoginPageContent() {
                               }
                             }
                           }}
-                          className={`w-full h-13 text-center text-xl bg-white border rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-zinc-900 ${
-                            otpError ? "border-red-300 bg-red-50/30" : otp[index] ? "border-blue-300" : "border-zinc-200"
-                          } ${otpAttempts >= MAX_OTP_ATTEMPTS ? "opacity-50 cursor-not-allowed" : ""}`}
+                          className={`w-full h-13 text-center text-xl bg-white border rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-zinc-900 ${otpError ? "border-red-300 bg-red-50/30" : otp[index] ? "border-blue-300" : "border-zinc-200"
+                            } ${otpAttempts >= MAX_OTP_ATTEMPTS ? "opacity-50 cursor-not-allowed" : ""}`}
                           style={{ fontFamily: "Inter, sans-serif" }}
                           autoFocus={index === 0}
                           ref={(el) => { otpInputRefs.current[index] = el; }}
