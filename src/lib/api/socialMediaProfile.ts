@@ -18,7 +18,7 @@ export interface City {
 
 export interface SocialMediaType {
   id: string;
-  name: string;   // from socialmedia object inside platform results
+  name: string;
   code: string;
 }
 
@@ -38,22 +38,41 @@ export interface AgencyProfile {
   tags: string | null;
   description: string | null;
   response_time: string | null;
+  campaign_tax: number | null;
   coverage_city: City[];
   language: Language[];
   coverage_state: { id: string; name: string }[];
   image: string | null;
   platforms: UserPlatform[];
-  core_deliverable: Record<string, unknown>;
+  core_deliverable: Record<string, Array<{ id: string; name: string; deliverable: string }>>;
+}
+
+/** Platform entry for the profile update POST body */
+export interface ProfilePlatformPayload {
+  id: string;                             // user-platform INSTANCE id
+  total_views?: number | null;
+  extra_fields: Record<string, string | number>;
+}
+
+/** Core deliverable entry for the profile update POST body */
+export interface CoreDeliverablePayload {
+  name: string;
+  deliverable: string;                    // section / category name
 }
 
 export interface UpdateProfilePayload {
   description?: string;
   response_time?: string;
   coverage_city?: string[];
+  coverage_state?: string[];
   language?: string[];
   youtube_category?: string;
   meta_role?: string;
   image?: string;
+  tags?: string;
+  campaign_tax?: number;
+  platforms?: ProfilePlatformPayload[];
+  core_deliverable?: CoreDeliverablePayload[];
 }
 
 export interface CreatePlatformPayload {
@@ -77,10 +96,14 @@ export async function getAgencyProfile(): Promise<AgencyProfile> {
   return res.data;
 }
 
+/**
+ * Update profile via POST.
+ * Platforms and core_deliverable are sent as part of the same request body —
+ * no separate PATCH calls needed per the Postman working example.
+ */
 export async function updateAgencyProfile(
   payload: UpdateProfilePayload
 ): Promise<AgencyProfile> {
-  // Backend uses POST to update the profile (GET + POST only on this endpoint)
   const res = await apiRequest<{ data: AgencyProfile }>(
     `${BASE}/api/social-media/account/profile/`,
     {
@@ -100,17 +123,12 @@ export async function uploadProfileImage(file: File): Promise<AgencyProfile> {
     `${BASE}/api/social-media/account/profile/?image`,
     {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
       body: formData,
     }
   );
 
-  if (!response.ok) {
-    throw new Error("Failed to upload image");
-  }
-
+  if (!response.ok) throw new Error("Failed to upload image");
   const json = await response.json();
   return json.data;
 }
@@ -129,7 +147,6 @@ export async function getLanguages(page = 1): Promise<{
       page: { next: number | null };
     };
   }>(`${BASE}/api/hoarding/language-list/?page=${page}`, { method: "GET" });
-
   return {
     results: res.data.results,
     total_count: res.data.total_count,
@@ -141,14 +158,12 @@ export async function getAllLanguages(): Promise<Language[]> {
   const all: Language[] = [];
   let page = 1;
   let hasMore = true;
-
   while (hasMore) {
     const { results, next } = await getLanguages(page);
     all.push(...results);
     hasMore = next !== null;
     page++;
   }
-
   return all;
 }
 
@@ -162,9 +177,11 @@ export async function getCities(): Promise<City[]> {
 
 // ─── Available Social Media Platforms ────────────────────────────────────────
 
+/**
+ * Returns unique platform TYPE objects (deduplicated by socialmedia.id).
+ * Used to populate the platform dropdown in EditProfileSheet.
+ */
 export async function getAvailableSocialMedia(): Promise<SocialMediaType[]> {
-  // The user-platform list contains the socialmedia type objects we need for the dropdown.
-  // Extract unique platform types by socialmedia.id so the dropdown shows each type once.
   const res = await apiRequest<{ data: { results: UserPlatform[] } }>(
     `${BASE}/api/social-media/social-media-platform/`,
     { method: "GET" }
