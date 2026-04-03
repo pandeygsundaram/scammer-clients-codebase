@@ -64,4 +64,10 @@ export interface BaseProfileFormData {
   website: string;
   agency_showreel: string;
   other_link: string;
+
+  // Manager/Agent Details
+  contact_person: string;
+  contact_person_designation: string;
+  contact_person_email: string;
+  contact_person_phone: string;
 }

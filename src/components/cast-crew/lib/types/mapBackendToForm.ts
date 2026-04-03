@@ -108,6 +108,12 @@ export function mapBaseFromBackend(
     website: api.website ?? "",
     agency_showreel: api.agency_showreel ?? "",
     other_link: api.other_link ?? "",
+
+    // Manager / Agent
+    contact_person: api.contact_person ?? "",
+    contact_person_designation: api.contact_person_designation ?? "",
+    contact_person_email: api.contact_person_email ?? "",
+    contact_person_phone: api.contact_person_phone ?? "",
   };
 }
 

@@ -94,5 +94,11 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
 
     // Media
     gallery: [],
+
+    // Manager / Agent
+    contact_person: "",
+    contact_person_designation: "",
+    contact_person_email: "",
+    contact_person_phone: "",
   };
 }
