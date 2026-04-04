@@ -27,7 +27,7 @@ import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { signOut } from "next-auth/react";
 import toast from "react-hot-toast";
 import { Poppins } from "next/font/google";
-import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
+import { useCastCrewStore } from "@/store/useCastCrewStore";
 
 
 const poppins = Poppins({

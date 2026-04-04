@@ -31,10 +31,10 @@ import QuickActions from "./QuickActions";
 import RoleDetailsDrawer from "@/features/cast-crew/components/Audition&jobs/RoleDetailsDrawer";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import { useRouter, useSearchParams } from "next/navigation";
 import ExtendDeadline from "./ExtendDeadline";
-import { useAuditionTab } from "@/features/audition/lib/hooks";
+import { useAuditionTab } from "@/hooks/audition";
 
 // Grid Card Component - Updated for real data
 export default function AuditionCardGrid({

@@ -1,7 +1,7 @@
 'use client';
 
 import { X, Bookmark, ShoppingCart } from 'lucide-react';
-import { useNewspaperStore } from '@/features/newspaper/store/useNewspaperStore';
+import { useNewspaperStore } from '@/store/useNewspaperStore';
 import { useSavedStore } from '@/store/useSavedStore';
 import { useCartStore } from '@/store/useCartStore';
 import { useEffect, useState } from 'react';

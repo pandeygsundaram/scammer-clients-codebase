@@ -14,7 +14,7 @@ import { LanguageSection } from "./sections/LanguageSection";
 import { FilmStatusSection } from "./sections/FilmStatusSection";
 import { unknown } from "zod";
 import { api } from "@/lib/api/client";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import ContactDetails from "./sections/ContactDetails";
 import toast from "react-hot-toast";
 

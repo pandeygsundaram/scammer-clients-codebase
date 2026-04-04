@@ -15,7 +15,7 @@ import {
 } from '@/types/newspaper';
 import { useEffect, useState, useMemo } from 'react';
 import { useSavedStore } from '@/store/useSavedStore';
-import { useNewspaperStore } from '@/features/newspaper/store/useNewspaperStore';
+import { useNewspaperStore } from '@/store/useNewspaperStore';
 import { useCartStore } from '@/store/useCartStore';
 import toast from 'react-hot-toast';
 import { Button } from '../ui/button';

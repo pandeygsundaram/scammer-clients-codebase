@@ -12,7 +12,7 @@ import { CrewProfile } from "./settings/CrewProfile";
 import { PaymentDetails } from "./settings/PaymentDetails";
 import { ApiUserAccountResponse } from "../../lib/types/apiProfile";
 import apiClient from "@/lib/api-client";
-import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
+import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { useQuery } from "@tanstack/react-query";
 import { Inter } from "next/font/google";
 

@@ -9,7 +9,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@/features/cast-crew/ui/tabs";
+} from "@/components/ui/tabs";
 import {
   Film,
   FileText,

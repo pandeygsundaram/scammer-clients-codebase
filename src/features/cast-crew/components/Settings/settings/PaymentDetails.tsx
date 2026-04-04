@@ -1,20 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Input } from "@/features/cast-crew/ui/input";
-import { Label } from "@/features/cast-crew/ui/label";
-import { Textarea } from "@/features/cast-crew/ui/textarea";
-import { Button } from "@/features/cast-crew/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/features/cast-crew/ui/select";
-import { Card } from "@/features/cast-crew/ui/card";
-import { Switch } from "@/features/cast-crew/ui/switch";
-import { Checkbox } from "@/features/cast-crew/ui/checkbox";
+} from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   CreditCard,
   Building2,
@@ -29,7 +29,7 @@ import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
 import {
   savePayments,
   saveVisibility,
-} from "@/features/cast-crew/hooks/hooks";
+} from "@/hooks/cast-crew/hooks";
 import Image from "next/image";
 import toast from "react-hot-toast";
 

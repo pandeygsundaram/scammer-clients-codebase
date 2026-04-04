@@ -36,7 +36,7 @@ import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
 import { mapBackendToCastForm } from "@/features/cast-crew/types/mapBackendToForm";
 import { BaseProfileFormData } from "@/features/cast-crew/types/baseProfile";
-import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
+import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { getChangedFields } from "@/features/cast-crew/utils/getChangedFields";
 import { Separator } from "@/components/ui/separator";
 import { SelectSeparator } from "@/components/ui/select";

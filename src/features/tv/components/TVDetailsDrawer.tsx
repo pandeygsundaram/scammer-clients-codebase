@@ -5,7 +5,7 @@ import { X, Bookmark, GitCompare, Clock, Check, Minus, Plus, ChevronDown, Loader
 import { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useSavedStore } from '@/store/useSavedStore';
-import { useTVStore } from '@/features/tv/store/useTVStore';
+import { useTVStore } from '@/store/useTVStore';
 import { useCartStore } from '@/store/useCartStore';
 import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';

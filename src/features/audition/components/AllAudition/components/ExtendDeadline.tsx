@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUpdateDeadlineMutation } from "@/features/audition/lib/api/queries";
-import { normalizeAuditionDetailToListItem } from "@/features/audition/lib/hooks";
+import { normalizeAuditionDetailToListItem } from "@/hooks/audition";
 
 interface ExtendDeadlineProps {
   setDeadline: (val: boolean) => void;

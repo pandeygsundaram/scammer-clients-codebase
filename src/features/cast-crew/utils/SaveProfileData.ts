@@ -1,4 +1,4 @@
-import { saveProfile } from "@/features/cast-crew/hooks/hooks";
+import { saveProfile } from "@/hooks/cast-crew/hooks";
 import { transformCastProfileToFormData } from "./formDataTransform.cast";
 import { transformCrewProfileToFormData } from "./formDataTransform.crew";
 

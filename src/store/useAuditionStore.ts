@@ -6,7 +6,7 @@ import {
   AuditionFilterOptions,
   SortOptions,
   PaginationOptions
-} from "../lib/utils/types";
+} from "@/features/audition/lib/utils/types";
 
 interface AuditionState {
   selectedMovie: Project | null;

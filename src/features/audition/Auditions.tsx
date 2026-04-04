@@ -11,7 +11,7 @@ import AuditionDashboard from "./components/Dashboard/AuditionDashboard";
 import AllAudition from "./components/AllAudition/AllAudition";
 import { ProjectSetup } from "./components/ProjectSetup/ProjectSetup";
 import { Poppins } from "next/font/google";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 const poppins = Poppins({ subsets: ["latin"], weight: ["600"] });
 

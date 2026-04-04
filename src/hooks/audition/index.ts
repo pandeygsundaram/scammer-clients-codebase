@@ -4,7 +4,7 @@ import { useEffect, useCallback, useRef } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api/client";
-import { RoleData } from "../../components/CreateAudition/CreateAudition";
+import { RoleData } from "@/features/audition/components/CreateAudition/CreateAudition";
 
 
 

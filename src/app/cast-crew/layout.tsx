@@ -1,4 +1,4 @@
-import Sidebar from "@/shared/components/sidebars/CastCrewSidebar";
+import Sidebar from "@/components/layout/sidebars/CastCrewSidebar";
 import Topbar from "@/components/home/topbar";
 import { auth } from "@/lib/auth/authConfig";
 

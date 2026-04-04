@@ -36,7 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/features/cast-crew/ui/dialog";
+} from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../ui/popover";
 import { Separator } from "../../../ui/seperator";
 import { api } from "@/lib/api/client";

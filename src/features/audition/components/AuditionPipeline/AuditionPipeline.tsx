@@ -12,7 +12,7 @@ import {
 } from "../ui/select";
 import { Loader } from "lucide-react";
 import { cn } from "../ui/utils";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import { STAGE_ACCENTS, STATUS_OPTIONS } from "./constants";

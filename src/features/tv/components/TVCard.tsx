@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { Star, Users, MapPin, Bookmark, Eye, GitCompare, Check } from 'lucide-react';
 import { useSavedStore } from '@/store/useSavedStore';
 
-import { useTVStore } from '@/features/tv/store/useTVStore';
+import { useTVStore } from '@/store/useTVStore';
 import { cn } from '@/lib/utils';
 import type { TransformedTVStation } from '@/features/tv/api/tv';
 

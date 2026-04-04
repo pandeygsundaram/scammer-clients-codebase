@@ -26,12 +26,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { getLocation } from "@/features/cast-crew/hooks/hooks";
+import { getLocation } from "@/hooks/cast-crew/hooks";
 import { ActionButton } from "@/components/ActionButton";
 import { ApplyJobDialog } from "./ApplyJobDialog";
 import { useEffect, useState } from "react";
 import { Dialog, DialogTrigger } from "../../ui/dialog";
-import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
+import { useCastCrewStore } from "@/store/useCastCrewStore";
 
 type SetViewMode = React.Dispatch<React.SetStateAction<boolean>>;
 

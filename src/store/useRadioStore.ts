@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { TransformedRadioStation } from '../api/radio';
+import { TransformedRadioStation } from "@/features/radio/api/radio";
 
 interface RadioState {
   compareList: TransformedRadioStation[];

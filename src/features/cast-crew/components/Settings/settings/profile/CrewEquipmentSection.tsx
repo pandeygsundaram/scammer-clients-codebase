@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Card } from "@/features/cast-crew/ui/card";
-import { Checkbox } from "@/features/cast-crew/ui/checkbox";
-import { Badge } from "@/features/cast-crew/ui/badge";
-import { Button } from "@/features/cast-crew/ui/button";
-import { Separator } from "@/features/cast-crew/ui/seperator";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/seperator";
 import { Settings, X } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectionCard";

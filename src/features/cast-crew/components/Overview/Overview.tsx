@@ -20,7 +20,7 @@ import {
   IndianRupee,
 } from "lucide-react";
 import { Progress } from "../../ui/progress";
-import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
+import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { useRouter } from "next/navigation";
 
 export default function Overview() {

@@ -1,4 +1,4 @@
-import ScriptSidebar from "@/shared/components/sidebars/ProducerSidebar";
+import ScriptSidebar from "@/components/layout/sidebars/ProducerSidebar";
 import ScriptTopbar from "@/components/home/script_topbar";
 import CensorEditor from "@/components/censor/CensorEditor";
 import {

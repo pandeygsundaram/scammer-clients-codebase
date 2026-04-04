@@ -25,7 +25,7 @@ import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
 import { SkillsSection } from "./profile/SkillsSection";
 import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
 import { mapBackendToCrewForm } from "@/features/cast-crew/types/mapBackendToForm";
-import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
+import { useCastCrewStore } from "@/store/useCastCrewStore";
 import {
   Drone,
   Globe,

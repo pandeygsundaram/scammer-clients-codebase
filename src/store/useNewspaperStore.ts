@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { NewsAgency } from '../api/newsAgency';
+import { NewsAgency } from "@/features/newspaper/api/newsAgency";
 import toast from 'react-hot-toast';
 
 interface NewspaperState {

@@ -21,7 +21,7 @@ import {
 import RoleDetailsDrawer from "./RoleDetailsDrawer";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getLocation } from "@/features/cast-crew/hooks/hooks";
+import { getLocation } from "@/hooks/cast-crew/hooks";
 import { api } from "@/lib/api/client";
 import toast from "react-hot-toast";
 
