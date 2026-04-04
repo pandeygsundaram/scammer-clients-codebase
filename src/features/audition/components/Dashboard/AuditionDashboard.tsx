@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import {

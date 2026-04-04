@@ -3,7 +3,7 @@
 
 import { X, GitCompare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTVStore } from '@/features/tv/store/useTVStore';
+import { useTVStore } from '@/store/useTVStore';
 import { useRouter } from 'next/navigation';
 
 export function TVCompareBar() {

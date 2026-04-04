@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { ApiUserAccountResponse } from "../types/apiProfile";
+import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
 
 interface CastCrewState {
   activeTab: "all-jobs" | "interested" | "applications" | "saved-jobs";

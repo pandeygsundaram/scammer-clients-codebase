@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import ScriptSidebar from "@/shared/components/sidebars/ProducerSidebar";
+import ScriptSidebar from "@/components/layout/sidebars/ProducerSidebar";
 
 interface ProducerLayoutProps {
   children: ReactNode;

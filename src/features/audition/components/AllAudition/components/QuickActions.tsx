@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 interface QuickActionsProps {
   IMdetail?: boolean;

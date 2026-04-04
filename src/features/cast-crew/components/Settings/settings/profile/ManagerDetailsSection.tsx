@@ -1,7 +1,7 @@
 "use client";
 
-import { Input } from "@/features/cast-crew/ui/input";
-import { Label } from "@/features/cast-crew/ui/label";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { BaseProfileFormData } from "@/features/cast-crew/types/baseProfile";
 
 interface Props {

@@ -35,7 +35,7 @@ import {
 } from "../CreateAudition/CreateAudition";
 import { handleForm } from "../../lib/hooks";
 import { Separator } from "../ui/separator";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 interface SendOfferPayload {
   receiver: string;

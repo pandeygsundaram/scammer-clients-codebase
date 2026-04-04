@@ -18,12 +18,12 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import QuickActions from "./QuickActions";
 import RoleDetailsDrawer from "@/features/cast-crew/components/Audition&jobs/RoleDetailsDrawer";
 import { useEffect, useState } from "react";
 import ExtendDeadline from "./ExtendDeadline";
-import { useAuditionTab } from "@/features/audition/lib/hooks";
+import { useAuditionTab } from "@/hooks/audition";
 import apiClient from "@/lib/api-client";
 
 export default function AuditionCardDetailed({

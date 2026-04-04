@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { TransformedTVStation } from '../api/tv';
+import { TransformedTVStation } from "@/features/tv/api/tv";
 
 interface TVState {
   compareList: TransformedTVStation[];

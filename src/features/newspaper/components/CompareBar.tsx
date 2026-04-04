@@ -1,7 +1,7 @@
 'use client';
 
 import { GitCompare, X } from 'lucide-react';
-import { useNewspaperStore } from '@/features/newspaper/store/useNewspaperStore';
+import { useNewspaperStore } from '@/store/useNewspaperStore';
 
 interface CompareBarProps {
   onCompare: () => void;

@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
-import { getLocation } from "@/features/cast-crew/hooks/hooks";
+import { getLocation } from "@/hooks/cast-crew/hooks";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";

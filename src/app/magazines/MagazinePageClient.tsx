@@ -9,7 +9,7 @@ import { CompareBar } from '@/features/newspaper/components/CompareBar';
 import { CompareDrawer } from '@/features/newspaper/components/CompareDrawer';
 import { DetailsDrawer } from '@/features/newspaper/components/DetailsDrawer';
 import { CartDrawer } from '@/features/newspaper/components/CartDrawer';
-import { useNewspaperStore } from '@/features/newspaper/store/useNewspaperStore';
+import { useNewspaperStore } from '@/store/useNewspaperStore';
 import { useCartStore } from '@/store/useCartStore';
 import toast from 'react-hot-toast';
 import { Sidebar } from '@/components/layout/SideBar';

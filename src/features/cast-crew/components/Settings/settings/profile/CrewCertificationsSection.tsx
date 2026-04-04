@@ -11,9 +11,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/features/cast-crew/ui/select";
+} from "@/components/ui/select";
 import { Plus, X } from "lucide-react";
-import { Card } from "@/features/cast-crew/ui/card";
+import { Card } from "@/components/ui/card";
 import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectionCard";
 
 /* ================= OPTIONS ================= */

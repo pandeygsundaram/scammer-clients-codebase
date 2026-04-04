@@ -31,7 +31,7 @@ import {
   SubmenuGroup,
   SubmenuLinkItem,
 } from "@/components/layout/BudgetSubmenuPanel";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 interface SidebarProps {
   active?: string;

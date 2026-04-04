@@ -11,12 +11,12 @@ import {
 } from "@/components/ui/select";
 import { List, Grid, RefreshCw, X } from "lucide-react";
 import { JobDetailsPage } from "./JobDetails";
-import { useCastCrewStore } from "@/features/cast-crew/store/useCastCrewStore";
+import { useCastCrewStore } from "@/store/useCastCrewStore";
 import ProductionJobs from "./ProductionJobs";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useGetAuditionsQuery } from "@/features/cast-crew/api";
-import { useIntersection } from "@/features/cast-crew/hooks/hooks";
+import { useIntersection } from "@/hooks/cast-crew/hooks";
 import Listing from "./Listing";
 import { ProductionCardSkeleton, RoleCardSkeleton } from "./Skeletons";
 

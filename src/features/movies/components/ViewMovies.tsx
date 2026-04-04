@@ -9,7 +9,7 @@ import { IoAdd, IoGrid, IoList, IoSwapVertical } from "react-icons/io5";
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
 import apiClient from "@/lib/api-client";
-import { useAuditionStore } from "@/features/audition/store/useAuditionStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 type Movie = {
   id: string;
