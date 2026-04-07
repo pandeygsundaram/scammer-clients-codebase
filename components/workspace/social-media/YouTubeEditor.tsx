@@ -1,21 +1,21 @@
 // components/workspace/social-media/YouTubeEditor.tsx
 // EXACT copy of Doc 17 — adapted to use types/package.ts YouTubeContent type
 
-import { useState } from 'react';
-import { Video, MessageSquare, Radio, Plus, Trash2, FolderPlus } from 'lucide-react';
+import { Video, MessageSquare, Radio } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
-import { Button } from '@/components/ui/button';
-import { YouTubeContent, EventSection, EventItem } from '@/types/package';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { YouTubeContent } from '@/types/package';
 
 interface YouTubeEditorProps {
   config: YouTubeContent;
   onUpdate: (config: YouTubeContent) => void;
 }
 
-export function YouTubeEditor({ config, onUpdate }: YouTubeEditorProps) {
-  const [newEventLabel, setNewEventLabel] = useState<Record<string, string>>({});
-  const [newSectionName, setNewSectionName] = useState('');
+const editorControlClass =
+  'rounded-lg border-gray-300 bg-white text-gray-900 focus-visible:border-[var(--button-blue)] focus-visible:ring-[var(--button-blue)]/25';
 
+export function YouTubeEditor({ config, onUpdate }: YouTubeEditorProps) {
   const updateConfig = (updates: Partial<YouTubeContent>) => {
     onUpdate({ ...config, ...updates });
   };
@@ -32,13 +32,15 @@ export function YouTubeEditor({ config, onUpdate }: YouTubeEditorProps) {
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="block text-xs text-gray-600 mb-1">Total Videos in Package</label>
-            <input
+            <Input
               type="number"
-              min="1"
+              min={1}
               value={config.totalCount}
               onChange={(e) => updateConfig({ totalCount: parseInt(e.target.value) || 1 })}
               disabled={config.onDemand}
-              className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-100"
+              variant="surface"
+              inputSize="sm"
+              className={`w-full text-sm ${editorControlClass} disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-50`}
             />
           </div>
           <div>
@@ -79,53 +81,73 @@ export function YouTubeEditor({ config, onUpdate }: YouTubeEditorProps) {
           <div className="space-y-2">
             <div>
               <label className="block text-xs text-gray-600 mb-1">Description</label>
-              <textarea
+              <Textarea
                 value={config.interviewDescription || ''}
                 onChange={(e) => updateConfig({ interviewDescription: e.target.value })}
                 rows={2}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 resize-none"
+                className={`min-h-[52px] resize-none text-xs ${editorControlClass}`}
               />
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Min (mins)</label>
-                <input type="number" min="1"
+                <Input
+                  type="number"
+                  min={1}
                   value={config.minDuration ?? 40}
                   onChange={(e) => updateConfig({ minDuration: parseInt(e.target.value) || 1 })}
-                  className="w-full px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25"
+                  variant="surface"
+                  inputSize="sm"
+                  className={`w-full text-sm ${editorControlClass}`}
                 />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Max (mins)</label>
-                <input type="number" min="1"
+                <Input
+                  type="number"
+                  min={1}
                   value={config.maxDuration ?? 50}
                   onChange={(e) => updateConfig({ maxDuration: parseInt(e.target.value) || 1 })}
-                  className="w-full px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25"
+                  variant="surface"
+                  inputSize="sm"
+                  className={`w-full text-sm ${editorControlClass}`}
                 />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Min Cast</label>
-                <input type="number" min="1"
+                <Input
+                  type="number"
+                  min={1}
                   value={config.minCast ?? 5}
                   onChange={(e) => updateConfig({ minCast: parseInt(e.target.value) || 1 })}
-                  className="w-full px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25"
+                  variant="surface"
+                  inputSize="sm"
+                  className={`w-full text-sm ${editorControlClass}`}
                 />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Max Cast</label>
-                <input type="number" min="1"
+                <Input
+                  type="number"
+                  min={1}
                   value={config.maxCast ?? 10}
                   onChange={(e) => updateConfig({ maxCast: parseInt(e.target.value) || 1 })}
-                  className="w-full px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25"
+                  variant="surface"
+                  inputSize="sm"
+                  className={`w-full text-sm ${editorControlClass}`}
                 />
               </div>
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Number of Interviews</label>
-              <input type="number" min="1"
+              <Input
+                type="number"
+                min={1}
                 value={config.interviews}
                 onChange={(e) => updateConfig({ interviews: parseInt(e.target.value) || 1 })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25"
+                variant="surface"
+                inputSize="sm"
+                className={`w-full text-sm ${editorControlClass}`}
               />
             </div>
           </div>
@@ -148,19 +170,23 @@ export function YouTubeEditor({ config, onUpdate }: YouTubeEditorProps) {
           <div className="space-y-2">
             <div>
               <label className="block text-xs text-gray-600 mb-1">Number of L Bands</label>
-              <input type="number" min="1"
+              <Input
+                type="number"
+                min={1}
                 value={config.lBands}
                 onChange={(e) => updateConfig({ lBands: parseInt(e.target.value) || 1 })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25"
+                variant="surface"
+                inputSize="sm"
+                className={`w-full text-sm ${editorControlClass}`}
               />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Description</label>
-              <textarea
+              <Textarea
                 value={config.lBandDescription || ''}
                 onChange={(e) => updateConfig({ lBandDescription: e.target.value })}
                 rows={2}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 resize-none"
+                className={`min-h-[52px] resize-none text-xs ${editorControlClass}`}
               />
             </div>
           </div>
@@ -183,19 +209,23 @@ export function YouTubeEditor({ config, onUpdate }: YouTubeEditorProps) {
           <div className="space-y-2">
             <div>
               <label className="block text-xs text-gray-600 mb-1">Number of Posts</label>
-              <input type="number" min="1"
+              <Input
+                type="number"
+                min={1}
                 value={config.communityPosts}
                 onChange={(e) => updateConfig({ communityPosts: parseInt(e.target.value) || 1 })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25"
+                variant="surface"
+                inputSize="sm"
+                className={`w-full text-sm ${editorControlClass}`}
               />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Description</label>
-              <textarea
+              <Textarea
                 value={config.communityPostDescription || ''}
                 onChange={(e) => updateConfig({ communityPostDescription: e.target.value })}
                 rows={2}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 resize-none"
+                className={`min-h-[52px] resize-none text-xs ${editorControlClass}`}
               />
             </div>
           </div>

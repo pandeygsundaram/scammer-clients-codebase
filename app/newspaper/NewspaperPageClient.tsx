@@ -16,6 +16,7 @@ import { TopBar } from '@/components/layout/TopBar';
 import { LayoutProvider } from '@/contexts/LayoutContext';
 import { cn } from '@/lib/utils';
 import { AlertCircle, Grid3x3, List, X, ChevronDown, LayoutGrid } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { getAuthToken } from '@/lib/api/config';
 import { useSettingsGuard } from '@/hooks/useSettingsGuard';
 import { Poppins } from 'next/font/google';
@@ -691,24 +692,24 @@ const handleCloseSubmenu = () => {
                 </div>
                 <h3 className="text-[18px] font-medium text-[#030213] dark:text-white mb-2">Unable to Load Newspapers</h3>
                 <p className="text-[#717182] mb-4 max-w-md mx-auto font-normal">{error}</p>
-                <button
+                <Button
                   onClick={loadNewspapers}
-                  className="px-6 py-2 bg-[#030213] dark:bg-white text-white dark:text-[#030213] rounded-lg hover:bg-[#1a1a2e] dark:hover:bg-[#F3F3F5] transition-colors font-medium"
+                  className="rounded-lg bg-[#030213] px-6 font-medium text-white hover:bg-[#1a1a2e] dark:bg-white dark:text-[#030213] dark:hover:bg-[#F3F3F5]"
                 >
                   Try Again
-                </button>
+                </Button>
               </div>
             ) : filteredNewspapers.length === 0 ? (
               <div className="text-center py-20">
                 <div className="text-6xl mb-4">📰</div>
                 <h3 className="text-[18px] font-medium text-[#030213] dark:text-white mb-2">No newspapers found</h3>
                 <p className="text-[#717182] font-normal">Try adjusting your search or filters</p>
-                <button
+                <Button
                   onClick={clearAllFilters}
-                  className="mt-4 px-6 py-2 bg-[#030213] dark:bg-white text-white dark:text-[#030213] rounded-lg hover:bg-[#1a1a2e] dark:hover:bg-[#F3F3F5] transition-colors font-medium"
+                  className="mt-4 rounded-lg bg-[#030213] px-6 font-medium text-white hover:bg-[#1a1a2e] dark:bg-white dark:text-[#030213] dark:hover:bg-[#F3F3F5]"
                 >
                   Clear Filters
-                </button>
+                </Button>
               </div>
             ) : (
               <AnimatePresence mode="wait">

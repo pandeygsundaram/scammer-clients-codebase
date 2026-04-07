@@ -17,6 +17,7 @@ import { TopBar } from '@/components/layout/TopBar';
 import { LayoutProvider } from '@/contexts/LayoutContext';
 import { cn } from '@/lib/utils';
 import { AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface MagazinePageClientProps {
   userName?: string;
@@ -244,19 +245,19 @@ function MagazinePageContent({ userName, userEmail }: MagazinePageClientProps) {
                 </div>
                 <h3 className="text-lg font-medium text-foreground mb-2">Unable to Load Magazines</h3>
                 <p className="text-muted-foreground mb-4 max-w-md mx-auto">{error}</p>
-                <button
+                <Button
                   onClick={loadNewspapers}
-                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                  className="rounded-lg px-6"
                 >
                   Try Again
-                </button>
+                </Button>
               </div>
             ) : filteredNewspapers.length === 0 ? (
               <div className="text-center py-20">
                 <div className="text-muted-foreground text-6xl mb-4">📰</div>
                 <h3 className="text-lg font-medium text-foreground mb-2">No magazines found</h3>
                 <p className="text-muted-foreground">Try adjusting your search or filters</p>
-                <button
+                <Button
                   onClick={() => {
                     setSearchQuery('');
                     setLocationFilter('All Location');
@@ -264,10 +265,10 @@ function MagazinePageContent({ userName, userEmail }: MagazinePageClientProps) {
                     setFormatFilter('All Format');
                     setSortOption('Popular');
                   }}
-                  className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                  className="mt-4 rounded-lg px-6"
                 >
                   Reset Filters
-                </button>
+                </Button>
               </div>
             ) : (
               <motion.div 

@@ -9,6 +9,7 @@ import { useTVCompare } from '@/contexts/TVCompareContext';
 import { useCart } from '@/contexts/CartContext';
 import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { fetchTVStationDetails } from '@/lib/api/tv';
 import type { TransformedTVStation, TVAdFormat } from '@/lib/api/tv';
 
@@ -278,12 +279,13 @@ export function TVDetailsDrawer({ open, onClose, station }: TVDetailsDrawerProps
               <div className="text-red-500 text-5xl mb-4">⚠️</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">Failed to Load Details</h3>
               <p className="text-gray-600 mb-4">{error}</p>
-              <button
+              <Button
+                variant="brand"
                 onClick={loadStationDetails}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="rounded-lg px-6"
               >
                 Try Again
-              </button>
+              </Button>
             </div>
           </div>
         )}

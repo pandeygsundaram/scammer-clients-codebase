@@ -15,6 +15,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
   import { TopBar } from '@/components/layout/TopBar';
   import { LayoutProvider } from '@/contexts/LayoutContext';
   import { cn } from '@/lib/utils';
+  import { Button } from '@/components/ui/button';
   import {
     AlertCircle, X, ChevronDown, LayoutGrid, List,
     Search, MapPin, Languages, LayoutPanelTop, Loader2
@@ -573,7 +574,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
                   <div className="flex justify-center mb-4"><AlertCircle className="w-16 h-16 text-[#d4183d]" /></div>
                   <h3 className="text-[18px] font-medium text-[#030213] dark:text-white mb-2">Unable to Load Newspapers</h3>
                   <p className="text-[#717182] mb-4 max-w-md mx-auto">{error}</p>
-                  <button onClick={() => loadPage(1, true)} className="px-6 py-2 bg-[#030213] text-white rounded-lg hover:bg-[#1a1a2e] font-medium">Try Again</button>
+                  <Button onClick={() => loadPage(1, true)} className="rounded-lg bg-[#030213] px-6 font-medium text-white hover:bg-[#1a1a2e]">Try Again</Button>
                 </div>
 
               ) : filteredNewspapers.length === 0 ? (
@@ -583,7 +584,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
                     {hasActiveFilters ? 'No matching newspapers' : 'No newspapers found'}
                   </h3>
                   <p className="text-[#717182]">{hasActiveFilters ? 'Try removing some filters' : 'Try adjusting your search'}</p>
-                  <button onClick={clearAllFilters} className="mt-4 px-6 py-2 bg-[#030213] text-white rounded-lg hover:bg-[#1a1a2e] font-medium">Clear Filters</button>
+                  <Button onClick={clearAllFilters} className="mt-4 rounded-lg bg-[#030213] px-6 font-medium text-white hover:bg-[#1a1a2e]">Clear Filters</Button>
                 </div>
 
               ) : (

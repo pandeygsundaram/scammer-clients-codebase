@@ -23,6 +23,7 @@ import {
   Loader2, AlertCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Button } from '@/components/ui/button';
 
 // Import category images — used as fallback thumbnails for media types
 import categoryAll from '@/public/hoarding/category-all.jpg';
@@ -639,12 +640,14 @@ const [selectedMediaTypeIds, setSelectedMediaTypeIds] = useState<string[]>([]);
                     <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-4" />
                     <p className="text-sm text-red-600 font-medium mb-2">Failed to load billboards</p>
                     <p className="text-xs text-zinc-500 mb-4">{error}</p>
-                    <button
+                    <Button
+                      variant="brand"
+                      size="sm"
                       onClick={loadBillboards}
-                      className="px-4 py-2 bg-[#4880FF] text-white text-sm font-medium rounded-lg hover:bg-[#3a6be0] transition-colors"
+                      className="rounded-lg px-4 text-sm font-medium"
                     >
                       Try Again
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}

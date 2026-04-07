@@ -3,12 +3,17 @@
 
 import { Instagram, Facebook, Video, Images, MessageSquare } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { MetaContent } from '@/types/package';
 
 interface MetaEditorProps {
   config: MetaContent;
   onUpdate: (config: MetaContent) => void;
 }
+
+const editorControlClass =
+  'rounded-lg border-gray-300 bg-white text-gray-900 focus-visible:border-[var(--button-blue)] focus-visible:ring-[var(--button-blue)]/25';
 
 export function MetaEditor({ config, onUpdate }: MetaEditorProps) {
   const updateConfig = (updates: Partial<MetaContent>) => {
@@ -22,11 +27,15 @@ export function MetaEditor({ config, onUpdate }: MetaEditorProps) {
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="block text-xs text-gray-600 mb-1">Total Posts in Package</label>
-            <input type="number" min="1"
+            <Input
+              type="number"
+              min={1}
               value={config.totalCount}
               onChange={(e) => updateConfig({ totalCount: parseInt(e.target.value) || 1 })}
               disabled={config.onDemand}
-              className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-100"
+              variant="surface"
+              inputSize="sm"
+              className={`w-full text-sm ${editorControlClass} disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-50`}
             />
           </div>
           <div>
@@ -57,15 +66,24 @@ export function MetaEditor({ config, onUpdate }: MetaEditorProps) {
           <div className="space-y-2">
             <div>
               <label className="block text-xs text-gray-600 mb-1">Number of Stories</label>
-              <input type="number" min="1" value={config.stories}
+              <Input
+                type="number"
+                min={1}
+                value={config.stories}
                 onChange={(e) => updateConfig({ stories: parseInt(e.target.value) || 1 })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25" />
+                variant="surface"
+                inputSize="sm"
+                className={`w-full text-sm ${editorControlClass}`}
+              />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Description</label>
-              <textarea rows={2} value={config.storyDescription || ''}
+              <Textarea
+                rows={2}
+                value={config.storyDescription || ''}
                 onChange={(e) => updateConfig({ storyDescription: e.target.value })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 resize-none" />
+                className={`min-h-[52px] resize-none text-xs ${editorControlClass}`}
+              />
             </div>
           </div>
         )}
@@ -84,15 +102,24 @@ export function MetaEditor({ config, onUpdate }: MetaEditorProps) {
           <div className="space-y-2">
             <div>
               <label className="block text-xs text-gray-600 mb-1">Number of Feed Posts</label>
-              <input type="number" min="1" value={config.feedPosts}
+              <Input
+                type="number"
+                min={1}
+                value={config.feedPosts}
                 onChange={(e) => updateConfig({ feedPosts: parseInt(e.target.value) || 1 })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25" />
+                variant="surface"
+                inputSize="sm"
+                className={`w-full text-sm ${editorControlClass}`}
+              />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Description</label>
-              <textarea rows={2} value={config.feedDescription || ''}
+              <Textarea
+                rows={2}
+                value={config.feedDescription || ''}
                 onChange={(e) => updateConfig({ feedDescription: e.target.value })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 resize-none" />
+                className={`min-h-[52px] resize-none text-xs ${editorControlClass}`}
+              />
             </div>
           </div>
         )}
@@ -111,15 +138,24 @@ export function MetaEditor({ config, onUpdate }: MetaEditorProps) {
           <div className="space-y-2">
             <div>
               <label className="block text-xs text-gray-600 mb-1">Number of Carousel Posts</label>
-              <input type="number" min="1" value={config.carousels}
+              <Input
+                type="number"
+                min={1}
+                value={config.carousels}
                 onChange={(e) => updateConfig({ carousels: parseInt(e.target.value) || 1 })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25" />
+                variant="surface"
+                inputSize="sm"
+                className={`w-full text-sm ${editorControlClass}`}
+              />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Description</label>
-              <textarea rows={2} value={config.carouselDescription || ''}
+              <Textarea
+                rows={2}
+                value={config.carouselDescription || ''}
                 onChange={(e) => updateConfig({ carouselDescription: e.target.value })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 resize-none" />
+                className={`min-h-[52px] resize-none text-xs ${editorControlClass}`}
+              />
             </div>
           </div>
         )}
@@ -139,22 +175,37 @@ export function MetaEditor({ config, onUpdate }: MetaEditorProps) {
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Number of Reels</label>
-                <input type="number" min="1" value={config.reels}
+                <Input
+                  type="number"
+                  min={1}
+                  value={config.reels}
                   onChange={(e) => updateConfig({ reels: parseInt(e.target.value) || 1 })}
-                  className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25" />
+                  variant="surface"
+                  inputSize="sm"
+                  className={`w-full text-sm ${editorControlClass}`}
+                />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">Duration (seconds)</label>
-                <input type="number" min="1" value={config.reelDuration}
+                <Input
+                  type="number"
+                  min={1}
+                  value={config.reelDuration}
                   onChange={(e) => updateConfig({ reelDuration: parseInt(e.target.value) || 1 })}
-                  className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25" />
+                  variant="surface"
+                  inputSize="sm"
+                  className={`w-full text-sm ${editorControlClass}`}
+                />
               </div>
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Description</label>
-              <textarea rows={2} value={config.reelDescription || ''}
+              <Textarea
+                rows={2}
+                value={config.reelDescription || ''}
                 onChange={(e) => updateConfig({ reelDescription: e.target.value })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 resize-none" />
+                className={`min-h-[52px] resize-none text-xs ${editorControlClass}`}
+              />
             </div>
           </div>
         )}
@@ -173,15 +224,24 @@ export function MetaEditor({ config, onUpdate }: MetaEditorProps) {
           <div className="space-y-2">
             <div>
               <label className="block text-xs text-gray-600 mb-1">Number of Threads</label>
-              <input type="number" min="1" value={config.threads}
+              <Input
+                type="number"
+                min={1}
+                value={config.threads}
                 onChange={(e) => updateConfig({ threads: parseInt(e.target.value) || 1 })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25" />
+                variant="surface"
+                inputSize="sm"
+                className={`w-full text-sm ${editorControlClass}`}
+              />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Description</label>
-              <textarea rows={2} value={config.threadDescription || ''}
+              <Textarea
+                rows={2}
+                value={config.threadDescription || ''}
                 onChange={(e) => updateConfig({ threadDescription: e.target.value })}
-                className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:outline-none focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/25 resize-none" />
+                className={`min-h-[52px] resize-none text-xs ${editorControlClass}`}
+              />
             </div>
           </div>
         )}

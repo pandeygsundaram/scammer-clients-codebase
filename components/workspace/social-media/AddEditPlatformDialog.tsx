@@ -161,7 +161,8 @@ export function AddEditPlatformDialog({
               value={profileLink}
               onChange={(e) => setProfileLink(e.target.value)}
               placeholder="e.g. youtube.com/@yourchannel"
-              className="h-10 bg-slate-50 border-slate-200 focus:bg-white focus:border-[#4880FF]"
+              variant="surface"
+              className="h-10 border-slate-200 bg-slate-50 focus:bg-white"
             />
           </div>
 
@@ -189,13 +190,17 @@ export function AddEditPlatformDialog({
                     value={field.key}
                     onChange={(e) => handleFieldChange(i, "key", e.target.value)}
                     placeholder="Label (e.g. Subscribers)"
-                    className="h-9 bg-slate-50 border-slate-200 text-sm flex-1"
+                    variant="surface"
+                    inputSize="sm"
+                    className="h-9 flex-1 border-slate-200 bg-slate-50 text-sm"
                   />
                   <Input
                     value={field.value}
                     onChange={(e) => handleFieldChange(i, "value", e.target.value)}
                     placeholder="Value (e.g. 500K)"
-                    className="h-9 bg-slate-50 border-slate-200 text-sm flex-1"
+                    variant="surface"
+                    inputSize="sm"
+                    className="h-9 flex-1 border-slate-200 bg-slate-50 text-sm"
                   />
                   <Button
                     type="button"
@@ -227,9 +232,9 @@ export function AddEditPlatformDialog({
             Cancel
           </Button>
           <Button
+            variant="brand"
             onClick={handleSave}
             disabled={isSaving}
-            className="bg-[#4880FF] hover:bg-[#3b6ed6] text-white"
           >
             {isSaving ? "Saving..." : isEdit ? "Update Platform" : "Add Platform"}
           </Button>

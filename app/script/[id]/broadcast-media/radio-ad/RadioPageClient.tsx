@@ -12,6 +12,7 @@ import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { RadioCompareProvider } from '@/contexts/RadioCompareContext';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { AlertCircle, RefreshCw, Grid3x3, List, X, ChevronDown } from 'lucide-react';
 import { fetchRadioStations, transformRadioStation, TransformedRadioStation } from '@/lib/api/radio';
 import toast from 'react-hot-toast';
@@ -605,25 +606,22 @@ const handleToggleSubmenu = () => {
                 </div>
                 <h3 className="text-lg font-medium text-foreground mb-2">Unable to Load Radio Stations</h3>
                 <p className="text-muted-foreground mb-4 max-w-md mx-auto">{error}</p>
-                <button
+                <Button
                   onClick={loadRadioStations}
-                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 mx-auto"
+                  className="mx-auto flex items-center gap-2 rounded-lg px-6"
                 >
                   <RefreshCw className="w-4 h-4" />
                   Try Again
-                </button>
+                </Button>
               </div>
             ) : filteredStations.length === 0 ? (
               <div className="text-center py-20">
                 <div className="text-muted-foreground text-6xl mb-4">📻</div>
                 <h3 className="text-lg font-medium text-foreground mb-2">No radio stations found</h3>
                 <p className="text-muted-foreground">Try adjusting your search or filters</p>
-                <button
-                  onClick={clearAllFilters}
-                  className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-                >
+                <Button onClick={clearAllFilters} className="mt-4 rounded-lg px-6">
                   Clear Filters
-                </button>
+                </Button>
               </div>
             ) : (
               <AnimatePresence mode="wait">

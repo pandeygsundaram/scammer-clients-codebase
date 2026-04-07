@@ -18,12 +18,20 @@ const buttonVariants = cva(
           'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
+        /** App marketing / workspace blue CTA (see globals.css --button-blue) */
+        brand:
+          'bg-[var(--button-blue)] text-white hover:bg-[var(--button-blue-hover)] focus-visible:ring-[var(--button-blue)]',
+        brandOutline:
+          'border border-[var(--button-blue)] bg-transparent text-[var(--button-blue)] hover:bg-[var(--button-blue)]/10 focus-visible:ring-[var(--button-blue)]',
       },
       size: {
         default: 'h-10 px-4 py-2',
+        xs: 'h-8 rounded-md px-2.5 text-xs',
         sm: 'h-9 rounded-md px-3',
         lg: 'h-11 rounded-md px-8',
         icon: 'h-10 w-10',
+        iconSm: 'h-9 w-9',
+        iconXs: 'h-8 w-8',
       },
     },
     defaultVariants: {
@@ -44,7 +52,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : 'button';
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size }), className)}
         ref={ref}
         {...props}
       />

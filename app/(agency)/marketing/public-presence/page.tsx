@@ -17,7 +17,8 @@ import {
 } from "@/components/workspace/seo/SEOProfileDetails";
 import { DeleteConfirmDialog } from "./components/DeleteConfirmDialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
+import { IconInput } from "@/components/ui/icon-input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -492,26 +493,27 @@ const [profileData, setProfileData] = useState<SEOProfileDetailsData>({
                 <p className="text-muted-foreground">
                   Individual service offerings
                 </p>
-                <button
+                <Button
+                  variant="destructive"
                   onClick={handleCreateService}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-destructive text-destructive-foreground rounded-lg font-medium hover:bg-destructive/90 transition-colors"
+                  className="flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-medium"
                 >
                   <Plus className="w-4 h-4" />
                   Add New Service
-                </button>
+                </Button>
               </div>
 
               {/* Search & Filters */}
               <div className="flex flex-col lg:flex-row gap-4">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search services by name or platform..."
-                    className="pl-10 bg-card border-border"
-                  />
-                </div>
+                <IconInput
+                  icon={Search}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search services by name or platform..."
+                  iconClassName="h-5 w-5"
+                  inputClassName="border-border bg-card pl-10"
+                  className="flex-1"
+                />
 
                 <div className="flex gap-3">
                   <Select
