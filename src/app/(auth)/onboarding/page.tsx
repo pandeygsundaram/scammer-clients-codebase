@@ -111,10 +111,20 @@ export default function OnboardingPage() {
       sessionStorage.setItem("isNewUser", "false");
 
       const name = store.selectedAccountType!.name.toLowerCase();
-      if (name.includes("cast") || name.includes("crew")) router.push("/pricing/crew");
-      else if (name.includes("rental")) router.push("/pricing/rental");
-      else if (name.includes("marketing")) router.push("/pricing/marketing");
-      else router.push("/");
+      
+      // Redirect logic: Cast/Crew, Rentals, and Marketing go to pricing.
+      // Producers (Film/Ad/Corporate) go directly to the Dashboard.
+      if (name.includes("cast") || name.includes("crew")) {
+        router.push("/pricing/crew");
+      } else if (name.includes("rental")) {
+        router.push("/pricing/rental");
+      } else if (name.includes("marketing")) {
+        router.push("/pricing/marketing");
+      } else if (name.includes("film") || name.includes("ad") || name.includes("corporate") || name.includes("production")) {
+        router.push("/");
+      } else {
+        router.push("/");
+      }
     },
     onError: (err: any) => store.setError(err.message),
   });
@@ -200,14 +210,9 @@ export default function OnboardingPage() {
     if (status === "unauthenticated") router.replace("/auth/login");
   }, [status, router]);
 
-  useEffect(() => {
-    if (status === "authenticated") {
-      const completed = sessionStorage.getItem("onboardingCompleted");
-      if (completed === "true") {
-        router.replace("/");
-      }
-    }
-  }, [status, router]);
+  // SAFETY CHECK REMOVED: 
+  // We now handle this in the Middleware to prevent race conditions with 
+  // the final redirect in onSuccess.
 
   if (status === "loading" || isLoadingTypes) {
     return (

@@ -115,7 +115,13 @@ export function roleMiddleware(
     return NextResponse.redirect(new URL(pricingRoute, req.nextUrl));
   }
 
-  // ── 3. Root redirect by role ──────────────────────────────────────────────
+  // ── 3. Returning users — block access to onboarding ──────────────────────
+  if (!userIsNew && pathname === "/onboarding") {
+    console.log("🚫 Returning user blocked from onboarding → /");
+    return NextResponse.redirect(new URL("/", req.nextUrl));
+  }
+
+  // ── 4. Root redirect by role ──────────────────────────────────────────────
   if (pathname === "/") {
     if (isAgencyRole(role))   return NextResponse.redirect(new URL("/marketing",  req.nextUrl));
     if (isCastCrewRole(role)) return NextResponse.redirect(new URL("/cast-crew",  req.nextUrl));

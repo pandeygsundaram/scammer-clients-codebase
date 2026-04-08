@@ -1,26 +1,28 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import {
-    Check, Zap, Crown, Building2, ArrowRight, Sparkles, Package,
     Shield, Headphones, BarChart3, Users, FileText, Star, Layers,
     Tag, MessageSquare, ClipboardList, Calendar, RefreshCw,
-    Mail, Phone, Loader, X, LayoutDashboard, Mic, User, Boxes,
+    Loader, LayoutDashboard, Mic, User, Boxes,
+    Building2,
 } from "lucide-react";
-import { cn, formatCurrencyINR } from "@/lib/utils";
-import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import { PaymentCheckout } from "./OrderSummary";
 import { ListAllPlans, listSubscriptionPlansAPI } from "@/lib/api/listSubscriptionPlans";
 import { ErrorAlert } from "@/features/audition/components/Shared";
 import { Footer } from "../footer/Footer";
 import { apiClient } from "@/lib/api-client";
 
+// Import modular components
+import { PricingHeader, BillingCycle } from "./PricingHeader";
+import { PricingTrialBanner } from "./PricingTrialBanner";
+import { PricingCard } from "./PricingCard";
+import { PricingComparisonTable } from "./PricingComparisonTable";
+import { PricingTrustBar } from "./PricingTrustBar";
+
 interface PricingProps {
     type?: string;
 }
-
-type BillingCycle = "monthly" | "yearly";
 
 const pricingContent = {
     marketing: {
@@ -45,28 +47,26 @@ const pricingContent = {
 
 // Where to go after trial starts, per pricing type
 function settingsRouteForType(type: string | undefined): string {
-    if (type === "crew")   return "/cast-crew/settings?initial=true";
+    if (type === "crew") return "/cast-crew/settings?initial=true";
     if (type === "rental") return "/marketing/settings?initial=true";
     return "/marketing/settings?initial=true";
 }
 
 export function Pricing({ type }: PricingProps) {
     const router = useRouter();
-    // useSession kept for future use if needed
 
-    const [billingCycle, setBillingCycle]     = useState<BillingCycle>("monthly");
+    const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
     const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
-    const [planList, setPlanList]             = useState<ListAllPlans | null>(null);
-    const [loading, setLoading]               = useState(false);
-    const [error, setError]                   = useState<string | null>(null);
+    const [planList, setPlanList] = useState<ListAllPlans | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    // Free trial state
     // Subscription state — drives button labels and trial banner visibility
     const [subStatus, setSubStatus] = useState<{
-      isActive: boolean;
-      isTrial: boolean;
-      isExpired: boolean;
-      daysLeft: number;
+        isActive: boolean;
+        isTrial: boolean;
+        isExpired: boolean;
+        daysLeft: number;
     } | null>(null);
 
     const activePlans = planList?.[billingCycle] ?? [];
@@ -90,25 +90,20 @@ export function Pricing({ type }: PricingProps) {
         }
     };
 
-    // ── Load subscription status ──────────────────────────────────────────────
-    // Determines which button label to show and whether to show the trial banner.
     const loadSubscriptionStatus = async () => {
         try {
             const data = await apiClient.get("/api/accounts/subscription-details/") as any;
             const sub = data?.data?.subscription;
             if (!sub) return;
             setSubStatus({
-                isActive:  sub.is_active === true,
-                isTrial:   sub.is_active === true && sub.status === "TRIAL ACTIVE",
+                isActive: sub.is_active === true,
+                isTrial: sub.is_active === true && sub.status === "TRIAL ACTIVE",
                 isExpired: sub.is_active === false,
-                daysLeft:  sub.trial_days_left ?? 0,
+                daysLeft: sub.trial_days_left ?? 0,
             });
         } catch { /* ignore — buttons just default to "Start a trial" */ }
     };
 
-    // ── Start Free Trial ──────────────────────────────────────────────────────
-    // Trial is started automatically by the backend when the user is created.
-    // This button just navigates to settings for profile setup — no API call.
     const handleStartFreeTrial = () => {
         router.push(settingsRouteForType(type));
     };
@@ -117,61 +112,37 @@ export function Pricing({ type }: PricingProps) {
         ? activePlans.find((p) => p.id === selectedPlanId) || null
         : null;
 
-    const getLimitsIcon = (key: string) => {
-        if (key.includes("inventory_limit")) return Layers;
-        if (key.includes("user_limit")) return Users;
-        return Check;
-    };
-
-    const getFeatureIcon = (feature: string) => {
-        const f = feature.toLowerCase();
-        if (f.includes("company portfolio") || f.includes("branded")) return Building2;
-        if (f.includes("product")) return Package;
-        if (f.includes("pricing")) return Tag;
-        if (f.includes("booking")) return MessageSquare;
-        if (f.includes("order")) return ClipboardList;
-        if (f.includes("invoice")) return FileText;
-        if (f.includes("calendar")) return Calendar;
-        if (f.includes("analytics")) return BarChart3;
-        if (f.includes("celebrity")) return Star;
-        if (f.includes("workspace")) return LayoutDashboard;
-        if (f.includes("audition")) return Mic;
-        if (f.includes("profile")) return User;
-        if (f.includes("inventory")) return Boxes;
-        return Check;
-    };
-
     const featureIconMap: Record<string, any> = {
-        "Inventory Category":             Layers,
-        "User Access":                    Users,
-        "Branded Company Portfolio":      Building2,
-        "Unlimited Products Showcase":    Package,
-        "Pricing Display":                Tag,
-        "Booking Inquiries":              MessageSquare,
-        "Order Management":               ClipboardList,
-        "Automate Invoice Generation":    FileText,
-        "Smart Calendar":                 Calendar,
-        "Analytics & Reports":            BarChart3,
-        "Celebrity Management":           Star,
-        "Workspace Access":               LayoutDashboard,
-        "Audition Access":                Mic,
-        "Profile Update":                 User,
-        "Inventory Management":           Boxes,
+        "Inventory Category": Layers,
+        "User Access": Users,
+        "Branded Company Portfolio": Building2,
+        "Unlimited Products Showcase": Boxes,
+        "Pricing Display": Tag,
+        "Booking Inquiries": MessageSquare,
+        "Order Management": ClipboardList,
+        "Automate Invoice Generation": FileText,
+        "Smart Calendar": Calendar,
+        "Analytics & Reports": BarChart3,
+        "Celebrity Management": Star,
+        "Workspace Access": LayoutDashboard,
+        "Audition Access": Mic,
+        "Profile Update": User,
+        "Inventory Management": Boxes,
     };
 
     const showLimits = type ? ["marketing", "rental"].includes(type) : false;
     const limitRows = showLimits
         ? [
-            { type: "limit",   key: "inventory_limit", label: "Inventory Category" },
-            { type: "limit",   key: "user_limit",       label: "User Access" },
-          ]
+            { type: "limit", key: "inventory_limit", label: "Inventory Category" },
+            { type: "limit", key: "user_limit", label: "User Access" },
+        ]
         : [];
 
     const comparisonRows = [
         ...limitRows,
-        ...Array.from(
+        ...(activePlans?.[0] ? Array.from(
             new Set(activePlans?.flatMap((plan) => plan?.features.map((f) => f.feature)))
-        ).map((featureName) => ({ type: "feature", key: featureName, label: featureName })),
+        ).map((featureName) => ({ type: "feature", key: featureName, label: featureName })) : []),
     ];
 
     if (loading) {
@@ -197,189 +168,48 @@ export function Pricing({ type }: PricingProps) {
         );
     }
 
+    const showTrialBanner = !subStatus || (!subStatus.isTrial && !subStatus.isExpired && !subStatus.isActive);
+
     return (
         <div className="min-h-screen bg-white">
             {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
+            <PricingHeader
+                title={content?.title}
+                description={content?.description}
+                billingCycle={billingCycle}
+                setBillingCycle={setBillingCycle}
+            />
 
-            {/* Header */}
-            <div className="relative overflow-hidden">
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-zinc-100 via-white to-white" />
-                <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-4 text-center">
-                    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-                        <div className="inline-flex items-center gap-2 bg-black text-white px-4 py-1.5 rounded-full text-xs tracking-wide mb-4">
-                            <Sparkles className="h-3.5 w-3.5" />
-                            PLANS & PRICING
-                        </div>
-                        <h1 className="text-4xl md:text-5xl tracking-tight text-black mb-2 font-[Inter]">{content?.title}</h1>
-                        <p className="text-zinc-500 text-lg max-w-4xl mx-auto mb-6 font-[Inter]">{content?.description}</p>
-
-                        <div className="flex flex-col items-center gap-1.5">
-                            <div className="inline-flex items-center bg-zinc-100 rounded-full p-1 border border-zinc-200">
-                                <button
-                                    onClick={() => setBillingCycle("monthly")}
-                                    className={cn("px-6 py-2.5 rounded-full text-sm transition-all duration-300 cursor-pointer",
-                                        billingCycle === "monthly" ? "bg-blue-600 text-white shadow-lg" : "text-zinc-600 hover:text-blue-600")}
-                                >Monthly</button>
-                                <button
-                                    onClick={() => setBillingCycle("yearly")}
-                                    className={cn("px-6 py-2.5 rounded-full text-sm transition-all duration-300 cursor-pointer",
-                                        billingCycle === "yearly" ? "bg-blue-600 text-white shadow-lg" : "text-zinc-600 hover:text-blue-600")}
-                                >Yearly</button>
-                            </div>
-                            <p className="text-xs font-medium text-emerald-600 font-[Inter]">Save 10% on a yearly subscription</p>
-                        </div>
-                    </motion.div>
-                </div>
-            </div>
-
-            {/* Pricing Cards */}
             <div className="max-w-6xl mx-auto px-4 pb-20">
-
-                {/* Free Trial CTA Banner — only shown when user has not yet started a trial */}
-                {(!subStatus || (!subStatus.isTrial && !subStatus.isExpired && !subStatus.isActive)) && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5, delay: 0.15 }}
-                        className="mb-10"
-                    >
-                        <p className="text-center text-2xl tracking-tight text-black font-[Inter]">
-                            {content?.planDescription}{" "}
-                            <button
-                                onClick={handleStartFreeTrial}
-                                className="text-blue-600 hover:underline cursor-pointer inline-flex items-center gap-1"
-                            >
-                                Start Free Trial <ArrowRight className="h-5 w-5" />
-                            </button>
-                        </p>
-                    </motion.div>
+                {showTrialBanner && (
+                    <PricingTrialBanner
+                        planDescription={content?.planDescription}
+                        onStartTrial={handleStartFreeTrial}
+                    />
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8" style={{ fontFamily: "'Inter', sans-serif" }}>
-                    {activePlans?.map((plan, index) => {
-                        const priceData = plan?.prices?.find(p => p.period === billingCycle) || plan?.prices?.[0];
-                        const savingsPercent = priceData?.discount_percentage ?? 0;
-                        const inventoryLimit = plan?.limits?.find(l => l.key === "inventory_limit");
-
-                        return (
-                            <motion.div
-                                key={plan.id}
-                                initial={{ opacity: 0, y: 30 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.5, delay: index * 0.1 }}
-                                className={cn(
-                                    "relative flex flex-col rounded-2xl border-2 transition-all duration-300 hover:shadow-xl",
-                                    priceData?.is_most_popular
-                                        ? "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-400 shadow-2xl z-10"
-                                        : "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-400",
-                                )}
-                            >
-                                {priceData?.is_most_popular && (
-                                    <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                                        <div className="bg-white text-black px-5 py-1.5 rounded-full text-xs tracking-wider flex items-center gap-1.5 shadow-lg border border-zinc-200">
-                                            MOST POPULAR
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="p-6 flex-1 flex flex-col">
-                                    <div className="mb-6">
-                                        <div className="flex items-center gap-3 mb-1">
-                                            <h3 className="text-[24px] font-bold">{plan.name}</h3>
-                                        </div>
-                                        <p className="text-sm text-zinc-500 truncate">{priceData.tagline}</p>
-                                    </div>
-
-                                    <div className="mb-6">
-                                        <div className="flex items-baseline gap-1">
-                                            <span className="text-4xl tracking-tight font-semibold">
-                                                {billingCycle === "yearly"
-                                                    ? formatCurrencyINR(priceData?.display_monthly_equivalent)
-                                                    : formatCurrencyINR(priceData?.amount)}
-                                            </span>
-                                            <span className="text-sm text-zinc-500">/Month</span>
-                                        </div>
-                                        <div className="flex items-center gap-3 mt-2">
-                                            <span className="text-sm text-zinc-400">
-                                                <span className="line-through">
-                                                    {billingCycle === "yearly"
-                                                        ? formatCurrencyINR(priceData?.display_regular_monthly_equivalent)
-                                                        : formatCurrencyINR(priceData?.actual_amount)}
-                                                </span>/mo
-                                            </span>
-                                            <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
-                                                Save {savingsPercent}%
-                                            </span>
-                                        </div>
-                                        {billingCycle === "yearly" && (
-                                            <p className="text-xs mt-1.5 text-zinc-400">Billed {formatCurrencyINR(priceData?.amount)}/year</p>
-                                        )}
-                                        {billingCycle === "monthly" && (
-                                            <p className="text-xs mt-1.5 text-zinc-400">Launch price - Limited time offer</p>
-                                        )}
-                                    </div>
-
-                                    {inventoryLimit && (
-                                        <div className="rounded-xl px-4 py-3 mb-6 border bg-zinc-50 border-zinc-200">
-                                            <div className="flex items-center gap-3">
-                                                <Package className="h-5 w-5 text-black" />
-                                                <div><p className="text-sm">{inventoryLimit?.label}</p></div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    <button
-                                        onClick={() => {
-                                            const showBuyNow = subStatus?.isExpired || (subStatus?.isActive && !subStatus?.isTrial);
-                                            if (showBuyNow) {
-                                                setSelectedPlanId(plan.id);
-                                            } else {
-                                                handleStartFreeTrial();
-                                            }
-                                        }}
-                                        className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50 shadow-sm rounded-lg flex items-center justify-center cursor-pointer"
-                                        style={{ borderRadius: "10px" }}
-                                    >
-                                        {subStatus?.isExpired || (subStatus?.isActive && !subStatus?.isTrial)
-                                            ? "Buy Now"
-                                            : "Start a trial"}
-                                    </button>
-
-                                    <div className="border-t mb-6 border-zinc-200" />
-
-                                    <div className="space-y-3 flex-1">
-                                        <p className="tracking-wide text-zinc-500 text-[10px] font-bold">EVERYTHING INCLUDED:</p>
-                                        {plan.limits.map((item, i) => (
-                                            <div key={i} className="flex items-start gap-3">
-                                                <div className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-zinc-100">
-                                                    {React.createElement(getLimitsIcon(item.key), { className: "h-3 w-3 text-black" })}
-                                                </div>
-                                                <span className="text-sm text-zinc-600">{item.label}</span>
-                                            </div>
-                                        ))}
-                                        {plan.features.filter(f => f.enabled).map((featureObj, i) => (
-                                            <div key={i} className="flex items-start gap-3">
-                                                <div className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-zinc-100">
-                                                    {React.createElement(getFeatureIcon(featureObj.feature), { className: "h-3 w-3 text-black" })}
-                                                </div>
-                                                <span className="text-sm text-zinc-600">{featureObj.feature}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </motion.div>
-                        );
-                    })}
+                    {activePlans?.map((plan, index) => (
+                        <PricingCard
+                            key={plan.id}
+                            plan={plan}
+                            billingCycle={billingCycle}
+                            onSelect={() => setSelectedPlanId(plan.id)}
+                            onStartTrial={handleStartFreeTrial}
+                            subStatus={subStatus}
+                            index={index}
+                        />
+                    ))}
                 </div>
 
                 <div className="mt-4 pt-4 border-t border-zinc-100">
                     <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 mb-4">
                         {[
-                            { icon: Shield,    label: "Secure Payments" },
-                            { icon: Headphones,label: "Dedicated Support" },
+                            { icon: Shield, label: "Secure Payments" },
+                            { icon: Headphones, label: "Dedicated Support" },
                             { icon: RefreshCw, label: "Auto Renewal" },
-                            { icon: FileText,  label: "Cancel Anytime" },
+                            { icon: FileText, label: "Cancel Anytime" },
                         ].map(({ icon: Icon, label }) => (
                             <div key={label} className="flex items-center gap-2">
                                 <div className="h-7 w-7 rounded-full bg-zinc-100 flex items-center justify-center">
@@ -394,139 +224,18 @@ export function Pricing({ type }: PricingProps) {
                     </p>
                 </div>
 
-                {/* Comparison Table */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.4 }}
-                    className="mt-16" style={{ fontFamily: "'Inter', sans-serif" }}
-                >
-                    <div className="text-center mb-8">
-                        <div className="inline-flex items-center gap-2 bg-zinc-100 text-zinc-600 px-3 py-1 rounded-full text-[11px] tracking-wider mb-4">
-                            COMPARE PLANS
-                        </div>
-                        <h2 className="tracking-tight text-black mb-1 text-[36px]">Everything You Need, At Every Tier</h2>
-                        <p className="text-zinc-400 text-sm">All plans include core features — upgrade for more capacity and categories.</p>
-                    </div>
+                <PricingComparisonTable
+                    activePlans={activePlans}
+                    comparisonRows={comparisonRows}
+                    featureIconMap={featureIconMap}
+                />
 
-                    <div className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-md">
-                        <div className="grid grid-cols-4 bg-zinc-50 border-b border-zinc-200">
-                            <div className="p-6 flex flex-col justify-center">
-                                <span className="text-zinc-800 text-[16px] tracking-tight">Features</span>
-                                <span className="text-xs text-zinc-400 mt-0.5">Included in all plans</span>
-                            </div>
-                            {activePlans?.map((plan) => (
-                                <div key={plan.id} className="p-6 text-center border-l border-zinc-200">
-                                    <div className="flex items-center justify-center gap-2 mb-1">
-                                        <span className="text-zinc-800 text-[16px] font-bold">{plan.name}</span>
-                                        {plan.prices?.[0].is_most_popular && (
-                                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-600">Popular</span>
-                                        )}
-                                    </div>
-                                    <div className="text-zinc-900 text-lg tracking-tight font-semibold">
-                                        ₹{plan.prices?.[0]?.amount ?? "N/A"}
-                                        <span className="text-zinc-400 text-xs ml-0.5 font-normal">/Month</span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                <PricingTrustBar
+                    onStartTrial={handleStartFreeTrial}
+                    subStatus={subStatus}
+                />
 
-                        <div>
-                            {comparisonRows.map((row, i) => {
-                                const Icon = featureIconMap[row.label];
-                                return (
-                                    <div key={`row-${i}`} className="grid grid-cols-4 border-b border-zinc-100 last:border-b-0 bg-white hover:bg-zinc-50/50 transition-colors duration-150">
-                                        <div className="px-6 py-4 flex items-center gap-3">
-                                            <div className="h-7 w-7 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0">
-                                                {Icon && <Icon className="h-3.5 w-3.5 text-zinc-500" />}
-                                            </div>
-                                            <span className="text-sm text-zinc-700">{row.label}</span>
-                                        </div>
-                                        {activePlans.map((plan) => {
-                                            let cellContent: React.ReactNode = null;
-                                            if (row.type === "limit") {
-                                                const limit = plan.limits.find((l) => l.key === row.key);
-                                                cellContent = <span className="text-zinc-600 text-sm">{limit?.label ?? "—"}</span>;
-                                            }
-                                            if (row.type === "feature") {
-                                                const feature = plan.features.find((f) => f.feature === row.key);
-                                                cellContent = feature?.enabled
-                                                    ? <Check className="h-4 w-4 text-emerald-500" />
-                                                    : <X className="h-4 w-4 text-red-400" />;
-                                            }
-                                            return (
-                                                <div key={plan.id} className="px-6 py-4 text-sm text-center border-l border-zinc-50 flex items-center justify-center">
-                                                    {cellContent}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </motion.div>
-
-                {/* Bottom Trust Bar */}
-                <motion.div
-                    initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                    transition={{ duration: 0.5, delay: 0.6 }}
-                    className="mt-16 text-center" style={{ fontFamily: "'Inter', sans-serif" }}
-                >
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-0 max-w-6xl mx-auto mb-12 bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-md">
-                        <div className="group px-8 py-7 text-left hover:bg-zinc-50/60 transition-all duration-300 border-b md:border-b-0 md:border-r border-zinc-200">
-                            <div className="flex items-start gap-4">
-                                <div className="h-10 w-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-                                    <Headphones className="h-5 w-5 text-blue-600" />
-                                </div>
-                                <div>
-                                    <p className="text-[15px] text-zinc-900 mb-1">Need help choosing?</p>
-                                    <p className="text-xs text-zinc-400 mb-3 leading-relaxed">Our team can help you pick the right plan for your agency size and needs.</p>
-                                    <button className="text-xs text-blue-600 hover:text-blue-700 inline-flex items-center gap-1.5 group-hover:gap-2.5 transition-all duration-200">
-                                        Talk to Sales <ArrowRight className="h-3.5 w-3.5" />
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="group px-8 py-7 text-left hover:bg-zinc-50/60 transition-all duration-300 border-b md:border-b-0 md:border-r border-zinc-200">
-                            <div className="flex items-start gap-4">
-                                <div className="h-10 w-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-                                    <RefreshCw className="h-5 w-5 text-emerald-600" />
-                                </div>
-                                <div>
-                                    <p className="text-[15px] text-zinc-900 mb-1">Switch plans anytime</p>
-                                    <p className="text-xs text-zinc-400 mb-3 leading-relaxed">Upgrade or downgrade your plan as your business grows. No lock-in contracts.</p>
-                                    <span className="text-xs text-emerald-600 inline-flex items-center gap-1.5">
-                                        <Check className="h-3.5 w-3.5" /> Flexible billing
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="group px-8 py-7 text-left hover:bg-zinc-50/60 transition-all duration-300">
-                            <div className="flex items-start gap-4">
-                                <div className="h-10 w-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center shrink-0">
-                                    <Shield className="h-5 w-5 text-amber-600" />
-                                </div>
-                                <div>
-                                    <p className="text-[15px] text-zinc-900 mb-1">15-day free trial</p>
-                                    <p className="text-xs text-zinc-400 mb-3 leading-relaxed">Explore all features risk-free. No credit card required to start your trial.</p>
-                                    {(!subStatus || (!subStatus.isTrial && !subStatus.isExpired && !subStatus.isActive)) ? (
-                                        <button
-                                            onClick={handleStartFreeTrial}
-                                            className="text-xs text-blue-600 hover:text-blue-700 inline-flex items-center gap-1.5 group-hover:gap-2.5 transition-all duration-200"
-                                        >
-                                            Start Free Trial <ArrowRight className="h-3.5 w-3.5" />
-                                        </button>
-                                    ) : (
-                                        <span className="text-xs text-zinc-400">
-                                            {subStatus?.isExpired ? "Trial ended — choose a plan above" : "Trial active — upgrade anytime"}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <Footer />
-                </motion.div>
+                <Footer />
             </div>
         </div>
     );
