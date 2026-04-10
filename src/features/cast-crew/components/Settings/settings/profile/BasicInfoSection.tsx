@@ -130,13 +130,13 @@ export function BasicInfoSection({
           ]);
 
         // Gender
-        setGenders(genderRes.results);
+        setGenders(Array.isArray(genderRes) ? genderRes : genderRes?.results || []);
 
         // Departments
-        setDepartments(deptRes);
+        setDepartments(Array.isArray(deptRes) ? deptRes : deptRes?.results || []);
 
         // States
-        setStates(stateRes.results);
+        setStates(Array.isArray(stateRes) ? stateRes : stateRes?.results || []);
 
         const attributesList = Array.isArray(attributesRes) ? attributesRes : attributesRes?.results || [];
         const ethnicityCategory = attributesList?.find(

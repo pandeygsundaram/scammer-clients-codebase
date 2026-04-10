@@ -40,6 +40,7 @@ import {
   MonitorPlay,
   TrendingUp,
   Loader,
+  CheckIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,7 @@ import { Plan, producerPlansAPI } from "@/lib/api/produderPlan";
 import { PaymentCheckout } from "./ProjectOrderSummary";
 import { ErrorAlert } from "@/features/audition/components/Shared";
 import { Footer } from "@/components/footer/Footer";
+import { useRouter } from "next/navigation";
 
 interface FeatureCategory {
   id: string;
@@ -384,6 +386,12 @@ export default function ProjectSubscribe({ movieId }: any) {
   const [error, setError] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
 
+  const [inTrial, setInTrial] = useState(false);
+  const [trialDaysLeft, setTrialDaysLeft] = useState(0);
+  const [trialLoading, setTrialLoading] = useState(false);
+  const [showTrialSuccess, setShowTrialSuccess] = useState(false);
+  const router = useRouter();
+
   const toggleCategory = (id: string) => {
     setExpandedCategory(expandedCategory === id ? null : id);
   };
@@ -397,10 +405,110 @@ export default function ProjectSubscribe({ movieId }: any) {
   const selectedRow =
     selectedIndex !== -1 ? Math.floor(selectedIndex / columns) : -1;
 
-  // Load production plans on component mount
+  // Load production plans and trial status on component mount
   useEffect(() => {
     loadPlans();
+    checkTrialStatus();
   }, []);
+
+  const checkTrialStatus = async () => {
+    try {
+      const response = await producerPlansAPI.getUserProfile();
+      console.log("📡 DEBUG - Profile Response:", response);
+      
+      // The profile data is nested inside 'data' field
+      const profile = response?.data;
+      
+      // Robust check for both spellings (trial/trail) at root and subscription level
+      const active = 
+        profile?.in_trial_period || 
+        profile?.in_trail_period || 
+        profile?.subscription?.in_trial_period || 
+        profile?.subscription?.in_trail_period || 
+        false;
+      
+      const daysLeft = 
+        profile?.subscription?.trial_days_left || 
+        profile?.trial_days_left || 
+        0;
+
+      console.log(`📡 DEBUG - Trial Status: Active=${active}, DaysLeft=${daysLeft}`);
+      
+      setInTrial(!!active);
+      setTrialDaysLeft(daysLeft);
+    } catch (error) {
+      console.error("Failed to check trial status:", error);
+    }
+  };
+
+  const handleStartTrial = async () => {
+    try {
+      setTrialLoading(true);
+      await producerPlansAPI.startTrial();
+      setInTrial(true);
+      setShowTrialSuccess(true);
+    } catch (error: any) {
+      setError(error.message || "Failed to activate free trial. Please try again.");
+    } finally {
+      setTrialLoading(false);
+    }
+  };
+
+  const TrialSuccessModal = () => {
+    const start = new Date();
+    const end = new Date();
+    end.setDate(start.getDate() + 15);
+
+    const formatDate = (date: Date) =>
+      date.toLocaleDateString("en-IN", { day: 'numeric', month: 'long', year: 'numeric' });
+
+    return (
+      <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+          onClick={() => router.push("/")}
+        />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          className="relative bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl text-center overflow-hidden"
+        >
+
+
+          <div className="mb-6 flex justify-center">
+            <div className="h-20 w-20 rounded-full bg-emerald-50 flex items-center justify-center">
+              <CheckIcon className="h-10 w-10 text-emerald-500" />
+            </div>
+          </div>
+
+          <h3 className="text-2xl font-bold text-black mb-2">Trial Activated!</h3>
+          <p className="text-zinc-500 mb-8">
+            Success! Your 15-day free trial of the Ultimate Production Suite is now active.
+          </p>
+
+          <div className="bg-zinc-50 rounded-2xl p-6 mb-8 border border-zinc-100 space-y-4">
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-zinc-400">Start Date</span>
+              <span className="text-black font-semibold">{formatDate(start)}</span>
+            </div>
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-zinc-400">End Date</span>
+              <span className="text-black font-semibold">{formatDate(end)}</span>
+            </div>
+          </div>
+
+          <Button
+            onClick={() => router.push("/")}
+            className="w-full h-12 bg-black text-white hover:bg-zinc-800 rounded-xl"
+          >
+            Go to Dashboard
+          </Button>
+        </motion.div>
+      </div>
+    );
+  };
 
   // Function to load production plans from the API
   const loadPlans = async () => {
@@ -497,14 +605,33 @@ export default function ProjectSubscribe({ movieId }: any) {
           className="mb-8"
         >
           <p className="text-center text-2xl tracking-tight text-black border-t border-zinc-200 pt-6">
-            Try the full Ultimate Production Suite free for 15 days.{" "}
-            <button
-              onClick={() => setSelectedPlan(planData)}
-              className="text-blue-600 hover:underline cursor-pointer inline-flex items-center gap-1"
-            >
-              Start Free Trial
-              <ArrowRight className="h-5 w-5" />
-            </button>
+            {inTrial ? (
+              <span className="text-zinc-500">
+                Ultimate Production Suite{" "}
+                <span className="text-blue-600 font-semibold">
+                  Trial ends on {(() => {
+                    const date = new Date();
+                    date.setDate(date.getDate() + trialDaysLeft);
+                    return date.toLocaleDateString("en-IN", { day: 'numeric', month: 'long' });
+                  })()}
+                </span>
+              </span>
+            ) : (
+              <>
+                Try the full Ultimate Production Suite free for 15 days.{" "}
+                <button
+                  onClick={handleStartTrial}
+                  disabled={trialLoading}
+                  className={cn(
+                    "text-blue-600 hover:underline cursor-pointer inline-flex items-center gap-1",
+                    trialLoading && "opacity-50 cursor-not-allowed"
+                  )}
+                >
+                  {trialLoading ? "Activating..." : "Start Free Trial"}
+                  {!trialLoading && <ArrowRight className="h-5 w-5" />}
+                </button>
+              </>
+            )}
           </p>
         </motion.div>
 
@@ -578,7 +705,7 @@ export default function ProjectSubscribe({ movieId }: any) {
                       className="h-12 px-8 text-sm tracking-wide bg-black text-white hover:bg-zinc-800 transition-all duration-300 cursor-pointer inline-flex items-center gap-2"
                       style={{ borderRadius: "10px" }}
                     >
-                      Start Free Trial
+                      Buy Now
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Button>
                   </div>
@@ -778,6 +905,8 @@ export default function ProjectSubscribe({ movieId }: any) {
           <Footer />
         </motion.div>
       </div>
+
+      {showTrialSuccess && <TrialSuccessModal />}
     </div>
   );
 }
