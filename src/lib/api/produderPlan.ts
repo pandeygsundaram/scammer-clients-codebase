@@ -100,4 +100,24 @@ export const producerPlansAPI = {
       throw error;
     }
   },
+
+  async startTrial() {
+    try {
+      const res = await apiClient.post('/api/accounts/start-trial/') as any;
+      return res;
+    } catch (error: any) {
+      console.error("❌ Error starting trial:", error);
+      throw error;
+    }
+  },
+
+  async getUserProfile() {
+    try {
+      const res = await apiClient.get('/api/accounts/user-profile/') as any;
+      return res;
+    } catch (error: any) {
+      console.error("❌ Error fetching user profile:", error);
+      throw error;
+    }
+  },
 };

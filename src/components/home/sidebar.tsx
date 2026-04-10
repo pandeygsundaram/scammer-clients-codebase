@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CastCrewSidebar from "@/components/layout/sidebars/CastCrewSidebar";
 import { AgencySidebar } from "@/components/workspace/layout/AgencySidebar";
+import { producerPlansAPI } from "@/lib/api/produderPlan";
+import { useEffect } from "react";
 
 interface SidebarProps {
   active?: string; // current active label
@@ -17,6 +19,35 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
   const { data: session } = useSession();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [trialInfo, setTrialInfo] = useState<{ inTrial: boolean; daysLeft: number }>({
+    inTrial: false,
+    daysLeft: 0,
+  });
+
+  useEffect(() => {
+    const checkTrial = async () => {
+      try {
+        const response = await producerPlansAPI.getUserProfile();
+        const profile = response?.data;
+        const inTrial = 
+          profile?.in_trial_period || 
+          profile?.in_trail_period || 
+          profile?.subscription?.in_trial_period || 
+          profile?.subscription?.in_trail_period || 
+          false;
+        
+        const daysLeft = 
+          profile?.subscription?.trial_days_left || 
+          profile?.trial_days_left || 
+          0;
+
+        setTrialInfo({ inTrial: !!inTrial, daysLeft });
+      } catch (error) {
+        console.error("Failed to fetch trial info in sidebar:", error);
+      }
+    };
+    checkTrial();
+  }, [session]);
 
   const role = session?.user?.role || "";
   const normalizedRole = role.toLowerCase();
@@ -181,13 +212,19 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
             </div>
             <h2 className="text-white  font-semibold">CineArtery</h2>
             <p className="text-blue-100 text-xs leading-tight">
-              Get access to all features on CineArtery
+              {trialInfo.inTrial 
+                ? `Trial ends on ${(() => {
+                    const date = new Date();
+                    date.setDate(date.getDate() + trialInfo.daysLeft);
+                    return date.toLocaleDateString("en-IN", { day: 'numeric', month: 'short' });
+                  })()}` 
+                : "Get access to all features on CineArtery"}
             </p>
             <button
-              onClick={() => router.push("/pricing")}
+              onClick={() => router.push("/movies/producer-subscribe")}
               className="cursor-pointer mt-2 bg-white text-blue-600 px-5 py-1 rounded-xl text-sm font-semibold hover:bg-blue-50 transition"
             >
-              Get Pro
+              {trialInfo.inTrial ? "Subscribe" : "Get Pro"}
             </button>
           </div>
         </div>

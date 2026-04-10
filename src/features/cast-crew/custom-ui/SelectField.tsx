@@ -17,7 +17,7 @@ type Option = {
 
 export function SelectField({
   label,
-  options,
+  options = [],
   placeholder = "Select an option",
   className,
   disabled,
@@ -46,7 +46,7 @@ export function SelectField({
         </SelectTrigger>
 
         <SelectContent>
-          {options.map((opt) => (
+          {options?.map((opt) => (
             <SelectItem key={opt.id} value={opt.id}>
               {opt.name}
             </SelectItem>

@@ -88,7 +88,7 @@ export function PaymentDetails({
     const res: any = await api.get(
       `/audition-projects/payment-master/?paginate=False&category=${category}`,
     );
-    return res.results;
+    return res?.results || [];
   };
 
   const [states, setStates] = useState([]);
@@ -113,7 +113,7 @@ export function PaymentDetails({
         setPaymentCycles(paymentCycleData);
         setOtPolicies(otPolicyData);
         setTaxations(taxationData);
-        setStates(states.results);
+        setStates(states?.results || []);
       } catch (err) {
         console.error("Failed to load payment masters", err);
       }
