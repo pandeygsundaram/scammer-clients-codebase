@@ -122,7 +122,7 @@ export const PricingCard = ({
                     className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50 shadow-sm rounded-lg flex items-center justify-center cursor-pointer"
                     style={{ borderRadius: "10px" }}
                 >
-                    {showBuyNow ? "Buy Now" : "Start a trial"}
+                    {showBuyNow ? "Start a trial" : "Start a trial"}
                 </button>
 
                 <div className="border-t mb-6 border-zinc-200" />

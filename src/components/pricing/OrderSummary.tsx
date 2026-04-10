@@ -113,130 +113,141 @@ export function PaymentCheckout({
     year: "numeric",
   });
 
-const handleRazorpayCheckout = async () => {
-  try {
-    if (!selectedPrice?.id) {
-      setError("Please select a billing cycle before proceeding.");
-      return;
-    }
+  const handleRazorpayCheckout = async () => {
+    try {
+      if (!selectedPrice?.id) {
+        setError("Please select a billing cycle before proceeding.");
+        return;
+      }
 
-    const data = await listSubscriptionPlansAPI.createSubscriptionPlan({
-      bill_cycle_id: selectedPrice.id,
-    });
+      const data = await listSubscriptionPlansAPI.createSubscriptionPlan({
+        bill_cycle_id: selectedPrice.id,
+        plan_id: selectedPlanId
+      });
 
-    // Log the full response so we can see exactly what the backend returns
-    console.log("📡 Full subscription response:", JSON.stringify(data, null, 2));
+      // Log the full response so we can see exactly what the backend returns
+      console.log("📡 Full subscription response:", JSON.stringify(data, null, 2));
 
-    if (!data?.status) {
-      throw new Error(data?.message || "Failed to create subscription");
-    }
+      if (!data?.status) {
+        throw new Error(data?.message || "Failed to create subscription");
+      }
 
-    const subscriptionData = data.data;
-    console.log("📡 subscriptionData keys:", Object.keys(subscriptionData));
+      const subscriptionData = data.data;
+      console.log("📡 subscriptionData keys:", Object.keys(subscriptionData));
 
-    const loaded = await loadRazorpay();
-    if (!loaded) {
-      setStep("failure");
-      return;
-    }
-// Temporarily add this in getPlanById response logging
-const getPlanById = async (id: string) => {
-  setError(null);
-  try {
-    setLoading(true);
-    const response = await listSubscriptionPlansAPI.getPlanById(id);
-    
-    // Log ALL price fields to see what's available
-    console.log("📋 Plan prices detail:");
-    response.data?.prices?.forEach((price, i) => {
-      console.log(`Price [${i}] (${price.period}):`, JSON.stringify(price, null, 2));
-    });
-    
-    setSelectedPlan(response);
-  } catch (error) {
-    setError("Failed to load subscription plans. Please try again later.");
-  } finally {
-    setLoading(false);
-  }
-};
-    // Razorpay subscription checkout requires the subscription_id returned
-    // by Razorpay (starts with "sub_"), NOT an internal UUID.
-    // If backend returns order_id (starts with "order_"), use order_id instead.
-    const razorpaySubscriptionId =
-      subscriptionData?.razorpay_subscription_id ||
-      subscriptionData?.subscription_id ||
-      subscriptionData?.id;
+      const loaded = await loadRazorpay();
+      if (!loaded) {
+        setStep("failure");
+        return;
+      }
+      // Utility to find Razorpay-specific strings in any object
+      const findInObject = (obj: any, check: (val: any) => boolean): any => {
+        if (!obj || typeof obj !== "object") return null;
+        for (const value of Object.values(obj)) {
+          if (check(value)) return value;
+          if (typeof value === "object") {
+            const nested = findInObject(value, check);
+            if (nested) return nested;
+          }
+        }
+        return null;
+      };
 
-    const razorpayOrderId =
-      subscriptionData?.razorpay_order_id ||
-      subscriptionData?.order_id;
+      // Dynamic key discovery with additional common field names
+      const razorpayKey =
+        findInObject(data, (val) => typeof val === "string" && val.startsWith("rzp_")) ||
+        findInObject(selectedPlan, (val) => typeof val === "string" && val.startsWith("rzp_")) ||
+        data?.key ||
+        data?.razorpay_key_id ||
+        data?.key_id ||
+        subscriptionData?.key ||
+        subscriptionData?.razorpay_key ||
+        subscriptionData?.razorpay_key_id ||
+        subscriptionData?.key_id ||
+        process.env.NEXT_PUBLIC_RAZORPAY_KEY ||
+        process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
+        "";
 
-    console.log("📡 razorpaySubscriptionId:", razorpaySubscriptionId);
-    console.log("📡 razorpayOrderId:", razorpayOrderId);
+      const razorpaySubscriptionId =
+        findInObject(data, (val) => typeof val === "string" && val.startsWith("sub_"));
 
-    if (!razorpaySubscriptionId && !razorpayOrderId) {
-      throw new Error(
-        "Backend did not return a valid Razorpay subscription or order ID. " +
-        "Keys received: " + Object.keys(subscriptionData).join(", ")
-      );
-    }
+      const razorpayOrderId =
+        findInObject(data, (val) => typeof val === "string" && val.startsWith("order_"));
 
-    const user_details = subscriptionData?.user_details;
+      console.log("📡 DEBUG - Razorpay Discovery:");
+      console.log("   - Key found:", razorpayKey ? `YES (${razorpayKey.substring(0, 10)}...)` : "NO");
+      console.log("   - Sub ID:", razorpaySubscriptionId || "NONE");
+      console.log("   - Order ID:", razorpayOrderId || "NONE");
 
-    // Build options based on what the backend returned —
-    // subscriptions use subscription_id, one-time payments use order_id
-    const razorpayOptions: any = {
-      key: process.env.NEXT_PUBLIC_RAZORPAY_KEY!,
-      name: "CineArtery",
-      description: `${selectedPlanName} Subscription`,
-      image: "/logo.png",
-      prefill: {
-        name: user_details?.full_name || "",
-        email: user_details?.email || "",
-        contact: user_details?.phone || "",
-      },
-      theme: { color: "#6366f1" },
-      handler: async function (response: any) {
-        console.log("✅ Razorpay payment success:", response);
-        setTransactionId(
-          response?.razorpay_payment_id ||
-          response?.razorpay_subscription_id ||
-          response?.razorpay_order_id
+      if (!razorpayKey) {
+        console.error("❌ CRITICAL: No Razorpay Key found in response or environment.");
+        console.log("   Response JSON:", JSON.stringify(data, null, 2));
+      }
+
+      if (!razorpaySubscriptionId && !razorpayOrderId) {
+        throw new Error(
+          "Backend did not return a valid Razorpay subscription or order ID. " +
+          "Available fields: " + Object.keys(subscriptionData || {}).concat(Object.keys(data || {})).join(", ")
         );
-        setPaymentOutcome("success");
-        setStep("processing");
-      },
-      modal: {
-        ondismiss: function () {
-          console.log("Payment modal dismissed — staying on checkout");
+      }
+
+      const user_details = subscriptionData?.user_details;
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+      // Build options based on what the backend returned —
+      // subscriptions use subscription_id, one-time payments use order_id
+      const razorpayOptions: any = {
+        key: razorpayKey,
+        name: "CineArtery",
+        description: `${selectedPlanName} Subscription`,
+        image: origin + "/logo.png",
+        prefill: {
+          name: user_details?.full_name || "",
+          email: user_details?.email || "",
+          contact: user_details?.phone || "",
         },
-      },
-    };
+        theme: { color: "#6366f1" },
+        handler: async function (response: any) {
+          console.log("✅ Razorpay payment success:", response);
+          setTransactionId(
+            response?.razorpay_payment_id ||
+            response?.razorpay_subscription_id ||
+            response?.razorpay_order_id
+          );
+          setPaymentOutcome("success");
+          setStep("processing");
+        },
+        modal: {
+          ondismiss: function () {
+            console.log("Payment modal dismissed — staying on checkout");
+          },
+        },
+      };
 
-    // Attach the correct ID type
-    if (razorpaySubscriptionId) {
-      razorpayOptions.subscription_id = razorpaySubscriptionId;
-    } else {
-      razorpayOptions.order_id = razorpayOrderId;
-      razorpayOptions.amount = Math.round(
-        (selectedPrice.inclusive_of_gst || 0) * 100
-      ); // paise
-      razorpayOptions.currency = "INR";
+      // Attach the correct ID type
+      if (razorpaySubscriptionId) {
+        razorpayOptions.subscription_id = razorpaySubscriptionId;
+      } else {
+        razorpayOptions.order_id = razorpayOrderId;
+        razorpayOptions.amount = subscriptionData?.amount || data?.amount || Math.round(
+          (selectedPrice.inclusive_of_gst || 0) * 100
+        ); // paise
+        razorpayOptions.currency = subscriptionData?.currency || data?.currency || "INR";
+      }
+
+      const rzp = new (window as any).Razorpay(razorpayOptions);
+      rzp.on("payment.failed", function (response: any) {
+        console.error("Razorpay payment.failed:", response?.error);
+        setPaymentOutcome("failure");
+        setStep("processing");
+      });
+
+      rzp.open();
+    } catch (error: any) {
+      console.error("Checkout error:", error.message);
+      setError(error.message || "Payment initialization failed. Please try again.");
     }
-
-    const rzp = new (window as any).Razorpay(razorpayOptions);
-    rzp.on("payment.failed", function (response: any) {
-      console.error("Razorpay payment.failed:", response?.error);
-      setPaymentOutcome("failure");
-      setStep("processing");
-    });
-
-    rzp.open();
-  } catch (error: any) {
-    console.error("Checkout error:", error.message);
-    setError(error.message || "Payment initialization failed. Please try again.");
-  }
-};
+  };
 
   // ── Processing screen ──
   if (step === "processing") {
@@ -391,8 +402,8 @@ const getPlanById = async (id: string) => {
                               ₹
                               {selectedPrice?.amount
                                 ? parseFloat(
-                                    selectedPrice.amount,
-                                  ).toLocaleString("en-IN")
+                                  selectedPrice.amount,
+                                ).toLocaleString("en-IN")
                                 : "0"}
                             </p>
                           </div>
@@ -492,8 +503,8 @@ const getPlanById = async (id: string) => {
                       ₹
                       {selectedPrice?.amount
                         ? parseFloat(selectedPrice.amount).toLocaleString(
-                            "en-IN",
-                          )
+                          "en-IN",
+                        )
                         : "0"}
                     </span>
                   </div>

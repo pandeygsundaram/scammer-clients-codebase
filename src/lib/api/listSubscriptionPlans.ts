@@ -59,6 +59,7 @@ export interface Limit {
 
 export interface SubscriptionPayload {
   bill_cycle_id: string;
+  plan_id?: string;
 }
 
 export const listSubscriptionPlansAPI = {

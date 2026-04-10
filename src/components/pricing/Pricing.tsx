@@ -196,7 +196,7 @@ export function Pricing({ type }: PricingProps) {
                             plan={plan}
                             billingCycle={billingCycle}
                             onSelect={() => setSelectedPlanId(plan.id)}
-                            onStartTrial={handleStartFreeTrial}
+                            onStartTrial={() => setSelectedPlanId(plan.id)}
                             subStatus={subStatus}
                             index={index}
                         />
