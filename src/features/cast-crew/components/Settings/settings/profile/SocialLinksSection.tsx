@@ -1,9 +1,9 @@
 "use client";
 
 import { Globe } from "lucide-react";
-import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../lib/custom-ui/TextField";
-import { TextareaField } from "../../../../lib/custom-ui/TextareaField";
+import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectionCard";
+import { TextField } from "@/features/cast-crew/custom-ui/TextField";
+import { TextareaField } from "@/features/cast-crew/custom-ui/TextareaField";
 import { BaseProfileFormData } from "@/features/cast-crew/types/baseProfile";
 
 interface SocialLinksSectionProps {

@@ -5,7 +5,7 @@ import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectio
 import { TextField } from "@/features/cast-crew/custom-ui/TextField";
 import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
 import { TextareaField } from "@/features/cast-crew/custom-ui/TextareaField";
-import type { CastProfileFormData } from "../../../../lib/types/castProfile";
+import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { api } from "@/lib/api/client";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";

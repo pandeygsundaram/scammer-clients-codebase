@@ -7,7 +7,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-} from "../../ui/select";
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 type Option = {

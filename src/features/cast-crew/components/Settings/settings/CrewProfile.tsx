@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "../../../ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "../../../ui/accordion";
+} from "@/components/ui/accordion";
 import { BasicInfoSection } from "./profile/BasicInfoSection";
 import { LanguagesSection } from "./profile/LanguagesSection";
 import { UnionMembershipSection } from "./profile/UnionMembership";
@@ -21,7 +21,7 @@ import { CrewCertificationsSection } from "./profile/CrewCertificationsSection";
 
 import type { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { initializeEmptyCrewFormData } from "@/features/cast-crew/types/crewProfile";
-import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
+import { handleSubmitProfile } from "@/features/cast-crew/utils/SaveProfileData";
 import { SkillsSection } from "./profile/SkillsSection";
 import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
 import { mapBackendToCrewForm } from "@/features/cast-crew/types/mapBackendToForm";

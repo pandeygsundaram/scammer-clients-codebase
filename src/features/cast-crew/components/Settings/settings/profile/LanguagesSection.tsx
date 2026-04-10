@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { Globe, Plus, X } from "lucide-react";
-import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../lib/custom-ui/TextField";
-import { SelectField } from "../../../../lib/custom-ui/SelectField";
-import { Button } from "../../../../ui/button";
+import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectionCard";
+import { TextField } from "@/features/cast-crew/custom-ui/TextField";
+import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
+import { Button } from "@/components/ui/button";
 import type {
   CastProfileFormData,
   LanguageItem,
-} from "../../../../lib/types/castProfile";
+} from "@/features/cast-crew/types/castProfile";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { SkillSection } from "./SpecialSkills";
 

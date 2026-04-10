@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Card } from "../../../ui/card";
-import { Badge } from "../../../ui/badge";
-import { Button } from "../../../ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
-import { Progress } from "../../../ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogDescription,
-} from "../../../ui/dialog";
+} from "@/components/ui/dialog";
 import {
   Clock,
   DollarSign,
@@ -57,7 +57,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../../ui/select";
+} from "@/components/ui/select";
 import { ApplicationDetailsDialogEnhanced } from "./ApplicationDetailsDialogEnhanced";
 import ContractSigningDialog from "./ContractSigningDialog";
 

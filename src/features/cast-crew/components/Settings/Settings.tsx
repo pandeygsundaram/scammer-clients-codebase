@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
-import { Button } from "../../ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { Save, Loader2 } from "lucide-react";
 import { CrewProject, CrewProjects } from "./settings/ProjectFilmography";
 import { AccountSecurity } from "./settings/AccountSecurity";
@@ -10,7 +10,7 @@ import { Notifications } from "./settings/Notifications";
 import { CastProfile } from "./settings/CastProfile";
 import { CrewProfile } from "./settings/CrewProfile";
 import { PaymentDetails } from "./settings/PaymentDetails";
-import { ApiUserAccountResponse } from "../../lib/types/apiProfile";
+import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
 import apiClient from "@/lib/api-client";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { useQuery } from "@tanstack/react-query";

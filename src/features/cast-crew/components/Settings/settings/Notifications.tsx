@@ -1,15 +1,15 @@
-import { Card } from "../../../ui/card";
-import { Switch } from "../../../ui/switch";
-import { Label } from "../../../ui/label";
-import { Checkbox } from "../../../ui/checkbox";
+import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../../ui/select";
-import { Separator } from "../../../ui/seperator";
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/seperator";
 import { Bell, Mail, MessageSquare, CreditCard, Eye } from "lucide-react";
 
 export function Notifications() {

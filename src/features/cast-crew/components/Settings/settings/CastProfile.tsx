@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "../../../ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "../../../ui/accordion";
+} from "@/components/ui/accordion";
 import { BasicInfoSection } from "./profile/BasicInfoSection";
 import { PhysicalAttributesSection } from "./profile/PhysicalAttributesSection";
 import { SkillsSection } from "./profile/SkillsSection";
@@ -27,11 +27,11 @@ import {
   UserRound,
 } from "lucide-react";
 import ProfilePhotoCard from "./profile/ProfilePhotoCard";
-import type { CastProfileFormData } from "../../../lib/types/castProfile";
+import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 
-import { initializeEmptyFormData } from "../../../lib/utils/formDataTransform.base";
+import { initializeEmptyFormData } from "@/features/cast-crew/utils/formDataTransform.base";
 import SpecialSkills from "./profile/SpecialSkills";
-import { handleSubmitProfile } from "../../../lib/utils/SaveProfileData";
+import { handleSubmitProfile } from "@/features/cast-crew/utils/SaveProfileData";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
 import { mapBackendToCastForm } from "@/features/cast-crew/types/mapBackendToForm";

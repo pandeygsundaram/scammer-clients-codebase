@@ -4,6 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import CastCrewSidebar from "@/components/layout/sidebars/CastCrewSidebar";
+import { AgencySidebar } from "@/components/workspace/layout/AgencySidebar";
 
 interface SidebarProps {
   active?: string; // current active label
@@ -11,8 +14,20 @@ interface SidebarProps {
 
 export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
   const router = useRouter();
+  const { data: session } = useSession();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  const role = session?.user?.role || "";
+  const normalizedRole = role.toLowerCase();
+
+  if (normalizedRole.includes("cast") || normalizedRole.includes("crew")) {
+    return <CastCrewSidebar />;
+  }
+
+  if (normalizedRole.includes("rental") || normalizedRole.includes("marketing")) {
+    return <AgencySidebar />;
+  }
 
   const menuItems = [
     { icon: "/icons/home.svg", label: "Dashboard", href: "/" },

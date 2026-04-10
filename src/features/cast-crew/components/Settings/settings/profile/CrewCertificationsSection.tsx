@@ -1,10 +1,10 @@
 "use client";
 
-import { Input } from "../../../../ui/input";
-import { Label } from "../../../../ui/label";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { useState } from "react";
-import { Button } from "../../../../ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,

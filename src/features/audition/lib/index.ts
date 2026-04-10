@@ -10,7 +10,6 @@ export * from "./utils/types";
 export * from "./utils/tabs";
 
 // Hooks
-export * from "./hooks";
 
 // API
 export * from "./api/audition";
