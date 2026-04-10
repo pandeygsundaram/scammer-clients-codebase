@@ -4,9 +4,9 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { JobDetailsPage } from "@/components/cast-crew/components/Audition&jobs/JobDetails";
-import { fetchJobDetails } from "@/components/cast-crew/lib/hooks/hooks";
-import { JobDetailsPageSkeleton } from "@/components/cast-crew/lib/custom-ui/JobDetailsPageSkeleton";
+import { JobDetailsPage } from "@/features/cast-crew/components/Audition&jobs/JobDetails";
+import { fetchJobDetails } from "@/hooks/cast-crew/hooks";
+import { JobDetailsPageSkeleton } from "@/features/cast-crew/custom-ui/JobDetailsPageSkeleton";
 
 export default function JobDetailsRoute() {
   const searchParams = useSearchParams();

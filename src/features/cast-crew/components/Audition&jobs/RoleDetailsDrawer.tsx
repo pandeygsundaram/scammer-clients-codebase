@@ -30,7 +30,7 @@ import { getLocation } from "@/hooks/cast-crew/hooks";
 import { ActionButton } from "@/components/ActionButton";
 import { ApplyJobDialog } from "./ApplyJobDialog";
 import { useEffect, useState } from "react";
-import { Dialog, DialogTrigger } from "../../ui/dialog";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 
 type SetViewMode = React.Dispatch<React.SetStateAction<boolean>>;

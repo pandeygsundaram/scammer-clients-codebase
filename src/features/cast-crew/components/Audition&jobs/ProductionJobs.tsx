@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Card } from "../../ui/card";
+import { Card } from "@/components/ui/card";
 import {
   MapPin,
   Clock,
@@ -14,8 +14,8 @@ import {
   Building2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "../../ui/button";
-import { Badge } from "../../ui/badge";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import { getLocation } from "@/hooks/cast-crew/hooks";
 import Link from "next/link";

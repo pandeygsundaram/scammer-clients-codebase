@@ -1,8 +1,8 @@
-import { Input } from "../../../ui/input";
-import { Label } from "../../../ui/label";
-import { Button } from "../../../ui/button";
-import { Card } from "../../../ui/card";
-import { Switch } from "../../../ui/switch";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -10,7 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "../../../ui/table";
+} from "@/components/ui/table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "../../../ui/alert-dialog";
+} from "@/components/ui/alert-dialog";
 import {
   Shield,
   Smartphone,

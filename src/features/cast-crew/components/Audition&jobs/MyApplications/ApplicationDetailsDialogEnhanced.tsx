@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { Card } from "../../../ui/card";
-import { Badge } from "../../../ui/badge";
-import { Button } from "../../../ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "../../../ui/dialog";
+} from "@/components/ui/dialog";
 import {
   Clock,
   CheckCircle2,

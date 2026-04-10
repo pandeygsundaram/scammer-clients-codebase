@@ -1,8 +1,8 @@
 "use client";
 
-import { Card } from "../../ui/card";
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   TrendingUp,
   TrendingDown,
@@ -19,7 +19,7 @@ import {
   MapPin,
   IndianRupee,
 } from "lucide-react";
-import { Progress } from "../../ui/progress";
+import { Progress } from "@/components/ui/progress";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { useRouter } from "next/navigation";
 

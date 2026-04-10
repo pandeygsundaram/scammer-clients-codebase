@@ -1,9 +1,9 @@
 "use client";
 
-import { ProfileSectionCard } from "../../../../lib/custom-ui/ProfileSectionCard";
-import { TextField } from "../../../../lib/custom-ui/TextField";
-import { SelectField } from "../../../../lib/custom-ui/SelectField";
-import type { CastProfileFormData } from "../../../../lib/types/castProfile";
+import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectionCard";
+import { TextField } from "@/features/cast-crew/custom-ui/TextField";
+import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
+import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 
