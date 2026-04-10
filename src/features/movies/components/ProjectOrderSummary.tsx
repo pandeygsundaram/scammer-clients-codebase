@@ -274,6 +274,7 @@ export function PaymentCheckout({
         planName={selectedPlanName}
         amount={selectedPrice?.inclusive_of_gst || 0}
         transactionId={transactionId}
+        settingsTarget="producer"
       />
     );
   }

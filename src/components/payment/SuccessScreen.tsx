@@ -11,7 +11,7 @@ interface Props {
   planName: string;
   amount: number;
   transactionId: string | null;
-  settingsTarget?: "marketing" | "crew";
+  settingsTarget?: "marketing" | "crew" | "producer" | "home";
 }
 
 export function SuccessScreen({
@@ -23,22 +23,27 @@ export function SuccessScreen({
   const router = useRouter();
   const { update: updateSession } = useSession();
   const [navigating, setNavigating] = useState(false);
-const handleGoToDashboard = async () => {
-  setNavigating(true);
-  try {
-    await updateSession({ subscriptionActivated: true });
-    await new Promise((r) => setTimeout(r, 400));
-  } catch (err) {
-    console.error("Session update failed, navigating anyway:", err);
-  }
 
-  const target =
-    settingsTarget === "crew"
-      ? "/cast-crew/settings?initial=true&from=payment"
-      : "/marketing/settings?initial=true&from=payment";
+  const handleGoToDashboard = async () => {
+    setNavigating(true);
+    try {
+      await updateSession({ subscriptionActivated: true });
+      await new Promise((r) => setTimeout(r, 400));
+    } catch (err) {
+      console.error("Session update failed, navigating anyway:", err);
+    }
 
-  router.push(target);
-};
+    let target = "/";
+    if (settingsTarget === "crew") {
+      target = "/cast-crew/settings?initial=true&from=payment";
+    } else if (settingsTarget === "marketing") {
+      target = "/marketing/settings?initial=true&from=payment";
+    } else {
+      target = "/";
+    }
+
+    router.push(target);
+  };
 
   return (
     <div
