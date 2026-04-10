@@ -138,7 +138,8 @@ export function BasicInfoSection({
         // States
         setStates(stateRes.results);
 
-        const ethnicityCategory = attributesRes?.find(
+        const attributesList = Array.isArray(attributesRes) ? attributesRes : attributesRes?.results || [];
+        const ethnicityCategory = attributesList?.find(
           (item: any) => item.category === "Ethnicity / Origin",
         );
 
