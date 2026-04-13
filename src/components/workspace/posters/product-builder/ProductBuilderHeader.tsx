@@ -1,3 +1,5 @@
+//components/workspace/posters/product-builder/ProductBuilderHeader.tsx
+
 import { Save } from "lucide-react";
 
 interface ProductBuilderHeaderProps {

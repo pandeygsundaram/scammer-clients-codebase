@@ -1,5 +1,5 @@
 // lib/api/radioAdFormat.ts
-import apiClient from "../api-client";
+import apiClient from "@/lib/api-client";
 import { 
   CreateAdFormatPayload, 
   AdFormatResponse,

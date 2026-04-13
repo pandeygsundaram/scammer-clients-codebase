@@ -4,7 +4,7 @@
 import { X, Bookmark, GitCompare, Clock, Check, Minus, Plus, ChevronDown, Loader2 } from 'lucide-react';
 import { useEffect, useState, useCallback } from 'react';
 import { useSavedStore } from '@/store/useSavedStore';
-import { useRadioStore } from '../store/useRadioStore';
+import { useRadioStore } from "@/store/useRadioStore";
 import { useCartStore } from "@/store/useCartStore";
 import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';

@@ -7,8 +7,8 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "../ui/sheet";
-import { Badge } from "../ui/badge";
+} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
 import {
   Award,
   Briefcase,
@@ -35,26 +35,26 @@ import {
   X,
   Youtube,
 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { Label } from "../ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
-import { Button } from "../ui/button";
-import { Textarea } from "../ui/textarea";
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
 import {
   useGetTalentByUserIdQuery,
   useGetTalentsQuery,
-} from "../../lib/api/queries";
+} from "@/features/audition/lib/api/queries";
 import { toast } from "sonner";
-import { Input } from "../ui/input";
+import { Input } from "@/components/ui/input";
 import OfferLeeter from "./OfferLeeter";
-import { Card, CardContent } from "../ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -62,8 +62,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "../ui/dialog";
-import { cn } from "../ui/utils";
+} from "@/components/ui/dialog";
+import { cn } from "@/components/ui/utils";
 import {
   ABOUT_FIELDS,
   EXPERIENCE_FIELDS,
@@ -75,6 +75,7 @@ import Overview from "./TalentProfile/Overview";
 import ExpFilm from "./TalentProfile/ExpFilm";
 import Business from "./TalentProfile/Business";
 import Review from "./TalentProfile/Review";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 interface TalentProps {
   selectedTalent: any;
@@ -90,6 +91,7 @@ export default function TalentProfile({
   const [orientedGallery, setOrientedGallery] = useState<
     { image: string; orientation: "portrait" | "landscape"; index: number }[]
   >([]);
+  const { selectedMovie } = useAuditionStore((state) => state);
 
   console.log("USER DATAAAAA", userData);
 
@@ -538,7 +540,10 @@ export default function TalentProfile({
           <Button
             variant="outline"
             className="flex-1 h-10 text-base font-semibold border-zinc-300 hover:bg-zinc-50 whitespace-nowrap text-[14px]"
-            onClick={() => setIsContactOpen(true)}
+            onClick={() => {
+              if (selectedMovie.project_type.id) setIsContactOpen(true);
+              else toast.error("Complete the project setup");
+            }}
           >
             Contact/Send Offer
           </Button>

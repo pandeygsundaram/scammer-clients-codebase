@@ -9,9 +9,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
+} from "@/components/ui/select";
 import { Loader } from "lucide-react";
-import { cn } from "../ui/utils";
+import { cn } from "@/lib/utils";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
@@ -19,7 +19,7 @@ import { STAGE_ACCENTS, STATUS_OPTIONS } from "./constants";
 import type { PipelineApplication } from "./types";
 import { PipelineColumn } from "./PipelineColumn";
 import { ApplicationDetailModal } from "./ApplicationDetailModal";
-import { Card, CardContent } from "../ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 export function AuditionPipeline({
   selectedAuditionId,

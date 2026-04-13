@@ -8,24 +8,24 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "../ui/card";
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Textarea } from "../ui/textarea";
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
-import { Button } from "../ui/button";
-import { Badge } from "../ui/badge";
-import { Checkbox } from "../ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { ScrollArea } from "../ui/scroll-area";
-import { Separator } from "../ui/separator";
-import { Alert, AlertDescription } from "../ui/alert";
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Users,
   Briefcase,
@@ -56,8 +56,8 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "../ui/accordion";
-import { Switch } from "../ui/switch";
+} from "@/components/ui/accordion";
+import { Switch } from "@/components/ui/switch";
 import {
   Heart,
   Award,
@@ -101,7 +101,7 @@ const ICON_MAP: Record<string, any> = {
   banknote: Banknote,
   creditcard: CreditCard,
   award: Award,
-  dollarsign: DollarSign,
+  "dollar-sign": DollarSign,
   indianrupee: IndianRupee,
 };
 
@@ -203,6 +203,8 @@ export default function CompensationDetails({
 
   type PaymentCategory = keyof typeof CATEGORY_CHOICES;
 
+  console.log("COMPENS", paymentTypes);
+
   const addCustomBenefit = () => {
     const name = customBenefitName.trim();
     if (!name) return;
@@ -302,8 +304,8 @@ export default function CompensationDetails({
           } gap-3`}
         >
           {paymentTypes?.map((type: any) => {
-            const ICON = ICON_MAP[type.icon_name?.toLowerCase()];
-            console.log("ICON", ICON);
+            const ICON = ICON_MAP[type.icon_name];
+            console.log("ICON", type);
             return (
               <button
                 key={type.id}

@@ -16,7 +16,7 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import { Badge } from "../../ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import {

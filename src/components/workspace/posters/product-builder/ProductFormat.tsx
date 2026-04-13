@@ -1,3 +1,4 @@
+// components/workspace/posters/product-builder/ProductFormat.tsx
 import { Box, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 

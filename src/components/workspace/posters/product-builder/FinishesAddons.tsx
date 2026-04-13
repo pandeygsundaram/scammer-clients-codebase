@@ -1,3 +1,5 @@
+// components/workspace/posters/product-builder/FinishesAddons.tsx
+
 import { Settings, Plus, Trash2, Info } from "lucide-react";
 
 interface FinishItem {

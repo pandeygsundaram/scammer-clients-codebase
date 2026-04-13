@@ -14,7 +14,7 @@ import { useCartStore } from '@/store/useCartStore';
 import toast from 'react-hot-toast';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
-import { LayoutProvider } from '@/store/useLayoutStore';
+
 import { cn } from '@/lib/utils';
 import { AlertCircle } from 'lucide-react';
 
@@ -316,8 +316,8 @@ function MagazinePageContent({ userName, userEmail }: MagazinePageClientProps) {
 
 export default function MagazinePageClient(props: MagazinePageClientProps) {
   return (
-    <LayoutProvider>
+    <>
       <MagazinePageContent {...props} />
-    </LayoutProvider>
+    </>
   );
 }

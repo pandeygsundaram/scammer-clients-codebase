@@ -1,4 +1,4 @@
-import type { ApplicationStatusValue } from "../../lib/api/queries";
+import type { ApplicationStatusValue } from "@/features/audition/lib/api/queries";
 
 export const STATUS_OPTIONS: { value: ApplicationStatusValue; label: string }[] = [
   { value: "pending", label: "Pending" },

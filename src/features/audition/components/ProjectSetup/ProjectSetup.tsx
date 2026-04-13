@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 import { Film, Save, Check, AlertCircle } from "lucide-react";
 import { projectSetupService } from "@/features/audition/lib/api/audition";
 import { FilmTitleSection } from "./sections/FilmTitleSection";
