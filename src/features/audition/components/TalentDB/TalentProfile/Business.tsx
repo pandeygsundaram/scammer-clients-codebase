@@ -8,12 +8,12 @@ import {
   Plus,
 } from "lucide-react";
 import React, { useState } from "react";
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Card, CardContent } from "../../ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import Image from "next/image";
-import { Dialog, DialogContent, DialogTrigger } from "../../ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 export default function Business({ userData }: any) {
   const [addToCart, setAddToCart] = useState<any>("daily");

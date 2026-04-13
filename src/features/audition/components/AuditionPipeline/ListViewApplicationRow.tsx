@@ -1,22 +1,22 @@
 "use client";
 
 import { useDrag } from "react-dnd";
-import { Checkbox } from "../ui/checkbox";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Button } from "../ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { Textarea } from "../ui/textarea";
-import { Badge } from "../ui/badge";
-import { Separator } from "../ui/separator";
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import {
   Briefcase,
   MapPin,
@@ -26,10 +26,10 @@ import {
   Send,
   Plus,
 } from "lucide-react";
-import { cn } from "../ui/utils";
+import { cn } from "@/lib/utils";
 import { STATUS_OPTIONS } from "./constants";
 import { APPLICATION_CARD_ITEM_TYPE } from "./ApplicationCard";
-import { mapRawToPipelineApplication } from "../../lib/utils/audition";
+import { mapRawToPipelineApplication } from "@/features/audition/lib/utils/audition";
 
 export interface ListViewApplicationRowProps {
   subapplication: any;

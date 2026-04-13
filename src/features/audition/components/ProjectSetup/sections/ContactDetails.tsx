@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { Label } from "../../ui/label";
-import { Input } from "../../ui/input";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { ChevronDown } from "lucide-react";
-import { Badge } from "../../ui/badge";
+import { Badge } from "@/components/ui/badge";
 
 interface ContacData {
   projectData: any;

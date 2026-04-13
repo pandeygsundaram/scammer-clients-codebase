@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { Bookmark, GitCompare } from 'lucide-react';
-import { useRadioStore } from '../store/useRadioStore';
+import { useRadioStore } from "@/store/useRadioStore";
 import { useSavedStore } from '@/store/useSavedStore';
 
 import Image from 'next/image';

@@ -7,18 +7,18 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "../ui/card";
-import { Input } from "../ui/input";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
+} from "@/components/ui/select";
 import {
   Search,
   Filter,
@@ -50,20 +50,20 @@ import {
   UserPlus,
   Database,
 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from "../ui/sheet";
+} from "@/components/ui/sheet";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "../ui/accordion";
+} from "@/components/ui/accordion";
 import {
   Dialog,
   DialogContent,
@@ -71,22 +71,22 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "../ui/dialog";
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
-import { Label } from "../ui/label";
-import { Textarea } from "../ui/textarea";
+} from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { api } from "@/lib/api/client";
 import TalentProfile from "./TalentProfile";
 import GridCard from "./GridCard";
 import ListCard from "./ListCard";
-import { useGetTalentsQuery } from "../../lib/api/queries";
-import { useIntersection } from "../../lib/hooks";
+import { useGetTalentsQuery } from "@/features/audition/lib/api/queries";
+import { useIntersection } from "@/hooks/audition";
 
 type SubDepartment = {
   id: string;
@@ -150,6 +150,7 @@ export default function TalentDatabase() {
   const [selectedTalent, setSelectedTalent] = useState<any>(null);
 
   const [showContactedOnly, setShowContactedOnly] = useState(() => {
+    if (typeof window === "undefined") return false;
     const session = sessionStorage.getItem("filmcast_showContactedOnly");
     const local = localStorage.getItem("filmcast_showContactedOnly");
     return (session || local) === "true";
@@ -166,6 +167,7 @@ export default function TalentDatabase() {
 
   // Track contacted talents with enhanced persistence
   const [contactedIds, setContactedIds] = useState<number[]>(() => {
+    if (typeof window === "undefined") return [];
     const session = sessionStorage.getItem("filmcast_contactedIds");
     const local = localStorage.getItem("filmcast_contactedIds");
     const saved = session || local;
@@ -303,10 +305,12 @@ export default function TalentDatabase() {
       };
     }>
   >(() => {
-    const session = sessionStorage.getItem("filmcast_messages");
-    const local = localStorage.getItem("filmcast_messages");
-    const saved = session || local;
-    if (saved) return JSON.parse(saved);
+    if (typeof window !== "undefined") {
+      const session = sessionStorage.getItem("filmcast_messages");
+      const local = localStorage.getItem("filmcast_messages");
+      const saved = session || local;
+      if (saved) return JSON.parse(saved);
+    }
 
     // Demo message with map link for testing
     return [

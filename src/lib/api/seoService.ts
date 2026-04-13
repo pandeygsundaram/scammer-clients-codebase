@@ -1,5 +1,5 @@
 // lib/api/seoService.ts
-import apiClient from "./api-client";
+import apiClient from "@/lib/api-client";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

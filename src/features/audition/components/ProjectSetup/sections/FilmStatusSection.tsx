@@ -1,14 +1,14 @@
 "use client";
 
-import { Badge } from "../../ui/badge";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../ui/select";
-import { Label } from "../../ui/label";
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { ChevronDown } from "lucide-react";
 import { ProjectData } from "../ProjectSetup";
 

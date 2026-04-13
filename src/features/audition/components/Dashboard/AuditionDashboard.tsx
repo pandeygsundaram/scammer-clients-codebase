@@ -10,10 +10,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "../ui/card";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   BarChart,
   Bar,
@@ -37,7 +37,7 @@ import {
   Eye,
   Loader,
 } from "lucide-react";
-import { ApplicationStatus } from "../../lib/utils/types";
+import { ApplicationStatus } from "@/lib/utils/types";
 
 export default function AuditionDashboard() {
   const { selectedMovie } = useAuditionStore();

@@ -1,8 +1,8 @@
 "use client";
 
-import { Badge } from "../../ui/badge";
-import { Label } from "../../ui/label";
-import { Textarea } from "../../ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { ChevronDown } from "lucide-react";
 import { ProjectData } from "../ProjectSetup";
 

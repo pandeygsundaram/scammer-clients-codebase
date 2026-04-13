@@ -1,3 +1,5 @@
+// components/workspace/posters/product-builder/QuantityDiscounts.tsx
+
 import { Percent, Plus, Trash2 } from "lucide-react";
 
 interface DiscountTier {

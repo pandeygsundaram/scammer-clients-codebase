@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck
 // __tests__/lib/api/transit-media.test.ts
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

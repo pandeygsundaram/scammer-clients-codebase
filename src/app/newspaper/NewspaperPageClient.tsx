@@ -13,7 +13,7 @@ import { useNewspaperStore } from '@/store/useNewspaperStore';
 import toast from 'react-hot-toast';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
-import { LayoutProvider } from '@/store/useLayoutStore';
+
 import { cn } from '@/lib/utils';
 import { AlertCircle, Grid3x3, List, X, ChevronDown, LayoutGrid } from 'lucide-react';
 import { getAuthToken } from '@/lib/api/config';
@@ -773,8 +773,8 @@ const handleCloseSubmenu = () => {
 
 export default function NewspaperPageClient(props: NewspaperPageClientProps) {
   return (
-    <LayoutProvider>
+    <>
       <NewspaperPageContent {...props} />
-    </LayoutProvider>
+    </>
   );
 }

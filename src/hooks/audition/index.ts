@@ -82,12 +82,12 @@ export async function handleForm(
   formData.append("shoot_date_to", payload.shoot_date_to);
   formData.append("responded_by", payload.responded_by);
 
-  const res: any = await api.uploadFile(
+  const res: any = await apiClient.uploadFile(
     "/audition-projects/send-offer/",
     formData,
   );
 
-  return res.data;
+  return res;
 }
 
 export type AuditionListItem = {

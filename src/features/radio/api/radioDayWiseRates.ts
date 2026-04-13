@@ -1,5 +1,5 @@
 // lib/api/radioDayWiseRates.ts
-import apiClient from './api-client';
+import apiClient from "@/lib/api-client";
 
 export interface DayWiseRate {
   id: string;

@@ -5,7 +5,7 @@ import ProfileSettings from "@/components/workspace/settings/ProfileSettings";
 import { userProfileAPI, getInventoryRoutesForServices } from "@/lib/api/userProfile";
 import { getAuthToken } from "@/lib/api/config";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
-import { useState, useEffect, useRef } from "react";
+import {  useState, useEffect, useRef , Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { apiClient } from "@/lib/api-client";
@@ -54,7 +54,7 @@ async function fetchSubscriptionStatus(): Promise<{ isActive: boolean; trialExpi
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function SettingsPage() {
+function SettingsPage() {
   const searchParams = useSearchParams();
   const router       = useRouter();
   const isInitial    = searchParams.get("initial") === "true";
@@ -227,5 +227,14 @@ export default function SettingsPage() {
         </div>
       </main>
     </>
+  );
+}
+
+
+export default function SuspenseWrapper(props: any) {
+  return (
+    <Suspense fallback={null}>
+      <SettingsPage {...props} />
+    </Suspense>
   );
 }
