@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { IoAdd, IoGrid, IoList, IoSwapVertical } from "react-icons/io5";
 
@@ -10,6 +10,7 @@ import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
 import apiClient from "@/lib/api-client";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { producerPlansAPI } from "@/lib/api/produderPlan";
 
 type Movie = {
   id: string;
@@ -40,6 +41,27 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
     productionHouseId: "",
   });
   const data = movies ?? MOCK;
+  const [inTrial, setInTrial] = useState(false);
+
+  useEffect(() => {
+    const checkTrialStatus = async () => {
+      try {
+        const response = await producerPlansAPI.getUserProfile();
+        const profile = response?.data;
+        const active =
+          profile?.in_trial_period ||
+          profile?.in_trail_period ||
+          profile?.subscription?.in_trial_period ||
+          profile?.subscription?.in_trail_period ||
+          false;
+        setInTrial(!!active);
+      } catch (error) {
+        console.error("Failed to check trial status in ViewMovies:", error);
+      }
+    };
+    checkTrialStatus();
+  }, []);
+
 
   const handleSelect = (id: string) => {
     const newSelected = new Set(selectedMovies);
@@ -137,7 +159,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
       }
     };
 
-    if (!project.active_movie_plans) {
+    if (!project.active_movie_plans && !inTrial) {
       router.push(`/movies/producer-subscribe?movie_id=${project.id}`);
     } else {
       fetchData();

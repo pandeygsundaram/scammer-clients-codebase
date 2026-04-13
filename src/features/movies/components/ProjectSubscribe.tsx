@@ -700,12 +700,27 @@ export default function ProjectSubscribe({ movieId }: any) {
                   </div>
 
                   <div className="mt-6 sm:mt-0 sm:ml-auto flex flex-col items-start sm:items-end gap-2.5">
+                    {inTrial && (
+                      <Button
+                        onClick={() => router.push(`/script/${movieId}`)}
+                        className="h-12 px-8 text-sm tracking-wide bg-blue-600 text-white hover:bg-blue-700 transition-all duration-300 cursor-pointer inline-flex items-center gap-2 mb-2"
+                        style={{ borderRadius: "10px" }}
+                      >
+                        Enter Project
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                      </Button>
+                    )}
                     <Button
                       onClick={() => setSelectedPlan(planData)}
-                      className="h-12 px-8 text-sm tracking-wide bg-black text-white hover:bg-zinc-800 transition-all duration-300 cursor-pointer inline-flex items-center gap-2"
+                      className={cn(
+                        "h-12 px-8 text-sm tracking-wide transition-all duration-300 cursor-pointer inline-flex items-center gap-2",
+                        inTrial
+                          ? "bg-zinc-100 text-black hover:bg-zinc-200"
+                          : "bg-black text-white hover:bg-zinc-800",
+                      )}
                       style={{ borderRadius: "10px" }}
                     >
-                      Buy Now
+                      {inTrial ? "Subscribe Now" : "Buy Now"}
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Button>
                   </div>
