@@ -29,16 +29,16 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
       try {
         const response = await producerPlansAPI.getUserProfile();
         const profile = response?.data;
-        const inTrial = 
-          profile?.in_trial_period || 
-          profile?.in_trail_period || 
-          profile?.subscription?.in_trial_period || 
-          profile?.subscription?.in_trail_period || 
+        const inTrial =
+          profile?.in_trial_period ||
+          profile?.in_trail_period ||
+          profile?.subscription?.in_trial_period ||
+          profile?.subscription?.in_trail_period ||
           false;
-        
-        const daysLeft = 
-          profile?.subscription?.trial_days_left || 
-          profile?.trial_days_left || 
+
+        const daysLeft =
+          profile?.subscription?.trial_days_left ||
+          profile?.trial_days_left ||
           0;
 
         setTrialInfo({ inTrial: !!inTrial, daysLeft });
@@ -78,7 +78,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
   ];
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-[216px] bg-white flex flex-col justify-center items-center border-r border-gray-100 z-40">
+    <aside className="fixed left-0 top-0 h-screen w-[216px] bg-white flex flex-col justify-start items-start border-r border-gray-100 z-40">
       {/* === TOP SECTION === */}
       <div className="flex flex-col">
         {/* Logo */}
@@ -104,11 +104,10 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
-                    isActive
+                  className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
                       ? "bg-blue-100 text-blue-600 font-medium"
                       : "text-gray-700 hover:bg-blue-50"
-                  }`}
+                    }`}
                 >
                   <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
                     <Image
@@ -142,11 +141,10 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                     <button
                       key={item.label}
                       onClick={() => setShowLogoutConfirm(true)}
-                      className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
-                        isActive
+                      className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
                           ? "bg-blue-100 text-blue-600 font-medium"
                           : "text-gray-700 hover:bg-blue-50"
-                      }`}
+                        }`}
                     >
                       <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
                         <Image
@@ -166,11 +164,10 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                   <Link
                     href={`/${item.label.toLowerCase()}`}
                     key={item.label}
-                    className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${
-                      isActive
+                    className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
                         ? "bg-blue-100 text-blue-600 font-medium"
                         : "text-gray-700 hover:bg-blue-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
                       <Image
@@ -190,45 +187,47 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
         </nav>
       </div>
 
-      {/* === BOTTOM CARD === */}
-      <div className="px-2 pb-2 m-3 mt-auto">
-        <div
-          className="relative rounded-2xl p-4 text-center bg-[#4D7DF9] overflow-hidden flex flex-col items-center justify-center"
-          style={{
-            backgroundImage: "url('/bg.svg')",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        >
-          <div className="absolute inset-0 bg-blue-500/20 rounded-2xl" />
-          <div className="relative z-10 flex flex-col items-center space-y-1">
-            <div className="bg-white/20 rounded-2xl p-3">
-              <Image
-                src="/logo.svg"
-                alt="CineArtery Logo"
-                width={24}
-                height={24}
-              />
+      {/* === BOTTOM CARD - Hide for Producers/Admins === */}
+      {/* {normalizedRole !== "producer" && normalizedRole !== "admin" && (
+        <div className="px-2 pb-2 m-3 mt-auto">
+          <div
+            className="relative rounded-2xl p-4 text-center bg-[#4D7DF9] overflow-hidden flex flex-col items-center justify-center"
+            style={{
+              backgroundImage: "url('/bg.svg')",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}
+          >
+            <div className="absolute inset-0 bg-blue-500/20 rounded-2xl" />
+            <div className="relative z-10 flex flex-col items-center space-y-1">
+              <div className="bg-white/20 rounded-2xl p-3">
+                <Image
+                  src="/logo.svg"
+                  alt="CineArtery Logo"
+                  width={24}
+                  height={24}
+                />
+              </div>
+              <h2 className="text-white  font-semibold">CineArtery</h2>
+              <p className="text-blue-100 text-xs leading-tight">
+                {trialInfo.inTrial 
+                  ? `Trial ends on ${(() => {
+                      const date = new Date();
+                      date.setDate(date.getDate() + trialInfo.daysLeft);
+                      return date.toLocaleDateString("en-IN", { day: 'numeric', month: 'short' });
+                    })()}` 
+                  : "Get access to all features on CineArtery"}
+              </p>
+              <button
+                onClick={() => router.push("/movies/producer-subscribe")}
+                className="cursor-pointer mt-2 bg-white text-blue-600 px-5 py-1 rounded-xl text-sm font-semibold hover:bg-blue-50 transition"
+              >
+                {trialInfo.inTrial ? "Subscribe" : "Get Pro"}
+              </button>
             </div>
-            <h2 className="text-white  font-semibold">CineArtery</h2>
-            <p className="text-blue-100 text-xs leading-tight">
-              {trialInfo.inTrial 
-                ? `Trial ends on ${(() => {
-                    const date = new Date();
-                    date.setDate(date.getDate() + trialInfo.daysLeft);
-                    return date.toLocaleDateString("en-IN", { day: 'numeric', month: 'short' });
-                  })()}` 
-                : "Get access to all features on CineArtery"}
-            </p>
-            <button
-              onClick={() => router.push("/movies/producer-subscribe")}
-              className="cursor-pointer mt-2 bg-white text-blue-600 px-5 py-1 rounded-xl text-sm font-semibold hover:bg-blue-50 transition"
-            >
-              {trialInfo.inTrial ? "Subscribe" : "Get Pro"}
-            </button>
           </div>
         </div>
-      </div>
+      )} */}
 
       {/* === LOGOUT MODAL === */}
       {showLogoutConfirm && (
