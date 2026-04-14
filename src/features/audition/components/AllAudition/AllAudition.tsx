@@ -313,7 +313,7 @@ export default function AllAuditionsExpert({
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">All Auditions</h1>
+          <h1 className="text-3xl font-bold">Auditions</h1>
           <p className="text-muted-foreground mt-1">
             Manage and track all your casting calls and crew postings
           </p>
