@@ -72,37 +72,38 @@ import {
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import { NormalizedAudition } from "../../lib";
+import { AllAuditionStats } from "./sections/AllAuditionStats";
+import { AllAuditionFilters } from "./sections/AllAuditionFilters";
 import AuditionCardGrid from "./components/AuditionCardGrid";
-// import AuditionCardList from "./components/AuditionCardList";
 import AuditionCardDetailed from "./components/AuditionCardDetailed";
+import { ViewMode } from "storybook/internal/types";
 
-type ViewMode = "grid" | "list" | "detailed";
-type StatusFilter =
-  | "All"
-  | "Draft"
-  | "Published"
-  | "Active"
-  | "Paused"
-  | "Closed"
-  | "Archived";
+interface AllAuditionsExpertProps {
+  onNavigateToPipeline?: (auditionId: string) => void;
+  initialData?: any[];
+  initialStatistics?: any;
+}
 
 export default function AllAuditionsExpert({
   onNavigateToPipeline,
-}: {
-  onNavigateToPipeline?: (auditionId: string) => void;
-}) {
+  initialData,
+  initialStatistics,
+}: AllAuditionsExpertProps) {
   // Queries
-  const { data: statistics } = useQuery({
+  const { data: statisticsData } = useQuery({
     queryKey: ["audition-statistics"],
     queryFn: async () => {
       const { data } = await apiClient.get("/auditions/statistics/");
       return data;
     },
+    enabled: !initialStatistics,
   });
+
+  const statistics = initialStatistics || statisticsData;
 
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
+  const [statusFilter, setStatusFilter] = useState<any>("All");
   const [selectedType, setSelectedType] = useState("All");
   const [selectedPriority, setSelectedPriority] = useState("All");
   const [sortBy, setSortBy] = useState("newest");
@@ -111,7 +112,7 @@ export default function AllAuditionsExpert({
   const [featuredAuditions, setFeaturedAuditions] = useState<string[]>([]);
 
   const [page, setPage] = useState(1);
-  const [auditionsAll, setAuditionsAll] = useState<any[]>([]);
+  const [auditionsAll, setAuditionsAll] = useState<any[]>(initialData || []);
   const [hasNext, setHasNext] = useState(true);
 
   const { setAuditionTab } = useAuditionTab();
@@ -188,9 +189,10 @@ export default function AllAuditionsExpert({
       return undefined;
     },
     initialPageParam: 1,
+    enabled: !initialData,
   });
 
-  const audits = auditionsData?.pages.flatMap((page) => page.results) || [];
+  const audits = initialData || auditionsData?.pages.flatMap((page) => page.results) || [];
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -237,6 +239,12 @@ export default function AllAuditionsExpert({
       setSelectedAuditions(filteredAndSortedAuditions.map((a: any) => a.id));
     }
   };
+
+  useEffect(() => {
+    if (audits.length > 0) {
+      setAuditionsAll(audits);
+    }
+  }, [audits]);
 
   const getStatusBadge = (status: string) => {
     const statusConfig: Record<string, { color: string; icon: JSX.Element }> = {
@@ -297,9 +305,9 @@ export default function AllAuditionsExpert({
     );
   };
 
-  if (isFetching && audits.length === 0) {
+  if (isFetching && auditionsAll.length === 0) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center h-[50vh]">
         <div className="text-center">
           <Loader className="w-8 h-8 animate-spin mx-auto mb-4" />
           <p className="text-muted-foreground">Loading auditions...</p>
@@ -334,355 +342,30 @@ export default function AllAuditionsExpert({
       </div>
 
       {/* Enhanced Stats Cards - Producer Insights */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Auditions</p>
-                <h3 className="text-2xl font-bold mt-1">
-                  {statistics?.totalAuditions || auditionsAll.length}
-                </h3>
-                <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
-                  <TrendingUp className="w-3 h-3" />
-                  Active: {statistics?.activeAuditions || 0}
-                </p>
-              </div>
-              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                <Film className="w-6 h-6 text-blue-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Active Auditions
-                </p>
-                <h3 className="text-2xl font-bold mt-1">
-                  {statistics?.activeAuditions || 0}
-                </h3>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge
-                    variant="outline"
-                    className="text-xs bg-amber-50 text-amber-700 border-amber-200"
-                  >
-                    {statistics?.draftAuditions || 0} draft
-                  </Badge>
-                </div>
-              </div>
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                <CheckCircle2 className="w-6 h-6 text-green-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Total Applications
-                </p>
-                <h3 className="text-2xl font-bold mt-1">
-                  {statistics?.totalApplications || 0}
-                </h3>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge className="text-xs bg-red-100 text-red-700 border-0">
-                    <Bell className="w-3 h-3 mr-1" />
-                    New
-                  </Badge>
-                </div>
-              </div>
-              <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                <Users className="w-6 h-6 text-purple-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Avg. Conversion</p>
-                <h3 className="text-2xl font-bold mt-1">
-                  {statistics?.avgConversionRate?.toFixed(1) || "0"}%
-                </h3>
-                <p className="text-xs text-muted-foreground mt-1">
-                  views → applications
-                </p>
-              </div>
-              <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-amber-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <AllAuditionStats statistics={statistics} totalAuditions={auditionsAll.length} />
 
       {/* Filters and Actions Bar */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col lg:flex-row gap-4">
-            {/* Search */}
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by title, project, or location..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 pr-10"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </div>
+      <AllAuditionFilters
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        showFilters={showFilters}
+        setShowFilters={setShowFilters}
+        selectedType={selectedType}
+        setSelectedType={setSelectedType}
+        selectedPriority={selectedPriority}
+        setSelectedPriority={setSelectedPriority}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        auditionCounts={{
+          Active: audits.filter((a: any) => a.status === "Active").length,
+        }}
+      />
 
-            {/* Quick Filters */}
-            <div className="flex flex-wrap gap-2">
-              <Tabs
-                value={statusFilter}
-                onValueChange={(v) => setStatusFilter(v as StatusFilter)}
-              >
-                <TabsList>
-                  <TabsTrigger value="All">All</TabsTrigger>
-                  <TabsTrigger value="Active">
-                    Active
-                    <Badge className="ml-1.5 bg-green-100 text-green-700 text-xs px-1.5 py-0">
-                      {
-                        audits.filter((a: any) => a.status === "Active")
-                          .length
-                      }
-                    </Badge>
-                  </TabsTrigger>
-                  <TabsTrigger value="Draft">Draft</TabsTrigger>
-                  <TabsTrigger value="Paused">Paused</TabsTrigger>
-                  <TabsTrigger value="Closed">Closed</TabsTrigger>
-                </TabsList>
-              </Tabs>
 
-              <Button
-                variant="outline"
-                onClick={() => setShowFilters(!showFilters)}
-                className={showFilters ? "bg-blue-50 border-blue-200" : ""}
-              >
-                <SlidersHorizontal className="w-4 h-4 mr-2" />
-                Filters
-                {(selectedType !== "All" || selectedPriority !== "All") && (
-                  <Badge className="ml-2 bg-blue-600">
-                    {[
-                      selectedType !== "All" ? 1 : 0,
-                      selectedPriority !== "All" ? 1 : 0,
-                    ].reduce((a, b) => a + b)}
-                  </Badge>
-                )}
-              </Button>
-
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="newest">Newest First</SelectItem>
-                  <SelectItem value="oldest">Oldest First</SelectItem>
-                  <SelectItem value="deadline">Deadline Soon</SelectItem>
-                  <SelectItem value="applications">
-                    Most Applications
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-
-              <div className="flex border rounded-md">
-                <Button
-                  variant={viewMode === "grid" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("grid")}
-                  className="rounded-r-none"
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </Button>
-                {/* <Button
-                  variant={viewMode === "list" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("list")}
-                  className="rounded-none border-x"
-                >
-                  <LayoutList className="w-4 h-4" />
-                </Button> */}
-                <Button
-                  variant={viewMode === "detailed" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("detailed")}
-                  className="rounded-l-none"
-                >
-                  <FileText className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          {/* Advanced Filters Panel */}
-          {showFilters && (
-            <div className="mt-4 pt-4 border-t">
-              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                <div>
-                  <Label className="text-sm mb-2 block">Role Type</Label>
-                  <Select value={selectedType} onValueChange={setSelectedType}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="All">All Types</SelectItem>
-                      <SelectItem value="Cast">Cast</SelectItem>
-                      <SelectItem value="Crew">Crew</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm mb-2 block">Priority</Label>
-                  <Select
-                    value={selectedPriority}
-                    onValueChange={setSelectedPriority}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="All">All Priorities</SelectItem>
-                      <SelectItem value="Critical">Critical</SelectItem>
-                      <SelectItem value="High">High</SelectItem>
-                      <SelectItem value="Medium">Medium</SelectItem>
-                      <SelectItem value="Low">Low</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm mb-2 block">Project Type</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="All Projects" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Projects</SelectItem>
-                      <SelectItem value="film">Feature Film</SelectItem>
-                      <SelectItem value="series">Web Series</SelectItem>
-                      <SelectItem value="tv">TV Series</SelectItem>
-                      <SelectItem value="short">Short Film</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm mb-2 block">Status</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="All Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Status</SelectItem>
-                      <SelectItem value="published">Published</SelectItem>
-                      <SelectItem value="draft">Draft</SelectItem>
-                      <SelectItem value="closed">Closed</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm mb-2 block">
-                    Application Status
-                  </Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="All" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All</SelectItem>
-                      <SelectItem value="new">Has New Apps</SelectItem>
-                      <SelectItem value="shortlisted">
-                        Has Shortlisted
-                      </SelectItem>
-                      <SelectItem value="scheduled">Has Scheduled</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 mt-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedType("All");
-                    setSelectedPriority("All");
-                  }}
-                >
-                  Clear Filters
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Bulk Actions Bar */}
-          {/* {selectedAuditions.length > 0 && (
-            <div className="mt-4 pt-4 border-t">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Checkbox
-                    checked={
-                      selectedAuditions.length ===
-                      filteredAndSortedAuditions.length
-                    }
-                    onCheckedChange={selectAllAuditions}
-                  />
-                  <span className="text-sm font-medium">
-                    {selectedAuditions.length} selected
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm">
-                    <Send className="w-4 h-4 mr-2" />
-                    Message All Applicants
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Data
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Archive className="w-4 h-4 mr-2" />
-                    Archive
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Pause className="w-4 h-4 mr-2" />
-                    Pause All
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-red-600 hover:text-red-700"
-                  >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Delete
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )} */}
-        </CardContent>
-      </Card>
 
       {/* Results Count with Quick Actions */}
       <div className="flex items-center justify-between">
