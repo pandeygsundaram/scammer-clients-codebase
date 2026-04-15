@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { RENTALTopBar } from "./RentalTopBar";
 import { cn } from "@/lib/utils";
-import { bottomTabItems } from "@/app/(agency)/rental/constants";
+import { bottomTabItems } from "@/config/rental";
 
 interface DashboardLayoutProps {
   children: ReactNode;
