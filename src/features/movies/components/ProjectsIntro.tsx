@@ -1,11 +1,10 @@
-// components/movies/ProjectsIntro.tsx
-
 "use client";
 import { createMovieProject } from "@/lib/movies/createMovie";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { IoAdd } from "react-icons/io5";
+import WelcomeScreen from "@/components/shared/WelcomeScreen";
+import { Plus } from "lucide-react";
 
 export default function ProjectsIntro() {
   const router = useRouter();
@@ -44,142 +43,124 @@ export default function ProjectsIntro() {
     }
   };
 
+  const features = [
+    {
+      id: "m1",
+      title: "Create a project",
+      desc: "All your work remains organised within the project.",
+      icon: "/m1.svg",
+    },
+    {
+      id: "m2",
+      title: "Script Writing",
+      desc: "Crafting stories with structure.",
+      icon: "/m2.svg",
+    },
+    {
+      id: "m3",
+      title: "Breakdown",
+      desc: "Dissect scripts for planning.",
+      icon: "/m3.svg",
+    },
+    {
+      id: "m4",
+      title: "Budget",
+      desc: "Crew budgeting made simple.",
+      icon: "/m4.svg",
+    },
+    {
+      id: "m5",
+      title: "Schedule",
+      desc: "Organize Scenes and Timelines.",
+      icon: "/m5.svg",
+    },
+  ];
+
   if (!started) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 text-center mt-[12%] min-h-[60vh]">
-        <Image
-          src="/movies.svg"
-          alt="Movies"
-          width={220}
-          height={220}
-          className="mb-6"
-        />
-        <p className="px-10 max-w-2xl">
+      <div className="flex flex-col items-center justify-center p-6 md:p-8 text-center mt-12 md:mt-24 min-h-[60vh]">
+        <div className="relative w-40 h-40 md:w-56 md:h-56 mb-8 animate-in zoom-in duration-500">
+          <Image
+            src="/movies.svg"
+            alt="Movies"
+            fill
+            className="object-contain"
+          />
+        </div>
+        <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-[#202224] mb-4 tracking-tight">Launch Your Production</h2>
+        <p className="px-4 md:px-10 max-w-xl text-base text-[#202224]/70 font-light leading-relaxed">
           Kickstart your filmmaking journey by crafting storyboards, breaking
           down scenes, and planning your budget. Seamlessly schedule tasks for
           your crew and bring your vision to life.
         </p>
         <button
           onClick={handleStart}
-          className="bg-[#4880FF] text-white py-2 rounded-xl mt-4 hover:bg-[#3f72ea] transition w-[160px] px-6 cursor-pointer"
+          className="bg-[#4880FF] text-white py-4 rounded-xl mt-10 hover:bg-[#3f72ea] transition-all transform hover:scale-105 shadow-xl shadow-blue-500/25 w-full max-w-[200px] font-bold text-lg cursor-pointer"
         >
           Get Started
         </button>
-        <span className="text-sm font-thin mt-4">
-          Please subscribe to one of our available plans.
-        </span>
+        <div className="text-sm font-medium text-slate-400 mt-8 flex items-center justify-center gap-2">
+          <span className="w-1.5 h-1.5 bg-[#4880FF] rounded-full animate-pulse" />
+          Pro production tools included
+        </div>
       </div>
     );
   }
 
-  const features = [
-    {
-      id: "m1",
-      title: "Create a project",
-      desc: "All your work remains organised within the project.",
-    },
-    {
-      id: "m2",
-      title: "Script Writing",
-      desc: "Crafting stories with structure.",
-    },
-    { id: "m3", title: "Breakdown", desc: "Dissect scripts for planning." },
-    { id: "m4", title: "Budget", desc: "Crew budgeting made simple." },
-    { id: "m5", title: "Schedule", desc: "Organize Scenes and Timelines." },
-  ];
-
   return (
-    <div className="p-8 min-h-[60vh]">
-      <div className="bg-white rounded-2xl p-8 shadow-md min-h-[60vh] pt-20">
-        <div className="flex items-center justify-between gap-6">
-          <div className="flex-1">
-            <div className="flex  gap-4  flex-col items-start">
-              <div className="bg-indigo-50 rounded-full p-3">
-                <Image src="/m1.svg" alt="m1" width={28} height={28} />
-              </div>
-              <b className="text-blue-500">Movies</b>
-              <div>
-                <h3 className="text-xl font-semibold">Create a project</h3>
-                <p className="text-sm text-gray-600">
-                  All your work remains organised within the project.
-                </p>
-              </div>
-            </div>
+    <div className="p-8">
+      <WelcomeScreen
+        mainIcon={<Image src="/m1.svg" alt="m1" width={28} height={28} />}
+        badgeText="Movies"
+        title="Create a project"
+        description="All your work remains organised within the project. Start by naming your new production."
+        primaryButton={{
+          label: "New Project",
+          onClick: () => setModalOpen(true),
+          icon: <Plus className="w-4 h-4" />,
+        }}
+        secondaryButton={{
+          label: "Tutorials",
+          onClick: () => {},
+        }}
+        illustrationSrc="/mbg.svg"
+        features={features}
+      />
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setModalOpen(false)}
+          />
 
-            <button
-              onClick={() => setModalOpen(true)}
-              className="mt-6 bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
-            >
-              <span className="font-semibold">New Project</span>
-              <div className="m-1 bg-[#458df9c5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
-                <span className="-mt-0.5 text-white ">
-                  <IoAdd></IoAdd>
-                </span>
-              </div>
-            </button>
-          </div>
+          <div className="relative bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+            <h2 className="text-lg font-semibold flex items-center gap-3">
+              <span className="inline-block w-1 h-6 bg-blue-500 rounded" />
+              Name your project
+            </h2>
 
-          <div className="h-[70%]">
-            <Image src="/mbg.svg" alt="illustration" width={400} height={400} />
-          </div>
-        </div>
-
-        <div className="mt-18 grid grid-cols-5 gap-6">
-          {features.map((it) => (
-            <div
-              key={it.id}
-              className="flex flex-col items-center text-center p-4"
-            >
-              <div className="bg-indigo-50 rounded-full p-4 mb-3">
-                <Image
-                  src={`/${it.id}.svg`}
-                  alt={it.title}
-                  width={48}
-                  height={48}
-                />
-              </div>
-              <h4 className="font-semibold">{it.title}</h4>
-              <p className="text-sm text-gray-500">{it.desc}</p>
-            </div>
-          ))}
-        </div>
-        {modalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center">
-            <div
-              className="absolute inset-0 bg-black/40"
-              onClick={() => setModalOpen(false)}
+            <label className="block text-sm text-gray-700 mt-4">
+              Project name
+            </label>
+            <input
+              value={projectName}
+              onChange={(e) => setProjectName(e.target.value)}
+              placeholder="Give a nice name to your project"
+              className="mt-2 w-full px-4 py-3 rounded-xl border border-orange-300 placeholder:text-gray-300 outline-none"
             />
 
-            <div className="relative bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
-              <h2 className="text-lg font-semibold flex items-center gap-3">
-                <span className="inline-block w-1 h-6 bg-blue-500 rounded" />
-                Name your project
-              </h2>
-
-              <label className="block text-sm text-gray-700 mt-4">
-                Project name
-              </label>
-              <input
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="Give a nice name to your project"
-                className="mt-2 w-full px-4 py-3 rounded-xl border border-orange-300 placeholder:text-gray-300 outline-none"
-              />
-
-              <div className="mt-6">
-                <button
-                  onClick={(e) => handleCreateProject(e)}
-                  className="w-full bg-blue-500 text-white py-3 rounded-full hover:bg-blue-600 cursor-pointer"
-                >
-                  Create Project
-                </button>
-              </div>
+            <div className="mt-6">
+              <button
+                onClick={(e) => handleCreateProject(e)}
+                className="w-full bg-blue-500 text-white py-3 rounded-full hover:bg-blue-600 cursor-pointer"
+              >
+                Create Project
+              </button>
             </div>
           </div>
-        )}
-        <br />
-        <br />
-      </div>
+        </div>
+      )}
+      <br />
     </div>
   );
 }
