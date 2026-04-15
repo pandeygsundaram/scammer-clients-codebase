@@ -3,8 +3,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { HelpCircle, ChevronDown, X } from "lucide-react";
+import { HelpCircle, X } from "lucide-react";
 import { ProjectData } from "../ProjectSetup";
+import { FormAccordionSection } from "../../Shared/FormAccordionSection";
 
 interface GenreSectionProps {
   data: ProjectData;
@@ -27,75 +28,23 @@ export function GenreSection({
   onToggle,
   isComplete,
   isLoading,
-  genres,
+  genres = [],
   error,
   projectType,
   genreLabel,
 }: GenreSectionProps) {
-  return (
-    <div
-      className={`group border rounded-xl bg-white overflow-hidden transition-all duration-200 ${
-        isExpanded
-          ? "shadow-lg shadow-blue-100/50 border-blue-300"
-          : "border-slate-200 hover:border-slate-300 hover:shadow-md"
-      }`}
-    >
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center gap-4 p-5 hover:bg-slate-50/70 transition-colors text-left"
-      >
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span className="text-[16px] font-semibold text-slate-900 leading-snug">
-              Genres/Categories
-            </span>
-            {isComplete && !isExpanded && (
-              <Badge
-                variant="outline"
-                className="bg-emerald-50 text-emerald-700 border-emerald-300 text-[11px] font-medium px-2 py-0.5"
-              >
-                Complete
-              </Badge>
-            )}
-            {isExpanded && (
-              <Badge
-                variant="outline"
-                className="bg-blue-50 text-blue-700 border-blue-300 text-[11px] font-medium px-2 py-0.5"
-              >
-                Active
-              </Badge>
-            )}
-            {!isComplete && !isExpanded && (
-              <Badge
-                variant="outline"
-                className="bg-red-50 text-red-700 border-red-300 text-[11px] font-medium px-2 py-0.5"
-              >
-                Incomplete
-              </Badge>
-            )}
-          </div>
-          {data.genre && data.genre?.length > 0 && !isExpanded && (
-            <div className="text-[14px] text-slate-600 mt-1.5 font-medium truncate leading-relaxed">
-              {data.genre
-                .slice(0, 3)
-                .map((g) => g.name)
-                .join(", ")}
-              {data.genre.length > 3 ? "..." : ""}
-            </div>
-          )}
-        </div>
-        <div
-          className={`transition-transform duration-200 ${
-            isExpanded ? "rotate-180" : ""
-          }`}
-        >
-          <ChevronDown className="w-6 h-6 text-slate-400" />
-        </div>
-      </button>
+  const description = data.genre && data.genre?.length > 0 ? (
+    data.genre.slice(0, 3).map((g) => g.name).join(", ") + (data.genre.length > 3 ? "..." : "")
+  ) : undefined;
 
-      {isExpanded && (
-        <div className="px-6 pb-6 border-t-2 border-slate-100 bg-linear-to-b from-slate-50/40 to-transparent">
-          <div className="pt-3">
+  return (
+    <FormAccordionSection
+      title="Genres/Categories"
+      description={description}
+      isExpanded={isExpanded}
+      isComplete={isComplete}
+      onToggle={onToggle}
+    >
             {!projectType ? (
               <div className="text-center py-6 text-slate-500">
                 <p className="text-[14px] font-medium mb-1">
@@ -162,7 +111,7 @@ export function GenreSection({
 
                 {/* Genre Grid */}
                 <div className="mt-3 border rounded-md p-3 bg-white max-h-[280px] overflow-y-auto">
-                  {genres?.length > 0 ? (
+                  {genres && genres.length > 0 ? (
                     <div className="grid grid-cols-4 gap-2">
                       {genres.map((genre) => (
                         <label
@@ -189,9 +138,6 @@ export function GenreSection({
                 </div>
               </>
             )}
-          </div>
-        </div>
-      )}
-    </div>
+    </FormAccordionSection>
   );
 }

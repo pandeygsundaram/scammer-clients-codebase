@@ -124,36 +124,36 @@ export default function ScriptTopbar({
           {mode === "audition" && (
             <>
               <Tab
-                label="Dashboard"
+                label="Overview"
                 active={activeAuditionTab === "dashboard"}
                 onClick={() => router.push("/audition")}
               />
 
               <Tab
-                label="Create Audition"
+                label="Create"
                 active={activeAuditionTab === "create"}
                 onClick={() => setAuditionTab("create")}
               />
               <Tab
-                label="Project Setup"
+                label="Setup"
                 active={activeAuditionTab === "projectsetup"}
                 onClick={() => setAuditionTab("projectsetup")}
               />
 
               <Tab
-                label="All Auditions"
+                label="Auditions"
                 active={activeAuditionTab === "all"}
                 onClick={() => setAuditionTab("all")}
               />
 
               <Tab
-                label="Audition Pipeline"
+                label="Pipeline"
                 active={activeAuditionTab === "pipeline"}
                 onClick={() => setAuditionTab("pipeline")}
               />
 
               <Tab
-                label="Talent Database"
+                label="Talent"
                 active={activeAuditionTab === "talent"}
                 onClick={() => setAuditionTab("talent")}
               />

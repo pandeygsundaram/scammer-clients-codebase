@@ -384,14 +384,21 @@ export interface RoleData {
   similarProjects?: string;
 }
 
-export default function CreateAuditionExpert() {
+interface CreateAuditionProps {
+  initialMovie?: any;
+  initialAuditionMode?: any;
+}
+
+export default function CreateAuditionExpert({ initialMovie, initialAuditionMode }: CreateAuditionProps) {
   const [projectData, setProjectData] = useState<any>(null);
   const [roles, setRoles] = useState<RoleData[]>([]);
   const [currentRole, setCurrentRole] = useState<RoleData | null>(null);
   const [paymentTypes, setPaymentTypes] = useState<any[]>([]);
 
   const [activeTab, setActiveTab] = useState("basic");
-  const { selectedMovie, auditionMode } = useAuditionStore();
+  const store = useAuditionStore();
+  const selectedMovie = initialMovie || store.selectedMovie;
+  const auditionMode = initialAuditionMode || store.auditionMode;
   const [selectedParentId, setSelectedParentId] = useState<string>("");
 
   useEffect(() => {
