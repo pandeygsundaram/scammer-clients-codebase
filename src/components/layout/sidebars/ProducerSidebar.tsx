@@ -203,20 +203,20 @@ export default function ScriptSidebar({
 
   return (
     <>
-      {/* Main Sidebar - REDUCED WIDTH FROM w-64 (256px) TO w-[220px] */}
       <aside className="w-[220px] bg-white flex flex-col h-screen fixed left-0 top-0 border-r border-gray-100 z-50">
-        {/* === TOP SECTION === */}
         <div className="flex flex-col">
           <div className="px-6 pt-6 pb-4 border-b border-gray-100">
             <Link href={"/"}>
-              <div className="text-xl font-bold">
-                <span className="text-blue-600">Cine</span>
-                <span className="text-gray-800">Artery</span>
-              </div>
+                
+                       <Image
+                         src="/mainlogo.svg"
+                         alt="CineArtery Logo"
+                         width={140}
+                         height={40}
+                       />
             </Link>
           </div>
 
-          {/* === MENU === */}
           <nav className="flex-1 px-4 overflow-y-auto scrollbar-hide">
             <ul className="space-y-1 my-4">
               {menuItems.map((item) => {

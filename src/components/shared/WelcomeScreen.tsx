@@ -90,9 +90,9 @@ export default function WelcomeScreen({
         </div>
 
         {/* Features Grid */}
-        <div className="lg:my-16 my-10 flex flex-row flex-wrap  gap-6  justify-center">
+        <div className="lg:my-16 my-10 flex flex-wrap justify-center gap-y-10 gap-x-4 sm:gap-x-8 lg:gap-x-12">
           {features.map((feature) => (
-            <div key={feature.id} className="flex  flex-col items-center text-center group  hover:transform hover:-translate-y-1 transition-all duration-300">
+            <div key={feature.id} className="flex flex-col items-center text-center group hover:transform hover:-translate-y-1 transition-all duration-300 w-full sm:w-[calc(50%-2rem)] lg:w-[21%]">
               <div className="bg-[#EFF1FE] rounded-full p-4 mb-4 group-hover:bg-indigo-100 transition-colors">
                 {typeof feature.icon === "string" ? (
                   <Image src={feature.icon} alt={feature.title} width={44} height={44} className="opacity-80 group-hover:opacity-100 transition-opacity" />
@@ -103,7 +103,7 @@ export default function WelcomeScreen({
                 )}
               </div>
               <h4 className="font-semibold lg:text-lg text-base text-[#202224]">{feature.title}</h4>
-              <p className="text-xs lg:text-sm px-8 text-center text-[#202224]/70 font-light mt-0.5 ">{feature.desc}</p>
+              <p className="text-xs lg:text-sm px-2 text-center text-[#202224]/70 font-light mt-0.5 ">{feature.desc}</p>
             </div>
           ))}
         </div>
