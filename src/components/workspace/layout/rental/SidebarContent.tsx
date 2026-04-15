@@ -3,7 +3,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { navGroups } from "@/app/(agency)/rental/constants";
+import { navGroups } from "@/config/rental";
 import { cn } from "@/lib/utils";
 // import cineArteryLogo from "@/assets/cineartery-logo.svg";
 import Image from "next/image";
