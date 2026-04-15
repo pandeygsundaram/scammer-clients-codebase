@@ -87,7 +87,7 @@ export default function ScriptTopbar({
   };
 
   return (
-    <header className="flex justify-between items-center px-6 h-[80px] bg-white">
+    <header className="flex justify-between items-center px-6 h-[70px] bg-white">
       {/* LEFT */}
       <div className="flex items-center gap-3 px-3 h-10 rounded-lg">
         <div className="text-black font-semibold  tracking-wider text-base">
