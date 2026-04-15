@@ -128,6 +128,7 @@ export default function CrewBasicInfo({
       try {
         const res: any = await api.getWithParams("/department-list", {
           paginate: false,
+          is_crew: true,
         });
 
         setDepartments(res.results); // store full structure

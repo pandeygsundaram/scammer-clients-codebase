@@ -28,6 +28,7 @@ import {
   X,
   FolderOpen,
   BadgePlus,
+  Award,
 } from "lucide-react";
 import {
   Dialog,
@@ -62,6 +63,7 @@ export interface CrewProject {
   description: string;
   status: string;
   image?: string;
+  awards?: string;
 }
 
 export function CrewProjects({
@@ -110,14 +112,13 @@ export function CrewProjects({
     role: "",
     roleCategory: "",
     projectType: "",
-    position: "",
-    departments: "",
     month: "",
     year: "",
     productionHouse: "",
     platform: "",
     description: "",
     status: "development",
+    awards: "",
     file: null as File | null,
   });
 
@@ -146,7 +147,7 @@ export function CrewProjects({
 
   const loadRoleCategories = async () => {
     const res: any = await api.get(
-      "/audition-projects/role-category/?paginate=False",
+      `/audition-projects/role-category/?paginate=False&role_type=${profileType}`,
     );
     setRoleCategories(res.results || []);
   };
@@ -157,14 +158,13 @@ export function CrewProjects({
       role: "",
       roleCategory: "",
       projectType: "",
-      departments: "",
-      position: "",
       month: "",
       year: "",
       productionHouse: "",
       platform: "",
       description: "",
       status: "development",
+      awards: "",
       file: null,
     });
     setEditingId(null);
@@ -179,16 +179,13 @@ export function CrewProjects({
     fd.append("month", formData.month);
     fd.append("year", formData.year);
     fd.append("project_title", formData.title);
-    if (profileType === "crew") {
-      fd.append("role_category", formData.position); // ✅ sub-department id only
-    } else {
-      fd.append("role_category", formData.roleCategory); // ✅ normal category
-    }
+    fd.append("role_category", formData.roleCategory);
     fd.append("character_name", formData.role);
     fd.append("production", formData.productionHouse);
     fd.append("project_link", formData.platform);
     fd.append("stats", formData.description);
     fd.append("status", formData.status);
+    fd.append("awards", formData.awards);
 
     if (formData.file) {
       fd.append("image", formData.file);
@@ -230,14 +227,13 @@ export function CrewProjects({
       role: p.role,
       roleCategory: p.roleCategory,
       projectType: p.projectType,
-      position: "",
-      departments: "",
       month: p.month,
       year: p.year,
       productionHouse: p.productionHouse,
       platform: p.platform,
       description: p.description,
       status: p.status,
+      awards: p.awards || "",
       file: null,
     });
     setEditingId(p.id);
@@ -510,75 +506,26 @@ export function CrewProjects({
                     </div>{" "}
                     <div className="space-y-2">
                       {" "}
-                      {profileType === "crew" ? (
-                        <>
-                          {/* Department */}
-                          <div className="space-y-2">
-                            <Label>Department</Label>
-                            <Select
-                              value={formData.departments}
-                              onValueChange={handleDepartmentChange}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select department" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {departments.map((dept) => (
-                                  <SelectItem key={dept.id} value={dept.id}>
-                                    {dept.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          {/* Sub Department (Position) */}
-                          <div className="space-y-2">
-                            <Label>Sub Department</Label>
-                            <Select
-                              value={formData.position}
-                              onValueChange={(value) =>
-                                setFormData({ ...formData, position: value })
-                              }
-                              disabled={!selectedDepartment}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select sub department" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {selectedDepartment?.sub_departments?.map(
-                                  (sub: any) => (
-                                    <SelectItem key={sub.id} value={sub.id}>
-                                      {sub.name}
-                                    </SelectItem>
-                                  ),
-                                )}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="space-y-2">
-                          <Label>Categories</Label>
-                          <Select
-                            value={formData.roleCategory}
-                            onValueChange={(value) =>
-                              setFormData({ ...formData, roleCategory: value })
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select category" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {roleCategories.map((cat) => (
-                                <SelectItem key={cat.id} value={cat.id}>
-                                  {cat.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
+                      <div className="space-y-2">
+                        <Label>Categories</Label>
+                        <Select
+                          value={formData.roleCategory}
+                          onValueChange={(value) =>
+                            setFormData({ ...formData, roleCategory: value })
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {roleCategories.map((cat) => (
+                              <SelectItem key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>{" "}
                   </div>{" "}
                   <div className="grid grid-cols-2 gap-4">
@@ -594,6 +541,16 @@ export function CrewProjects({
                         }
                       />{" "}
                     </div>{" "}
+                    <div className="space-y-2">
+                      <Label>Awards</Label>
+                      <Input
+                        placeholder="e.g. Best Director Award"
+                        value={formData.awards}
+                        onChange={(e) =>
+                          setFormData({ ...formData, awards: e.target.value })
+                        }
+                      />
+                    </div>
                   </div>{" "}
                   <div className="space-y-2">
                     <Label>Movie Poster</Label>
@@ -709,8 +666,19 @@ export function CrewProjects({
                     </h3>
                     <div className="flex flex-wrap font-semibold text-sm items-center gap-x-1">
                       <p className="text-zinc-500">{p.role}</p>
-                      <span className="text-gray-500 text-sm">•</span>
-                      <p className="text-zinc-500">{p.roleCategory}</p>
+                      {p.roleCategory && (
+                        <>
+                          <span className="text-gray-500 text-sm">•</span>
+                          <p className="text-zinc-500">{p.roleCategory}</p>
+                        </>
+                      )}
+                      {p.awards && (
+                        <>
+                          <span className="text-gray-500 text-sm">•</span>
+                          <Award size={14} className="text-zinc-500" />
+                          <p className="text-zinc-500">{p.awards}</p>
+                        </>
+                      )}
                     </div>
                   </div>
 

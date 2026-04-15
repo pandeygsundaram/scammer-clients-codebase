@@ -389,6 +389,7 @@ export default function CreateAuditionExpert() {
   const [currentRole, setCurrentRole] = useState<RoleData | null>(null);
   const [paymentTypes, setPaymentTypes] = useState<any[]>([]);
 
+
   const [activeTab, setActiveTab] = useState("basic");
   const { selectedMovie } = useAppSelector((state: any) => state.audition);
   const [selectedParentId, setSelectedParentId] = useState<string>("");
@@ -397,6 +398,21 @@ export default function CreateAuditionExpert() {
     setProjectData(selectedMovie);
     console.log("Selected Movie in CreateAudition:", selectedMovie);
   }, []);
+
+  // On mount: restore draft from localStorage if one was previously saved
+  useEffect(() => {
+    if (!selectedMovie?.id) return;
+    const key = `audition_draft_${selectedMovie.id}`;
+    const saved = localStorage.getItem(key);
+    if (!saved) return;
+    try {
+      const parsed = JSON.parse(saved);
+      setFormData((prev) => ({ ...prev, ...parsed }));
+      toast("Draft restored.", { icon: "📝" });
+    } catch {
+      localStorage.removeItem(key);
+    }
+  }, [selectedMovie?.id]);
 
   // const emptyRole: RoleData = {
   //   id: "",
@@ -824,11 +840,19 @@ export default function CreateAuditionExpert() {
     });
   };
 
+  const resetForm = () => {
+    setFormData(emptyRole);
+    setCurrentRole(null);
+    if (selectedMovie?.id) {
+      localStorage.removeItem(`audition_draft_${selectedMovie.id}`);
+    }
+    setActiveTab("basic");
+  };
+
   const handleAddRole = () => {
     const newRole = { ...formData, id: Date.now().toString() };
     setRoles((prev) => [...prev, newRole]);
-    setFormData(emptyRole);
-    setActiveTab("basic");
+    resetForm();
   };
 
   const handleEditRole = (role: RoleData) => {
@@ -843,9 +867,7 @@ export default function CreateAuditionExpert() {
         r.id === currentRole.id ? { ...formData, id: currentRole.id } : r,
       ),
     );
-    setCurrentRole(null);
-    setFormData(emptyRole);
-    setActiveTab("basic");
+    resetForm();
   };
 
   const handleDeleteRole = (id: string) => {
@@ -946,9 +968,15 @@ export default function CreateAuditionExpert() {
   console.log("Current Form Data:", formData);
 
   const handleSaveDraft = () => {
-    const draft = { ...formData, id: Date.now().toString() };
-    localStorage.setItem("audition_draft", JSON.stringify(draft));
-    alert("Draft saved successfully!");
+    const projectId = selectedMovie?.id;
+    if (!projectId) {
+      toast.error("Project not found. Please select a project first.");
+      return;
+    }
+    // Exclude the file field — can't serialize a File object
+    const { file, ...serializableData } = formData as any;
+    localStorage.setItem(`audition_draft_${projectId}`, JSON.stringify(serializableData));
+    toast.success("Draft saved!");
   };
 
   if (!projectData) {
@@ -1213,10 +1241,7 @@ export default function CreateAuditionExpert() {
                   <>
                     <Button
                       variant="outline"
-                      onClick={() => {
-                        setCurrentRole(null);
-                        setFormData(emptyRole);
-                      }}
+                      onClick={resetForm}
                       className="flex-1"
                     >
                       Cancel Edit
