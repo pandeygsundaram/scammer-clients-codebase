@@ -21,28 +21,43 @@ import { PipelineColumn } from "./PipelineColumn";
 import { ApplicationDetailModal } from "./ApplicationDetailModal";
 import { Card, CardContent } from "@/components/ui/card";
 
+import { PipelineHeader } from "./sections/PipelineHeader";
+import { PipelineStats } from "./sections/PipelineStats";
+
 export function AuditionPipeline({
   selectedAuditionId,
+  initialRoles,
+  initialStats,
 }: {
   selectedAuditionId?: string | null;
+  initialRoles?: any[];
+  initialStats?: any;
 }) {
   return (
     <DndProvider backend={HTML5Backend}>
-      <AuditionPipelineContent selectedAuditionId={selectedAuditionId} />
+      <AuditionPipelineContent
+        selectedAuditionId={selectedAuditionId}
+        initialRoles={initialRoles}
+        initialStats={initialStats}
+      />
     </DndProvider>
   );
 }
 
 function AuditionPipelineContent({
   selectedAuditionId,
+  initialRoles,
+  initialStats,
 }: {
   selectedAuditionId?: string | null;
+  initialRoles?: any[];
+  initialStats?: any;
 }) {
   const queryClient = useQueryClient();
   const [selectedRole, setSelectedRole] = useState<string>(
     selectedAuditionId ?? "all",
   );
-  const [stats, setStats] = useState<any>({});
+  const [stats, setStats] = useState<any>(initialStats || {});
   const [selectedApplication, setSelectedApplication] =
     useState<PipelineApplication | null>(null);
   const [maximizedStage, setMaximizedStage] = useState<string | null>(null);
@@ -64,10 +79,10 @@ function AuditionPipelineContent({
       });
       return response;
     },
-    enabled: !!selectedProjectId,
+    enabled: !!selectedProjectId && !initialRoles,
   });
 
-  const roles = rolesData?.results ?? [];
+  const roles = initialRoles || rolesData?.results || [];
 
   useEffect(() => {
     if (!selectedAuditionId && roles.length > 0 && selectedRole === "all") {
@@ -129,102 +144,17 @@ function AuditionPipelineContent({
 
   return (
     <div className="space-y-6 h-screen relative w-full max-w-full overflow-x-hidden px-4">
-      <div className="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border shrink-0">
-        {/* header */}
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            Audition Pipeline
-          </h2>
-          <p className="text-muted-foreground mt-1">
-            Drag and drop applications to move between stages
-          </p>
-        </div>
+      <PipelineHeader
+        selectedRole={selectedRole}
+        setSelectedRole={setSelectedRole}
+        roles={roles}
+        isLoadingRoles={isLoadingRoles}
+      />
 
-        {/* 3. Populated Select Component */}
-        <Select value={selectedRole} onValueChange={setSelectedRole}>
-          <SelectTrigger className="w-[300px] h-11 border-slate-300 bg-white shadow-sm">
-            <SelectValue placeholder="Choose a role..." />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Roles</SelectItem>
-
-            {/* Optional: Loading State */}
-            {isLoadingRoles && (
-              <div className="px-2 py-1.5 text-sm text-muted-foreground text-center">
-                Loading roles...
-              </div>
-            )}
-
-            {/* Map Roles */}
-            {roles?.map((role: any) => (
-              <SelectItem key={role.id} value={role.id}>
-                {role.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      {/* <div className="grid grid-flow-col auto-cols-max gap-3 pb-4 pt-1 px-1 overflow-x-auto"></div> */}
-      <div className="grid grid-flow-col overflow-x-auto gap-3 pb-4 pt-1 px-1">
-        {STATUS_OPTIONS.map((opt: any) => {
-          const value = opt.value as string;
-
-          const count: any = stats[value] ?? 0;
-
-          const total: any = Object.values(stats).reduce(
-            (sum: any, v: any) => sum + v,
-            0,
-          );
-
-          const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
-
-          return (
-            <Card
-              key={opt.value}
-              onClick={() => toggleColumnCollapse(opt.value)}
-              className={cn(
-                "min-w-0 border-t-[3px] shadow-sm hover:shadow-md transition-all cursor-pointer bg-white hover:-translate-y-1 duration-300 group font-['Poppins']",
-                STAGE_ACCENTS[opt.label] || "border-slate-300",
-              )}
-            >
-              <CardContent className="p-3 lg:p-4 flex flex-col justify-between h-full">
-                {/* Top Row */}
-                <div className="flex justify-between items-start lg:items-center mb-2">
-                  <span
-                    className="text-[10px] lg:text-[11px] font-semibold uppercase tracking-wide text-slate-500 truncate w-full group-hover:text-slate-800 transition-colors pr-2"
-                    title={opt.label}
-                  >
-                    {opt.label}
-                  </span>
-
-                  {/* Accent Dot */}
-                  <div
-                    className={cn(
-                      "w-2 h-2 rounded-full shadow-sm shrink-0",
-                      STAGE_ACCENTS[opt.label]?.replace("border-t-", "bg-") ||
-                        "bg-slate-500",
-                    )}
-                  />
-                </div>
-
-                {/* Bottom Row */}
-                <div className="flex items-end gap-1.5 lg:gap-2 mt-auto">
-                  <span className="text-2xl lg:text-3xl font-bold leading-none text-slate-900 tracking-tight">
-                    {count}
-                  </span>
-
-                  <span
-                    className="text-[10px] lg:text-[11px] font-medium text-slate-400 mb-0.5 lg:mb-1 cursor-help border-b border-dotted border-slate-300"
-                    title="% of total applications"
-                  >
-                    {percentage}%
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+      <PipelineStats
+        stats={stats}
+        toggleColumnCollapse={toggleColumnCollapse}
+      />
 
       <div
         className={cn(
