@@ -74,7 +74,7 @@ export default function ScriptSidebar({
   const menuItems = [
     { icon: "/icons/home.svg", label: "Overview", href: "/" },
     {
-      icon: "/icons/write.svg",
+      icon: "/script/write.svg",
       label: "Script Writing",
       href: `/script/${movieId}`,
     },
