@@ -7,6 +7,7 @@ import { useState, useRef, useEffect } from "react";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 interface TopbarProps {
   name?: string;
@@ -44,6 +45,7 @@ export default function ScriptTopbar({
   const { name: displayName } = useResolvedUser(name);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
+  const { selectedMovie } = useAuditionStore();
 
   const searchParams = useSearchParams();
 
@@ -88,8 +90,8 @@ export default function ScriptTopbar({
     <header className="flex justify-between items-center px-6 h-[70px] bg-white">
       {/* LEFT */}
       <div className="flex items-center gap-3 px-3 h-10 rounded-lg">
-        <div className="text-black font-semibold">
-          {projectName || "Untitled Script"}
+        <div className="text-black font-semibold  tracking-wider text-base">
+          {(mode === "audition" && selectedMovie?.title) || projectName || "Untitled Script"}
         </div>
 
         <div className="h-6 w-px bg-gray-200" />
@@ -159,7 +161,7 @@ export default function ScriptTopbar({
               />
 
               <Tab
-                label="Collaboration"
+                label="Collab"
                 active={activeAuditionTab === "collaboration"}
                 onClick={() => setAuditionTab("collaboration")}
               />
