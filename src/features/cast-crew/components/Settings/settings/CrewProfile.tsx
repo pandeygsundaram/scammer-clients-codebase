@@ -9,6 +9,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { BasicInfoSection } from "./profile/BasicInfoSection";
+import { ProfileAccordionSection } from "@/features/cast-crew/custom-ui/ProfileAccordionSection";
 import { LanguagesSection } from "./profile/LanguagesSection";
 import { UnionMembershipSection } from "./profile/UnionMembership";
 import { SocialLinksSection } from "./profile/SocialLinksSection";
@@ -134,217 +135,117 @@ export function CrewProfile({
           {/* </div> */}
         </div>
         <Accordion
-          type="multiple" // change to "single" if you want only one open at a time
+          type="multiple"
           defaultValue={["basic-info"]}
           className="space-y-6"
         >
-          {/* <AccordionItem
-            value="basic-info"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
-          >
-            <AccordionTrigger className="px-5 py-4 text-sm font-semibold text-zinc-900">
-              Basic Information
-            </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-2">
-              <BasicInfoSection
-                userType="crew"
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem> */}
-
-          <AccordionItem
+          <ProfileAccordionSection
             value="skills"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Core Skills"
+            icon={Tally4}
+            completed={formData?.experience?.total_experience > 0}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <Tally4 className="mr-2 p-1 text-blue-500" />
-                Core Skills
-                <StatusBadge
-                  completed={formData?.experience?.total_experience > 0}
-                />
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <SkillsSection
-                userType="crew"
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <SkillsSection
+              userType="crew"
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
 
-          <AccordionItem
+          <ProfileAccordionSection
             value="technical"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Technical Skills & Software"
+            icon={Drone}
+            completed={formData?.software_experience?.length > 0}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <Drone className="mr-2 p-1 text-blue-500" />
-                Technical Skills & Software
-                <StatusBadge
-                  completed={formData?.software_experience?.length > 0}
-                />
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <CrewTechnicalSkillsSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <CrewTechnicalSkillsSection
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
 
-          <AccordionItem
+          <ProfileAccordionSection
             value="equipment"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Equipment"
+            icon={Shapes}
+            completed={formData?.equipments?.length > 0}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <Shapes className="mr-2 p-1 text-blue-500" />
-                Equipment
-                <StatusBadge completed={formData?.equipments?.length > 0} />
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <CrewEquipmentSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <CrewEquipmentSection
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
 
-          <AccordionItem
+          <ProfileAccordionSection
             value="certifications"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Certifications"
+            icon={ScrollText}
+            completed={formData?.certification?.certification?.length > 0}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <ScrollText className="mr-2 p-1 text-blue-500" />
-                Certifications
-                <StatusBadge
-                  completed={formData?.certification?.certification?.length > 0}
-                />
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <CrewCertificationsSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <CrewCertificationsSection
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
 
-          <AccordionItem
+          <ProfileAccordionSection
             value="languages"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Languages"
+            icon={Globe}
+            completed={formData?.other_skills?.language_skill?.length > 0}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <Globe className="mr-2 p-1 text-blue-500" />
-                Languages
-                <StatusBadge
-                  completed={formData?.other_skills?.language_skill?.length > 0}
-                />
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <LanguagesSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <LanguagesSection
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
 
-          <AccordionItem
+          <ProfileAccordionSection
             value="union"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Union Membership"
+            icon={Handshake}
+            completed={formData?.union_membership?.primary_membership?.length > 0}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <Handshake className="mr-2 p-1 text-blue-500" />
-                Union Membership
-                <StatusBadge
-                  completed={
-                    formData?.union_membership?.primary_membership?.length > 0
-                  }
-                />
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <UnionMembershipSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <UnionMembershipSection
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
 
-          <AccordionItem
+          <ProfileAccordionSection
             value="social"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Social Links"
+            icon={Link}
+            completed={!!formData?.linkedin_page}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <Link className="mr-2 p-1 text-blue-500" />
-                Social Links
-                <StatusBadge completed={!!formData?.linkedin_page} />
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <SocialLinksSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <SocialLinksSection
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
 
-          <AccordionItem
+          <ProfileAccordionSection
             value="manager"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Manager & Agent"
+            icon={UserRound}
+            completed={!!formData?.contact_person}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <UserRound className="mr-2 p-1 text-blue-500" />
-                Manager & Agent
-                <StatusBadge completed={!!formData?.contact_person} />
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <ManagerDetailsSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <ManagerDetailsSection
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
 
-          <AccordionItem
+          <ProfileAccordionSection
             value="documents"
-            className="bg-white border border-zinc-200 rounded-2xl shadow-sm"
+            title="Gallery"
+            icon={TextSearch}
           >
-            <AccordionTrigger className="px-5 py-6 text-lg font-semibold text-zinc-900">
-              <div className="flex items-center">
-                <TextSearch className="mr-2 p-1 text-blue-500" />
-                Gallery
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <Separator />
-              <DocumentsSection
-                formData={formData}
-                onFormDataChange={handleFormDataChange}
-              />
-            </AccordionContent>
-          </AccordionItem>
+            <DocumentsSection
+              formData={formData}
+              onFormDataChange={handleFormDataChange}
+            />
+          </ProfileAccordionSection>
         </Accordion>
 
         {/* Save Button */}
