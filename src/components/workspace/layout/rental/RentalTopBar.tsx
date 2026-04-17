@@ -1,7 +1,10 @@
 import React from "react";
 import { Search, Bell, ChevronRight, HelpCircle, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { pageLabels, pageParents } from "@/config/rental";
+import {
+  pageLabels,
+  pageParents,
+} from "@/features/rental/studio/config/rental";
 
 interface TopBarProps {
   activePage: string;

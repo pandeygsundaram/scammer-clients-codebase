@@ -1,7 +1,9 @@
+"use client";
+
 import { cn } from "@/lib/utils";
-import { Badge } from "../../components/ui/badge";
-import { Card, CardContent } from "../../components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "../../components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   LayoutGrid,
   List,
@@ -11,8 +13,8 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { Input } from "../../components/ui/input";
-import { Separator } from "../../components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 
 type FilterAndViewToggleProps = {
   activeTab: string;
