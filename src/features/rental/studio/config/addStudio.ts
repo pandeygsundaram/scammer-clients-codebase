@@ -1,0 +1,501 @@
+import {
+  Building2,
+  CreditCard,
+  ImageIcon,
+  Layers,
+  LayoutDashboard,
+  Percent,
+  Puzzle,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  LayoutItem,
+  PolicyItem,
+  Studio,
+  StudioType,
+  WorkstationItem,
+} from "../types/addStudio";
+
+export const serviceConfig: Record<
+  StudioType,
+  { key: string; label: string; description: string }[]
+> = {
+  Audio: [
+    {
+      key: "voiceDialogue",
+      label: "Voice & Dialogue Recording",
+      description: "Dubbing, ADR, voiceover, and dialogue replacement",
+    },
+    {
+      key: "soundDesign",
+      label: "Sound Design",
+      description: "Atmospheres, Foley, SFX creation, and audio layering",
+    },
+    {
+      key: "mixMastering",
+      label: "Mix & Mastering",
+      description:
+        "Stereo, surround & immersive audio mixing and final mastering",
+    },
+    {
+      key: "fullSuite",
+      label: "Full Suite",
+      description: "End-to-end audio post-production with all services bundled",
+    },
+  ],
+  Video: [
+    {
+      key: "editing",
+      label: "Editing Suite",
+      description: "Offline/online editing, assembly, and rough-cut services",
+    },
+    {
+      key: "diColourist",
+      label: "DI & Color Grading",
+      description: "Digital intermediate, color correction, and HDR grading",
+    },
+    {
+      key: "fullSuiteStudio",
+      label: "Full Suite Studio",
+      description: "Complete post-production with editing, grading, and VFX",
+    },
+  ],
+  "VFX & CG": [
+    {
+      key: "compositing",
+      label: "Compositing",
+      description: "Multi-layer compositing, rotoscoping, and paint work",
+    },
+    {
+      key: "animation3d",
+      label: "3D Animation & Modeling",
+      description: "Character animation, environment modeling, and rigging",
+    },
+    {
+      key: "fullPipeline",
+      label: "Full Pipeline",
+      description: "End-to-end VFX production from pre-viz to final output",
+    },
+  ],
+};
+
+export const defaultLayouts: Record<StudioType, LayoutItem[]> = {
+  Audio: [
+    {
+      id: "l1",
+      name: "Control Room",
+      dimensions: "20' x 15'",
+      specs: "Diffused",
+      isEditing: false,
+    },
+    {
+      id: "l2",
+      name: "Foley Booth",
+      dimensions: "12' x 10'",
+      specs: "Floating Floor",
+      isEditing: false,
+    },
+    {
+      id: "l3",
+      name: "Acoustic Treatment",
+      dimensions: "—",
+      specs: "Broadband Bass Traps, Skyline Diffusers",
+      isEditing: false,
+    },
+  ],
+  Video: [
+    {
+      id: "l1",
+      name: "Main Floor",
+      dimensions: "40' x 30'",
+      specs: "Cyclorama Wall",
+      isEditing: false,
+    },
+    {
+      id: "l2",
+      name: "Control Room",
+      dimensions: "15' x 12'",
+      specs: "Color-calibrated",
+      isEditing: false,
+    },
+    {
+      id: "l3",
+      name: "Green Screen Area",
+      dimensions: "20' x 15'",
+      specs: "Chroma Key Backdrop",
+      isEditing: false,
+    },
+  ],
+  "VFX & CG": [
+    {
+      id: "l1",
+      name: "Workstation Bay",
+      dimensions: "30' x 20'",
+      specs: "Climate Controlled",
+      isEditing: false,
+    },
+    {
+      id: "l2",
+      name: "Render Farm Room",
+      dimensions: "15' x 10'",
+      specs: "Server Racks, UPS Backup",
+      isEditing: false,
+    },
+    {
+      id: "l3",
+      name: "Mo-Cap Stage",
+      dimensions: "25' x 25'",
+      specs: "OptiTrack Camera Array",
+      isEditing: false,
+    },
+  ],
+};
+
+export const defaultWorkstations: Record<StudioType, WorkstationItem[]> = {
+  Audio: [
+    {
+      id: "w1",
+      name: "System / OS",
+      specs: "Mac Pro M2 Ultra — macOS Sonoma",
+      isEditing: false,
+    },
+    {
+      id: "w2",
+      name: "Monitors / Displays",
+      specs: "Genelec 8351B (Main), Yamaha NS-10 (Nearfield)",
+      isEditing: false,
+    },
+    {
+      id: "w3",
+      name: "DAW",
+      specs: "Pro Tools Ultimate 2024, Logic Pro X",
+      isEditing: false,
+    },
+    {
+      id: "w4",
+      name: "Interface / I-O",
+      specs: "Avid MTRX II — 64 ch I/O",
+      isEditing: false,
+    },
+  ],
+  Video: [
+    {
+      id: "w1",
+      name: "System / OS",
+      specs: "Mac Studio M2 Max — macOS Sonoma",
+      isEditing: false,
+    },
+    {
+      id: "w2",
+      name: "Monitors / Displays",
+      specs: "Sony BVM-HX310 (Reference), Apple Pro Display XDR",
+      isEditing: false,
+    },
+    {
+      id: "w3",
+      name: "NLE Software",
+      specs: "DaVinci Resolve Studio 19, Premiere Pro 2024",
+      isEditing: false,
+    },
+    {
+      id: "w4",
+      name: "Storage",
+      specs: "Jellyfish Tower — 96 TB Shared Storage",
+      isEditing: false,
+    },
+  ],
+  "VFX & CG": [
+    {
+      id: "w1",
+      name: "System / GPU",
+      specs: "Dual Xeon — NVIDIA RTX 6000 Ada (×4)",
+      isEditing: false,
+    },
+    {
+      id: "w2",
+      name: "Monitors / Displays",
+      specs: "ASUS ProArt PA32UCG-K (HDR Reference)",
+      isEditing: false,
+    },
+    {
+      id: "w3",
+      name: "Software",
+      specs: "Nuke 15, Houdini 20, Maya 2024, ZBrush 2024",
+      isEditing: false,
+    },
+    {
+      id: "w4",
+      name: "Render Engine",
+      specs: "Arnold 7, V-Ray 6, Redshift 3.5",
+      isEditing: false,
+    },
+  ],
+};
+
+export const baseService = {
+  enabled: false,
+  hourlyRate: "",
+  dayShiftRate: "",
+  dayShiftDuration: "8",
+  perMinuteRate: "",
+  perReelRate: "",
+  volumeDiscountTiers: [],
+  fullPackageMaxDuration: "",
+  fullPackagePrice: "",
+  fullPackageDiscount: "",
+  deliverables: [],
+};
+
+export const placeholderImages: Record<StudioType, string> = {
+  Audio:
+    "https://images.unsplash.com/photo-1769509068789-f242b5a6fc47?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaWonlMjBhdWRpbyUyMHJlY29yZGluZyUyMHN0dWRpb3xlbnwxfHx8fDE3NzA0OTkxNzJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+  Video:
+    "https://images.unsplash.com/photo-1655195215472-c2d66f170e10?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmaWxtJTIwdmlkZW8lMjBwcm9kdWN0aW9uJTIwc3R1ZGlvfGVufDF8fHx8MTc3MDQ5OTE3Mnww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+  "VFX & CG":
+    "https://images.unsplash.com/photo-1760008486655-920728c9ae67?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzRCUyMHJlbmRlcmluZyUyMHZpc3VhbCUyMGVmZmVjdHMlMjB3b3Jrc3BhY2V8ZW58MXx8fHwxNzcwNDk5MTc2fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+};
+
+export const initialStudios: Studio[] = [
+  {
+    id: "STD-001",
+    name: "Harmony Sound Lab",
+    type: "Audio",
+    status: "Available",
+    location: "Andheri West, Mumbai",
+    capacity: 12,
+    ratePerHour: "₹3,500",
+    rating: 4.8,
+    description:
+      "Fully soundproofed audio recording studio with 5.1 surround mixing, Dolby Atmos support and premium vocal booths.",
+    image:
+      "https://images.unsplash.com/photo-1769509068789-f242b5a6fc47?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBhdWRpbyUyMHJlY29yZGluZyUyMHN0dWRpb3xlbnwxfHx8fDE3NzA0OTkxNzJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+    amenities: ["Dolby Atmos", "Vocal Booth", "5.1 Surround"],
+    // Agency-specific fields
+    utilization: 75,
+    monthlyRevenue: "₹26,250",
+    totalBookings: 10,
+    nextBooking: "2023-10-15",
+    lastMaintenance: "2023-09-20",
+  },
+  {
+    id: "STD-002",
+    name: "CineStage Alpha",
+    type: "Video",
+    status: "Booked",
+    location: "Film City, Goregaon",
+    capacity: 80,
+    ratePerHour: "₹15,000",
+    rating: 4.9,
+    description:
+      "3,200 sq.ft. video production studio with cyclorama wall, LED panels, and integrated control room.",
+    image:
+      "https://images.unsplash.com/photo-1655195215472-c2d66f170e10?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmaWxtJTIwdmlkZW8lMjBwcm9kdWN0aW9uJTIwc3R1ZGlvfGVufDF8fHx8MTc3MDQ5OTE3Mnww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+    amenities: ["Cyclorama Wall", "LED Panels", "Control Room"],
+    // Agency-specific fields
+    utilization: 85,
+    monthlyRevenue: "₹127,500",
+    totalBookings: 15,
+    nextBooking: "2023-10-20",
+    lastMaintenance: "2023-09-25",
+  },
+  {
+    id: "STD-003",
+    name: "PixelForge Studio",
+    type: "VFX & CG",
+    status: "Available",
+    location: "Powai, Mumbai",
+    capacity: 25,
+    ratePerHour: "₹8,000",
+    rating: 4.7,
+    description:
+      "High-end VFX & CG workstation cluster with render farm, motion capture space, and Nuke/Houdini licenses.",
+    image:
+      "https://images.unsplash.com/photo-1760008486655-920728c9ae67?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzRCUyMHJlbmRlcmluZyUyMHZpc3VhbCUyMGVmZmVjdHMlMjB3b3Jrc3BhY2V8ZW58MXx8fHwxNzcwNDk5MTc2fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+    amenities: ["Render Farm", "Mo-Cap Stage", "Nuke/Houdini"],
+    // Agency-specific fields
+    utilization: 60,
+    monthlyRevenue: "₹48,000",
+    totalBookings: 8,
+    nextBooking: "2023-10-10",
+    lastMaintenance: "2023-09-15",
+  },
+  {
+    id: "STD-004",
+    name: "Echo Room Studios",
+    type: "Audio",
+    status: "Maintenance",
+    location: "Bandra East, Mumbai",
+    capacity: 8,
+    ratePerHour: "₹2,200",
+    rating: 4.5,
+    description:
+      "Intimate Foley and ADR recording room with whisper-quiet HVAC and calibrated monitoring system.",
+    image:
+      "https://images.unsplash.com/photo-1758336716950-370f54b7a43f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzb3VuZCUyMG1peGluZyUyMHJlY29yZGluZyUyMHJvb218ZW58MXx8fHwxNzcwNDk5MTczfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+    amenities: ["Foley Pit", "ADR Booth", "Calibrated Monitors"],
+    // Agency-specific fields
+    utilization: 0,
+    monthlyRevenue: "₹0",
+    totalBookings: 0,
+    nextBooking: null,
+    lastMaintenance: "2023-09-30",
+  },
+  {
+    id: "STD-005",
+    name: "GreenBox Studio 9",
+    type: "Video",
+    status: "Available",
+    location: "Chandivali, Mumbai",
+    capacity: 50,
+    ratePerHour: "₹10,500",
+    rating: 4.6,
+    description:
+      "Dedicated chroma-key studio with infinity green screen, motorized lighting grids, and production office.",
+    image:
+      "https://images.unsplash.com/photo-1655199153917-5f909ea93e99?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxncmVlbiUyMHNjcmVlbiUyMGZpbG0lMjBzdHVkaW98ZW58MXx8fHwxNzcwNDk5MTczfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+    amenities: ["Green Screen", "Motorized Grid", "Production Office"],
+    // Agency-specific fields
+    utilization: 55,
+    monthlyRevenue: "₹57,750",
+    totalBookings: 12,
+    nextBooking: "2023-10-18",
+    lastMaintenance: "2023-09-22",
+  },
+  {
+    id: "STD-006",
+    name: "Vox Audio Suite",
+    type: "Audio",
+    status: "Available",
+    location: "Juhu, Mumbai",
+    capacity: 6,
+    ratePerHour: "₹4,000",
+    rating: 4.9,
+    description:
+      "Premium podcast and voiceover studio with acoustically treated rooms and broadcast-grade equipment.",
+    image:
+      "https://images.unsplash.com/photo-1650513737281-882e597ee5e5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwb2RjYXN0JTIwc3R1ZGlvJTIwbWljcm9waG9uZXxlbnwxfHx8fDE3NzA0OTkxNzZ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+    amenities: ["VO Booth", "Broadcast Gear", "Podcast Setup"],
+    // Agency-specific fields
+    utilization: 90,
+    monthlyRevenue: "₹36,000",
+    totalBookings: 18,
+    nextBooking: "2023-10-25",
+    lastMaintenance: "2023-09-30",
+  },
+];
+
+export const sectionNav = [
+  { id: "type", label: "Type & Category", icon: Layers },
+  { id: "details", label: "Studio Details", icon: Building2 },
+  { id: "gallery", label: "Gallery", icon: ImageIcon },
+  { id: "integrations", label: "Integrations", icon: Puzzle },
+  { id: "layout", label: "Layout & Equipment", icon: LayoutDashboard },
+  { id: "pricing", label: "Payment & Services", icon: CreditCard },
+  { id: "policies", label: "Studio Policies", icon: ShieldCheck },
+];
+
+export const defaultPolicies: PolicyItem[] = [
+  {
+    id: "p1",
+    heading: "Cancellation Policy",
+    details:
+      "Free cancellation up to 48 hours before the booking. 50% charge for cancellations within 24 hours. No refund for no-shows.",
+    isEditing: false,
+  },
+  {
+    id: "p2",
+    heading: "Overtime Charges",
+    details:
+      "Sessions exceeding the booked duration will be charged at 1.5x the hourly rate in 30-minute increments.",
+    isEditing: false,
+  },
+  {
+    id: "p3",
+    heading: "Equipment Liability",
+    details:
+      "Client is responsible for any damage to studio equipment during the session. A security deposit of ₹10,000 is required for first-time clients.",
+    isEditing: false,
+  },
+  {
+    id: "p4",
+    heading: "Food & Beverages",
+    details:
+      "No food or open beverages allowed inside recording rooms. A designated pantry area is provided for meals and refreshments.",
+    isEditing: false,
+  },
+  {
+    id: "p5",
+    heading: "Confidentiality",
+    details:
+      "All client projects are treated as confidential. Studio staff sign NDAs and no recordings are shared without written consent.",
+    isEditing: false,
+  },
+];
+
+export const formTabs = [
+  { id: "details", label: "Basic info", icon: Building2 },
+  { id: "layout", label: "Layout & Equipment", icon: LayoutDashboard },
+  { id: "pricing", label: "Services & Payment", icon: CreditCard },
+  { id: "gst", label: "GST", icon: Percent },
+  { id: "policies", label: "Policies", icon: ShieldCheck },
+];
+
+export const integrationOptions: Record<StudioType, string[]> = {
+  Audio: [
+    "Recording",
+    "Dubbing/ADR/VO",
+    "Sound Effect SFX",
+    "Foley",
+    "Sound Design",
+    "Mixing & Mastering",
+    "5.1 Surround",
+    "7.1 Surround",
+    "Dolby Atmos",
+    "Music Equipment Rec.",
+    "Scoring Stage",
+  ],
+  Video: [
+    "Editing",
+    "DI Colourist",
+    "HDR/Dolby Vision",
+    "DCI-P3 Color Space",
+    "ProRes/DNxHR",
+    "ACES Workflow",
+    "RAW Processing",
+    "Live Streaming",
+    "Multi-Cam Editing",
+    "4K Projector",
+  ],
+  "VFX & CG": [
+    "Nuke Compositing",
+    "Houdini FX",
+    "Maya/3DS Max",
+    "Unreal Engine",
+    "Arnold/V-Ray Render",
+    "Motion Capture",
+    "ZBrush Sculpting",
+    "Substance Painter",
+  ],
+};
+
+export const suggestions = [
+  "24/7 Access",
+  "WiFi Access",
+  "CCTV Live",
+  "Biometric Entry",
+  "2-Wheeler Parking",
+  "4-Wheeler Parking",
+  "Pantry",
+  "Power Backup",
+  "Private Lounge",
+  "Air Conditioning",
+  "Soundproof Rooms",
+  "Green Room",
+  "Freight Elevator",
+  "Wheelchair Accessible",
+  "Fire Safety System",
+  "Reception Desk",
+];
+
+export let _idCounter = 100;
+export const genId = () => `item-${++_idCounter}`;

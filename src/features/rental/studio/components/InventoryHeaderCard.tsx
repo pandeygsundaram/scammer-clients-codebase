@@ -1,29 +1,27 @@
+"use client";
+
 import { Plus, TrendingUp } from "lucide-react";
-import { Button } from "../../components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardTitle,
-} from "../../components/ui/card";
-import { useState } from "react";
+} from "@/components/ui/card";
 
-export const InventoryHeaderCard = () => {
-  const [researchOpen, setResearchOpen] = useState(() => {
-    try {
-      return sessionStorage.getItem("sv_researchOpen") === "true";
-    } catch {
-      return false;
-    }
-  });
-  const [panelOpen, setPanelOpen] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem("studioPanelOpen");
-      return saved === "true";
-    } catch (e) {
-      return false;
-    }
-  });
+interface InventoryHeaderCardProps {
+  panelOpen: boolean;
+  setPanelOpen: (open: boolean) => void;
+  researchOpen: boolean;
+  setResearchOpen: (open: boolean) => void;
+}
+
+export const InventoryHeaderCard = ({
+  panelOpen,
+  setPanelOpen,
+  researchOpen,
+  setResearchOpen,
+}: InventoryHeaderCardProps) => {
   return (
     <Card className="rounded-xl border border-zinc-200/80">
       <CardContent className="p-0">
