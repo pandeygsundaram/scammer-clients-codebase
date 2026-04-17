@@ -130,15 +130,16 @@ export function PaymentDetails({
 
       const payment = data.payment_details ?? {};
       const billing = data.billing_details ?? {};
+      const billRates = payment.bill_rates || [];
 
       /* ================= BILL RATES ================= */
-      const perProject = payment.bill_rates.find(
+      const perProject = billRates.find(
         (r: any) => r.billing_type === "per_project",
       );
-      const perDay = payment.bill_rates.find(
+      const perDay = billRates.find(
         (r: any) => r.billing_type === "per_day",
       );
-      const perMonth = payment.bill_rates.find(
+      const perMonth = billRates.find(
         (r: any) => r.billing_type === "per_month",
       );
 
