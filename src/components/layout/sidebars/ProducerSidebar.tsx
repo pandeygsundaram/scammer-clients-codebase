@@ -50,7 +50,11 @@ export default function ScriptSidebar({
   const { sidebarExpanded, toggleSidebar } = useLayoutStore();
   
   useEffect(() => {
-    if (pathname.startsWith("/budget")) setBudgetOpen(true);
+    if (pathname.startsWith("/budget")) {
+      setBudgetOpen(true);
+    } else {
+      setBudgetOpen(false);
+    }
   }, [pathname]);
   
 
@@ -84,7 +88,7 @@ export default function ScriptSidebar({
       href: "/budget",
       hasSubmenu: true,
     },
-    { icon: "/icons/schedule.svg", label: "Schedule", href: "/schedule", hideWhenBudgetOpen: true },
+    { icon: "/icons/schedule.svg", label: "Schedule", href: "/schedule" },
     { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
   ];
 
@@ -184,10 +188,9 @@ export default function ScriptSidebar({
                 return (
                   <li key={item.label}>
                     <Link
-                      onClick={(e) => {
+                      onClick={() => {
                         if (item.label === "Budget") {
-                          e.preventDefault();
-                          setBudgetOpen(!budgetOpen);
+                          setBudgetOpen((prev) => !prev);
                         }
                       }}
                       href={item.href}
@@ -336,7 +339,7 @@ export default function ScriptSidebar({
       </motion.aside>
 
       <BudgetSubmenuPanel
-        open={budgetOpen}
+        open={budgetOpen && sidebarExpanded}
         onClose={() => setBudgetOpen(false)}
         marketReacherGroups={marketReacherGroups}
         rentalItems={rentalItems}
