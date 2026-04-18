@@ -1,7 +1,7 @@
 // script_sidebar.tsx
 
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
@@ -44,7 +44,11 @@ export default function ScriptSidebar({
   const pathname = usePathname();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [budgetOpen, setBudgetOpen] = useState(false);
+  const [budgetOpen, setBudgetOpen] = useState(() => pathname.startsWith("/budget"));
+
+  useEffect(() => {
+    if (pathname.startsWith("/budget")) setBudgetOpen(true);
+  }, [pathname]);
 
   const { selectedMovie } = useAuditionStore();
   const movieId = selectedMovie?.movie?.id ?? (selectedMovie as any)?.id;
@@ -89,7 +93,7 @@ export default function ScriptSidebar({
       href: "/budget",
       hasSubmenu: true,
     },
-    { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
+    { icon: "/icons/schedule.svg", label: "Schedule", href: "/schedule", hideWhenBudgetOpen: true },
     { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
   ];
 
@@ -220,6 +224,7 @@ export default function ScriptSidebar({
           <nav className="flex-1 px-4 overflow-y-auto scrollbar-hide">
             <ul className="space-y-1 my-4">
               {menuItems.map((item) => {
+                if (item.hideWhenBudgetOpen && budgetOpen) return null;
                 const isItemActive = isActive(item.href);
                 return (
                   <li key={item.label}>
