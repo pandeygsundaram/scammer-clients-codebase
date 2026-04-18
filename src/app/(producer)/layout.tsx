@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import ScriptSidebar from "@/components/layout/sidebars/ProducerSidebar";
+import SidebarLayoutWrapper from "@/components/layout/sidebars/SidebarLayoutWrapper";
 
 interface ProducerLayoutProps {
   children: ReactNode;
@@ -7,11 +8,11 @@ interface ProducerLayoutProps {
 
 export default function ProducerLayout({ children }: ProducerLayoutProps) {
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-800">
+    <SidebarLayoutWrapper>
       <ScriptSidebar />
-      <div className="flex-1 flex flex-col md:ml-[216px] min-w-0 overflow-x-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden transition-all duration-300">
         {children}
       </div>
-    </div>
+    </SidebarLayoutWrapper>
   );
 }
