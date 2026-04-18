@@ -8,6 +8,8 @@ import Link from "next/link";
 import type { Screenplay } from "@/types/screenplay";
 import { notFound, redirect } from "next/navigation";
 
+import SidebarLayoutWrapper from "@/components/layout/sidebars/SidebarLayoutWrapper";
+
 export default async function ScriptPage({
   params,
 }: {
@@ -29,9 +31,9 @@ export default async function ScriptPage({
   }
 
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-800">
+    <SidebarLayoutWrapper>
       <ScriptSidebar active="Script Writing" />
-      <div className="flex-1 flex flex-col md:ml-54">
+      <div className="flex-1 flex flex-col transition-all duration-300">
         <ScriptTopbar
           name={user.name!}
           projectName={movie.projectName}
@@ -86,12 +88,9 @@ export default async function ScriptPage({
                 </ul>
               </div>
             </div>
-            <br />
-            <br />
-            <br />
           </div>
         ) : null}
       </div>
-    </div>
+    </SidebarLayoutWrapper>
   );
 }

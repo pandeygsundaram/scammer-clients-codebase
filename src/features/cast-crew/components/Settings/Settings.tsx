@@ -68,42 +68,42 @@ export function Settings() {
   return (
     <div className={`space-y-6 ${inter.className} w-full py-2 bg-zinc-50/50 min-h-screen`}>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white border border-zinc-200 shadow-sm rounded-2xl p-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white border border-zinc-200 shadow-sm rounded-2xl p-4 sm:p-6 lg:p-8">
         <div>
-          <h2 className="text-2xl font-bold text-zinc-900 tracking-tight">Settings & Profile</h2>
-          <p className="text-zinc-500 text-sm font-medium mt-0.5">
-            Manage your professional profile, payment details, and account preferences
+          <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 tracking-tight">Settings & Profile</h2>
+          <p className="text-zinc-500 text-xs sm:text-sm font-medium mt-1 leading-relaxed max-w-2xl">
+            Manage your professional profile, payment details, and account preferences. Ensure your information is up to date for better career opportunities.
           </p>
         </div>
         <Button
           onClick={() => saveConfig.fn?.()}
           disabled={!saveConfig.fn || saveConfig.isLoading}
-          className="h-11 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-sm flex items-center gap-2"
+          className="h-11 sm:h-12 px-6 bg-[#007FFF] hover:bg-[#0066CC] text-white font-semibold rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 min-w-[140px]"
         >
           {saveConfig.isLoading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
             <Save className="w-4 h-4" />
           )}
-          {saveConfig.isLoading ? "Saving..." : "Save Changes"}
+          <span>{saveConfig.isLoading ? "Saving..." : "Save Changes"}</span>
         </Button>
       </div>
 
       {/* Settings Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-6">
-        <div className="bg-white border border-zinc-200 rounded-sm shadow-sm mb-4">
-          <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto space-x-8 scrollbar-hide">
+        <div className="bg-white border border-zinc-200 rounded-xl shadow-sm overflow-hidden">
+          <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto p-0 flex space-x-2 sm:space-x-4 px-4 scrollbar-hide">
             {[
               { id: "profile", label: "Professional Profile" },
               { id: "projects", label: "Projects" },
-              { id: "payment", label: "Payment Details" },
-              { id: "account-security", label: "Account & Security" },
+              { id: "payment", label: "Payment" },
+              { id: "account-security", label: "Security" },
               { id: "notifications", label: "Notifications" },
             ].map((tab) => (
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#007FFF] data-[state=active]:text-[#007FFF] data-[state=active]:bg-transparent text-zinc-500 hover:text-zinc-900 px-4 py-3 font-medium text-sm transition-all shadow-none"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#007FFF] data-[state=active]:text-[#007FFF] data-[state=active]:bg-transparent text-zinc-500 hover:text-zinc-900 px-4 py-4 font-medium text-xs sm:text-sm transition-all shadow-none whitespace-nowrap"
               >
                 {tab.label}
               </TabsTrigger>
