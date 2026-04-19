@@ -1,3 +1,4 @@
+// components/workspace/posters/product-builder/PricingLogic.tsx
 import { Info, Layers, Percent } from "lucide-react";
 
 interface PricingLogicProps {

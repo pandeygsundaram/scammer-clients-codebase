@@ -10,7 +10,7 @@ import { CartDrawer } from '@/features/newspaper/components/CartDrawer';
 import { useRadioStore } from '@/store/useRadioStore';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
-import { RadioCompareProvider } from '@/store/useRadioStore';
+
 import { cn } from '@/lib/utils';
 import { AlertCircle, RefreshCw, Grid3x3, List, X, ChevronDown } from 'lucide-react';
 import { fetchRadioStations, transformRadioStation, TransformedRadioStation } from '@/features/radio/api/radio';
@@ -689,8 +689,8 @@ const handleToggleSubmenu = () => {
 
 export default function RadioPageClient(props: RadioPageClientProps) {
   return (
-    <RadioCompareProvider>
+    <>
       <RadioPageContent {...props} />
-    </RadioCompareProvider>
+    </>
   );
 }

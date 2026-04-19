@@ -6,17 +6,17 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "../ui/card";
-import { Badge } from "../ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Button } from "../ui/button";
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
+} from "@/components/ui/select";
 import {
   Mail,
   Phone,
@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { STATUS_OPTIONS } from "./constants";
 import type { PipelineApplication } from "./types";
-import { mapRawToPipelineApplication } from "../../lib/utils/audition";
+import { mapRawToPipelineApplication } from "@/features/audition/lib/utils/audition";
 import Link from "next/link";
 
 export interface ApplicationDetailModalProps {

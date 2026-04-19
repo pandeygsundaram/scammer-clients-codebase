@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Film, Clapperboard } from "lucide-react";
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 import { FILM_STATUS } from "../ProjectSetup/ProjectSetup";
 
 function AuditionCreationHeader({ projectData, roles }: any) {

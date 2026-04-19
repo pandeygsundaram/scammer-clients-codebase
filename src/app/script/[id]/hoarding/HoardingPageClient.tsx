@@ -6,16 +6,15 @@ import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
-import { HoardingCard } from '@/components/hoarding/HoardingCard';
-import { HoardingCard } from '@/components/hoarding/HoardingCard';
-import { DetailDrawer } from '@/components/hoarding/DetailDrawer';
+import { HoardingCard } from '@/features/hoarding/components/HoardingCard';
+import { DetailDrawer } from '@/features/hoarding/components/DetailDrawer';
 import { ProducerHoardingUI } from '@/types/hoarding-producer';
 import {
   hoardingProducerAPI,
   ProducerBillboardListItem,
   ProducerCity,
   ProducerMediaType,
-} from '@/lib/api/hoardingProducer';
+} from '@/features/hoarding/api/hoardingProducer';
 import Image from 'next/image';
 import {
   ChevronDown, ChevronRight, Search, X, LayoutGrid, List,
@@ -24,18 +23,18 @@ import {
 import toast from 'react-hot-toast';
 
 // Import category images — used as fallback thumbnails for media types
-import categoryAll from '@/public/hoarding/category-all.jpg';
-import categoryHoarding from '@/public/hoarding/category-hoarding.jpg';
-import categoryBusShelter from '@/public/hoarding/category-bus-shelter.jpg';
-import categoryDigitalOoh from '@/public/hoarding/category-digital-ooh.jpg';
-import categoryDigitalBus from '@/public/hoarding/category-digital-bus.jpg';
-import categorySkywalk from '@/public/hoarding/category-skywalk.jpg';
-import categoryPoleKiosk from '@/public/hoarding/category-pole-kiosk.jpg';
-import categoryMetroPillar from '@/public/hoarding/category-metro-pillar.jpg';
-import categoryMetroStation from '@/public/hoarding/category-metro-station.jpg';
-import categoryRailway from '@/public/hoarding/category-railway.jpg';
+import categoryAll from '../../../../../public/hoarding/category-all.jpg';
+import categoryHoarding from '../../../../../public/hoarding/category-hoarding.jpg';
+import categoryBusShelter from '../../../../../public/hoarding/category-bus-shelter.jpg';
+import categoryDigitalOoh from '../../../../../public/hoarding/category-digital-ooh.jpg';
+import categoryDigitalBus from '../../../../../public/hoarding/category-digital-bus.jpg';
+import categorySkywalk from '../../../../../public/hoarding/category-skywalk.jpg';
+import categoryPoleKiosk from '../../../../../public/hoarding/category-pole-kiosk.jpg';
+import categoryMetroPillar from '../../../../../public/hoarding/category-metro-pillar.jpg';
+import categoryMetroStation from '../../../../../public/hoarding/category-metro-station.jpg';
+import categoryRailway from '../../../../../public/hoarding/category-railway.jpg';
 import { StaticImageData } from 'next/image';
-import { HoardingGridView } from '@/components/hoarding/HoardingGridView';
+import { HoardingGridView } from '@/features/hoarding/components/HoardingGridView';
 
 interface HoardingPageClientProps {
   movieId: string;

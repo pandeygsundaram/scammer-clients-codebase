@@ -1,3 +1,5 @@
+// components/workspace/posters/product-builder/GstSettings.tsx
+
 import { Percent } from "lucide-react";
 import { cn } from "@/lib/utils";
 

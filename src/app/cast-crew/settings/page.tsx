@@ -3,11 +3,11 @@
 import { Settings } from "@/features/cast-crew/components/Settings/Settings";
 import { userProfileAPI } from "@/lib/api/userProfile";
 import { getAuthToken } from "@/lib/api/config";
-import { useState, useEffect } from "react";
+import {  useState, useEffect , Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
-export default function CastCrewSettingsPage() {
+function CastCrewSettingsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const isInitial = searchParams.get("initial") === "true";
@@ -108,4 +108,13 @@ export default function CastCrewSettingsPage() {
   }
 
   return <Settings />;
+}
+
+
+export default function SuspenseWrapper(props: any) {
+  return (
+    <Suspense fallback={null}>
+      <CastCrewSettingsPage {...props} />
+    </Suspense>
+  );
 }

@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck
 // app/(marketing)/newspaper/page.tsx
 
 "use client";

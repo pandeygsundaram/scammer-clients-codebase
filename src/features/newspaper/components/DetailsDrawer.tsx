@@ -18,14 +18,14 @@ import { useSavedStore } from '@/store/useSavedStore';
 import { useNewspaperStore } from '@/store/useNewspaperStore';
 import { useCartStore } from '@/store/useCartStore';
 import toast from 'react-hot-toast';
-import { Button } from '../ui/button';
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../ui/sheet';
-import { ScrollArea } from '../ui/scroll-area';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from '../ui/dropdown-menu';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
-import { Separator } from '../ui/separator';
+} from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Separator } from '@/components/ui/separator';
 
 // ── Augment types/newspaper AdFormat locally with fields added by enrichment ───
 // Avoids modifying types/newspaper.ts while keeping full type safety here.

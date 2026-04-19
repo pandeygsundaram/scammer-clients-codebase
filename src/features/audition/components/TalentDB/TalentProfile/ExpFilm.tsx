@@ -1,7 +1,7 @@
 import React from "react";
-import { Card, CardContent } from "../../ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
-import { Badge } from "../../ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import { Award, Briefcase, ExternalLink, Star } from "lucide-react";
 import {
   EXPERIENCE_FIELDS,

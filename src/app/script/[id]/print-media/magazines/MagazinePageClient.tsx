@@ -3,14 +3,14 @@
   import { useRouter } from 'next/navigation';
   import { motion } from 'framer-motion';
   import { useVirtualizer } from '@tanstack/react-virtual';
-  import { NewsAgency, newsAgencyAPI } from '@/lib/api/newsAgency';
+  import { NewsAgency, newsAgencyAPI } from '@/features/newspaper/api/newsAgency';
 import apiClient from '@/lib/api-client';
   import { NewsCard } from '@/components/magazines/NewsCard';
-  import { CompareBar } from '@/components/newspaper/CompareBar';
-  import { CompareDrawer } from '@/components/newspaper/CompareDrawer';
+  import { CompareBar } from '@/features/newspaper/components/CompareBar';
+  import { CompareDrawer } from '@/features/newspaper/components/CompareDrawer';
 import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawer";
-  import { CartDrawer } from '@/components/newspaper/CartDrawer';
-  import { useCompare } from '@/contexts/CompareContext';
+  import { CartDrawer } from '@/features/newspaper/components/CartDrawer';
+  import { useNewspaperStore } from '@/store/useNewspaperStore';
   import toast from 'react-hot-toast';
   import { Sidebar } from '@/components/layout/SideBar';
   import { TopBar } from '@/components/layout/TopBar';
@@ -111,7 +111,7 @@ import {MagazineDetailsDrawer} from "@/components/magazines/MagazineDetailsDrawe
     const scrollParentRef = useRef<HTMLDivElement>(null); // virtualizer scroll container
 
     const sidebarExpanded = submenuOpen;
-    const { compareList } = useCompare();
+    const { compareList } = useNewspaperStore();
 
     // ── Filter options ──
     const locationOptions: FilterOption[] = [

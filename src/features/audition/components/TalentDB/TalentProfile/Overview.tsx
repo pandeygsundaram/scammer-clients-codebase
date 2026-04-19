@@ -1,8 +1,8 @@
 import React, { Fragment } from "react";
-import { Card, CardContent } from "../../ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { ABOUT_FIELDS, PHYSICAL_FIELDS, SOCIAL_LINKS } from "../constants";
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 const EXPERIENCE_LEVEL = {
   entry_level: "Entry Level",

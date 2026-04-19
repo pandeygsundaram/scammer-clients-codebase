@@ -4,7 +4,8 @@ import { createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
 import { useRouter } from 'next/navigation';
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import { IoAdd, IoCloudUpload } from "react-icons/io5";
+import { IoAdd, IoCloudUpload, IoFilm } from "react-icons/io5";
+import WelcomeScreen from "../shared/WelcomeScreen";
 import type { Screenplay, ParsedScene, ContentNode, SceneGroup } from '@/types/screenplay';
 
 export default function BreakdownIntro({ movieId }: { movieId: string }) {
@@ -323,85 +324,44 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         return scenes;
     }
     return (
-        <div className="p-8 min-h-[60vh]">
+        <div className="p-8">
+            <WelcomeScreen
+                mainIcon={<IoFilm className="w-7 h-7 text-blue-500" />}
+                badgeText="Breakdown"
+                title="Breakdown your script"
+                description="Break down your script to identify all production elements—cast, locations, and beyond."
+                illustrationSrc="/icons/breakdownbg.svg"
+                primaryButton={{
+                    label: "Sync Script",
+                    onClick: () => setModalOpen(true),
+                    icon: <IoAdd />,
+                }}
+                secondaryButton={{
+                    label: "Import Script",
+                    onClick: () => {
+                        setImportMounted(true);
+                        setTimeout(() => setImportVisible(true), 10);
+                    },
+                    icon: <IoCloudUpload />,
+                }}
+                features={features.map(f => ({
+                    ...f,
+                    icon: `/icons/${f.id}.svg`
+                }))}
+            />
 
-            <div className="bg-white rounded-2xl p-8 shadow-md min-h-[60vh] pt-20">
-                <div className="flex items-center justify-between gap-6">
-                    <div className="flex-1">
-                        <div className="flex  gap-4  flex-col items-start">
-                            <div className="bg-indigo-50 rounded-full p-3">
-                                <Image src="/icons/breakdownic.svg" alt="m1" width={28} height={28} />
-                            </div>
-                            <b className="text-blue-500">Breakdown</b>
-                            <div>
-                                <h3 className="text-xl font-semibold">Breakdown your script</h3>
-                                <p className="text-sm text-gray-600">Break down your script to identify all production elements—cast, locations, and beyond.</p>
-                            </div>
-                        </div>
-
-
-
-                        <div className="flex flex-row gap-3 mt-6">
-                            <button
-                                onClick={() => setModalOpen(true)}
-                                className="mt-6 bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
-                            >
-                                <span className="font-semibold">Sync Script</span>
-                                <div className="m-1 bg-[#458df9c5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
-                                    <span className="-mt-0.5 text-white ">
-                                        <IoAdd></IoAdd>
-                                    </span>
-                                </div>
-
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setImportMounted(true);
-                                    // allow mount then animate in
-                                    setTimeout(() => setImportVisible(true), 10);
-                                }}
-                                className="mt-6 bg-indigo-50 px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-indigo-100 cursor-pointer trainsition-all duration-200"
-                            >
-                                <span className="font-semibold  text-blue-500">Import Script</span>
-                                <div className="m-1 bg-[#e3eeffc5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
-                                    <span className="-mt-0.5 text-white ">
-                                        <IoCloudUpload className="text-blue-500" />
-                                    </span>
-                                </div>
-
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* File upload hidden field for import */}
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".fountain,.txt"
-                        className="hidden"
-                        onChange={async (e) => {
-                            const f = e.target.files?.[0] ?? null;
-                            if (f) await handleFile(f);
-                            e.currentTarget.value = '';
-                        }}
-                    />
-
-                    <div className="h-[70%]">
-                        <Image src="/icons/breakdownbg.svg" alt="illustration" width={400} height={400} />
-                    </div>
-                </div>
-
-                <div className="mt-18 grid grid-cols-4 gap-6 ">
-                    {features.map((it) => (
-                        <div key={it.id} className="flex flex-col items-center text-center p-4">
-                            <div className="bg-indigo-50 rounded-full p-4 mb-3">
-                                <Image src={`/icons/${it.id}.svg`} alt={it.title} width={48} height={48} />
-                            </div>
-                            <h4 className="font-semibold">{it.title}</h4>
-                            <p className="text-sm text-gray-500">{it.desc}</p>
-                        </div>
-                    ))}
-                </div>
+            {/* Hidden File Input */}
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept=".fountain,.txt"
+                className="hidden"
+                onChange={async (e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    if (f) await handleFile(f);
+                    e.currentTarget.value = '';
+                }}
+            />
                 {modalOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center">
                         <div className="absolute inset-0 bg-black/40" onClick={() => setModalOpen(false)} />
@@ -713,8 +673,6 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                 <br />
 
 
-
-            </div>
         </div>
     );
 }
