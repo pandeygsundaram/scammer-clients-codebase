@@ -6,7 +6,7 @@ import { SidebarContent } from "./SidebarContent";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
-import { RENTALTopBar } from "./RentalTopBar";
+import { RentalTopBar } from "./RentalTopBar";
 import { cn } from "@/lib/utils";
 import { bottomTabItems } from "@/features/rental/studio/config/rental";
 
@@ -108,7 +108,7 @@ export function RentalSidebar({
         )}
       >
         <div className="sticky top-0 z-20">
-          <RENTALTopBar
+          <RentalTopBar
             activePage={activePage}
             onHamburgerClick={() => setIsMobileMenuOpen(true)}
             isMobile={isMobile}

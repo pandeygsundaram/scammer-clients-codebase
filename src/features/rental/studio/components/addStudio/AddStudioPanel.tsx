@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { TabBar } from "./TabBar";
 import { BasicInfo } from "./BasicInfo";
 import { LayoutAndEquipment } from "./LayoutAndEquipment";
+import { ServiceAndPayment } from "./ServiceAndPayment";
 
 interface AddStudioPanelProps {
   open: boolean;
@@ -138,28 +139,30 @@ export const AddStudioPanel = ({
     });
   };
 
+  if (!open) return null;
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 "
       onMouseDown={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 animate-in fade-in duration-200"
+        className="absolute inset-0 bg-black/50 animate-in fade-in duration-200 "
         onClick={onClose}
       />
 
       {/* Modal Panel */}
       <div
         className={cn(
-          "relative z-10 w-full bg-white rounded-2xl shadow-2xl flex flex-col animate-in zoom-in-95 fade-in duration-200",
+          "relative z-10 w-full bg-white shadow-2xl flex flex-col animate-in zoom-in-95 fade-in duration-200 rounded-2xl",
           showPreview ? "max-w-[1400px] h-[92vh]" : "max-w-[920px] h-[90vh]",
         )}
         style={{ transition: "max-width 0.4s ease" }}
       >
         {/* ── Header ─── */}
-        <div className="shrink-0 border-b border-zinc-200 bg-white px-6 py-4 flex items-center justify-between">
+        <div className="shrink-0 border-b border-zinc-200 bg-white px-6 py-4 flex items-center justify-between rounded-t-2xl">
           <div>
             <h2 className="text-[18px] font-semibold text-zinc-900 tracking-tight">
               Add New Studio
@@ -209,7 +212,7 @@ export const AddStudioPanel = ({
         </div>
 
         {/* ── Body (Nav + Content + Preview) ─── */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex overflow-hidden rounded-b-2xl">
           {/* Left Nav */}
           <nav
             className="w-[160px] shrink-0 border-r border-zinc-100 bg-zinc-50/50 py-4 px-2 overflow-y-auto"
@@ -351,7 +354,24 @@ export const AddStudioPanel = ({
                   setEditingFieldMap={setEditingFieldMap}
                 />
               )}
+              {/* {currentTab === "pricing" && (
+                <ServiceAndPayment
+                  currentTab={currentTab}
+                  studioType={studioType}
+                  services={undefined}
+                  expandedService={null}
+                  setExpandedService={function (service: string | null): void {
+                    throw new Error("Function not implemented.");
+                  }}
+                  setServices={function (services: Record<string, any>): void {
+                    throw new Error("Function not implemented.");
+                  }}
+                />
+              )} */}
             </div>
+            {showPreview && (
+              <div className="w-[480px] shrink-0 border-l border-zinc-200 bg-white flex flex-col overflow-hidden"></div>
+            )}
           </div>
         </div>
       </div>

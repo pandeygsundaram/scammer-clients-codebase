@@ -1,14 +1,23 @@
 import {
   Building2,
   CreditCard,
+  Headphones,
   ImageIcon,
   Layers,
   LayoutDashboard,
+  Mic2,
+  MonitorPlay,
+  Palette,
   Percent,
   Puzzle,
+  Scissors,
   ShieldCheck,
+  Sliders,
+  Video,
+  Volume2,
 } from "lucide-react";
 import {
+  CategoryKey,
   LayoutItem,
   PolicyItem,
   Studio,
@@ -496,6 +505,276 @@ export const suggestions = [
   "Fire Safety System",
   "Reception Desk",
 ];
-
 export let _idCounter = 100;
 export const genId = () => `item-${++_idCounter}`;
+
+export const categoryConfig: Record<
+  CategoryKey,
+  {
+    icon: typeof Mic2;
+    color: string;
+    bg: string;
+    border: string;
+    gradient: string;
+    description: string;
+    idealFor: string[];
+    subCategories: {
+      value: string;
+      label: string;
+      description: string;
+      icon: typeof Mic2;
+      details: string;
+      equipment: string[];
+      deliverables: string[];
+      pricingHint: string;
+    }[];
+  }
+> = {
+  Audio: {
+    icon: Mic2,
+    color: "text-violet-600",
+    bg: "bg-violet-50",
+    border: "border-violet-200",
+    gradient: "from-violet-500 to-violet-600",
+    description:
+      "Audio post-production studios for dubbing, sound design, mixing and mastering. These studios are acoustically treated environments designed for critical listening and precise audio work.",
+    idealFor: [
+      "Film & TV Dubbing",
+      "Music Production",
+      "Podcast Recording",
+      "Voiceover & ADR",
+      "Sound Effects & Foley",
+      "Audio Mixing & Mastering",
+    ],
+    subCategories: [
+      {
+        value: "Voice & Dialogue",
+        label: "Voice & Dialogue",
+        description:
+          "Dubbing, ADR, voiceover, and dialogue replacement recording",
+        icon: Mic2,
+        details:
+          "A voice & dialogue studio focuses on clean vocal recording with isolated booths, talkback systems, and reference video playback. Ideal for film dubbing, ADR sessions, and voiceover work.",
+        equipment: [
+          "Neumann U87 / Sennheiser MKH 416",
+          "Avalon V5 / Neve 1073 Preamps",
+          "Pro Tools Ultimate + iZotope RX",
+          "Cue system with talkback",
+        ],
+        deliverables: [
+          "Broadcast WAV stems",
+          "Dialogue premix",
+          "AAF/OMF session files",
+        ],
+        pricingHint:
+          "Set hourly rate + daily shift (8/12/24 hrs). Typical range: ₹2,000 - ₹5,000/hr",
+      },
+      {
+        value: "Sound Design",
+        label: "Sound Design",
+        description: "Atmospheres, Foley, SFX creation, and audio layering",
+        icon: Volume2,
+        details:
+          "Sound design studios include Foley pits (water, sand, gravel), extensive SFX libraries, and synthesis tools. Used for creating atmospheres, Foley recording, and layered sound effects.",
+        equipment: [
+          "Foley pit surfaces (concrete, gravel, wood)",
+          "DPA / Sennheiser MKH field mics",
+          "Krotos, Boom Library, Omnisphere",
+          "Multi-surface Foley stage",
+        ],
+        deliverables: [
+          "SFX stems",
+          "Foley stems",
+          "Design stems",
+          "Atmos beds",
+        ],
+        pricingHint:
+          "Supports per-minute and per-reel pricing in addition to hourly/daily rates",
+      },
+      {
+        value: "Mix & Mastering",
+        label: "Mix & Mastering",
+        description:
+          "Stereo, surround & immersive audio mixing and final mastering",
+        icon: Sliders,
+        details:
+          "Mixing studios are THX-certified rooms with surround monitoring (5.1, 7.1, Dolby Atmos). Each format has independent pricing. The form auto-generates format-level cards for 5.1 Surround, 7.1 Surround, and Dolby Atmos.",
+        equipment: [
+          "Avid S6 M40 console",
+          "Genelec / ATC surround arrays",
+          "Dolby Atmos renderer (7.1.4)",
+          "Bricasti M7, Lexicon 480L",
+        ],
+        deliverables: [
+          "Stereo mix prints",
+          "Surround stems (5.1/7.1/Atmos)",
+          "Compliance masters (Netflix, Disney+)",
+        ],
+        pricingHint:
+          "Each format (5.1, 7.1, Atmos) has its own rate card with hourly, daily, and package options",
+      },
+      {
+        value: "Full Suite",
+        label: "Full Suite",
+        description:
+          "End-to-end audio post-production with all services bundled",
+        icon: Headphones,
+        details:
+          "A Full Suite bundle combines all audio services. The form shows toggles for Dubbing, Song Recording, Sound Design, and Mix & Mastering with included hours/days and flat pricing for the package.",
+        equipment: [
+          "All equipment from above sub-categories",
+          "Dedicated rooms for each stage",
+          "Central session management",
+        ],
+        deliverables: [
+          "Complete audio post package",
+          "All format deliverables",
+          "DCP-ready audio",
+        ],
+        pricingHint:
+          "Full package pricing with itemized inclusions (hours, song counts, minutes, format-level rates)",
+      },
+    ],
+  },
+  Video: {
+    icon: Video,
+    color: "text-sky-600",
+    bg: "bg-sky-50",
+    border: "border-sky-200",
+    gradient: "from-sky-500 to-sky-600",
+    description:
+      "Video post-production studios for editing, color grading, and DI work. These spaces feature calibrated reference monitors, high-bandwidth storage, and professional NLE setups.",
+    idealFor: [
+      "Film & TV Editing",
+      "Color Grading & DI",
+      "Documentary Post",
+      "Commercial Editing",
+      "Music Video Post",
+      "OTT Content Post",
+    ],
+    subCategories: [
+      {
+        value: "Editing",
+        label: "Editing",
+        description: "Offline/online editing, assembly, and rough-cut services",
+        icon: Scissors,
+        details:
+          "Editing suites are optimized for non-linear editing workflows with large displays, fast storage, and multi-format codec support. Used for offline assembly, rough cuts, and online finishing.",
+        equipment: [
+          "Mac Studio M2 Max / Custom PC",
+          "DaVinci Resolve Studio / Premiere Pro",
+          "Jellyfish shared storage (96TB+)",
+          "Reference display + client monitor",
+        ],
+        deliverables: [
+          "Rough cut",
+          "Online master",
+          "Proxy files",
+          "EDL/XML exports",
+        ],
+        pricingHint:
+          "Hourly + daily shift pricing. Typical range: ₹5,000 - ₹15,000/hr",
+      },
+      {
+        value: "DI Colourist",
+        label: "DI & Colourist",
+        description: "Digital intermediate, color correction, and HDR grading",
+        icon: Palette,
+        details:
+          "DI suites have calibrated reference monitors (Sony BVM-HX310), controlled lighting, and support for HDR/Dolby Vision workflows. Color grading is done on dedicated panels (Tangent/MiniPanel).",
+        equipment: [
+          "Sony BVM-HX310 reference monitor",
+          "DaVinci Resolve + Advanced Panel",
+          "ACES / DCI-P3 color pipeline",
+          "LUT management system",
+        ],
+        deliverables: [
+          "Graded master (Rec.709 / HDR10 / DV)",
+          "LUT packages",
+          "DCP output",
+        ],
+        pricingHint:
+          "Premium hourly rates. Consider per-project flat pricing for features",
+      },
+      {
+        value: "Full Suite Studio",
+        label: "Full Suite Studio",
+        description:
+          "End-to-end video post-production with editing, grading, and VFX",
+        icon: MonitorPlay,
+        details:
+          "A full video post suite bundles editing and DI/grading into a single package. The form shows toggles for Offline Editing and DI Color Grading with included hours and pricing.",
+        equipment: [
+          "All editing + DI equipment combined",
+          "Shared storage backbone",
+          "Review screening room",
+        ],
+        deliverables: [
+          "Complete post-production package",
+          "Multi-format masters",
+          "Archive-ready files",
+        ],
+        pricingHint: "Full package with included hours for editing + grading",
+      },
+    ],
+  },
+};
+
+export const formSections = [
+  {
+    id: "type",
+    label: "Type & Category",
+    icon: Layers,
+    description:
+      "Select the studio type (Audio/Video/VFX) and choose one or more sub-categories. This determines which equipment templates and pricing models are auto-populated.",
+    tip: "You can select multiple sub-categories. For example, an Audio studio can offer both Voice & Dialogue and Sound Design.",
+  },
+  {
+    id: "details",
+    label: "Studio Details",
+    icon: Building2,
+    description:
+      "Enter the studio name, location, state, description, feature tags, response time, and year established. This info appears on the public listing.",
+    tip: "Add specific feature tags (e.g., 'Dolby Atmos', '4K HDR') — these help clients find your studio in search.",
+  },
+  {
+    id: "gallery",
+    label: "Gallery",
+    icon: ImageIcon,
+    description:
+      "Upload photos of your studio space. High-quality images significantly improve booking rates. Show the control room, recording space, equipment, and client areas.",
+    tip: "Use landscape photos (16:9 ratio). The first image becomes the listing hero image.",
+  },
+  {
+    id: "integrations",
+    label: "Integrations",
+    icon: Puzzle,
+    description:
+      "Select the technical capabilities and integration tags for your studio. These are auto-suggested based on your selected type and sub-categories.",
+    tip: "These tags help clients understand what workflows your studio supports.",
+  },
+  {
+    id: "layout",
+    label: "Layout & Equipment",
+    icon: LayoutDashboard,
+    description:
+      "Define the physical layout (rooms, dimensions, specs), workstations, and detailed equipment sections. Equipment sections are auto-populated based on your selected sub-categories.",
+    tip: "Each sub-category generates equipment sections (Room Acoustics, DAW, Microphones, etc.). You can add/remove fields and sections.",
+  },
+  {
+    id: "pricing",
+    label: "Payment & Services",
+    icon: CreditCard,
+    description:
+      "Configure pricing for each service. Options include Hourly Rate, Daily Rate (with shift duration pills: 8/12/24hrs or custom), Volume Discounts, and Full Package pricing. Mix & Mastering has per-format rate cards.",
+    tip: "The 'Daily Rate' card lets you pick a shift duration (8hrs, 12hrs, 24hrs, or custom). For Mix & Mastering, each format (5.1, 7.1, Atmos) gets its own pricing card.",
+  },
+  {
+    id: "policies",
+    label: "Studio Policies",
+    icon: ShieldCheck,
+    description:
+      "Set cancellation, overtime, equipment liability, food & beverage, and confidentiality policies. Default policies are pre-filled and can be customized.",
+    tip: "Policies are shown to clients before booking. Clear policies reduce disputes.",
+  },
+];

@@ -229,3 +229,39 @@ export interface PolicyItem {
   details: string;
   isEditing: boolean;
 }
+
+export interface FullSuiteConfig {
+  // Audio
+  dubbing?: {
+    enabled: boolean;
+    includedHours: string;
+    includedDays: string;
+    price: string;
+  };
+  songRecording?: { enabled: boolean; songCount: string; price: string };
+  soundDesign?: { enabled: boolean; maxMinutes: string; price: string };
+  mixMaster?: {
+    enabled: boolean;
+    formats: {
+      id: string;
+      label: string;
+      enabled: boolean;
+      maxMinutes: string;
+      price: string;
+      isCustom?: boolean;
+    }[];
+  };
+  // Video
+  offlineEditing?: { enabled: boolean; totalHours: string; price: string };
+  diColorGrading?: { enabled: boolean; totalMinutes: string; price: string };
+}
+
+export interface DeliverableItem {
+  id: string;
+  heading: string;
+  description: string;
+  price: string;
+  isEditing: boolean;
+}
+
+export type CategoryKey = "Audio" | "Video";

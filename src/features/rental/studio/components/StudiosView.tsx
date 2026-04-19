@@ -5,13 +5,21 @@ import { useStudiosListAgency } from "../api/queries";
 import { initialStudios, placeholderImages } from "../config/addStudio";
 import { Studio, StudioType } from "../types/addStudio";
 import { AddStudioPanel } from "./addStudio/AddStudioPanel";
+import { StudioResearchPanel } from "./addStudio/StudioResearchPanel";
 
 interface StudiosViewProps {
   panelOpen: boolean;
   setPanelOpen: (open: boolean) => void;
+  researchOpen: boolean;
+  setResearchOpen: (open: boolean) => void;
 }
 
-export const StudiosView = ({ panelOpen, setPanelOpen }: StudiosViewProps) => {
+export const StudiosView = ({
+  panelOpen,
+  setPanelOpen,
+  researchOpen,
+  setResearchOpen,
+}: StudiosViewProps) => {
   const [studios, setStudios] = useState<Studio[]>(initialStudios);
   const { data, isLoading, isError } = useStudiosListAgency();
 
@@ -51,6 +59,10 @@ export const StudiosView = ({ panelOpen, setPanelOpen }: StudiosViewProps) => {
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
         onSave={handlePanelSave}
+      />
+      <StudioResearchPanel
+        open={researchOpen}
+        onClose={() => setResearchOpen(false)}
       />
     </div>
   );

@@ -5,7 +5,6 @@ import { InventoryHeaderCard } from "@/features/rental/studio/components/Invento
 import { RentalSidebar } from "@/components/workspace/layout/rental/RentalSidebar";
 import { useState } from "react";
 import { StudiosView } from "@/features/rental/studio/components/StudiosView";
-import { AddStudioPanel } from "@/features/rental/studio/components/addStudio/AddStudioPanel";
 
 export default function RentalPage() {
   const [activePage, setActivePage] = useState("inventory-studios");
@@ -19,14 +18,7 @@ export default function RentalPage() {
       return false;
     }
   });
-  const [panelOpen, setPanelOpen] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem("studioPanelOpen");
-      return saved === "true";
-    } catch (e) {
-      return false;
-    }
-  });
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const counts = {
     all: 10,
@@ -50,7 +42,12 @@ export default function RentalPage() {
           viewMode={viewMode}
           setViewMode={setViewMode}
         />
-        <StudiosView panelOpen={panelOpen} setPanelOpen={setPanelOpen} />
+        <StudiosView
+          panelOpen={panelOpen}
+          setPanelOpen={setPanelOpen}
+          researchOpen={researchOpen}
+          setResearchOpen={setResearchOpen}
+        />
       </div>
     </RentalSidebar>
   );
