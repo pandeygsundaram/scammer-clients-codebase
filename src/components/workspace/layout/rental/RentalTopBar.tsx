@@ -1,10 +1,16 @@
-import React from "react";
+"use client";
+
+import React, { useEffect } from "react";
 import { Search, Bell, ChevronRight, HelpCircle, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   pageLabels,
   pageParents,
 } from "@/features/rental/studio/config/rental";
+import { useResolvedUser } from "@/hooks/useResolvedUser";
+import { auth } from "@/lib/auth/authConfig";
+import { useUserStore } from "@/store/useUserStore";
+import { getUserInfo } from "@/lib/utils/getUserInfo";
 
 interface TopBarProps {
   activePage: string;
@@ -12,7 +18,7 @@ interface TopBarProps {
   isMobile?: boolean;
 }
 
-export function RENTALTopBar({
+export function RentalTopBar({
   activePage,
   onHamburgerClick,
   isMobile,
@@ -24,6 +30,9 @@ export function RENTALTopBar({
   const pageLabel = pageLabels[activePage] || "Dashboard";
   const parentLabel = pageParents[activePage];
   const notificationCount = 3;
+  const info = getUserInfo();
+
+  console.log(info, "USER INFO IN TOPBAR");
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
