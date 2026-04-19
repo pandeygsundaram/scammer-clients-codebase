@@ -17,10 +17,12 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, UserRound } from "lucide-react";
 import DateRangePicker from "@/components/ui/DateRangePicker";
 import DatePicker2 from "@/components/ui/DateRangePicker2";
 import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
+import { Separator } from "@radix-ui/react-select";
+import { cn } from "@/lib/utils";
 
 interface BasicInfoSectionProps {
   userType?: string;
@@ -181,20 +183,19 @@ export function BasicInfoSection({
     handleChange("screen_name", formData.user.full_name.slice(0, 18));
   }, [syncStageWithFullName, formData.user.full_name]);
 
-  return (
-    <ProfileSectionCard title="Basic Information">
-      <div className="grid grid-cols-2 md:grid-cols-2 mt-6 gap-6">
+  return <ProfileSectionCard title="Basic Information" icon={UserRound}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 mt-2">
         {/* Full Name */}
         <TextField
           label="Legal / Full Name"
           required
-          placeholder="Full legal name"
+          placeholder="e.g. John Doe"
           value={formData.user.full_name}
           onChange={(e) => handleUserChange("full_name", e.target.value)}
         />
 
-        <div className="space-y-2 relative">
-          <label className="flex absolute right-0 top-0.5 items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
+        <div className="space-y-1.5 relative">
+          <label className="flex absolute right-0 top-0.5 items-center gap-2 text-[10px] sm:text-xs text-zinc-500 hover:text-[#007FFF] transition-colors cursor-pointer select-none font-medium">
             <input
               type="checkbox"
               checked={syncStageWithFullName}
@@ -209,7 +210,7 @@ export function BasicInfoSection({
                   );
                 }
               }}
-              className="accent-[#007FFF]"
+              className="w-3.5 h-3.5 accent-[#007FFF] rounded-sm"
             />
             Same as full name
           </label>
@@ -222,15 +223,22 @@ export function BasicInfoSection({
             maxLength={18}
             disabled={syncStageWithFullName}
             onChange={(e) => handleChange("screen_name", e.target.value)}
+            helperText="Maximum 18 characters"
           />
         </div>
 
-        <TextField label="Department" value={departmentName} disabled />
+        <TextField
+          label="Department"
+          value={departmentName}
+          disabled
+          containerClassName="opacity-80"
+        />
 
         <TextField
           label="Primary Role Type"
           value={subDepartmentName}
           disabled
+          containerClassName="opacity-80"
         />
 
         {/* Gender */}
@@ -240,50 +248,44 @@ export function BasicInfoSection({
           options={genders}
           value={formData.user.gender}
           onValueChange={(value) => handleUserChange("gender", value)}
+          placeholder="Select Gender"
         />
 
-        <DatePicker2
-          value={formData.user.dob}
-          onChange={(value) => handleUserChange("dob", value)}
-          maxDate={new Date().toISOString().split("T")[0]}
-          placeholder="Date of Birth"
-        />
+        <div className="space-y-1.5">
+          <label className="text-sm font-semibold text-zinc-700 block">
+            Date of Birth <span className="text-red-500 font-bold">*</span>
+          </label>
+          <DatePicker2
+            value={formData.user.dob}
+            onChange={(value) => handleUserChange("dob", value)}
+            maxDate={new Date().toISOString().split("T")[0]}
+            placeholder="Select Date"
+          />
+        </div>
 
         {/* Playing Age Range */}
         {userType !== "crew" && (
-          <div className="col-span-1 md:col-span-1">
+          <div className="col-span-1">
             <div className="space-y-2">
               <label className="text-sm font-semibold text-zinc-700">
-                Playing Age Range <span className="text-red-500">*</span>
+                Playing Age Range <span className="text-red-500 font-bold">*</span>
               </label>
-              <div className="flex w-full items-center mt-1 gap-2">
+              <div className="flex w-full items-center gap-3">
                 <TextField
-                  label=""
                   placeholder="Min"
                   type="number"
-                  value={
-                    (formData as CastProfileFormData).playing_age_min || ""
-                  }
+                  value={(formData as CastProfileFormData).playing_age_min || ""}
                   onChange={(e) =>
-                    handleChange(
-                      "playing_age_min",
-                      parseInt(e.target.value) || 0,
-                    )
+                    handleChange("playing_age_min", parseInt(e.target.value) || 0)
                   }
                 />
-                <span className="text-zinc-400">-</span>
+                <span className="text-zinc-400 font-medium">to</span>
                 <TextField
-                  label=""
                   placeholder="Max"
                   type="number"
-                  value={
-                    (formData as CastProfileFormData).playing_age_max || ""
-                  }
+                  value={(formData as CastProfileFormData).playing_age_max || ""}
                   onChange={(e) =>
-                    handleChange(
-                      "playing_age_max",
-                      parseInt(e.target.value) || 0,
-                    )
+                    handleChange("playing_age_max", parseInt(e.target.value) || 0)
                   }
                 />
               </div>
@@ -298,41 +300,47 @@ export function BasicInfoSection({
             options={ethnicities}
             value={(formData as CastProfileFormData).ethnicity}
             onValueChange={(value) => handleChange("ethnicity", value)}
+            placeholder="Select Ethnicity"
           />
         )}
 
-        {/* Location */}
-        <div className="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <SelectField
-            label="State"
-            options={states}
-            required
-            value={formData.state}
-            onValueChange={(value) => handleChange("state", value)}
-          />
+        {/* Location - State, City, Pincode */}
+        <div className="col-span-1 sm:col-span-2 space-y-4">
+          <Separator className="my-2 bg-zinc-100" />
+          <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Permanent Location</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <SelectField
+              label="State"
+              options={states}
+              required
+              value={formData.state}
+              onValueChange={(value) => handleChange("state", value)}
+              placeholder="Select State"
+            />
 
-          <TextField
-            label="City"
-            required
-            placeholder="e.g. Mumbai"
-            value={formData.city}
-            onChange={(e) => handleChange("city", e.target.value)}
-          />
+            <TextField
+              label="City"
+              required
+              placeholder="e.g. Mumbai"
+              value={formData.city}
+              onChange={(e) => handleChange("city", e.target.value)}
+            />
 
-          <TextField
-            label="Pin Code"
-            placeholder="e.g. 400053"
-            required
-            value={formData.pincode}
-            onChange={(e) => handleChange("pincode", e.target.value)}
-          />
+            <TextField
+              label="Pin Code"
+              placeholder="e.g. 400053"
+              required
+              value={formData.pincode}
+              onChange={(e) => handleChange("pincode", e.target.value)}
+            />
+          </div>
         </div>
 
         {/* Bio */}
-        <div className="col-span-1 md:col-span-2">
+        <div className="col-span-1 sm:col-span-2 pt-4">
           <TextareaField
             label="Professional Bio / About Me"
-            placeholder="Describe your acting background, notable works, career highlights..."
+            placeholder="Describe your professional background, notable works, and career highlights..."
             value={formData.about_user}
             onChange={(e) => {
               const value = e.target.value;
@@ -341,13 +349,18 @@ export function BasicInfoSection({
               }
             }}
           />
-          <p className="mt-1 text-xs text-zinc-500 text-right">
-            Brief but descriptive • {formData.about_user?.length || 0} /{" "}
-            {MAX_CHARS} characters
-          </p>
+          <div className="flex justify-between items-center mt-2 px-1">
+            <p className="text-[10px] text-zinc-400 font-medium italic">
+              Brief but descriptive • Highlights your key strengths
+            </p>
+            <p className={cn(
+              "text-xs font-semibold transition-colors",
+              (formData.about_user?.length || 0) > MAX_CHARS * 0.9 ? "text-amber-500" : "text-zinc-400"
+            )}>
+              {formData.about_user?.length || 0} / {MAX_CHARS}
+            </p>
+          </div>
         </div>
       </div>
-    </ProfileSectionCard>
-  );
+    </ProfileSectionCard>;
 }
-

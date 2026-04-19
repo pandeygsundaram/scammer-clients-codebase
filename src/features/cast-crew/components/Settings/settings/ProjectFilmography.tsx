@@ -43,6 +43,7 @@ import { api } from "@/lib/api/client";
 import { projectSetupService } from "@/features/audition/lib";
 import Image from "next/image";
 
+
 interface Option {
   id: string;
   name: string;
@@ -63,18 +64,44 @@ export interface CrewProject {
   image?: string;
 }
 
-export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
+export function CrewProjects({
+  projects,
+  profileType,
+  setProjects,
+  fetchProjects,
+}: any) {
   const [projectTypes, setProjectTypes] = useState<Option[]>([]);
   const [roleCategories, setRoleCategories] = useState<Option[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [selectedDepartment, setSelectedDepartment] = useState<any>(null);
+
+  useEffect(() => {
+    fetchProjects();
+    loadProjectTypes();
+    loadRoleCategories();
+    loadDepartments(); // 👈 add this
+  }, []);
+
+  const loadDepartments = async () => {
+    try {
+      const res: any = await api.getWithParams("/department-list", {
+        paginate: false,
+      });
+
+      setDepartments(res.results || []);
+    } catch (err) {
+      console.error("Failed to load departments", err);
+    }
+  };
 
   const [filters, setFilters] = useState<{
-    status: string;
+    projectType: string;
     year: string;
   }>({
-    status: "all",
+    projectType: "all",
     year: "all",
   });
 
@@ -83,6 +110,8 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
     role: "",
     roleCategory: "",
     projectType: "",
+    position: "",
+    departments: "",
     month: "",
     year: "",
     productionHouse: "",
@@ -91,6 +120,18 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
     status: "development",
     file: null as File | null,
   });
+
+  const handleDepartmentChange = (value: string) => {
+    const dept = departments.find((d) => d.id === value);
+
+    setFormData((prev) => ({
+      ...prev,
+      department: value,
+      position: "", // reset subdepartment
+    }));
+
+    setSelectedDepartment(dept);
+  };
 
   useEffect(() => {
     fetchProjects();
@@ -116,6 +157,8 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
       role: "",
       roleCategory: "",
       projectType: "",
+      departments: "",
+      position: "",
       month: "",
       year: "",
       productionHouse: "",
@@ -136,7 +179,11 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
     fd.append("month", formData.month);
     fd.append("year", formData.year);
     fd.append("project_title", formData.title);
-    fd.append("role_category", formData.roleCategory);
+    if (profileType === "crew") {
+      fd.append("role_category", formData.position); // ✅ sub-department id only
+    } else {
+      fd.append("role_category", formData.roleCategory); // ✅ normal category
+    }
     fd.append("character_name", formData.role);
     fd.append("production", formData.productionHouse);
     fd.append("project_link", formData.platform);
@@ -183,6 +230,8 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
       role: p.role,
       roleCategory: p.roleCategory,
       projectType: p.projectType,
+      position: "",
+      departments: "",
       month: p.month,
       year: p.year,
       productionHouse: p.productionHouse,
@@ -201,19 +250,16 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
       p.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.productionHouse.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesStatus =
-      filters.status === "all" || p.status === filters.status;
-
+    const matchesProjectType =
+      filters.projectType === "all" || p.projectType === filters.projectType;
     const matchesYear = filters.year === "all" || p.year === filters.year;
 
-    return matchesSearch && matchesStatus && matchesYear;
+    return matchesSearch && matchesProjectType && matchesYear;
   });
 
   const availableYears = Array.from(
     new Set(projects.map((p: any) => p.year).filter(Boolean)),
   ).sort((a, b) => Number(b) - Number(a));
-
-  console.log("role fdjkjfdjk", filteredProjects);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-1 space-y-6">
@@ -259,28 +305,26 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                 <div className="p-3 space-y-3">
                   <div className="space-y-1.5">
                     <Label className="text-xs font-medium text-zinc-500">
-                      Status
+                      Project type
                     </Label>
                     <Select
-                      value={filters.status}
+                      value={filters.projectType}
                       onValueChange={(value) =>
-                        setFilters((prev) => ({ ...prev, status: value }))
+                        setFilters((prev) => ({ ...prev, projectType: value }))
                       }
                     >
                       <SelectTrigger className="h-8 w-full text-xs">
-                        <SelectValue placeholder="Select status" />
+                        <SelectValue placeholder="Select project type" />
                       </SelectTrigger>
+
                       <SelectContent>
-                        <SelectItem value="all">All Statuses</SelectItem>
-                        <SelectItem value="development">Development</SelectItem>
-                        <SelectItem value="pre-production">
-                          Pre-Production
-                        </SelectItem>
-                        <SelectItem value="production">Production</SelectItem>
-                        <SelectItem value="post-production">
-                          Post-Production
-                        </SelectItem>
-                        <SelectItem value="released">Released</SelectItem>
+                        <SelectItem value="all">All Types</SelectItem>
+
+                        {projectTypes.map((type) => (
+                          <SelectItem key={type.id} value={type.name}>
+                            {type.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -315,7 +359,7 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                     size="sm"
                     className="h-7 text-xs px-2 text-zinc-500 hover:text-zinc-900"
                     onClick={() => {
-                      setFilters({ status: "all", year: "all" });
+                      setFilters({ projectType: "all", year: "all" });
                       setSearchQuery("");
                     }}
                   >
@@ -466,28 +510,75 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
                     </div>{" "}
                     <div className="space-y-2">
                       {" "}
-                      <Label>Categories</Label>{" "}
-                      <Select
-                        value={formData.roleCategory}
-                        onValueChange={(value) =>
-                          setFormData({ ...formData, roleCategory: value })
-                        }
-                      >
-                        {" "}
-                        <SelectTrigger>
-                          {" "}
-                          <SelectValue placeholder="Select category" />{" "}
-                        </SelectTrigger>{" "}
-                        <SelectContent>
-                          {" "}
-                          {roleCategories.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>
-                              {" "}
-                              {cat.name}{" "}
-                            </SelectItem>
-                          ))}{" "}
-                        </SelectContent>{" "}
-                      </Select>{" "}
+                      {profileType === "crew" ? (
+                        <>
+                          {/* Department */}
+                          <div className="space-y-2">
+                            <Label>Department</Label>
+                            <Select
+                              value={formData.departments}
+                              onValueChange={handleDepartmentChange}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select department" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {departments.map((dept) => (
+                                  <SelectItem key={dept.id} value={dept.id}>
+                                    {dept.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {/* Sub Department (Position) */}
+                          <div className="space-y-2">
+                            <Label>Sub Department</Label>
+                            <Select
+                              value={formData.position}
+                              onValueChange={(value) =>
+                                setFormData({ ...formData, position: value })
+                              }
+                              disabled={!selectedDepartment}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select sub department" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {selectedDepartment?.sub_departments?.map(
+                                  (sub: any) => (
+                                    <SelectItem key={sub.id} value={sub.id}>
+                                      {sub.name}
+                                    </SelectItem>
+                                  ),
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="space-y-2">
+                          <Label>Categories</Label>
+                          <Select
+                            value={formData.roleCategory}
+                            onValueChange={(value) =>
+                              setFormData({ ...formData, roleCategory: value })
+                            }
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {roleCategories.map((cat) => (
+                                <SelectItem key={cat.id} value={cat.id}>
+                                  {cat.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
                     </div>{" "}
                   </div>{" "}
                   <div className="grid grid-cols-2 gap-4">
@@ -594,11 +685,11 @@ export function CrewProjects({ projects, setProjects, fetchProjects }: any) {
         {/* LIST */}
         <CardContent className="flex items-center justify-center">
           {filteredProjects.length > 0 ? (
-            <div className="flex flex-col gap-4 mt-6">
+            <div className="flex flex-col gap-4 mt-6 w-full">
               {filteredProjects.map((p: any) => (
                 <div
                   key={p.id}
-                  className="group flex items-center p-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm hover:shadow-md transition-all"
+                  className="group flex w-full border items-center p-2.5 bg-white border-zinc-200 rounded-xl shadow-sm hover:shadow-md transition-all"
                 >
                   {/* DATE */}
                   {/* <div className="flex flex-col min-w-[80px] pr-6 border-r border-zinc-100"> */}

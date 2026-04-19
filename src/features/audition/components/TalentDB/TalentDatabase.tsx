@@ -7,18 +7,18 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "../ui/card";
-import { Input } from "../ui/input";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
+} from "@/components/ui/select";
 import {
   Search,
   Filter,
@@ -50,20 +50,20 @@ import {
   UserPlus,
   Database,
 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from "../ui/sheet";
+} from "@/components/ui/sheet";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "../ui/accordion";
+} from "@/components/ui/accordion";
 import {
   Dialog,
   DialogContent,
@@ -71,22 +71,22 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "../ui/dialog";
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
-import { Label } from "../ui/label";
-import { Textarea } from "../ui/textarea";
+} from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { api } from "@/lib/api/client";
 import TalentProfile from "./TalentProfile";
 import GridCard from "./GridCard";
 import ListCard from "./ListCard";
-import { useGetTalentsQuery } from "../../lib/api/queries";
-import { useIntersection } from "../../lib/hooks";
+import { useGetTalentsQuery } from "@/features/audition/lib/api/queries";
+import { useIntersection } from "@/hooks/audition";
 
 type SubDepartment = {
   id: string;
@@ -102,20 +102,32 @@ type Department = {
   sub_departments: SubDepartment[];
 };
 
-export default function TalentDatabase() {
-  const [talents, setTalents] = useState<any[]>([]);
+import { TalentHeader } from "./sections/TalentHeader";
+import { TalentFilters } from "./sections/TalentFilters";
+
+export default function TalentDatabase({
+  initialTalents,
+  initialDepartments,
+}: {
+  initialTalents?: any[];
+  initialDepartments?: Department[];
+}) {
+  const [talents, setTalents] = useState<any[]>(initialTalents || []);
 
   async function fetchDepartments(): Promise<Department[]> {
     const res: any = await api.get("/department");
-    return res;
+    // Handle different API response structures (direct array, results wrapper, or data.results wrapper)
+    if (Array.isArray(res)) return res;
+    if (res?.data?.results) return res.data.results;
+    if (res?.results) return res.results;
+    return [];
   }
 
   // Search
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("All");
-  // const [selectedCity, setSelectedCity] = useState("All");
 
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [departments, setDepartments] = useState<Department[]>(initialDepartments || []);
   const [isDeptLoading, setIsDeptLoading] = useState(false);
 
   const [filterDepartment, setFilterDepartment] = useState<string>("all");
@@ -127,6 +139,7 @@ export default function TalentDatabase() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
+    if (initialDepartments) return;
     let mounted = true;
     setIsDeptLoading(true);
 
@@ -140,7 +153,7 @@ export default function TalentDatabase() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialDepartments]);
 
   useEffect(() => {
     setFilterSubcategory("");
@@ -150,6 +163,7 @@ export default function TalentDatabase() {
   const [selectedTalent, setSelectedTalent] = useState<any>(null);
 
   const [showContactedOnly, setShowContactedOnly] = useState(() => {
+    if (typeof window === "undefined") return false;
     const session = sessionStorage.getItem("filmcast_showContactedOnly");
     const local = localStorage.getItem("filmcast_showContactedOnly");
     return (session || local) === "true";
@@ -166,6 +180,7 @@ export default function TalentDatabase() {
 
   // Track contacted talents with enhanced persistence
   const [contactedIds, setContactedIds] = useState<number[]>(() => {
+    if (typeof window === "undefined") return [];
     const session = sessionStorage.getItem("filmcast_contactedIds");
     const local = localStorage.getItem("filmcast_contactedIds");
     const saved = session || local;
@@ -303,10 +318,12 @@ export default function TalentDatabase() {
       };
     }>
   >(() => {
-    const session = sessionStorage.getItem("filmcast_messages");
-    const local = localStorage.getItem("filmcast_messages");
-    const saved = session || local;
-    if (saved) return JSON.parse(saved);
+    if (typeof window !== "undefined") {
+      const session = sessionStorage.getItem("filmcast_messages");
+      const local = localStorage.getItem("filmcast_messages");
+      const saved = session || local;
+      if (saved) return JSON.parse(saved);
+    }
 
     // Demo message with map link for testing
     return [
@@ -657,200 +674,27 @@ export default function TalentDatabase() {
   return (
     <div className="space-y-6 w-full min-w-0 overflow-x-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between border border-zinc-200 shadow-sm rounded-xl p-4 bg-linear-to-br from-white to-zinc-50/30">
-        <div>
-          <h2 className="text-2xl font-semibold text-zinc-900">
-            Talent Database
-          </h2>
-          <p className="text-sm text-zinc-500 mt-0.5">
-            Browse and manage all cast and crew profiles
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            onClick={() => setIsAddTalentOpen(true)}
-            className="h-11 px-5 bg-[#007FFF] hover:bg-[#0066CC]"
-          >
-            <UserPlus className="w-4 h-4 mr-2" />
-            Add New Talent
-          </Button>
-        </div>
-      </div>
+      <TalentHeader onAddTalent={() => setIsAddTalentOpen(true)} />
 
       {/* Search and Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="space-y-4">
-            {/* Active Chats Filter Badge */}
-            {showContactedOnly && (
-              <div className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap border border-green-200">
-                <CheckCircle2 className="w-4 h-4" />
-                Filtering Active Chats
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-5 w-5 p-0 hover:bg-green-200 rounded-full ml-1"
-                  onClick={() => setShowContactedOnly(false)}
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            )}
-
-            {/* First Row: Search, Cast Filter, Active Chats, Grid/List */}
-            <div className="flex flex-wrap gap-3 items-center">
-              <div className="flex-1 relative min-w-0">
-                <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                {/* <Input
-                  placeholder="Search by name or skills..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 h-10"
-                /> */}
-                <Input
-                  placeholder="Search by name, city, location..."
-                  value={searchQuery}
-                  className="pl-8"
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <Select value={filterType} onValueChange={setFilterType}>
-                <SelectTrigger className="w-[150px] h-10">
-                  <SelectValue placeholder="Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  <SelectItem value="Cast">Cast</SelectItem>
-                  <SelectItem value="Crew">Crew</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Button
-                variant={showContactedOnly ? "default" : "outline"}
-                onClick={() => setShowContactedOnly(!showContactedOnly)}
-                className={
-                  showContactedOnly
-                    ? "bg-green-700 hover:bg-green-800 text-white border-transparent h-10"
-                    : "text-muted-foreground h-10"
-                }
-              >
-                <MessageSquare className="w-4 h-4 mr-2" />
-                Active Chats
-                {contactedIds.length > 0 && (
-                  <Badge
-                    variant="secondary"
-                    className="ml-2 h-5 px-1.5 bg-white/20 text-current"
-                  >
-                    {contactedIds.length}
-                  </Badge>
-                )}
-              </Button>
-
-              <Tabs
-                value={viewMode}
-                onValueChange={(v) => setViewMode(v as "grid" | "list")}
-              >
-                <TabsList className="h-10">
-                  <TabsTrigger value="grid" className="gap-2">
-                    <LayoutGrid className="w-4 h-4" />
-                    Grid
-                  </TabsTrigger>
-                  <TabsTrigger value="list" className="gap-2">
-                    <List className="w-4 h-4" />
-                    List
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-
-            {/* Second Row: Department Filter Buttons (API driven) */}
-            <div className="flex gap-2 items-center overflow-x-auto pb-2 w-full min-w-0">
-              <div className="flex items-center gap-2 pr-4 border-r border-zinc-300 shrink-0">
-                <span className="font-bold text-zinc-900 leading-none text-[20px]" suppressHydrationWarning>
-                  {filteredTalents.length.toLocaleString('en-IN')}
-                </span>
-                <span className="text-sm text-zinc-500 whitespace-nowrap">
-                  talents
-                </span>
-              </div>
-
-              <span className="text-sm text-zinc-600 font-medium whitespace-nowrap shrink-0">
-                Departments:
-              </span>
-
-              <Button
-                variant={filterDepartment === "all" ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilterDepartment("all")}
-                className={
-                  filterDepartment === "all"
-                    ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0"
-                    : "h-8 whitespace-nowrap shrink-0"
-                }
-              >
-                All
-              </Button>
-
-              {isDeptLoading && (
-                <span className="text-xs text-zinc-500 ml-2 shrink-0">
-                  Loading…
-                </span>
-              )}
-
-              <div className="overflow-x-auto flex items-center gap-2 min-w-0">
-                {departments.map((dept) => (
-                  <Button
-                    key={dept.id}
-                    variant={
-                      filterDepartment === dept.id ? "default" : "outline"
-                    }
-                    size="sm"
-                    onClick={() => setFilterDepartment(dept.id)}
-                    className={
-                      filterDepartment === dept.id
-                        ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0"
-                        : "h-8 whitespace-nowrap shrink-0"
-                    }
-                  >
-                    {dept.name}
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            {/* Third Row: Sub-department Filters */}
-            {filterDepartment !== "all" && (
-              <div className="flex gap-2 items-center pb-3 pt-3 border-t border-zinc-200 bg-linear-to-r from-zinc-50/50 to-transparent px-1">
-                <span className="text-xs text-zinc-500 font-semibold mr-2 whitespace-nowrap tracking-wide uppercase">
-                  Roles:
-                </span>
-
-                <div className="flex gap-3 items-center overflow-x-auto">
-                  {departments
-                    .find((d) => d.id === filterDepartment)
-                    ?.sub_departments.map((sub) => (
-                      <Button
-                        key={sub.id}
-                        variant={
-                          filterSubcategory === sub.id ? "default" : "outline"
-                        }
-                        size="sm"
-                        onClick={() => setFilterSubcategory(sub.id)}
-                        className={
-                          filterSubcategory === sub.id
-                            ? "bg-linear-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 h-8 text-xs whitespace-nowrap shadow-sm font-medium border-0"
-                            : "h-8 text-xs whitespace-nowrap hover:bg-zinc-100 hover:border-emerald-300 border-zinc-200"
-                        }
-                      >
-                        {sub.name}
-                      </Button>
-                    ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <TalentFilters
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        filterType={filterType}
+        setFilterType={setFilterType}
+        showContactedOnly={showContactedOnly}
+        setShowContactedOnly={setShowContactedOnly}
+        contactedIdsCount={contactedIds.length}
+        viewMode={viewMode}
+        setViewMode={(v) => setViewMode(v as "grid" | "list")}
+        filterDepartment={filterDepartment}
+        setFilterDepartment={setFilterDepartment}
+        departments={departments}
+        isDeptLoading={isDeptLoading}
+        totalCounts={filteredTalents.length}
+        filterSubcategory={filterSubcategory}
+        setFilterSubcategory={setFilterSubcategory}
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">

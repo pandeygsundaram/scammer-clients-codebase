@@ -2,9 +2,9 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { ServiceCategory } from '../types/service';
 import Image, { StaticImageData } from 'next/image';
-import reputationImg from '@/public/assets/presence/category-reputation.jpg';
-import seoImg from '@/public/assets/presence/category-seo.jpg';
-import profilesImg from '@/public/assets/presence/category-profiles.jpg';
+import reputationImg from '../../../../../../public/assets/presence/category-reputation.jpg';
+import seoImg from '../../../../../../public/assets/presence/category-seo.jpg';
+import profilesImg from '../../../../../../public/assets/presence/category-profiles.jpg';
 
 interface CategoryTabsProps {
   activeCategory: ServiceCategory;

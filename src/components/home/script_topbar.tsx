@@ -7,6 +7,7 @@ import { useState, useRef, useEffect } from "react";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 interface TopbarProps {
   name?: string;
@@ -44,6 +45,7 @@ export default function ScriptTopbar({
   const { name: displayName } = useResolvedUser(name);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
+  const { selectedMovie } = useAuditionStore();
 
   const searchParams = useSearchParams();
 
@@ -88,8 +90,8 @@ export default function ScriptTopbar({
     <header className="flex justify-between items-center px-6 h-[70px] bg-white">
       {/* LEFT */}
       <div className="flex items-center gap-3 px-3 h-10 rounded-lg">
-        <div className="text-black font-semibold">
-          {projectName || "Untitled Script"}
+        <div className="text-black font-semibold  tracking-wider text-base">
+          {(mode === "audition" && selectedMovie?.title) || projectName || "Untitled Script"}
         </div>
 
         <div className="h-6 w-px bg-gray-200" />
@@ -124,42 +126,42 @@ export default function ScriptTopbar({
           {mode === "audition" && (
             <>
               <Tab
-                label="Dashboard"
+                label="Overview"
                 active={activeAuditionTab === "dashboard"}
                 onClick={() => router.push("/audition")}
               />
 
               <Tab
-                label="Create Audition"
+                label="Create"
                 active={activeAuditionTab === "create"}
                 onClick={() => setAuditionTab("create")}
               />
               <Tab
-                label="Project Setup"
+                label="Setup"
                 active={activeAuditionTab === "projectsetup"}
                 onClick={() => setAuditionTab("projectsetup")}
               />
 
               <Tab
-                label="All Auditions"
+                label="Auditions"
                 active={activeAuditionTab === "all"}
                 onClick={() => setAuditionTab("all")}
               />
 
               <Tab
-                label="Audition Pipeline"
+                label="Pipeline"
                 active={activeAuditionTab === "pipeline"}
                 onClick={() => setAuditionTab("pipeline")}
               />
 
               <Tab
-                label="Talent Database"
+                label="Talent"
                 active={activeAuditionTab === "talent"}
                 onClick={() => setAuditionTab("talent")}
               />
 
               <Tab
-                label="Collaboration"
+                label="Collab"
                 active={activeAuditionTab === "collaboration"}
                 onClick={() => setAuditionTab("collaboration")}
               />

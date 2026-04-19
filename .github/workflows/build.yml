@@ -3,7 +3,7 @@ name: Build and Push Screenplay Assistant
 on:
   push:
     branches:
-      - django-version
+      - production-version
 
 env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}

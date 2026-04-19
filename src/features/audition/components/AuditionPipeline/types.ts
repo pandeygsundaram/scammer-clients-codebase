@@ -1,4 +1,4 @@
-import type { ApplicationListingItem } from "../../lib/api/queries";
+import type { ApplicationListingItem } from "@/features/audition/lib/api/queries";
 
 /** Normalized application shape for UI (handles API snake_case or camelCase) */
 export interface PipelineApplication {

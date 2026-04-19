@@ -2,7 +2,7 @@
 'use client';
 
 import { GitCompare, X } from 'lucide-react';
-import { useRadioStore } from '../store/useRadioStore';
+import { useRadioStore } from "@/store/useRadioStore";
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 

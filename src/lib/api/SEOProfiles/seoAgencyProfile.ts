@@ -1,5 +1,5 @@
 // lib/api/SEOProfiles/seoAgencyProfile.ts
-import apiClient from "../api-client";
+import apiClient from "@/lib/api-client";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

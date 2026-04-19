@@ -8,33 +8,33 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "../ui/dialog";
-import { Label } from "../ui/label";
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
-import { Input } from "../ui/input";
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/client";
-import { Textarea } from "../ui/textarea";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "../ui/accordion";
+} from "@/components/ui/accordion";
 import { MapPin, Paperclip, Send } from "lucide-react";
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 import {
   AUDITION_FORMAT_CHOICES,
   CHARACTER_TYPE_CHOICES,
   DIALOGUE_AMOUNT_CHOICES,
 } from "../CreateAudition/CreateAudition";
-import { handleForm } from "../../lib/hooks";
-import { Separator } from "../ui/separator";
+import { handleForm } from "@/hooks/audition";
+import { Separator } from "@/components/ui/separator";
 import { useAuditionStore } from "@/store/useAuditionStore";
 
 interface SendOfferPayload {
@@ -197,6 +197,9 @@ export default function OfferLeeter({
   async function sendOffer() {
     const id = selectedTalent.user.id;
     const res = await handleForm(contactForm, id, selectedMovie);
+    if (res.status_code === 200) toast.success(res.message);
+    else toast.error(res.message);
+    setIsContactOpen((pre: boolean) => !pre);
   }
 
   return (

@@ -2,7 +2,7 @@
 
 import {
   AlertTriangle,
-  Badge,
+  // Badge,
   Briefcase,
   Calendar,
   Check,
@@ -45,7 +45,7 @@ import {
 
 // Interest Card Component
 export const InterestCard = ({
-  interest,
+  interest: rawInterest,
   onViewDetails,
   onDismiss,
 }: {
@@ -53,13 +53,18 @@ export const InterestCard = ({
   onViewDetails?: (interest: any) => void;
   onDismiss?: (id: string) => void;
 }) => {
+  const interest = normalizeInterest(rawInterest);
+  const [updateOfferStatus, { isLoading: isSubmitting }] =
+    useUpdateOfferStatusMutation();
   const [showRoleDesc, setShowRoleDesc] = useState(false);
   const [showInDepthRole, setShowInDepthRole] = useState(false);
   const [showAuditionDetails, setShowAuditionDetails] = useState(false);
   const [showResponsePanel, setShowResponsePanel] = useState(false);
 
   // Accept Rate Tab State
-  const [acceptAvailability, setAcceptAvailability] = useState("available");
+  const [acceptAvailability, setAcceptAvailability] = useState(
+    "fully_available_for_date",
+  );
   const [acceptMessage, setAcceptMessage] = useState("");
   const [acceptAttachmentLink, setAcceptAttachmentLink] = useState("");
 
@@ -68,9 +73,11 @@ export const InterestCard = ({
   const [counterRateType, setCounterRateType] = useState("perday");
   const [counterAvailability, setCounterAvailability] = useState("available");
   const [customRequirement, setCustomRequirement] = useState("");
-  const [selectedRequirements, setSelectedRequirements] = useState<string[]>(
+  const [selectedPersonalStaff, setSelectedPersonalStaff] = useState<string[]>(
     [],
   );
+  const [selectedLogistics, setSelectedLogistics] = useState<string[]>([]);
+  const [paymentOptions, setPaymentOptions] = useState<any[]>([]);
   const [counterMessage, setCounterMessage] = useState("");
   const [counterAttachmentLink, setCounterAttachmentLink] = useState("");
 
@@ -94,39 +101,124 @@ export const InterestCard = ({
   ];
 
   // Toggle requirement selection
-  const toggleRequirement = (requirement: string) => {
-    setSelectedRequirements((prev) =>
-      prev.includes(requirement)
-        ? prev.filter((r) => r !== requirement)
-        : [...prev, requirement],
+  const togglePersonalStaff = (item: string) => {
+    setSelectedPersonalStaff((prev) =>
+      prev.includes(item) ? prev.filter((r) => r !== item) : [...prev, item],
     );
   };
 
-  // Add custom requirement
+  const toggleLogistics = (item: string) => {
+    setSelectedLogistics((prev) =>
+      prev.includes(item) ? prev.filter((r) => r !== item) : [...prev, item],
+    );
+  };
+
+  // Add custom requirement (goes to personal staff by default)
   const addCustomRequirement = () => {
+    const trimmed = customRequirement.trim();
     if (
-      customRequirement.trim() &&
-      !selectedRequirements.includes(customRequirement.trim())
+      trimmed &&
+      !selectedPersonalStaff.includes(trimmed) &&
+      !selectedLogistics.includes(trimmed)
     ) {
-      setSelectedRequirements((prev) => [...prev, customRequirement.trim()]);
+      setSelectedPersonalStaff((prev) => [...prev, trimmed]);
       setCustomRequirement("");
     }
   };
 
   // Generate AI message for Accept tab
-  const generateAcceptAIMessage = () => {
-    const aiMessage = `Thank you for this wonderful opportunity to work on ${interest.title}. I'm excited to accept the offered rate of ${interest.pay} for the role of ${interest.role}. I'm fully available for the shoot dates ${interest.duration} and look forward to contributing to this ${interest.type} production. Please let me know the next steps.`;
-    setAcceptMessage(aiMessage);
-  };
+  // const generateAcceptAIMessage = () => {
+  //   const aiMessage = `Thank you for this wonderful opportunity to work on ${interest.production}. I'm excited to accept the offered rate of ${interest.pay} for the role of ${interest.role}. I'm fully available for the shoot dates ${interest.duration} and look forward to contributing to this ${interest.type} production. Please let me know the next steps.`;
+  //   setAcceptMessage(aiMessage);
+  // };
+
+  useEffect(() => {
+    const fetchAllPaymentCategories = async () => {
+      try {
+        const res: any = await api.get(
+          `/audition-projects/payment-master/?category=payment_basis`,
+        );
+
+        setPaymentOptions(res.results);
+        console.log("PAYMENT OPTIONS", res.results);
+      } catch (err) {
+        console.error("Failed to load payment master categories", err);
+      }
+    };
+
+    fetchAllPaymentCategories();
+  }, []);
 
   // Generate AI message for Counter tab
   const generateCounterAIMessage = () => {
+    const allRequirements = [...selectedPersonalStaff, ...selectedLogistics];
     const requirementsText =
-      selectedRequirements.length > 0
-        ? ` Additionally, I would require: ${selectedRequirements.join(", ")}.`
+      allRequirements.length > 0
+        ? ` Additionally, I would require: ${allRequirements.join(", ")}.`
         : "";
-    const aiMessage = `Thank you for considering me for the role of ${interest.role} in ${interest.title}. After careful consideration of my experience and the project requirements, I would like to propose a counter offer of ₹${counterAmount || "[amount]"} ${counterRateType === "perday" ? "per day" : counterRateType === "perweek" ? "per week" : counterRateType === "permonth" ? "per month" : "for the total project"}.${requirementsText} I'm very excited about this opportunity and look forward to discussing this further.`;
+    const aiMessage = `Thank you for considering me for the role of ${interest.role} in ${interest.production}. After careful consideration of my experience and the project requirements, I would like to propose a counter offer of ₹${counterAmount || "[amount]"} ${counterRateType === "perday" ? "per day" : counterRateType === "perweek" ? "per week" : counterRateType === "permonth" ? "per month" : "for the total project"}.${requirementsText} I'm very excited about this opportunity and look forward to discussing this further.`;
     setCounterMessage(aiMessage);
+  };
+
+  const handleAcceptOffer = async () => {
+    try {
+      const formData = new FormData();
+      formData.append("status", "accepted");
+      if (acceptAvailability)
+        formData.append("available_status", acceptAvailability);
+      // if (acceptMessage) formData.append("message", acceptMessage);
+      // if (acceptAttachmentLink) formData.append("link", acceptAttachmentLink);
+      await updateOfferStatus({ id: interest.id, formData }).unwrap();
+      setShowResponsePanel(false);
+    } catch (err) {
+      console.error("Accept failed", err);
+    }
+  };
+
+  const handleCounterOffer = async () => {
+    try {
+      const formData = new FormData();
+      formData.append("status", "counter_offer");
+      formData.append("counter_offer[rate_per]", counterRateType);
+      formData.append("counter_offer[total_amount]", counterAmount);
+
+      const additionalRequirements: Record<string, string[]> = {};
+      if (selectedPersonalStaff.length > 0)
+        additionalRequirements["personal_staff"] = selectedPersonalStaff;
+      if (selectedLogistics.length > 0)
+        additionalRequirements["logistics"] = selectedLogistics;
+      if (Object.keys(additionalRequirements).length > 0)
+        formData.append(
+          "counter_offer[additional_requirements]",
+          JSON.stringify(additionalRequirements),
+        );
+
+      if (counterMessage)
+        formData.append("counter_offer[message]", counterMessage);
+      if (counterAttachmentLink)
+        formData.append("counter_offer[link]", counterAttachmentLink);
+      await updateOfferStatus({ id: interest.id, formData }).unwrap();
+      setShowResponsePanel(false);
+    } catch (err) {
+      console.error("Counter offer failed", err);
+    }
+  };
+
+  // Reject state
+  const [rejectReasonTitle, setRejectReasonTitle] = useState("");
+  const [rejectReason, setRejectReason] = useState("");
+
+  const handleRejectOffer = async () => {
+    try {
+      const formData = new FormData();
+      formData.append("status", "rejected");
+      if (rejectReasonTitle) formData.append("reason_title", rejectReasonTitle);
+      if (rejectReason) formData.append("reason", rejectReason);
+      await updateOfferStatus({ id: interest.id, formData }).unwrap();
+      onDismiss?.(interest.id);
+    } catch (err) {
+      console.error("Reject failed", err);
+    }
   };
 
   return (
@@ -134,7 +226,7 @@ export const InterestCard = ({
       className={`border rounded-[24px] shadow-sm overflow-hidden transition-all hover:shadow-md group ${
         interest.status === "new"
           ? "border-zinc-300 bg-zinc-50"
-          : "border-zinc-200 bg-white"
+          : "border-zinc-200 bg-zinc-50"
       }`}
     >
       <div className="p-6">
@@ -199,18 +291,16 @@ export const InterestCard = ({
                     <div className="font-bold text-zinc-900">
                       {interest.role}
                     </div>
-                    <Badge className="bg-zinc-100 text-zinc-600 text-[10px] px-2 py-0.5 rounded border border-zinc-200">
+                    <div className="bg-white text-zinc-600 text-[10px] px-2 py-0.5 rounded border border-zinc-200">
                       {interest.roleType}
-                    </Badge>
+                    </div>
                   </div>
                 </div>
                 <div>
                   <div className="text-[10px] uppercase font-bold text-zinc-400 mb-1">
                     Production Type
                   </div>
-                  <div className="font-bold text-zinc-900">
-                    {interest.productionType}
-                  </div>
+                  <div className="font-bold text-zinc-900">{interest.type}</div>
                 </div>
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5">
@@ -234,7 +324,7 @@ export const InterestCard = ({
                       Address
                     </div>
                     <div className="font-bold text-zinc-900 text-base leading-tight mb-0.5">
-                      {interest.location.split(",")[0].trim()}
+                      {/* {interest.location.split(",")[0].trim()} */}
                     </div>
                     <div className="text-zinc-500 text-sm mb-2">
                       {interest.location.split(",").slice(1).join(",").trim()}
@@ -284,10 +374,10 @@ export const InterestCard = ({
                   </div>
                   <div>
                     <div className="text-[10px] uppercase font-bold text-zinc-400">
-                      Audition Date
+                      Audition Format
                     </div>
                     <div className="font-bold text-zinc-700 text-sm">
-                      5 Feb 2026
+                      {interest.auditionFormat}
                     </div>
                   </div>
                 </div>
@@ -300,7 +390,7 @@ export const InterestCard = ({
                       Respond By
                     </div>
                     <div className="font-bold text-red-500 text-sm">
-                      3 Feb 2026
+                      {interest.responseDeadline}
                     </div>
                   </div>
                 </div>
@@ -331,156 +421,131 @@ export const InterestCard = ({
                       Role Description
                     </div>
                     <p className="text-zinc-900 leading-relaxed text-[14px]">
-                      Aarav Malhotra is a 28-year-old ambitious lawyer
-                      navigating the complexities of corporate law in Mumbai.
-                      He&apos;s intellectually sharp, emotionally guarded, and
-                      struggles with balancing his career aspirations with
-                      personal relationships. The role requires strong dialogue
-                      delivery, emotional depth, and the ability to portray
-                      vulnerability beneath a confident exterior. Looking for an
-                      actor who can embody metropolitan sophistication while
-                      maintaining relatability.
+                      {interest.description || "No description provided."}
                     </p>
                   </div>
 
                   {/* In-Depth Information Section */}
-                  <div>
-                    <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">
-                      In-Depth Information
+                  {interest.hasCharacterInfo && (
+                    <div>
+                      <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">
+                        In-Depth Information
+                      </div>
+
+                      <div className="space-y-6 pl-4 border-l-2 border-zinc-200">
+                        {interest.characterArc && (
+                          <div>
+                            <div className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
+                              Character Arc / Journey
+                            </div>
+                            <p className="text-zinc-900 leading-relaxed text-[14px]">
+                              {interest.characterArc}
+                            </p>
+                          </div>
+                        )}
+
+                        {interest.mainCharRelation && (
+                          <div>
+                            <div className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
+                              Relationship to Main Character
+                            </div>
+                            <p className="text-zinc-900 leading-relaxed text-[14px]">
+                              {interest.mainCharRelation}
+                            </p>
+                          </div>
+                        )}
+
+                        {interest.characterType && (
+                          <div>
+                            <div className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
+                              Character Type
+                            </div>
+                            <p className="text-zinc-900 leading-relaxed text-[14px] capitalize">
+                              {interest.characterType}
+                            </p>
+                          </div>
+                        )}
+
+                        {interest.dialogueAmount && (
+                          <div>
+                            <div className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
+                              Dialogue Amount
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <p className="text-base text-zinc-900 text-[14px] capitalize">
+                                {interest.dialogueAmount}
+                              </p>
+                              {interest.script && (
+                                <Badge className="bg-zinc-800 text-white text-xs px-3 py-1">
+                                  Script Available
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-
-                    <div className="space-y-6 pl-4 border-l-2 border-zinc-200">
-                      <div>
-                        <div className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
-                          Character Arc / Journey
-                        </div>
-                        <p className="text-zinc-900 leading-relaxed text-[14px]">
-                          Starts as a workaholic lawyer who prioritizes career
-                          over everything. Through season 2, experiences a major
-                          ethical dilemma that forces him to question his
-                          values. Culminates in a powerful transformation where
-                          he learns to balance ambition with empathy and
-                          personal connections.
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
-                          Relationship to Main Character
-                        </div>
-                        <p className="text-zinc-900 leading-relaxed text-[14px]">
-                          Primary Lead Role - Central character around whom the
-                          entire narrative revolves. Has key relationships with
-                          Priya Sharma (love interest), mentor advocate Desai,
-                          and antagonist Vikram Khanna.
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
-                          Scenes & Episodes
-                        </div>
-                        <p className="text-zinc-900 leading-relaxed text-[14px]">
-                          Present in 7 out of 8 episodes. Approximately 45-50
-                          minutes screen time per episode.
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
-                          Dialogue Amount
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <p className="text-base text-zinc-900 text-[14px]">
-                            Heavy (Monologues included)
-                          </p>
-                          <Badge className="bg-zinc-800 text-white text-xs px-3 py-1">
-                            Script Available
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  )}
 
                   {/* Audition Details Section */}
-                  <div>
-                    <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">
-                      Audition Details
-                    </div>
-
-                    <div className="space-y-5">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-2">
-                            Audition Type
-                          </div>
-                          <Badge className="bg-emerald-100 text-emerald-700 text-xs font-semibold px-3 py-1.5">
-                            Self-Tape + In-Person Callback
-                          </Badge>
-                        </div>
-                        <div>
-                          <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-2">
-                            Submissions Deadline
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Clock className="w-4 h-4 text-red-500" />
-                            <span className="font-bold text-red-600 text-sm">
-                              {interest.responseDeadline} • 11:59 PM
-                            </span>
-                          </div>
-                        </div>
+                  {interest.hasAuditionData && (
+                    <div>
+                      <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">
+                        Audition Details
                       </div>
 
-                      <div>
-                        <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-2">
-                          Instructions
+                      <div className="space-y-5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-2">
+                              Audition Type
+                            </div>
+                            <Badge className="bg-emerald-100 text-emerald-700 text-xs font-semibold px-3 py-1.5">
+                              {interest.auditionFormat}
+                            </Badge>
+                          </div>
+                          {interest.submissionDeadline && (
+                            <div>
+                              <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-2">
+                                Submissions Deadline
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Clock className="w-4 h-4 text-red-500" />
+                                <span className="font-bold text-red-600 text-sm">
+                                  {interest.submissionDeadline}
+                                </span>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        <div className="bg-zinc-50 rounded-lg p-4 border border-zinc-200">
-                          <ul className="text-sm text-zinc-700 space-y-2 list-disc list-inside">
-                            <li>
-                              Record two scenes from the provided script (Scene
-                              7 & Scene 14)
-                            </li>
-                            <li>Maximum duration: 3-4 minutes total</li>
-                            <li>
-                              Use natural lighting, minimal background noise
-                            </li>
-                            <li>
-                              Upload via casting portal or send to{" "}
-                              <span className="font-semibold">
-                                casting@dharmaproductions.in
-                              </span>
-                            </li>
-                            <li>
-                              Include slate with name, height, and age at the
-                              beginning
-                            </li>
-                            <li>
-                              Selected candidates will be invited for in-person
-                              callback at Khar office
-                            </li>
-                          </ul>
-                        </div>
-                      </div>
 
-                      <div>
-                        <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-2">
-                          Script PDF
-                        </div>
-                        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-4 h-10 text-sm font-semibold shadow-sm transition-all">
-                          <ExternalLink className="w-4 h-4 mr-2" />
-                          Download Audition Scenes (PDF)
-                        </Button>
-                        <p className="text-xs text-zinc-500 mt-2">
-                          From:{" "}
-                          <span className="font-semibold text-zinc-700">
-                            Dharma Productions Casting Team
-                          </span>{" "}
-                          • Scenes 7 & 14 • 4 pages
-                        </p>
+                        {interest.auditionScript && (
+                          <div>
+                            <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-2">
+                              Audition Script / Instructions
+                            </div>
+                            <div className="bg-zinc-50 rounded-lg p-4 border border-zinc-200">
+                              <p className="text-sm text-zinc-700 leading-relaxed whitespace-pre-line">
+                                {interest.auditionScript}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+
+                        {interest.script && (
+                          <div>
+                            <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-2">
+                              Script
+                            </div>
+                            <Button className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-4 h-10 text-sm font-semibold shadow-sm transition-all">
+                              <ExternalLink className="w-4 h-4 mr-2" />
+                              Download Script (PDF)
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
@@ -488,7 +553,7 @@ export const InterestCard = ({
             {/* Personal Message */}
             <div className="bg-blue-50 rounded-xl p-4 border-l-4 border-l-blue-600">
               <div className="text-xs font-bold text-zinc-900 mb-1 uppercase tracking-wide">
-                Personal Message
+                {interest.subject}
               </div>
               <p className="text-sm text-zinc-600 italic leading-relaxed">
                 &quot;{interest.message}&quot;
@@ -502,14 +567,16 @@ export const InterestCard = ({
               </div>
               <div className="flex items-center gap-2">
                 {/* View Production Button */}
-                <Button
-                  variant="outline"
+                <Link
                   onClick={() => onViewDetails && onViewDetails(interest)}
-                  className="border-2 border-zinc-200 bg-white rounded-xl px-6 h-11 font-semibold text-sm text-zinc-700 hover:border-zinc-900 hover:bg-zinc-50 hover:text-zinc-900 transition-all duration-200 hover:-translate-y-0.5 shadow-sm"
+                  href={`/cast-crew/audition-jobs/${interest.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border-2 flex items-center justify-center border-zinc-200 bg-white rounded-xl px-6 h-11 font-semibold text-sm text-zinc-700 hover:border-zinc-900 hover:bg-zinc-50 hover:text-zinc-900 transition-all duration-200 hover:-translate-y-0.5 shadow-sm"
                 >
                   <Eye className="w-4 h-4 mr-2" />
                   View Production
-                </Button>
+                </Link>
 
                 {/* Respond Button */}
                 <Button
@@ -582,7 +649,7 @@ export const InterestCard = ({
 
                                       {/* Pay */}
                                       <div className="flex items-start gap-3">
-                                        <IndianRupee className="w-4 h-4 text-emerald-600 mt-0.5" />
+                                        <IndianRupee className="w-6 h-6 text-emerald-600 mt-0.5" />
                                         <div>
                                           <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">
                                             PAY
@@ -595,7 +662,7 @@ export const InterestCard = ({
 
                                       {/* Shoot Dates */}
                                       <div className="flex items-start gap-3">
-                                        <Calendar className="w-4 h-4 text-zinc-400 mt-0.5" />
+                                        <Calendar className="w-6 h-6 text-zinc-400 mt-0.5" />
                                         <div>
                                           <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">
                                             SHOOT DATES
@@ -606,15 +673,15 @@ export const InterestCard = ({
                                         </div>
                                       </div>
 
-                                      {/* Audition Date */}
+                                      {/* Audition Format */}
                                       <div className="flex items-start gap-3">
                                         <Calendar className="w-4 h-4 text-blue-500 mt-0.5" />
                                         <div>
                                           <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">
-                                            AUDITION DATE
+                                            AUDITION FORMAT
                                           </p>
                                           <p className="text-sm font-bold text-zinc-900">
-                                            5 Feb 2026
+                                            {interest.auditionFormat}
                                           </p>
                                         </div>
                                       </div>
@@ -634,7 +701,7 @@ export const InterestCard = ({
 
                                       {/* Address */}
                                       <div className="flex items-start gap-3">
-                                        <MapPin className="w-4 h-4 text-zinc-400 mt-0.5" />
+                                        <MapPin className="w-8 h-8 text-zinc-400 mt-0.5" />
                                         <div>
                                           <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">
                                             ADDRESS
@@ -653,23 +720,24 @@ export const InterestCard = ({
                                             RESPOND BY
                                           </p>
                                           <p className="text-sm font-bold text-red-600">
-                                            Dec 24, 2024
+                                            {interest.responseDeadline}
                                           </p>
                                         </div>
                                       </div>
 
-                                      {/* Respond By - Audition */}
-                                      <div className="flex items-start gap-3">
-                                        <Clock className="w-4 h-4 text-red-500 mt-0.5" />
-                                        <div>
-                                          <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">
-                                            RESPOND BY
-                                          </p>
-                                          <p className="text-sm font-bold text-red-600">
-                                            3 Feb 2026
-                                          </p>
+                                      {interest.submissionDeadline && (
+                                        <div className="flex items-start gap-3">
+                                          <Clock className="w-4 h-4 text-red-500 mt-0.5" />
+                                          <div>
+                                            <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wide mb-1">
+                                              SUBMISSION DEADLINE
+                                            </p>
+                                            <p className="text-sm font-bold text-red-600">
+                                              {interest.submissionDeadline}
+                                            </p>
+                                          </div>
                                         </div>
-                                      </div>
+                                      )}
                                     </div>
                                   </div>
                                 </div>
@@ -678,7 +746,7 @@ export const InterestCard = ({
                               {/* Personal Message */}
                               <div className="bg-blue-50 border-l-4 border-blue-500 rounded-[14px] p-5">
                                 <h4 className="text-[10px] font-bold text-zinc-900 uppercase tracking-wide mb-3">
-                                  PERSONAL MESSAGE
+                                  {interest.subject}
                                 </h4>
                                 <p className="text-xs text-zinc-700 leading-relaxed">
                                   &quot;{interest.description}&quot;
@@ -733,6 +801,7 @@ export const InterestCard = ({
                                       <Label className="text-xs font-semibold text-emerald-900 mb-2.5 block">
                                         Availability Status
                                       </Label>
+
                                       <Select
                                         value={acceptAvailability}
                                         onValueChange={setAcceptAvailability}
@@ -743,22 +812,25 @@ export const InterestCard = ({
                                             <SelectValue />
                                           </div>
                                         </SelectTrigger>
+
                                         <SelectContent className="rounded-[14px]">
-                                          <SelectItem value="available">
-                                            Fully Available for Dates
-                                          </SelectItem>
-                                          <SelectItem value="partial">
-                                            Partially Available
-                                          </SelectItem>
-                                          <SelectItem value="negotiable">
-                                            Dates Negotiable
-                                          </SelectItem>
+                                          {AVAILABLE_STATUS.map((status) => (
+                                            <SelectItem
+                                              key={status.value}
+                                              value={status.value}
+                                            >
+                                              {status.label}
+                                            </SelectItem>
+                                          ))}
                                         </SelectContent>
                                       </Select>
                                     </div>
 
                                     {/* Confirmation Button */}
-                                    <Button className="w-full mt-4 h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[14px] font-semibold text-xs">
+                                    <Button
+                                      onClick={() => handleAcceptOffer()}
+                                      className="w-full mt-4 h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[14px] font-semibold text-xs"
+                                    >
                                       <Check className="w-4 h-4 mr-2" />
                                       Acceptance Confirmed
                                     </Button>
@@ -777,19 +849,6 @@ export const InterestCard = ({
 
                                   {/* Your Message */}
                                   <div>
-                                    <div className="flex items-center justify-between mb-2.5">
-                                      <Label className="text-xs font-bold text-zinc-900">
-                                        Your Message
-                                      </Label>
-                                      <Button
-                                        variant="ghost"
-                                        onClick={generateAcceptAIMessage}
-                                        className="h-auto p-0 text-blue-600 hover:text-blue-700 text-[10px] font-semibold flex items-center gap-1.5"
-                                      >
-                                        <Zap className="w-3.5 h-3.5" />
-                                        Generate with AI
-                                      </Button>
-                                    </div>
                                     <Textarea
                                       value={acceptMessage}
                                       onChange={(e: any) =>
@@ -805,20 +864,6 @@ export const InterestCard = ({
                                     <Label className="text-xs font-bold text-zinc-900 mb-2.5 block">
                                       Attachments
                                     </Label>
-                                    <div className="grid grid-cols-2 gap-3 mb-3">
-                                      <Button
-                                        variant="outline"
-                                        className="h-9 rounded-[14px] border-zinc-300 text-xs font-semibold hover:bg-zinc-50"
-                                      >
-                                        Upload Files
-                                      </Button>
-                                      <Button
-                                        variant="outline"
-                                        className="h-9 rounded-[14px] border-zinc-300 text-xs font-semibold hover:bg-zinc-50"
-                                      >
-                                        Provide Link
-                                      </Button>
-                                    </div>
                                     <Input
                                       value={acceptAttachmentLink}
                                       onChange={(e: any) =>
@@ -835,7 +880,7 @@ export const InterestCard = ({
                                   </div>
 
                                   {/* Action Buttons */}
-                                  <div className="flex gap-3 pt-2">
+                                  {/* <div className="flex gap-3 pt-2">
                                     <Button
                                       variant="outline"
                                       onClick={() =>
@@ -845,11 +890,17 @@ export const InterestCard = ({
                                     >
                                       Cancel
                                     </Button>
-                                    <Button className="flex-1 h-10 bg-blue-600 hover:bg-blue-700 text-white rounded-[14px] font-semibold text-xs">
+                                    <Button
+                                      className="flex-1 h-10 bg-blue-600 hover:bg-blue-700 text-white rounded-[14px] font-semibold text-xs"
+                                      onClick={handleAcceptOffer}
+                                      disabled={isSubmitting}
+                                    >
                                       <Send className="w-3.5 h-3.5 mr-2" />
-                                      Send Response
+                                      {isSubmitting
+                                        ? "Sending..."
+                                        : "Send Response"}
                                     </Button>
-                                  </div>
+                                  </div> */}
                                 </TabsContent>
 
                                 {/* Counter Offer Tab */}
@@ -884,21 +935,18 @@ export const InterestCard = ({
                                         onValueChange={setCounterRateType}
                                       >
                                         <SelectTrigger className="rounded-[14px] border-zinc-300 bg-white h-10 text-xs">
-                                          <SelectValue />
+                                          <SelectValue placeholder="Select" />
                                         </SelectTrigger>
+
                                         <SelectContent className="rounded-[14px]">
-                                          <SelectItem value="perday">
-                                            Per Day
-                                          </SelectItem>
-                                          <SelectItem value="perweek">
-                                            Per Week
-                                          </SelectItem>
-                                          <SelectItem value="permonth">
-                                            Per Month
-                                          </SelectItem>
-                                          <SelectItem value="total">
-                                            Total Project
-                                          </SelectItem>
+                                          {paymentOptions?.map((item) => (
+                                            <SelectItem
+                                              key={item.id}
+                                              value={item.id}
+                                            >
+                                              {item.name}
+                                            </SelectItem>
+                                          ))}
                                         </SelectContent>
                                       </Select>
                                     </div>
@@ -961,27 +1009,58 @@ export const InterestCard = ({
                                     </div>
 
                                     {/* Selected Requirements */}
-                                    {selectedRequirements.length > 0 && (
+                                    {(selectedPersonalStaff.length > 0 ||
+                                      selectedLogistics.length > 0) && (
                                       <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-[14px]">
                                         <p className="text-[10px] font-bold text-blue-900 uppercase tracking-wide mb-2">
                                           SELECTED REQUIREMENTS
                                         </p>
-                                        <div className="flex flex-wrap gap-2">
-                                          {selectedRequirements.map(
-                                            (req, idx) => (
-                                              <Badge
-                                                key={idx}
-                                                className="text-xs font-medium text-blue-900 bg-blue-100 border-blue-300 hover:bg-blue-200 cursor-pointer"
-                                                onClick={() =>
-                                                  toggleRequirement(req)
-                                                }
-                                              >
-                                                {req}
-                                                <X className="w-3 h-3 ml-1.5" />
-                                              </Badge>
-                                            ),
-                                          )}
-                                        </div>
+                                        {selectedPersonalStaff.length > 0 && (
+                                          <div className="mb-2">
+                                            <p className="text-[9px] font-bold text-blue-700 uppercase mb-1">
+                                              Personal Staff
+                                            </p>
+                                            <div className="flex flex-wrap gap-2">
+                                              {selectedPersonalStaff.map(
+                                                (req, idx) => (
+                                                  <Badge
+                                                    key={idx}
+                                                    className="text-xs font-medium text-blue-900 bg-blue-100 border-blue-300 hover:bg-blue-200 cursor-pointer"
+                                                    onClick={() =>
+                                                      togglePersonalStaff(req)
+                                                    }
+                                                  >
+                                                    {req}
+                                                    <X className="w-3 h-3 ml-1.5" />
+                                                  </Badge>
+                                                ),
+                                              )}
+                                            </div>
+                                          </div>
+                                        )}
+                                        {selectedLogistics.length > 0 && (
+                                          <div>
+                                            <p className="text-[9px] font-bold text-blue-700 uppercase mb-1">
+                                              Logistics
+                                            </p>
+                                            <div className="flex flex-wrap gap-2">
+                                              {selectedLogistics.map(
+                                                (req, idx) => (
+                                                  <Badge
+                                                    key={idx}
+                                                    className="text-xs font-medium text-blue-900 bg-blue-100 border-blue-300 hover:bg-blue-200 cursor-pointer"
+                                                    onClick={() =>
+                                                      toggleLogistics(req)
+                                                    }
+                                                  >
+                                                    {req}
+                                                    <X className="w-3 h-3 ml-1.5" />
+                                                  </Badge>
+                                                ),
+                                              )}
+                                            </div>
+                                          </div>
+                                        )}
                                       </div>
                                     )}
 
@@ -995,17 +1074,17 @@ export const InterestCard = ({
                                           <Badge
                                             key={staff}
                                             onClick={() =>
-                                              toggleRequirement(staff)
+                                              togglePersonalStaff(staff)
                                             }
-                                            className={`text-xs font-medium cursor-pointer transition-all ${
-                                              selectedRequirements.includes(
+                                            className={`text-xs font-medium cursor-pointer rounded-lg transition-all ${
+                                              selectedPersonalStaff.includes(
                                                 staff,
                                               )
                                                 ? "bg-blue-100 text-blue-900 border-blue-300"
                                                 : "text-zinc-700 border-zinc-300 bg-white hover:bg-zinc-50"
                                             }`}
                                           >
-                                            {selectedRequirements.includes(
+                                            {selectedPersonalStaff.includes(
                                               staff,
                                             )
                                               ? "✓ "
@@ -1026,17 +1105,17 @@ export const InterestCard = ({
                                           <Badge
                                             key={facility}
                                             onClick={() =>
-                                              toggleRequirement(facility)
+                                              toggleLogistics(facility)
                                             }
-                                            className={`text-xs font-medium cursor-pointer transition-all ${
-                                              selectedRequirements.includes(
+                                            className={`text-xs font-medium cursor-pointer rounded-lg transition-all ${
+                                              selectedLogistics.includes(
                                                 facility,
                                               )
                                                 ? "bg-blue-100 text-blue-900 border-blue-300"
                                                 : "text-zinc-700 border-zinc-300 bg-white hover:bg-zinc-50"
                                             }`}
                                           >
-                                            {selectedRequirements.includes(
+                                            {selectedLogistics.includes(
                                               facility,
                                             )
                                               ? "✓ "
@@ -1058,8 +1137,10 @@ export const InterestCard = ({
                                       - You&apos;re proposing
                                       {counterAmount &&
                                         ` ₹${counterAmount} ${counterRateType === "perday" ? "per day" : counterRateType === "perweek" ? "per week" : counterRateType === "permonth" ? "per month" : "total"}`}
-                                      {selectedRequirements.length > 0 &&
-                                        ` with ${selectedRequirements.length} additional requirement${selectedRequirements.length > 1 ? "s" : ""}`}
+                                      {selectedPersonalStaff.length +
+                                        selectedLogistics.length >
+                                        0 &&
+                                        ` with ${selectedPersonalStaff.length + selectedLogistics.length} additional requirement${selectedPersonalStaff.length + selectedLogistics.length > 1 ? "s" : ""}`}
                                     </p>
                                   </div>
 
@@ -1093,12 +1174,13 @@ export const InterestCard = ({
                                     <Label className="text-xs font-bold text-zinc-900 mb-2.5 block">
                                       Attachments
                                     </Label>
-                                    <div className="grid grid-cols-2 gap-3 mb-3">
+                                    {/* <div className="grid grid-cols-2 gap-3 mb-3">
                                       <Button
                                         variant="outline"
                                         className="h-9 rounded-[14px] border-zinc-300 text-xs font-semibold hover:bg-zinc-50"
+                                        disabled
                                       >
-                                        Upload Files
+                                        Upload File
                                       </Button>
                                       <Button
                                         variant="outline"
@@ -1106,7 +1188,7 @@ export const InterestCard = ({
                                       >
                                         Provide Link
                                       </Button>
-                                    </div>
+                                    </div> */}
                                     <Input
                                       value={counterAttachmentLink}
                                       onChange={(e) =>
@@ -1133,9 +1215,15 @@ export const InterestCard = ({
                                     >
                                       Cancel
                                     </Button>
-                                    <Button className="flex-1 h-10 bg-blue-600 hover:bg-blue-700 text-white rounded-[14px] font-semibold text-xs">
+                                    <Button
+                                      className="flex-1 h-10 bg-blue-600 hover:bg-blue-700 text-white rounded-[14px] font-semibold text-xs"
+                                      onClick={handleCounterOffer}
+                                      disabled={isSubmitting}
+                                    >
                                       <Send className="w-3.5 h-3.5 mr-2" />
-                                      Send Counter Offer
+                                      {isSubmitting
+                                        ? "Sending..."
+                                        : "Send Counter Offer"}
                                     </Button>
                                   </div>
                                 </TabsContent>
@@ -1216,7 +1304,10 @@ export const InterestCard = ({
                         <Label className="text-sm font-semibold text-zinc-700 mb-2 block">
                           Reason (Optional)
                         </Label>
-                        <Select>
+                        <Select
+                          value={rejectReasonTitle}
+                          onValueChange={setRejectReasonTitle}
+                        >
                           <SelectTrigger className="rounded-xl border-zinc-200 h-11">
                             <SelectValue placeholder="Select a reason..." />
                           </SelectTrigger>
@@ -1265,6 +1356,8 @@ export const InterestCard = ({
                           </Button>
                         </div>
                         <Textarea
+                          value={rejectReason}
+                          onChange={(e) => setRejectReason(e.target.value)}
                           placeholder="Type your response here... Be professional and concise."
                           className="min-h-[120px] resize-none rounded-xl border-zinc-200 focus:border-zinc-900 focus:ring-zinc-900 text-sm bg-zinc-50"
                         />
@@ -1293,10 +1386,11 @@ export const InterestCard = ({
                         </DialogTrigger>
                         <Button
                           className="flex-1 h-11 rounded-xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-semibold shadow-lg hover:shadow-xl transition-all"
-                          onClick={() => onDismiss && onDismiss(interest.id)}
+                          onClick={handleRejectOffer}
+                          disabled={isSubmitting}
                         >
                           <X className="w-4 h-4 mr-2" />
-                          Not Interested
+                          {isSubmitting ? "Submitting..." : "Not Interested"}
                         </Button>
                       </div>
                     </div>

@@ -2,7 +2,7 @@
 'use client';
 
 import { X, Bookmark, ShoppingCart } from 'lucide-react';
-import { useRadioStore } from '../store/useRadioStore';
+import { useRadioStore } from "@/store/useRadioStore";
 import { useCartStore } from "@/store/useCartStore";
 import { useSavedStore } from "@/store/useSavedStore";
 import { useEffect } from 'react';

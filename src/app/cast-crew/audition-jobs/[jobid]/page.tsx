@@ -2,13 +2,13 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import {  useEffect, useState , Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { JobDetailsPage } from "@/features/cast-crew/components/Audition&jobs/JobDetails";
 import { fetchJobDetails } from "@/hooks/cast-crew/hooks";
 import { JobDetailsPageSkeleton } from "@/features/cast-crew/custom-ui/JobDetailsPageSkeleton";
 
-export default function JobDetailsRoute() {
+function JobDetailsRoute() {
   const searchParams = useSearchParams();
   const roleId = searchParams.get("role");
   const [job, setJob] = useState(null);
@@ -34,5 +34,14 @@ export default function JobDetailsRoute() {
         <JobDetailsPageSkeleton />
       )}
     </>
+  );
+}
+
+
+export default function SuspenseWrapper(props: any) {
+  return (
+    <Suspense fallback={null}>
+      <JobDetailsRoute {...props} />
+    </Suspense>
   );
 }

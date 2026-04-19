@@ -19,9 +19,9 @@ import {
 import { Poppins } from 'next/font/google';
 
 // ── Same category images as hoarding page ──
-import categoryAll      from '@/public/hoarding/category-all.jpg';
-import categoryHoarding from '@/public/hoarding/category-hoarding.jpg';
-import categoryDigitalOoh from '@/public/hoarding/category-digital-ooh.jpg';
+import categoryAll      from '../../../../../public/hoarding/category-all.jpg';
+import categoryHoarding from '../../../../../public/hoarding/category-hoarding.jpg';
+import categoryDigitalOoh from '../../../../../public/hoarding/category-digital-ooh.jpg';
 
 const poppins = Poppins({
   weight: ['300', '400', '500', '600', '700'],

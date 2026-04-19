@@ -19,6 +19,7 @@ import { api } from "@/lib/api/client";
 import ProfilePhotoSkeleton from "./ProfilePhotoSkeleton";
 import { CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useCastCrewStore } from "@/store/useCastCrewStore";
 
 type Props = {
   formData: CastProfileFormData | CrewProfileFormData;
@@ -102,6 +103,10 @@ export default function ProfilePhotoCard({
   const isVerified = !!formData?.union_membership?.primary_membership;
 
   const isActive = formData?.union_membership?.status === "active";
+
+  console.log("initialProfile", initialProfile);
+  const profile = useCastCrewStore((state) => state.profile);
+  console.log("PROFILEEE", profile);
 
   const userType = initialProfile?.plan || "PRO";
 
@@ -281,10 +286,15 @@ export default function ProfilePhotoCard({
                       {userType}
                     </Badge>
 
-                    {isActive && (
+                    {profile?.hasActiveSubscription ? (
                       <span className="flex items-center gap-1.5 text-[12px] text-zinc-500 font-bold uppercase tracking-wider">
                         <span className="h-2 w-2 rounded-full bg-emerald-500" />
                         Active
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-[12px] text-zinc-500 font-bold uppercase tracking-wider">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        Inactive
                       </span>
                     )}
                   </div>

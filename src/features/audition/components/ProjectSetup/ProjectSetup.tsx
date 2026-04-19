@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 import { Film, Save, Check, AlertCircle } from "lucide-react";
 import { projectSetupService } from "@/features/audition/lib/api/audition";
 import { FilmTitleSection } from "./sections/FilmTitleSection";
@@ -53,6 +53,7 @@ export interface ProjectData {
 
 interface ProjectSetupProps {
   onProjectSaved?: () => void;
+  initialMovie?: any;
 }
 interface LoadingState {
   projectTypes: boolean;
@@ -88,7 +89,7 @@ export const FILM_STATUS = [
   { id: "released", name: "Released" },
 ];
 
-export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
+export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps) {
   const selectMovie = useAuditionStore((state) => state.selectMovie);
   const [projectData, setProjectData] = useState<ProjectData>({
     filmTitle: "",
@@ -129,8 +130,9 @@ export function ProjectSetup({ onProjectSaved }: ProjectSetupProps) {
 
   const totalFields = visibleFieldKeys.length;
   const [originalData, setOriginalData] = useState<ProjectData | null>(null);
-  const [apiData, setApiData] = useState<any>([]);
-  const selectedMovie = useAuditionStore((state) => state.selectedMovie);
+  const [apiData, setApiData] = useState<any>({});
+  const storeMovie = useAuditionStore((state) => state.selectedMovie);
+  const selectedMovie = initialMovie || storeMovie;
   const [characterCount, setCharacterCount] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
   const [expandedSections, setExpandedSections] = useState<string[]>([

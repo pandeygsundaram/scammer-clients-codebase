@@ -1,25 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { List, Grid, RefreshCw, X } from "lucide-react";
-import { JobDetailsPage } from "./JobDetails";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import ProductionJobs from "./ProductionJobs";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { useGetAuditionsQuery } from "@/features/cast-crew/api";
 import { useIntersection } from "@/hooks/cast-crew/hooks";
 import Listing from "./Listing";
 import { ProductionCardSkeleton, RoleCardSkeleton } from "./Skeletons";
-
+import { JobFilterBar } from "./JobFilterBar";
+import { JobViewOptionsBar } from "./JobViewOptionsBar";
 
 export default function Alljobs() {
   const { activeTab, viewMode, setViewMode } = useCastCrewStore();
@@ -61,259 +50,128 @@ export default function Alljobs() {
 
   const loaderRef = useIntersection(loadMore);
 
+  const filters = [
+    {
+      id: "location",
+      placeholder: "Location",
+      value: locationFilter,
+      onValueChange: setLocationFilter,
+      options: [
+        { value: "any", label: "All Locations" },
+        { value: "mumbai", label: "Mumbai" },
+        { value: "hyderabad", label: "Hyderabad" },
+        { value: "chennai", label: "Chennai" },
+        { value: "kolkata", label: "Kolkata" },
+        { value: "bengaluru", label: "Bengaluru" },
+      ],
+    },
+    {
+      id: "job-type",
+      placeholder: "Job Type",
+      value: jobTypeFilter,
+      onValueChange: setJobTypeFilter,
+      options: [
+        { value: "all", label: "All Types" },
+        { value: "feature", label: "Feature Film" },
+        { value: "web-series", label: "Web Series" },
+        { value: "commercial", label: "Commercial" },
+        { value: "dubbing", label: "Dubbing" },
+      ],
+    },
+    {
+      id: "gender",
+      placeholder: "Gender",
+      value: genderFilter,
+      onValueChange: setGenderFilter,
+      width: "w-full md:w-[140px]",
+      options: [
+        { value: "any", label: "Any Gender" },
+        { value: "male", label: "Male" },
+        { value: "female", label: "Female" },
+        { value: "non-binary", label: "Non-Binary" },
+      ],
+    },
+    {
+      id: "age",
+      placeholder: "Age",
+      value: ageFilter,
+      onValueChange: setAgeFilter,
+      width: "w-full md:w-[130px]",
+      options: [
+        { value: "any", label: "Any Age" },
+        { value: "18-25", label: "18-25" },
+        { value: "25-35", label: "25-35" },
+        { value: "35-50", label: "35-50" },
+        { value: "50+", label: "50+" },
+      ],
+    },
+  ];
+
+  const activeFilters = [];
+  if (locationFilter !== "any") {
+    activeFilters.push({
+      id: "location",
+      label: locationFilter.charAt(0).toUpperCase() + locationFilter.slice(1),
+      onClear: () => setLocationFilter("any"),
+    });
+  }
+  if (jobTypeFilter !== "all") {
+    activeFilters.push({
+      id: "job-type",
+      label: jobTypeFilter === "web-series" ? "Web Series" : jobTypeFilter.charAt(0).toUpperCase() + jobTypeFilter.slice(1),
+      onClear: () => setJobTypeFilter("all"),
+    });
+  }
+  if (genderFilter !== "any") {
+    activeFilters.push({
+      id: "gender",
+      label: genderFilter.charAt(0).toUpperCase() + genderFilter.slice(1),
+      onClear: () => setGenderFilter("any"),
+    });
+  }
+  if (ageFilter !== "any") {
+    activeFilters.push({
+      id: "age",
+      label: ageFilter,
+      onClear: () => setAgeFilter("any"),
+    });
+  }
+
+  const handleClearAll = () => {
+    setLocationFilter("any");
+    setJobTypeFilter("all");
+    setGenderFilter("any");
+    setAgeFilter("any");
+  };
+
+  const title = viewMode === "productions"
+    ? `${3} Project${1 !== 1 ? "s" : ""} • ${10} Role${1 !== 1 ? "s" : ""} Available`
+    : `${10} Role${1 !== 1 ? "s" : ""} Available`;
+
   return (
     <div>
-      {/* Filter Bar */}
-      <Card className="border border-zinc-200 rounded-xl mt-3 shadow-sm bg-white">
-        <div className="p-6" style={{ fontFamily: "Inter, sans-serif" }}>
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-            <div className="flex items-center gap-4 shrink-0">
-              <h3 className="font-bold text-zinc-900 text-lg">
-                {viewMode === "productions"
-                  ? `${3} Project${1 !== 1 ? "s" : ""} • ${10} Role${1 !== 1 ? "s" : ""} Available`
-                  : `${10} Role${1 !== 1 ? "s" : ""} Available`}
-              </h3>
-              <div className="hidden xl:block w-px h-8 bg-zinc-200"></div>
-            </div>
+      <JobFilterBar
+        title={title}
+        filters={filters}
+        activeFilters={activeFilters}
+        onClearAll={handleClearAll}
+      />
 
-            <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-              <Select value={locationFilter} onValueChange={setLocationFilter}>
-                <SelectTrigger className="w-full md:w-[160px] rounded-[14px] border-zinc-200 bg-white h-11 text-sm font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500/20 shadow-sm hover:border-zinc-300 transition-colors">
-                  <SelectValue placeholder="Location" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="any">All Locations</SelectItem>
-                  <SelectItem value="mumbai">Mumbai</SelectItem>
-                  <SelectItem value="hyderabad">Hyderabad</SelectItem>
-                  <SelectItem value="chennai">Chennai</SelectItem>
-                  <SelectItem value="kolkata">Kolkata</SelectItem>
-                  <SelectItem value="bengaluru">Bengaluru</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={jobTypeFilter} onValueChange={setJobTypeFilter}>
-                <SelectTrigger className="w-full md:w-[160px] rounded-[14px] border-zinc-200 bg-white h-11 text-sm font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500/20 shadow-sm hover:border-zinc-300 transition-colors">
-                  <SelectValue placeholder="Job Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  <SelectItem value="feature">Feature Film</SelectItem>
-                  <SelectItem value="web-series">Web Series</SelectItem>
-                  <SelectItem value="commercial">Commercial</SelectItem>
-                  <SelectItem value="dubbing">Dubbing</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={genderFilter} onValueChange={setGenderFilter}>
-                <SelectTrigger className="w-full md:w-[140px] rounded-[14px] border-zinc-200 bg-white h-11 text-sm font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500/20 shadow-sm hover:border-zinc-300 transition-colors">
-                  <SelectValue placeholder="Gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="any">Any Gender</SelectItem>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="non-binary">Non-Binary</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={ageFilter} onValueChange={setAgeFilter}>
-                <SelectTrigger className="w-full md:w-[130px] rounded-[14px] border-zinc-200 bg-white h-11 text-sm font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500/20 shadow-sm hover:border-zinc-300 transition-colors">
-                  <SelectValue placeholder="Age" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="any">Any Age</SelectItem>
-                  <SelectItem value="18-25">18-25</SelectItem>
-                  <SelectItem value="25-35">25-35</SelectItem>
-                  <SelectItem value="35-50">35-50</SelectItem>
-                  <SelectItem value="50+">50+</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Active Filters */}
-          {(locationFilter !== "any" ||
-            jobTypeFilter !== "all" ||
-            genderFilter !== "any" ||
-            ageFilter !== "any") && (
-            <div className="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-zinc-100">
-              {locationFilter !== "any" && (
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-blue-200 bg-blue-50 text-blue-700 pl-3 pr-1 py-1 h-8 gap-1 font-medium hover:bg-blue-100 transition-colors"
-                >
-                  {locationFilter.charAt(0).toUpperCase() +
-                    locationFilter.slice(1)}
-                  <button
-                    onClick={() => setLocationFilter("any")}
-                    className="p-0.5 hover:bg-blue-200 rounded-full transition-colors text-blue-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </Badge>
-              )}
-              {jobTypeFilter !== "all" && (
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-blue-200 bg-blue-50 text-blue-700 pl-3 pr-1 py-1 h-8 gap-1 font-medium hover:bg-blue-100 transition-colors"
-                >
-                  {jobTypeFilter === "web-series"
-                    ? "Web Series"
-                    : jobTypeFilter.charAt(0).toUpperCase() +
-                      jobTypeFilter.slice(1)}
-                  <button
-                    onClick={() => setJobTypeFilter("all")}
-                    className="p-0.5 hover:bg-blue-200 rounded-full transition-colors text-blue-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </Badge>
-              )}
-              {genderFilter !== "any" && (
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-blue-200 bg-blue-50 text-blue-700 pl-3 pr-1 py-1 h-8 gap-1 font-medium hover:bg-blue-100 transition-colors"
-                >
-                  {genderFilter.charAt(0).toUpperCase() + genderFilter.slice(1)}
-                  <button
-                    onClick={() => setGenderFilter("any")}
-                    className="p-0.5 hover:bg-blue-200 rounded-full transition-colors text-blue-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </Badge>
-              )}
-              {ageFilter !== "any" && (
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-blue-200 bg-blue-50 text-blue-700 pl-3 pr-1 py-1 h-8 gap-1 font-medium hover:bg-blue-100 transition-colors"
-                >
-                  {ageFilter}
-                  <button
-                    onClick={() => setAgeFilter("any")}
-                    className="p-0.5 hover:bg-blue-200 rounded-full transition-colors text-blue-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </Badge>
-              )}
-
-              <button
-                onClick={() => {
-                  setLocationFilter("any");
-                  setJobTypeFilter("all");
-                  setGenderFilter("any");
-                  setAgeFilter("any");
-                }}
-                className="text-blue-600 hover:text-blue-700 text-xs font-medium flex items-center gap-1.5 transition-colors ml-1"
-              >
-                <X className="w-3 h-3" /> Clear filters
-              </button>
-            </div>
-          )}
-        </div>
-      </Card>
-
-      {/* Middle Bar */}
-      <div className="bg-white border my-3 border-zinc-200 rounded-lg shadow-sm px-6 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-0">
-        {/* LEFT: Tabs */}
-        <div
-          className="flex items-center gap-6 overflow-x-auto"
-          style={{ fontFamily: "Inter, sans-serif" }}
-        >
-          <button
-            // onClick={() => setShowSavedOnly(false)}
-            className={`text-sm transition-all py-4 px-2 border-b-2 whitespace-nowrap ${
-              true
-                ? "font-bold text-zinc-900 border-zinc-900"
-                : "font-medium text-zinc-500 border-transparent hover:text-zinc-900"
-            }`}
-          >
-            Recommended Jobs
-          </button>
-
-          <button
-            // onClick={() => setShowSavedOnly(true)}
-            className={`text-sm transition-all py-4 px-2 border-b-2 whitespace-nowrap ${
-              false
-                ? "font-bold text-zinc-900 border-zinc-900"
-                : "font-medium text-zinc-500 border-transparent hover:text-zinc-900"
-            }`}
-          >
-            Saved Jobs
-          </button>
-        </div>
-
-        {/* RIGHT: View Mode + Sort + Refresh */}
-        <div className="flex items-center justify-between md:justify-end gap-6 pb-4 md:pb-0">
-          {/* View Mode Toggle */}
-          <div className="flex items-center gap-1 bg-zinc-100 p-1 rounded-lg border border-zinc-200">
-            <button
-              onClick={() => {
-                setItems([]);
-                setPage(1);
-                setViewMode("productions");
-              }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-                viewMode === "productions"
-                  ? "bg-white text-zinc-900 shadow-sm"
-                  : "text-zinc-500 hover:text-zinc-900"
-              }`}
-            >
-              <List className="w-4 h-4" />
-              Productions
-            </button>
-
-            <button
-              onClick={() => {
-                setItems([]);
-                setPage(1);
-                setViewMode("roles");
-              }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-                viewMode === "roles"
-                  ? "bg-white text-zinc-900 shadow-sm"
-                  : "text-zinc-500 hover:text-zinc-900"
-              }`}
-            >
-              <Grid className="w-4 h-4" />
-              Roles
-            </button>
-          </div>
-
-          {/* Sort */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-zinc-400 font-medium">Sort by</span>
-            <Select
-              value={"most-relevant"}
-              onValueChange={() => "most-relevant"}
-            >
-              <SelectTrigger className="w-auto p-1 px-2 h-auto border-none bg-transparent rounded-sm text-sm font-semibold text-zinc-900">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="most-relevant">Most Relevant</SelectItem>
-                <SelectItem value="newest">Newest First</SelectItem>
-                <SelectItem value="ending-soon">Ending Soon</SelectItem>
-                <SelectItem value="highest-pay">Highest Pay</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Refresh */}
-          <div className="flex items-center bg-zinc-100 p-1 rounded-lg border border-zinc-200">
-            <button
-              onClick={() => {
-                refetch();
-              }}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium bg-white text-zinc-900 shadow-sm transition-all duration-150 active:scale-95 active:shadow-inner"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Refresh
-            </button>
-          </div>
-        </div>
-      </div>
+      <JobViewOptionsBar
+        viewMode={viewMode}
+        onViewModeChange={(mode) => {
+          setItems([]);
+          setPage(1);
+          setViewMode(mode);
+        }}
+        onRefresh={() => refetch()}
+        sortBy="most-relevant"
+        onSortByChange={() => {}}
+        recommendedActive={true}
+        onRecommendedClick={() => {}}
+        savedActive={false}
+        onSavedClick={() => {}}
+      />
 
       {/* Productions List */}
       {activeTab === "all-jobs" &&

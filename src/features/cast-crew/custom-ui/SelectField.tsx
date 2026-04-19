@@ -15,44 +15,75 @@ type Option = {
   id: string;
 };
 
-export function SelectField({
-  label,
-  options = [],
-  placeholder = "Select an option",
-  className,
-  disabled,
-  ...props
-}: {
-  label: string;
+interface SelectFieldProps extends React.ComponentPropsWithoutRef<typeof Select> {
+  label?: string;
+  required?: boolean;
   options: Option[];
   placeholder?: string;
+  error?: string;
+  helperText?: string;
   className?: string;
-  disabled?: boolean;
-} & React.ComponentProps<typeof Select>) {
-  return (
-    <div className="space-y-2">
-      <label className="text-sm font-semibold text-zinc-700">{label}</label>
-      {label && <span className="text-red-500"> *</span>}
+  containerClassName?: string;
+}
 
-      <Select {...props} disabled={disabled}>
+export function SelectField({
+  label,
+  required,
+  options = [],
+  placeholder = "Select an option",
+  error,
+  helperText,
+  className,
+  containerClassName,
+  disabled,
+  value,
+  onValueChange,
+  ...props
+}: SelectFieldProps) {
+  return (
+    <div className={cn("space-y-1.5 w-full", containerClassName)}>
+      {label && (
+        <label className="text-sm font-semibold text-zinc-700 block">
+          {label} {required && <span className="text-red-500 font-bold">*</span>}
+        </label>
+      )}
+
+      <Select value={value} onValueChange={onValueChange} disabled={disabled} {...props}>
         <SelectTrigger
           className={cn(
-            "rounded-md bg-zinc-50/50 h-10 border mt-2 border-zinc-200 shadow-sm",
-            disabled && "cursor-not-allowed bg-zinc-100",
+            "w-full h-11 rounded-xl border border-zinc-200 bg-zinc-50/50 px-4 shadow-sm transition-all duration-200",
+            "text-zinc-900 text-sm",
+            "focus:ring-2 focus:ring-[#007FFF]/10 focus:outline-none focus:bg-white",
+            disabled && "cursor-not-allowed bg-zinc-100 opacity-50",
+            error ? "border-red-500 ring-red-500/10" : "focus:border-[#007FFF]",
             className,
           )}
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
 
-        <SelectContent>
-          {options?.map((opt) => (
-            <SelectItem key={opt.id} value={opt.id}>
-              {opt.name}
-            </SelectItem>
-          ))}
+        <SelectContent className="rounded-xl border-zinc-100 shadow-xl">
+          {options?.length > 0 ? (
+            options.map((opt) => (
+              <SelectItem key={opt.id} value={opt.id} className="rounded-lg focus:bg-zinc-50 transition-colors">
+                {opt.name}
+              </SelectItem>
+            ))
+          ) : (
+            <div className="py-6 text-center text-sm text-zinc-400">No options available</div>
+          )}
         </SelectContent>
       </Select>
+
+      {error ? (
+        <p className="text-xs font-medium text-red-500 animate-in fade-in slide-in-from-top-1 duration-200">
+          {error}
+        </p>
+      ) : helperText ? (
+        <p className="text-xs text-zinc-500">
+          {helperText}
+        </p>
+      ) : null}
     </div>
   );
 }

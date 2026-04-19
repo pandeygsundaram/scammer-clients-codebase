@@ -7,24 +7,24 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "../ui/card";
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Textarea } from "../ui/textarea";
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
-import { Button } from "../ui/button";
-import { Badge } from "../ui/badge";
-import { Checkbox } from "../ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { ScrollArea } from "../ui/scroll-area";
-import { Separator } from "../ui/separator";
-import { Alert, AlertDescription } from "../ui/alert";
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Users,
   Briefcase,
@@ -65,9 +65,9 @@ import RolesSidebar from "./RolesSidebar";
 import CastBasicInfo from "./CastBasicInfo";
 import CrewBasicInfo from "./CrewBasicInfo";
 import { RoleType } from "../../lib";
-import { prepareAuditionFormData } from "../../lib/utils/audition";
+import { prepareAuditionFormData } from "@/features/audition/lib/utils/audition";
 import AuditionCreationHeader from "./AuditionCreationHeader";
-import { normalizeAuditionResponse } from "../../lib/hooks";
+import { normalizeAuditionResponse } from "@/hooks/audition";
 import toast from "react-hot-toast";
 
 // ======================== ENUM CONSTANTS ========================
@@ -384,14 +384,21 @@ export interface RoleData {
   similarProjects?: string;
 }
 
-export default function CreateAuditionExpert() {
+interface CreateAuditionProps {
+  initialMovie?: any;
+  initialAuditionMode?: any;
+}
+
+export default function CreateAuditionExpert({ initialMovie, initialAuditionMode }: CreateAuditionProps) {
   const [projectData, setProjectData] = useState<any>(null);
   const [roles, setRoles] = useState<RoleData[]>([]);
   const [currentRole, setCurrentRole] = useState<RoleData | null>(null);
   const [paymentTypes, setPaymentTypes] = useState<any[]>([]);
 
   const [activeTab, setActiveTab] = useState("basic");
-  const { selectedMovie, auditionMode } = useAuditionStore();
+  const store = useAuditionStore();
+  const selectedMovie = initialMovie || store.selectedMovie;
+  const auditionMode = initialAuditionMode || store.auditionMode;
   const [selectedParentId, setSelectedParentId] = useState<string>("");
 
   useEffect(() => {

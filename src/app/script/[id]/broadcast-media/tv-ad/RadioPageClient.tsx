@@ -2,18 +2,18 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { RadioCard } from '@/components/radio/RadioCard';
-import { CompareBar } from '@/components/radio/CompareBar';
-import { CompareDrawer } from '@/components/radio/CompareDrawer';
-import { DetailsDrawer } from '@/components/radio/DetailsDrawer';
-import { CartDrawer } from '@/components/newspaper/CartDrawer';
-import { useRadioCompare } from '@/contexts/RadioCompareContext';
+import { RadioCard } from '@/features/radio/components/RadioCard';
+import { CompareBar } from '@/features/radio/components/CompareBar';
+import { CompareDrawer } from '@/features/radio/components/CompareDrawer';
+import { DetailsDrawer } from '@/features/radio/components/DetailsDrawer';
+import { CartDrawer } from '@/features/newspaper/components/CartDrawer';
+import { useRadioStore } from '@/store/useRadioStore';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
-import { RadioCompareProvider } from '@/contexts/RadioCompareContext';
 import { cn } from '@/lib/utils';
 import { AlertCircle, RefreshCw, Grid3x3, List, X, ChevronDown } from 'lucide-react';
-import { fetchRadioStations, transformRadioStation, TransformedRadioStation } from '@/lib/api/radio';
+import { fetchRadioStations, transformRadioStation } from '@/features/radio/api/radio';
+import { TransformedRadioStation } from '@/types/radio';
 import toast from 'react-hot-toast';
 
 interface RadioPageClientProps {
@@ -69,7 +69,7 @@ const handleToggleSubmenu = () => {
     return next; 
   })
 };
-  const { compareList } = useRadioCompare();
+  const { compareList } = useRadioStore();
 
   // Available filter options
   const cityOptions: FilterOption[] = [
@@ -689,8 +689,6 @@ const handleToggleSubmenu = () => {
 
 export default function RadioPageClient(props: RadioPageClientProps) {
   return (
-    <RadioCompareProvider>
-      <RadioPageContent {...props} />
-    </RadioCompareProvider>
+    <RadioPageContent {...props} />
   );
 }
