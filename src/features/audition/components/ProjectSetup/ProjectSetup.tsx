@@ -33,7 +33,7 @@ function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
     directorName: data.director_name || "",
     producerName: data.producer_name || "",
     language: data?.language || [],
-    filmStatus: data?.status || "",
+    filmStatus: typeof data?.status === "string" ? data?.status : "",
     posterImage: data?.image || null,
   };
 }
@@ -46,9 +46,9 @@ export interface ProjectData {
   projectDescription: string;
   industry: Array<{ id: string; code: string; name: string }>; // Store full objects
   language: Array<{ id: string; name: string }>; // Store full objects
-  filmStatus: any; // Store full object
-  producerName: any;
-  directorName: any;
+  filmStatus: string; // Store id string
+  producerName: string;
+  directorName: string;
 }
 
 interface ProjectSetupProps {
@@ -166,9 +166,11 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
   useEffect(() => {
     const loadProjectTypes = async () => {
       try {
+        setLoadingState((prev) => ({ ...prev, projectTypes: true }));
         const res: any = await projectSetupService.loadProjectTypes();
-        const types = res.results || [];
-        console.log(types, "Loaded project types:");
+        // The structure from provided JSON is res.data.results
+        const types = res.data?.results || res.results || [];
+        console.log("Loaded project types:", types);
         setApiData((prev: any) => ({
           ...prev,
           projectTypes: types,
@@ -199,7 +201,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
           false,
         );
 
-        const genres = res.results || [];
+        const genres = res.data?.results || res.results || [];
         setApiData((prev: any) => ({
           ...prev,
           genres: genres,
@@ -228,7 +230,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
 
         const res: any = await projectSetupService.loadIndustries(false);
 
-        const industries = res.results || [];
+        const industries = res.data?.results || res.results || [];
         setApiData((prev: any) => ({
           ...prev,
           industries: industries,
@@ -257,8 +259,8 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
         setErrorState((prev) => ({ ...prev, languages: null }));
 
         const res: any = await projectSetupService.loadLanguages(false);
-        const languages = res.results || [];
-        console.log(languages, "Loaded languages:");
+        const languages = res.data?.results || res.results || [];
+        console.log("Loaded languages:", languages);
         setApiData((prev: any) => ({
           ...prev,
           languages: languages,
@@ -368,14 +370,19 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
   function buildProjectSetupForm(data: ProjectData, movieId: string) {
     const formData = new FormData();
 
-    if (!selectedMovie.is_completed) formData.append("movie", movieId);
+    const validMovieId = movieId || selectedMovie?.id || selectedMovie?.movie_id;
+    if (!selectedMovie?.is_completed && validMovieId && validMovieId !== "undefined") {
+      formData.append("movie", validMovieId);
+    }
     if (data.filmTitle) formData.append("project_name", data.filmTitle);
     if (data.directorName) formData.append("director_name", data.directorName);
     if (data.producerName) formData.append("producer_name", data.producerName);
     if (data.projectType) formData.append("project_type", data.projectType.id); // Extract ID
     if (data.projectDescription)
       formData.append("description", data.projectDescription);
-    if (data.filmStatus) formData.append("status", data.filmStatus); // Extract ID
+    if (data.filmStatus && typeof data.filmStatus === "string" && data.filmStatus !== "true" && data.filmStatus !== "false") {
+       formData.append("status", data.filmStatus); 
+    }
 
     // Multi-value fields - extract IDs
     if (data.genre && data.genre.length > 0) {
@@ -448,7 +455,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
         onProjectSaved();
       }
 
-      selectMovie(response);
+      selectMovie(response.data || response);
     } catch (error: any) {
       const errorMessage =
         error?.message || "Failed to save project. Please try again.";

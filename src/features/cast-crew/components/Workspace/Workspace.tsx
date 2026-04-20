@@ -1,9 +1,5 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Tabs,
   TabsContent,
@@ -11,18 +7,15 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import {
-  Film,
   FileText,
-  Users,
-  Search,
-  Plus,
-  MoreVertical,
-  Clock,
   Calendar,
-  Download,
-  Eye,
 } from "lucide-react";
 import { useState } from "react";
+import { WorkspaceHeader } from "./WorkspaceHeader";
+import { ProjectCard } from "./ProjectCard";
+import { ScriptsTable } from "./ScriptsTable";
+import { BreakdownCard } from "./BreakdownCard";
+import { EmptyTabState } from "./EmptyTabState";
 
 export default function Workspace() {
   const projects = [
@@ -185,19 +178,6 @@ export default function Workspace() {
     },
   ];
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "in-production":
-        return "bg-[#DBEAFE] text-[#1E40AF]";
-      case "pre-production":
-        return "bg-[#FEF3C7] text-[#92400E]";
-      case "completed":
-        return "bg-[#D1FAE5] text-[#065F46]";
-      default:
-        return "bg-[#F3F4F6] text-[#374151]";
-    }
-  };
-
   const getScriptStatusColor = (status: string) => {
     switch (status) {
       case "latest":
@@ -239,46 +219,14 @@ export default function Workspace() {
     "Editor",
   ];
 
-  const [activeMembersProject, setActiveMembersProject] = useState<
-    number | null
-  >(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   return (
     <div className="space-y-6 px-6 pb-10">
-      {/* Header with Search */}
-      <div className="flex items-center justify-between bg-white px-6 py-5 border border-zinc-200 rounded-md shadow-sm">
-        <div>
-          <h2
-            className="text-2xl font-bold text-zinc-900 tracking-tight mb-0.5"
-            style={{ fontFamily: "Poppins, sans-serif" }}
-          >
-            My Workspace
-          </h2>
-          <p
-            className="text-[14px] text-zinc-500 font-medium"
-            style={{ fontFamily: "Poppins, sans-serif" }}
-          >
-            Access all your film projects, scripts, and breakdowns
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-zinc-400" />
-            <Input
-              placeholder="Search workspace..."
-              className="pl-9 w-64 border-zinc-200 rounded-md bg-white text-[13px] h-10 shadow-sm focus-visible:ring-1 focus-visible:ring-zinc-900 transition-all placeholder:text-zinc-400"
-              style={{ fontFamily: "Poppins, sans-serif" }}
-            />
-          </div>
-          <Button
-            className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-md px-4 h-10 shadow-md transition-all"
-            style={{ fontFamily: "Poppins, sans-serif" }}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            <span className="font-semibold text-[13px]">New Project</span>
-          </Button>
-        </div>
-      </div>
+      <WorkspaceHeader 
+        onSearchChange={setSearchQuery}
+        onNewProjectClick={() => console.log("New Project Clicked")}
+      />
 
       <Tabs defaultValue="projects" className="w-full">
         <TabsList className="w-full justify-start bg-transparent border-b border-zinc-200 rounded-none p-0 h-auto gap-8">
@@ -319,530 +267,56 @@ export default function Workspace() {
           </TabsTrigger>
         </TabsList>
 
-        {/* Film Projects Tab */}
         <TabsContent value="projects" className="mt-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {projects.map((project) => (
-              // <Card
-              //   key={project.id}
-              //   className="border gap-0 border-zinc-200 rounded-md shadow-sm hover:shadow-md transition-all bg-white group cursor-pointer overflow-hidden"
-              // >
-              <Card
-                key={project.id}
-                className="relative border gap-0 border-zinc-200 rounded-md shadow-sm hover:shadow-md transition-all bg-white group cursor-pointer overflow-hidden"
-              >
-                {/* Image Section */}
-                <div className="relative p-1.5 aspect-[1.6] w-full overflow-hidden rounded-t-md">
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover transform rounded-sm transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-linear-to-t from-black/10 to-transparent opacity-0 transition-opacity" />
-                </div>
-
-                {/* Content Section - Fixed Alignment */}
-                <div className="p-3 pb-2">
-                  <div className="space-y-1 mb-3">
-                    <h3
-                      className="text-[17px] font-bold text-zinc-900 leading-tight line-clamp-1"
-                      style={{ fontFamily: "Poppins, sans-serif" }}
-                    >
-                      {project.title}
-                    </h3>
-                    <p
-                      className="text-[13px] text-zinc-500 font-medium line-clamp-1"
-                      style={{ fontFamily: "Poppins, sans-serif" }}
-                    >
-                      {project.production}
-                    </p>
-                    <div
-                      className="text-[12px] text-zinc-400 font-medium flex items-center gap-1.5"
-                      style={{ fontFamily: "Poppins, sans-serif" }}
-                    >
-                      <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                      <span>Today 07:19 AM</span>
-                    </div>
-                    <p
-                      className="text-[13px] text-zinc-500 font-medium line-clamp-2"
-                      style={{ fontFamily: "Poppins, sans-serif" }}
-                    >
-                      {project.role}
-                    </p>
-                  </div>
-
-                  {/* Footer - Perfectly Aligned */}
-                  <div className="flex items-center justify-between pt-3 border-t border-dashed border-zinc-500">
-                    <div
-                      className="flex -space-x-2"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveMembersProject(project.id);
-                      }}
-                    >
-                      {[1, 2, 3].map((i) => (
-                        <div
-                          key={i}
-                          className="group relative z-0 hover:z-10 w-8 h-8 rounded-full border-2 border-white bg-zinc-200 overflow-hidden shadow-sm
-                   transition-all duration-300 ease-out
-                   hover:-translate-y-0.5 hover:scale-105 hover:shadow-md"
-                        >
-                          <img
-                            src={`https://i.pravatar.cc/150?u=${project.id}-${i}`}
-                            alt="Member"
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      ))}
-
-                      {/* +15 bubble */}
-                      <div
-                        className="group relative z-0 hover:z-10 w-8 h-8 rounded-full border-2 border-white
-                 bg-linear-to-r from-blue-500/10 to-indigo-500/10
-                 flex items-center justify-center text-[10px] font-bold text-blue-600
-                 shadow-sm backdrop-blur-sm
-                 transition-all duration-300 ease-out
-                 hover:-translate-y-0.5 hover:scale-105 hover:shadow-md"
-                        style={{ fontFamily: "Poppins, sans-serif" }}
-                      >
-                        15+
-                      </div>
-                    </div>
-
-                    <div className="text-[11px] font-semibold text-zinc-500 bg-zinc-50/50 px-2 py-0.5 rounded-full">
-                      2d ago
-                    </div>
-                  </div>
-                </div>
-
-                {activeMembersProject === project.id && (
-                  <div
-                    className="absolute inset-0 z-30 bg-white/90 backdrop-blur-sm flex flex-col"
-                    onClick={() => setActiveMembersProject(null)}
-                  >
-                    {/* Header */}
-                    <div
-                      className="flex items-center justify-between px-4 py-3 border-b border-zinc-200"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <h4 className="text-sm font-bold text-zinc-900">
-                        Project Members
-                      </h4>
-                      <button
-                        className="text-zinc-500 hover:text-zinc-900"
-                        onClick={() => setActiveMembersProject(null)}
-                      >
-                        ✕
-                      </button>
-                    </div>
-
-                    {/* List */}
-                    <div
-                      className="flex-1 overflow-y-auto px-4 py-3 space-y-3"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {Array.from({ length: 18 }).map((_, i) => {
-                        const name = MEMBER_NAMES[i % MEMBER_NAMES.length];
-                        const role =
-                          MEMBER_ROLES[(i + project.id) % MEMBER_ROLES.length];
-
-                        return (
-                          <div
-                            key={i}
-                            className="flex items-center gap-3 p-2 rounded-md hover:bg-zinc-100 transition"
-                          >
-                            <img
-                              src={`https://i.pravatar.cc/150?u=${project.id}-full-${i}`}
-                              alt={name}
-                              className="w-9 h-9 rounded-full object-cover"
-                            />
-
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-semibold text-zinc-900 truncate">
-                                {name}
-                              </p>
-                              <p className="text-xs text-zinc-500 truncate">
-                                {role}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </Card>
-            ))}
+            {projects
+              .filter(p => p.title.toLowerCase().includes(searchQuery.toLowerCase()))
+              .map((project) => (
+                <ProjectCard 
+                  key={project.id} 
+                  project={project} 
+                  memberNames={MEMBER_NAMES}
+                  memberRoles={MEMBER_ROLES}
+                />
+              ))}
           </div>
         </TabsContent>
 
-        {/* Scripts Tab */}
         <TabsContent value="scripts" className="mt-6">
-          <Card className="border border-zinc-200 rounded-3xl shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-zinc-100 bg-zinc-50/50">
-                    <th
-                      className="px-6 py-4 text-left text-zinc-900 text-[13px]"
-                      style={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 600,
-                      }}
-                    >
-                      Script Title
-                    </th>
-                    <th
-                      className="px-6 py-4 text-left text-zinc-900 text-[13px]"
-                      style={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 600,
-                      }}
-                    >
-                      Project
-                    </th>
-                    <th
-                      className="px-6 py-4 text-left text-zinc-900 text-[13px]"
-                      style={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 600,
-                      }}
-                    >
-                      Version
-                    </th>
-                    <th
-                      className="px-6 py-4 text-left text-zinc-900 text-[13px]"
-                      style={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 600,
-                      }}
-                    >
-                      Pages
-                    </th>
-                    <th
-                      className="px-6 py-4 text-left text-zinc-900 text-[13px]"
-                      style={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 600,
-                      }}
-                    >
-                      Status
-                    </th>
-                    <th
-                      className="px-6 py-4 text-left text-zinc-900 text-[13px]"
-                      style={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 600,
-                      }}
-                    >
-                      Last Modified
-                    </th>
-                    <th
-                      className="px-6 py-4 text-right text-zinc-900 text-[13px]"
-                      style={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 600,
-                      }}
-                    >
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {scripts.map((script) => (
-                    <tr
-                      key={script.id}
-                      className="border-b border-zinc-100 hover:bg-zinc-50/50 transition-colors"
-                    >
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center border border-blue-100">
-                            <FileText className="w-4 h-4 text-blue-600" />
-                          </div>
-                          <span
-                            className="text-zinc-900 text-[14px]"
-                            style={{
-                              fontFamily: "Poppins, sans-serif",
-                              fontWeight: 500,
-                            }}
-                          >
-                            {script.title}
-                          </span>
-                        </div>
-                      </td>
-                      <td
-                        className="px-6 py-4 text-zinc-500 text-[13px]"
-                        style={{ fontFamily: "Poppins, sans-serif" }}
-                      >
-                        {script.project}
-                      </td>
-                      <td className="px-6 py-4">
-                        <Badge
-                          variant="outline"
-                          className="border-zinc-200 text-zinc-500 bg-white"
-                          style={{ fontFamily: "Poppins, sans-serif" }}
-                        >
-                          {script.version}
-                        </Badge>
-                      </td>
-                      <td
-                        className="px-6 py-4 text-zinc-500 text-[13px]"
-                        style={{ fontFamily: "Poppins, sans-serif" }}
-                      >
-                        {script.pages}
-                      </td>
-                      <td className="px-6 py-4">
-                        <Badge
-                          className={getScriptStatusColor(script.status)}
-                          style={{ fontFamily: "Poppins, sans-serif" }}
-                        >
-                          {script.status.charAt(0).toUpperCase() +
-                            script.status.slice(1)}
-                        </Badge>
-                      </td>
-                      <td
-                        className="px-6 py-4 text-zinc-500 text-[13px]"
-                        style={{ fontFamily: "Poppins, sans-serif" }}
-                      >
-                        {script.lastModified}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            className="w-8 h-8 p-0 hover:bg-blue-50 text-zinc-400 hover:text-blue-600 rounded-lg"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            className="w-8 h-8 p-0 hover:bg-blue-50 text-zinc-400 hover:text-blue-600 rounded-lg"
-                          >
-                            <Download className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+          <ScriptsTable 
+            scripts={scripts.filter(s => s.title.toLowerCase().includes(searchQuery.toLowerCase()))} 
+            getScriptStatusColor={getScriptStatusColor} 
+          />
         </TabsContent>
 
-        {/* Breakdowns Tab */}
         <TabsContent value="breakdowns" className="mt-6">
           <div className="space-y-4">
-            {breakdowns.map((breakdown) => (
-              <Card
-                key={breakdown.id}
-                className="
-    border border-zinc-200/80 
-    rounded-md 
-    bg-white 
-    p-5 
-    shadow-sm 
-    transition-all 
-    hover:shadow-md 
-    hover:border-zinc-300
-  "
-              >
-                {/* Header */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="space-y-0.5">
-                    <h3
-                      className="text-zinc-900 text-[16px] font-semibold"
-                      style={{ fontFamily: "Poppins, sans-serif" }}
-                    >
-                      {breakdown.scene}
-                    </h3>
-                    <p
-                      className="text-zinc-500 text-[12.5px]"
-                      style={{ fontFamily: "Poppins, sans-serif" }}
-                    >
-                      {breakdown.project}
-                    </p>
-                  </div>
-
-                  <Button
-                    variant="ghost"
-                    className="
-        h-8 w-8 p-0 
-        rounded-sm 
-        hover:bg-zinc-100 
-        focus-visible:ring-1
-      "
-                  >
-                    <MoreVertical className="w-4 h-4 text-zinc-500" />
-                  </Button>
-                </div>
-
-                {/* Content Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                  {/* Characters */}
-                  <div>
-                    <div
-                      className="text-zinc-900 mb-2 text-[12.5px] font-medium"
-                      style={{ fontFamily: "Poppins, sans-serif" }}
-                    >
-                      Characters
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {breakdown.characters.map((character, index) => (
-                        <Badge
-                          key={index}
-                          variant="outline"
-                          className="
-              rounded-sm 
-              border-zinc-200 
-              bg-zinc-50 
-              text-zinc-600 
-              text-[12px]
-            "
-                          style={{ fontFamily: "Poppins, sans-serif" }}
-                        >
-                          {character}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Location & Time */}
-                  <div>
-                    <div
-                      className="text-zinc-900 mb-2 text-[12.5px] font-medium"
-                      style={{ fontFamily: "Poppins, sans-serif" }}
-                    >
-                      Location & Time
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div
-                        className="flex items-center gap-2 text-zinc-500 text-[12.5px]"
-                        style={{ fontFamily: "Poppins, sans-serif" }}
-                      >
-                        <Users className="w-3.5 h-3.5 text-zinc-400" />
-                        {breakdown.location}
-                      </div>
-
-                      <div
-                        className="flex items-center gap-2 text-zinc-500 text-[12.5px]"
-                        style={{ fontFamily: "Poppins, sans-serif" }}
-                      >
-                        <Clock className="w-3.5 h-3.5 text-zinc-400" />
-                        {breakdown.time}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Props */}
-                <div className="mb-4">
-                  <div
-                    className="text-zinc-900 mb-2 text-[12.5px] font-medium"
-                    style={{ fontFamily: "Poppins, sans-serif" }}
-                  >
-                    Props Required
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {breakdown.props.map((prop, index) => (
-                      <Badge
-                        key={index}
-                        className="
-            rounded-sm 
-            bg-blue-50 
-            text-blue-700 
-            text-[12px]
-            hover:bg-blue-100
-          "
-                        style={{ fontFamily: "Poppins, sans-serif" }}
-                      >
-                        {prop}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Notes */}
-                <div className="rounded-sm border border-zinc-200/70 bg-zinc-50 p-3">
-                  <div
-                    className="text-zinc-900 mb-1 text-[12.5px] font-medium"
-                    style={{ fontFamily: "Poppins, sans-serif" }}
-                  >
-                    Notes
-                  </div>
-                  <p
-                    className="text-zinc-500 text-[12.5px] leading-relaxed"
-                    style={{ fontFamily: "Poppins, sans-serif" }}
-                  >
-                    {breakdown.notes}
-                  </p>
-                </div>
-              </Card>
-            ))}
+            {breakdowns
+              .filter(b => b.scene.toLowerCase().includes(searchQuery.toLowerCase()))
+              .map((breakdown) => (
+                <BreakdownCard key={breakdown.id} breakdown={breakdown} />
+              ))}
           </div>
         </TabsContent>
 
-        {/* Budgets Tab */}
         <TabsContent value="budgets" className="mt-6">
-          <Card className="p-12 flex flex-col items-center justify-center border border-zinc-200 border-dashed rounded-3xl bg-zinc-50/30">
-            <div className="w-12 h-12 rounded-full bg-white border border-zinc-100 flex items-center justify-center mb-3 shadow-sm">
-              <FileText className="w-5 h-5 text-zinc-400" />
-            </div>
-            <h3
-              className="text-[16px] font-bold text-zinc-900 mb-1"
-              style={{ fontFamily: "Poppins, sans-serif" }}
-            >
-              No budgets created
-            </h3>
-            <p
-              className="text-zinc-500 text-[13px] mb-5 text-center max-w-xs leading-relaxed"
-              style={{ fontFamily: "Poppins, sans-serif" }}
-            >
-              Start tracking your project expenses and create detailed budgets
-              for your productions.
-            </p>
-            <Button
-              className="bg-zinc-900 text-white hover:bg-zinc-800 rounded-md px-5 h-9 text-[12px] font-semibold"
-              style={{ fontFamily: "Poppins, sans-serif" }}
-            >
-              Create Budget
-            </Button>
-          </Card>
+          <EmptyTabState 
+            icon={FileText}
+            title="No budgets created"
+            description="Start tracking your project expenses and create detailed budgets for your productions."
+            buttonText="Create Budget"
+            variant="compact"
+          />
         </TabsContent>
 
-        {/* Schedule Tab */}
         <TabsContent value="schedule" className="mt-6">
-          <Card className="py-20 px-6 flex flex-col items-center justify-center border-2 border-dashed border-zinc-200 rounded-3xl bg-zinc-50/30 hover:bg-zinc-50/50 transition-colors group">
-            <div className="relative mb-6">
-              <div className="w-16 h-16 rounded-2xl bg-white border border-zinc-200 flex items-center justify-center shadow-sm relative z-10">
-                <Calendar className="w-8 h-8 text-zinc-400 group-hover:text-zinc-600 transition-colors" />
-              </div>
-              <div className="absolute inset-0 bg-zinc-200/50 rounded-2xl rotate-6 scale-95 z-0 transform transition-transform group-hover:rotate-12"></div>
-            </div>
-            <h3
-              className="text-[18px] font-bold text-zinc-900 mb-2"
-              style={{ fontFamily: "Poppins, sans-serif" }}
-            >
-              Production Schedule
-            </h3>
-            <p
-              className="text-zinc-500 text-[14px] mb-8 text-center max-w-sm leading-snug"
-              style={{ fontFamily: "Poppins, sans-serif" }}
-            >
-              Your timeline is currently empty. Start by adding shooting days,
-              casting calls, or production deadlines to keep your team aligned.
-            </p>
-            <Button
-              className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-md px-6 h-11 shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5"
-              style={{ fontFamily: "Poppins, sans-serif" }}
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              <span className="font-semibold text-[14px]">Create Event</span>
-            </Button>
-          </Card>
+          <EmptyTabState 
+            icon={Calendar}
+            title="Production Schedule"
+            description="Your timeline is currently empty. Start by adding shooting days, casting calls, or production deadlines to keep your team aligned."
+            buttonText="Create Event"
+            showPlusIcon={true}
+          />
         </TabsContent>
       </Tabs>
     </div>
