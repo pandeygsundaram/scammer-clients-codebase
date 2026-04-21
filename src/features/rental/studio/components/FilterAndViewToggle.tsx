@@ -7,8 +7,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   LayoutGrid,
   List,
+  LucideIcon,
   Mic2,
-  Monitor,
   Search,
   Video,
   X,
@@ -24,6 +24,7 @@ type FilterAndViewToggleProps = {
   setSearchQuery: (query: string) => void;
   viewMode: "grid" | "list";
   setViewMode: (mode: "grid" | "list") => void;
+  filterTabs: { value: string; label: string; icon: LucideIcon }[];
 };
 
 export const FilterAndViewToggle = ({
@@ -34,6 +35,7 @@ export const FilterAndViewToggle = ({
   setSearchQuery,
   viewMode,
   setViewMode,
+  filterTabs,
 }: FilterAndViewToggleProps) => {
   return (
     <Card className="rounded-xl border border-zinc-200/80">
@@ -66,46 +68,31 @@ export const FilterAndViewToggle = ({
                   {counts.all}
                 </Badge>
               </TabsTrigger>
-              <TabsTrigger
-                value="Audio"
-                className={cn(
-                  "text-[12px] px-3 rounded-md transition-all duration-200",
-                  "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-sm",
-                )}
-              >
-                <Mic2 className="h-3 w-3 mr-1" /> Audio
-                <Badge
-                  variant="secondary"
-                  className={cn(
-                    "ml-1.5 text-[10px] px-1.5 py-0 h-4 rounded-full transition-colors",
-                    activeTab === "Audio"
-                      ? "bg-white/20 text-white  border border-transparent"
-                      : "bg-zinc-200/60 text-zinc-500",
-                  )}
-                >
-                  {counts.Audio}
-                </Badge>
-              </TabsTrigger>
-              <TabsTrigger
-                value="Video"
-                className={cn(
-                  "text-[12px] px-3 rounded-md transition-all duration-200",
-                  "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-sm",
-                )}
-              >
-                <Video className="h-3 w-3 mr-1" /> Video
-                <Badge
-                  variant="secondary"
-                  className={cn(
-                    "ml-1.5 text-[10px] px-1.5 py-0 h-4 rounded-full transition-colors",
-                    activeTab === "Video"
-                      ? "bg-white/20 text-white  border border-transparent"
-                      : "bg-zinc-200/60 text-zinc-500",
-                  )}
-                >
-                  {counts.Video}
-                </Badge>
-              </TabsTrigger>
+              {filterTabs?.map((tab) => {
+                const Icon = tab?.icon;
+                return (
+                  <TabsTrigger
+                    value={tab?.value}
+                    className={cn(
+                      "text-[12px] px-3 rounded-md transition-all duration-200",
+                      "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-sm",
+                    )}
+                  >
+                    <Icon className="h-3 w-3 mr-1" /> {tab?.label}
+                    <Badge
+                      variant="secondary"
+                      className={cn(
+                        "ml-1.5 text-[10px] px-1.5 py-0 h-4 rounded-full transition-colors",
+                        activeTab === tab?.value
+                          ? "bg-white/20 text-white  border border-transparent"
+                          : "bg-zinc-200/60 text-zinc-500",
+                      )}
+                    >
+                      {counts[tab?.value] ?? 0}
+                    </Badge>
+                  </TabsTrigger>
+                );
+              })}
             </TabsList>
           </Tabs>
 

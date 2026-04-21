@@ -13,25 +13,7 @@ import {
 import { buildServiceConfig } from "../../utils/addStudio";
 import { defaultLayouts, defaultWorkstations } from "../../config/addStudio";
 import { Check, Layers, Mic2, Monitor, Video } from "lucide-react";
-
-function SectionHeader({
-  icon: Icon,
-  title,
-  subtitle,
-}: {
-  icon: typeof Layers;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <div>
-        <h3 className="font-semibold text-zinc-900 text-[16px]">{title}</h3>
-        <p className="text-zinc-400 text-[12px]">{subtitle}</p>
-      </div>
-    </div>
-  );
-}
+import SectionHeader from "../SectionHeader";
 
 type TypeCardsProps = {
   studioType: StudioType;

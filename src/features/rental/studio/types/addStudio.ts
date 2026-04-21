@@ -3,6 +3,7 @@ import {
   Box,
   Cpu,
   Headphones,
+  LucideIcon,
   Mic2,
   MonitorPlay,
   Palette,
@@ -265,3 +266,9 @@ export interface DeliverableItem {
 }
 
 export type CategoryKey = "Audio" | "Video";
+
+export interface FormTab {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+}
