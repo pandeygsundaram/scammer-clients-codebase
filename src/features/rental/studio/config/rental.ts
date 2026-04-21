@@ -14,6 +14,7 @@ import {
   Clapperboard,
   Shirt,
   Boxes,
+  Mic2,
 } from "lucide-react";
 
 export const navGroups = [
@@ -151,3 +152,16 @@ export const pageParents: Record<string, string> = {
   "inventory-props": "Inventory",
   "inventory-costumes": "Inventory",
 };
+
+export const filterTabsStudio = [
+  {
+    value: "Audio",
+    label: "Audio",
+    icon: Mic2,
+  },
+  {
+    value: "Video",
+    label: "Video",
+    icon: Video,
+  },
+];

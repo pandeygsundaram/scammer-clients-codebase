@@ -15,6 +15,7 @@ import {
   defaultLayouts,
   defaultPolicies,
   defaultWorkstations,
+  formTabs,
   sectionNav,
 } from "../../config/addStudio";
 import { buildInitialServices } from "../../utils/addStudio";
@@ -25,7 +26,8 @@ import { Button } from "@/components/ui/button";
 import { TabBar } from "./TabBar";
 import { BasicInfo } from "./BasicInfo";
 import { LayoutAndEquipment } from "./LayoutAndEquipment";
-import { ServiceAndPayment } from "./ServiceAndPayment";
+import Modal from "../../../../../components/ui/Modal";
+// import { ServiceAndPayment } from "./ServiceAndPayment";
 
 interface AddStudioPanelProps {
   open: boolean;
@@ -142,17 +144,7 @@ export const AddStudioPanel = ({
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 "
-      onMouseDown={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 animate-in fade-in duration-200 "
-        onClick={onClose}
-      />
-
+    <Modal onClose={onClose}>
       {/* Modal Panel */}
       <div
         className={cn(
@@ -308,6 +300,7 @@ export const AddStudioPanel = ({
               setActiveSection={setActiveSection}
               currentTab={currentTab}
               scrollRef={scrollRef}
+              tabs={formTabs}
             />
             <div className="mt-2 p-5 min-h-[calc(100vh-150px)] rounded-xl border border-zinc-200 bg-white shadow-sm min-w-0">
               {currentTab === "details" && (
@@ -375,6 +368,6 @@ export const AddStudioPanel = ({
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

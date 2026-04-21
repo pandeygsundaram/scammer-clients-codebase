@@ -1,58 +1,28 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  X,
-  ArrowLeft,
-  ChevronRight,
-  CheckCircle2,
-  ArrowRight,
-  Zap,
-} from "lucide-react";
+import { X, ArrowLeft, ChevronRight, Zap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { categoryConfig, formSections } from "../../config/addStudio";
 import { CategoryKey } from "../../types/addStudio";
-
-// ── Types ──────────────────────────────────────────────────
-
+import Modal from "../../../../../components/ui/Modal";
 interface StudioResearchPanelProps {
   open: boolean;
   onClose: () => void;
 }
 
-// ── Main Component ─────────────────────────────────────────
-
 export function StudioResearchPanel({
   open,
   onClose,
 }: StudioResearchPanelProps) {
-  const [activeCategory, setActiveCategory] = useState<CategoryKey | null>(
-    null,
-  );
-  const [expandedSub, setExpandedSub] = useState<string | null>(null);
-  const [expandedFormSection, setExpandedFormSection] = useState<string | null>(
-    null,
-  );
-
   if (!open) return null;
 
   const categories: CategoryKey[] = ["Audio", "Video"];
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 "
-      onMouseDown={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 animate-in fade-in duration-200 "
-        onClick={onClose}
-      />
-
+    <Modal onClose={onClose}>
       {/* Panel */}
       <div className="relative m-auto w-full max-w-[960px] h-full bg-white shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-300 rounded-2xl">
         {/* Header */}
@@ -171,104 +141,6 @@ export function StudioResearchPanel({
             </Card>
 
             {/* ── Selected Category Detail ── */}
-            {activeCategory &&
-              (() => {
-                const cat = categoryConfig[activeCategory];
-                return (
-                  <div className="space-y-3">
-                    {/* Category one-liner */}
-                    <div
-                      className={cn(
-                        "rounded-xl border px-4 py-3 flex items-center gap-3",
-                        cat.bg,
-                        cat.border,
-                      )}
-                    >
-                      <cat.icon className={cn("h-4 w-4 shrink-0", cat.color)} />
-                      <p className="text-[12px] text-zinc-700 leading-relaxed">
-                        {cat.description}
-                      </p>
-                    </div>
-
-                    {/* Sub-type cards — flat, no accordion */}
-                    {cat.subCategories.map((sub) => {
-                      const SubIcon = sub.icon;
-                      return (
-                        <Card
-                          key={sub.value}
-                          className="rounded-xl border-zinc-200/80 shadow-sm"
-                        >
-                          <CardContent className="p-4">
-                            {/* Header row */}
-                            <div className="flex items-start gap-3 mb-3">
-                              <div
-                                className={cn(
-                                  "h-9 w-9 rounded-lg flex items-center justify-center shrink-0",
-                                  cat.bg,
-                                )}
-                              >
-                                <SubIcon className={cn("h-4 w-4", cat.color)} />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-[13px] font-semibold text-zinc-900">
-                                  {sub.label}
-                                </p>
-                                <p className="text-[11px] text-zinc-500 mt-0.5">
-                                  {sub.description}
-                                </p>
-                              </div>
-                            </div>
-
-                            {/* 3-column info row */}
-                            <div className="grid grid-cols-3 gap-2.5">
-                              <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                                <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">
-                                  Equipment
-                                </p>
-                                <ul className="space-y-1">
-                                  {sub.equipment.slice(0, 3).map((eq, i) => (
-                                    <li
-                                      key={i}
-                                      className="text-[11px] text-zinc-700 flex items-start gap-1.5"
-                                    >
-                                      <CheckCircle2 className="h-3 w-3 text-emerald-500 mt-0.5 shrink-0" />
-                                      <span className="line-clamp-1">{eq}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                              <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                                <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">
-                                  Deliverables
-                                </p>
-                                <ul className="space-y-1">
-                                  {sub.deliverables.slice(0, 3).map((d, i) => (
-                                    <li
-                                      key={i}
-                                      className="text-[11px] text-zinc-700 flex items-start gap-1.5"
-                                    >
-                                      <ArrowRight className="h-3 w-3 text-[#007FFF] mt-0.5 shrink-0" />
-                                      <span className="line-clamp-1">{d}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                              <div className="rounded-lg bg-blue-50/60 border border-blue-100 px-3 py-2.5">
-                                <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">
-                                  Pricing
-                                </p>
-                                <p className="text-[11px] text-zinc-700 leading-relaxed">
-                                  {sub.pricingHint.split(".")[0]}.
-                                </p>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
 
             <Separator />
 
@@ -302,6 +174,6 @@ export function StudioResearchPanel({
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   CategoryKey,
+  FormTab,
   LayoutItem,
   PolicyItem,
   Studio,
@@ -441,7 +442,7 @@ export const defaultPolicies: PolicyItem[] = [
   },
 ];
 
-export const formTabs = [
+export const formTabs: FormTab[] = [
   { id: "details", label: "Basic info", icon: Building2 },
   { id: "layout", label: "Layout & Equipment", icon: LayoutDashboard },
   { id: "pricing", label: "Services & Payment", icon: CreditCard },

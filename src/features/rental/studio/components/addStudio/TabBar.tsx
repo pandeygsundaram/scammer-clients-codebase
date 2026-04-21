@@ -1,20 +1,21 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { formTabs } from "../../config/addStudio";
 import { RefObject } from "react";
-import { BasicInfo } from "./BasicInfo";
+import { FormTab } from "../../types/addStudio";
 
 interface TabBarProps {
   scrollRef: RefObject<HTMLDivElement | null>;
   setActiveSection: (section: string) => void;
   currentTab: string;
+  tabs: FormTab[];
 }
 
 export const TabBar = ({
   scrollRef,
   setActiveSection,
   currentTab,
+  tabs,
 }: TabBarProps) => {
   const scrollToSection = (id: string) => {
     if (id === "type") {
@@ -40,7 +41,7 @@ export const TabBar = ({
     <>
       <div className="sticky top-0 z-10 bg-white border-b border-zinc-200 px-5 shrink-0">
         <div className="flex gap-4">
-          {formTabs?.map((tab) => {
+          {tabs?.map((tab) => {
             const TabIcon = tab.icon;
             const isActive = currentTab === tab.id;
             return (

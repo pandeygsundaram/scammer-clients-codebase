@@ -10,17 +10,15 @@ import {
 } from "@/components/ui/card";
 
 interface InventoryHeaderCardProps {
-  panelOpen: boolean;
-  setPanelOpen: (open: boolean) => void;
-  researchOpen: boolean;
-  setResearchOpen: (open: boolean) => void;
+  children?: React.ReactNode;
+  title: string;
+  description: string;
 }
 
 export const InventoryHeaderCard = ({
-  panelOpen,
-  setPanelOpen,
-  researchOpen,
-  setResearchOpen,
+  children,
+  title,
+  description,
 }: InventoryHeaderCardProps) => {
   return (
     <Card className="rounded-xl border border-zinc-200/80">
@@ -29,32 +27,14 @@ export const InventoryHeaderCard = ({
           <div className="flex items-center gap-3">
             <div>
               <CardTitle className="text-[20px] tracking-tight">
-                Studio & Suites
+                {title}
               </CardTitle>
               <CardDescription className="text-[13px] mt-0.5">
-                Manage your audio, video, and VFX studio inventory
+                {description}
               </CardDescription>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5 h-8 text-[12px] border border-zinc-200/80 text-zinc-600 hover:bg-zinc-50 rounded-lg"
-              onClick={() => setResearchOpen(true)}
-            >
-              <TrendingUp className="h-3.5 w-3.5 text-[#007FFF]" />
-              Studio Guide
-            </Button>
-            <Button
-              size="sm"
-              className="gap-1.5 h-8 bg-[#007FFF] hover:bg-[#0066CC]"
-              onClick={() => setPanelOpen(true)}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Studio
-            </Button>
-          </div>
+          {children}
         </div>
       </CardContent>
     </Card>
