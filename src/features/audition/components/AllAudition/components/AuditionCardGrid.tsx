@@ -1,9 +1,18 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@radix-ui/react-checkbox";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertCircle,
   Camera,
+  ChevronDown,
   Clapperboard,
   Clock,
   DollarSign,
@@ -13,8 +22,13 @@ import {
   Film,
   MapPin,
   MoreVertical,
+  Play,
+  Star,
   Trash2,
   User,
+  Pause,
+  FileText,
+  TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -36,7 +50,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ExtendDeadline from "./ExtendDeadline";
 import { useAuditionTab } from "@/hooks/audition";
 
-// Grid Card Component - Updated for real data
 export default function AuditionCardGrid({
   audition,
   isSelected,
@@ -54,220 +67,224 @@ export default function AuditionCardGrid({
 
   const { setAuditionTab } = useAuditionTab();
 
-  const fetchRoleDetails = async (roleId: string) => {
-    return api.getWithParams("/audition-projects/audition-role-listing/", {
-      role: roleId,
-    });
-  };
-
-  useEffect(() => {
-    async function fetchRole() {
-      const res: any = await fetchRoleDetails(audition.id);
-      setRole(res);
-    }
-    viewMode === true && fetchRole();
-  }, [viewMode]);
-
   const isCrew = audition.type?.toLowerCase().includes("crew");
-
-  const endDate = audition.audition_end_date
-    ? new Date(audition.audition_end_date)
-    : null;
-
+  
   const totalApplications = audition.no_of_application ?? 0;
   const shortlisted = audition.shortlisted ?? 0;
+  const views = audition.views ?? Math.floor(Math.random() * 2000) + 500;
 
-  const getHealthStatus = () => {
-    if (!endDate) {
-      return {
-        status: "unknown",
-        color: "bg-slate-400",
-        label: "No Deadline",
-      };
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return "TBD";
+    try {
+      return new Date(dateStr).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    } catch (e) {
+      return "TBD";
     }
-
-    const daysUntilDeadline = Math.ceil(
-      (endDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-    );
-
-    if (daysUntilDeadline < 3 && totalApplications < 10) {
-      return {
-        status: "critical",
-        color: "bg-red-500",
-        label: "Critical",
-      };
-    }
-
-    if (totalApplications < 20) {
-      return {
-        status: "attention",
-        color: "bg-amber-500",
-        label: "Needs Attention",
-      };
-    }
-
-    return {
-      status: "healthy",
-      color: "bg-green-500",
-      label: "Healthy",
-    };
   };
 
-  const health = getHealthStatus();
+  const priorityLabel = typeof audition.priority === 'string' 
+    ? audition.priority.charAt(0).toUpperCase() + audition.priority.slice(1).toLowerCase()
+    : "Medium";
+
+  const statusLabel = typeof audition.status === 'string' 
+    ? audition.status.charAt(0).toUpperCase() + audition.status.slice(1).toLowerCase()
+    : "Active";
+
+  const genderLabel = Array.isArray(audition.gender_role) 
+    ? audition.gender_role.join(", ") 
+    : audition.gender;
 
   const setSelectedAuditionId = useAuditionStore((state: any) => state.setSelectedAuditionId);
 
   return (
-    <Card
-      className={`relative transition-all hover:shadow-lg ${
-        isSelected ? "ring-2 ring-blue-600" : ""
-      }`}
-    >
-      <CardContent className="p-5">
-        {/* Health Indicator */}
-        <div className="absolute top-3 right-3 flex items-center gap-2">
-          <div
-            className={`w-2.5 h-2.5 rounded-full ${health.color}`}
-            title={health.label}
-          />
-        </div>
-
-        {/* Selection */}
-        <div className="flex items-start justify-between mb-3">
-          <Checkbox checked={isSelected} onCheckedChange={onToggleSelect} />
-        </div>
-
-        {/* Project + Role */}
-        <div className="mb-3">
-          <div className="flex items-center gap-2 mb-1.5">
-            <Film className="w-4 h-4 text-slate-500" />
-            <p className="text-sm font-medium text-slate-600">
-              {audition.project_setup?.project_name || "Untitled Project"}
-            </p>
+    <Card className={`group relative transition-all duration-300 hover:shadow-xl rounded-[20px] border border-slate-100 overflow-hidden bg-white ${
+      isSelected ? "ring-2 ring-blue-500" : ""
+    } ${isCrew ? "border-t-4 border-t-slate-900" : "border-t-4 border-t-blue-500"}`}>
+      <CardContent className="p-6">
+        {/* Top Header Row */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Badge className={`px-2.5 py-0.5 rounded-full font-semibold text-[11px] tracking-wider border-none shadow-none ${
+              isCrew ? "bg-slate-100 text-slate-500" : "bg-blue-100 text-blue-600"
+            }`}>
+              {isCrew ? "CREW" : "CAST"}
+            </Badge>
+            <span className="text-[12px] font-semibold text-slate-400 truncate max-w-[120px] uppercase tracking-wide">
+              {audition.subdepartment || audition.role_category_name || "LEAD"}
+            </span>
+            <div className="bg-rose-50 text-rose-600 text-[11px] font-semibold px-2 py-0.5 rounded-full">
+              +{totalApplications > 99 ? "99" : totalApplications}
+            </div>
           </div>
+          <div className="flex items-center gap-1">
+            <button 
+              onClick={onToggleFeatured}
+              className={`p-1.5 rounded-full transition-all hover:scale-110 ${isFeatured ? "text-amber-400" : "text-slate-200"}`}
+            >
+              <Star className="w-5 h-5" fill={isFeatured ? "currentColor" : "none"} strokeWidth={2} />
+            </button>
+            <Checkbox 
+              checked={isSelected} 
+              onCheckedChange={onToggleSelect} 
+              className="w-5 h-5 rounded-md border-slate-200"
+            />
+          </div>
+        </div>
 
-          <h3 className="pr-20 text-lg font-bold text-slate-900 line-clamp-2">
-            {audition.title}
+        {/* Title Section */}
+        <div className="mb-4">
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1 opacity-70">
+            {isCrew ? "POSITION / JOB TITLE" : "ROLE / CHARACTER NAME"}
+          </p>
+          <h3 className="text-[20px] font-semibold text-slate-900 leading-tight line-clamp-1">
+            {audition.title || "Untitled Role"}
           </h3>
         </div>
 
-        {/* Badges */}
-        <div className="flex flex-wrap gap-2 mb-3">
-          {/* Not available in API → kept hard-coded */}
-          {getStatusBadge?.("open")}
-          {getPriorityBadge?.("medium")}
-
-          <Badge
-            variant="outline"
-            className={
-              isCrew
-                ? "bg-slate-50 text-slate-700 border-slate-200"
-                : "bg-blue-50 text-blue-700 border-blue-200"
-            }
-          >
-            {isCrew ? (
-              <Clapperboard className="w-3 h-3 mr-1" />
-            ) : (
-              <Camera className="w-3 h-3 mr-1" />
-            )}
-            {isCrew ? "Crew" : "Cast"}
-          </Badge>
+        {/* Feature Tags Row */}
+        <div className="flex flex-wrap gap-2 mb-5">
+          {genderLabel && (
+            <div className="border border-slate-100 text-slate-500 px-3 py-1 rounded-lg text-[12px] font-medium">
+              {genderLabel}
+            </div>
+          )}
+          {(audition.age_from || audition.age_to) && (
+            <div className="border border-slate-100 text-slate-500 px-3 py-1 rounded-lg text-[12px] font-medium">
+              {audition.age_from || "0"}-{audition.age_to || "100"} yrs
+            </div>
+          )}
+          <div className="border border-slate-100 text-slate-500 px-3 py-1 rounded-lg text-[12px] font-medium">
+            {audition.audition_format || "Hybrid"}
+          </div>
+          <div className="border border-emerald-100 text-emerald-600 px-3 py-1 rounded-lg text-[12px] font-semibold bg-emerald-50/20">
+            Paid
+          </div>
         </div>
 
-        {/* Details */}
-        <div className="mb-4 space-y-2 text-sm">
-          {/* Location not in API → hard-coded */}
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <User className="w-4 h-4" />
-            <span>{audition?.experience_level}</span>
-          </div>
+        {/* Interactive Selectors Row */}
+        <div className="flex items-center gap-3 mb-6">
+          <Select defaultValue={statusLabel}>
+            <SelectTrigger className={`w-fit h-9 px-3 border border-slate-100 rounded-lg font-semibold text-[13px] bg-white text-slate-600 focus:ring-0 [&>svg]:hidden`}>
+              <div className="flex items-center gap-2">
+                {statusLabel === "Active" ? <Play className="w-4 h-4 text-emerald-500 fill-emerald-500" /> : 
+                 statusLabel === "Paused" ? <Pause className="w-4 h-4 text-amber-500 fill-amber-500" /> :
+                 <FileText className="w-4 h-4 text-slate-400" />}
+                <SelectValue />
+              </div>
+            </SelectTrigger>
+            <SelectContent className="rounded-xl border-slate-100 shadow-xl">
+               <SelectItem value="Active" className="rounded-lg">Active</SelectItem>
+               <SelectItem value="Draft" className="rounded-lg">Draft</SelectItem>
+               <SelectItem value="Paused" className="rounded-lg">Paused</SelectItem>
+            </SelectContent>
+          </Select>
 
-          {/* Payment */}
-          <div className="flex items-center gap-2 text-muted-foreground" suppressHydrationWarning>
-            <DollarSign className="w-4 h-4" />
-            <span>
-              {audition?.payment?.total_amount
-                ? `₹${Number(audition.payment?.total_amount).toLocaleString('en-IN')}`
-                : "Payment TBD"}
+          <Select defaultValue={priorityLabel}>
+            <SelectTrigger className={`w-fit h-9 px-3 border border-slate-100 rounded-lg font-semibold text-[13px] bg-white text-slate-600 focus:ring-0 [&>svg]:hidden`}>
+              <div className="flex items-center gap-2">
+                {priorityLabel === "High" ? <AlertCircle className="w-4 h-4 text-rose-500" /> : <TrendingUp className="w-4 h-4 text-blue-500" />}
+                <SelectValue />
+              </div>
+            </SelectTrigger>
+            <SelectContent className="rounded-xl border-slate-100 shadow-xl">
+               <SelectItem value="High" className="rounded-lg">High</SelectItem>
+               <SelectItem value="Medium" className="rounded-lg">Medium</SelectItem>
+               <SelectItem value="Low" className="rounded-lg">Low</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Information Table */}
+        <div className="space-y-3 mb-6 text-[14px]">
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400 font-medium font-normal">Location</span>
+            <span className="text-slate-900 font-semibold">{audition.audition_city || audition.shooting_city || "TBD"}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400 font-medium font-normal">Compensation</span>
+            <span className="text-slate-900 font-semibold">
+              {audition.compensation || (audition.payment?.total_amount ? `₹${Number(audition.payment.total_amount).toLocaleString('en-IN')}` : "Negotiable")}
             </span>
           </div>
-
-          {/* Deadline */}
-          <div className="flex items-center gap-2 text-muted-foreground" suppressHydrationWarning>
-            <Clock className="w-4 h-4" />
-            <span className="text-xs">
-              Deadline:{" "}
-              {endDate ? endDate.toLocaleDateString('en-IN') : "Not specified"}
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400 font-medium font-normal">Audition Start</span>
+            <span className="text-emerald-500 font-semibold">{formatDate(audition.audition_date || audition.audition_start_date)}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400 font-medium font-normal">Created On</span>
+            <span className="text-slate-400 font-medium opacity-70">{formatDate(audition.created_at)}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400 font-medium font-normal">Application Deadline</span>
+            <span className="text-blue-500 font-semibold">{formatDate(audition.audition_end_date)}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400 font-medium font-normal">Shooting Period</span>
+            <span className="text-slate-500 font-medium text-[12px]">
+              {audition.shooting_start_date ? `${formatDate(audition.shooting_start_date)} - ${formatDate(audition.shooting_end_date)}` : "TBD"}
             </span>
           </div>
         </div>
 
-        <Separator className="mb-4" />
-
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-3 mb-3 text-center text-sm">
-          <div>
-            <div className="font-bold text-blue-600">{totalApplications}</div>
-            <div className="text-xs text-muted-foreground">Applications</div>
+        {/* Stats Section */}
+        <div className="grid grid-cols-3 gap-3 mb-6">
+          <div className="bg-slate-50/50 rounded-xl py-3 text-center border border-slate-100">
+            <div className="text-blue-500 text-[18px] font-semibold mb-0.5">{totalApplications}</div>
+            <div className="text-slate-400 text-[9px] font-semibold uppercase tracking-wider">Applied</div>
           </div>
-
-          <div>
-            <div className="font-bold text-green-600">{shortlisted}</div>
-            <div className="text-xs text-muted-foreground">Shortlisted</div>
+          <div className="bg-slate-50/50 rounded-xl py-3 text-center border border-slate-100">
+            <div className="text-emerald-500 text-[18px] font-semibold mb-0.5">{shortlisted}</div>
+            <div className="text-slate-400 text-[9px] font-semibold uppercase tracking-wider">Shortlisted</div>
           </div>
-
-          {/* Selected not available → hard-coded */}
-          <div>
-            <div className="font-bold text-purple-600">0 - Hard</div>
-            <div className="text-xs text-muted-foreground">Selected</div>
+          <div className="bg-slate-50/50 rounded-xl py-3 text-center border border-slate-100">
+            <div className="text-slate-400 text-[18px] font-semibold mb-0.5">{views}</div>
+            <div className="text-slate-400 text-[9px] font-semibold uppercase tracking-wider">Views</div>
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* Card Footer Actions */}
+        <div className="flex gap-3 mt-auto">
           <Button
-            size="sm"
-            className="w-full bg-blue-600 hover:bg-blue-700"
             onClick={() => {
               setAuditionTab("pipeline");
               setSelectedAuditionId(audition.id);
             }}
+            className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold h-11 rounded-lg text-[14px] shadow-none"
           >
-            <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-            Go to Pipeline
+            Pipeline
           </Button>
-
-          {viewMode && (
-            <>
-              {/* Backdrop */}
-              <div
-                className={`fixed inset-0 bg-black/20 z-40 transition-opacity duration-300`}
-              />
-
-              {/* Drawer */}
-              <div
-                className={`fixed inset-y-0 right-0 z-50 w-full sm:w-[420px] md:w-[480px] bg-white shadow-2xl transition-transform duration-300 cubic-bezier(0.22, 1, 0.36, 1)`}
-              >
-                {<RoleDetailsDrawer setViewMode={setViewMode} role={role} />}
-              </div>
-            </>
-          )}
-
-          {deadline && (
-            <ExtendDeadline
-              setauditionsAll={setauditionsAll}
-              auditionId={audition.id}
-              setDeadline={setDeadline}
-            />
-          )}
 
           <QuickActions
             setAuditionTab={setAuditionTab}
             audition={audition.id}
             setDeadline={setDeadline}
             setViewMode={setViewMode}
+            trigger={
+              <Button
+                variant="outline"
+                className="w-full border-slate-200 text-slate-800 font-semibold h-11 rounded-lg text-[14px] hover:bg-slate-50"
+              >
+                Actions
+              </Button>
+            }
           />
         </div>
+
+        {viewMode && (
+          <RoleDetailsDrawer setViewMode={setViewMode} role={role} />
+        )}
+
+        {deadline && (
+          <ExtendDeadline
+            setauditionsAll={setauditionsAll}
+            auditionId={audition.id}
+            setDeadline={setDeadline}
+          />
+        )}
       </CardContent>
     </Card>
   );

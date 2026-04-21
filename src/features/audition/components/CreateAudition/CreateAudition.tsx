@@ -55,7 +55,7 @@ import {
 } from "lucide-react";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery } from "@tanstack/react-query";
-import apiClient from "@/lib/api-client";
+import { api } from "@/lib/api/client";
 import AuditionDetails from "./AuditionDetails";
 import CastDetails from "./CastDetails";
 import ProductionDetails from "./ProductionDetails";
@@ -778,8 +778,8 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   const { data: auditionData } = useQuery({
     queryKey: ["audition-edit", auditionMode.id],
     queryFn: async () => {
-      const { data } = await apiClient.get(`/audition-projects/audition/${auditionMode.id}`);
-      return normalizeAuditionResponse(data);
+      const res: any = await api.get(`/audition-projects/audition/${auditionMode.id}`);
+      return normalizeAuditionResponse(res.data || res);
     },
     enabled: !!auditionMode.status && !!auditionMode.id,
   });
@@ -900,17 +900,17 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
         const formData = prepareAuditionFormData(role, projectId);
 
         try {
-          const response: any = await apiClient.uploadFile(
+          const response: any = await api.uploadFile(
             "/audition-projects/audition/",
             formData,
           );
 
           console.log("res", response);
         } catch (error: any) {
-          const erd = error.data;
-          console.log("res-error  ", error.data);
+          const erd = error.response?.data || error.data;
+          console.log("res-error  ", erd);
           console.error(`Failed to publish role ${i + 1}:`, error);
-          throw { i, erd };
+          throw { i, erd, message: error.message };
         }
       }
 
@@ -927,18 +927,28 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
       }
     } catch (error: any) {
       console.error("Error publishing auditions:", error);
-      Object.entries(error.erd).forEach(([key, messages]: any) => {
-        messages.forEach((message: any) => {
-          toast.error(`Audition ${error.i + 1}: ${message}`, {
-            duration: 6000,
-            style: {
-              maxWidth: "600px",
-              whiteSpace: "normal",
-              wordBreak: "break-word",
-            },
-          });
+      
+      const errorData = error.erd;
+      if (errorData && typeof errorData === 'object') {
+        Object.entries(errorData).forEach(([key, messages]: any) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message: any) => {
+              toast.error(`Audition ${error.i + 1}: ${message}`, {
+                duration: 6000,
+                style: {
+                  maxWidth: "600px",
+                  whiteSpace: "normal",
+                  wordBreak: "break-word",
+                },
+              });
+            });
+          } else {
+            toast.error(`Audition ${error.i + 1}: ${messages}`);
+          }
         });
-      });
+      } else {
+        toast.error(error.message || "Failed to publish auditions. Please try again.");
+      }
 
       // Restore button
       const publishButton = document.querySelector(
@@ -988,7 +998,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
         <div className="lg:col-span-2 border">
           <Card className="shadow-sm">
             <CardHeader className="border-b bg-slate-50">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center  w-full justify-between">
                 <div>
                   <CardTitle className="text-xl">
                     {currentRole ? "Edit Role" : "Create New Audition Role"}

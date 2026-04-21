@@ -29,6 +29,7 @@ interface QuickActionsProps {
   setAuditionTab: any;
   setViewMode: (val: boolean) => void;
   setDeadline: (val: boolean) => void;
+  trigger?: React.ReactNode;
 }
 
 export default function QuickActions({
@@ -37,6 +38,7 @@ export default function QuickActions({
   audition,
   setViewMode,
   setDeadline,
+  trigger,
 }: QuickActionsProps) {
   const queryClient = useQueryClient();
   const { selectedMovie, setAuditionMode } = useAuditionStore();
@@ -85,17 +87,21 @@ export default function QuickActions({
   }
 
   return (
-    <div className={`${IMdetail ? "w-[3%]" : "w-full"}`}>
+    <div className={`${IMdetail ? "w-[3%]" : "flex-1"}`}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className={`${!IMdetail && "w-full"}`}
-          >
-            <MoreVertical className="w-3.5 h-3.5 mr-1.5" />
-            {!IMdetail && "Actions"}
-          </Button>
+          {trigger ? (
+            trigger
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className={`${!IMdetail && "w-full h-11 font-semibold"}`}
+            >
+              <MoreVertical className="w-3.5 h-3.5 mr-1.5" />
+              {!IMdetail && "Actions"}
+            </Button>
+          )}
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" className="w-52">
