@@ -27,7 +27,6 @@ import { TabBar } from "./TabBar";
 import { BasicInfo } from "./BasicInfo";
 import { LayoutAndEquipment } from "./LayoutAndEquipment";
 import Modal from "../../../../../components/ui/Modal";
-// import { ServiceAndPayment } from "./ServiceAndPayment";
 
 interface AddStudioPanelProps {
   open: boolean;
@@ -43,15 +42,19 @@ export const AddStudioPanel = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [studioType, setStudioType] = useState<StudioType>("Audio");
   const [subType, setSubType] = useState<string[]>([]);
-  const [about, setAbout] = useState("");
-  const [responseTime, setResponseTime] = useState("");
   const [policies, setPolicies] = useState<PolicyItem[]>(defaultPolicies);
   const [features, setFeatures] = useState<string[]>([]);
-  const [establishedYear, setEstablishedYear] = useState("");
-  const [location, setLocation] = useState("");
   const [featureInput, setFeatureInput] = useState("");
   const [newFieldLabel, setNewFieldLabel] = useState("");
   const [newFieldValue, setNewFieldValue] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    location: "",
+    studioState: "",
+    responseTime: "",
+    establishedYear: "",
+    about: "",
+  });
 
   const [selectedIntegrations, setSelectedIntegrations] = useState<string[]>(
     [],
@@ -75,38 +78,22 @@ export const AddStudioPanel = ({
   );
   const [services, setServices] =
     useState<Record<string, ServicePricing>>(buildInitialServices);
-  const [showPreview, setShowPreview] = useState(() => {
-    try {
-      const saved = localStorage.getItem("asp_showPreview");
-      return saved !== null ? saved === "true" : true;
-    } catch {
-      return true;
-    }
-  });
-  const [studioState, setStudioState] = useState("");
-  const [name, setName] = useState("");
-  const [activeSection, setActiveSection] = useState(() => {
-    try {
-      return localStorage.getItem("asp_activeSection") || "details";
-    } catch {
-      return "details";
-    }
-  });
+  const [showPreview, setShowPreview] = useState(true);
+  const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
+  const [activeSection, setActiveSection] = useState("details");
+
   const currentTab =
     activeSection === "type" ||
     !["details", "layout", "pricing", "gst", "policies"].includes(activeSection)
       ? "details"
       : activeSection;
-  const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
 
   const scrollToSection = (id: string) => {
     if (id === "type") {
-      // Type & Category is always visible — just scroll to top
       scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     setActiveSection(id);
-    // Scroll tab content into view after tab switch
     setTimeout(() => {
       if (!scrollRef.current) return;
       const container = scrollRef.current;
@@ -124,13 +111,13 @@ export const AddStudioPanel = ({
     onSave({
       studioType,
       subType,
-      name,
+      name: form?.name,
       location,
-      studioState,
-      about,
+      studioState: form?.studioState,
+      about: form?.about,
       features,
-      responseTime,
-      establishedYear,
+      responseTime: form?.responseTime,
+      establishedYear: form?.establishedYear,
       photos,
       selectedIntegrations,
       layoutItems,
@@ -194,7 +181,7 @@ export const AddStudioPanel = ({
               type="button"
               size="sm"
               className="h-8 text-[12px] gap-1.5 bg-[#007FFF] hover:bg-[#0066CC]"
-              disabled={!name || !location || !studioState}
+              disabled={!form?.name || !form?.location || !form?.studioState}
               onClick={handleSave}
             >
               <Save className="h-3.5 w-3.5" />
@@ -248,7 +235,8 @@ export const AddStudioPanel = ({
                   { label: "Type", done: subType.length > 0 },
                   {
                     label: "Details",
-                    done: !!name && !!location && !!studioState,
+                    done:
+                      !!form?.name && !!form?.location && !!form?.studioState,
                   },
                   { label: "Gallery", done: photos.length > 0 },
                   {
@@ -306,18 +294,8 @@ export const AddStudioPanel = ({
               {currentTab === "details" && (
                 <BasicInfo
                   currentTab={currentTab}
-                  name={name}
-                  setName={setName}
-                  location={location}
-                  setLocation={setLocation}
-                  studioState={studioState}
-                  setStudioState={setStudioState}
-                  responseTime={responseTime}
-                  setResponseTime={setResponseTime}
-                  establishedYear={establishedYear}
-                  setEstablishedYear={setEstablishedYear}
-                  about={about}
-                  setAbout={setAbout}
+                  form={form}
+                  setForm={setForm}
                   featureInput={featureInput}
                   setFeatureInput={setFeatureInput}
                   features={features}
