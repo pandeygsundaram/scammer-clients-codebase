@@ -272,3 +272,12 @@ export interface FormTab {
   label: string;
   icon: LucideIcon;
 }
+
+export interface StudioForm {
+  name: string;
+  location: string;
+  studioState: string;
+  responseTime: string;
+  establishedYear: string;
+  about: string;
+}

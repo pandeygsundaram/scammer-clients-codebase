@@ -16,22 +16,12 @@ import { cn } from "@/lib/utils";
 import { Calendar, Check, Plus, Trash2, Upload, X } from "lucide-react";
 import { integrationOptions, suggestions } from "../../config/addStudio";
 import { Dispatch } from "react";
-import { GalleryPhoto, StudioType } from "../../types/addStudio";
+import { GalleryPhoto, StudioForm, StudioType } from "../../types/addStudio";
 
 interface BasicInfoProps {
   currentTab: string;
-  name: string;
-  setName: (name: string) => void;
-  location: string;
-  setLocation: (location: string) => void;
-  studioState: string;
-  setStudioState: (studioState: string) => void;
-  responseTime: string;
-  setResponseTime: (responseTime: string) => void;
-  establishedYear: string;
-  setEstablishedYear: (year: string) => void;
-  about: string;
-  setAbout: (about: string) => void;
+  form: StudioForm;
+  setForm: Dispatch<React.SetStateAction<StudioForm>>;
   featureInput: string;
   setFeatureInput: (input: string) => void;
   features: string[];
@@ -45,18 +35,8 @@ interface BasicInfoProps {
 
 export const BasicInfo = ({
   currentTab,
-  name,
-  setName,
-  location,
-  setLocation,
-  studioState,
-  setStudioState,
-  responseTime,
-  setResponseTime,
-  establishedYear,
-  setEstablishedYear,
-  about,
-  setAbout,
+  form,
+  setForm,
   featureInput,
   setFeatureInput,
   features,
@@ -106,8 +86,8 @@ export const BasicInfo = ({
                 </Label>
                 <Input
                   placeholder="e.g. Harmony Sound Lab"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  value={form?.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="h-9 text-[13px] focus-visible:ring-[#007FFF]"
                 />
               </div>
@@ -118,8 +98,10 @@ export const BasicInfo = ({
                   </Label>
                   <Input
                     placeholder="e.g. Mumbai"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    value={form?.location}
+                    onChange={(e) =>
+                      setForm({ ...form, location: e.target.value })
+                    }
                     className="h-9 text-[13px] focus-visible:ring-[#007FFF]"
                   />
                 </div>
@@ -129,8 +111,10 @@ export const BasicInfo = ({
                   </Label>
                   <Input
                     placeholder="e.g. Maharashtra"
-                    value={studioState}
-                    onChange={(e) => setStudioState(e.target.value)}
+                    value={form?.studioState}
+                    onChange={(e) =>
+                      setForm({ ...form, studioState: e.target.value })
+                    }
                     className="h-9 text-[13px] focus-visible:ring-[#007FFF]"
                   />
                 </div>
@@ -140,7 +124,12 @@ export const BasicInfo = ({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-[14px]">Response Time</Label>
-                <Select value={responseTime} onValueChange={setResponseTime}>
+                <Select
+                  value={form?.responseTime}
+                  onValueChange={(value) =>
+                    setForm({ ...form, responseTime: value })
+                  }
+                >
                   <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
                     <SelectValue placeholder="Select response time" />
                   </SelectTrigger>
@@ -159,8 +148,10 @@ export const BasicInfo = ({
                   <Input
                     placeholder="e.g. 2018"
                     type="number"
-                    value={establishedYear}
-                    onChange={(e) => setEstablishedYear(e.target.value)}
+                    value={form?.establishedYear}
+                    onChange={(e) =>
+                      setForm({ ...form, establishedYear: e.target.value })
+                    }
                     className="h-9 text-[13px] pl-9 focus-visible:ring-[#007FFF]"
                   />
                 </div>
@@ -171,21 +162,22 @@ export const BasicInfo = ({
               <div className="flex items-center justify-between">
                 <Label className="text-[14px]">About Studio</Label>
                 <span
-                  className={`text-[12px] tabular-nums ${about.length > 300 ? "text-red-500" : about.length >= 150 && about.length <= 160 ? "text-emerald-500" : "text-zinc-400"}`}
+                  className={`text-[12px] tabular-nums ${form?.about.length > 300 ? "text-red-500" : form?.about.length >= 150 && form?.about.length <= 160 ? "text-emerald-500" : "text-zinc-400"}`}
                 >
-                  {about.length}/300
+                  {form?.about.length}/300
                 </span>
               </div>
               <Textarea
                 placeholder="Describe your studio's capabilities, unique features, and what makes it special..."
-                value={about}
+                value={form?.about}
                 onChange={(e) => {
-                  if (e.target.value.length <= 300) setAbout(e.target.value);
+                  if (e.target.value.length <= 300)
+                    setForm({ ...form, about: e.target.value });
                 }}
                 maxLength={300}
                 className="min-h-[120px] resize-none rounded-xl border border-zinc-200 bg-white p-4 text-[13px] shadow-sm transition-all placeholder:text-zinc-400 focus-visible:border-[#007FFF] focus-visible:ring-1 focus-visible:ring-[#007FFF]"
               />
-              {about.length > 0 && about.length < 150 && (
+              {form?.about.length > 0 && form?.about.length < 150 && (
                 <p className="text-[11px] text-zinc-400 text-right">
                   Aim for 150–160 characters for best results
                 </p>
@@ -303,83 +295,78 @@ export const BasicInfo = ({
             </div>
 
             {/* Gallery Section */}
-            <div className="pt-6 border-t border-zinc-100 space-y-3">
-              <div className="flex items-center gap-2">
-                <Label className="text-[14px]">Gallery</Label>
-              </div>
-              <div>
-                <div className="pt-6 border-t border-zinc-100 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-[14px]">Gallery</Label>
-                  </div>
-
-                  <div>
-                    <input
-                      id="gallery-upload"
-                      type="file"
-                      multiple
-                      accept="image/*"
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        document.getElementById("gallery-upload")?.click()
-                      }
-                      className="group relative flex w-full items-center justify-center gap-4 rounded-xl border border-dashed border-zinc-300 bg-white py-6 px-4 transition-all hover:border-[#007FFF] hover:bg-[#007FFF]/[0.02] hover:shadow-sm"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 ring-1 ring-zinc-200/50 group-hover:bg-[#007FFF]/10 group-hover:text-[#007FFF] group-hover:ring-[#007FFF]/20 transition-all">
-                        <Upload className="h-5 w-5" />
-                      </div>
-
-                      <div className="text-left">
-                        <p className="text-[13px] font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
-                          Upload studio images
-                        </p>
-                        <p className="text-[11px] text-zinc-500 mt-0.5">
-                          Drag & drop or click to browse (Max 10MB)
-                        </p>
-                      </div>
-                    </button>
-                  </div>
+            <div>
+              <div className="pt-6 border-t border-zinc-100 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Label className="text-[14px]">Gallery</Label>
                 </div>
-                {photos.length > 0 && (
-                  <div className="grid grid-cols-4 gap-3 mt-4">
-                    {photos.map((photo) => (
-                      <div
-                        key={photo.id}
-                        className="relative group/photo rounded-lg overflow-hidden border border-zinc-200"
-                      >
-                        <img
-                          src={photo.url}
-                          alt={photo.name}
-                          className="w-full h-24 object-cover"
-                        />
 
-                        <div className="absolute inset-0 bg-black/0 group-hover/photo:bg-black/30 transition-all flex items-center justify-center">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPhotos((prev) =>
-                                prev.filter((x) => x.id !== photo.id),
-                              )
-                            }
-                            className="opacity-0 group-hover/photo:opacity-100 h-7 w-7 rounded-full bg-white/90 flex items-center justify-center transition-opacity hover:bg-red-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                          </button>
-                        </div>
+                <div>
+                  <input
+                    id="gallery-upload"
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    onChange={handlePhotoUpload}
+                    className="hidden"
+                  />
 
-                        <p className="text-[10px] text-zinc-500 px-2 py-1 truncate">
-                          {photo.name}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      document.getElementById("gallery-upload")?.click()
+                    }
+                    className="group relative flex w-full items-center justify-center gap-4 rounded-xl border border-dashed border-zinc-300 bg-white py-6 px-4 transition-all hover:border-[#007FFF] hover:bg-[#007FFF]/[0.02] hover:shadow-sm"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 ring-1 ring-zinc-200/50 group-hover:bg-[#007FFF]/10 group-hover:text-[#007FFF] group-hover:ring-[#007FFF]/20 transition-all">
+                      <Upload className="h-5 w-5" />
+                    </div>
+
+                    <div className="text-left">
+                      <p className="text-[13px] font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
+                        Upload studio images
+                      </p>
+                      <p className="text-[11px] text-zinc-500 mt-0.5">
+                        Drag & drop or click to browse (Max 10MB)
+                      </p>
+                    </div>
+                  </button>
+                </div>
               </div>
+              {photos.length > 0 && (
+                <div className="grid grid-cols-4 gap-3 mt-4">
+                  {photos.map((photo) => (
+                    <div
+                      key={photo.id}
+                      className="relative group/photo rounded-lg overflow-hidden border border-zinc-200"
+                    >
+                      <img
+                        src={photo.url}
+                        alt={photo.name}
+                        className="w-full h-24 object-cover"
+                      />
+
+                      <div className="absolute inset-0 bg-black/0 group-hover/photo:bg-black/30 transition-all flex items-center justify-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPhotos((prev) =>
+                              prev.filter((x) => x.id !== photo.id),
+                            )
+                          }
+                          className="opacity-0 group-hover/photo:opacity-100 h-7 w-7 rounded-full bg-white/90 flex items-center justify-center transition-opacity hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                        </button>
+                      </div>
+
+                      <p className="text-[10px] text-zinc-500 px-2 py-1 truncate">
+                        {photo.name}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </section>
