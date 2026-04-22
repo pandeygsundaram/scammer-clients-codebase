@@ -14,7 +14,7 @@ import { Loader } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import apiClient from "@/lib/api-client";
+import { api } from "@/lib/api/client";
 import { STAGE_ACCENTS, STATUS_OPTIONS } from "./constants";
 import type { PipelineApplication } from "./types";
 import { PipelineColumn } from "./PipelineColumn";
@@ -74,15 +74,15 @@ function AuditionPipelineContent({
   } = useQuery({
     queryKey: ["project-roles", selectedProjectId],
     queryFn: async () => {
-      const response = await apiClient.get("/audition-projects/role-dropdown/", {
+      const res: any = await api.get("/audition-projects/role-dropdown/", {
         params: { project: selectedProjectId }
       });
-      return response;
+      return res.data || res;
     },
     enabled: !!selectedProjectId && !initialRoles,
   });
 
-  const roles = initialRoles || rolesData?.results || [];
+  const roles = initialRoles || rolesData?.results || rolesData?.data?.results || [];
 
   useEffect(() => {
     if (!selectedAuditionId && roles.length > 0 && selectedRole === "all") {
@@ -92,7 +92,7 @@ function AuditionPipelineContent({
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, application_status }: { id: string, application_status: string }) => {
-      return apiClient.patch(`/audition-projects/application-listing/${id}/status/`, {
+      return api.patch(`/audition-projects/application-listing/${id}/status/`, {
         application_status
       });
     },
