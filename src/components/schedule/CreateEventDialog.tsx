@@ -79,9 +79,6 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
                 <p className="text-xs text-gray-400 mt-0.5">{phase} · {timelineName}</p>
               )}
             </div>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition cursor-pointer">
-              <X className="w-5 h-5" />
-            </button>
           </div>
         </div>
 

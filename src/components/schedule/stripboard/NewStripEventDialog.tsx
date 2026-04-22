@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PHASES, PHASE_CATEGORIES } from "@/components/schedule/scheduleConstants";
 import type { PhaseKey } from "@/components/schedule/scheduleTypes";
@@ -37,9 +36,6 @@ export default function NewStripEventDialog({ open, onClose, onCreate }: Props) 
             </div>
             <p className="text-xs text-gray-500">Timeline - Main shooting &gt;</p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 cursor-pointer">
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Body */}
