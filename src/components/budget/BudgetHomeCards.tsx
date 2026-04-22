@@ -3,6 +3,7 @@
 import { useBudgetStore } from "@/store/useBudgetStore";
 import type { BudgetList } from "./budgetTypes";
 import { Pencil, Trash2, Share2, Download, CheckSquare, BarChart2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const STATUS_BADGE: Record<BudgetList["status"], { label: string; color: string }> = {
   planning: { label: "Planning", color: "bg-red-500" },
@@ -32,18 +33,14 @@ export default function BudgetHomeCards() {
           { icon: <CheckSquare className="w-4 h-4" />, title: "Approve" },
           { icon: <Share2 className="w-4 h-4" />, title: "Share" },
         ].map(({ icon, title }) => (
-          <button
-            key={title}
-            title={title}
-            className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition cursor-pointer"
-          >
+          <Button key={title} variant="outline" size="icon" title={title}>
             {icon}
-          </button>
+          </Button>
         ))}
-        <button className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer ml-2">
+        <Button className="bg-blue-500 hover:bg-blue-600 ml-2">
           <Share2 className="w-4 h-4" />
           Share
-        </button>
+        </Button>
       </div>
 
       {/* Cards grid */}
