@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, FileText, Film, MapPin, Users } from "lucide-react";
+import { FileText, Film, MapPin, Users } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useStripBoardStore, SAMPLE_SCENES } from "@/store/useStripBoardStore";
 
@@ -43,9 +43,6 @@ export default function ImportBreakdownDialog({ open, onClose, onImport }: Props
               <p className="text-sm text-gray-400 mt-0.5">Select or drop a script to generate your Strip Board</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 cursor-pointer">
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* List */}

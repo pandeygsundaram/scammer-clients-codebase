@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Edit2, CheckCircle } from "lucide-react";
+import { Edit2, CheckCircle } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PHASE_COLORS, STATUS_STYLES } from "./scheduleConstants";
 import type { ScheduleEvent } from "./scheduleTypes";
@@ -50,9 +50,6 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                 <span className="text-xs text-gray-400">Updated 2h ago</span>
               </div>
             </div>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 cursor-pointer flex-shrink-0">
-              <X className="w-5 h-5" />
-            </button>
           </div>
         </div>
 

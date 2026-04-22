@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Download, Edit2, CheckCircle, Clock } from "lucide-react";
+import { Download, Edit2, CheckCircle, Clock } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -89,9 +89,6 @@ export default function ShootingDayDetailDialog({
                 06:00 AM - 06:00 PM
               </p>
             </div>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 cursor-pointer">
-              <X className="w-5 h-5" />
-            </button>
           </div>
         </div>
 

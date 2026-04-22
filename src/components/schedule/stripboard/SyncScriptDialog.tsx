@@ -1,6 +1,6 @@
 "use client";
 
-import { X, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 interface Props {
@@ -49,9 +49,6 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
               Scene Removed · 2
             </span>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 cursor-pointer">
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Two column diff */}
