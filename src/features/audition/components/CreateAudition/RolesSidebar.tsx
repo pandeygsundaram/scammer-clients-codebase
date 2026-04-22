@@ -23,16 +23,18 @@ export default function RolesSidebar({
   return (
     <Card className="shadow-sm sticky top-6">
       <CardHeader className="border-b bg-slate-50">
-        <CardTitle className="flex items-center justify-between text-lg">
+        <CardTitle className="flex items-center w-full justify-between text-lg">
+          <div>
           <span className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-amber-500" />
             Roles Queue
           </span>
+                  <CardDescription>Review before publishing</CardDescription>
+</div>
           {roles.length > 0 && (
             <Badge className="bg-blue-600">{roles.length}</Badge>
           )}
         </CardTitle>
-        <CardDescription>Review before publishing</CardDescription>
       </CardHeader>
 
       <CardContent className="p-4">
