@@ -20,7 +20,7 @@ export default async function BudgetPage() {
         version="V2"
         notificationCount={6}
       />
-      <main className="flex-1">
+      <main className="flex-1 p-6">
         <BudgetWelcome />
       </main>
     </>
