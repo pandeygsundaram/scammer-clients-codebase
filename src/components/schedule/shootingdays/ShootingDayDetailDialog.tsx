@@ -2,6 +2,8 @@
 
 import { X, Download, Edit2, CheckCircle, Clock } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { format, parseISO } from "date-fns";
 
 interface Scene { num: string; dn: string; ie: string; description: string; pages: string; }
@@ -74,10 +76,10 @@ export default function ShootingDayDetailDialog({
             <div>
               <div className="flex items-center gap-3 mb-1">
                 <h2 className="text-2xl font-bold text-gray-900">Shooting Day {dayNumber}</h2>
-                <span className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full uppercase ${st.bg} ${st.text}`}>
+                <Badge className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full uppercase border-0 ${st.bg} ${st.text}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
                   {status}
-                </span>
+                </Badge>
               </div>
               <p className="text-sm text-gray-500">
                 <span className="font-semibold text-gray-700">{dateLabel}</span>
@@ -240,23 +242,16 @@ export default function ShootingDayDetailDialog({
 
         {/* Footer */}
         <div className="flex items-center justify-between px-8 py-4 border-t border-gray-100">
-          <button onClick={onClose} className="text-sm text-gray-500 hover:text-gray-700 cursor-pointer transition px-4 py-2">
-            Cancel
-          </button>
+          <Button onClick={onClose} variant="ghost">Cancel</Button>
           <div className="flex items-center gap-3">
-            <button
-              onClick={onUpdateCallSheet}
-              className="flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl transition cursor-pointer"
-            >
+            <Button onClick={onUpdateCallSheet} variant="outline" className="rounded-xl px-5 h-10">
               <Edit2 className="w-4 h-4" />
               Update Call Sheet
-            </button>
-            <button
-              className="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition cursor-pointer"
-            >
+            </Button>
+            <Button className="bg-gray-900 hover:bg-gray-800 rounded-xl px-5 h-10">
               <Download className="w-4 h-4" />
               Download Call Sheet
-            </button>
+            </Button>
           </div>
         </div>
       </DialogContent>

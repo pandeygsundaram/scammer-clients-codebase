@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { ShootingDay } from "@/store/useStripBoardStore";
 import { format, parseISO } from "date-fns";
 
@@ -80,16 +81,16 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
             <p className="text-xs text-gray-400 mt-0.5">{dateLabel} · Day {dayIndex} of {totalDays}</p>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={onPrev} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer transition">
+            <Button onClick={onPrev} variant="ghost" size="icon" className="h-7 w-7">
               <ChevronLeft className="w-4 h-4 text-gray-500" />
-            </button>
+            </Button>
             <span className="text-xs font-semibold text-gray-600 px-2">DAY {dayIndex}</span>
-            <button onClick={onNext} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer transition">
+            <Button onClick={onNext} variant="ghost" size="icon" className="h-7 w-7">
               <ChevronRight className="w-4 h-4 text-gray-500" />
-            </button>
-            <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer transition ml-2">
+            </Button>
+            <Button onClick={onClose} variant="ghost" size="icon" className="h-7 w-7 ml-2">
               <X className="w-4 h-4 text-gray-500" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -386,18 +387,13 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
 
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 flex-shrink-0 bg-white">
-          <button onClick={onClose} className="text-sm text-gray-500 hover:text-gray-700 cursor-pointer transition px-4 py-2">
-            Cancel
-          </button>
-          <button
-            onClick={onPublish}
-            className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold px-6 py-2.5 rounded-xl transition cursor-pointer"
-          >
+          <Button onClick={onClose} variant="ghost">Cancel</Button>
+          <Button onClick={onPublish} className="bg-blue-500 hover:bg-blue-600 rounded-xl px-6 h-10">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
             </svg>
             Publish Call Sheet
-          </button>
+          </Button>
         </div>
       </div>
     </div>

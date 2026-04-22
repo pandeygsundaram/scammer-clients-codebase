@@ -4,11 +4,9 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp, Plus, Settings } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import type { BudgetView } from "./budgetTypes";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const FILTER_ITEMS: { label: string; view: BudgetView }[] = [
   { label: "Cast & Crew", view: "cast-crew" },
@@ -181,21 +179,16 @@ export default function BudgetSidebar() {
           </div>
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-700 mb-2">List name</label>
-            <input
-              type="text"
+            <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreate()}
               placeholder="Give a nice name to your list"
-              className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400 transition-colors placeholder:text-gray-400"
             />
           </div>
-          <button
-            onClick={handleCreate}
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors cursor-pointer"
-          >
+          <Button onClick={handleCreate} className="w-full bg-blue-500 hover:bg-blue-600 h-11">
             Create Budget List
-          </button>
+          </Button>
         </DialogContent>
       </Dialog>
     </aside>

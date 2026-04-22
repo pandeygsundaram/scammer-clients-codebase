@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
@@ -69,22 +71,17 @@ export default function BudgetWelcome() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               List name
             </label>
-            <input
-              type="text"
+            <Input
               value={listName}
               onChange={(e) => setListName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreate()}
               placeholder="Give a nice name to your list"
-              className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400 transition-colors placeholder:text-gray-400"
             />
           </div>
 
-          <button
-            onClick={handleCreate}
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors cursor-pointer"
-          >
+          <Button onClick={handleCreate} className="w-full bg-blue-500 hover:bg-blue-600 h-11">
             Create Budget List
-          </button>
+          </Button>
         </DialogContent>
       </Dialog>
     </>

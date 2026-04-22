@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { X, RefreshCw, MapPin, Clock, Plus } from "lucide-react";
+import { RefreshCw, MapPin, Plus } from "lucide-react";
 import type { ShootingDay } from "./budgetTypes";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const MOCK_SCENES = [
   { id: "3", slugline: "OLD WAREHOUSE", description: "The confrontation and fight sequence.", intExt: "INT", dayNight: "NIGHT", location: "Old Warehouse", pages: "4, 5", assignedDay: "Day 5" },
@@ -40,8 +43,6 @@ export default function AddShootingDayDialog({
   const [hideScheduled, setHideScheduled] = useState(false);
   const [hasSynced, setHasSynced] = useState(false);
 
-  if (!open) return null;
-
   function toggleScene(id: string) {
     setSelectedScenes((prev) => {
       const next = new Set(prev);
@@ -74,9 +75,8 @@ export default function AddShootingDayDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-[820px] max-h-[90vh] flex flex-col overflow-hidden">
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-[820px] p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0 w-[820px]">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
@@ -92,22 +92,14 @@ export default function AddShootingDayDialog({
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setHasSynced(true)}
-              className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50 transition cursor-pointer"
-            >
+            <Button onClick={() => setHasSynced(true)} variant="outline" size="sm">
               <RefreshCw className="w-3.5 h-3.5" />
               Re-Sync from Breakdown
-            </button>
-            <button
-              onClick={handleCreate}
-              className="bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2 rounded-lg transition cursor-pointer"
-            >
+            </Button>
+            <Button onClick={handleCreate} className="bg-gray-900 hover:bg-gray-800 px-5">
               Create Day Schedule
-            </button>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-sm cursor-pointer">
-              Cancel
-            </button>
+            </Button>
+            <Button onClick={onClose} variant="ghost" size="sm">Cancel</Button>
           </div>
         </div>
 
@@ -237,12 +229,9 @@ export default function AddShootingDayDialog({
                 <p className="text-sm text-gray-500 text-center">
                   Your are waiting! Start adding your day wise budget to bring your project to life.
                 </p>
-                <button
-                  onClick={() => setHasSynced(true)}
-                  className="bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold px-6 py-3 rounded-xl transition cursor-pointer"
-                >
+                <Button onClick={() => setHasSynced(true)} className="bg-blue-500 hover:bg-blue-600 rounded-xl px-6 h-11">
                   Start Sync from Breakdown
-                </button>
+                </Button>
               </div>
             ) : (
               <>
@@ -302,7 +291,7 @@ export default function AddShootingDayDialog({
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

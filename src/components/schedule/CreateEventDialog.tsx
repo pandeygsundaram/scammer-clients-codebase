@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Trash2, Copy, CheckCircle, Plus } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { PHASES, PHASE_CATEGORIES } from "./scheduleConstants";
 import type { ScheduleEvent, EventStatus, PhaseKey, ScheduleTask } from "./scheduleTypes";
 import { v4 as uuid } from "uuid";
@@ -273,28 +274,26 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
         <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-white">
           <div className="flex items-center gap-2">
             {isEdit && onDelete && (
-              <button onClick={onDelete} className="flex items-center gap-1.5 text-red-500 border border-red-200 hover:bg-red-50 px-3 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+              <Button onClick={onDelete} variant="outline" className="text-red-500 border-red-200 hover:bg-red-50 hover:text-red-500">
                 <Trash2 className="w-4 h-4" />
                 Delete
-              </button>
+              </Button>
             )}
-            <button className="flex items-center gap-1.5 text-gray-600 border border-gray-200 hover:bg-gray-50 px-3 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+            <Button variant="outline">
               <Copy className="w-4 h-4" />
               Duplicate
-            </button>
+            </Button>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg transition cursor-pointer">
-              Cancel
-            </button>
-            <button
+            <Button onClick={onClose} variant="ghost">Cancel</Button>
+            <Button
               onClick={handleSave}
               disabled={!name.trim()}
-              className="flex items-center gap-1.5 bg-gray-900 hover:bg-gray-800 disabled:bg-gray-300 text-white px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer"
+              className="bg-gray-900 hover:bg-gray-800"
             >
               <CheckCircle className="w-4 h-4" />
               Save Event
-            </button>
+            </Button>
           </div>
         </div>
       </DialogContent>
