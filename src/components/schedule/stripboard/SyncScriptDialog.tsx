@@ -34,7 +34,7 @@ const NEW_SCENES = [
 export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-3xl p-0 rounded-2xl overflow-hidden gap-0">
+      <DialogContent className="w-[85vw] max-w-5xl sm:max-w-5xl p-0 rounded-2xl overflow-hidden gap-0">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
