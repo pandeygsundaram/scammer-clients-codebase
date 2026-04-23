@@ -28,6 +28,7 @@ const DEFAULT_LUNCH_END   = "02:00 PM";
 const DEFAULT_WRAP        = "06:00 PM";
 
 export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, onPublish, onPrev, onNext }: Props) {
+  const [published, setPublished] = useState(false);
   const [location, setLocation] = useState(day.location ?? "Film City");
   const [locationDetail, setLocationDetail] = useState(day.locationAddress ?? "Goregaon East\nMumbai, Maharashtra");
   const [editingLocation, setEditingLocation] = useState(false);
@@ -66,6 +67,146 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
 
   const enabledBlocks = day.callSheetBlocks.filter((b) => b.enabled);
   const dateLabel = format(parseISO(day.date), "EEEE, d MMM yyyy").toUpperCase();
+
+  if (published) {
+    return (
+      <div className="fixed inset-0 z-50 flex">
+        <div className="flex-1 bg-black/40" onClick={onClose} />
+        <div className="w-[620px] bg-white flex flex-col shadow-2xl overflow-hidden">
+          {/* Blue hero header */}
+          <div className="bg-[#4F6BF4] flex flex-col items-center justify-center px-8 py-10 flex-shrink-0">
+            <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center mb-4 shadow-md">
+              <svg className="w-7 h-7 text-[#4F6BF4]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h1 className="text-2xl font-black text-white uppercase tracking-widest">Call Sheet Published</h1>
+            <p className="text-sm text-blue-100 mt-1">Successfully distributed to 6 recipients</p>
+          </div>
+
+          {/* Scrollable body */}
+          <div className="flex-1 overflow-y-auto bg-gray-50">
+            <div className="p-6 space-y-4">
+              {/* Distribution report card */}
+              <div className="bg-white rounded-2xl border border-gray-100 p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Distribution Report</p>
+                  <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full uppercase">Success</span>
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-3 divide-x divide-gray-100 mb-4">
+                  {[
+                    { value: "6", label: "Total Sent" },
+                    { value: "4", label: "Crew Members" },
+                    { value: "2", label: "Cast & Talent" },
+                  ].map((s) => (
+                    <div key={s.label} className="text-center px-4 first:pl-0 last:pr-0">
+                      <p className="text-3xl font-black text-gray-900">{s.value}</p>
+                      <p className="text-[10px] font-semibold text-gray-400 uppercase mt-0.5">{s.label}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Channels */}
+                <div className="flex items-center gap-4 pt-3 border-t border-gray-100">
+                  <div className="flex items-center gap-1.5">
+                    <svg className="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                    <span className="text-xs text-gray-500">App Notifications</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <svg className="w-3.5 h-3.5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <span className="text-xs text-gray-500">Email (PDF Attached)</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <svg className="w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                    <span className="text-xs text-gray-500">SMS Alerts</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Day preview card */}
+              <div className="bg-white rounded-2xl border border-gray-100 p-4 flex items-start gap-4">
+                <div className="w-16 h-16 rounded-xl bg-gray-100 border border-gray-200 flex flex-col items-center justify-center flex-shrink-0">
+                  <svg className="w-5 h-5 text-gray-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span className="text-[9px] font-bold text-gray-400 uppercase">Preview</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-gray-900 mb-1.5">Day {dayIndex} : {format(parseISO(day.date), "MMM d, yyyy")}</p>
+                  <div className="flex items-center gap-3 text-xs text-gray-500 mb-2 flex-wrap">
+                    <span className="flex items-center gap-1">
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                      </svg>
+                      Call: <span className="font-semibold text-gray-700">{generalCall}</span>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                      </svg>
+                      {location}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                      </svg>
+                      Regular Shift
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {["Direction Note Included", "Camera & Lighting Note Included", "Art & Set Note Included"].map((tag) => (
+                      <span key={tag} className="text-[9px] font-semibold bg-gray-100 text-gray-500 px-2 py-0.5 rounded uppercase">{tag}</span>
+                    ))}
+                    <span className="text-[9px] font-semibold text-blue-500">+1 MORE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer actions */}
+          <div className="flex-shrink-0 bg-white border-t border-gray-100 p-4 space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <button className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Download PDF Report
+              </button>
+              <button className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+                Share Report Link
+              </button>
+            </div>
+            <button
+              onClick={onClose}
+              className="w-full bg-[#4F6BF4] hover:bg-[#3d58e0] text-white font-black uppercase tracking-widest py-4 rounded-xl text-sm transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              Shooting Days
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+            <div className="text-right">
+              <button onClick={onClose} className="text-xs text-gray-400 hover:text-gray-600 transition cursor-pointer">
+                Return to Dashboard →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex">
@@ -388,7 +529,10 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 flex-shrink-0 bg-white">
           <Button onClick={onClose} variant="ghost">Cancel</Button>
-          <Button onClick={onPublish} className="bg-blue-500 hover:bg-blue-600 rounded-xl px-6 h-10">
+          <Button
+            onClick={() => { onPublish(); setPublished(true); }}
+            className="bg-blue-500 hover:bg-blue-600 rounded-xl px-6 h-10"
+          >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
             </svg>
