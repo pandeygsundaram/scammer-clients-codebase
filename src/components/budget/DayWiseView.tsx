@@ -7,6 +7,7 @@ import type { ShootingDay } from "./budgetTypes";
 import BudgetVersionDropdown from "./BudgetVersionDropdown";
 import AddShootingDayDialog from "./AddShootingDayDialog";
 import AddFromLineItemsDialog from "./AddFromLineItemsDialog";
+import BudgetReportOverlay from "./BudgetReportOverlay";
 
 const MOCK_DAYS: ShootingDay[] = [
   {
@@ -60,6 +61,7 @@ function fmt(n: number) {
 
 export default function DayWiseView() {
   const { activeListId, setView } = useBudgetStore();
+  const [showReport, setShowReport] = useState(false);
   const [activeVersion, setActiveVersion] = useState("Standard Budget");
   const [search, setSearch] = useState("");
   const [expandedDayId, setExpandedDayId] = useState<string | null>("d1");
@@ -106,7 +108,10 @@ export default function DayWiseView() {
             Day Wise
           </button>
           <div className="w-px h-5 bg-gray-200 mx-1" />
-          <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+          <button
+            onClick={() => setView("compare")}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer"
+          >
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
@@ -135,7 +140,10 @@ export default function DayWiseView() {
                 className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 w-full"
               />
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+            <button
+              onClick={() => setShowReport(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer"
+            >
               <Download className="w-3.5 h-3.5" />
               View Report
             </button>
@@ -454,6 +462,8 @@ export default function DayWiseView() {
         onClose={() => setAddFromListOpen(false)}
         onAdd={() => {}}
       />
+
+      {showReport && <BudgetReportOverlay onClose={() => setShowReport(false)} />}
     </div>
   );
 }

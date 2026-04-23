@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search, Download, ArrowUpDown, Plus, Filter } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import BudgetVersionDropdown from "./BudgetVersionDropdown";
+import BudgetReportOverlay from "./BudgetReportOverlay";
 import type { LineItemCategory } from "./budgetTypes";
 
 const CATEGORIES: { key: LineItemCategory; label: string; icon: string }[] = [
@@ -82,6 +83,7 @@ export default function LineItemsView() {
   const [activeCategory, setActiveCategory] = useState<LineItemCategory>("all");
   const [search, setSearch] = useState("");
   const [activeVersion, setActiveVersion] = useState("Standard Budget");
+  const [showReport, setShowReport] = useState(false);
 
   const activeList = lists.find((l) => l.id === activeListId);
 
@@ -116,6 +118,7 @@ export default function LineItemsView() {
   }
 
   return (
+    <>
     <div className="flex flex-col flex-1 min-h-0 bg-[#F5F6FA]">
       {/* Active budget version header */}
       <div className="bg-white rounded-xl border border-gray-100 mx-4 mt-4 px-6 py-4 flex items-center justify-between">
@@ -148,7 +151,10 @@ export default function LineItemsView() {
             Day Wise
           </button>
           <div className="w-px h-5 bg-gray-200 mx-1" />
-          <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+          <button
+            onClick={() => setView("compare")}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer"
+          >
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
@@ -178,7 +184,10 @@ export default function LineItemsView() {
                 className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 w-full"
               />
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+            <button
+              onClick={() => setShowReport(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer"
+            >
               <Download className="w-3.5 h-3.5" />
               View Full Report
             </button>
@@ -309,5 +318,8 @@ export default function LineItemsView() {
         </div>
       </div>
     </div>
+
+    {showReport && <BudgetReportOverlay onClose={() => setShowReport(false)} />}
+    </>
   );
 }
