@@ -56,6 +56,7 @@ export type BudgetView =
   | "day-wise"
   | "cast-crew"
   | "marketing"
-  | "rental";
+  | "rental"
+  | "compare";
 
 export type LineItemCategory = "all" | BudgetDepartment;

@@ -9,6 +9,7 @@ import DayWiseView from "./DayWiseView";
 import CastCrewPanel from "./CastCrewPanel";
 import MarketingPanel from "./MarketingPanel";
 import RentalPanel from "./RentalPanel";
+import BudgetComparisonView from "./BudgetComparisonView";
 
 export default function BudgetDashboard() {
   const { lists, activeListId, currentView } = useBudgetStore();
@@ -29,6 +30,8 @@ export default function BudgetDashboard() {
         return <MarketingPanel />;
       case "rental":
         return <RentalPanel />;
+      case "compare":
+        return <BudgetComparisonView />;
       default:
         return <BudgetHomeCards />;
     }
