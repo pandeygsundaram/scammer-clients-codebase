@@ -24,7 +24,7 @@ export default function CallTimePopup({ day, onToggleBlock, onClose }: Props) {
   const enabledCount = day.callSheetBlocks.filter((b) => b.enabled).length;
 
   return (
-    <div className="absolute z-50 top-full mt-1 right-0 bg-white rounded-2xl shadow-2xl border border-gray-100 flex overflow-hidden" style={{ width: 520 }}>
+    <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 flex overflow-hidden" style={{ width: 520 }}>
       {/* Calendar left */}
       <div className="flex-1 p-4 border-r border-gray-100">
         <div className="flex items-center justify-between mb-3">

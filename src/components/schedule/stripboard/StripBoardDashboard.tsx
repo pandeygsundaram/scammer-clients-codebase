@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { format, parseISO, addDays } from "date-fns";
 import { RefreshCw, Plus, ChevronDown, Check, GripVertical, X } from "lucide-react";
+import toast from "react-hot-toast";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import type { StripScene, ShootingDay } from "@/store/useStripBoardStore";
 import NewStripEventDialog from "./NewStripEventDialog";
@@ -34,6 +35,7 @@ export default function StripBoardDashboard() {
   const [showEventDropdown, setShowEventDropdown] = useState(false);
   const [showSync, setShowSync] = useState(false);
   const [callTimeForDay, setCallTimeForDay] = useState<string | null>(null);
+  const [callTimeAnchor, setCallTimeAnchor] = useState<{ top: number; left: number } | null>(null);
   const [callSheetDay, setCallSheetDay] = useState<number | null>(null); // index
   const [publishedDays, setPublishedDays] = useState<Set<string>>(new Set());
 
@@ -60,6 +62,12 @@ export default function StripBoardDashboard() {
 
   function handleDrop(dayId: string) {
     if (!draggingScene.current) return;
+    if (!activeEventId) {
+      draggingScene.current = null;
+      setDraggingOverDay(null);
+      toast.error("Please select an event first before scheduling scenes.");
+      return;
+    }
     dropSceneToDay(draggingScene.current.id, dayId);
     draggingScene.current = null;
     setDraggingOverDay(null);
@@ -75,7 +83,6 @@ export default function StripBoardDashboard() {
 
   function handlePublish(dayId: string) {
     setPublishedDays((s) => new Set([...s, dayId]));
-    setCallSheetDay(null);
   }
 
   const callSheetDayObj = callSheetDay !== null ? shootingDays[callSheetDay] : null;
@@ -267,10 +274,12 @@ export default function StripBoardDashboard() {
                   onDragLeave={() => setDraggingOverDay(null)}
                   onDrop={() => handleDrop(day.id)}
                   onRemoveScene={(sceneId) => removeSceneFromDay(sceneId, day.id)}
-                  onCallTime={() => setCallTimeForDay(callTimeForDay === day.id ? null : day.id)}
-                  showCallTime={callTimeForDay === day.id}
-                  onToggleBlock={(blockId) => toggleCallSheetBlock(day.id, blockId)}
-                  onCloseCallTime={() => setCallTimeForDay(null)}
+                  onCallTime={(e) => {
+                    if (callTimeForDay === day.id) { setCallTimeForDay(null); setCallTimeAnchor(null); return; }
+                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                    setCallTimeAnchor({ top: rect.bottom + 6, left: rect.left });
+                    setCallTimeForDay(day.id);
+                  }}
                   onViewCallSheet={() => setCallSheetDay(idx)}
                   isPublished={publishedDays.has(day.id)}
                 />
@@ -292,6 +301,29 @@ export default function StripBoardDashboard() {
           </div>
         </div>
       </div>
+
+      {/* ── Call Time Popup (fixed so it isn't clipped by overflow container) ── */}
+      {callTimeForDay && (() => {
+        const popupDay = shootingDays.find((d) => d.id === callTimeForDay);
+        return popupDay && callTimeAnchor ? (
+          <div className="fixed inset-0 z-40" onClick={() => { setCallTimeForDay(null); setCallTimeAnchor(null); }}>
+            <div
+              className="absolute"
+              style={{
+                top: callTimeAnchor.top,
+                left: Math.min(callTimeAnchor.left, window.innerWidth - 528),
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <CallTimePopup
+                day={popupDay}
+                onToggleBlock={(blockId) => toggleCallSheetBlock(popupDay.id, blockId)}
+                onClose={() => { setCallTimeForDay(null); setCallTimeAnchor(null); }}
+              />
+            </div>
+          </div>
+        ) : null;
+      })()}
 
       {/* ── Dialogs ── */}
       {showNewEvent && (
@@ -334,18 +366,14 @@ interface ColProps {
   onDragLeave: () => void;
   onDrop: () => void;
   onRemoveScene: (id: string) => void;
-  onCallTime: () => void;
-  showCallTime: boolean;
-  onToggleBlock: (blockId: string) => void;
-  onCloseCallTime: () => void;
+  onCallTime: (e: React.MouseEvent) => void;
   onViewCallSheet: () => void;
   isPublished: boolean;
 }
 
 function ShootingDayColumn({
   day, scenes, isDraggingOver, onDragOver, onDragLeave, onDrop,
-  onRemoveScene, onCallTime, showCallTime, onToggleBlock, onCloseCallTime,
-  onViewCallSheet, isPublished,
+  onRemoveScene, onCallTime, onViewCallSheet, isPublished,
 }: ColProps) {
   const dayScenes = day.sceneIds.map((id) => scenes.find((s) => s.id === id)).filter(Boolean) as StripScene[];
   const totalPagesNum = dayScenes.reduce((acc, s) => acc + (parseInt(s.pages) || 0), 0);
@@ -393,17 +421,12 @@ function ShootingDayColumn({
 
         {/* Actions row */}
         <div className="flex items-center gap-2 mt-2">
-          <div className="relative">
-            <button
-              onClick={onCallTime}
-              className="text-[11px] font-semibold text-blue-500 hover:text-blue-600 cursor-pointer transition px-2 py-0.5 border border-blue-200 rounded-lg hover:bg-blue-50"
-            >
-              Set Call Time
-            </button>
-            {showCallTime && (
-              <CallTimePopup day={day} onToggleBlock={onToggleBlock} onClose={onCloseCallTime} />
-            )}
-          </div>
+          <button
+            onClick={(e) => onCallTime(e)}
+            className="text-[11px] font-semibold text-blue-500 hover:text-blue-600 cursor-pointer transition px-2 py-0.5 border border-blue-200 rounded-lg hover:bg-blue-50"
+          >
+            Set Call Time
+          </button>
           <button
             onClick={onViewCallSheet}
             className={`ml-auto text-[11px] font-semibold cursor-pointer transition px-2 py-0.5 border rounded-lg ${
