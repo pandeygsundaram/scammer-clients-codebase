@@ -41,6 +41,14 @@ export default function ScheduleDashboard() {
   const [selectedEvent, setSelectedEvent] = useState<ScheduleEvent | null>(null);
   const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
 
+  // drag-resize state
+  const resizeRef = useRef<{
+    eventId: string;
+    side: "left" | "right";
+    startX: number;
+    originalDate: string;
+  } | null>(null);
+
   // scroll sync refs
   const leftRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
@@ -102,6 +110,44 @@ export default function ScheduleDashboard() {
   }
   function goToToday() {
     setGanttStart(ganttStartDefault);
+  }
+
+  function startResize(e: React.MouseEvent, ev: ScheduleEvent, side: "left" | "right") {
+    e.stopPropagation();
+    e.preventDefault();
+    resizeRef.current = {
+      eventId: ev.id,
+      side,
+      startX: e.clientX,
+      originalDate: side === "left" ? ev.startDate : ev.endDate,
+    };
+
+    function onMouseMove(me: MouseEvent) {
+      const r = resizeRef.current;
+      if (!r) return;
+      const deltaDays = Math.round((me.clientX - r.startX) / dayWidth);
+      if (deltaDays === 0) return;
+      const ev = events.find((e) => e.id === r.eventId);
+      if (!ev) return;
+      if (r.side === "left") {
+        const newStart = format(addDays(parseISO(r.originalDate), deltaDays), "yyyy-MM-dd");
+        if (newStart >= ev.endDate) return;
+        updateEvent(r.eventId, { startDate: newStart });
+      } else {
+        const newEnd = format(addDays(parseISO(r.originalDate), deltaDays), "yyyy-MM-dd");
+        if (newEnd <= ev.startDate) return;
+        updateEvent(r.eventId, { endDate: newEnd });
+      }
+    }
+
+    function onMouseUp() {
+      resizeRef.current = null;
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    }
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
   }
 
   function getEventBar(event: ScheduleEvent) {
@@ -455,7 +501,7 @@ export default function ScheduleDashboard() {
                             return (
                               <div
                                 key={ev.id}
-                                className="absolute top-1/2 -translate-y-1/2 rounded-lg flex items-center px-2 gap-1.5 cursor-pointer hover:opacity-90 transition overflow-hidden group"
+                                className="absolute top-1/2 -translate-y-1/2 rounded-lg flex items-center px-2 gap-1.5 cursor-pointer hover:opacity-90 transition overflow-visible group"
                                 style={{
                                   left: Math.max(0, left),
                                   width,
@@ -463,20 +509,32 @@ export default function ScheduleDashboard() {
                                   background: `${phaseColor}22`,
                                   border: `1.5px solid ${phaseColor}55`,
                                 }}
-                                onClick={() => setSelectedEvent(ev)}
+                                onClick={(e) => { e.stopPropagation(); setSelectedEvent(ev); }}
                               >
+                                {/* Left resize handle */}
+                                <div
+                                  className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize z-10 rounded-l-lg hover:bg-black/10"
+                                  onMouseDown={(e) => startResize(e, ev, "left")}
+                                  onClick={(e) => e.stopPropagation()}
+                                />
                                 <span
-                                  className="text-xs font-semibold truncate flex-1"
+                                  className="text-xs font-semibold truncate flex-1 select-none"
                                   style={{ color: phaseColor }}
                                 >
                                   {ev.name}
                                 </span>
                                 <span
-                                  className="text-[10px] font-semibold flex-shrink-0"
+                                  className="text-[10px] font-semibold flex-shrink-0 select-none"
                                   style={{ color: `${phaseColor}cc` }}
                                 >
                                   {dayCount}d
                                 </span>
+                                {/* Right resize handle */}
+                                <div
+                                  className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize z-10 rounded-r-lg hover:bg-black/10"
+                                  onMouseDown={(e) => startResize(e, ev, "right")}
+                                  onClick={(e) => e.stopPropagation()}
+                                />
                               </div>
                             );
                           })}
