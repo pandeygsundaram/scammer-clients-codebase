@@ -25,9 +25,11 @@ interface WelcomeScreenProps {
   title: string;
   description: string;
   primaryButton: WelcomeButton;
-  secondaryButton: WelcomeButton;
-  illustrationSrc: string;
+  secondaryButton?: WelcomeButton;
+  illustrationSrc?: string;
   features: Feature[];
+  heroClassName?: string;
+  featuresAlign?: "center" | "left";
 }
 
 export default function WelcomeScreen({
@@ -39,11 +41,13 @@ export default function WelcomeScreen({
   secondaryButton,
   illustrationSrc,
   features,
+  heroClassName,
+  featuresAlign = "center",
 }: WelcomeScreenProps) {
   return (
     <div className="p-0 min-h-[90vh]">
       <div className="bg-white rounded-xl border-[0.3px] border-[#B9B9B9]/40 lg:px-10 lg:min-h-[60vh] pt-10">
-        <div className="flex flex-col lg:flex-row  flex-wrap items-center justify-between gap-8">
+        <div className={heroClassName ?? "flex flex-col lg:flex-row flex-wrap items-center justify-between gap-8"}>
           {/* Left Content */}
           <div className="flex-1 max-w-xl">
             <div className="flex gap-4 flex-col items-start">
@@ -67,32 +71,36 @@ export default function WelcomeScreen({
                 onClick={primaryButton.onClick}
                 icon={primaryButton.icon}
               />
-              <SecondaryWelcomeButton
-                label={secondaryButton.label}
-                onClick={secondaryButton.onClick}
-                icon={secondaryButton.icon}
-              />
+              {secondaryButton && (
+                <SecondaryWelcomeButton
+                  label={secondaryButton.label}
+                  onClick={secondaryButton.onClick}
+                  icon={secondaryButton.icon}
+                />
+              )}
             </div>
           </div>
 
           {/* Right Illustration */}
-          <div className="flex-shrink-0 flex mx-auto  justify-center items-center">
-            <div className="relative lg:w-[550px] lg:h-[400px] w-[350px] h-[250px]">
-              <Image
-                src={illustrationSrc}
-                alt="Welcome illustration"
-                fill
-                className="object-contain"
-                priority
-              />
+          {illustrationSrc && (
+            <div className="flex-shrink-0 flex mx-auto  justify-center items-center">
+              <div className="relative lg:w-[550px] lg:h-[400px] w-[350px] h-[250px]">
+                <Image
+                  src={illustrationSrc}
+                  alt="Welcome illustration"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Features Grid */}
-        <div className="lg:my-16 my-10 flex flex-wrap justify-center gap-y-10 gap-x-4 sm:gap-x-8 lg:gap-x-12">
+        <div className={`lg:my-16 my-10 flex flex-wrap gap-y-10 gap-x-4 sm:gap-x-8 lg:gap-x-12 ${featuresAlign === "left" ? "justify-start" : "justify-center"}`}>
           {features.map((feature) => (
-            <div key={feature.id} className="flex flex-col items-center text-center group hover:transform hover:-translate-y-1 transition-all duration-300 w-full sm:w-[calc(50%-2rem)] lg:w-[21%]">
+            <div key={feature.id} className={`flex flex-col group hover:transform hover:-translate-y-1 transition-all duration-300 w-full sm:w-[calc(50%-2rem)] lg:w-[21%] ${featuresAlign === "left" ? "items-start text-left" : "items-center text-center"}`}>
               <div className="bg-[#EFF1FE] rounded-full p-4 mb-4 group-hover:bg-indigo-100 transition-colors">
                 {typeof feature.icon === "string" ? (
                   <Image src={feature.icon} alt={feature.title} width={44} height={44} className="opacity-80 group-hover:opacity-100 transition-opacity" />
@@ -103,7 +111,7 @@ export default function WelcomeScreen({
                 )}
               </div>
               <h4 className="font-semibold lg:text-lg text-base text-[#202224]">{feature.title}</h4>
-              <p className="text-xs lg:text-sm px-2 text-center text-[#202224]/70 font-light mt-0.5 ">{feature.desc}</p>
+              <p className={`text-xs lg:text-sm text-[#202224]/70 font-light mt-0.5 max-w-[180px] leading-snug line-clamp-2 ${featuresAlign === "left" ? "text-left" : "px-2 text-center"}`}>{feature.desc}</p>
             </div>
           ))}
         </div>
