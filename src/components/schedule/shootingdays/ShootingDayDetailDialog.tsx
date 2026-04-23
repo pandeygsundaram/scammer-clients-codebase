@@ -69,7 +69,7 @@ export default function ShootingDayDetailDialog({
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-2xl p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
+      <DialogContent className="max-w-4xl p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
         {/* Header */}
         <div className="px-8 pt-7 pb-5 border-b border-gray-100">
           <div className="flex items-start justify-between">
