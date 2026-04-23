@@ -116,6 +116,8 @@ export function BudgetSubmenuPanel({
     }
   }, [open, pathname, autoOpenMarketReacher, marketReacherLabel]);
 
+  return null;
+
   return (
     <AnimatePresence mode="sync">
       {open && (

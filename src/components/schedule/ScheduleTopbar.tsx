@@ -6,6 +6,8 @@ import { ChevronDown } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter, usePathname } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface ScheduleTopbarProps {
   name?: string;
@@ -74,18 +76,18 @@ export default function ScheduleTopbar({
 
       {/* Right: notifications + chat + user */}
       <div className="flex items-center gap-3">
-        <button className="relative cursor-pointer hover:bg-gray-100 p-2 rounded-full transition">
+        <Button variant="ghost" size="icon" className="relative rounded-full">
           <IoNotificationsOutline className="text-[22px] text-gray-600" />
           {notificationCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] bg-red-500 rounded-full text-white text-[10px] font-bold flex items-center justify-center px-1 leading-none">
+            <Badge variant="destructive" className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full p-0 text-[10px] font-bold flex items-center justify-center leading-none border-0">
               {notificationCount}
-            </span>
+            </Badge>
           )}
-        </button>
+        </Button>
 
-        <button className="cursor-pointer bg-blue-100 p-2.5 rounded-full hover:bg-blue-200 transition">
+        <Button variant="ghost" size="icon" className="bg-blue-100 hover:bg-blue-200 rounded-full">
           <img src="/chat.svg" alt="chat" className="h-4 w-4" />
-        </button>
+        </Button>
 
         <div className="relative" ref={wrapperRef}>
           <button
