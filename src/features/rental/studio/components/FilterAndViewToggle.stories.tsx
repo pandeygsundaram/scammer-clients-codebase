@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { Mic2, Video } from "lucide-react";
-import { FilterAndViewToggle } from "../../../features/rental/studio/components/FilterAndViewToggle";
+import { FilterAndViewToggle } from "./FilterAndViewToggle";
 const filterTabs = [
   {
     value: "Audio",
