@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { Layers, ShieldCheck, CreditCard } from "lucide-react";
-import SectionHeader from "../../../features/rental/studio/components/SectionHeader";
-
+import { Layers } from "lucide-react";
+import SectionHeader from "./SectionHeader";
 const meta: Meta<typeof SectionHeader> = {
   title: "Features/Rental/Agency/SectionHeader",
   component: SectionHeader,

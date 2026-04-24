@@ -1,14 +1,15 @@
 "use client";
 
-import { RentalSidebar } from "@/components/workspace/layout/rental/RentalSidebar";
+import { RentalLayout } from "@/components/layout/agency/rental/RentalLayout";
+import { redirect } from "next/navigation";
 import { useState } from "react";
 
 export default function RentalPage() {
   const [activePage, setActivePage] = useState("inventory-studios");
 
   return (
-    <RentalSidebar activePage={activePage} setActivePage={setActivePage}>
+    <RentalLayout activePage={activePage} setActivePage={setActivePage}>
       <div>hi</div>
-    </RentalSidebar>
+    </RentalLayout>
   );
 }
