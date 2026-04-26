@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
@@ -46,8 +46,17 @@ export default function ScriptSidebar({
   const pathname = usePathname();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [budgetOpen, setBudgetOpen] = useState(false);
+  const [budgetOpen, setBudgetOpen] = useState(() => pathname.startsWith("/budget"));
   const { sidebarExpanded, toggleSidebar } = useLayoutStore();
+  
+  useEffect(() => {
+    if (pathname.startsWith("/budget")) {
+      setBudgetOpen(true);
+    } else {
+      setBudgetOpen(false);
+    }
+  }, [pathname]);
+  
 
   const { selectedMovie } = useAuditionStore();
   const movieId = selectedMovie?.movie?.id ?? (selectedMovie as any)?.id;
@@ -79,7 +88,7 @@ export default function ScriptSidebar({
       href: "/budget",
       hasSubmenu: true,
     },
-    { icon: "/icons/schedule.svg", label: "Schedule", href: "/agreements" },
+    { icon: "/icons/schedule.svg", label: "Schedule", href: "/schedule" },
     { icon: "/icons/audition.svg", label: "Audition", href: "/audition" },
   ];
 
@@ -174,14 +183,14 @@ export default function ScriptSidebar({
           <nav className="flex-1 px-3 overflow-y-auto scrollbar-hide">
             <ul className="space-y-2 my-6">
               {menuItems.map((item) => {
+                if (item.hideWhenBudgetOpen && budgetOpen) return null;
                 const isItemActive = isActive(item.href);
                 return (
                   <li key={item.label}>
                     <Link
-                      onClick={(e) => {
+                      onClick={() => {
                         if (item.label === "Budget") {
-                          e.preventDefault();
-                          setBudgetOpen(!budgetOpen);
+                          setBudgetOpen((prev) => !prev);
                         }
                       }}
                       href={item.href}
@@ -330,7 +339,7 @@ export default function ScriptSidebar({
       </motion.aside>
 
       <BudgetSubmenuPanel
-        open={budgetOpen}
+        open={budgetOpen && sidebarExpanded}
         onClose={() => setBudgetOpen(false)}
         marketReacherGroups={marketReacherGroups}
         rentalItems={rentalItems}
