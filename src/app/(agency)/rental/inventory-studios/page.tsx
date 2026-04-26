@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Plus, TrendingUp } from "lucide-react";
 
 export default function RentalPage() {
-  const [activePage, setActivePage] = useState("inventory-studios");
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
