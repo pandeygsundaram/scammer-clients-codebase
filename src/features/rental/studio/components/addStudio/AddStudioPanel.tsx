@@ -27,6 +27,7 @@ import { TabBar } from "./TabBar";
 import { BasicInfo } from "./BasicInfo";
 import { LayoutAndEquipment } from "./LayoutAndEquipment";
 import Modal from "../../../../../components/ui/Modal";
+import { ServicesAndPayment } from "./servicesAndPayment/ServicesAndPayment";
 
 interface AddStudioPanelProps {
   open: boolean;
@@ -325,20 +326,16 @@ export const AddStudioPanel = ({
                   setEditingFieldMap={setEditingFieldMap}
                 />
               )}
-              {/* {currentTab === "pricing" && (
-                <ServiceAndPayment
+              {currentTab === "pricing" && (
+                <ServicesAndPayment
                   currentTab={currentTab}
                   studioType={studioType}
-                  services={undefined}
-                  expandedService={null}
-                  setExpandedService={function (service: string | null): void {
-                    throw new Error("Function not implemented.");
-                  }}
-                  setServices={function (services: Record<string, any>): void {
-                    throw new Error("Function not implemented.");
-                  }}
+                  services={services}
+                  expandedService={expandedService}
+                  setExpandedService={setExpandedService}
+                  setServices={setServices}
                 />
-              )} */}
+              )}
             </div>
             {showPreview && (
               <div className="w-[480px] shrink-0 border-l border-zinc-200 bg-white flex flex-col overflow-hidden"></div>
