@@ -11,15 +11,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, X, SlidersHorizontal, LayoutGrid, FileText } from "lucide-react";
-
+import { LayoutGrid, LayoutList, Search } from "lucide-react";
 interface AllAuditionFiltersProps {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   statusFilter: string;
   setStatusFilter: (s: any) => void;
-  showFilters: boolean;
-  setShowFilters: (s: boolean) => void;
   selectedType: string;
   setSelectedType: (s: string) => void;
   selectedPriority: string;
@@ -28,10 +25,8 @@ interface AllAuditionFiltersProps {
   setSortBy: (s: string) => void;
   viewMode: "grid" | "list" | "detailed";
   setViewMode: (v: any) => void;
-  auditionCounts: {
-    Active: number;
-    // can add more
-  };
+  auditionCounts: any;
+  auditionsAllCount: number;
 }
 
 export function AllAuditionFilters({
@@ -39,8 +34,6 @@ export function AllAuditionFilters({
   setSearchQuery,
   statusFilter,
   setStatusFilter,
-  showFilters,
-  setShowFilters,
   selectedType,
   setSelectedType,
   selectedPriority,
@@ -50,158 +43,139 @@ export function AllAuditionFilters({
   viewMode,
   setViewMode,
   auditionCounts,
+  auditionsAllCount,
 }: AllAuditionFiltersProps) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex flex-col lg:flex-row gap-4">
-          {/* Search */}
-          <div className="flex-1">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+    <Card className="border shadow-none rounded-2xl overflow-hidden">
+      <CardContent className="p-6 space-y-6">
+        <div className="flex flex-col xl:flex-row items-center gap-4">
+          {/* Audition Count Label */}
+          <div className="flex items-center gap-3 shrink-0 pr-4 border-r border-slate-100 hidden xl:flex">
+            <span className="text-[17px] font-semibold text-slate-900">
+              {auditionsAllCount}
+            </span>
+            <span className="text-[15px] font-medium text-slate-400">
+              Auditions
+            </span>
+          </div>
+
+          {/* Search bar and selects row */}
+          <div className="flex flex-1 flex-col md:flex-row items-center gap-3 w-full">
+            <div className="relative flex-1 w-full">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4.5 h-4.5 text-slate-400" />
               <Input
                 placeholder="Search by title, project, or location..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-10"
+                className="pl-11 h-12 bg-slate-50/50 border-slate-200 rounded-xl text-[15px] focus:ring-blue-500 focus:border-blue-500 transition-all font-normal"
               />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
             </div>
-          </div>
 
-          {/* Quick Filters */}
-          <div className="flex flex-wrap gap-2">
-            <Tabs
-              value={statusFilter}
-              onValueChange={setStatusFilter}
-            >
-              <TabsList>
-                <TabsTrigger value="All">All</TabsTrigger>
-                <TabsTrigger value="Active">
-                  Active
-                  <Badge className="ml-1.5 bg-green-100 text-green-700 text-xs px-1.5 py-0">
-                    {auditionCounts.Active}
-                  </Badge>
-                </TabsTrigger>
-                <TabsTrigger value="Draft">Draft</TabsTrigger>
-                <TabsTrigger value="Paused">Paused</TabsTrigger>
-                <TabsTrigger value="Closed">Closed</TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            <Button
-              variant="outline"
-              onClick={() => setShowFilters(!showFilters)}
-              className={showFilters ? "bg-blue-50 border-blue-200" : ""}
-            >
-              <SlidersHorizontal className="w-4 h-4 mr-2" />
-              Filters
-              {(selectedType !== "All" || selectedPriority !== "All") && (
-                <Badge className="ml-2 bg-blue-600">
-                  {[
-                    selectedType !== "All" ? 1 : 0,
-                    selectedPriority !== "All" ? 1 : 0,
-                  ].reduce((a, b) => a + b)}
-                </Badge>
-              )}
-            </Button>
-
-            <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue />
+            <Select value={selectedType} onValueChange={setSelectedType}>
+              <SelectTrigger className="w-full md:w-[160px] h-12 rounded-xl bg-white border-slate-200 font-medium text-slate-700">
+                <div className="flex items-center gap-2">
+                  <LayoutGrid className="w-4 h-4 text-slate-400" />
+                  <SelectValue placeholder="Role Type" />
+                </div>
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="newest">Newest First</SelectItem>
-                <SelectItem value="oldest">Oldest First</SelectItem>
-                <SelectItem value="deadline">Deadline Soon</SelectItem>
-                <SelectItem value="applications">
-                  Most Applications
-                </SelectItem>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="All">All Types</SelectItem>
+                <SelectItem value="Cast">Cast</SelectItem>
+                <SelectItem value="Crew">Crew</SelectItem>
               </SelectContent>
             </Select>
 
-            <div className="flex border rounded-md">
-              <Button
-                variant={viewMode === "grid" ? "default" : "ghost"}
-                size="sm"
+            <Select
+              value={selectedPriority}
+              onValueChange={setSelectedPriority}
+            >
+              <SelectTrigger className="w-full md:w-[160px] h-12 rounded-xl bg-white border-slate-200 font-medium text-slate-700">
+                <SelectValue placeholder="All Priorities" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="All">All Priorities</SelectItem>
+                <SelectItem value="Critical">Critical</SelectItem>
+                <SelectItem value="High">High</SelectItem>
+                <SelectItem value="Medium">Medium</SelectItem>
+                <SelectItem value="Low">Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-6 pt-2">
+          {/* Status Pills */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {[
+              { id: "All", label: "All", count: auditionsAllCount, color: "blue" },
+              { id: "Active", label: "Active", count: auditionCounts.Active, color: "emerald" },
+              { id: "Draft", label: "Draft", count: auditionCounts.Draft || 0, color: "slate" },
+              { id: "Paused", label: "Paused", count: auditionCounts.Paused || 0, color: "amber" },
+              { id: "Closed", label: "Closed", count: auditionCounts.Closed || 0, color: "rose" },
+              { id: "Archived", label: "Archived", count: auditionCounts.Archived || 0, color: "gray" },
+            ].map((status) => (
+              <button
+                key={status.id}
+                onClick={() => setStatusFilter(status.id)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-[14px] font-semibold transition-all shadow-sm ${
+                  statusFilter === status.id
+                    ? `bg-${status.color}-50 border-${status.color}-200 text-${status.color}-700 ring-1 ring-${status.color}-100`
+                    : "bg-white border-slate-100 text-slate-500 hover:border-slate-300"
+                }`}
+              >
+                <div
+                  className={`w-2 h-2 rounded-full bg-${
+                    statusFilter === status.id ? status.color : "slate"
+                  }-500 shadow-sm`}
+                />
+                {status.label} {status.count}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 pr-4 border-r border-slate-100">
+              <span className="text-[14px] font-semibold text-slate-400">Sort:</span>
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="w-[160px] h-11 border-none bg-transparent hover:bg-slate-50 rounded-lg font-semibold text-slate-900 shadow-none focus:ring-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="newest">Newest First</SelectItem>
+                  <SelectItem value="oldest">Oldest First</SelectItem>
+                  <SelectItem value="deadline">Deadline Soon</SelectItem>
+                  <SelectItem value="applications">Most Applications</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex bg-slate-50 p-1 rounded-xl">
+              <button
                 onClick={() => setViewMode("grid")}
-                className="rounded-r-none"
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all ${
+                  viewMode === "grid"
+                    ? "bg-white text-slate-900 shadow-sm font-semibold"
+                    : "text-slate-400 hover:bg-white/50 font-medium"
+                }`}
               >
-                <LayoutGrid className="w-4 h-4" />
-              </Button>
-              <Button
-                variant={viewMode === "detailed" ? "default" : "ghost"}
-                size="sm"
+                <LayoutGrid className="w-4.5 h-4.5" />
+                <span className="text-[13px]">Grid</span>
+              </button>
+              <button
                 onClick={() => setViewMode("detailed")}
-                className="rounded-l-none"
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all ${
+                  viewMode === "detailed"
+                    ? "bg-white text-slate-900 shadow-sm font-semibold"
+                    : "text-slate-400 hover:bg-white/50 font-medium"
+                }`}
               >
-                <FileText className="w-4 h-4" />
-              </Button>
+                <LayoutList className="w-4.5 h-4.5" />
+                <span className="text-[13px]">List</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Advanced Filters Panel */}
-        {showFilters && (
-          <div className="mt-4 pt-4 border-t">
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              <div>
-                <Label className="text-sm mb-2 block">Role Type</Label>
-                <Select value={selectedType} onValueChange={setSelectedType}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="All">All Types</SelectItem>
-                    <SelectItem value="Cast">Cast</SelectItem>
-                    <SelectItem value="Crew">Crew</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label className="text-sm mb-2 block">Priority</Label>
-                <Select
-                  value={selectedPriority}
-                  onValueChange={setSelectedPriority}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="All">All Priorities</SelectItem>
-                    <SelectItem value="Critical">Critical</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="Low">Low</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Other static select items can be added here or passed via props if dynamic */}
-            </div>
-
-            <div className="flex justify-end gap-2 mt-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSelectedType("All");
-                  setSelectedPriority("All");
-                }}
-              >
-                Clear Filters
-              </Button>
-            </div>
-          </div>
-        )}
       </CardContent>
     </Card>
   );

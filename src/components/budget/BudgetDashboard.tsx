@@ -1,0 +1,54 @@
+"use client";
+
+import { useBudgetStore } from "@/store/useBudgetStore";
+import BudgetSidebar from "./BudgetSidebar";
+import BudgetListTopbar from "./BudgetListTopbar";
+import BudgetHomeCards from "./BudgetHomeCards";
+import LineItemsView from "./LineItemsView";
+import DayWiseView from "./DayWiseView";
+import CastCrewPanel from "./CastCrewPanel";
+import MarketingPanel from "./MarketingPanel";
+import RentalPanel from "./RentalPanel";
+import BudgetComparisonView from "./BudgetComparisonView";
+
+export default function BudgetDashboard() {
+  const { lists, activeListId, currentView } = useBudgetStore();
+
+  const activeList = lists.find((l) => l.id === activeListId);
+
+  function renderMainContent() {
+    switch (currentView) {
+      case "home":
+        return <BudgetHomeCards />;
+      case "line-items":
+        return <LineItemsView />;
+      case "day-wise":
+        return <DayWiseView />;
+      case "cast-crew":
+        return <CastCrewPanel />;
+      case "marketing":
+        return <MarketingPanel />;
+      case "rental":
+        return <RentalPanel />;
+      case "compare":
+        return <BudgetComparisonView />;
+      default:
+        return <BudgetHomeCards />;
+    }
+  }
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+      <BudgetListTopbar
+        listName={activeList?.name ?? "List Name"}
+        listCount={lists.length}
+      />
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <BudgetSidebar />
+        <main className="flex-1 min-h-0 overflow-hidden flex flex-col">
+          {renderMainContent()}
+        </main>
+      </div>
+    </div>
+  );
+}
