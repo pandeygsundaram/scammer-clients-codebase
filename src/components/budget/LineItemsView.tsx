@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, Download, ArrowUpDown, Plus, Filter } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import BudgetVersionDropdown from "./BudgetVersionDropdown";
@@ -15,79 +15,20 @@ const CATEGORIES: { key: LineItemCategory; label: string; icon: string }[] = [
   { key: "release", label: "Release", icon: "🎬" },
 ];
 
-const MOCK_LINE_ITEMS = [
-  {
-    id: "1",
-    name: "1 Stop Cine",
-    agency: "Canon 5/5 VF Lenses",
-    role: "Shooting Equipment",
-    subCategory: "Rental",
-    tags: [],
-    rate: 45000,
-    days: 40,
-    subtotal: 1800000,
-    department: "rental" as const,
-  },
-  {
-    id: "2",
-    name: "Aircam India",
-    agency: "Heavy Lift Drone Team",
-    role: "Shooting Equipment",
-    subCategory: "Rental",
-    tags: [],
-    rate: 99000,
-    days: 4,
-    subtotal: 396000,
-    department: "rental" as const,
-  },
-  {
-    id: "3",
-    name: "Anand Cine Services",
-    agency: "Full Camera Rig / Alexa Mini LF",
-    role: "Shooting Equipment",
-    subCategory: "Rental",
-    tags: ["Mg", "Bundle"],
-    rate: 75000,
-    days: 40,
-    subtotal: 1800000,
-    department: "rental" as const,
-  },
-  {
-    id: "4",
-    name: "Darshan Thoogudeepa",
-    agency: "",
-    role: "Cast (Actor)",
-    subCategory: "",
-    tags: [],
-    rate: 5000000,
-    days: 20,
-    subtotal: 50000000,
-    department: "cast-crew" as const,
-  },
-  {
-    id: "5",
-    name: "Zilul Design Agency",
-    agency: "",
-    role: "Marketing – Newspaper",
-    subCategory: "Marketing",
-    tags: [],
-    rate: 145000,
-    days: 5,
-    subtotal: 725000,
-    department: "marketing" as const,
-  },
-];
-
 export default function LineItemsView() {
-  const { activeListId, lists, setView } = useBudgetStore();
+  const { activeListId, lists, lineItems, fetchLineItems, setView } = useBudgetStore();
   const [activeCategory, setActiveCategory] = useState<LineItemCategory>("all");
   const [search, setSearch] = useState("");
   const [activeVersion, setActiveVersion] = useState("Standard Budget");
   const [showReport, setShowReport] = useState(false);
 
+  useEffect(() => {
+    if (activeListId) fetchLineItems(activeListId);
+  }, [activeListId]);
+
   const activeList = lists.find((l) => l.id === activeListId);
 
-  const filteredItems = MOCK_LINE_ITEMS.filter((item) => {
+  const filteredItems = lineItems.filter((item) => {
     const matchCat = activeCategory === "all" || item.department === activeCategory;
     const matchSearch =
       !search ||
@@ -97,24 +38,15 @@ export default function LineItemsView() {
   });
 
   const totals = {
-    all: MOCK_LINE_ITEMS.reduce((s, i) => s + i.subtotal, 0),
-    "cast-crew": MOCK_LINE_ITEMS.filter((i) => i.department === "cast-crew").reduce(
-      (s, i) => s + i.subtotal,
-      0
-    ),
-    rental: MOCK_LINE_ITEMS.filter((i) => i.department === "rental").reduce(
-      (s, i) => s + i.subtotal,
-      0
-    ),
-    marketing: MOCK_LINE_ITEMS.filter((i) => i.department === "marketing").reduce(
-      (s, i) => s + i.subtotal,
-      0
-    ),
-    release: 0,
+    all: lineItems.reduce((s, i) => s + i.subtotal, 0),
+    "cast-crew": lineItems.filter((i) => i.department === "cast-crew").reduce((s, i) => s + i.subtotal, 0),
+    rental: lineItems.filter((i) => i.department === "rental").reduce((s, i) => s + i.subtotal, 0),
+    marketing: lineItems.filter((i) => i.department === "marketing").reduce((s, i) => s + i.subtotal, 0),
+    release: lineItems.filter((i) => i.department === "release").reduce((s, i) => s + i.subtotal, 0),
   };
 
   function fmt(n: number) {
-    return "₹" + (n / 100).toLocaleString("en-IN");
+    return "₹" + n.toLocaleString("en-IN");
   }
 
   return (
@@ -198,8 +130,8 @@ export default function LineItemsView() {
         <div className="flex gap-3 px-6 py-3 border-b border-gray-100 overflow-x-auto">
           {CATEGORIES.map(({ key, label }) => {
             const count = key === "all"
-              ? MOCK_LINE_ITEMS.length
-              : MOCK_LINE_ITEMS.filter((i) => i.department === key).length;
+              ? lineItems.length
+              : lineItems.filter((i) => i.department === key).length;
             const total = totals[key] ?? 0;
             const active = activeCategory === key;
 
@@ -278,9 +210,9 @@ export default function LineItemsView() {
                       {item.agency && (
                         <p className="text-xs text-gray-400 truncate">{item.agency}</p>
                       )}
-                      {item.tags.length > 0 && (
+                      {(item.tags?.length ?? 0) > 0 && (
                         <div className="flex gap-1 mt-0.5">
-                          {item.tags.map((t) => (
+                          {item.tags!.map((t) => (
                             <span
                               key={t}
                               className="text-[10px] bg-orange-100 text-orange-600 rounded px-1.5 py-0.5 font-medium"
@@ -301,7 +233,9 @@ export default function LineItemsView() {
                   <p className="text-sm text-gray-700">₹{item.rate.toLocaleString("en-IN")}</p>
                   <p className="text-sm text-gray-700">{item.days}</p>
                   <p className="text-sm font-semibold text-gray-900">
-                    ₹{(item.subtotal / 100000).toFixed(2)}L
+                    {item.subtotal >= 100000
+                      ? `₹${(item.subtotal / 100000).toFixed(2)}L`
+                      : `₹${item.subtotal.toLocaleString("en-IN")}`}
                   </p>
                 </div>
               ))}
