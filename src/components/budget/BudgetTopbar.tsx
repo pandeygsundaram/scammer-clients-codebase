@@ -8,6 +8,7 @@ import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 interface BudgetTopbarProps {
   name?: string;
@@ -25,6 +26,8 @@ export default function BudgetTopbar({
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
+  const { selectedMovie } = useAuditionStore();
+  const resolvedProjectName = selectedMovie?.title || projectName;
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
@@ -42,7 +45,7 @@ export default function BudgetTopbar({
         <span className="bg-blue-50 text-blue-500 text-xs font-semibold px-2.5 py-1 rounded-full">
           {version}
         </span>
-        <span className="text-gray-900 font-semibold text-sm">{projectName}</span>
+        <span className="text-gray-900 font-semibold text-sm">{resolvedProjectName}</span>
 
         <div className="h-5 w-px bg-gray-200" />
 

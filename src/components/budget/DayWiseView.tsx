@@ -1,57 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, Download, RefreshCw, Plus, Pencil, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
-import type { ShootingDay } from "./budgetTypes";
 import BudgetVersionDropdown from "./BudgetVersionDropdown";
 import AddShootingDayDialog from "./AddShootingDayDialog";
 import AddFromLineItemsDialog from "./AddFromLineItemsDialog";
 import BudgetReportOverlay from "./BudgetReportOverlay";
-
-const MOCK_DAYS: ShootingDay[] = [
-  {
-    id: "d1",
-    listId: "",
-    dayNo: 1,
-    shootDate: "Sun, 15 Feb",
-    locationName: "Hero Apartment",
-    sceneNumbers: [1, 4],
-    callSheetAdded: false,
-    productionNote: "",
-    totalCost: 4750000,
-    resources: [
-      { id: "r1", shootingRequirement: "Catering", role: "Lunch/Tea", qty: 45, rate: 300, unit: "unit", totalAmt: 13500, note: "" },
-      { id: "r2", shootingRequirement: "Generator", role: "Silent Gen", qty: 1, rate: 6500, unit: "unit", totalAmt: 6500, note: "" },
-      { id: "r3", shootingRequirement: "Unit Base", role: "Parking", qty: 1, rate: 5000, unit: "unit", totalAmt: 5000, note: "" },
-    ],
-  },
-  {
-    id: "d2",
-    listId: "",
-    dayNo: 2,
-    shootDate: "Mon, 16 Feb",
-    locationName: "Mumbai Streets",
-    sceneNumbers: [2, 5],
-    callSheetAdded: false,
-    productionNote: "",
-    totalCost: 8000000,
-    resources: [],
-    isUnitMove: true,
-  },
-  {
-    id: "d3",
-    listId: "",
-    dayNo: 3,
-    shootDate: "Tue, 17 Feb",
-    locationName: "Old Warehouse",
-    sceneNumbers: [3],
-    callSheetAdded: false,
-    productionNote: "",
-    totalCost: 6700000,
-    resources: [],
-  },
-];
 
 function fmt(n: number) {
   if (n >= 10000000) return `₹${(n / 10000000).toFixed(2)} Cr`;
@@ -60,23 +15,26 @@ function fmt(n: number) {
 }
 
 export default function DayWiseView() {
-  const { activeListId, setView } = useBudgetStore();
+  const { activeListId, shootingDays, fetchShootingDays, addShootingDay, setView } = useBudgetStore();
   const [showReport, setShowReport] = useState(false);
   const [activeVersion, setActiveVersion] = useState("Standard Budget");
   const [search, setSearch] = useState("");
-  const [expandedDayId, setExpandedDayId] = useState<string | null>("d1");
+  const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
   const [addDayOpen, setAddDayOpen] = useState(false);
   const [addFromListOpen, setAddFromListOpen] = useState(false);
-  const [days, setDays] = useState<ShootingDay[]>(MOCK_DAYS);
   const [quickAddDayId, setQuickAddDayId] = useState<string | null>(null);
   const [quickAdd, setQuickAdd] = useState({ name: "", role: "", qty: 1, rate: 0, unit: "", totalAmt: 0, note: "" });
 
+  useEffect(() => {
+    if (activeListId) fetchShootingDays(activeListId);
+  }, [activeListId]);
+
+  const days = shootingDays;
   const totalCost = days.reduce((s, d) => s + d.totalCost, 0);
   const avgCost = days.length ? Math.round(totalCost / days.length) : 0;
 
-  function handleAddDay(day: Omit<ShootingDay, "id">) {
-    const id = `d${Date.now()}`;
-    setDays((prev) => [...prev, { ...day, id }]);
+  async function handleAddDay(day: Parameters<typeof addShootingDay>[0]) {
+    await addShootingDay(day, activeListId ?? undefined);
   }
 
   return (
