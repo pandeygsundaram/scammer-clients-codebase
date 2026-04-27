@@ -65,7 +65,7 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
   async fetchLists(movieId) {
     set({ loading: true, error: null });
     try {
-      const res: any = await apiClient.get(DJANGO_BUDGET_V2.budgetCreate(), { params: { movie: movieId } });
+      const res: any = await apiClient.get(DJANGO_BUDGET_V2.budgets(), { params: { movie: movieId } });
       const data: any[] = res?.data?.results ?? res?.results ?? (Array.isArray(res?.data) ? res.data : []);
       const lists: BudgetList[] = data.map((b: any) => ({
         id: String(b.id),
