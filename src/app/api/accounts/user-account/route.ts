@@ -14,7 +14,8 @@ import axios from "axios";
 
 const DJANGO_BASE_URL =
   process.env.NEXT_PUBLIC_DJANGO_BASE_URL ??
-  "https://django-backend-to6oqnny4a-el.a.run.app";
+  process.env.DJANGO_BASE_URL ??
+  "";
 
 const DJANGO_ENDPOINT = `${DJANGO_BASE_URL}/api/accounts/user-account/`;
 

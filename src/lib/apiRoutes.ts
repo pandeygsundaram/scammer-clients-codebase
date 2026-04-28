@@ -3,8 +3,8 @@
 export const DJANGO_BASE = (
   process.env.NEXT_PUBLIC_DJANGO_BASE_URL ||
   process.env.DJANGO_BASE_URL ||
-  'https://django-backend-767063836518.asia-south1.run.app'
-).replace(/\/+$/, '');
+  ""
+).replace(/\/+$/, "");
 
 export const DJANGO = {
   moviesList: (productionHouseId?: string) =>

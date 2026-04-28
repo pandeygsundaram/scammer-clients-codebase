@@ -1,7 +1,8 @@
 "use client";
 
-import { Download, Edit2, CheckCircle, Clock } from "lucide-react";
+import { Download, Edit2, CheckCircle, Clock, Search } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format, parseISO } from "date-fns";
@@ -184,10 +185,8 @@ export default function ShootingDayDetailDialog({
                 )}
               </div>
               <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5">
-                <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-                </svg>
-                <input type="text" placeholder="Search team..." className="text-xs bg-transparent outline-none text-gray-600 placeholder:text-gray-400 w-28" />
+                <Search className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                <Input type="text" placeholder="Search team..." className="text-xs bg-transparent border-none shadow-none h-auto p-0 w-28 rounded-none text-gray-600 placeholder:text-gray-400" />
               </div>
             </div>
 

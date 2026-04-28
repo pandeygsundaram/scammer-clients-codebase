@@ -2,7 +2,7 @@ import axios from "axios";
 import { getAuthToken } from "./api/auth-utils";
 
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "https://django-backend-767063836518.asia-south1.run.app",
+  baseURL: process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "",
   headers: {
     "Content-Type": "application/json",
   },
