@@ -1,0 +1,22 @@
+---
+description: Core conventions for all changes in this repository
+alwaysApply: true
+---
+
+# Core Project Conventions
+
+- Prefer TypeScript and strict typing; avoid introducing new `any` unless the file is already an approved exception.
+- Keep imports using repo aliases when possible: use `@/` for source imports and `@/public/` for public assets (`tsconfig` maps `@/*` to `./src/*`).
+- Use Zustand for shared client-side state management.
+- Use React Query for API calls and server-state caching/synchronization.
+- Make focused, minimal edits that match existing naming and folder conventions.
+- Main layout: `src/app/layout.tsx` wraps `QueryProvider` then `SessionProvider` (React Query + NextAuth session for the tree).
+- Typical layout: `src/app` (App Router), `src/components`, `src/features`, `src/lib`, `src/store` (Zustand `use*Store.ts`), `src/hooks`, root `middleware.ts`.
+- `next.config.mjs` sets `output: "standalone"` and skips TypeScript/ESLint during `next build`; still fix type and lint issues in files you touch.
+- Run lint for touched files before finishing significant work (`npm run lint`).
+
+## Before submitting a change
+
+1. Verify behavior is unchanged outside the intended scope.
+2. Avoid broad refactors unless the task explicitly asks for them.
+3. Add or update tests for bug fixes and business logic changes.

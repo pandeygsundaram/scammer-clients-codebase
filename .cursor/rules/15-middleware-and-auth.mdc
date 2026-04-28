@@ -1,0 +1,16 @@
+---
+description: Root Next.js middleware and auth/middleware helpers on this branch
+globs: "{middleware.ts,src/lib/middleware/**/*.{ts,tsx},src/lib/auth/**/*.{ts,tsx}}"
+alwaysApply: false
+---
+
+# Middleware and Auth
+
+- The only Next.js middleware entry is root `middleware.ts`. It wraps `auth()` from `@/lib/auth/authConfig` and composes, in order:
+  1. `authMiddleware` — logged-in check
+  2. `roleMiddleware` — role-based redirects (uses `role` and `isNewUser` from the session)
+  3. `routeMiddleware` — path access for the role
+- First helper that returns a `NextResponse` stops the chain; otherwise call `NextResponse.next()`.
+- Keep each step in `src/lib/middleware/*.ts` focused; avoid duplicating redirect logic across files.
+- The matcher intentionally skips `/api/*`, Next internals, static assets, and `favicon.ico` so middleware does not run on every asset request.
+- Avoid noisy logging in middleware in commits (e.g. remove debug `console.log` before merge unless explicitly for local debugging).
