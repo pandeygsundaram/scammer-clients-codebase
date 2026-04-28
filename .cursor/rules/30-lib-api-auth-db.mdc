@@ -1,0 +1,20 @@
+---
+description: Conventions for shared logic in lib, API clients, auth, and DB
+globs: src/lib/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Lib Layer Conventions
+
+- Keep `src/lib` focused on reusable logic: API clients, auth helpers, middleware, transformers, and DB access.
+- Separate side effects from pure transforms when practical.
+- Preserve clear boundaries between API wrappers (`src/lib/api`) and UI consumers.
+- Auth config and session shape live under `src/lib/auth` (e.g. `authConfig.ts`); Next.js entry middleware composes helpers from `src/lib/middleware`.
+- For auth and middleware changes, favor small helpers to keep root `middleware.ts` and route files thin.
+- Design API helpers for React Query usage (typed responses, stable function signatures, and clear error behavior).
+
+## Error handling
+
+- Return typed results where possible.
+- Throw or surface meaningful errors instead of silent fallbacks.
+- Avoid leaking transport-specific details into higher-level helper signatures.

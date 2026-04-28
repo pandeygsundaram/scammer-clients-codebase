@@ -1,0 +1,22 @@
+---
+description: Next.js App Router patterns for route, layout, and API files
+globs: src/app/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Next.js App Router Patterns
+
+- Keep route segments, `page.tsx`, `layout.tsx`, and `route.ts` colocated in `src/app`.
+- Use server components by default; add client boundaries only when hooks/browser APIs are required.
+- Keep API handlers in `src/app/api/**/route.ts` and return explicit status/error payloads.
+- Avoid placing shared business logic directly in route files; move reusable logic to `src/lib`.
+- Global providers live in `src/app/layout.tsx` (e.g. `QueryProvider` from `@/lib/QueryProvider`, session wrapper from `@/components/SessionProvider`).
+- Page protection and role routing are handled by root `middleware.ts` (see `.cursor/rules/15-middleware-and-auth.mdc`), not by duplicating the same checks in every `page.tsx`.
+
+## Client boundary example
+
+```tsx
+// In route page files, only add this when needed.
+"use client";
+import { useState } from "react";
+```
