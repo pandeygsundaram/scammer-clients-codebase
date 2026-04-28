@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import axios from "axios";
 
 const DJANGO_BASE_URL =
+  process.env.NEXT_PUBLIC_DJANGO_BASE_URL ||
   process.env.DJANGO_BASE_URL ||
-  "https://django-backend-to6oqnny4a-el.a.run.app";
+  "";
 
 /**
  * POST /api/movies-auth/send-otp
