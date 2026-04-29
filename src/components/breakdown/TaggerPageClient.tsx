@@ -1,8 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useCallback } from 'react';
 import SceneHeader from './SceneHeader';
 import { TaggerEditor } from './TaggerEditor';
+import { QueryProvider } from '@/lib/QueryProvider';
+import type { SceneContent, ElementItem, BreakdownTag } from '@/types/breakdown';
 
 interface TaggerPageClientProps {
   screenplayId: string;
@@ -15,10 +17,10 @@ interface TaggerPageClientProps {
   nextBreakdownId?: string | null;
   location?: string | null;
   castMembers?: Array<{ castName: string; characterName: string | null }>;
-  initialSceneContent?: any;
+  initialSceneContent?: SceneContent;
   initialSceneNote?: string;
-  initialElementCategories?: any[];
-  initialBreakdownTags?: any[];
+  initialElementCategories?: ElementItem[];
+  initialBreakdownTags?: BreakdownTag[];
 }
 
 export default function TaggerPageClient({
@@ -39,6 +41,10 @@ export default function TaggerPageClient({
 }: TaggerPageClientProps) {
   const toggleSidebarRef = useRef<(() => void) | null>(null);
 
+  const handleMountToggle = useCallback((toggleFn: () => void) => {
+    toggleSidebarRef.current = toggleFn;
+  }, []);
+
   return (
     <>
       <SceneHeader
@@ -55,15 +61,17 @@ export default function TaggerPageClient({
       />
 
       <div className="flex-1 overflow-hidden">
-        <TaggerEditor
-          screenplayId={screenplayId}
-          breakdownId={breakdownId}
-          initialSceneContent={initialSceneContent}
-          initialSceneNote={initialSceneNote}
-          initialElementCategories={initialElementCategories}
-          initialBreakdownTags={initialBreakdownTags}
-          onMountToggle={(toggleFn: () => void) => { toggleSidebarRef.current = toggleFn; }}
-        />
+        <QueryProvider>
+          <TaggerEditor
+            screenplayId={screenplayId}
+            breakdownId={breakdownId}
+            initialSceneContent={initialSceneContent}
+            initialSceneNote={initialSceneNote}
+            initialElementCategories={initialElementCategories}
+            initialBreakdownTags={initialBreakdownTags}
+            onMountToggle={handleMountToggle}
+          />
+        </QueryProvider>
       </div>
     </>
   );

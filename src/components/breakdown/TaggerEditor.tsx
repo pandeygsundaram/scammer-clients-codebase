@@ -1,51 +1,20 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { getSceneContent, getSceneNote, saveSceneNote, getElementCategories, createElementCategory, getOrCreateElement, getBreakdownTags, createBreakdownTag, deleteBreakdownTag, deleteElement } from '@/lib/breakdown/breakdown';
-import { line } from 'drizzle-orm/pg-core';
+import { createBreakdownTag, deleteBreakdownTag } from '@/lib/breakdown/breakdown';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronsRight } from 'lucide-react';
-
-type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'general';
-
-type CustomElement = {
-  type: BlockType;
-  id: string;
-  sceneIndex?: number;
-  sceneLabel?: string;
-  children: { text: string }[];
-};
-
-// element_category = Elements (e.g., Props, Cast, Extras)
-type ElementItem = {
-  id: string;
-  name: string;
-  description?: string | null;
-  default_color: string | null;
-  elements?: TagItem[]; // nested elements (tags) returned by getElementCategories
-};
-
-// element = Tags under elements (e.g., coffee, table, gun)
-type TagItem = {
-  id: string;
-  category_id: string;  // Links to ElementItem
-  name: string;
-  icon?: string | null;
-  default_color?: string | null;
-  default_qty?: number | null;
-};
-
-type BreakdownTag = {
-  id: string;
-  elementId: string;
-  tagId: string | null;
-  anchorStart: number | null;
-  anchorEnd: number | null;
-  contextText: string | null;
-  occurrenceIndex: number | null;
-  notes: string | null;
-  elementName: string | null;
-  elementColor: string | null;
-};
+import type { ElementItem, TagItem, BreakdownTag, CustomElement } from '@/types/breakdown';
+import {
+  breakdownKeys,
+  useSceneContent,
+  useElementCategories,
+  useBreakdownTags,
+  useSaveSceneNote,
+  useCreateElementCategory,
+  useGetOrCreateElement,
+  useDeleteElement,
+} from '@/hooks/breakdown/useBreakdownQueries';
 
 // Calculate string similarity using Levenshtein distance
 const calculateSimilarity = (str1: string, str2: string): number => {
@@ -265,14 +234,27 @@ export const TaggerEditor = ({
   initialBreakdownTags?: any[];
   onMountToggle?: (toggleFn: () => void) => void;
 }) => {
-  const [sceneContent, setSceneContent] = useState<{ heading: string; nodes: CustomElement[]; characters: string[] } | null>(initialSceneContent || null);
+  // ── Server state (React Query) ────────────────────────────────────────────
+  const queryClient = useQueryClient();
+  const { data: sceneContent } = useSceneContent(breakdownId, initialSceneContent);
+  const { data: elements = [] } = useElementCategories(screenplayId, initialElementCategories);
+  const { data: breakdownTags = [] } = useBreakdownTags(breakdownId, screenplayId, initialBreakdownTags);
+  const loading = !sceneContent;
+
+  // ── Mutations ─────────────────────────────────────────────────────────────
+  const saveNoteMutation = useSaveSceneNote(breakdownId);
+  const createElementMutation = useCreateElementCategory(screenplayId);
+  const getOrCreateElementMutation = useGetOrCreateElement(screenplayId);
+  const deleteElementMutation = useDeleteElement(breakdownId, screenplayId);
+
+  // ── Local UI state ────────────────────────────────────────────────────────
+  const autoTaggedRef = useRef(false);
   const [sceneNote, setSceneNote] = useState<string>(initialSceneNote || '');
-  const [elements, setElements] = useState<ElementItem[]>(initialElementCategories || []);
   const [expandedElements, setExpandedElements] = useState<Record<string, boolean>>({});
+  const toggleElementExpanded = useCallback((id: string) => {
+    setExpandedElements(prev => ({ ...prev, [id]: !prev[id] }));
+  }, []);
   const [elementTags, setElementTags] = useState<Record<string, TagItem[]>>({});
-  const [breakdownTags, setBreakdownTags] = useState<BreakdownTag[]>(initialBreakdownTags || []);
-  const [loading, setLoading] = useState(!initialSceneContent); // Only show loading if no initial data
-  const [saving, setSaving] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [deleteElementDialog, setDeleteElementDialog] = useState<{ visible: boolean; elementId: string | null; elementName: string }>({ visible: false, elementId: null, elementName: '' });
   const [deleting, setDeleting] = useState(false);
@@ -349,146 +331,54 @@ export const TaggerEditor = ({
     }
   };
 
-  // Load scene content and categories
+  // Initialise sidebar state whenever elements data loads or changes
   useEffect(() => {
-    console.log('TaggerEditor useEffect triggered:', {
-      breakdownId,
-      hasInitialSceneContent: !!initialSceneContent,
-      initialBreakdownTagsCount: initialBreakdownTags?.length || 0,
-      initialBreakdownTags: initialBreakdownTags
+    if (!elements.length) return;
+    const tagsMap: Record<string, TagItem[]> = {};
+    const expandedState: Record<string, boolean> = {};
+    for (const element of elements) {
+      const allTags = element.elements || [];
+      tagsMap[element.id] = allTags;
+      expandedState[element.id] = allTags.length > 0;
+    }
+    setElementTags(tagsMap);
+    setExpandedElements(expandedState);
+  }, [elements]);
+
+  // Auto-tag characters exactly once when all data is first available
+  useEffect(() => {
+    if (autoTaggedRef.current || !sceneContent || !elements.length) return;
+    autoTaggedRef.current = true;
+    autoTagCharacters(sceneContent as any, elements, breakdownTags).then(() => {
+      queryClient.invalidateQueries({
+        queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId),
+      });
     });
+  // autoTagCharacters reads sceneContent/elements/breakdownTags only via its params
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sceneContent, elements, breakdownTags]);
 
-    // If initial data is provided, populate state and skip loading
-    if (initialSceneContent && initialElementCategories) {
-      // Ensure nodes have unique IDs - deduplicate if needed
-      let processedContent = initialSceneContent;
-      if (processedContent && processedContent.nodes) {
-        const seenIds = new Set<string>();
-        const uniqueNodes = processedContent.nodes.filter((node: { id: string; }) => {
-          if (seenIds.has(node.id)) {
-            return false;
-          }
-          seenIds.add(node.id);
-          return true;
-        });
-        processedContent = { ...processedContent, nodes: uniqueNodes };
-        setSceneContent(processedContent);
-      }
-
-      // Set breakdown tags for this scene (important: must update on scene change!)
-      console.log('Setting breakdownTags to:', initialBreakdownTags || []);
-      setBreakdownTags(initialBreakdownTags || []);
-      setSceneNote(initialSceneNote || '');
-
-      const tagsMap: Record<string, TagItem[]> = {};
-      const expandedState: Record<string, boolean> = {};
-
-      for (const element of initialElementCategories) {
-        const allTags = element.elements || [];
-        tagsMap[element.id] = allTags;
-        // Expand if element has tags (present)
-        expandedState[element.id] = allTags.length > 0;
-      }
-      setElementTags(tagsMap);
-      setElements(initialElementCategories);
-      setExpandedElements(expandedState);
-
-      // Auto-tag characters if Cast element exists (async)
-      if (initialBreakdownTags && initialBreakdownTags.length > 0) {
-        autoTagCharacters(processedContent, initialElementCategories, initialBreakdownTags);
-      }
-      return;
-    }
-
-    // Clear state when breakdownId changes to avoid stale data (scene switching)
-    setSceneContent(null);
-    setSceneNote('');
-    setBreakdownTags([]);
-    setElementTags({});
-    loadData();
-  }, [breakdownId, initialSceneContent, initialElementCategories, initialBreakdownTags]);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [content, note, elementItems, tags] = await Promise.all([
-        getSceneContent(breakdownId),
-        getSceneNote(breakdownId),
-        getElementCategories(screenplayId),
-        getBreakdownTags(breakdownId, screenplayId)
-      ]);
-
-      // Ensure nodes have unique IDs - deduplicate if needed
-      if (content && content.nodes) {
-        const seenIds = new Set<string>();
-        const uniqueNodes = content.nodes.filter((node: { id: string; }) => {
-          if (seenIds.has(node.id)) {
-            // Skip duplicate - generate new ID
-            return false;
-          }
-          seenIds.add(node.id);
-          return true;
-        });
-        content.nodes = uniqueNodes;
-      }
-
-      setSceneContent(content);
-      setSceneNote(note || '');
-      setElements(elementItems);
-      setBreakdownTags(tags as BreakdownTag[]);
-
-      // Load all tags for each element available in this screenplay (sidebar items)
-      const tagsMap: Record<string, TagItem[]> = {};
-      const expandedState: Record<string, boolean> = {};
-
-      for (const element of elementItems) {
-        const allTags = element.elements || [];
-        tagsMap[element.id] = allTags;
-        // Expand if element has tags (present)
-        expandedState[element.id] = allTags.length > 0;
-      }
-      setElementTags(tagsMap);
-      setExpandedElements(expandedState);
-
-      // Auto-tag characters if Cast element exists
-      await autoTagCharacters(content, elementItems, tags);
-    } catch (error) {
-      console.error('Failed to load data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Refresh only breakdown tags without full page reload
-  const refreshBreakdownTagsOnly = async () => {
-    try {
-      const tags = await getBreakdownTags(breakdownId, screenplayId);
-      setBreakdownTags(tags as BreakdownTag[]);
-    } catch (error) {
-      console.error('Failed to refresh breakdown tags:', error);
-    }
-  };
+  const refreshBreakdownTags = useCallback(() => {
+    queryClient.invalidateQueries({
+      queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId),
+    });
+  }, [queryClient, breakdownId, screenplayId]);
 
   const handleSaveNote = async () => {
-    setSaving(true);
     try {
-      await saveSceneNote(breakdownId, sceneNote);
+      await saveNoteMutation.mutateAsync(sceneNote);
     } catch (error) {
       console.error('Failed to save note:', error);
-    } finally {
-      setSaving(false);
     }
   };
 
   const handleAddElement = async () => {
     if (!newElementName.trim()) return;
-
     try {
-      await createElementCategory(newElementName, screenplayId, '', newElementColor); // Creates element
+      await createElementMutation.mutateAsync({ name: newElementName, color: newElementColor });
       setNewElementName('');
       setNewElementColor('#cccccc');
       setAddElementOpen(false);
-      await loadData();
     } catch (error) {
       console.error('Failed to create element:', error);
     }
@@ -503,7 +393,7 @@ export const TaggerEditor = ({
       const elementColor = element?.default_color || '#cccccc';
 
       // Get or create the tag with element's color (handles duplicates across scenes)
-      const result = await getOrCreateElement(elementId, newTagName, screenplayId, undefined, elementColor);
+      const result: any = await getOrCreateElementMutation.mutateAsync({ categoryId: elementId, name: newTagName, color: elementColor });
       const tagName = newTagName; // Save before clearing
       setNewTagName('');
       setAddTagOpen(null);
@@ -516,10 +406,7 @@ export const TaggerEditor = ({
         category_id: elementId,
       };
 
-      setElementTags(prev => ({
-        ...prev,
-        [elementId]: [...(prev[elementId] || []), newTag],
-      }));
+      setElementTags(prev => ({ ...prev, [elementId]: [...(prev[elementId] || []), newTag] }));
 
       // If autoTag is true, search and tag all occurrences in THIS SCENE ONLY (async, no wait)
       if (autoTag && sceneContent) {
@@ -535,14 +422,10 @@ export const TaggerEditor = ({
           undefined,
           undefined,
           undefined
-        ).then(() => refreshBreakdownTagsOnly())
+        ).then(() => refreshBreakdownTags())
           .catch(error => {
             console.error('Failed to create breakdown tag:', error);
-            // Remove optimistic tag on error
-            setElementTags(prev => ({
-              ...prev,
-              [elementId]: prev[elementId]?.filter(t => t.id !== result.id) || [],
-            }));
+            setElementTags(prev => ({ ...prev, [elementId]: prev[elementId]?.filter((t: TagItem) => t.id !== result.id) || [] }));
           });
       }
     } catch (error) {
@@ -565,7 +448,7 @@ export const TaggerEditor = ({
     // (?<=^|[\s\p{P}]) = preceded by start, whitespace, or punctuation
     // (?=$|[\s\p{P}]) = followed by end, whitespace, or punctuation
     const re = new RegExp(`(?<=^|[\\s\\p{P}])${escaped}(?=$|[\\s\\p{P}])`, 'giu');
-    const promises: Promise<{ id: string; success: boolean; duplicate: boolean }>[] = [];
+    const promises: Promise<any>[] = [];
     let occurrenceIndex = 1;
     let m: RegExpExecArray | null;
 
@@ -602,7 +485,7 @@ export const TaggerEditor = ({
 
     try {
       await Promise.all(promises);
-      refreshBreakdownTagsOnly();
+      refreshBreakdownTags();
     } catch (error) {
       console.error('Failed to tag occurrences:', error);
     }
@@ -618,21 +501,13 @@ export const TaggerEditor = ({
       const elementColor = element?.default_color || '#cccccc';
 
       // Get or create the tag
-      const result = await getOrCreateElement(elementId, selectionDropdown.text, screenplayId, undefined, elementColor);
+      const result: any = await getOrCreateElementMutation.mutateAsync({ categoryId: elementId, name: selectionDropdown.text, color: elementColor });
 
       // Optimistically add tag to sidebar if not already there
       setElementTags(prev => {
         const existing = prev[elementId] || [];
-        const tagExists = existing.some(t => t.id === result.id);
-        return {
-          ...prev,
-          [elementId]: tagExists ? existing : [...existing, {
-            id: result.id,
-            name: result.name,
-            default_color: result.default_color || elementColor,
-            category_id: elementId,
-          }],
-        };
+        if (existing.some((t: TagItem) => t.id === result.id)) return prev;
+        return { ...prev, [elementId]: [...existing, { id: result.id, name: result.name, default_color: result.default_color || elementColor, category_id: elementId }] };
       });
 
       closeSelectionDropdown();
@@ -651,7 +526,7 @@ export const TaggerEditor = ({
           selectionDropdown.start,
           selectionDropdown.end,
           selectionDropdown.text
-        ).then(() => refreshBreakdownTagsOnly())
+        ).then(() => refreshBreakdownTags())
           .catch(error => console.error('Failed to tag selection:', error));
       }
     } catch (error) {
@@ -672,7 +547,7 @@ export const TaggerEditor = ({
     // (?<=^|[\s\p{P}]) = preceded by start, whitespace, or punctuation
     // (?=$|[\s\p{P}]) = followed by end, whitespace, or punctuation
     const re = new RegExp(`(?<=^|[\\s\\p{P}])${escaped}(?=$|[\\s\\p{P}])`, 'giu');
-    const promises: Promise<{ id: string; success: boolean; duplicate: boolean }>[] = [];
+    const promises: Promise<any>[] = [];
     let occurrenceIndex = 1;
     let m: RegExpExecArray | null;
 
@@ -751,7 +626,7 @@ export const TaggerEditor = ({
         selectionDropdown.start,
         selectionDropdown.end,
         selectionDropdown.text
-      ).then(() => refreshBreakdownTagsOnly())
+      ).then(() => refreshBreakdownTags())
         .catch(error => console.error('Failed to tag selection:', error));
     } catch (error) {
       console.error('Failed to tag selection:', error);
@@ -816,7 +691,7 @@ export const TaggerEditor = ({
                 <div key={element.id} className="border border-gray-200 rounded-lg bg-white">
                   {/* Element Header */}
                   <button
-                    onClick={() => setExpandedElements(prev => ({ ...prev, [element.id]: !prev[element.id] }))}
+                    onClick={() => toggleElementExpanded(element.id)}
                     className="w-full flex items-center justify-between p-3 hover:bg-gray-50"
                     style={{ borderLeft: `4px solid ${element.default_color}` }}
                   >
@@ -1002,22 +877,8 @@ export const TaggerEditor = ({
                           for (const tag of tagsToDelete) {
                             await deleteBreakdownTag(tag.id);
                           }
-                          
-                          // Then delete the tag/element itself
-                          await deleteElement(deleteElementDialog.elementId);
-                          
-                          // Refresh breakdown tags and element categories after deletion
-                          await refreshBreakdownTagsOnly();
-                          
-                          // Reload element tags to reflect the deletion in sidebar
-                          const elementItems = await getElementCategories(screenplayId);
-                          setElements(elementItems);
-                          const tagsMap: Record<string, TagItem[]> = {};
-                          for (const element of elementItems) {
-                            const allTags = element.elements || [];
-                            tagsMap[element.id] = allTags;
-                          }
-                          setElementTags(tagsMap);
+                          // deleteElementMutation invalidates elementCategories + breakdownTags cache
+                          await deleteElementMutation.mutateAsync(deleteElementDialog.elementId);
                         }
                       } catch (error) {
                         console.error('Failed to delete item:', error);
@@ -1168,27 +1029,17 @@ export const TaggerEditor = ({
                   // Get or create tag
                   try {
                     const elementColor = element.default_color || '#cccccc';
-                    const result = await getOrCreateElement(
-                      selectedCategoryId,
-                      selectionDropdown.text,
-                      screenplayId,
-                      undefined,
-                      elementColor
-                    );
+                    const result: any = await getOrCreateElementMutation.mutateAsync({
+                      categoryId: selectedCategoryId,
+                      name: selectionDropdown.text,
+                      color: elementColor,
+                    });
                     
                     // Optimistically add tag to sidebar
                     setElementTags(prev => {
-                      const existing = prev[selectedCategoryId] || [];
-                      const tagExists = existing.some(t => t.id === result.id);
-                      return {
-                        ...prev,
-                        [selectedCategoryId]: tagExists ? existing : [...existing, {
-                          id: result.id,
-                          name: result.name,
-                          default_color: result.default_color || elementColor,
-                          category_id: selectedCategoryId,
-                        }],
-                      };
+                      const catTags = prev[selectedCategoryId] || [];
+                      if (catTags.some((t: TagItem) => t.id === result.id)) return prev;
+                      return { ...prev, [selectedCategoryId]: [...catTags, { id: result.id, name: result.name, default_color: result.default_color || elementColor, category_id: selectedCategoryId }] };
                     });
                     
                     closeSelectionDropdown();
@@ -1209,7 +1060,7 @@ export const TaggerEditor = ({
                         selectionDropdown.start,
                         selectionDropdown.end,
                         selectionDropdown.text
-                      ).then(() => refreshBreakdownTagsOnly())
+                      ).then(() => refreshBreakdownTags())
                        .catch(error => console.error('Failed to tag selection:', error));
                     }
                   } catch (error) {
@@ -1238,7 +1089,7 @@ export const TaggerEditor = ({
               className="w-full  px-16 py-8 bg-white rounded-lg shadow-sm border border-gray-200 resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               rows={3}
             />
-            {saving && <p className="text-xs text-gray-500 mt-1">Saving...</p>}
+            {saveNoteMutation.isPending && <p className="text-xs text-gray-500 mt-1">Saving...</p>}
           </div>
         </div>
       </div>
