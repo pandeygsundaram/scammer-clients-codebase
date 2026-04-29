@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, Grid, List, Plus, SlidersHorizontal } from "lucide-react";
 import CastCrewProfileOverlay from "./CastCrewProfileOverlay";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
+import type { CastCrewMember } from "./budgetTypes";
 
 const DEPARTMENTS = [
   "All",
@@ -13,77 +16,19 @@ const DEPARTMENTS = [
   "Stunt or Fighter Dept",
 ];
 
-const MOCK_TALENTS = [
-  {
-    id: "1",
-    name: "Darshan",
-    type: "Cast" as const,
-    role: "Cast (Actor)",
-    location: "Mysore",
-    pincode: "562356",
-    about:
-      "Darshan Thoogudeepa is a versatile and dedicated Cast (Actor) professional based in Mysore, 562356. With over 6 years of industry experience, they have honed their craft in various challenging roles, known for a strong work ethic, adaptability, and a collaborative spirit.",
-    imageUrl: "",
-  },
-  {
-    id: "2",
-    name: "Ganesh",
-    type: "Cast" as const,
-    role: "Cast (Actor)",
-    location: "Bangalore",
-    pincode: "",
-    about: "Experienced actor with diverse roles across Kannada film industry.",
-    imageUrl: "",
-  },
-  {
-    id: "3",
-    name: "Unnamed",
-    type: "Crew" as const,
-    role: "Director",
-    location: "Chennai",
-    pincode: "",
-    about: "Seasoned director with a eye for detail and compelling narratives.",
-    imageUrl: "",
-  },
-  {
-    id: "4",
-    name: "Unnamed",
-    type: "Crew" as const,
-    role: "DOP",
-    location: "Mumbai",
-    pincode: "",
-    about: "Experienced cinematographer with multiple award-winning projects.",
-    imageUrl: "",
-  },
-  {
-    id: "5",
-    name: "Ravi Kumar",
-    type: "Cast" as const,
-    role: "Cast (Actor)",
-    location: "Hubli",
-    pincode: "580030",
-    about: "Rising talent with strong theatre background.",
-    imageUrl: "",
-  },
-  {
-    id: "6",
-    name: "Shilpa",
-    type: "Crew" as const,
-    role: "Writer",
-    location: "Mysore",
-    pincode: "",
-    about: "Award-winning scriptwriter with 10+ films to her credit.",
-    imageUrl: "",
-  },
-];
-
 export default function CastCrewPanel() {
+  const { castCrew, activeListId, fetchCastCrew } = useBudgetStore();
+  const { selectedMovie } = useAuditionStore();
   const [search, setSearch] = useState("");
   const [activeDept, setActiveDept] = useState("All");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [selectedProfile, setSelectedProfile] = useState<(typeof MOCK_TALENTS)[0] | null>(null);
+  const [selectedProfile, setSelectedProfile] = useState<CastCrewMember | null>(null);
 
-  const filtered = MOCK_TALENTS.filter((t) => {
+  useEffect(() => {
+    if (activeListId) fetchCastCrew(activeListId);
+  }, [activeListId]);
+
+  const filtered = castCrew.filter((t) => {
     const matchDept = activeDept === "All" || t.role === activeDept || t.type === activeDept.split(" ")[0];
     const matchSearch =
       !search ||
@@ -170,7 +115,7 @@ export default function CastCrewPanel() {
         {/* Stats row */}
         <div className="grid grid-cols-4 gap-0 border-b border-gray-100">
           {[
-            { label: "CURRENT RESULTS", value: filtered.length, sub: `100% of ${MOCK_TALENTS.length} total`, icon: "📊", color: "text-gray-700" },
+            { label: "CURRENT RESULTS", value: filtered.length, sub: `100% of ${castCrew.length} total`, icon: "📊", color: "text-gray-700" },
             { label: "PREMIUM TALENT", value: 0, sub: "4+ Star · Highly rated", icon: "⭐", color: "text-yellow-500" },
             { label: "ACTIVE CHATS", value: 0, sub: "Click to filter view", icon: "💬", color: "text-green-500" },
             { label: "AVAILABLE", value: filtered.length, sub: "Not Contacted · Ready to reach", icon: "✅", color: "text-blue-500" },
@@ -227,7 +172,10 @@ export default function CastCrewPanel() {
                     {talent.pincode ? `, ${talent.pincode}` : ""}
                   </p>
                   <div className="flex gap-2 mt-3">
-                    <button className="flex-1 border border-gray-200 text-xs font-medium py-1.5 rounded-lg hover:bg-gray-50 transition cursor-pointer text-gray-700">
+                    <button
+                      onClick={() => setSelectedProfile(talent)}
+                      className="flex-1 border border-gray-200 text-xs font-medium py-1.5 rounded-lg hover:bg-gray-50 transition cursor-pointer text-gray-700"
+                    >
                       Add Budget
                     </button>
                     <button
@@ -248,6 +196,7 @@ export default function CastCrewPanel() {
         <CastCrewProfileOverlay
           profile={selectedProfile}
           onClose={() => setSelectedProfile(null)}
+          onAddBudget={() => setSelectedProfile(null)}
         />
       )}
     </div>

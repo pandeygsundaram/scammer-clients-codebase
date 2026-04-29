@@ -7,19 +7,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import SyncScriptDialog from "@/components/schedule/stripboard/SyncScriptDialog";
-
-const MOCK_SCENES = [
-  { id: "3", slugline: "OLD WAREHOUSE", description: "The confrontation and fight sequence.", intExt: "INT", dayNight: "NIGHT", location: "Old Warehouse", pages: "4, 5", assignedDay: "Day 5" },
-  { id: "4", slugline: "HERO APARTMENT – BEDROOM", description: "Hero packs his bag.", intExt: "INT", dayNight: "NIGHT", location: "Hero Apartment", pages: "1, 2", assignedDay: "Day 1" },
-  { id: "5", slugline: "TRAIN STATION", description: "The goodbye scene.", intExt: "EXT", dayNight: "DAY", location: "Mumbai Streets", pages: "3", assignedDay: "Day 2" },
-  { id: "6", slugline: "ROOFTOP – OVERLOOK", description: "Hero contemplates his next move.", intExt: "EXT", dayNight: "NIGHT", location: "", pages: "1, 5", assignedDay: "" },
-  { id: "7", slugline: "POLICE STATION – LOBBY", description: "Villain is released on bail.", intExt: "INT", dayNight: "DAY", location: "", pages: "2, 2", assignedDay: "" },
-  { id: "8", slugline: "CITY CAFE", description: "Planning the heist.", intExt: "EXT", dayNight: "DAY", location: "", pages: "3, 5", assignedDay: "" },
-  { id: "9", slugline: "HIGHWAY 66", description: "Establishing shots for chase.", intExt: "EXT", dayNight: "DAY", location: "", pages: "0, 5", assignedDay: "" },
-  { id: "10", slugline: "ABANDONED HOSPITAL", description: "Final showdown begins.", intExt: "INT", dayNight: "NIGHT", location: "", pages: "5", assignedDay: "" },
-  { id: "11", slugline: "SAFE HOUSE – KITCHEN", description: "Sidekick tends to wounds.", intExt: "INT", dayNight: "NIGHT", location: "", pages: "1, 5", assignedDay: "" },
-  { id: "12", slugline: "CITY PARK – BENCH", description: "Meeting the informant.", intExt: "INT", dayNight: "DAY", location: "", pages: "1", assignedDay: "" },
-];
+import { useStripBoardStore } from "@/store/useStripBoardStore";
 
 interface AddShootingDayDialogProps {
   open: boolean;
@@ -36,13 +24,14 @@ export default function AddShootingDayDialog({
   nextDayNo = 6,
   listId,
 }: AddShootingDayDialogProps) {
+  const { scenes: boardScenes } = useStripBoardStore();
   const [dayNo, setDayNo] = useState(nextDayNo);
   const [shootDate, setShootDate] = useState("");
   const [locationName, setLocationName] = useState("Advisors Hero Home");
   const [selectedScenes, setSelectedScenes] = useState<Set<string>>(new Set());
   const [searchScene, setSearchScene] = useState("");
   const [hideScheduled, setHideScheduled] = useState(false);
-  const [hasSynced, setHasSynced] = useState(false);
+  const [hasSynced, setHasSynced] = useState(boardScenes.length > 0);
   const [syncOpen, setSyncOpen] = useState(false);
 
   function toggleScene(id: string) {
@@ -54,7 +43,18 @@ export default function AddShootingDayDialog({
     });
   }
 
-  const visibleScenes = MOCK_SCENES.filter((s) => {
+  const storeScenes = boardScenes.map((s) => ({
+    id: String(s.id),
+    slugline: s.slugLine,
+    description: s.description,
+    intExt: s.tags[0] ?? "INT",
+    dayNight: s.tags[1] ?? "DAY",
+    location: "",
+    pages: s.pages,
+    assignedDay: s.status === "scheduled" ? "Scheduled" : "",
+  }));
+
+  const visibleScenes = storeScenes.filter((s) => {
     if (hideScheduled && s.assignedDay) return false;
     if (searchScene && !s.slugline.toLowerCase().includes(searchScene.toLowerCase())) return false;
     return true;
