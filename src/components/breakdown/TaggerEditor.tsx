@@ -5,6 +5,10 @@ import { createBreakdownTag, deleteBreakdownTag } from '@/lib/breakdown/breakdow
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronsRight } from 'lucide-react';
 import type { ElementItem, TagItem, BreakdownTag, CustomElement } from '@/types/breakdown';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   breakdownKeys,
   useSceneContent,
@@ -672,13 +676,15 @@ export const TaggerEditor = ({
         <div className={`p-4 ${sidebarCollapsed ? 'hidden' : ''}`}>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">Scene Elements</h2>
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => setAddElementOpen(true)}
-              className="cursor-pointer text-blue-600 hover:text-blue-700 text-2xl leading-none"
               title="Add Element"
+              className="text-blue-600 hover:text-blue-700 text-2xl leading-none"
             >
               +
-            </button>
+            </Button>
           </div>
 
           {/* Elements */}
@@ -690,9 +696,10 @@ export const TaggerEditor = ({
               return (
                 <div key={element.id} className="border border-gray-200 rounded-lg bg-white">
                   {/* Element Header */}
-                  <button
+                  <Button
+                    variant="ghost"
                     onClick={() => toggleElementExpanded(element.id)}
-                    className="w-full flex items-center justify-between p-3 hover:bg-gray-50"
+                    className="w-full flex items-center justify-between p-3 hover:bg-gray-50 h-auto rounded-none"
                     style={{ borderLeft: `4px solid ${element.default_color}` }}
                   >
                     <div className="flex items-center gap-2">
@@ -704,7 +711,7 @@ export const TaggerEditor = ({
                     <span className="text-gray-400">
                       {expandedElements[element.id] ? '▼' : '▶'}
                     </span>
-                  </button>
+                  </Button>
 
                   {/* Expanded Element Content - Tags */}
                   {expandedElements[element.id] && (
@@ -722,13 +729,13 @@ export const TaggerEditor = ({
                                 className="flex items-center justify-between px-2 py-1 rounded hover:bg-gray-100 group"
 
                               >
-                                <button
+                                <Button
+                                  variant="ghost"
                                   onClick={() => handleTagClick(tag, element)}
-                                  className={`flex-1 text-left text-sm ${isUsedInScene ? '' : 'opacity-60'
-                                    }`}
+                                  className={`flex-1 justify-start h-auto text-sm px-2 py-1 ${isUsedInScene ? '' : 'opacity-60'}`}
                                   title="Click to tag all occurrences in scene"
                                 >
-                                  <div className="flex items-center justify-between">
+                                  <div className="flex items-center justify-between w-full">
                                     <span>{tag.name}</span>
                                     {occurrenceCount > 0 && (
                                       <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
@@ -736,16 +743,18 @@ export const TaggerEditor = ({
                                       </span>
                                     )}
                                   </div>
-                                </button>
-                                <button
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
                                   onClick={() => setDeleteElementDialog({ visible: true, elementId: tag.id, elementName: tag.name })}
-                                  className="ml-2 p-1 text-gray-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  className="ml-1 h-7 w-7 text-gray-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
                                   title="Delete tag"
                                 >
                                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                     <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
                                   </svg>
-                                </button>
+                                </Button>
                               </div>
                             );
                           })
@@ -759,37 +768,40 @@ export const TaggerEditor = ({
                       {/* Add Tag Form */}
                       {addTagOpen === element.id && (
                         <div className="mt-2 p-2 bg-white border rounded">
-                          <input
-                            type="text"
+                          <Input
                             placeholder="Tag name (e.g., coffee, table, gun)"
                             value={newTagName}
                             onChange={(e) => setNewTagName(e.target.value)}
-                            className="w-full px-2 py-1 border rounded text-sm mb-2"
+                            className="mb-2 text-sm"
                           />
                           <div className="text-xs text-gray-500 mb-2">
                             Uses element color: <span style={{ color: element.default_color || '#cccccc' }}>●</span>
                           </div>
                           <div className="flex gap-2">
-                            <button
+                            <Button
+                              size="sm"
                               onClick={() => handleAddTag(element.id, true)}
-                              className="flex-1 px-3 py-1 bg-blue-600 text-white rounded text-sm"
+                              className="flex-1"
                               title="Create tag and auto-tag all occurrences"
                             >
                               Tag All
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              size="sm"
                               onClick={() => handleAddTag(element.id, false)}
-                              className="flex-1 px-3 py-1 bg-blue-600 text-white rounded text-sm"
+                              className="flex-1"
                               title="Create tag only (manual tagging)"
                             >
                               Add
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       )}
 
                       {/* Add Tag / Cancel Button */}
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => {
                           if (addTagOpen === element.id) {
                             setAddTagOpen(null);
@@ -798,13 +810,10 @@ export const TaggerEditor = ({
                             setAddTagOpen(element.id);
                           }
                         }}
-                        className={`w-full text-left px-2 py-1 text-sm rounded mt-2 ${addTagOpen === element.id
-                            ? 'text-gray-600 hover:bg-gray-100'
-                            : 'text-blue-600 hover:bg-gray-100'
-                          }`}
+                        className={`w-full justify-start mt-2 ${addTagOpen === element.id ? 'text-gray-600' : 'text-blue-600'}`}
                       >
                         {addTagOpen === element.id ? 'Cancel' : '+ Add Tag'}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -817,12 +826,11 @@ export const TaggerEditor = ({
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
               <div className="bg-white rounded-lg p-6 w-96">
                 <h3 className="text-lg font-semibold mb-4">Add Element</h3>
-                <input
-                  type="text"
+                <Input
                   placeholder="Element name (e.g., Props, Cast, Extras)"
                   value={newElementName}
                   onChange={(e) => setNewElementName(e.target.value)}
-                  className="w-full px-3 py-2 border rounded mb-3"
+                  className="mb-3"
                 />
                 <label className="block text-sm mb-2">Color:</label>
                 <input
@@ -832,18 +840,12 @@ export const TaggerEditor = ({
                   className="w-full mb-4"
                 />
                 <div className="flex gap-3">
-                  <button
-                    onClick={handleAddElement}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-                  >
+                  <Button onClick={handleAddElement} className="flex-1">
                     Add
-                  </button>
-                  <button
-                    onClick={() => setAddElementOpen(false)}
-                    className="flex-1 px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
-                  >
+                  </Button>
+                  <Button variant="secondary" onClick={() => setAddElementOpen(false)} className="flex-1">
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -858,26 +860,25 @@ export const TaggerEditor = ({
                   Are you sure you want to delete &quot;{deleteElementDialog.elementName}&quot;? This action cannot be undone.
                 </p>
                 <div className="flex justify-end gap-3">
-                  <button
+                  <Button
+                    variant="outline"
                     onClick={() => setDeleteElementDialog({ visible: false, elementId: null, elementName: '' })}
-                    className="px-4 py-2 bg-gray-100 text-gray-800 rounded hover:bg-gray-200 font-medium"
                   >
                     Cancel
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="destructive"
                     onClick={async () => {
                       setDeleteElementDialog({ visible: false, elementId: null, elementName: '' });
                       setDeleting(true);
                       try {
                         if (deleteElementDialog.elementId) {
-                          // First, delete all breakdown tags that reference this tag
                           const tagsToDelete = breakdownTags.filter(
                             (t) => t.tagId === deleteElementDialog.elementId
                           );
                           for (const tag of tagsToDelete) {
                             await deleteBreakdownTag(tag.id);
                           }
-                          // deleteElementMutation invalidates elementCategories + breakdownTags cache
                           await deleteElementMutation.mutateAsync(deleteElementDialog.elementId);
                         }
                       } catch (error) {
@@ -888,10 +889,9 @@ export const TaggerEditor = ({
                       }
                     }}
                     disabled={deleting}
-                    className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-medium disabled:bg-red-400 disabled:cursor-not-allowed"
                   >
                     {deleting ? 'Deleting...' : 'Delete'}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -901,16 +901,17 @@ export const TaggerEditor = ({
 
       {/* Sidebar Toggle Button - When Collapsed */}
       {sidebarCollapsed && (
-        <button
+        <Button
+          variant="outline"
           onClick={handleToggleSidebar}
-          className="absolute left-0 top-4 z-10 bg-gray-50 border border-gray-300 rounded-r-lg px-3 py-2 hover:bg-gray-100 shadow-md flex items-center gap-2"
+          className="absolute left-0 top-4 z-10 rounded-l-none shadow-md px-3"
           title="Show sidebar"
         >
           <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
           <span className="text-sm font-medium text-gray-700">Scene Elements</span>
-        </button>
+        </Button>
       )}
 
       {/* Main Content - Script with Highlights */}
@@ -956,19 +957,20 @@ export const TaggerEditor = ({
             <div className="p-4 border-b border-gray-200">
               <label className="text-xs font-bold text-gray-800 mb-2 block">ELEMENT NAME</label>
               <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded px-3 py-2">
-                <input
-                  type="text"
+                <Input
                   value={selectionDropdown.text}
                   readOnly
-                  className="flex-1 bg-transparent outline-none text-sm"
+                  className="flex-1 border-none shadow-none bg-transparent text-sm h-auto p-0"
                 />
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={closeSelectionDropdown}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="h-6 w-6 text-gray-400 hover:text-gray-600"
                   title="Close"
                 >
                   ✕
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -982,13 +984,14 @@ export const TaggerEditor = ({
               </label>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {elements.map(element => (
-                  <button
+                  <Button
                     key={element.id}
+                    variant="ghost"
                     onClick={() => setSelectedCategoryId(element.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded text-left transition-colors ${
+                    className={`w-full justify-start gap-3 h-auto px-3 py-2 border ${
                       selectedCategoryId === element.id
-                        ? 'bg-blue-50 border border-blue-300'
-                        : 'hover:bg-gray-50 border border-transparent'
+                        ? 'bg-blue-50 border-blue-300'
+                        : 'border-transparent'
                     }`}
                   >
                     <span
@@ -996,19 +999,17 @@ export const TaggerEditor = ({
                       style={{ backgroundColor: element.default_color || '#cccccc' }}
                     />
                     <span className="text-sm text-gray-700">{element.name}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
 
             {/* Tag All Mentions Checkbox */}
             <div className="p-4 border-b border-gray-200 flex items-center gap-3">
-              <input
-                type="checkbox"
+              <Checkbox
                 id="tag-all-mentions"
                 checked={tagAllMentions}
-                onChange={(e) => setTagAllMentions(e.target.checked)}
-                className="w-4 h-4 cursor-pointer"
+                onCheckedChange={(checked) => setTagAllMentions(!!checked)}
               />
               <label htmlFor="tag-all-mentions" className="text-sm text-gray-700 cursor-pointer">
                 Tag all mentions in script
@@ -1017,16 +1018,13 @@ export const TaggerEditor = ({
 
             {/* Action Button */}
             <div className="p-4">
-              <button
+              <Button
+                className="w-full"
+                disabled={!selectedCategoryId}
                 onClick={async () => {
-                  if (!selectedCategoryId) {
-                    alert('Please select a category');
-                    return;
-                  }
+                  if (!selectedCategoryId) return;
                   const element = elements.find(e => e.id === selectedCategoryId);
                   if (!element) return;
-                  
-                  // Get or create tag
                   try {
                     const elementColor = element.default_color || '#cccccc';
                     const result: any = await getOrCreateElementMutation.mutateAsync({
@@ -1034,24 +1032,18 @@ export const TaggerEditor = ({
                       name: selectionDropdown.text,
                       color: elementColor,
                     });
-                    
-                    // Optimistically add tag to sidebar
                     setElementTags(prev => {
                       const catTags = prev[selectedCategoryId] || [];
                       if (catTags.some((t: TagItem) => t.id === result.id)) return prev;
                       return { ...prev, [selectedCategoryId]: [...catTags, { id: result.id, name: result.name, default_color: result.default_color || elementColor, category_id: selectedCategoryId }] };
                     });
-                    
                     closeSelectionDropdown();
                     setSelectedCategoryId(null);
                     setTagAllMentions(false);
                     window.getSelection()?.removeAllRanges();
-                    
                     if (tagAllMentions) {
-                      // Tag all occurrences
                       tagAllOccurrencesAsync(selectionDropdown.text, selectedCategoryId, result.id);
                     } else {
-                      // Tag just selected text
                       createBreakdownTag(
                         breakdownId,
                         selectedCategoryId,
@@ -1068,11 +1060,9 @@ export const TaggerEditor = ({
                     alert('Failed to create tag');
                   }
                 }}
-                disabled={!selectedCategoryId}
-                className="w-full px-4 py-2 bg-blue-600 text-white rounded font-medium hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
               >
                 Add Element
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -1081,12 +1071,12 @@ export const TaggerEditor = ({
         <div className="border-t border-gray-200 bg-gray-50 p-4">
           <div className="max-w-[900px] mx-auto">
             <label className="block text-sm font-medium mb-2">Scene Notes</label>
-            <textarea
+            <Textarea
               value={sceneNote}
               onChange={(e) => setSceneNote(e.target.value)}
               onBlur={handleSaveNote}
               placeholder="Add notes about this scene..."
-              className="w-full  px-16 py-8 bg-white rounded-lg shadow-sm border border-gray-200 resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="px-16 py-8 bg-white rounded-lg shadow-sm"
               rows={3}
             />
             {saveNoteMutation.isPending && <p className="text-xs text-gray-500 mt-1">Saving...</p>}
