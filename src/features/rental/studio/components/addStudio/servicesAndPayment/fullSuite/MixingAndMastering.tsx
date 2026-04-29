@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { genId } from "@/features/rental/studio/config/addStudio";
 import {
@@ -261,13 +262,13 @@ export const MixingAndMastering = ({
                   </div>
 
                   {fmt.isCustom && (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => deleteFullSuiteMixFormat(svc.key, fmt.id)}
-                      className="h-8 w-8 rounded-md flex items-center justify-center text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors ml-2"
+                      className="h-8 w-8 rounded-md flex items-center justify-center bg-transparent text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors ml-2"
                     >
                       <Trash2 className="h-4 w-4" />
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -275,9 +276,9 @@ export const MixingAndMastering = ({
                 {fmt.enabled && (
                   <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-1 duration-200">
                     <div className="space-y-1.5">
-                      <label className="text-[12px] font-medium text-zinc-500 uppercase tracking-wide">
+                      <Label className="text-[12px] font-medium text-zinc-500 uppercase tracking-wide">
                         Max Duration
-                      </label>
+                      </Label>
                       <div className="relative">
                         <Input
                           value={fmt.maxMinutes}
@@ -298,9 +299,9 @@ export const MixingAndMastering = ({
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-[12px] font-medium text-zinc-500 uppercase tracking-wide">
+                      <Label className="text-[12px] font-medium text-zinc-500 uppercase tracking-wide">
                         Allocated Value
-                      </label>
+                      </Label>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-zinc-500">
                           ₹

@@ -213,6 +213,7 @@ export interface Studio {
   totalBookings: number;
   nextBooking: string | null; // date string or null
   lastMaintenance: string; // date string
+  gst: any;
 }
 
 export type StudioStatus = "Available" | "Booked" | "Maintenance";

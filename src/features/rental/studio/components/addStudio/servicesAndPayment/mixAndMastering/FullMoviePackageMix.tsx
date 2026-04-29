@@ -14,7 +14,7 @@ interface FullMoviePackageProps {
   svc: { key: string; label: string; description: string };
 }
 
-export const FullMoviePackage = ({
+export const FullMoviePackageMix = ({
   format,
   updateMixFormat,
   svc,
