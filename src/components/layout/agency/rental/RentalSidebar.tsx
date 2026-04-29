@@ -15,7 +15,7 @@ type SidebarContentProps = {
   collapsed?: boolean;
 };
 
-export const SidebarContent = ({
+export const RentalSidebar = ({
   activePage,
   setActivePage,
   setIsMobileMenuOpen,

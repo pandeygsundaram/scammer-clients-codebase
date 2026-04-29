@@ -27,6 +27,9 @@ import { TabBar } from "./TabBar";
 import { BasicInfo } from "./BasicInfo";
 import { LayoutAndEquipment } from "./LayoutAndEquipment";
 import Modal from "../../../../../components/ui/Modal";
+import { ServicesAndPayment } from "./servicesAndPayment/ServicesAndPayment";
+import { GstTab } from "./GstTab";
+import { StudioPolicies } from "./StudioPolicies";
 
 interface AddStudioPanelProps {
   open: boolean;
@@ -47,6 +50,8 @@ export const AddStudioPanel = ({
   const [featureInput, setFeatureInput] = useState("");
   const [newFieldLabel, setNewFieldLabel] = useState("");
   const [newFieldValue, setNewFieldValue] = useState("");
+  const [gstSlab, setGstSlab] = useState<string | null>(null);
+
   const [form, setForm] = useState({
     name: "",
     location: "",
@@ -125,6 +130,7 @@ export const AddStudioPanel = ({
       equipmentSections,
       services,
       policies,
+      gst: gstSlab,
     });
   };
 
@@ -325,20 +331,22 @@ export const AddStudioPanel = ({
                   setEditingFieldMap={setEditingFieldMap}
                 />
               )}
-              {/* {currentTab === "pricing" && (
-                <ServiceAndPayment
+              {currentTab === "pricing" && (
+                <ServicesAndPayment
                   currentTab={currentTab}
                   studioType={studioType}
-                  services={undefined}
-                  expandedService={null}
-                  setExpandedService={function (service: string | null): void {
-                    throw new Error("Function not implemented.");
-                  }}
-                  setServices={function (services: Record<string, any>): void {
-                    throw new Error("Function not implemented.");
-                  }}
+                  services={services}
+                  expandedService={expandedService}
+                  setExpandedService={setExpandedService}
+                  setServices={setServices}
                 />
-              )} */}
+              )}
+              {currentTab === "gst" && (
+                <GstTab gstSlab={gstSlab} setGstSlab={setGstSlab} />
+              )}
+              {currentTab === "policies" && (
+                <StudioPolicies setPolicies={setPolicies} policies={policies} />
+              )}
             </div>
             {showPreview && (
               <div className="w-[480px] shrink-0 border-l border-zinc-200 bg-white flex flex-col overflow-hidden"></div>

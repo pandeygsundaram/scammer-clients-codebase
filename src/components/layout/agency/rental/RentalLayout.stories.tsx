@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
-import { RentalSidebar } from "./RentalSidebar";
+import { RentalLayout } from "./RentalLayout";
 
 // Mock sidebar pages
 const pages = ["dashboard", "inventory-studios", "bookings", "settings"];
@@ -10,9 +10,9 @@ const DummyContent = () => (
   <div className="p-6 text-sm text-zinc-600">Main content area</div>
 );
 
-const meta: Meta<typeof RentalSidebar> = {
-  title: "Layout/Rental/RentalSidebar",
-  component: RentalSidebar,
+const meta: Meta<typeof RentalLayout> = {
+  title: "Layout/Rental/RentalLayout",
+  component: RentalLayout,
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
@@ -27,7 +27,7 @@ const meta: Meta<typeof RentalSidebar> = {
 
 export default meta;
 
-type Story = StoryObj<typeof RentalSidebar>;
+type Story = StoryObj<typeof RentalLayout>;
 
 export const Default: Story = {
   render: () => {
@@ -35,9 +35,9 @@ export const Default: Story = {
 
     return (
       <div className="h-screen">
-        <RentalSidebar activePage={activePage} setActivePage={setActivePage}>
+        <RentalLayout activePage={activePage} setActivePage={setActivePage}>
           <DummyContent />
-        </RentalSidebar>
+        </RentalLayout>
       </div>
     );
   },

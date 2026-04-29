@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { InventoryHeaderCard } from "../../../features/rental/studio/components/InventoryHeaderCard";
+import { InventoryHeaderCard } from "./InventoryHeaderCard";
 
 const meta: Meta<typeof InventoryHeaderCard> = {
   title: "Features/Rental/Agency/InventoryHeaderCard",

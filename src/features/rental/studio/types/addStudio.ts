@@ -213,6 +213,7 @@ export interface Studio {
   totalBookings: number;
   nextBooking: string | null; // date string or null
   lastMaintenance: string; // date string
+  gst: any;
 }
 
 export type StudioStatus = "Available" | "Booked" | "Maintenance";
@@ -280,4 +281,38 @@ export interface StudioForm {
   responseTime: string;
   establishedYear: string;
   about: string;
+}
+
+export interface FullSuiteConfig {
+  // Audio
+  dubbing?: {
+    enabled: boolean;
+    includedHours: string;
+    includedDays: string;
+    price: string;
+  };
+  songRecording?: { enabled: boolean; songCount: string; price: string };
+  soundDesign?: { enabled: boolean; maxMinutes: string; price: string };
+  mixMaster?: {
+    enabled: boolean;
+    formats: {
+      id: string;
+      label: string;
+      enabled: boolean;
+      maxMinutes: string;
+      price: string;
+      isCustom?: boolean;
+    }[];
+  };
+  // Video
+  offlineEditing?: { enabled: boolean; totalHours: string; price: string };
+  diColorGrading?: { enabled: boolean; totalMinutes: string; price: string };
+}
+
+export interface DeliverableItem {
+  id: string;
+  heading: string;
+  description: string;
+  price: string;
+  isEditing: boolean;
 }
