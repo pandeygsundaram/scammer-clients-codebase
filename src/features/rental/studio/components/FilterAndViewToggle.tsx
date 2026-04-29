@@ -73,6 +73,7 @@ export const FilterAndViewToggle = ({
                 return (
                   <TabsTrigger
                     value={tab?.value}
+                    key={tab?.value}
                     className={cn(
                       "text-[12px] px-3 rounded-md transition-all duration-200",
                       "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-sm",

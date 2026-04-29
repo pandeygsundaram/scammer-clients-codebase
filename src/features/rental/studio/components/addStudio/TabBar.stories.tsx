@@ -7,7 +7,7 @@ import {
   Percent,
   ShieldCheck,
 } from "lucide-react";
-import { TabBar } from "../../../features/rental/studio/components/addStudio/TabBar";
+import { TabBar } from "./TabBar";
 
 const tabs = [
   { id: "details", label: "Basic info", icon: Building2 },

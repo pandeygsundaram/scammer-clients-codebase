@@ -2,31 +2,26 @@
 
 import { useBreakpoint } from "@/hooks/agency/rental";
 import { useEffect, useRef, useState, ReactNode } from "react";
-import { SidebarContent } from "./SidebarContent";
+import { RentalSidebar } from "@/components/layout/agency/rental/RentalSidebar";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
-import { RentalTopBar } from "./RentalTopBar";
+import { RentalTopBar } from "@/components/layout/agency/rental/RentalTopBar";
 import { cn } from "@/lib/utils";
 import { bottomTabItems } from "@/features/rental/studio/config/rental";
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  activePage: string;
-  setActivePage: (page: string) => void;
 }
 
-export function RentalSidebar({
-  children,
-  activePage,
-  setActivePage,
-}: DashboardLayoutProps) {
+export default function RentalLayout({ children }: DashboardLayoutProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const hasMountedRef = useRef(false);
   const bp = useBreakpoint();
   const isMobile = bp === "xs" || bp === "sm";
   const isTablet = bp === "md";
   const isWide = bp === "2xl";
+  const [activePage, setActivePage] = useState("inventory-studios");
 
   useEffect(() => {
     hasMountedRef.current = true;
@@ -51,7 +46,7 @@ export function RentalSidebar({
           className="hidden md:block border-r border-zinc-200 bg-white shadow-sm shrink-0"
           style={{ width: sidebarWidth }}
         >
-          <SidebarContent
+          <RentalSidebar
             activePage={activePage}
             setActivePage={setActivePage}
             collapsed={isTablet}
@@ -90,7 +85,7 @@ export function RentalSidebar({
                   <X className="h-4 w-4" />
                 </Button>
               </div>
-              <SidebarContent
+              <RentalSidebar
                 activePage={activePage}
                 setActivePage={setActivePage}
                 setIsMobileMenuOpen={setIsMobileMenuOpen}
@@ -139,7 +134,7 @@ export function RentalSidebar({
                 (item.id === "inventory-studios" &&
                   activePage.startsWith("inventory"));
               return (
-                <button
+                <Button
                   key={item.id}
                   onClick={() => setActivePage(item.id)}
                   className={cn(
@@ -160,7 +155,7 @@ export function RentalSidebar({
                   >
                     {item.label}
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>

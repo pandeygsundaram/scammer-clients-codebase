@@ -45,6 +45,7 @@ export const StudiosView = ({
       totalBookings: 0,
       nextBooking: null,
       lastMaintenance: new Date().toISOString().split("T")[0],
+      gst: data?.gst,
     };
     setStudios((prev) => [studio, ...prev]);
     setPanelOpen(false);

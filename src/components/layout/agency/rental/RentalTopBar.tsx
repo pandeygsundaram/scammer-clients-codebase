@@ -30,11 +30,10 @@ export function RentalTopBar({
   const pageLabel = pageLabels[activePage] || "Dashboard";
   const parentLabel = pageParents[activePage];
   const notificationCount = 3;
-  const info = getUserInfo();
-
-  console.log(info, "USER INFO IN TOPBAR");
 
   React.useEffect(() => {
+    const info = getUserInfo();
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
