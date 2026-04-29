@@ -1,0 +1,19 @@
+---
+description: Component and feature-layer conventions for UI work
+globs: src/{components,features}/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Components and Features Conventions
+
+- Keep presentation components in `src/components` and domain-specific flows in `src/features`.
+- Prefer small, composable components; extract repeated UI behavior into hooks/utilities.
+- Follow existing design-system usage from `src/components/ui` before creating new primitives.
+- Co-locate story files with components when adding or changing reusable UI.
+- Read server data via React Query hooks and consume shared client state through Zustand stores.
+
+## Component hygiene
+
+- Keep prop interfaces explicit.
+- Avoid deeply nested inline render logic; extract helper components when needed.
+- Preserve existing file naming style (PascalCase for component files).

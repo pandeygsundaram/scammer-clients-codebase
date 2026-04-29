@@ -1,0 +1,20 @@
+---
+description: Zustand for client state and React Query for API calls
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# State and API Patterns
+
+- Use Zustand for shared client-side state (UI state, cross-component workflow state, transient app state).
+- On this branch, app-wide stores live in `src/store` as `useSomethingStore.ts` (e.g. `useThemeStore.ts`, `useCartStore.ts`); feature-specific stores may live under the feature folder if clearly scoped.
+- Keep Zustand stores focused and typed; expose selectors or minimal actions instead of mutating from components.
+- Use React Query for API calls, caching, background refetching, and mutation flows.
+- Prefer query/mutation hooks for data access from components instead of calling API clients inline in UI code.
+- `QueryClient` defaults are set in `src/lib/QueryProvider.tsx` (e.g. `staleTime` ~1 minute, `retry: 1`, `refetchOnWindowFocus: false`); extend defaults there when changing global fetch behavior, not ad hoc in every query.
+
+## Separation of concerns
+
+- Client state belongs in Zustand.
+- Server state belongs in React Query.
+- API transport helpers belong in `src/lib/api`.

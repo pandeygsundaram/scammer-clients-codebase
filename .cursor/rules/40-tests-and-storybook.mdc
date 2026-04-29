@@ -1,0 +1,18 @@
+---
+description: Test and Storybook expectations for quality and regressions
+globs: "{src/**/*.test.ts,src/**/*.test.tsx,src/__tests__/**/*.ts,src/__tests__/**/*.tsx,src/**/*.stories.tsx,vitest.config.ts,vitest.setup.ts}"
+alwaysApply: false
+---
+
+# Tests and Storybook Conventions
+
+- Tests use **Vitest**; config is root `vitest.config.ts` with `vitest.setup.ts`. There are two test projects: default **jsdom** (with `globals: true`) and a **Storybook** project using browser mode (Playwright / Chromium) via `@storybook/addon-vitest`.
+- Add or update tests when changing behavior in utilities, API wrappers, or critical UI logic; colocate tests under `src/__tests__` or as `*.test.ts(x)` next to modules as the repo already does.
+- Keep tests readable: arrange setup, action, and assertion in clear sections.
+- Mock network and external services at boundaries, not deep internal helpers.
+- Storybook stories should demonstrate meaningful states (default, edge, loading/error when relevant). Run `npm run storybook` locally when changing stories significantly.
+
+## Test focus
+
+- Favor behavior assertions over implementation details.
+- Keep fixture data minimal and representative.

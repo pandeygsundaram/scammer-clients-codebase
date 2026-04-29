@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { ShootingDay } from "@/store/useStripBoardStore";
 import { format, parseISO } from "date-fns";
 
@@ -415,20 +416,20 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                       <tr key={row.id} className="group">
                         <td className="px-3 py-2 text-gray-400">{i + 1}</td>
                         <td className="px-3 py-2">
-                          <input value={row.character} onChange={(e) => updateCast(row.id, "character", e.target.value)}
-                            className="font-bold text-gray-700 bg-transparent outline-none w-full uppercase" />
+                          <Input value={row.character} onChange={(e) => updateCast(row.id, "character", e.target.value)}
+                            className="font-bold text-gray-700 bg-transparent border-none shadow-none outline-none h-auto p-0 w-full uppercase rounded-none" />
                         </td>
                         <td className="px-3 py-2">
-                          <input value={row.artist} onChange={(e) => updateCast(row.id, "artist", e.target.value)}
-                            className="text-gray-700 bg-transparent outline-none w-full" />
+                          <Input value={row.artist} onChange={(e) => updateCast(row.id, "artist", e.target.value)}
+                            className="text-gray-700 bg-transparent border-none shadow-none outline-none h-auto p-0 w-full rounded-none" />
                         </td>
                         <td className="px-3 py-2">
-                          <input value={row.pickup} onChange={(e) => updateCast(row.id, "pickup", e.target.value)}
-                            className="text-gray-500 bg-transparent outline-none w-20" />
+                          <Input value={row.pickup} onChange={(e) => updateCast(row.id, "pickup", e.target.value)}
+                            className="text-gray-500 bg-transparent border-none shadow-none outline-none h-auto p-0 w-20 rounded-none" />
                         </td>
                         <td className="px-3 py-2">
-                          <input value={row.onSet} onChange={(e) => updateCast(row.id, "onSet", e.target.value)}
-                            className="font-bold text-gray-700 bg-transparent outline-none w-20" />
+                          <Input value={row.onSet} onChange={(e) => updateCast(row.id, "onSet", e.target.value)}
+                            className="font-bold text-gray-700 bg-transparent border-none shadow-none outline-none h-auto p-0 w-20 rounded-none" />
                         </td>
                         <td className="px-3 py-2 opacity-0 group-hover:opacity-100">
                           <button onClick={() => removeCastRow(row.id)} className="cursor-pointer text-gray-300 hover:text-red-500 transition">
@@ -465,11 +466,11 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                     ) : crewRows.map((row, i) => (
                       <tr key={row.id} className="group">
                         <td className="px-3 py-2 text-gray-400">{i + 1}</td>
-                        <td className="px-3 py-2"><input value={row.dept} onChange={(e) => updateCrew(row.id, "dept", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full" /></td>
-                        <td className="px-3 py-2"><input value={row.role} onChange={(e) => updateCrew(row.id, "role", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full" /></td>
-                        <td className="px-3 py-2"><input value={row.name} onChange={(e) => updateCrew(row.id, "name", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full" /></td>
-                        <td className="px-3 py-2"><input value={row.pickup} onChange={(e) => updateCrew(row.id, "pickup", e.target.value)} className="text-gray-500 bg-transparent outline-none w-20" /></td>
-                        <td className="px-3 py-2"><input value={row.onSet} onChange={(e) => updateCrew(row.id, "onSet", e.target.value)} className="font-bold text-gray-700 bg-transparent outline-none w-20" /></td>
+                        <td className="px-3 py-2"><Input value={row.dept} onChange={(e) => updateCrew(row.id, "dept", e.target.value)} className="text-gray-700 bg-transparent border-none shadow-none h-auto p-0 w-full rounded-none" /></td>
+                        <td className="px-3 py-2"><Input value={row.role} onChange={(e) => updateCrew(row.id, "role", e.target.value)} className="text-gray-700 bg-transparent border-none shadow-none h-auto p-0 w-full rounded-none" /></td>
+                        <td className="px-3 py-2"><Input value={row.name} onChange={(e) => updateCrew(row.id, "name", e.target.value)} className="text-gray-700 bg-transparent border-none shadow-none h-auto p-0 w-full rounded-none" /></td>
+                        <td className="px-3 py-2"><Input value={row.pickup} onChange={(e) => updateCrew(row.id, "pickup", e.target.value)} className="text-gray-500 bg-transparent border-none shadow-none h-auto p-0 w-20 rounded-none" /></td>
+                        <td className="px-3 py-2"><Input value={row.onSet} onChange={(e) => updateCrew(row.id, "onSet", e.target.value)} className="font-bold text-gray-700 bg-transparent border-none shadow-none h-auto p-0 w-20 rounded-none" /></td>
                         <td className="px-3 py-2 opacity-0 group-hover:opacity-100">
                           <button onClick={() => removeCrewRow(row.id)} className="cursor-pointer text-gray-300 hover:text-red-500 transition"><Trash2 className="w-3.5 h-3.5" /></button>
                         </td>

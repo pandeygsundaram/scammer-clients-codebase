@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Search } from "lucide-react";
+import { useBudgetStore } from "@/store/useBudgetStore";
 
 interface LineItemEntry {
   id: string;
@@ -15,15 +16,6 @@ interface LineItemEntry {
   subtotal: number;
   totalBudget?: number;
 }
-
-const MOCK_ENTRIES: LineItemEntry[] = [
-  { id: "1", name: "Dresswala", agency: "Costume", role: "Background Jr. Artists (100)", department: "Costume", rate: 500, days: 9, subtotal: 0, totalBudget: 0 },
-  { id: "2", name: "Look Designers", agency: "Costume", role: "Custom Hero Suits", department: "Costume", tags: ["Custom"], rate: 25000, days: 9, subtotal: 0, totalBudget: 0 },
-  { id: "3", name: "Heritage Weaves", agency: "Costume", role: "Traditional Silk Sarees", department: "Costume", rate: 15000, days: 9, subtotal: 0, totalBudget: 0 },
-  { id: "4", name: "Action Wear", agency: "Costume", role: "Stunt Pads & Vests", department: "Costume", rate: 4500, days: 9, subtotal: 0, totalBudget: 0 },
-  { id: "5", name: "Audio One", agency: "Camera", role: "Sennheiser MH 68 Boom", department: "Camera", rate: 31500, days: 9, subtotal: 0, totalBudget: 0 },
-  { id: "6", name: "Makuta VFX", agency: "VFX", role: "VFX Studio + Team", department: "Rental", rate: 15000, days: 40, subtotal: 0, totalBudget: 0 },
-];
 
 const ALL_CATS = ["All", "Cast & Crew", "Rental", "Market", "Release"];
 
@@ -39,14 +31,29 @@ export default function AddFromLineItemsDialog({
   open,
   onClose,
   onAdd,
-  totalItems = 51,
-  projectedTotal = 91230000,
+  totalItems,
+  projectedTotal,
 }: AddFromLineItemsDialogProps) {
+  const { lineItems } = useBudgetStore();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [activeCat, setActiveCat] = useState("All");
   const [search, setSearch] = useState("");
 
   if (!open) return null;
+
+  const entries: LineItemEntry[] = lineItems.map((item) => ({
+    id: item.id,
+    name: item.name,
+    agency: item.agency,
+    role: item.role,
+    department: item.department,
+    tags: item.tags,
+    rate: item.rate,
+    days: item.days,
+    subtotal: item.subtotal,
+  }));
+
+  const computedTotal = entries.reduce((s, e) => s + e.subtotal, 0);
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -57,7 +64,7 @@ export default function AddFromLineItemsDialog({
     });
   }
 
-  const filtered = MOCK_ENTRIES.filter((e) => {
+  const filtered = entries.filter((e) => {
     const matchCat = activeCat === "All" || e.department === activeCat;
     const matchSearch =
       !search ||
@@ -113,12 +120,12 @@ export default function AddFromLineItemsDialog({
               </div>
               <div className="text-right">
                 <p className="text-[10px] text-gray-400">TOTAL ITEMS</p>
-                <p className="text-sm font-bold text-gray-900">{totalItems}</p>
+                <p className="text-sm font-bold text-gray-900">{entries.length}</p>
               </div>
               <div className="text-right">
                 <p className="text-[10px] text-gray-400">PROJECTED TOTAL</p>
                 <p className="text-sm font-bold text-gray-900">
-                  ₹{(projectedTotal / 100000).toFixed(2)}L
+                  ₹{((projectedTotal ?? computedTotal) / 100000).toFixed(2)}L
                 </p>
               </div>
             </div>
@@ -206,7 +213,7 @@ export default function AddFromLineItemsDialog({
             </button>
             <button
               onClick={() => {
-                const items = MOCK_ENTRIES.filter((e) => selected.has(e.id));
+                const items = entries.filter((e) => selected.has(e.id));
                 onAdd(items);
                 onClose();
               }}

@@ -25,9 +25,9 @@ export default function BudgetSidebar() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
 
-  function handleCreate() {
+  async function handleCreate() {
     if (!newName.trim()) return;
-    const id = addList(newName.trim());
+    const id = await addList(newName.trim());
     setActiveList(id);
     setView("line-items");
     setNewName("");
