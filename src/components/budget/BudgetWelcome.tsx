@@ -1,28 +1,42 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useBudgetStore } from "@/store/useBudgetStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 
 export default function BudgetWelcome() {
   const [open, setOpen] = useState(false);
   const [listName, setListName] = useState("");
+  const [checked, setChecked] = useState(false);
   const router = useRouter();
-  const { lists, addList, setActiveList, setView } = useBudgetStore();
+  const { lists, loading, fetchLists, addList, setActiveList, setView } = useBudgetStore();
+  const { selectedMovie } = useAuditionStore();
 
-  if (lists.length > 0) {
-    router.replace("/budget/dashboard");
-    return null;
-  }
+  useEffect(() => {
+    if (!selectedMovie?.id) { setChecked(true); return; }
+    fetchLists(selectedMovie.id).then(() => setChecked(true));
+  }, [selectedMovie?.id]);
 
-  function handleCreate() {
+  useEffect(() => {
+    if (checked && lists.length > 0) {
+      router.replace("/budget/dashboard");
+    }
+  }, [checked, lists.length]);
+
+  if (!checked || loading) return null;
+
+  async function handleCreate() {
     if (!listName.trim()) return;
-    const id = addList(listName.trim());
+    if (!selectedMovie?.id) {
+      alert("Please select a project from the Movies page first.");
+      return;
+    }
+    const id = await addList(listName.trim(), selectedMovie.id);
     setActiveList(id);
     setView("line-items");
     setListName("");
@@ -57,7 +71,6 @@ export default function BudgetWelcome() {
         ]}
       />
 
-      {/* Create Budget Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md p-8 rounded-2xl">
           <div className="flex items-center gap-3 mb-6">
@@ -66,11 +79,8 @@ export default function BudgetWelcome() {
               Name your budget list
             </DialogTitle>
           </div>
-
           <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              List name
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">List name</label>
             <Input
               value={listName}
               onChange={(e) => setListName(e.target.value)}
@@ -78,7 +88,6 @@ export default function BudgetWelcome() {
               placeholder="Give a nice name to your list"
             />
           </div>
-
           <Button onClick={handleCreate} className="w-full bg-blue-500 hover:bg-blue-600 h-11">
             Create Budget List
           </Button>
@@ -87,4 +96,3 @@ export default function BudgetWelcome() {
     </>
   );
 }
-

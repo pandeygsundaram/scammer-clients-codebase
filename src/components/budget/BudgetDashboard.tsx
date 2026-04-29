@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useBudgetStore } from "@/store/useBudgetStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import BudgetSidebar from "./BudgetSidebar";
 import BudgetListTopbar from "./BudgetListTopbar";
 import BudgetHomeCards from "./BudgetHomeCards";
@@ -12,7 +14,12 @@ import RentalPanel from "./RentalPanel";
 import BudgetComparisonView from "./BudgetComparisonView";
 
 export default function BudgetDashboard() {
-  const { lists, activeListId, currentView } = useBudgetStore();
+  const { lists, activeListId, currentView, fetchLists } = useBudgetStore();
+  const { selectedMovie } = useAuditionStore();
+
+  useEffect(() => {
+    if (selectedMovie?.id) fetchLists(selectedMovie.id);
+  }, [selectedMovie?.id]);
 
   const activeList = lists.find((l) => l.id === activeListId);
 

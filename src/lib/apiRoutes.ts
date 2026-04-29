@@ -1,6 +1,10 @@
 // Centralized API route helpers and constants
 
-export const DJANGO_BASE = (process.env.DJANGO_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '');
+export const DJANGO_BASE = (
+  process.env.NEXT_PUBLIC_DJANGO_BASE_URL ||
+  process.env.DJANGO_BASE_URL ||
+  ""
+).replace(/\/+$/, "");
 
 export const DJANGO = {
   moviesList: (productionHouseId?: string) =>
@@ -104,6 +108,100 @@ export const DJANGO_BREAKDOWN = {
   breakdownSummary: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/summary/`,
   elementList: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/element-list/${screenplayId}/`,
   elementListByScene: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/element-list/`,
+};
+
+export const DJANGO_SCHEDULE = {
+  // Timelines
+  timelines: () => `${DJANGO_BASE}/api/movie-schedule/timeline/`,
+  timeline: (id: string) => `${DJANGO_BASE}/api/movie-schedule/timeline/${id}/`,
+
+  // Phases
+  phases: () => `${DJANGO_BASE}/api/movie-schedule/phases/`,
+  phase: (id: string) => `${DJANGO_BASE}/api/movie-schedule/phases/${id}/`,
+  phaseCategories: () => `${DJANGO_BASE}/api/movie-schedule/phase-list/`,
+
+  // Categories
+  categories: () => `${DJANGO_BASE}/api/movie-schedule/category/`,
+  category: (id: string) => `${DJANGO_BASE}/api/movie-schedule/category/${id}/`,
+
+  // Events
+  events: () => `${DJANGO_BASE}/api/movie-schedule/events/`,
+  event: (id: string) => `${DJANGO_BASE}/api/movie-schedule/events/${id}/`,
+  deleteEventTask: (id: string, taskId: string) => `${DJANGO_BASE}/api/movie-schedule/events/${id}/delete-task/${taskId}/`,
+  deleteEventMember: (id: string, memberId: string) => `${DJANGO_BASE}/api/movie-schedule/events/${id}/delete-member/${memberId}/`,
+
+  // Stripboard event creation (from schedule)
+  stripBoardEvents: () => `${DJANGO_BASE}/api/movie-schedule/strip-board-events/`,
+};
+
+export const DJANGO_STRIPBOARD = {
+  // Stripboard master CRUD
+  boards: () => `${DJANGO_BASE}/api/stripboard/stripboard/`,
+  board: (id: string) => `${DJANGO_BASE}/api/stripboard/stripboard/${id}/`,
+
+  // Scene drag-drop
+  dragScene: () => `${DJANGO_BASE}/api/stripboard/drag-scene/`,
+  dragSceneDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/`,
+
+  // Preview / publish
+  preview: () => `${DJANGO_BASE}/api/stripboard/schedule-preview/`,
+
+  // Shooting days
+  shootingDays: () => `${DJANGO_BASE}/api/stripboard/shooting-days/`,
+  shootingDay: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/`,
+  shootingDayRemoveRelated: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/remove-related/`,
+
+  // Location
+  location: () => `${DJANGO_BASE}/api/stripboard/stripboard-location/`,
+
+  // Tracking
+  track: () => `${DJANGO_BASE}/api/stripboard/track-stripboards/`,
+
+  // Screenplay + breakdown listing (for import dialog)
+  screenplayListing: () => `${DJANGO_BASE}/api/stripboard/screenplay-listinig/`,
+  breakdownListing: () => `${DJANGO_BASE}/api/stripboard/breakdown-listinig/`,
+
+  // Cast & crew budget listing
+  castCrewListing: () => `${DJANGO_BASE}/api/stripboard/cast-crew-listing/`,
+};
+
+export const DJANGO_BUDGET_V2 = {
+  // Budget CRUD
+  budgets: () => `${DJANGO_BASE}/api/budget/`,
+  budget: (id: string) => `${DJANGO_BASE}/api/budget/${id}/`,
+  budgetCreate: () => `${DJANGO_BASE}/api/budget-v2/`,
+  budgetItems: (id: string) => `${DJANGO_BASE}/api/budget-v2/${id}/fetch/items/`,
+
+  // Day-wise scheduling
+  days: () => `${DJANGO_BASE}/api/day-wise-schedule/`,
+  day: (id: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/`,
+  dayGetItems: (id: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/get-items/`,
+  dayAddItems: (id: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/add-items/`,
+  dayAddCustom: (id: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/add-custom/`,
+  dayRemoveItem: (id: string, itemId: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/remove-item/${itemId}/`,
+  dayUpdateLocation: (id: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/update-location/`,
+
+  // Breakdown listing (for sync dialog)
+  breakdowns: () => `${DJANGO_BASE}/api/breakdowns/`,
+
+  // Call sheets
+  callSheets: () => `${DJANGO_BASE}/api/call-sheet/`,
+
+  // Reports
+  report: () => `${DJANGO_BASE}/api/budget-report/`,
+
+  // Marketing budget (add cart item to budget, also used for cast/crew direct add)
+  marketingBudget: () => `${DJANGO_BASE}/api/marketing-budget/`,
+
+  // Cart
+  cart: () => `${DJANGO_BASE}/api/cart/producer/cart/`,
+
+  // Rental marketplace
+  rentalListing: () => `${DJANGO_BASE}/api/rental/producer/rental-listing/`,
+  rentalDetail: (id: string) => `${DJANGO_BASE}/api/rental/producer/rental/${id}/`,
+
+  // SEO / marketing marketplace
+  seoListing: () => `${DJANGO_BASE}/api/seo/producer/listing/`,
 };
 
 export const NEXT = {

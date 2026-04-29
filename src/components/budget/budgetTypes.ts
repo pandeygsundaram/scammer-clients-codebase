@@ -60,3 +60,34 @@ export type BudgetView =
   | "compare";
 
 export type LineItemCategory = "all" | BudgetDepartment;
+
+export interface CastCrewMember {
+  id: string;
+  name: string;
+  type: "Cast" | "Crew";
+  role: string;
+  location: string;
+  pincode: string;
+  about: string;
+  imageUrl: string;
+}
+
+export interface RentalListing {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  imageUrl: string;
+  minRate: number | null;
+  city: string;
+}
+
+export interface SeoListing {
+  id: string;
+  name: string;
+  platform: string;
+  basePackageName: string;
+  basePackagePrice: number;
+  imageUrl: string;
+  mediaName: string;
+}
