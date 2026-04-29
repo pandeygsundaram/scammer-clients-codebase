@@ -2,6 +2,7 @@ import { Clock, Plus, X } from "lucide-react";
 import { MixFormatPricing, StudioType } from "../../../../types/addStudio";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface DailyRateCardProps {
   format: MixFormatPricing;
@@ -65,7 +66,7 @@ export const DailyRateCard = ({
             const isSelected = isPreset && currentDur === h;
 
             return (
-              <button
+              <Button
                 key={h}
                 type="button"
                 onClick={() =>
@@ -79,7 +80,7 @@ export const DailyRateCard = ({
                 )}
               >
                 {h}hrs
-              </button>
+              </Button>
             );
           })}
 
@@ -91,7 +92,7 @@ export const DailyRateCard = ({
               return (
                 <div className="rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-all flex items-center gap-1.5 border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60">
                   <Plus className="h-3 w-3 shrink-0" />
-                  <input
+                  <Input
                     autoFocus
                     placeholder="e.g. 16"
                     value={currentDur}
@@ -106,7 +107,7 @@ export const DailyRateCard = ({
                     className="bg-transparent outline-none text-[12px] font-medium text-blue-700 placeholder:text-blue-400 w-[40px]"
                   />
                   <span className="text-[11px] text-blue-400">hrs</span>
-                  <button
+                  <Button
                     type="button"
                     onClick={() =>
                       updateMixFormat(
@@ -119,13 +120,13 @@ export const DailyRateCard = ({
                     className="text-blue-400 hover:text-blue-600"
                   >
                     <X className="h-3 w-3" />
-                  </button>
+                  </Button>
                 </div>
               );
             }
 
             return (
-              <button
+              <Button
                 type="button"
                 onClick={() =>
                   updateMixFormat(svc.key, format.id, "dayShiftDuration", "")
@@ -134,14 +135,10 @@ export const DailyRateCard = ({
               >
                 <Plus className="h-3 w-3" />
                 Custom
-              </button>
+              </Button>
             );
           })()}
         </div>
-
-        <p className="text-[10px] text-zinc-400">
-          Standard working hours per shooting day
-        </p>
       </div>
     </div>
   );

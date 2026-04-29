@@ -134,7 +134,7 @@ export default function RentalLayout({ children }: DashboardLayoutProps) {
                 (item.id === "inventory-studios" &&
                   activePage.startsWith("inventory"));
               return (
-                <button
+                <Button
                   key={item.id}
                   onClick={() => setActivePage(item.id)}
                   className={cn(
@@ -155,7 +155,7 @@ export default function RentalLayout({ children }: DashboardLayoutProps) {
                   >
                     {item.label}
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>
