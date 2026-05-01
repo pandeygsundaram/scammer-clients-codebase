@@ -80,7 +80,7 @@ export default function ScriptSidebar({
     {
       icon: "/icons/breakdown.svg",
       label: "Breakdown",
-      href: `/breakdown/${movieId}`,
+      href: movieId ? `/breakdown/${movieId}` : "/",
     },
     {
       icon: "/icons/budget.svg",
