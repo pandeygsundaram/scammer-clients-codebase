@@ -181,8 +181,8 @@ export interface TransactionDetails {
 /** GET /api/accounts/user-account/ */
 export async function getUserAccount(): Promise<UserAccountData> {
   const res = await apiClient.get('/api/accounts/user-account/') as any;
-  const json = res.data || res;
-  if (!json.status) throw new Error(json.message ?? 'Failed to get user account');
+  const json = res;
+  if (!json.status) throw new Error(json.message ?? 'Failed to get user account   s');
   return json.data as UserAccountData;
 }
 
