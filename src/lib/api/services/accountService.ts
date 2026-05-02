@@ -295,7 +295,7 @@ export async function getPaymentMasterOptions(
 /** GET /api/accounts/subscription-details/ */
 export async function getSubscriptionDetails(): Promise<SubscriptionDetails> {
   const res = await apiClient.get('/api/accounts/subscription-details/') as any;
-  const json = res.data || res;
+  const json = res;
   if (!json.status) throw new Error(json.message ?? 'Failed to get subscription details');
   return json.data as SubscriptionDetails;
 }
@@ -303,7 +303,7 @@ export async function getSubscriptionDetails(): Promise<SubscriptionDetails> {
 /** GET /api/accounts/transaction-details/ */
 export async function getTransactionDetails(): Promise<TransactionDetails> {
   const res = await apiClient.get('/api/accounts/transaction-details/') as any;
-  const json = res.data || res;
+  const json = res;
   if (!json.status) throw new Error(json.message ?? 'Failed to get transaction details');
   const d = json.data;
   return { count: d.count, total_count: d.total_count, results: d.results ?? [] } as TransactionDetails;
