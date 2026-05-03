@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { ShootingDay } from "@/store/useStripBoardStore";
+import type { StripboardDay } from "@/store/useStripBoardStore";
+import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { format, parseISO } from "date-fns";
+import toast from "react-hot-toast";
 
 interface Props {
-  day: ShootingDay;
+  day: StripboardDay;
   dayIndex: number;
   totalDays: number;
   onClose: () => void;
@@ -21,30 +23,35 @@ interface CrewRow { id: string; dept: string; role: string; name: string; pickup
 
 const DEPT_NOTES = ["Direction", "Camera & Lighting", "Art & Set", "Costume & Makeup"];
 
-const DEFAULT_GENERAL_CALL = "07:00 AM";
-const DEFAULT_READY      = "08:00 AM";
-const DEFAULT_LUNCH_START = "01:00 PM";
-const DEFAULT_LUNCH_END   = "02:00 PM";
-const DEFAULT_WRAP        = "06:00 PM";
+function parseDayNight(label: string) { return /\bNIGHT\b/i.test(label) ? "NIGHT" : "DAY"; }
+function parseIntExt(label: string) { return /\bEXT\b/i.test(label) ? "EXT" : "INT"; }
 
 export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, onPublish, onPrev, onNext }: Props) {
-  const [published, setPublished] = useState(false);
-  const [location, setLocation] = useState(day.location ?? "Film City");
-  const [locationDetail, setLocationDetail] = useState(day.locationAddress ?? "Goregaon East\nMumbai, Maharashtra");
+  const { activeStripboardId, publishDay, publishStripboard } = useStripBoardStore();
+
+  const [publishing, setPublishing] = useState(false);
+  const [published, setPublished] = useState(day.status === "completed");
+  const [location, setLocation] = useState("Film City");
+  const [locationDetail, setLocationDetail] = useState("Goregaon East\nMumbai, Maharashtra");
   const [editingLocation, setEditingLocation] = useState(false);
 
-  const [generalCall, setGeneralCall] = useState(DEFAULT_GENERAL_CALL);
-  const [readyToShoot, setReadyToShoot] = useState(DEFAULT_READY);
-  const [lunchStart, setLunchStart] = useState(DEFAULT_LUNCH_START);
-  const [lunchEnd, setLunchEnd] = useState(DEFAULT_LUNCH_END);
-  const [estWrap, setEstWrap] = useState(DEFAULT_WRAP);
+  const [generalCall, setGeneralCall] = useState(
+    day.call_sheets[0]?.from_time?.slice(0, 5)
+      ? `${day.call_sheets[0].from_time.slice(0, 5)} ${parseInt(day.call_sheets[0].from_time) < 12 ? "AM" : "PM"}`
+      : "07:00 AM"
+  );
+  const [readyToShoot, setReadyToShoot] = useState("08:00 AM");
+  const [lunchStart, setLunchStart] = useState("01:00 PM");
+  const [lunchEnd, setLunchEnd] = useState("02:00 PM");
+  const [estWrap, setEstWrap] = useState(
+    day.call_sheets[0]?.to_time?.slice(0, 5)
+      ? `${day.call_sheets[0].to_time.slice(0, 5)} ${parseInt(day.call_sheets[0].to_time) < 12 ? "AM" : "PM"}`
+      : "06:00 PM"
+  );
 
-  const [castRows, setCastRows] = useState<CastRow[]>([
-    { id: "c1", character: "LEAD",       artist: "Sarah Connor", pickup: "05:30 AM", onSet: "07:00 AM" },
-    { id: "c2", character: "SUPPORTING", artist: "John Smith",   pickup: "05:30 AM", onSet: "07:00 AM" },
-  ]);
+  const [castRows, setCastRows] = useState<CastRow[]>([]);
   const [crewRows, setCrewRows] = useState<CrewRow[]>([]);
-  const [generalNotes, setGeneralNotes] = useState(day.generalNotes ?? "");
+  const [generalNotes, setGeneralNotes] = useState("");
   const [deptNotes, setDeptNotes] = useState<Record<string, string>>(
     Object.fromEntries(DEPT_NOTES.map((d) => [d, ""]))
   );
@@ -65,9 +72,31 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
     setCrewRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
   }
 
-  const enabledBlocks = day.callSheetBlocks.filter((b) => b.enabled);
-  const dateLabel = format(parseISO(day.date), "EEEE, d MMM yyyy").toUpperCase();
+  async function handlePublish() {
+    setPublishing(true);
+    // Mark this day as completed
+    const dayOk = await publishDay(day.id);
+    // Also publish the stripboard master if we have it
+    if (activeStripboardId) {
+      await publishStripboard(activeStripboardId);
+    }
+    setPublishing(false);
+    if (dayOk) {
+      onPublish();
+      setPublished(true);
+    } else {
+      toast.error("Failed to publish call sheet. Please try again.");
+    }
+  }
 
+  const enabledBlocks = day.call_sheets ?? [];
+  const dateLabel = format(parseISO(day.date), "EEEE, d MMM yyyy").toUpperCase();
+  const totalPages = day.scenes.reduce((acc, p) => {
+    const n = parseFloat(p.breakdown?.pages ?? "0");
+    return acc + (isNaN(n) ? 0 : n);
+  }, 0);
+
+  // ── Published success screen ──────────────────────────────────────────────
   if (published) {
     return (
       <div className="fixed inset-0 z-50 flex">
@@ -81,10 +110,12 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
               </svg>
             </div>
             <h1 className="text-2xl font-black text-white uppercase tracking-widest">Call Sheet Published</h1>
-            <p className="text-sm text-blue-100 mt-1">Successfully distributed to 6 recipients</p>
+            <p className="text-sm text-blue-100 mt-1">
+              Day {dayIndex} · {format(parseISO(day.date), "MMM d, yyyy")} · {day.scenes.length} scene{day.scenes.length !== 1 ? "s" : ""} scheduled
+            </p>
           </div>
 
-          {/* Scrollable body */}
+          {/* Body */}
           <div className="flex-1 overflow-y-auto bg-gray-50">
             <div className="p-6 space-y-4">
               {/* Distribution report card */}
@@ -93,13 +124,11 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Distribution Report</p>
                   <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full uppercase">Success</span>
                 </div>
-
-                {/* Stats */}
                 <div className="grid grid-cols-3 divide-x divide-gray-100 mb-4">
                   {[
-                    { value: "6", label: "Total Sent" },
-                    { value: "4", label: "Crew Members" },
-                    { value: "2", label: "Cast & Talent" },
+                    { value: String(castRows.length + crewRows.length || "—"), label: "Total Sent" },
+                    { value: String(crewRows.length || "—"), label: "Crew Members" },
+                    { value: String(castRows.length || "—"), label: "Cast & Talent" },
                   ].map((s) => (
                     <div key={s.label} className="text-center px-4 first:pl-0 last:pr-0">
                       <p className="text-3xl font-black text-gray-900">{s.value}</p>
@@ -107,31 +136,21 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                     </div>
                   ))}
                 </div>
-
-                {/* Channels */}
                 <div className="flex items-center gap-4 pt-3 border-t border-gray-100">
-                  <div className="flex items-center gap-1.5">
-                    <svg className="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                    </svg>
-                    <span className="text-xs text-gray-500">App Notifications</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <svg className="w-3.5 h-3.5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                    <span className="text-xs text-gray-500">Email (PDF Attached)</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <svg className="w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                    </svg>
-                    <span className="text-xs text-gray-500">SMS Alerts</span>
-                  </div>
+                  {[
+                    { icon: "bell", color: "text-blue-400", label: "App Notifications" },
+                    { icon: "email", color: "text-orange-400", label: "Email (PDF Attached)" },
+                    { icon: "sms", color: "text-purple-400", label: "SMS Alerts" },
+                  ].map((ch) => (
+                    <div key={ch.label} className="flex items-center gap-1.5">
+                      <div className={`w-3 h-3 rounded-full ${ch.color.replace("text-", "bg-")} opacity-70`} />
+                      <span className="text-xs text-gray-500">{ch.label}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Day preview card */}
+              {/* Day summary card */}
               <div className="bg-white rounded-2xl border border-gray-100 p-4 flex items-start gap-4">
                 <div className="w-16 h-16 rounded-xl bg-gray-100 border border-gray-200 flex flex-col items-center justify-center flex-shrink-0">
                   <svg className="w-5 h-5 text-gray-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -154,25 +173,21 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                       </svg>
                       {location}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                      </svg>
-                      Regular Shift
-                    </span>
+                    <span>{day.scenes.length} Scenes · {totalPages > 0 ? `${totalPages.toFixed(1)} Pages` : "—"}</span>
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {["Direction Note Included", "Camera & Lighting Note Included", "Art & Set Note Included"].map((tag) => (
-                      <span key={tag} className="text-[9px] font-semibold bg-gray-100 text-gray-500 px-2 py-0.5 rounded uppercase">{tag}</span>
+                    {enabledBlocks.map((cs) => (
+                      <span key={cs.id} className="text-[9px] font-semibold bg-gray-100 text-gray-500 px-2 py-0.5 rounded uppercase">
+                        {cs.name}
+                      </span>
                     ))}
-                    <span className="text-[9px] font-semibold text-blue-500">+1 MORE</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Footer actions */}
+          {/* Footer */}
           <div className="flex-shrink-0 bg-white border-t border-gray-100 p-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <button className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
@@ -192,22 +207,18 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
               onClick={onClose}
               className="w-full bg-[#4F6BF4] hover:bg-[#3d58e0] text-white font-black uppercase tracking-widest py-4 rounded-xl text-sm transition cursor-pointer flex items-center justify-center gap-2"
             >
-              Shooting Days
+              Back to Shooting Days
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
             </button>
-            <div className="text-right">
-              <button onClick={onClose} className="text-xs text-gray-400 hover:text-gray-600 transition cursor-pointer">
-                Return to Dashboard →
-              </button>
-            </div>
           </div>
         </div>
       </div>
     );
   }
 
+  // ── Main call sheet form ──────────────────────────────────────────────────
   return (
     <div className="fixed inset-0 z-50 flex">
       {/* Backdrop */}
@@ -215,7 +226,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
 
       {/* Panel */}
       <div className="w-[620px] bg-white flex flex-col shadow-2xl overflow-hidden">
-        {/* Panel header */}
+        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
           <div>
             <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide">Shooting Schedule Preview</h2>
@@ -242,7 +253,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
             <div className="flex items-start justify-between">
               <div>
                 <h1 className="text-xl font-bold text-gray-900">
-                  {enabledBlocks[0]?.type ?? "Regular"} Call Sheet
+                  {enabledBlocks[0]?.name ?? "Regular"} Call Sheet
                 </h1>
                 <div className="flex items-center gap-2 mt-1">
                   <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -257,29 +268,35 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
               </div>
               <div className="text-right">
                 <p className="text-[10px] text-gray-400 uppercase">Production</p>
-                <p className="text-sm font-bold text-gray-900">CineArtery Demo</p>
-                <p className="text-xs text-gray-400 mt-1">ROHAN MEHRA · ARJUN KAPOOR</p>
+                <p className="text-sm font-bold text-gray-900">CineArtery</p>
+                <p className="text-xs text-gray-400 mt-1">{day.scenes.length} SCENE{day.scenes.length !== 1 ? "S" : ""} SCHEDULED</p>
               </div>
             </div>
 
             {/* Time grid */}
             <div className="grid grid-cols-4 gap-3">
               {[
-                { label: "General Call", value: generalCall, setter: setGeneralCall, highlight: false },
-                { label: "Ready to Shoot", value: readyToShoot, setter: setReadyToShoot, highlight: false },
-                { label: "Lunch", value: `${lunchStart} – ${lunchEnd}`, setter: null, highlight: false },
+                { label: "General Call", value: generalCall, setter: setGeneralCall },
+                { label: "Ready to Shoot", value: readyToShoot, setter: setReadyToShoot },
+                { label: "Lunch Break", value: `${lunchStart} – ${lunchEnd}`, setter: null },
                 { label: "Est. Wrap", value: estWrap, setter: setEstWrap, highlight: true },
               ].map((item) => (
                 <div key={item.label} className="text-center">
                   <p className="text-[10px] font-semibold text-gray-400 uppercase">{item.label}</p>
-                  <p className={`text-base font-bold mt-0.5 ${item.highlight ? "text-red-500" : "text-blue-600"}`}>
-                    {item.value}
-                  </p>
+                  {item.setter ? (
+                    <input
+                      value={item.value}
+                      onChange={(e) => item.setter!(e.target.value)}
+                      className={`text-base font-bold mt-0.5 w-full text-center outline-none bg-transparent border-b border-transparent focus:border-blue-300 transition ${item.highlight ? "text-red-500" : "text-blue-600"}`}
+                    />
+                  ) : (
+                    <p className="text-base font-bold mt-0.5 text-blue-600">{item.value}</p>
+                  )}
                 </div>
               ))}
             </div>
 
-            {/* Location */}
+            {/* Location + Atmosphere */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-[10px] font-semibold text-gray-400 uppercase mb-2">Location</p>
@@ -311,82 +328,61 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                 </div>
               </div>
               <div>
-                <p className="text-[10px] font-semibold text-gray-400 uppercase mb-2">Atmospheres</p>
-                <div className="p-3 border border-gray-100 rounded-xl">
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">☀️</span>
-                    <span className="text-sm font-semibold text-gray-700">28°C · Clear</span>
-                  </div>
-                  <div className="mt-2 space-y-0.5">
-                    <p className="text-[11px] text-gray-400">SUNRISE <span className="text-gray-600 font-semibold">06:15 AM</span></p>
-                    <p className="text-[11px] text-gray-400">SUNSET <span className="text-gray-600 font-semibold">07:45 PM</span></p>
-                  </div>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase mb-2">Call Shifts</p>
+                <div className="p-3 border border-gray-100 rounded-xl space-y-2">
+                  {enabledBlocks.length > 0 ? enabledBlocks.map((cs) => (
+                    <div key={cs.id} className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-gray-700">{cs.name}</span>
+                      <span className="text-gray-500">{cs.from_time?.slice(0, 5)} – {cs.to_time?.slice(0, 5)}</span>
+                    </div>
+                  )) : (
+                    <p className="text-xs text-gray-400">No call shifts set</p>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Import cast & crew */}
-            <div>
-              <p className="text-xs font-bold text-gray-700 mb-1">Import Cast & Crew Members</p>
-              <p className="text-xs text-gray-400 mb-3">Select a source to populate your schedule with cast and crew details.</p>
-              <div className="grid grid-cols-2 gap-3">
-                <button className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 transition cursor-pointer">
-                  <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                    </svg>
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-semibold text-gray-800">Production Budget</p>
-                    <p className="text-xs text-gray-400">Import crew list</p>
-                  </div>
-                </button>
-                <button className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50 transition cursor-pointer">
-                  <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg className="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0" />
-                    </svg>
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-semibold text-gray-800">Contact List</p>
-                    <p className="text-xs text-gray-400">Add from address book</p>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Shooting schedule table */}
+            {/* Shooting schedule table — real scene data */}
             <div>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Shooting Schedule</p>
-                <p className="text-xs text-gray-400">Total pages: {day.sceneIds.length}/8</p>
+                <p className="text-xs text-gray-400">
+                  {day.scenes.length} scene{day.scenes.length !== 1 ? "s" : ""}
+                  {totalPages > 0 ? ` · ${totalPages.toFixed(1)} pages` : ""}
+                </p>
               </div>
               <div className="border border-gray-200 rounded-xl overflow-hidden">
                 <table className="w-full text-xs">
                   <thead className="bg-gray-50">
                     <tr>
-                      {["SCN","SET / DESCRIPTION","D/N","I/E","CAST","PGS"].map((h) => (
+                      {["SCN", "SET / DESCRIPTION", "D/N", "I/E", "LOCATION", "PGS"].map((h) => (
                         <th key={h} className="px-3 py-2 text-left font-semibold text-gray-500 uppercase text-[10px] tracking-wide">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {day.sceneIds.length === 0 ? (
-                      <tr><td colSpan={6} className="px-3 py-4 text-center text-gray-400">No scenes scheduled</td></tr>
+                    {day.scenes.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-4 text-center text-gray-400">No scenes scheduled</td>
+                      </tr>
                     ) : (
-                      day.sceneIds.slice(0, 3).map((_, i) => (
-                        <tr key={i}>
-                          <td className="px-3 py-2 font-semibold text-gray-700">{i + 1}</td>
-                          <td className="px-3 py-2">
-                            <p className="font-semibold text-gray-800">SCENE LOCATION — EXT</p>
-                            <p className="text-gray-400">Completed sequence #{i + 1}</p>
-                          </td>
-                          <td className="px-3 py-2 text-gray-600">DAY</td>
-                          <td className="px-3 py-2 text-gray-600">EXT</td>
-                          <td className="px-3 py-2 text-gray-600">1, 2</td>
-                          <td className="px-3 py-2 font-semibold text-gray-700">{i + 1}/8</td>
-                        </tr>
-                      ))
+                      day.scenes.map((placement) => {
+                        const sc = placement.breakdown;
+                        if (!sc) return null;
+                        return (
+                          <tr key={placement.id}>
+                            <td className="px-3 py-2 font-semibold text-gray-700">{sc.scene_number}</td>
+                            <td className="px-3 py-2">
+                              <p className="font-semibold text-gray-800 uppercase">{sc.scene_label}</p>
+                              {sc.description && <p className="text-gray-400 mt-0.5">{sc.description}</p>}
+                            </td>
+                            <td className="px-3 py-2 text-gray-600">{parseDayNight(sc.scene_label)}</td>
+                            <td className="px-3 py-2 text-gray-600">{parseIntExt(sc.scene_label)}</td>
+                            <td className="px-3 py-2 text-gray-500">{sc.shoot_location ?? "—"}</td>
+                            <td className="px-3 py-2 font-semibold text-gray-700">{sc.pages || "—"}</td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -405,13 +401,20 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                 <table className="w-full text-xs">
                   <thead className="bg-gray-50">
                     <tr>
-                      {["#","CHARACTER","ARTIST","PICKUP","ON SET",""].map((h) => (
+                      {["#", "CHARACTER", "ARTIST", "PICKUP", "ON SET", ""].map((h) => (
                         <th key={h} className="px-3 py-2 text-left font-semibold text-gray-500 uppercase text-[10px] tracking-wide">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {castRows.map((row, i) => (
+                    {castRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-3 text-center text-gray-400">
+                          No cast added yet.{" "}
+                          <button onClick={addCastRow} className="text-blue-500 hover:underline cursor-pointer">Add a row</button>
+                        </td>
+                      </tr>
+                    ) : castRows.map((row, i) => (
                       <tr key={row.id} className="group">
                         <td className="px-3 py-2 text-gray-400">{i + 1}</td>
                         <td className="px-3 py-2">
@@ -454,14 +457,19 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                 <table className="w-full text-xs">
                   <thead className="bg-gray-50">
                     <tr>
-                      {["#","DEPT","ROLE","NAME","PICKUP","ON SET",""].map((h) => (
+                      {["#", "DEPT", "ROLE", "NAME", "PICKUP", "ON SET", ""].map((h) => (
                         <th key={h} className="px-3 py-2 text-left font-semibold text-gray-500 uppercase text-[10px] tracking-wide">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {crewRows.length === 0 ? (
-                      <tr><td colSpan={7} className="px-3 py-4 text-center text-gray-400 text-xs">No crew required</td></tr>
+                      <tr>
+                        <td colSpan={7} className="px-3 py-3 text-center text-gray-400">
+                          No crew added yet.{" "}
+                          <button onClick={addCrewRow} className="text-blue-500 hover:underline cursor-pointer">Add a row</button>
+                        </td>
+                      </tr>
                     ) : crewRows.map((row, i) => (
                       <tr key={row.id} className="group">
                         <td className="px-3 py-2 text-gray-400">{i + 1}</td>
@@ -492,12 +500,12 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                 value={generalNotes}
                 onChange={(e) => setGeneralNotes(e.target.value)}
                 placeholder="Enter general notes for the entire crew..."
-                rows={4}
+                rows={3}
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-700 placeholder:text-gray-300 outline-none focus:border-blue-400 transition resize-none"
               />
             </div>
 
-            {/* Departmental Requirements */}
+            {/* Departmental Notes */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Departmental Requirements</p>
@@ -528,15 +536,27 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
 
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 flex-shrink-0 bg-white">
-          <Button onClick={onClose} variant="ghost">Cancel</Button>
+          <Button onClick={onClose} variant="ghost" disabled={publishing}>Cancel</Button>
           <Button
-            onClick={() => { onPublish(); setPublished(true); }}
-            className="bg-blue-500 hover:bg-blue-600 rounded-xl px-6 h-10"
+            onClick={handlePublish}
+            disabled={publishing}
+            className="bg-blue-500 hover:bg-blue-600 rounded-xl px-6 h-10 min-w-[160px]"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-            </svg>
-            Publish Call Sheet
+            {publishing ? (
+              <span className="flex items-center gap-2">
+                <svg className="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Publishing...
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+                Publish Call Sheet
+              </span>
+            )}
           </Button>
         </div>
       </div>

@@ -163,6 +163,9 @@ export const DJANGO_STRIPBOARD = {
 
   // Cast & crew budget listing
   castCrewListing: () => `${DJANGO_BASE}/api/stripboard/cast-crew-listing/`,
+
+  // Call sheets
+  callSheets: () => `${DJANGO_BASE}/api/call-sheet/`,
 };
 
 export const DJANGO_BUDGET_V2 = {
