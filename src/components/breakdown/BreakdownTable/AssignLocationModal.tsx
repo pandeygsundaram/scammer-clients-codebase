@@ -2,6 +2,9 @@
 
 import React from 'react';
 import { IoLocation } from 'react-icons/io5';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type Location = { id: string; name: string };
 
@@ -68,8 +71,8 @@ export default function AssignLocationModal({
 
         <div className="relative mb-4">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
-          <input
-            className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:border-blue-400"
+          <Input
+            className="pl-9"
             placeholder="Search location by name"
             value={locationSearch}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -85,11 +88,9 @@ export default function AssignLocationModal({
           ) : (
             filtered.map((loc, idx) => (
               <label key={loc.id} className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-gray-50 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 accent-blue-600"
+                <Checkbox
                   checked={selectedLocation === loc.id}
-                  onChange={() => onSelectLocation(selectedLocation === loc.id ? null : loc.id)}
+                  onCheckedChange={() => onSelectLocation(selectedLocation === loc.id ? null : loc.id)}
                 />
                 <div className={`w-8 h-8 rounded-full ${AVATAR_COLORS[idx % AVATAR_COLORS.length]} text-white flex items-center justify-center text-xs font-semibold flex-shrink-0`}>
                   {loc.name.slice(0, 2).toUpperCase()}
@@ -101,59 +102,63 @@ export default function AssignLocationModal({
         </div>
 
         {!showAddInline ? (
-          <button
-            className="flex items-center gap-2 text-sm text-blue-600 hover:underline mb-4"
+          <Button
+            variant="link"
+            size="sm"
+            className="mb-4 px-0"
             onClick={() => onToggleAddInline(true)}
           >
-            <span className="text-lg leading-none">+</span>
-            <span>Add Google Map URL</span>
-          </button>
+            + Add Google Map URL
+          </Button>
         ) : (
           <div className="mb-4 space-y-2">
-            <input
-              className="w-full border-b border-gray-300 py-1 text-sm outline-none focus:border-blue-400"
+            <Input
               placeholder="Location Name..."
               value={newLocationName}
               onChange={(e) => onNewLocationNameChange(e.target.value)}
               autoFocus
             />
-            <input
-              className="w-full border-b border-gray-300 py-1 text-sm outline-none focus:border-blue-400"
+            <Input
               placeholder="Add Google map URL here..."
               value={newLocationUrl}
               onChange={(e) => onNewLocationUrlChange(e.target.value)}
             />
             <div className="flex gap-2 pt-1">
-              <button
-                className="px-4 py-1.5 bg-blue-600 text-white text-sm rounded-lg disabled:opacity-50"
+              <Button
+                size="sm"
+                variant="brand"
                 disabled={!newLocationName.trim()}
                 onClick={onCreateLocation}
-              >Create</button>
-              <button
-                className="px-4 py-1.5 text-sm text-gray-500 hover:text-gray-700"
+              >
+                Create
+              </Button>
+              <Button
+                variant="cancel"
+                size="sm"
                 onClick={() => { onToggleAddInline(false); onNewLocationNameChange(''); onNewLocationUrlChange(''); }}
-              >Cancel</button>
+              >
+                Cancel
+              </Button>
             </div>
           </div>
         )}
 
         <label className="flex items-center gap-3 mb-6 cursor-pointer">
-          <input
-            type="checkbox"
-            className="w-4 h-4 accent-blue-600"
+          <Checkbox
             checked={replaceExisting}
-            onChange={(e) => onReplaceExistingChange(e.target.checked)}
+            onCheckedChange={(checked) => onReplaceExistingChange(!!checked)}
           />
           <span className="text-sm text-gray-700">Replace existing locations</span>
         </label>
 
-        <button
-          className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition disabled:opacity-50"
+        <Button
+          variant="brand" className="w-full"
+          size="lg"
           disabled={!selectedLocation || assigning}
           onClick={onApply}
         >
           {assigning ? 'Applying...' : 'Apply'}
-        </button>
+        </Button>
       </div>
     </div>
   );

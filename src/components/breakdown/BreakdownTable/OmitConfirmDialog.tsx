@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { IoTrash } from 'react-icons/io5';
+import { Button } from '@/components/ui/button';
 
 export type OmitConfirmDialogProps = {
   visible: boolean;
@@ -39,12 +40,9 @@ export default function OmitConfirmDialog({ visible, count, onClose, onConfirm }
             <span className="text-sm text-gray-700">Don&apos;t update screenplay</span>
           </label>
         </div>
-        <button
-          onClick={onConfirm}
-          className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition"
-        >
+        <Button variant="brand" className="w-full" size="lg" onClick={onConfirm}>
           {count > 1 ? `Omit ${count} Scenes` : 'Omit Scene'}
-        </button>
+        </Button>
       </div>
     </div>
   );

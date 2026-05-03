@@ -3,6 +3,9 @@
 import React from 'react';
 import Image from 'next/image';
 import { IoPeople } from 'react-icons/io5';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type CastMember = { id: string; name: string };
 
@@ -63,8 +66,8 @@ export default function AssignCastModal({
 
         <div className="relative mb-4">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
-          <input
-            className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:border-blue-400"
+          <Input
+            className="pl-9"
             placeholder="Search cast by name"
             value={castSearch}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -74,17 +77,15 @@ export default function AssignCastModal({
         <div className="max-h-52 overflow-y-auto mb-4 space-y-1">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-gray-400">
-              <Image src="/script/c.svg" alt="No cast" width={40} height={40} className="mb-2 opacity-30" />
+              <Image src="/script/c.svg" alt="" width={40} height={40} className="mb-2 opacity-30" />
               <span className="text-sm">No cast members found</span>
             </div>
           ) : (
             filtered.map(cast => (
               <label key={cast.id} className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-gray-50 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 accent-blue-600"
+                <Checkbox
                   checked={selectedCastIds.has(cast.id)}
-                  onChange={() => onToggleCast(cast.id)}
+                  onCheckedChange={() => onToggleCast(cast.id)}
                 />
                 <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-semibold flex-shrink-0">
                   {cast.name.charAt(0).toUpperCase()}
@@ -96,18 +97,19 @@ export default function AssignCastModal({
         </div>
 
         {!showAddInline ? (
-          <button
-            className="flex items-center gap-2 text-sm text-blue-600 hover:underline mb-4"
+          <Button
+            variant="link"
+            size="sm"
+            className="mb-4 px-0"
             onClick={() => onToggleAddInline(true)}
           >
-            <span className="text-lg leading-none">+</span>
-            <span>Add Cast</span>
-          </button>
+            + Add Cast
+          </Button>
         ) : (
           <div className="flex items-center gap-2 mb-4">
             <IoPeople className="text-gray-400 flex-shrink-0" />
-            <input
-              className="flex-1 border-b border-gray-300 py-1 text-sm outline-none focus:border-blue-400"
+            <Input
+              className="flex-1"
               placeholder="Cast Name..."
               maxLength={10}
               value={newCastName}
@@ -115,35 +117,40 @@ export default function AssignCastModal({
               autoFocus
             />
             <span className="text-xs text-gray-400">{newCastName.length}/10</span>
-            <button
-              className="px-3 py-1 bg-blue-600 text-white text-sm rounded-lg disabled:opacity-50"
+            <Button
+              size="sm"
+              variant="brand"
               disabled={!newCastName.trim()}
               onClick={onCreateCast}
-            >Create</button>
-            <button
-              className="px-3 py-1 text-sm text-gray-500 hover:text-gray-700"
+            >
+              Create
+            </Button>
+            <Button
+              variant="cancel"
+              size="sm"
               onClick={() => { onToggleAddInline(false); onNewCastNameChange(''); }}
-            >Cancel</button>
+            >
+              Cancel
+            </Button>
           </div>
         )}
 
         <label className="flex items-center gap-3 mb-6 cursor-pointer">
-          <input
-            type="checkbox"
-            className="w-4 h-4 accent-blue-600"
+          <Checkbox
             checked={tagAllMentionsChecked}
-            onChange={(e) => onTagAllMentionsChange(e.target.checked)}
+            onCheckedChange={(checked) => onTagAllMentionsChange(!!checked)}
           />
           <span className="text-sm text-gray-700">Tag all mentions in script</span>
         </label>
 
-        <button
-          className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition disabled:opacity-50"
+        <Button
+          variant="brand" className="w-full"
+          size="lg"
           disabled={selectedCastIds.size === 0 || assigning}
           onClick={onApply}
         >
           {assigning ? 'Applying...' : 'Apply'}
-        </button>
+        </Button>
       </div>
     </div>
   );
