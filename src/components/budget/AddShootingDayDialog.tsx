@@ -24,14 +24,14 @@ export default function AddShootingDayDialog({
   nextDayNo = 6,
   listId,
 }: AddShootingDayDialogProps) {
-  const { scenes: boardScenes } = useStripBoardStore();
+  const { breakdownScenes } = useStripBoardStore();
   const [dayNo, setDayNo] = useState(nextDayNo);
   const [shootDate, setShootDate] = useState("");
   const [locationName, setLocationName] = useState("Advisors Hero Home");
   const [selectedScenes, setSelectedScenes] = useState<Set<string>>(new Set());
   const [searchScene, setSearchScene] = useState("");
   const [hideScheduled, setHideScheduled] = useState(false);
-  const [hasSynced, setHasSynced] = useState(boardScenes.length > 0);
+  const [hasSynced, setHasSynced] = useState(breakdownScenes.length > 0);
   const [syncOpen, setSyncOpen] = useState(false);
 
   function toggleScene(id: string) {
@@ -43,15 +43,15 @@ export default function AddShootingDayDialog({
     });
   }
 
-  const storeScenes = boardScenes.map((s) => ({
+  const storeScenes = breakdownScenes.map((s) => ({
     id: String(s.id),
-    slugline: s.slugLine,
+    slugline: s.scene_label,
     description: s.description,
-    intExt: s.tags[0] ?? "INT",
-    dayNight: s.tags[1] ?? "DAY",
-    location: "",
+    intExt: /\bEXT\b/i.test(s.scene_label) ? "EXT" : "INT",
+    dayNight: /\bNIGHT\b/i.test(s.scene_label) ? "NIGHT" : "DAY",
+    location: s.shoot_location ?? "",
     pages: s.pages,
-    assignedDay: s.status === "scheduled" ? "Scheduled" : "",
+    assignedDay: s.is_present ? "Scheduled" : "",
   }));
 
   const visibleScenes = storeScenes.filter((s) => {
