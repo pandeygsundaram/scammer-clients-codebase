@@ -2,6 +2,8 @@
 
 import React from 'react';
 import type { ElementItem } from '@/types/breakdown';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type SelectionDropdownProps = {
   visible: boolean;
@@ -49,11 +51,12 @@ export const SelectionDropdown = ({
             type="text"
             value={text}
             readOnly
+            aria-readonly="true"
             className="flex-1 bg-transparent outline-none text-sm"
           />
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600" title="Close">
+          <Button variant="ghost" size="icon" onClick={onClose} title="Close" className="h-5 w-5">
             ✕
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -88,12 +91,10 @@ export const SelectionDropdown = ({
 
       {/* Tag All Mentions */}
       <div className="p-4 border-b border-gray-200 flex items-center gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           id="tag-all-mentions"
           checked={tagAllMentions}
-          onChange={e => onTagAllChange(e.target.checked)}
-          className="w-4 h-4 cursor-pointer"
+          onCheckedChange={(checked) => onTagAllChange(!!checked)}
         />
         <label htmlFor="tag-all-mentions" className="text-sm text-gray-700 cursor-pointer">
           Tag all mentions in script
@@ -102,13 +103,13 @@ export const SelectionDropdown = ({
 
       {/* Submit */}
       <div className="p-4">
-        <button
+        <Button
+          variant="brand" className="w-full"
           onClick={onSubmit}
           disabled={!selectedCategoryId || submitting}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded font-medium hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
         >
           {submitting ? 'Adding...' : 'Add Element'}
-        </button>
+        </Button>
       </div>
     </div>
   );

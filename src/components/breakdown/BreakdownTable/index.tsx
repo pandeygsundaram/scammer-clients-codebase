@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getScenePreview, getLocations, assignLocations, createLocation, getBreakdownLocations, getCast, createCast, assignCasts } from '@/lib/breakdown/breakdown';
 import { IoLocation, IoPeople, IoTrash } from 'react-icons/io5';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import AssignLocationModal from './AssignLocationModal';
 import AssignCastModal from './AssignCastModal';
 import OmitConfirmDialog from './OmitConfirmDialog';
@@ -200,19 +202,19 @@ export default function BreakdownTable({ rows, movieId }: Props) {
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="relative">
-            <button className="cursor-pointer px-3 py-2 bg-blue-50 text-blue-600 rounded">All Scenes</button>
+            <Button variant="ghost" size="sm" className="bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700">All Scenes</Button>
           </div>
           <div className="text-sm text-gray-600">{selectedCount} of {rows.length} scenes selected</div>
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            className={`cursor-pointer px-4 py-2 bg-white border rounded text-sm flex items-center gap-2 ${selectedCount === 0 || selectedCount > 1 ? 'opacity-50 cursor-not-allowed' : ''}`}
+          <Button
+            variant="outline"
+            size="sm"
             disabled={selectedCount === 0 || selectedCount > 1}
             onClick={async () => {
               const selectedIds = Object.keys(selected).filter(k => selected[k]);
               setAssigningRowIds(selectedIds);
-              setAssignOpen(true);
               try {
                 const list = await getLocations() as any[];
                 setLocations(Array.isArray(list) ? list : []);
@@ -221,17 +223,19 @@ export default function BreakdownTable({ rows, movieId }: Props) {
               } catch (err) {
                 console.error('Failed to load locations', err);
               }
-            }}>
+              setAssignOpen(true);
+            }}
+          >
             <IoLocation className="text-sm" />
-            <span>Assign Location</span>
-          </button>
-          <button
-            className={`cursor-pointer px-4 py-2 bg-white border rounded text-sm flex items-center gap-2 ${selectedCount === 0 || selectedCount > 1 ? 'opacity-50 cursor-not-allowed' : ''}`}
+            Assign Location
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             disabled={selectedCount === 0 || selectedCount > 1}
             onClick={async () => {
               const selectedIds = Object.keys(selected).filter(k => selected[k]);
               setAssigningCastRowId(selectedIds[0]);
-              setCastOpen(true);
               setSelectedCastIds(new Set());
               setCastSearch('');
               setShowAddCastInline(false);
@@ -243,14 +247,17 @@ export default function BreakdownTable({ rows, movieId }: Props) {
               } catch (err) {
                 console.error('Failed to load cast', err);
               }
+              setCastOpen(true);
             }}
           >
             <IoPeople className="text-sm" />
-            <span>Assign Cast</span>
-          </button>
-          <button
-            className={`cursor-pointer px-4 py-2 bg-white border rounded text-sm flex items-center gap-2 ${selectedCount === 0 ? 'opacity-50 cursor-not-allowed' : 'text-red-600'}`}
+            Assign Cast
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             disabled={selectedCount === 0}
+            className="text-red-600 hover:text-red-700"
             onClick={() => {
               const selectedIds = Object.keys(selected).filter(k => selected[k]);
               if (selectedIds.length === 0) return;
@@ -258,8 +265,8 @@ export default function BreakdownTable({ rows, movieId }: Props) {
             }}
           >
             <IoTrash className="text-sm" />
-            <span>Omit</span>
-          </button>
+            Omit
+          </Button>
         </div>
       </div>
 
@@ -267,7 +274,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-gray-500">
-              <th className="p-3"><input type="checkbox" checked={allSelected} onChange={toggleAll} /></th>
+              <th className="p-3"><Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" /></th>
               <th className="p-3">Scene #</th>
               <th className="p-3">Scene description</th>
               <th className="p-3">Cast ID</th>
@@ -279,7 +286,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t hover:bg-gray-50">
-                <td className="p-3"><input type="checkbox" checked={!!selected[r.id]} onChange={() => toggle(r.id)} /></td>
+                <td className="p-3"><Checkbox checked={!!selected[r.id]} onCheckedChange={() => toggle(r.id)} /></td>
                 <td className="p-3 font-medium">{r.scene_number}</td>
                 <td className="p-3 cursor-pointer hover:text-blue-600" onClick={() => router.push(`/breakdown/${r.id}/tag`)}>
                   {omittedIds.has(r.id) ? (
@@ -319,7 +326,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                 <td className="p-3">{rowLocations[r.id] || '—'}</td>
                 <td className="p-3">{r.elements_count ?? 0}</td>
                 <td className="p-3">
-                  <button className="cursor-pointer text-sm px-3 py-1 bg-white border rounded" onClick={async () => {
+                  <Button variant="outline" size="sm" onClick={async () => {
                     try {
                       const cached = previewCache[r.id];
                       if (cached) {
@@ -342,7 +349,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
                     } catch (err) {
                       console.error('Failed to load scene preview', err);
                     }
-                  }}>Preview</button>
+                  }}>Preview</Button>
                 </td>
               </tr>
             ))}

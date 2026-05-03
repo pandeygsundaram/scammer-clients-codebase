@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Button } from '@/components/ui/button';
 
 export type SceneNode = {
   type: string;
@@ -32,7 +33,7 @@ export default function ScenePreviewModal({ open, onClose, heading, sceneNumber,
             </h3>
             <div className="text-sm text-gray-500">Scene preview (read-only)</div>
           </div>
-          <button onClick={onClose} className="cursor-pointer text-sm text-gray-500">Close</button>
+          <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
         </div>
         <div className="p-6 flex-1 overflow-auto">
           {nodes.length > 0 ? (
