@@ -1,85 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle, Clock, Calendar } from "lucide-react";
 import ShootingDayDetailDialog from "./ShootingDayDetailDialog";
+import { useStripBoardStore, type ShootingDayPageData } from "@/store/useStripBoardStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
-
-interface ShootingDayData {
-  id: string;
-  dayNum: number;
-  dayCode: string;
-  date: string;
-  weekday: string;
-  scenes: { num: string; dn: string; ie: string; desc: string; pages: string; }[];
-  castCount: number;
-  extras?: number;
-  locations: string[];
-  status: DayStatus;
-  callSheet: { type: string; start: string; end: string };
-}
-
-const MOCK_DAYS: ShootingDayData[] = [
-  {
-    id: "d1", dayNum: 1, dayCode: "D1", date: "2026-04-17", weekday: "Fri",
-    scenes: [
-      { num: "1",  dn: "Day", ie: "INT", desc: "Ravi wakes up, finds old photograph",       pages: "2/8" },
-      { num: "2",  dn: "Day", ie: "INT", desc: "Ravi reads the mysterious letter ove...",    pages: "1/8" },
-      { num: "27", dn: "Day", ie: "INT", desc: "Rani opens a new letter — sequel to...",     pages: "1/8" },
-    ],
-    castCount: 2, locations: ["RANI'S APARTMENT", "RANI'S APARTMENT", "RANI'S APARTMENT"],
-    status: "Completed", callSheet: { type: "Regular", start: "7am", end: "7pm" },
-  },
-  {
-    id: "d2", dayNum: 2, dayCode: "D2", date: "2026-04-20", weekday: "Mon",
-    scenes: [
-      { num: "4",  dn: "Day", ie: "EXT", desc: "Arjun receives mysterious phone call",       pages: "1/8" },
-      { num: "5",  dn: "Day", ie: "EXT", desc: "Arjun spots suspicious car following...",    pages: "1/8" },
-      { num: "22", dn: "Day", ie: "EXT", desc: "Arjun destroys evidence (hastba...)",        pages: "1/8" },
-    ],
-    castCount: 1, extras: 5, locations: ["ARJUN'S OFFICE", "ARJUN'S OFFICE"],
-    status: "Completed", callSheet: { type: "Regular", start: "7am", end: "7pm" },
-  },
-  {
-    id: "d3", dayNum: 3, dayCode: "D3", date: "2026-04-20", weekday: "Mon",
-    scenes: [
-      { num: "3",  dn: "Day", ie: "EXT", desc: "Ravi walks through crowded streets",         pages: "2/8" },
-      { num: "9",  dn: "Day", ie: "EXT", desc: "Chase sequence through market str...",       pages: "2/8" },
-      { num: "9A", dn: "Day", ie: "EXT", desc: "Arjun escapes through alley situati...",     pages: "1/8" },
-    ],
-    castCount: 3, extras: 40, locations: ["MUMBAI STREET", "MARKET - CHAWR..."],
-    status: "Completed", callSheet: { type: "Regular", start: "7am", end: "7pm" },
-  },
-  {
-    id: "d4", dayNum: 4, dayCode: "D4", date: "2026-04-20", weekday: "Mon",
-    scenes: [
-      { num: "6",  dn: "Night", ie: "INT", desc: "Ravi and Arjun meet for the first ti...",   pages: "3/8" },
-      { num: "7",  dn: "Night", ie: "INT", desc: "Inspector Malhotra watches from...",        pages: "1/8" },
-    ],
-    castCount: 4, extras: 12, locations: ["RESTAURANT - FIN", "RESTAURANT - EN"],
-    status: "In Progress", callSheet: { type: "Regular", start: "7am", end: "7pm" },
-  },
-  {
-    id: "d5", dayNum: 5, dayCode: "D5", date: "2026-04-21", weekday: "Tue",
-    scenes: [
-      { num: "8",  dn: "Day", ie: "INT", desc: "Malhotra reviews case files, discov...",     pages: "2/8" },
-      { num: "19", dn: "Day", ie: "INT", desc: "Malhotra interrogates Srinivasan",           pages: "2/8" },
-    ],
-    castCount: 2, locations: ["POLICE STATION", "POLICE STATION"],
-    status: "In Progress", callSheet: { type: "Regular", start: "7am", end: "7pm" },
-  },
-  {
-    id: "d6", dayNum: 6, dayCode: "D6", date: "2026-04-22", weekday: "Wed",
-    scenes: [
-      { num: "10", dn: "Day", ie: "INT", desc: "Meera paints while discussing Arjun",        pages: "2/8" },
-      { num: "20", dn: "Day", ie: "INT", desc: "Meera reveals she knows the truth",          pages: "1/8" },
-    ],
-    castCount: 1, locations: ["MEERA'S ART STU"],
-    status: "Planned", callSheet: { type: "Regular", start: "7am", end: "7pm" },
-  },
-];
 
 const TIMELINE_PILLS = [
   { label: "Main Shoot",  color: "#4f46e5" },
@@ -100,24 +28,30 @@ const FILTER_TABS = [
   { label: "Planned", key: "Planned" },
 ];
 
-export default function ShootingDaysPage() {
-  const [view, setView] = useState<"grid" | "list">("grid");
-  const [activeTimeline, setActiveTimeline] = useState("Main Shoot");
-  const [filterStatus, setFilterStatus] = useState("ALL");
-  const [detailDay, setDetailDay] = useState<ShootingDayData | null>(null);
-
-  const filtered = MOCK_DAYS.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
-  const counts: Record<string, number> = { ALL: MOCK_DAYS.length };
-  MOCK_DAYS.forEach((d) => { counts[d.status] = (counts[d.status] ?? 0) + 1; });
-
-  const MOCK_CREW = [
+const STATIC_CREW = [
     { id: "1", name: "David Chen",  role: "Director",         dept: "DIRECTOR",        via: "phone" as const, status: "Confirmed" as const, activity: "05:42 AM", initials: "DC", color: "#6366f1" },
     { id: "2", name: "Sarah Miller",role: "1st AD",            dept: "1ST AD",          via: "email" as const, status: "Confirmed" as const, activity: "05:58 AM", initials: "SM", color: "#a855f7" },
     { id: "3", name: "Tom Rogers",  role: "Gaffer",            dept: "GAFFER",          via: "sms"   as const, status: "Delivered" as const, activity: "06:15 AM", initials: "TR", color: "#64748b" },
     { id: "4", name: "Maya Patel",  role: "Costume Designer",  dept: "COSTUME DESIGNER",via: "email" as const, status: "Pending"   as const, activity: "Sent 06:20 AM", initials: "MP", color: "#ec4899" },
     { id: "5", name: "Kevin Marsh", role: "Key Grip",          dept: "KEY GRIP",        via: "phone" as const, status: "Confirmed" as const, activity: "06:45 AM", initials: "KM", color: "#0ea5e9" },
     { id: "6", name: "Elena Rossi", role: "Script Supervisor", dept: "SCRIPT SUPER.",   via: "email" as const, status: "Pending"   as const, activity: "Sent 07:05 AM", initials: "ER", color: "#84cc16" },
-  ];
+];
+
+export default function ShootingDaysPage() {
+  const { scheduledDays, fetchScheduledDays } = useStripBoardStore();
+  const { selectedMovie } = useAuditionStore();
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const [activeTimeline, setActiveTimeline] = useState("Main Shoot");
+  const [filterStatus, setFilterStatus] = useState("ALL");
+  const [detailDay, setDetailDay] = useState<ShootingDayPageData | null>(null);
+
+  useEffect(() => {
+    if (selectedMovie?.id) fetchScheduledDays(selectedMovie.id);
+  }, [selectedMovie?.id]);
+
+  const filtered = scheduledDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
+  const counts: Record<string, number> = { ALL: scheduledDays.length };
+  scheduledDays.forEach((d) => { counts[d.status] = (counts[d.status] ?? 0) + 1; });
 
   return (
     <div className="flex flex-col bg-[#F5F6FA] h-full">
@@ -199,7 +133,7 @@ export default function ShootingDaysPage() {
           location="Film City, Mumbai"
           locationAddress="GOREGAON EAST, AAREY COLONY, MUMBAI 400065"
           scenes={detailDay.scenes.map((s) => ({ num: s.num, dn: s.dn, ie: s.ie, description: s.desc, pages: s.pages }))}
-          crew={MOCK_CREW}
+          crew={STATIC_CREW}
           onClose={() => setDetailDay(null)}
           onUpdateCallSheet={() => setDetailDay(null)}
         />
@@ -209,7 +143,7 @@ export default function ShootingDaysPage() {
 }
 
 /* ── Grid Card ── */
-function GridCard({ day, onViewDetails }: { day: ShootingDayData; onViewDetails: () => void }) {
+function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDetails: () => void }) {
   const st = STATUS_STYLES[day.status];
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-4 hover:shadow-md transition">
@@ -269,7 +203,7 @@ function GridCard({ day, onViewDetails }: { day: ShootingDayData; onViewDetails:
 }
 
 /* ── List View ── */
-function ListView({ days, onViewDetails }: { days: ShootingDayData[]; onViewDetails: (d: ShootingDayData) => void }) {
+function ListView({ days, onViewDetails }: { days: ShootingDayPageData[]; onViewDetails: (d: ShootingDayPageData) => void }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
       <table className="w-full text-sm">
@@ -351,7 +285,7 @@ function ListView({ days, onViewDetails }: { days: ShootingDayData[]; onViewDeta
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>
-          View More ({Math.max(0, MOCK_DAYS.length - days.length)} remaining)
+          View More
         </button>
       </div>
     </div>
