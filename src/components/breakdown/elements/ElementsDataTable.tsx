@@ -2,6 +2,9 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type TaggedScene = {
   tagId: string;
@@ -71,58 +74,49 @@ export function ElementsDataTable({
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center gap-4">
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={onToggleSidebar}
-          className="relative right-2 p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="relative right-2"
         >
           <Image src="/script/toggle.svg" alt="Toggle sidebar" width={20} height={20} />
-        </button>
+        </Button>
 
-        <div className="flex items-center gap-8 text-sm text-gray-600">
-          <span className="text-blue-600 font-medium">
-            {categoryName}&nbsp;({elements.length})
-          </span>
-        </div>
+        <span className="text-sm text-blue-600 font-medium">
+          {categoryName}&nbsp;({elements.length})
+        </span>
 
-        <div className="flex-1 max-w-md">
-          <div className="relative">
-            <svg
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
+        <div className="flex-1 max-w-md relative">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
+            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <Input
+            placeholder="Search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="pl-10"
+          />
         </div>
 
         <div className="flex-1" />
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onOpenDeleteConfirm}
-            disabled={selectedRows.size === 0}
-            className={`p-2 rounded-lg transition-colors ${
-              selectedRows.size === 0
-                ? 'text-gray-300 cursor-not-allowed'
-                : 'text-gray-400 hover:text-red-600 hover:bg-red-50'
-            }`}
-            title={selectedRows.size === 0 ? 'Select rows to delete' : `Delete ${selectedRows.size} selected row(s)`}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </button>
-        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onOpenDeleteConfirm}
+          disabled={selectedRows.size === 0}
+          title={selectedRows.size === 0 ? 'Select rows to delete' : `Delete ${selectedRows.size} selected row(s)`}
+          className={selectedRows.size > 0 ? 'text-gray-400 hover:text-red-600 hover:bg-red-50' : ''}
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </Button>
       </div>
 
       {/* Table */}
@@ -131,11 +125,9 @@ export function ElementsDataTable({
           <thead className="bg-gray-50 border-b border-gray-200 sticky top-0">
             <tr className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               <th className="px-6 py-3 w-12">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={selectedRows.size > 0 && selectedRows.size === elements.length}
-                  onChange={onSelectAll}
-                  className="rounded border-gray-300 cursor-pointer"
+                  onCheckedChange={onSelectAll}
                 />
               </th>
               <th className="px-4 py-3 w-16">ID</th>
@@ -162,7 +154,7 @@ export function ElementsDataTable({
                     </td>
                   </tr>
                   {catElements.map((el) => (
-                    <ElementRow
+                    <ElementRowItem
                       key={el.id}
                       el={el}
                       selected={selectedRows.has(el.id)}
@@ -178,7 +170,7 @@ export function ElementsDataTable({
             {/* Category-filtered view */}
             {selectedCategory &&
               elements.map((el) => (
-                <ElementRow
+                <ElementRowItem
                   key={el.id}
                   el={el}
                   selected={selectedRows.has(el.id)}
@@ -207,7 +199,7 @@ export function ElementsDataTable({
 
 // ── Row sub-component ────────────────────────────────────────────────────────
 
-interface ElementRowProps {
+interface ElementRowItemProps {
   el: ElementRow;
   selected: boolean;
   onSelect: () => void;
@@ -216,19 +208,14 @@ interface ElementRowProps {
   onOpenNotes: (id: string, name: string, notes: string) => void;
 }
 
-function ElementRow({ el, selected, onSelect, expandedScenes, onToggleScenes, onOpenNotes }: ElementRowProps) {
+function ElementRowItem({ el, selected, onSelect, expandedScenes, onToggleScenes, onOpenNotes }: ElementRowItemProps) {
   const scenesExpanded = expandedScenes[el.id];
 
   return (
     <React.Fragment>
       <tr className="hover:bg-gray-50">
         <td className="px-6 py-4">
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={onSelect}
-            className="rounded border-gray-300 cursor-pointer"
-          />
+          <Checkbox checked={selected} onCheckedChange={onSelect} />
         </td>
         <td className="px-4 py-4 text-sm text-gray-600">{el.displayIndex}</td>
         <td className="px-4 py-4">
@@ -238,35 +225,33 @@ function ElementRow({ el, selected, onSelect, expandedScenes, onToggleScenes, on
           </div>
         </td>
         <td className="px-4 py-4 text-center">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => onOpenNotes(el.id, el.name, el.notes || '')}
-            className={`p-1 rounded hover:bg-gray-100 ${
-              el.notes ? 'text-blue-600 hover:text-blue-800' : 'text-gray-400 hover:text-gray-600'
-            }`}
             title="Edit notes"
+            className={el.notes ? 'text-blue-600 hover:text-blue-800' : 'text-gray-400 hover:text-gray-600'}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-          </button>
+          </Button>
         </td>
         <td className="px-4 py-4 text-center">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => onToggleScenes(el.id)}
-            className={`inline-flex items-center gap-1 text-sm ${
-              scenesExpanded ? 'text-blue-600' : 'text-gray-600 hover:text-blue-600'
-            }`}
+            className={`gap-1 ${scenesExpanded ? 'text-blue-600' : 'text-gray-600 hover:text-blue-600'}`}
           >
             <span>{scenesExpanded ? 'Hide Scenes' : 'Show Scenes'}</span>
             <svg
               className={`w-4 h-4 transition-transform ${scenesExpanded ? 'rotate-90' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" viewBox="0 0 24 24"
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
-          </button>
+          </Button>
         </td>
         <td />
       </tr>

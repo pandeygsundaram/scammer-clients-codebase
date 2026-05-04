@@ -1,5 +1,9 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
 type ModalMode = 'edit' | 'add' | 'delete';
 type ModalTarget = 'element' | 'category';
 
@@ -44,24 +48,13 @@ export function ElementCategoryModal({
               Are you sure you want to delete <span className="font-semibold">{inputValue}</span>? This action cannot be undone.
             </p>
             <div className="flex gap-3 justify-end">
-              <button
-                onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={onSubmit}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
-              >
-                Delete
-              </button>
+              <Button variant="secondary" onClick={onClose}>Cancel</Button>
+              <Button variant="destructive" onClick={onSubmit}>Delete</Button>
             </div>
           </>
         ) : (
           <>
-            <input
-              type="text"
+            <Input
               value={inputValue}
               onChange={(e) => onInputChange(e.target.value)}
               onKeyDown={(e) => {
@@ -69,13 +62,13 @@ export function ElementCategoryModal({
                 if (e.key === 'Escape') onClose();
               }}
               placeholder={target === 'element' ? 'Element name' : 'Category name'}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4"
+              className="mb-4"
               autoFocus
             />
             {target === 'category' && mode === 'add' && (
               <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Category Color</label>
-                <div className="flex items-center gap-3">
+                <Label className="mb-2">Category Color</Label>
+                <div className="flex items-center gap-3 mt-1">
                   <input
                     type="color"
                     value={categoryColor}
@@ -87,18 +80,10 @@ export function ElementCategoryModal({
               </div>
             )}
             <div className="flex gap-3 justify-end">
-              <button
-                onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={onSubmit}
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
-              >
+              <Button variant="secondary" onClick={onClose}>Cancel</Button>
+              <Button variant="brand" onClick={onSubmit}>
                 {mode === 'edit' ? 'Save' : 'Add'}
-              </button>
+              </Button>
             </div>
           </>
         )}

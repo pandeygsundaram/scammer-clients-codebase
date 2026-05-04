@@ -1,5 +1,7 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
+
 interface DeleteElementsModalProps {
   count: number;
   isDeleting: boolean;
@@ -26,20 +28,10 @@ export function DeleteElementsModal({ count, isDeleting, onConfirm, onClose }: D
           element{plural} and remove all associated tags from scenes. This cannot be undone.
         </p>
         <div className="flex gap-3 justify-end">
-          <button
-            onClick={onClose}
-            disabled={isDeleting}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={isDeleting}
-            className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
+          <Button variant="secondary" onClick={onClose} disabled={isDeleting}>Cancel</Button>
+          <Button variant="destructive" onClick={onConfirm} disabled={isDeleting}>
             {isDeleting ? 'Deleting...' : 'Delete'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
