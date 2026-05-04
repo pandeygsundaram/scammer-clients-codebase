@@ -1649,3 +1649,7 @@ export const equipmentByServiceConfig: Record<
     ],
   },
 };
+export const typeIcons: Record<StudioType, typeof Mic2> = {
+  Audio: Mic2,
+  Video: Video,
+};

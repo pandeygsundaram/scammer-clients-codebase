@@ -54,14 +54,14 @@ import { mapToStudioType } from "../config/addStudio";
 export function StudioGridCard({
   studio,
   onDelete,
-  onDuplicate,
+  onArchive,
   onStatusChange,
   onViewBookings,
 }: {
   studio: any;
   onDelete: (id: string) => void;
-  onDuplicate?: (id: string) => void;
-  onStatusChange?: (id: string, status: StudioStatus) => void;
+  onArchive: (id: string) => void;
+  onStatusChange: (id: string, status: string) => void;
   onViewBookings?: (studio: Studio) => void;
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -94,8 +94,6 @@ export function StudioGridCard({
       : utilization >= 40
         ? "bg-amber-500"
         : "bg-zinc-300";
-
-  console.log(studio, studio?.rental_item?.images?.[0]?.image, "s");
 
   return (
     <Card className="rounded-xl border-zinc-200/80 overflow-hidden hover:shadow-md transition-all duration-200 group">
@@ -215,7 +213,7 @@ export function StudioGridCard({
               <span>Rate</span>
             </div>
             <span className="text-[12px] font-semibold text-zinc-800">
-              {studio.ratePerHour}/hr
+              {studio.ratePerHour || 0}/hr
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -224,7 +222,7 @@ export function StudioGridCard({
               <span>Capacity</span>
             </div>
             <span className="text-[12px] font-semibold text-zinc-800">
-              {studio.capacity} pax
+              {studio.capacity || 20} pax
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -287,18 +285,6 @@ export function StudioGridCard({
                   <Copy className="h-3.5 w-3.5 text-zinc-500" />
                   Copy Studio ID
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="text-[12px] gap-2 cursor-pointer"
-                  onClick={() => {
-                    // onDuplicate(studio.id);
-                    toast.success("Studio duplicated", {
-                      description: `"${studio?.rental_item?.name}" has been cloned`,
-                    });
-                  }}
-                >
-                  <BookOpen className="h-3.5 w-3.5 text-zinc-500" />
-                  Duplicate Studio
-                </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuSub>
@@ -311,7 +297,7 @@ export function StudioGridCard({
                     className="text-[12px] gap-2 cursor-pointer"
                     disabled={formattedStatus === "Available"}
                     onClick={() => {
-                      // onStatusChange(studio.id, "Available");
+                      onStatusChange(studio.id, "Available".toLowerCase());
                       toast.success("Status updated", {
                         description: `"${studio?.rental_item?.name}" is now Available`,
                       });
@@ -319,7 +305,7 @@ export function StudioGridCard({
                   >
                     <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
                     Available
-                    {studio.status === "Available" && (
+                    {formattedStatus === "Available" && (
                       <span className="ml-auto text-[10px] text-zinc-400">
                         Current
                       </span>
@@ -327,7 +313,7 @@ export function StudioGridCard({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-[12px] gap-2 cursor-pointer"
-                    disabled={studio.status === "Booked"}
+                    disabled={formattedStatus === "Booked"}
                     onClick={() => {
                       // onStatusChange(studio.id, "Booked");
                       toast.success("Status updated", {
@@ -345,7 +331,7 @@ export function StudioGridCard({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-[12px] gap-2 cursor-pointer"
-                    disabled={studio.status === "Maintenance"}
+                    disabled={formattedStatus === "Maintenance"}
                     onClick={() => {
                       // onStatusChange(studio.id, "Maintenance");
                       toast.info("Status updated", {
@@ -451,7 +437,7 @@ export function StudioGridCard({
               <AlertDialogAction
                 className="text-[12px] h-8 bg-amber-600 hover:bg-amber-700 text-white"
                 onClick={() => {
-                  // onDelete(studio.id);
+                  onArchive(studio.id);
                   toast.success("Studio archived", {
                     description: `"${studio?.rental_item?.name}" has been moved to archives`,
                   });

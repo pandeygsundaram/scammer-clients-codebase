@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useDeleteStudio, useStudiosListAgency } from "../api/queries";
+import {
+  useDeleteStudio,
+  useStudiosListAgency,
+  useUpdateStudio,
+} from "../api/queries";
 import { initialStudios, placeholderImages } from "../config/addStudio";
 import { Studio, StudioType } from "../types/addStudio";
 import { AddStudioPanel } from "./addStudio/AddStudioPanel";
@@ -20,6 +24,7 @@ interface StudiosViewProps {
   setPanelOpen: (open: boolean) => void;
   researchOpen: boolean;
   setResearchOpen: (open: boolean) => void;
+  viewMode: "grid" | "list";
 }
 
 export const StudiosView = ({
@@ -27,13 +32,16 @@ export const StudiosView = ({
   setPanelOpen,
   researchOpen,
   setResearchOpen,
+  viewMode,
 }: StudiosViewProps) => {
   const { data: studiosList, isLoading, isError } = useStudiosListAgency();
   const { mutate: deleteStudioById, isPending } = useDeleteStudio();
+  const { mutate } = useUpdateStudio();
+
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  // const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // Handle save from the Add Studio panel
   const handlePanelSave = async (data: any) => {
@@ -61,6 +69,19 @@ export const StudiosView = ({
   const handleDeleteStudio = (id: string) => {
     deleteStudioById(id);
     queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
+  };
+
+  const handleArchiveStudio = (id: string) => {
+    const formData = new FormData();
+    formData.append("rental_item[is_archived]", "true");
+    mutate({ id, body: formData });
+  };
+
+  const handleChangeStatus = (id: string, status: string) => {
+    console.log(status);
+    const formData = new FormData();
+    formData.append("rental_item[status]", status);
+    mutate({ id, body: formData });
   };
 
   return (
@@ -99,16 +120,19 @@ export const StudiosView = ({
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 justify-items-center [&>*]:w-full [&>*]:max-w-[300px]">
           {filteredStudios?.map((studio: any) => (
-            <div key={studio?.id}>
+            <div key={studio.id}>
               {!studio?.rental_item?.is_archived && (
-                <StudioGridCard
-                  key={studio.id}
-                  studio={studio}
-                  onDelete={handleDeleteStudio}
-                  // onDuplicate={handleDuplicateStudio}
-                  // onStatusChange={handleStatusChange}
-                  // onViewBookings={handleViewBookings}
-                />
+                <div key={studio?.id}>
+                  {!studio?.rental_item?.is_archived && (
+                    <StudioGridCard
+                      studio={studio}
+                      onDelete={handleDeleteStudio}
+                      onArchive={handleArchiveStudio}
+                      onStatusChange={handleChangeStatus}
+                      // onViewBookings={handleViewBookings}
+                    />
+                  )}
+                </div>
               )}
             </div>
           ))}
@@ -116,14 +140,18 @@ export const StudiosView = ({
       ) : (
         <div className="space-y-2">
           {filteredStudios.map((studio: any) => (
-            <StudioListRow
-              key={studio.id}
-              studio={studio}
-              onDelete={handleDeleteStudio}
-              // onDuplicate={handleDuplicateStudio}
-              // onStatusChange={handleStatusChange}
-              // onViewBookings={handleViewBookings}
-            />
+            <div key={studio?.id}>
+              {!studio?.rental_item?.is_archived && (
+                <StudioListRow
+                  key={studio.id}
+                  studio={studio}
+                  onDelete={handleDeleteStudio}
+                  onArchive={handleArchiveStudio}
+                  onStatusChange={handleChangeStatus}
+                  // onViewBookings={handleViewBookings}
+                />
+              )}
+            </div>
           ))}
         </div>
       )}

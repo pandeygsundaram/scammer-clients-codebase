@@ -6,6 +6,7 @@ import {
   addStudio,
   deleteStudio,
   getServicesField,
+  updateStudio,
 } from ".";
 
 export const useStudiosListAgency = () => {
@@ -35,8 +36,15 @@ export const useAddStudio = () => {
 
   return useMutation({
     mutationFn: (body: FormData) => addStudio(body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
+    onSuccess: (newStudio) => {
+      queryClient.setQueryData(["studios-agency"], (old: any) => {
+        if (!old) return old;
+
+        return {
+          ...old,
+          results: [newStudio, ...(old.results || [])],
+        };
+      });
     },
   });
 };
@@ -58,5 +66,17 @@ export const useGetServicesField = (category: string) => {
     queryKey: ["services-field", category],
     queryFn: () => getServicesField(category),
     enabled: !!category,
+  });
+};
+
+export const useUpdateStudio = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: FormData }) =>
+      updateStudio(body, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
+    },
   });
 };
