@@ -1,6 +1,8 @@
 'use client';
 
 import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
 
 type CategoryItem = {
   id: string;
@@ -43,62 +45,60 @@ export function ElementsSidebar({
     >
       <div className="p-4 flex-1 overflow-y-auto">
         {/* All Elements button */}
-        <button
+        <Button
+          variant={!selectedCategory ? 'brand' : 'secondary'}
+          className="w-full justify-start mb-4"
           onClick={() => onSelectCategory(null)}
-          className={`w-full text-left px-4 py-3 rounded-lg mb-4 font-medium transition-colors ${
-            !selectedCategory
-              ? 'bg-blue-500 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
         >
           All Elements ({totalCount})
-        </button>
+        </Button>
 
         {/* Categories header */}
         <div className="mb-2 flex items-center justify-between">
-          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Categories</div>
-          <button
+          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Categories</span>
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onOpenAddCategory}
-            className="text-gray-400 hover:text-blue-600 p-1 rounded hover:bg-gray-100"
+            className="h-6 w-6 text-gray-400 hover:text-blue-600"
             title="Add new category"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-          </button>
+            <Plus className="w-4 h-4" />
+          </Button>
         </div>
 
         {/* Category list */}
         <div className="space-y-1">
           {categories.map((category) => (
             <div key={category.id} className="flex items-center gap-1 group">
-              <button
+              <Button
+                variant="ghost"
                 onClick={() => onSelectCategory(category.id)}
-                className={`flex-1 flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
-                  selectedCategory === category.id
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'hover:bg-gray-50 text-gray-700'
+                className={`flex-1 justify-start gap-3 px-3 ${
+                  selectedCategory === category.id ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
                 }`}
               >
                 <span
                   className="w-3 h-3 rounded-full flex-shrink-0"
                   style={{ backgroundColor: category.default_color || '#cccccc' }}
                 />
-                <span className="flex-1 truncate">{category.name}</span>
+                <span className="flex-1 truncate text-left">{category.name}</span>
                 <span className="text-xs text-gray-400">{getCategoryCount(category.id)}</span>
-              </button>
+              </Button>
 
               <div className="relative">
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-gray-500"
+                  title="Category options"
                   onClick={(e) => {
                     e.stopPropagation();
                     onOpenMenu(openMenuId === category.id ? null : category.id);
                   }}
-                  className="p-1 rounded hover:bg-gray-200 transition-colors text-gray-500 hover:text-gray-700"
-                  title="Category options"
                 >
                   <Image src="/3.svg" alt="Options" width={16} height={16} />
-                </button>
+                </Button>
 
                 <div
                   id={`category-menu-${category.id}`}
@@ -107,19 +107,13 @@ export function ElementsSidebar({
                   }`}
                 >
                   <button
-                    onClick={() => {
-                      onEditCategory(category.id, category.name);
-                      onOpenMenu(null);
-                    }}
+                    onClick={() => { onEditCategory(category.id, category.name); onOpenMenu(null); }}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 first:rounded-t-lg"
                   >
                     Edit Name
                   </button>
                   <button
-                    onClick={() => {
-                      onDeleteCategory(category.id, category.name);
-                      onOpenMenu(null);
-                    }}
+                    onClick={() => { onDeleteCategory(category.id, category.name); onOpenMenu(null); }}
                     className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 last:rounded-b-lg"
                   >
                     Delete

@@ -1,5 +1,9 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+
 interface NotesModalProps {
   elementName: string;
   value: string;
@@ -17,28 +21,20 @@ export function NotesModal({ elementName, value, onChange, onSave, onClose }: No
           <p className="text-sm text-gray-600 mb-3">
             Element: <span className="font-semibold">{elementName}</span>
           </p>
-          <textarea
+          <Label htmlFor="notes-input" className="sr-only">Notes</Label>
+          <Textarea
+            id="notes-input"
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
             placeholder="Add notes for this element..."
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             rows={4}
+            className="resize-none"
           />
         </div>
         <div className="flex gap-3 justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onSave}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
-          >
-            Save
-          </button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="brand" onClick={onSave}>Save</Button>
         </div>
       </div>
     </div>
