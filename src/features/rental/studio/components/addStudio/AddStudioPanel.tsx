@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DynSection,
   GalleryPhoto,
@@ -18,7 +18,10 @@ import {
   formTabs,
   sectionNav,
 } from "../../config/addStudio";
-import { buildInitialServices } from "../../utils/addStudio";
+import {
+  buildInitialServices,
+  buildSectionsFromConfig,
+} from "../../utils/addStudio";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { Eye, EyeOff, Save } from "lucide-react";
@@ -30,6 +33,7 @@ import Modal from "../../../../../components/ui/Modal";
 import { ServicesAndPayment } from "./servicesAndPayment/ServicesAndPayment";
 import { GstTab } from "./GstTab";
 import { StudioPolicies } from "./StudioPolicies";
+import { useRentalCategories } from "../../api/queries";
 
 interface AddStudioPanelProps {
   open: boolean;
@@ -42,6 +46,8 @@ export const AddStudioPanel = ({
   onClose,
   onSave,
 }: AddStudioPanelProps) => {
+  const { data, isLoading, error } = useRentalCategories("studio");
+  console.log(data?.data?.results);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [studioType, setStudioType] = useState<StudioType>("Audio");
   const [subType, setSubType] = useState<string[]>([]);
@@ -111,13 +117,32 @@ export const AddStudioPanel = ({
       }
     }, 50);
   };
+  const prevSubTypeRef = useRef<string>("");
+  useEffect(() => {
+    const key = `${studioType}::${[...subType].sort().join(",")}`;
+    if (key !== prevSubTypeRef.current) {
+      prevSubTypeRef.current = key;
+      setEquipmentSections(buildSectionsFromConfig(studioType, subType));
+      setEditingSectionHeader(null);
+      setEditingFieldMap({});
+      setNewFieldSectionId(null);
+    }
+  }, [studioType, subType]);
 
   const handleSave = () => {
+    console.log(
+      data?.data?.results?.filter((item: any) =>
+        item?.name?.includes(studioType),
+      ),
+      "id",
+    );
     onSave({
-      studioType,
+      studioType: data?.data?.results?.filter((item: any) =>
+        item?.name?.includes(studioType),
+      )?.[0]?.id,
       subType,
       name: form?.name,
-      location,
+      location: form?.location,
       studioState: form?.studioState,
       about: form?.about,
       features,

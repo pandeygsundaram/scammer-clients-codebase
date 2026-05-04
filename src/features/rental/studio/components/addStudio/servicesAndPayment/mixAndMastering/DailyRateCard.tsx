@@ -68,7 +68,7 @@ export const DailyRateCard = ({
             return (
               <Button
                 key={h}
-                type="button"
+                variant={"outline"}
                 onClick={() =>
                   updateMixFormat(svc.key, format.id, "dayShiftDuration", h)
                 }
@@ -108,7 +108,6 @@ export const DailyRateCard = ({
                   />
                   <span className="text-[11px] text-blue-400">hrs</span>
                   <Button
-                    type="button"
                     onClick={() =>
                       updateMixFormat(
                         svc.key,
@@ -127,7 +126,7 @@ export const DailyRateCard = ({
 
             return (
               <Button
-                type="button"
+                variant={"outline"}
                 onClick={() =>
                   updateMixFormat(svc.key, format.id, "dayShiftDuration", "")
                 }

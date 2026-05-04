@@ -81,17 +81,47 @@ export const getAssetsDetails = async (id: string) => {
   return res.data;
 };
 
-export const addStudio = async (body: any) => {
+export const addStudio = async (body: FormData) => {
   const token = await getAuthToken();
 
   const res = await axios.post(
     `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rental-details/`,
+    body,
     {
       headers: {
-        // "Content-Type": "multipart/form-data",
-        Authorization: `Bearer ${token}`, // ✅ inside headers
+        Authorization: `Bearer ${token}`,
       },
-      body,
+    },
+  );
+
+  return res.data;
+};
+
+export const getCities = async () => {
+  const token = await getAuthToken();
+
+  const response = await axios.get(
+    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/hoarding/city-list/`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return response.data;
+};
+
+export const deleteStudio = async (id: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.delete(
+    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rental-details/${id}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     },
   );
 
