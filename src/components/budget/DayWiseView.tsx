@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Search, Download, RefreshCw, Plus, Pencil, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import BudgetVersionDropdown from "./BudgetVersionDropdown";
 import AddShootingDayDialog from "./AddShootingDayDialog";
 import AddFromLineItemsDialog from "./AddFromLineItemsDialog";
@@ -15,27 +16,52 @@ function fmt(n: number) {
 }
 
 export default function DayWiseView() {
-  const { activeListId, shootingDays, fetchShootingDays, addShootingDay, setView } = useBudgetStore();
+  const {
+    activeListId, shootingDays, dayItems,
+    fetchShootingDays, fetchDayItems,
+    addCustomItemToDay, removeDayItem,
+    setView,
+  } = useBudgetStore();
+  const { selectedMovie } = useAuditionStore();
   const [showReport, setShowReport] = useState(false);
   const [activeVersion, setActiveVersion] = useState("Standard Budget");
   const [search, setSearch] = useState("");
   const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
   const [addDayOpen, setAddDayOpen] = useState(false);
-  const [addFromListOpen, setAddFromListOpen] = useState(false);
+  const [addFromListDayId, setAddFromListDayId] = useState<string | null>(null);
   const [quickAddDayId, setQuickAddDayId] = useState<string | null>(null);
-  const [quickAdd, setQuickAdd] = useState({ name: "", role: "", qty: 1, rate: 0, unit: "", totalAmt: 0, note: "" });
+  const [quickAdd, setQuickAdd] = useState({ name: "", type: "", qty: 1, rate: "", unit: "per_day", note: "" });
+  const [quickAdding, setQuickAdding] = useState(false);
 
   useEffect(() => {
     if (activeListId) fetchShootingDays(activeListId);
   }, [activeListId]);
 
+  function handleExpand(dayId: string) {
+    const next = expandedDayId === dayId ? null : dayId;
+    setExpandedDayId(next);
+    if (next) fetchDayItems(next);
+  }
+
+  async function handleQuickAdd(dayId: string) {
+    if (!quickAdd.name.trim()) return;
+    setQuickAdding(true);
+    await addCustomItemToDay(dayId, {
+      item_name: quickAdd.name,
+      type: quickAdd.type || "custom",
+      qunatity: quickAdd.qty,
+      rate: quickAdd.rate || "0",
+      unit: quickAdd.unit,
+      note: quickAdd.note,
+    });
+    setQuickAdding(false);
+    setQuickAddDayId(null);
+    setQuickAdd({ name: "", type: "", qty: 1, rate: "", unit: "per_day", note: "" });
+  }
+
   const days = shootingDays;
   const totalCost = days.reduce((s, d) => s + d.totalCost, 0);
   const avgCost = days.length ? Math.round(totalCost / days.length) : 0;
-
-  async function handleAddDay(day: Parameters<typeof addShootingDay>[0]) {
-    await addShootingDay(day, activeListId ?? undefined);
-  }
 
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-[#F5F6FA]">
@@ -67,7 +93,7 @@ export default function DayWiseView() {
           </button>
           <div className="w-px h-5 bg-gray-200 mx-1" />
           <button
-            onClick={() => setView("compare")}
+            onClick={() => setView("compare", "day-wise")}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer"
           >
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -212,16 +238,17 @@ export default function DayWiseView() {
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">📽 Scenes</span>
                           <button
-                            onClick={() => setExpandedDayId(expanded ? null : day.id)}
+                            onClick={() => handleExpand(day.id)}
                             className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 cursor-pointer"
                           >
                             View Details {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                           </button>
                         </div>
-                        <div className="flex gap-2">
-                          {day.sceneNumbers.map((n) => (
-                            <span key={n} className="text-sm font-bold text-gray-900">{n}</span>
-                          ))}
+                        <div className="flex gap-2 flex-wrap">
+                          {day.sceneIds.length > 0
+                            ? <span className="text-sm font-bold text-gray-900">{day.sceneIds.length} scenes</span>
+                            : <span className="text-xs text-gray-400">No scenes</span>
+                          }
                         </div>
                         <div className="mt-2">
                           <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">📝 Production Note</span>
@@ -241,41 +268,50 @@ export default function DayWiseView() {
                           Daily Expense Breakdown
                         </p>
 
-                        {/* Resource table header */}
-                        <div className="grid grid-cols-[1fr_1fr_60px_80px_60px_80px_1fr_32px] gap-3 mb-2">
-                          {["Shooting Requirement", "Role", "Qty", "Rate", "Unit", "Total Amt", "Note", ""].map((h) => (
+                        {/* Items table header */}
+                        <div className="grid grid-cols-[1fr_1fr_100px_80px_32px] gap-3 mb-2">
+                          {["Item", "Role / Type", "Rate/Day", "Total", ""].map((h) => (
                             <p key={h} className="text-[10px] font-semibold text-gray-400 uppercase">{h}</p>
                           ))}
                         </div>
 
-                        {day.resources.map((r) => (
-                          <div
-                            key={r.id}
-                            className="grid grid-cols-[1fr_1fr_60px_80px_60px_80px_1fr_32px] gap-3 py-2 border-b border-gray-100 last:border-0 items-center"
-                          >
-                            <p className="text-xs font-medium text-gray-800">{r.shootingRequirement}</p>
-                            <p className="text-xs text-gray-600">{r.role}</p>
-                            <div className="flex items-center gap-1">
-                              <button className="text-gray-400 hover:text-gray-600 cursor-pointer text-xs">−</button>
-                              <span className="text-xs font-semibold text-gray-800 w-5 text-center">{r.qty}</span>
-                              <button className="text-gray-400 hover:text-gray-600 cursor-pointer text-xs">+</button>
+                        {(dayItems[day.id] ?? []).length === 0 ? (
+                          <p className="text-xs text-gray-400 py-2">No items added yet.</p>
+                        ) : (
+                          (dayItems[day.id] ?? []).map((item) => (
+                            <div
+                              key={item.id}
+                              className="grid grid-cols-[1fr_1fr_100px_80px_32px] gap-3 py-2 border-b border-gray-100 last:border-0 items-center"
+                            >
+                              <div className="flex items-center gap-2">
+                                {item.item_details.image && (
+                                  <img src={item.item_details.image} className="w-6 h-6 rounded object-cover" />
+                                )}
+                                <p className="text-xs font-medium text-gray-800 truncate">{item.item_details.name || "—"}</p>
+                              </div>
+                              <p className="text-xs text-gray-500 truncate">{item.item_details.role || item.category}</p>
+                              <p className="text-xs text-gray-600">
+                                {item.item_details.price_per_day != null
+                                  ? `₹${Number(item.item_details.price_per_day).toLocaleString("en-IN")}`
+                                  : "—"}
+                              </p>
+                              <p className="text-xs font-semibold text-gray-900">
+                                ₹{parseFloat(item.item_details.total_amount ?? "0").toLocaleString("en-IN")}
+                              </p>
+                              <button
+                                onClick={() => removeDayItem(day.id, item.id)}
+                                className="text-gray-200 hover:text-red-400 cursor-pointer transition"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             </div>
-                            <p className="text-xs text-gray-600">₹{r.rate.toLocaleString("en-IN")}</p>
-                            <p className="text-xs text-gray-400">{r.unit}</p>
-                            <p className="text-xs font-semibold text-gray-900">₹{r.totalAmt.toLocaleString("en-IN")}</p>
-                            <input
-                              placeholder="Add note..."
-                              defaultValue={r.note}
-                              className="text-[10px] text-gray-400 bg-transparent outline-none border-b border-gray-200 focus:border-blue-300 py-0.5"
-                            />
-                            <button className="text-gray-200 hover:text-red-400 cursor-pointer transition">
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
+                          ))
+                        )}
 
                         <div className="flex justify-end mt-2 text-xs font-semibold text-gray-700">
-                          Daily Total: ₹{dailyTotal.toLocaleString("en-IN")}
+                          Daily Total: ₹{(dayItems[day.id] ?? [])
+                            .reduce((s, i) => s + parseFloat(i.item_details.total_amount ?? "0"), 0)
+                            .toLocaleString("en-IN")}
                         </div>
 
                         {/* Manage resources */}
@@ -285,7 +321,7 @@ export default function DayWiseView() {
                           </p>
                           <div className="flex gap-3">
                             <button
-                              onClick={() => setAddFromListOpen(true)}
+                              onClick={() => setAddFromListDayId(day.id)}
                               className="flex-1 flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm text-gray-600 hover:bg-white hover:border-blue-300 transition cursor-pointer"
                             >
                               ℹ From Line Items
@@ -312,11 +348,11 @@ export default function DayWiseView() {
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-[10px] text-gray-400 mb-1 uppercase">Role</label>
+                                  <label className="block text-[10px] text-gray-400 mb-1 uppercase">Type</label>
                                   <input
-                                    value={quickAdd.role}
-                                    onChange={(e) => setQuickAdd((p) => ({ ...p, role: e.target.value }))}
-                                    placeholder="Role / Dept"
+                                    value={quickAdd.type}
+                                    onChange={(e) => setQuickAdd((p) => ({ ...p, type: e.target.value }))}
+                                    placeholder="e.g. Equipment"
                                     className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-400 transition"
                                   />
                                 </div>
@@ -334,9 +370,9 @@ export default function DayWiseView() {
                                 <div>
                                   <label className="block text-[10px] text-gray-400 mb-1 uppercase">Rate</label>
                                   <input
-                                    type="number"
                                     value={quickAdd.rate}
-                                    onChange={(e) => setQuickAdd((p) => ({ ...p, rate: Number(e.target.value) }))}
+                                    onChange={(e) => setQuickAdd((p) => ({ ...p, rate: e.target.value }))}
+                                    placeholder="0"
                                     className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-400 transition"
                                   />
                                 </div>
@@ -351,7 +387,7 @@ export default function DayWiseView() {
                                 <div>
                                   <label className="block text-[10px] text-gray-400 mb-1 uppercase">Total Amt</label>
                                   <input
-                                    value={`₹${quickAdd.rate * quickAdd.qty || 0}`}
+                                    value={`₹${(parseFloat(quickAdd.rate || "0") * quickAdd.qty).toLocaleString("en-IN")}`}
                                     readOnly
                                     className="w-full border border-gray-100 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-400"
                                   />
@@ -374,13 +410,11 @@ export default function DayWiseView() {
                                   Cancel
                                 </button>
                                 <button
-                                  onClick={() => {
-                                    setQuickAddDayId(null);
-                                    setQuickAdd({ name: "", role: "", qty: 1, rate: 0, unit: "", totalAmt: 0, note: "" });
-                                  }}
-                                  className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg transition cursor-pointer flex items-center gap-2"
+                                  onClick={() => handleQuickAdd(day.id)}
+                                  disabled={quickAdding || !quickAdd.name.trim()}
+                                  className="px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition cursor-pointer flex items-center gap-2"
                                 >
-                                  <Plus className="w-3.5 h-3.5" /> Add
+                                  <Plus className="w-3.5 h-3.5" /> {quickAdding ? "Adding…" : "Add"}
                                 </button>
                               </div>
                             </div>
@@ -410,15 +444,14 @@ export default function DayWiseView() {
       <AddShootingDayDialog
         open={addDayOpen}
         onClose={() => setAddDayOpen(false)}
-        onCreateDay={handleAddDay}
         nextDayNo={days.length + 1}
-        listId={activeListId ?? ""}
+        movieId={selectedMovie?.id ?? ""}
       />
 
       <AddFromLineItemsDialog
-        open={addFromListOpen}
-        onClose={() => setAddFromListOpen(false)}
-        onAdd={() => {}}
+        open={!!addFromListDayId}
+        dayId={addFromListDayId ?? ""}
+        onClose={() => setAddFromListDayId(null)}
       />
 
       {showReport && <BudgetReportOverlay onClose={() => setShowReport(false)} />}
