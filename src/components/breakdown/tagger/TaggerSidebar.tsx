@@ -11,6 +11,7 @@ import {
 import type { ElementItem, TagItem, BreakdownTag } from '@/types/breakdown';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ChevronDown, ChevronRight, MoreVertical, Plus, PanelLeftOpen } from 'lucide-react';
 
 type TaggerSidebarProps = {
   screenplayId: string;
@@ -21,11 +22,13 @@ type TaggerSidebarProps = {
   expandedElements: Record<string, boolean>;
   collapsed: boolean;
   onExpandToggle: (elementId: string) => void;
+  onToggleSidebar: () => void;
   onTagClick: (tag: TagItem, element: ElementItem) => void;
   onTagAll: (tagName: string, elementId: string, tagId: string) => void;
 };
 
 export const TaggerSidebar = ({
+  onToggleSidebar,
   screenplayId,
   breakdownId,
   elements,
@@ -47,6 +50,7 @@ export const TaggerSidebar = ({
     tagId: string | null;
     tagName: string;
   }>({ visible: false, tagId: null, tagName: '' });
+  const [deleting, setDeleting] = useState(false);
 
   const createCategoryMutation = useCreateElementCategory(screenplayId);
   const getOrCreateElementMutation = useGetOrCreateElement(screenplayId);
@@ -92,6 +96,7 @@ export const TaggerSidebar = ({
   const handleDeleteConfirm = async () => {
     if (!deleteDialog.tagId) return;
     const tagId = deleteDialog.tagId;
+    setDeleting(true);
     setDeleteDialog({ visible: false, tagId: null, tagName: '' });
 
     try {
@@ -101,222 +106,259 @@ export const TaggerSidebar = ({
     } catch (error) {
       console.error('Failed to delete item:', error);
       alert('Failed to delete item. Please try again.');
+    } finally {
+      setDeleting(false);
     }
   };
 
+  if (collapsed) {
+    return (
+      <Button
+        variant="outline"
+        onClick={onToggleSidebar}
+        className="absolute left-0 top-4 z-20 rounded-l-none shadow-sm h-10 px-3 bg-white"
+      >
+        <PanelLeftOpen className="w-4 h-4 mr-2" />
+        Scene Elements
+      </Button>
+    );
+  }
+
   return (
-    <aside
-      className={`bg-gray-50 border-r border-gray-200 transition-all duration-300 ${
-        collapsed ? 'w-0 overflow-hidden' : 'w-60 overflow-y-auto'
-      }`}
-    >
-      <div className={`p-4 ${collapsed ? 'hidden' : ''}`}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">Scene Elements</h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setAddElementOpen(true)}
-            title="Add Element"
-            className="text-blue-600 hover:text-blue-700 text-2xl leading-none h-8 w-8"
-          >
-            +
-          </Button>
+    <>
+      <aside className="w-[280px] border-r bg-white h-full flex flex-col">
+        {/* Header */}
+        <div className="px-4 py-3 border-b flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Scene Elements ({breakdownTags.length})
+          </h2>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setAddElementOpen(true)}
+              className="h-8 w-8"
+            >
+              <Plus className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggleSidebar}
+              className="h-8 w-8"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
 
-        <div className="space-y-2">
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
           {elements.map(element => {
-            const sceneTags = elementTags[element.id] || [];
+            const tags = elementTags[element.id] || [];
+            const categoryCount = breakdownTags.filter(bt => bt.elementId === element.id).length;
+            const expanded = expandedElements[element.id] ?? true;
+
             return (
-              <div key={element.id} className="border border-gray-200 rounded-lg bg-white">
+              <div key={element.id} className="rounded-md border border-slate-200 overflow-hidden">
+                {/* Section Header */}
                 <button
                   onClick={() => onExpandToggle(element.id)}
-                  className="w-full flex items-center justify-between p-3 hover:bg-gray-50"
-                  style={{ borderLeft: `4px solid ${element.default_color ?? '#cccccc'}` }}
+                  className="w-full px-3 py-2 flex items-center hover:bg-slate-50 transition"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{element.name}</span>
-                    <span className="text-xs text-gray-500">({sceneTags.length})</span>
-                  </div>
-                  <span className="text-gray-400">{expandedElements[element.id] ? '▼' : '▶'}</span>
+                  <span
+                    className="w-1.5 h-6 rounded-full mr-3 shrink-0"
+                    style={{ backgroundColor: element.default_color || '#94a3b8' }}
+                  />
+                  <span className="flex-1 text-left text-sm font-medium text-slate-800">
+                    {element.name} ({categoryCount})
+                  </span>
+                  {expanded ? (
+                    <ChevronDown className="w-4 h-4 text-slate-500" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-slate-500" />
+                  )}
                 </button>
 
-                {expandedElements[element.id] && (
-                  <div className="p-2 border-t border-gray-200">
+                {/* Expanded Section */}
+                {expanded && (
+                  <div className="border-t bg-slate-50 px-3 py-2">
                     <div className="space-y-1">
-                      {sceneTags.length > 0 ? (
-                        sceneTags.map(tag => {
-                          const occurrenceCount = breakdownTags.filter(bt => bt.tagId === tag.id).length;
+                      {tags.length > 0 ? (
+                        tags.map(tag => {
+                          const count = breakdownTags.filter(bt => bt.tagId === tag.id).length;
+                          const active = count > 0;
+
                           return (
                             <div
                               key={tag.id}
-                              className="flex items-center justify-between px-2 py-1 rounded hover:bg-gray-100 group"
+                              className="h-8 px-2 rounded-md flex items-center justify-between hover:bg-white group"
                             >
-                              <button
-                                onClick={() => onTagClick(tag, element)}
-                                className={`flex-1 text-left text-sm ${occurrenceCount > 0 ? '' : 'opacity-60'}`}
-                                title="Click to tag all occurrences in scene"
-                              >
-                                <div className="flex items-center justify-between">
-                                  <span>{tag.name}</span>
-                                  {occurrenceCount > 0 && (
-                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-                                      x{occurrenceCount}
-                                    </span>
-                                  )}
-                                </div>
-                              </button>
                               <Button
                                 variant="ghost"
-                                size="icon"
-                                onClick={() =>
-                                  setDeleteDialog({ visible: true, tagId: tag.id, tagName: tag.name })
-                                }
-                                className="ml-2 h-6 w-6 text-gray-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                                title="Delete tag"
+                                onClick={() => onTagClick(tag, element)}
+                                className="flex-1 justify-start h-8 px-0 hover:bg-transparent"
                               >
-                                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                  <path
-                                    fillRule="evenodd"
-                                    d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                                    clipRule="evenodd"
-                                  />
-                                </svg>
+                                <span
+                                  className={`text-sm truncate ${
+                                    active ? 'text-slate-900 font-medium' : 'text-slate-400'
+                                  }`}
+                                >
+                                  {tag.name}
+                                </span>
                               </Button>
+
+                              <div className="flex items-center gap-2">
+                                {count > 0 && (
+                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">
+                                    x{count}
+                                  </span>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() =>
+                                    setDeleteDialog({ visible: true, tagId: tag.id, tagName: tag.name })
+                                  }
+                                  className="h-7 w-7 opacity-0 group-hover:opacity-100"
+                                >
+                                  <MoreVertical className="w-4 h-4 text-slate-400" />
+                                </Button>
+                              </div>
                             </div>
                           );
                         })
                       ) : (
-                        <div className="text-xs text-gray-500 italic px-2 py-2">
-                          No tags yet. Add one below.
-                        </div>
+                        <div className="text-xs text-slate-400 px-2 py-2 italic">No tags yet</div>
                       )}
                     </div>
 
-                    {addTagOpen === element.id && (
-                      <div className="mt-2 p-2 bg-white border rounded">
+                    {/* Add Tag */}
+                    {addTagOpen === element.id ? (
+                      <div className="space-y-2 mt-2">
                         <Input
-                          placeholder="Tag name (e.g., coffee, table, gun)"
+                          placeholder="Tag name"
                           value={newTagName}
                           onChange={e => setNewTagName(e.target.value)}
-                          className="mb-2"
+                          className="h-9 text-sm"
                         />
-                        <div className="text-xs text-gray-500 mb-2">
-                          Uses element color:{' '}
-                          <span style={{ color: element.default_color || '#cccccc' }}>●</span>
-                        </div>
-                        <div className="flex gap-2">
+                        <div className="grid grid-cols-2 gap-2">
                           <Button
                             size="sm"
-                            variant="brand" className="flex-1"
+                            variant="brand"
                             onClick={() => handleAddTag(element.id, true)}
                             disabled={getOrCreateElementMutation.isPending}
-                            title="Create tag and auto-tag all occurrences"
                           >
                             Tag All
                           </Button>
                           <Button
                             size="sm"
-                            variant="brand" className="flex-1"
+                            variant="brand"
                             onClick={() => handleAddTag(element.id, false)}
                             disabled={getOrCreateElementMutation.isPending}
-                            title="Create tag only"
                           >
                             Add
                           </Button>
                         </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full"
+                          onClick={() => {
+                            setAddTagOpen(null);
+                            setNewTagName('');
+                          }}
+                        >
+                          Cancel
+                        </Button>
                       </div>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setAddTagOpen(element.id)}
+                        className="mt-2 px-0 text-blue-600 hover:text-blue-700"
+                      >
+                        <Plus className="w-3.5 h-3.5 mr-1" />
+                        Add Tag
+                      </Button>
                     )}
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={`w-full justify-start mt-2 ${
-                        addTagOpen === element.id ? 'text-gray-600' : 'text-blue-600'
-                      }`}
-                      onClick={() => {
-                        if (addTagOpen === element.id) {
-                          setAddTagOpen(null);
-                          setNewTagName('');
-                        } else {
-                          setAddTagOpen(element.id);
-                        }
-                      }}
-                    >
-                      {addTagOpen === element.id ? 'Cancel' : '+ Add Tag'}
-                    </Button>
                   </div>
                 )}
               </div>
             );
           })}
+
+          {/* Footer */}
+          <Button
+            variant="outline"
+            className="w-full border-dashed"
+            onClick={() => setAddElementOpen(true)}
+          >
+            + Add More Elements
+          </Button>
         </div>
+      </aside>
 
-        {/* Add Element Modal */}
-        {addElementOpen && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 w-96">
-              <h3 className="text-lg font-semibold mb-4">Add Element</h3>
-              <Input
-                placeholder="Element name (e.g., Props, Cast, Extras)"
-                value={newElementName}
-                onChange={e => setNewElementName(e.target.value)}
-                className="mb-3"
-              />
-              <label className="block text-sm mb-2">Color:</label>
-              <input
-                type="color"
-                value={newElementColor}
-                onChange={e => setNewElementColor(e.target.value)}
-                className="w-full mb-4"
-              />
-              <div className="flex gap-3">
-                <Button
-                  variant="brand" className="flex-1"
-                  onClick={handleAddElement}
-                  disabled={createCategoryMutation.isPending}
-                >
-                  {createCategoryMutation.isPending ? 'Adding...' : 'Add'}
-                </Button>
-                <Button
-                  variant="secondary"
-                  className="flex-1"
-                  onClick={() => setAddElementOpen(false)}
-                >
-                  Cancel
-                </Button>
-              </div>
+      {/* Add Element Modal */}
+      {addElementOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-96 shadow-xl">
+            <h3 className="text-lg font-semibold mb-4">Add Element</h3>
+            <Input
+              placeholder="Element name (e.g., Props, Cast, Extras)"
+              value={newElementName}
+              onChange={e => setNewElementName(e.target.value)}
+              className="mb-3"
+            />
+            <label className="text-sm block mb-2">Color</label>
+            <input
+              type="color"
+              value={newElementColor}
+              onChange={e => setNewElementColor(e.target.value)}
+              className="w-full h-10 mb-4"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                onClick={handleAddElement}
+                disabled={createCategoryMutation.isPending}
+              >
+                {createCategoryMutation.isPending ? 'Adding...' : 'Add'}
+              </Button>
+              <Button variant="outline" onClick={() => setAddElementOpen(false)}>
+                Cancel
+              </Button>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Delete Confirmation Dialog */}
-        {deleteDialog.visible && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-md shadow-xl">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Item</h3>
-              <p className="text-sm text-gray-600 mb-4">
-                Are you sure you want to delete &quot;{deleteDialog.tagName}&quot;? This action cannot be undone.
-              </p>
-              <div className="flex justify-end gap-3">
-                <Button
-                  variant="secondary"
-                  onClick={() => setDeleteDialog({ visible: false, tagId: null, tagName: '' })}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteConfirm}
-                  disabled={deleteElementMutation.isPending || deleteBreakdownTagMutation.isPending}
-                >
-                  {deleteElementMutation.isPending ? 'Deleting...' : 'Delete'}
-                </Button>
-              </div>
+      {/* Delete Confirmation Dialog */}
+      {deleteDialog.visible && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-[420px] shadow-xl">
+            <h3 className="text-lg font-semibold mb-2">Delete Item</h3>
+            <p className="text-sm text-slate-600 mb-4">
+              Are you sure you want to delete &quot;{deleteDialog.tagName}&quot;? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setDeleteDialog({ visible: false, tagId: null, tagName: '' })}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={deleting || deleteElementMutation.isPending || deleteBreakdownTagMutation.isPending}
+                onClick={handleDeleteConfirm}
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </Button>
             </div>
           </div>
-        )}
-      </div>
-    </aside>
+        </div>
+      )}
+    </>
   );
 };
