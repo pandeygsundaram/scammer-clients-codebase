@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import {
   addDays, differenceInDays, format, parseISO, startOfDay, isToday,
 } from "date-fns";
@@ -16,6 +16,7 @@ import type { PhaseKey, ScheduleEvent, ViewMode } from "./scheduleTypes";
 import CreateEventDialog from "./CreateEventDialog";
 import EventDetailDialog from "./EventDetailDialog";
 import NewTimelineDialog from "./NewTimelineDialog";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 const LEFT_COL_WIDTH = 280;
 
@@ -26,7 +27,16 @@ function ganttStartDefault() {
 }
 
 export default function ScheduleDashboard() {
-  const { timelines, events, activeTimelineId, addEvent, updateEvent, deleteEvent, addTimeline, setActiveTimeline } = useScheduleStore();
+  const { timelines, events, activeTimelineId, addEvent, updateEvent, deleteEvent, addTimeline, setActiveTimeline, fetchTimelines, fetchEvents } = useScheduleStore();
+  const { selectedMovie } = useAuditionStore();
+
+  useEffect(() => {
+    if (selectedMovie?.id) fetchTimelines(selectedMovie.id);
+  }, [selectedMovie?.id]);
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
 
   // view state
   const [viewMode, setViewMode] = useState<ViewMode>("Week");
@@ -182,7 +192,7 @@ export default function ScheduleDashboard() {
     events.filter((e) => e.phase === phase && e.category === cat).length;
 
   function handleSaveNewEvent(ev: Omit<ScheduleEvent, "id">) {
-    addEvent(ev);
+    addEvent(ev, selectedMovie?.id);
   }
 
   function handleSaveEditEvent(ev: Omit<ScheduleEvent, "id">) {

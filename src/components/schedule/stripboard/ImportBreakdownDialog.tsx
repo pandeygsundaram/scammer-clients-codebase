@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { FileText, Film, MapPin, Users } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { useStripBoardStore, SAMPLE_SCENES } from "@/store/useStripBoardStore";
+import { useStripBoardStore } from "@/store/useStripBoardStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
+import apiClient from "@/lib/api-client";
+import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 
 interface Props {
   open: boolean;
@@ -11,18 +14,43 @@ interface Props {
   onImport: () => void;
 }
 
-const MOCK_BREAKDOWNS = [
-  { id: "b1", title: "Terminator 2 — Final Draft", pages: 127, scenes: 60, locations: 10, cast: 4 },
-  { id: "b2", title: "The Grand Illusion — V2",     pages: 98,  scenes: 44, locations: 7,  cast: 6 },
-];
+interface Breakdown {
+  id: string;
+  title: string;
+  pages: number;
+  scenes: number;
+  locations: number;
+  cast: number;
+}
 
 export default function ImportBreakdownDialog({ open, onClose, onImport }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
-  const { initBoard } = useStripBoardStore();
+  const [breakdowns, setBreakdowns] = useState<Breakdown[]>([]);
+  const { fetchBreakdownScenes } = useStripBoardStore();
+  const { selectedMovie } = useAuditionStore();
 
-  function handleGenerate() {
+  useEffect(() => {
+    if (!open || !selectedMovie?.id) return;
+    // List available screenplays for this movie, then enrich with breakdown counts
+    apiClient.get(DJANGO_STRIPBOARD.screenplayListing(), { params: { movie: selectedMovie.id } })
+      .then((res: any) => {
+        const data: any[] = res?.data ?? res?.results ?? (Array.isArray(res) ? res : []);
+        setBreakdowns(data.map((b: any) => ({
+          id: String(b.id),
+          title: b.title ?? b.name ?? "Untitled",
+          pages: b.screenplay_pages ?? b.pages ?? 0,
+          scenes: b.scene_count ?? b.scenes ?? 0,
+          locations: b.location_count ?? b.locations ?? 0,
+          cast: b.cast_count ?? b.cast ?? 0,
+        })));
+      })
+      .catch(() => {});
+  }, [open, selectedMovie?.id]);
+
+  async function handleGenerate() {
     if (!selected) return;
-    initBoard(SAMPLE_SCENES);
+    // selected is the screenplay ID — fetch its scenes via ?screenplay=
+    await fetchBreakdownScenes(selected);
     onClose();
     onImport();
   }
@@ -49,7 +77,10 @@ export default function ImportBreakdownDialog({ open, onClose, onImport }: Props
         <div className="px-8 pb-6">
           <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">Existing Breakdowns</p>
           <div className="space-y-3">
-            {MOCK_BREAKDOWNS.map((bd) => (
+            {breakdowns.length === 0 && (
+              <p className="text-sm text-gray-400 text-center py-4">No breakdowns found for this project.</p>
+            )}
+            {breakdowns.map((bd) => (
               <div
                 key={bd.id}
                 onClick={() => setSelected(bd.id)}
