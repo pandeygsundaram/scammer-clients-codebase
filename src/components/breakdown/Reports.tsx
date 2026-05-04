@@ -180,7 +180,6 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
       if (!selectedSceneId) return;
       try {
         const summary = await getBreakdownSummary(selectedSceneId);
-        console.log('Breakdown summary data:', summary);
         setBreakdownSummary(summary);
       } catch (error) {
         console.error('Failed to fetch breakdown summary:', error);
@@ -204,7 +203,6 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
           // Fetch elements for all scenes
           list = await getElementList(screenplayId);
         }
-        console.log('Element list data:', list);
         setElementList(list);
       } catch (error) {
         console.error('Failed to fetch element list:', error);

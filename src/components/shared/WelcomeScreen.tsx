@@ -2,7 +2,6 @@
 
 import React from "react";
 import Image from "next/image";
-import { IconType } from "react-icons";
 import { PrimaryWelcomeButton, SecondaryWelcomeButton } from "../ui/WelcomeButtons";
 
 interface Feature {
