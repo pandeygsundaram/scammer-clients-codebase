@@ -224,8 +224,6 @@ export const buildInitialServices = () => {
 export const buildFormData = (data: any): FormData => {
   const formData = new FormData();
 
-  console.log(data, "d");
-
   // 🟢 Basic Details
   formData.append("rental_item[category]", data.studioType);
   formData.append("rental_item[services]", JSON.stringify(data.subType));

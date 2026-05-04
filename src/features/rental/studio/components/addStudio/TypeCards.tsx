@@ -52,7 +52,6 @@ export const TypeCards = ({
     Video: Video,
   };
 
-  console.log(studioType, subType, "dd");
   const handleTypeChange = (type: StudioType) => {
     setStudioType(type);
     setSubType([]);

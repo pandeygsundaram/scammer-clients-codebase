@@ -34,6 +34,8 @@ import { ServicesAndPayment } from "./servicesAndPayment/ServicesAndPayment";
 import { GstTab } from "./GstTab";
 import { StudioPolicies } from "./StudioPolicies";
 import { useRentalCategories } from "../../api/queries";
+import { LivePreview } from "@/components/workspace/social-media/LivePreview";
+import { LivePreviewPanel } from "../preview/LivePreviewPane";
 
 interface AddStudioPanelProps {
   open: boolean;
@@ -47,7 +49,6 @@ export const AddStudioPanel = ({
   onSave,
 }: AddStudioPanelProps) => {
   const { data, isLoading, error } = useRentalCategories("studio");
-  console.log(data?.data?.results);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [studioType, setStudioType] = useState<StudioType>("Audio");
   const [subType, setSubType] = useState<string[]>([]);
@@ -57,6 +58,9 @@ export const AddStudioPanel = ({
   const [newFieldLabel, setNewFieldLabel] = useState("");
   const [newFieldValue, setNewFieldValue] = useState("");
   const [gstSlab, setGstSlab] = useState<string | null>(null);
+  const [previewMode, setPreviewMode] = useState<"listing" | "booking">(
+    "listing",
+  );
 
   const [form, setForm] = useState({
     name: "",
@@ -130,12 +134,6 @@ export const AddStudioPanel = ({
   }, [studioType, subType]);
 
   const handleSave = () => {
-    console.log(
-      data?.data?.results?.filter((item: any) =>
-        item?.name?.includes(studioType),
-      ),
-      "id",
-    );
     onSave({
       studioType: data?.data?.results?.filter((item: any) =>
         item?.name?.includes(studioType),
@@ -373,10 +371,27 @@ export const AddStudioPanel = ({
                 <StudioPolicies setPolicies={setPolicies} policies={policies} />
               )}
             </div>
-            {showPreview && (
-              <div className="w-[480px] shrink-0 border-l border-zinc-200 bg-white flex flex-col overflow-hidden"></div>
-            )}
           </div>
+          {showPreview && (
+            <LivePreviewPanel
+              photos={photos}
+              name={form?.name}
+              responseTime={form?.responseTime}
+              establishedYear={form?.establishedYear}
+              subType={subType}
+              studioType={studioType}
+              studioState={form?.studioState}
+              about={form?.about}
+              selectedIntegrations={selectedIntegrations}
+              features={features}
+              equipmentSections={equipmentSections}
+              policies={policies}
+              previewMode={previewMode}
+              setPreviewMode={setPreviewMode}
+              location={form?.location}
+              services={services}
+            />
+          )}
         </div>
       </div>
     </Modal>

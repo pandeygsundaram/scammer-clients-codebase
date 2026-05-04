@@ -52,14 +52,14 @@ import { statusConfig, typeConfig } from "../config/rental";
 export function StudioListRow({
   studio,
   onDelete,
-  onDuplicate,
+  onArchive,
   onStatusChange,
   onViewBookings,
 }: {
   studio: any;
   onDelete: (id: string) => void;
-  onDuplicate?: (id: string) => void;
-  onStatusChange?: (id: string, status: StudioStatus) => void;
+  onArchive: (id: string) => void;
+  onStatusChange: (id: string, status: string) => void;
   onViewBookings?: (studio: Studio) => void;
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -72,6 +72,10 @@ export function StudioListRow({
     studio?.rental_item?.status?.charAt(0)?.toUpperCase() +
     studio?.rental_item?.status?.slice(1);
   const statusConf = statusConfig[formattedStatus];
+  const typeStyle =
+    type === "Audio"
+      ? "text-violet-600 bg-violet-50 border-violet-200"
+      : "text-sky-600 bg-sky-50 border-sky-200";
 
   const utilization = studio.utilization ?? 0;
   const utilizationColor =
@@ -94,13 +98,13 @@ export function StudioListRow({
           {/* Image */}
           <div className="h-16 w-24 rounded-lg overflow-hidden shrink-0 relative">
             <img
-              src={studio.image}
-              alt={studio.name}
+              src={studio?.rental_item?.images?.[0]?.image}
+              alt={studio?.rental_item?.name}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-black/10" />
             <span className="absolute bottom-1 left-1 text-[8px] font-mono text-white/80 bg-black/40 backdrop-blur-sm rounded px-1 py-0.5">
-              {studio.id}
+              {/* {studio.id} */}
             </span>
           </div>
 
@@ -108,24 +112,24 @@ export function StudioListRow({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <h3 className="text-[14px] font-semibold text-zinc-900 truncate">
-                {studio.name}
+                {studio?.rental_item?.name}
               </h3>
               <Badge
                 variant="outline"
                 className={cn(
-                  "text-[10px] px-1.5 py-0 font-medium shrink-0",
-                  typeConf?.bg,
-                  typeConf?.color,
-                  typeConf?.border,
+                  "text-[9px] px-1.5 py-0 font-medium shrink-0",
+                  typeStyle,
                 )}
               >
                 <TypeIcon className="h-2.5 w-2.5 mr-1" />
-                {studio.type}
+                {studio?.rental_item?.category?.name?.split(" ")?.[0]}
               </Badge>
             </div>
             <div className="flex items-center gap-1 mt-0.5 text-[12px] text-zinc-500">
               <MapPin className="h-3 w-3 shrink-0" />
-              <span className="truncate">{studio.location}</span>
+              <span className="truncate">
+                {studio?.rental_item?.city?.name}
+              </span>
             </div>
           </div>
 
@@ -152,7 +156,7 @@ export function StudioListRow({
             <div className="text-center">
               <p className="text-[11px] text-zinc-400">Rate/hr</p>
               <p className="text-[13px] font-semibold text-zinc-800">
-                {studio.ratePerHour}
+                {studio.ratePerHour || 0}
               </p>
             </div>
           </div>
@@ -172,7 +176,7 @@ export function StudioListRow({
                   statusConf.dot,
                 )}
               />
-              {studio.status}
+              {formattedStatus}
             </Badge>
             <div className="hidden sm:flex items-center gap-1">
               <Tooltip>
@@ -219,18 +223,6 @@ export function StudioListRow({
                       <Copy className="h-3.5 w-3.5 text-zinc-500" />
                       Copy Studio ID
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="text-[12px] gap-2 cursor-pointer"
-                      onClick={() => {
-                        // onDuplicate(studio.id);
-                        toast.success("Studio duplicated", {
-                          description: `"${studio.name}" has been cloned`,
-                        });
-                      }}
-                    >
-                      <BookOpen className="h-3.5 w-3.5 text-zinc-500" />
-                      Duplicate Studio
-                    </DropdownMenuItem>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuSub>
@@ -241,9 +233,9 @@ export function StudioListRow({
                     <DropdownMenuSubContent className="min-w-[160px]">
                       <DropdownMenuItem
                         className="text-[12px] gap-2 cursor-pointer"
-                        disabled={studio.status === "Available"}
+                        disabled={formattedStatus === "Available"}
                         onClick={() => {
-                          //   onStatusChange(studio.id, "Available");
+                          onStatusChange(studio.id, "Available".toLowerCase());
                           toast.success("Status updated", {
                             description: `"${studio.name}" is now Available`,
                           });
@@ -251,7 +243,7 @@ export function StudioListRow({
                       >
                         <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
                         Available
-                        {studio.status === "Available" && (
+                        {formattedStatus === "Available" && (
                           <span className="ml-auto text-[10px] text-zinc-400">
                             Current
                           </span>
@@ -259,9 +251,9 @@ export function StudioListRow({
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         className="text-[12px] gap-2 cursor-pointer"
-                        disabled={studio.status === "Booked"}
+                        disabled={formattedStatus === "Booked"}
                         onClick={() => {
-                          //   onStatusChange(studio.id, "Booked");
+                          onStatusChange(studio.id, "Booked".toLowerCase());
                           toast.success("Status updated", {
                             description: `"${studio.name}" is now Booked`,
                           });
@@ -269,7 +261,7 @@ export function StudioListRow({
                       >
                         <span className="h-2 w-2 rounded-full bg-sky-500 shrink-0" />
                         Booked
-                        {studio.status === "Booked" && (
+                        {formattedStatus === "Booked" && (
                           <span className="ml-auto text-[10px] text-zinc-400">
                             Current
                           </span>
@@ -277,9 +269,12 @@ export function StudioListRow({
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         className="text-[12px] gap-2 cursor-pointer"
-                        disabled={studio.status === "Maintenance"}
+                        disabled={formattedStatus === "Maintenance"}
                         onClick={() => {
-                          //   onStatusChange(studio.id, "Maintenance");
+                          onStatusChange(
+                            studio.id,
+                            "Maintenance".toLowerCase(),
+                          );
                           toast.info("Status updated", {
                             description: `"${studio.name}" is now under Maintenance`,
                           });
@@ -287,7 +282,7 @@ export function StudioListRow({
                       >
                         <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
                         Maintenance
-                        {studio.status === "Maintenance" && (
+                        {formattedStatus === "Maintenance" && (
                           <span className="ml-auto text-[10px] text-zinc-400">
                             Current
                           </span>
@@ -381,7 +376,7 @@ export function StudioListRow({
               <AlertDialogAction
                 className="text-[12px] h-8 bg-amber-600 hover:bg-amber-700 text-white"
                 onClick={() => {
-                  onDelete(studio.id);
+                  onArchive(studio.id);
                   toast.success("Studio archived", {
                     description: `"${studio.name}" has been moved to archives`,
                   });

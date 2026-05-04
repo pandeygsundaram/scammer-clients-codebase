@@ -97,6 +97,22 @@ export const addStudio = async (body: FormData) => {
   return res.data;
 };
 
+export const updateStudio = async (body: FormData, id: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.patch(
+    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rental-details/${id}/basic-details`,
+    body,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
+
 export const getCities = async () => {
   const token = await getAuthToken();
 

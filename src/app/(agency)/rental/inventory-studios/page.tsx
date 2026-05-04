@@ -67,6 +67,7 @@ export default function RentalPage() {
         setPanelOpen={setPanelOpen}
         researchOpen={researchOpen}
         setResearchOpen={setResearchOpen}
+        viewMode={viewMode}
       />
     </div>
   );
