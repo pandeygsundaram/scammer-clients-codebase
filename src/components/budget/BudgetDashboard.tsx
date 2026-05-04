@@ -14,12 +14,16 @@ import RentalPanel from "./RentalPanel";
 import BudgetComparisonView from "./BudgetComparisonView";
 
 export default function BudgetDashboard() {
-  const { lists, activeListId, currentView, fetchLists } = useBudgetStore();
+  const { lists, activeListId, currentView, fetchLists, fetchLineItems } = useBudgetStore();
   const { selectedMovie } = useAuditionStore();
 
   useEffect(() => {
     if (selectedMovie?.id) fetchLists(selectedMovie.id);
   }, [selectedMovie?.id]);
+
+  useEffect(() => {
+    if (activeListId && currentView === "line-items") fetchLineItems(activeListId);
+  }, [activeListId, currentView]);
 
   const activeList = lists.find((l) => l.id === activeListId);
 

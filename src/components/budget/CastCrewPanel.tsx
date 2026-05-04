@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { Search, Grid, List, Plus, SlidersHorizontal } from "lucide-react";
-import CastCrewProfileOverlay from "./CastCrewProfileOverlay";
+import CastCrewProfileOverlay, { type CastCrewProfile } from "./CastCrewProfileOverlay";
 import { useBudgetStore } from "@/store/useBudgetStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
 import type { CastCrewMember } from "./budgetTypes";
+import toast from "react-hot-toast";
 
 const DEPARTMENTS = [
   "All",
@@ -17,22 +17,48 @@ const DEPARTMENTS = [
 ];
 
 export default function CastCrewPanel() {
-  const { castCrew, activeListId, fetchCastCrew } = useBudgetStore();
-  const { selectedMovie } = useAuditionStore();
+  const { castCrew, fetchCastCrew, addCastCrewToBudget, lists, activeListId } = useBudgetStore();
+  const activeListName = lists.find((l) => l.id === activeListId)?.name ?? "budget";
   const [search, setSearch] = useState("");
   const [activeDept, setActiveDept] = useState("All");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [selectedProfile, setSelectedProfile] = useState<CastCrewMember | null>(null);
+  const [selectedProfile, setSelectedProfile] = useState<CastCrewProfile | null>(null);
+
+  function toOverlayProfile(m: CastCrewMember): CastCrewProfile {
+    return {
+      id: m.id,
+      userId: m.userId,
+      name: m.name,
+      type: m.type,
+      department: m.department,
+      role: m.role,
+      location: m.location,
+      pincode: m.pincode,
+      about: m.about,
+      imageUrl: m.imageUrl,
+      contactPerson: m.contactPerson,
+      ethnicity: m.ethnicity,
+      playingAgeMin: m.playingAgeMin,
+      playingAgeMax: m.playingAgeMax,
+      experienceLevel: m.experienceLevel,
+      totalExperience: m.totalExperience,
+      actingLevel: m.actingLevel,
+      languageSkills: m.languageSkills,
+      specialSkills: m.specialSkills,
+      billRates: m.billRates,
+    };
+  }
 
   useEffect(() => {
-    if (activeListId) fetchCastCrew(activeListId);
-  }, [activeListId]);
+    fetchCastCrew();
+  }, []);
 
   const filtered = castCrew.filter((t) => {
-    const matchDept = activeDept === "All" || t.role === activeDept || t.type === activeDept.split(" ")[0];
+    const matchDept = activeDept === "All" || t.department === activeDept || t.type === activeDept.split(" ")[0];
     const matchSearch =
       !search ||
       t.name.toLowerCase().includes(search.toLowerCase()) ||
+      t.department.toLowerCase().includes(search.toLowerCase()) ||
       t.role.toLowerCase().includes(search.toLowerCase()) ||
       t.location.toLowerCase().includes(search.toLowerCase());
     return matchDept && matchSearch;
@@ -165,21 +191,20 @@ export default function CastCrewPanel() {
                 <div className="p-3">
                   <p className="font-semibold text-sm text-gray-900">{talent.name}</p>
                   <p className="text-xs text-gray-400 mt-0.5 truncate">
-                    {talent.role} · Experience N/A
+                    {talent.role || talent.department || "—"}
                   </p>
                   <p className="text-xs text-gray-400 truncate">
-                    📍 {talent.location}
-                    {talent.pincode ? `, ${talent.pincode}` : ""}
+                    {talent.location ? `📍 ${talent.location}${talent.pincode ? `, ${talent.pincode}` : ""}` : "Location N/A"}
                   </p>
                   <div className="flex gap-2 mt-3">
                     <button
-                      onClick={() => setSelectedProfile(talent)}
+                      onClick={() => setSelectedProfile(toOverlayProfile(talent))}
                       className="flex-1 border border-gray-200 text-xs font-medium py-1.5 rounded-lg hover:bg-gray-50 transition cursor-pointer text-gray-700"
                     >
                       Add Budget
                     </button>
                     <button
-                      onClick={() => setSelectedProfile(talent)}
+                      onClick={() => setSelectedProfile(toOverlayProfile(talent))}
                       className="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold py-1.5 rounded-lg transition cursor-pointer"
                     >
                       View Profile
@@ -196,7 +221,15 @@ export default function CastCrewPanel() {
         <CastCrewProfileOverlay
           profile={selectedProfile}
           onClose={() => setSelectedProfile(null)}
-          onAddBudget={() => setSelectedProfile(null)}
+          onAddToBudget={async (profile, billRateId) => {
+            const ok = await addCastCrewToBudget(profile.userId, billRateId);
+            if (ok) {
+              toast.success(`${profile.name} added to ${activeListName}`);
+              setSelectedProfile(null);
+            } else {
+              toast.error(`Failed to add ${profile.name} to budget`);
+            }
+          }}
         />
       )}
     </div>
