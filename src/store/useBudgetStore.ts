@@ -9,38 +9,64 @@ import type {
   CastCrewMember,
   RentalListing,
   SeoListing,
+  CallSheet,
+  BreakdownScene,
+  LocationInput,
+  DayItem,
 } from "@/components/budget/budgetTypes";
 import apiClient from "@/lib/api-client";
-import { DJANGO_BUDGET_V2, DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import { DJANGO_BUDGET_V2, DJANGO_STRIPBOARD, DJANGO_BREAKDOWN } from "@/lib/apiRoutes";
 
 interface BudgetStore {
   lists: BudgetList[];
   activeListId: string | null;
   lineItems: LineItem[];
   shootingDays: ShootingDay[];
+  dayItems: Record<string, DayItem[]>;
+  callSheets: CallSheet[];
+  breakdownScenes: BreakdownScene[];
   castCrew: CastCrewMember[];
   rentals: RentalListing[];
   seoItems: SeoListing[];
   currentView: BudgetView;
+  compareSource: "line-items" | "day-wise";
   loading: boolean;
   error: string | null;
 
   fetchLists: (movieId: string) => Promise<void>;
   addList: (name: string, movieId?: string) => Promise<string>;
   setActiveList: (id: string) => void;
-  setView: (view: BudgetView) => void;
+  setView: (view: BudgetView, compareSource?: "line-items" | "day-wise") => void;
+
+  fetchCallSheets: () => Promise<void>;
+  fetchBreakdownScenes: (movieId: string) => Promise<void>;
 
   fetchLineItems: (budgetId: string) => Promise<void>;
   fetchShootingDays: (budgetId: string) => Promise<void>;
-  addShootingDay: (day: Omit<ShootingDay, "id">, budgetId?: string) => Promise<string>;
+  fetchDayItems: (dayId: string) => Promise<void>;
+  addItemsToDay: (dayId: string, items: { category: string; object_id: string }[]) => Promise<boolean>;
+  addCustomItemToDay: (dayId: string, item: { item_name: string; type: string; qunatity: number; rate: string; unit: string; note: string }) => Promise<boolean>;
+  removeDayItem: (dayId: string, itemId: string) => Promise<void>;
+  removeDayLocation: (dayId: string, locationId: string) => Promise<void>;
+  addShootingDay: (
+    payload: {
+      movie_budget: string;
+      day_number: number;
+      shoot_date: string;
+      call_sheets: string[];
+      locations: LocationInput[];
+      scene: string[];
+    }
+  ) => Promise<string>;
   updateShootingDay: (id: string, updates: Partial<ShootingDay>) => Promise<void>;
 
-  fetchCastCrew: (budgetId: string) => Promise<void>;
+  fetchCastCrew: () => Promise<void>;
   fetchRentals: () => Promise<void>;
   fetchSeoItems: () => Promise<void>;
 
   addRentalToBudget: (rentalItemId: string) => Promise<boolean>;
   addSeoToBudget: (seoServiceId: string, addons?: { add_on: string; quantity: number }[]) => Promise<boolean>;
+  addCastCrewToBudget: (userId: string, billingRateId: string) => Promise<boolean>;
 
   addResourceToDay: (dayId: string, resource: Omit<DayResource, "id">) => Promise<void>;
   updateResource: (dayId: string, resourceId: string, updates: Partial<DayResource>) => void;
@@ -55,18 +81,22 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
   activeListId: null,
   lineItems: [],
   shootingDays: [],
+  dayItems: {},
+  callSheets: [],
+  breakdownScenes: [],
   castCrew: [],
   rentals: [],
   seoItems: [],
   currentView: "home",
+  compareSource: "line-items",
   loading: false,
   error: null,
 
   async fetchLists(movieId) {
     set({ loading: true, error: null });
     try {
-      const res: any = await apiClient.get(DJANGO_BUDGET_V2.budgets(), { params: { movie: movieId } });
-      const data: any[] = res?.data?.results ?? res?.results ?? (Array.isArray(res?.data) ? res.data : []);
+      const res: any = await apiClient.get(DJANGO_BUDGET_V2.budgetCreate(), { params: { movie: movieId } });
+      const data: any[] = res?.data?.results ?? res?.results ?? [];
       const lists: BudgetList[] = data.map((b: any) => ({
         id: String(b.id),
         name: b.title ?? b.name ?? "Untitled",
@@ -96,26 +126,23 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
       return id;
     }
     try {
-      await apiClient.post(DJANGO_BUDGET_V2.budgetCreate(), { title: name, movie: movieId });
-      // v2 creation doesn't return ID — re-fetch the list to get it
-      const listRes: any = await apiClient.get(DJANGO_BUDGET_V2.budgetCreate(), { params: { movie: movieId } });
-      const data: any[] = listRes?.data?.results ?? listRes?.results ?? (Array.isArray(listRes?.data) ? listRes.data : []);
-      const lists: BudgetList[] = data.map((b: any) => ({
-        id: String(b.id),
-        name: b.title ?? b.name ?? "Untitled",
+      const createRes: any = await apiClient.post(DJANGO_BUDGET_V2.budgetCreate(), { title: name, movie: movieId });
+      const created = createRes?.data ?? createRes;
+      const id = String(created?.id ?? "");
+      const newEntry: BudgetList = {
+        id: id || uuid(),
+        name: created?.title ?? created?.name ?? name,
         status: "planning",
-        createdAt: b.created_at ?? new Date().toLocaleString(),
+        createdAt: created?.created_at ?? new Date().toLocaleString(),
         agency: "",
         designation: "",
         collaboratorCount: 0,
-      }));
-      const newList = lists.find((l) => l.name === name) ?? lists[0];
-      const id = newList?.id ?? uuid();
+      };
       set((s) => ({
-        lists,
-        activeListId: s.activeListId ?? id,
+        lists: [...s.lists, newEntry],
+        activeListId: s.activeListId ?? newEntry.id,
       }));
-      return id;
+      return newEntry.id;
     } catch {
       const id = uuid();
       set((s) => ({
@@ -130,8 +157,47 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
     set({ activeListId: id });
   },
 
-  setView(view) {
-    set({ currentView: view });
+  setView(view, src) {
+    set({ currentView: view, ...(src ? { compareSource: src } : {}) });
+  },
+
+  async fetchCallSheets() {
+    try {
+      const res: any = await apiClient.get(DJANGO_BUDGET_V2.callSheets());
+      const data: any[] = res?.data?.data ?? res?.data ?? res?.results ?? (Array.isArray(res) ? res : []);
+      const callSheets: CallSheet[] = data.map((c: any) => ({
+        id: String(c.id),
+        name: c.name ?? "",
+        code: c.code ?? "",
+        from_time: c.from_time ?? "",
+        to_time: c.to_time ?? "",
+      }));
+      set({ callSheets });
+    } catch {
+      // keep existing
+    }
+  },
+
+  async fetchBreakdownScenes(movieId) {
+    try {
+      const spRes: any = await apiClient.get(DJANGO_BREAKDOWN.screenplayWithBreakdown(movieId));
+      const screenplayId: string = (spRes?.data ?? spRes)?.screenplayId ?? (spRes?.data ?? spRes)?.screenplay_id ?? "";
+      if (!screenplayId) return;
+      const res: any = await apiClient.get(DJANGO_BREAKDOWN.byScreenplay(screenplayId));
+      const data: any[] = res?.data?.results ?? res?.results ?? (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
+      const breakdownScenes: BreakdownScene[] = data.map((s: any) => ({
+        id: String(s.id),
+        scene_number: s.scene_number ?? 0,
+        scene_label: s.scene_label ?? s.heading ?? "",
+        description: s.description ?? "",
+        int_ext: s.int_ext ?? "INT",
+        day_night: s.day_night ?? "DAY",
+        pages: s.pages ?? "",
+      }));
+      set({ breakdownScenes });
+    } catch {
+      // keep existing
+    }
   },
 
   async fetchLineItems(budgetId) {
@@ -147,6 +213,7 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
               id: String(item.id),
               listId: budgetId,
               department: dept,
+              categoryCode: cat.type ?? "",
               subCategory: cat.label ?? "",
               name: item.name ?? item.role ?? "Untitled",
               agency: item.media?.name ?? "",
@@ -154,7 +221,7 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
               rate: parseFloat(item.price_per_day ?? item.per_day_rate ?? "0"),
               days: item.duration ?? item.quantity ?? 1,
               subtotal: parseFloat(item.total_amount ?? item.calculated_amount ?? "0"),
-              imageUrl: item.image ?? "",
+              imageUrl: item.media?.image ?? item.image ?? "",
             });
           }
         }
@@ -178,10 +245,12 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
       const shootingDays: ShootingDay[] = data.map((d: any) => ({
         id: String(d.id),
         listId: budgetId,
-        dayNo: d.day_number ?? d.dayNo ?? 1,
-        shootDate: d.shoot_date ?? d.shootDate ?? "",
-        locationName: d.location_name ?? "",
-        sceneNumbers: d.scenes ?? [],
+        dayNo: d.day_number ?? 1,
+        shootDate: d.shoot_date ?? "",
+        locationName: (d.locations?.[0]?.location_name) ?? d.location_name ?? "",
+        locations: d.locations ?? [],
+        sceneIds: (d.scene ?? []).map(String),
+        callSheetIds: (d.call_sheets ?? []).map(String),
         callSheetAdded: !!d.call_sheets?.length,
         productionNote: d.production_note ?? "",
         totalCost: parseFloat(d.total_cost ?? "0"),
@@ -203,23 +272,120 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
     }
   },
 
-  async addShootingDay(day, budgetId) {
+  async addShootingDay(payload) {
     try {
-      const res: any = await apiClient.post(DJANGO_BUDGET_V2.days(), {
-        movie_budget: budgetId ?? get().activeListId,
-        shoot_date: day.shootDate,
-        day_number: day.dayNo,
-        location_name: day.locationName,
-        production_note: day.productionNote,
-      });
-      const d = res?.data ?? res;
+      const res: any = await apiClient.post(DJANGO_BUDGET_V2.days(), payload);
+      const d = res?.data?.data ?? res?.data ?? res;
       const id = String(d.id);
-      set((s) => ({ shootingDays: [...s.shootingDays, { ...day, id }] }));
+      const newDay: ShootingDay = {
+        id,
+        listId: payload.movie_budget,
+        dayNo: payload.day_number,
+        shootDate: payload.shoot_date,
+        locationName: payload.locations[0]?.location_name ?? "",
+        locations: payload.locations,
+        sceneIds: payload.scene,
+        callSheetIds: payload.call_sheets,
+        callSheetAdded: payload.call_sheets.length > 0,
+        productionNote: "",
+        totalCost: 0,
+        resources: [],
+      };
+      set((s) => ({ shootingDays: [...s.shootingDays, newDay] }));
       return id;
     } catch {
       const id = uuid();
-      set((s) => ({ shootingDays: [...s.shootingDays, { ...day, id }] }));
+      set((s) => ({
+        shootingDays: [
+          ...s.shootingDays,
+          {
+            id,
+            listId: payload.movie_budget,
+            dayNo: payload.day_number,
+            shootDate: payload.shoot_date,
+            locationName: payload.locations[0]?.location_name ?? "",
+            locations: payload.locations,
+            sceneIds: payload.scene,
+            callSheetIds: payload.call_sheets,
+            callSheetAdded: payload.call_sheets.length > 0,
+            productionNote: "",
+            totalCost: 0,
+            resources: [],
+          },
+        ],
+      }));
       return id;
+    }
+  },
+
+  async fetchDayItems(dayId) {
+    try {
+      const res: any = await apiClient.get(DJANGO_BUDGET_V2.dayGetItems(dayId));
+      const data = res?.data?.data ?? res?.data ?? res;
+      const items: DayItem[] = [];
+      for (const [category, entries] of Object.entries(data)) {
+        if (!Array.isArray(entries)) continue;
+        for (const entry of entries as any[]) {
+          items.push({
+            id: String(entry.id),
+            category,
+            item_details: {
+              id: String(entry.item_details?.id ?? entry.id),
+              name: entry.item_details?.name ?? entry.name ?? "",
+              image: entry.item_details?.image ?? null,
+              role: entry.item_details?.role ?? "",
+              price_per_day: entry.item_details?.price_per_day ?? null,
+              total_amount: entry.item_details?.total_amount ?? "0.00",
+            },
+          });
+        }
+      }
+      set((s) => ({ dayItems: { ...s.dayItems, [dayId]: items } }));
+    } catch {
+      // keep existing
+    }
+  },
+
+  async addItemsToDay(dayId, items) {
+    try {
+      await apiClient.post(DJANGO_BUDGET_V2.dayAddItems(dayId), { items });
+      await get().fetchDayItems(dayId);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async addCustomItemToDay(dayId, item) {
+    try {
+      await apiClient.post(DJANGO_BUDGET_V2.dayAddCustom(dayId), item);
+      await get().fetchDayItems(dayId);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async removeDayItem(dayId, itemId) {
+    set((s) => ({
+      dayItems: {
+        ...s.dayItems,
+        [dayId]: (s.dayItems[dayId] ?? []).filter((i) => i.id !== itemId),
+      },
+    }));
+    try {
+      await apiClient.delete(DJANGO_BUDGET_V2.dayRemoveItem(dayId, itemId));
+    } catch {
+      // optimistic delete stays
+    }
+  },
+
+  async removeDayLocation(dayId, locationId) {
+    try {
+      await apiClient.delete(DJANGO_BUDGET_V2.dayRemoveLocation(dayId, locationId));
+      await get().fetchShootingDays(get().activeListId ?? "");
+    } catch {
+      // best-effort
     }
   },
 
@@ -238,28 +404,43 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
     }
   },
 
-  async fetchCastCrew(budgetId) {
+  async fetchCastCrew() {
     try {
-      const res: any = await apiClient.get(DJANGO_STRIPBOARD.castCrewListing(), { params: { budget: budgetId } });
-      const data = res?.data ?? res;
-      const castCrew: CastCrewMember[] = [];
-      for (const typeGroup of data?.departments ?? []) {
-        const memberType: "Cast" | "Crew" = typeGroup.type === "Cast" ? "Cast" : "Crew";
-        for (const dept of typeGroup.departments ?? []) {
-          for (const m of dept.members ?? []) {
-            castCrew.push({
-              id: String(m.id),
-              name: m.name ?? "Unknown",
-              type: memberType,
-              role: m.role ?? dept.department ?? "",
-              location: "",
-              pincode: "",
-              about: "",
-              imageUrl: m.image ?? "",
-            });
-          }
-        }
-      }
+      const res: any = await apiClient.get(DJANGO_BUDGET_V2.talentDatabase());
+      const results: any[] = res?.data?.results ?? res?.results ?? [];
+      const castCrew: CastCrewMember[] = results.map((m: any) => {
+        const rawRates = m.payment_details?.bill_rates;
+        const ratesArr = Array.isArray(rawRates) ? rawRates : rawRates ? [rawRates] : [];
+        return {
+          id: String(m.id),
+          userId: String(m.user?.id ?? ""),
+          name: m.screen_name ?? m.user?.email ?? "Unknown",
+          type: m.user_type === "cast" ? "Cast" : "Crew",
+          department: m.user?.department ?? "",
+          role: m.user?.sub_department ?? m.user?.department ?? "",
+          location: m.city ?? "",
+          pincode: m.pincode ?? "",
+          about: m.about_user ?? "",
+          imageUrl: m.image ?? "",
+          contactPerson: m.contact_person ?? "",
+          ethnicity: m.ethnicity ?? "",
+          playingAgeMin: m.playing_age_min ?? null,
+          playingAgeMax: m.playing_age_max ?? null,
+          experienceLevel: m.cast_experiences?.experience_level ?? "",
+          totalExperience: m.cast_experiences?.total_experience ?? null,
+          actingLevel: m.cast_experiences?.acting_level ?? [],
+          languageSkills: m.skills?.language_skill ?? [],
+          specialSkills: m.skills?.special_skills ?? {},
+          billRates: ratesArr.map((r: any) => ({
+            id: String(r.id),
+            billingType: r.billing_type ?? "",
+            dailyRate: r.daily_rate ? parseFloat(r.daily_rate) : null,
+            totalProjectFee: r.total_project_fee ? parseFloat(r.total_project_fee) : null,
+            durationDays: r.duration_days ?? null,
+            dailyAllowance: r.daily_allowance ? parseFloat(r.daily_allowance) : null,
+          })),
+        };
+      });
       set({ castCrew });
     } catch {
       // keep existing
@@ -342,6 +523,26 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
       if (!cartItemId) return false;
       await apiClient.post(DJANGO_BUDGET_V2.marketingBudget(), { cartitem: cartItemId, budget: budgetId });
       await get().fetchLineItems(budgetId);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async addCastCrewToBudget(userId, billingRateId) {
+    const budgetId = get().activeListId;
+    if (!budgetId) return false;
+    try {
+      await apiClient.post(DJANGO_BUDGET_V2.marketingBudget(), {
+        cast_crew: {
+          user: userId,
+          billing_rate: billingRateId,
+          is_custom: false,
+          quantity: 1,
+          duration: 1,
+        },
+        budget: budgetId,
+      });
       return true;
     } catch {
       return false;
