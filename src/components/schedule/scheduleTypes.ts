@@ -7,6 +7,26 @@ export type PhaseKey =
   | "Marketing"
   | "Release";
 
+// API response types for timeline detail
+export interface ApiCategory {
+  id: string;
+  name: string;
+}
+
+export interface ApiPhase {
+  id: string;
+  name: string;
+  categories: ApiCategory[];
+}
+
+export interface ApiTimeline {
+  id: string;
+  name: string;
+  is_scripted: boolean;
+  movie: string;
+  phases?: ApiPhase[];
+}
+
 export type EventStatus = "In Progress" | "On Hold" | "Needs Review" | "Completed";
 
 export type ViewMode = "Day" | "Week" | "Month" | "Year";
@@ -21,7 +41,9 @@ export interface ScheduleEvent {
   id: string;
   name: string;
   phase: PhaseKey;
+  phaseId?: string;    // API UUID — used for create/update calls
   category: string;
+  categoryId?: string; // API UUID — used for create/update calls
   status: EventStatus;
   startDate: string; // YYYY-MM-DD
   endDate: string;   // YYYY-MM-DD
@@ -35,4 +57,5 @@ export interface ScheduleTimeline {
   name: string;
   type: "scripted" | "blank";
   color: string;
+  phases?: ApiPhase[]; // populated when timeline detail is fetched
 }
