@@ -31,9 +31,9 @@ export default function BreakdownTopbar({ name = "Sam", projectName, pageName, m
   }, []);
 
   return (
-    <header id="script-topbar" className="flex justify-between items-center px-6 py-4 bg-white">
+    <header id="script-topbar" className="flex flex-wrap justify-between items-center px-4 sm:px-6 py-4 bg-white gap-y-2 overflow-visible">
       {/* Left: project title and tabs */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-4">
         <div className="text-black font-semibold">{projectName || "Untitled Script"}</div>
 
         <div className="h-6 w-px bg-gray-200" />
@@ -65,7 +65,7 @@ export default function BreakdownTopbar({ name = "Sam", projectName, pageName, m
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-2 sm:gap-6">
         <button className="cursor-pointer bg-blue-100 p-3 rounded-full hover:bg-gray-100 transition relative">
           <img src="/chat.svg" alt="chat" className="h-4 w-4" />
         </button>
@@ -88,7 +88,7 @@ export default function BreakdownTopbar({ name = "Sam", projectName, pageName, m
           </button>
 
           {open && (
-            <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50 overflow-hidden">
+            <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-[100] overflow-hidden">
               <button
                 className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center gap-3"
                 onClick={() => {

@@ -60,7 +60,7 @@ export default function AssignLocationModal({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-end">
       <div className="absolute inset-0 bg-black/20" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl w-full max-w-[704px] mt-[126px] mr-4 p-8 shadow-xl">
+      <div className="relative bg-white rounded-2xl w-full max-w-[704px] mx-2 sm:mx-4 mt-[126px] p-8 shadow-xl">
         <div className="flex justify-center mb-4">
           <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center">
             <IoLocation className="text-blue-500 text-2xl" />

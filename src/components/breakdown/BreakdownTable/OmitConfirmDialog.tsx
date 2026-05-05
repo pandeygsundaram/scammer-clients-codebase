@@ -17,7 +17,7 @@ export default function OmitConfirmDialog({ visible, count, onClose, onConfirm }
   return (
     <div className="fixed inset-0 bg-black/40 flex items-start justify-end z-50">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl p-10 w-full max-w-[704px] mt-[162px] mr-4 shadow-xl text-center">
+      <div className="relative bg-white rounded-2xl p-10 w-full max-w-[704px] mx-2 sm:mx-4 mt-[162px] shadow-xl text-center">
         <div className="flex items-center justify-center mb-5">
           <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center">
             <IoTrash className="text-red-500 text-2xl" />
