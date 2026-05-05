@@ -8,6 +8,7 @@ import {
   ChevronDown, ChevronRight, Plus, Search, ChevronLeft, LayoutGrid, Check,
 } from "lucide-react";
 import { useScheduleStore } from "@/store/useScheduleStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import {
   PHASES, PHASE_CATEGORIES, PHASE_COLORS, PHASE_BG,
   ROW_HEIGHT, HEADER_HEIGHT, VIEW_DAY_WIDTH, VIEW_TOTAL_DAYS,
@@ -16,7 +17,6 @@ import type { PhaseKey, ScheduleEvent, ViewMode } from "./scheduleTypes";
 import CreateEventDialog from "./CreateEventDialog";
 import EventDetailDialog from "./EventDetailDialog";
 import NewTimelineDialog from "./NewTimelineDialog";
-import { useAuditionStore } from "@/store/useAuditionStore";
 
 const LEFT_COL_WIDTH = 280;
 
@@ -27,16 +27,26 @@ function ganttStartDefault() {
 }
 
 export default function ScheduleDashboard() {
-  const { timelines, events, activeTimelineId, addEvent, updateEvent, deleteEvent, addTimeline, setActiveTimeline, fetchTimelines, fetchEvents } = useScheduleStore();
+  const {
+    timelines, events, activeTimelineId, eventsLoading,
+    updateEvent, createTimeline, setActiveTimeline, fetchTimelines,
+    saveEvent, updateEventApi, deleteEventApi, fetchTimelineDetail,
+  } = useScheduleStore();
   const { selectedMovie } = useAuditionStore();
+  const movieId = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
 
+  // On mount: fetch timelines (skips if already loaded for same movie thanks to currentMovieId guard).
+  // Then always re-fetch events for the active timeline — events are never persisted.
   useEffect(() => {
-    if (selectedMovie?.id) fetchTimelines(selectedMovie.id);
-  }, [selectedMovie?.id]);
-
-  useEffect(() => {
-    fetchEvents();
-  }, []);
+    if (!movieId) return;
+    fetchTimelines(movieId).then(() => {
+      const { activeTimelineId } = useScheduleStore.getState();
+      // fetchTimelines loads timeline detail (phases + events) on fresh load.
+      // On refresh, the guard skips the API call so we must fetch detail here.
+      if (activeTimelineId) fetchTimelineDetail(activeTimelineId);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movieId]);
 
   // view state
   const [viewMode, setViewMode] = useState<ViewMode>("Week");
@@ -50,6 +60,19 @@ export default function ScheduleDashboard() {
   const [showTimelineDropdown, setShowTimelineDropdown] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<ScheduleEvent | null>(null);
   const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
+
+  // Click-outside to close timeline dropdown
+  const timelineDropdownRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showTimelineDropdown) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (timelineDropdownRef.current && !timelineDropdownRef.current.contains(e.target as Node)) {
+        setShowTimelineDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showTimelineDropdown]);
 
   // drag-resize state
   const resizeRef = useRef<{
@@ -181,8 +204,18 @@ export default function ScheduleDashboard() {
     return { left, width, dayCount };
   }
 
-  const filteredCategories = (phase: PhaseKey) => {
-    const cats = PHASE_CATEGORIES[phase];
+  // Use API phases/categories for the active timeline if available,
+  // otherwise fall back to hardcoded constants
+  const apiPhases = activeTimeline?.phases ?? [];
+
+  const filteredCategories = (phase: PhaseKey): string[] => {
+    // Try to find matching phase from API data first
+    const apiPhase = apiPhases.find(
+      (p) => p.name.toLowerCase() === phase.toLowerCase()
+    );
+    const cats: string[] = apiPhase
+      ? apiPhase.categories.map((c) => c.name)
+      : PHASE_CATEGORIES[phase];
     if (!filterText.trim()) return cats;
     return cats.filter((c) => c.toLowerCase().includes(filterText.toLowerCase()));
   };
@@ -192,18 +225,18 @@ export default function ScheduleDashboard() {
     events.filter((e) => e.phase === phase && e.category === cat).length;
 
   function handleSaveNewEvent(ev: Omit<ScheduleEvent, "id">) {
-    addEvent(ev, selectedMovie?.id);
+    if (activeTimelineId) saveEvent(ev, activeTimelineId);
   }
 
   function handleSaveEditEvent(ev: Omit<ScheduleEvent, "id">) {
     if (!editingEvent) return;
-    updateEvent(editingEvent.id, ev);
+    updateEventApi(editingEvent.id, ev);
     setEditingEvent(null);
   }
 
   function handleDeleteEvent() {
     if (!editingEvent) return;
-    deleteEvent(editingEvent.id);
+    deleteEventApi(editingEvent.id);
     setEditingEvent(null);
   }
 
@@ -212,8 +245,8 @@ export default function ScheduleDashboard() {
     setSelectedEvent(null);
   }
 
-  function handleNewTimeline(name: string, type: "scripted" | "blank") {
-    addTimeline(name, type);
+  async function handleNewTimeline(name: string, type: "scripted" | "blank") {
+    await createTimeline(name, type === "scripted", movieId);
   }
 
   return (
@@ -243,7 +276,7 @@ export default function ScheduleDashboard() {
         {/* Right: Timeline selector + view toggle + nav */}
         <div className="flex items-center gap-3">
           {/* Timeline selector */}
-          <div className="relative">
+          <div className="relative" ref={timelineDropdownRef}>
             <button
               onClick={() => setShowTimelineDropdown((v) => !v)}
               className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
@@ -435,9 +468,18 @@ export default function ScheduleDashboard() {
           <div
             ref={rightRef}
             onScroll={onRightScroll}
-            className="flex-1 overflow-auto"
+            className="flex-1 overflow-auto relative"
             style={{ scrollbarWidth: "thin" }}
           >
+            {/* Events loading overlay */}
+            {eventsLoading && (
+              <div className="absolute inset-0 bg-white/60 z-20 flex items-center justify-center pointer-events-none">
+                <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-2 shadow-sm">
+                  <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-xs font-medium text-gray-500">Loading events...</span>
+                </div>
+              </div>
+            )}
             <div style={{ width: totalWidth, minWidth: totalWidth, position: "relative" }}>
               {/* Weekend column shading */}
               {days.map((d, i) => {
@@ -569,6 +611,7 @@ export default function ScheduleDashboard() {
           onClose={() => setShowCreateEvent(false)}
           onSave={handleSaveNewEvent}
           timelineName={activeTimeline?.name}
+          phases={activeTimeline?.phases ?? []}
         />
       )}
 
@@ -580,6 +623,7 @@ export default function ScheduleDashboard() {
           onDelete={handleDeleteEvent}
           initial={editingEvent}
           timelineName={activeTimeline?.name}
+          phases={activeTimeline?.phases ?? []}
         />
       )}
 
