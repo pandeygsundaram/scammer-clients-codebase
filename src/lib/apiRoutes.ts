@@ -179,6 +179,7 @@ export const DJANGO_BUDGET_V2 = {
   dayAddItems: (id: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/add-items/`,
   dayAddCustom: (id: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/add-custom/`,
   dayRemoveItem: (id: string, itemId: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/remove-item/${itemId}/`,
+  dayRemoveLocation: (id: string, locationId: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/remove-location/${locationId}/`,
   dayUpdateLocation: (id: string) => `${DJANGO_BASE}/api/day-wise-schedule/${id}/update-location/`,
 
   // Breakdown listing (for sync dialog)
@@ -186,6 +187,10 @@ export const DJANGO_BUDGET_V2 = {
 
   // Call sheets
   callSheets: () => `${DJANGO_BASE}/api/call-sheet/`,
+
+  // Compare
+  compareLineItems: (id1: string, id2: string) => `${DJANGO_BASE}/api/budget-v2/compare/?budget=${id1}&budget=${id2}`,
+  compareDayWise: (id1: string, id2: string) => `${DJANGO_BASE}/api/day-wise-schedule/compare-daywise/?budget=${id1}&budget=${id2}`,
 
   // Reports
   report: () => `${DJANGO_BASE}/api/budget-report/`,
@@ -202,6 +207,10 @@ export const DJANGO_BUDGET_V2 = {
 
   // SEO / marketing marketplace
   seoListing: () => `${DJANGO_BASE}/api/seo/producer/listing/`,
+
+  // Talent database (cast & crew)
+  talentDatabase: () => `${DJANGO_BASE}/api/audition-projects/talent-database/`,
+  talentProfile: (id: string) => `${DJANGO_BASE}/api/audition-projects/talent-database/?user=${id}`,
 };
 
 export const NEXT = {
