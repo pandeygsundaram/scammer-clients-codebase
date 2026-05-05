@@ -559,7 +559,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                             }}
                         />
 
-                        <aside className={`absolute right-0 top-16 bottom-0 w-[420px] bg-white rounded-l-2xl shadow-2xl z-50 transform transition-transform duration-300 flex flex-col ${importVisible ? 'translate-x-0' : 'translate-x-full'}`}>
+                        <aside className={`absolute right-0 top-16 bottom-0 w-full max-w-[420px] bg-white rounded-l-2xl shadow-2xl z-50 transform transition-transform duration-300 flex flex-col ${importVisible ? 'translate-x-0' : 'translate-x-full'}`}>
                             <div className="border-b">
                                 <div className="flex items-center gap-3 bg-blue-500 p-6 ">
                                     <img src="/s5.svg" alt="import" className="w-10 h-10" />
