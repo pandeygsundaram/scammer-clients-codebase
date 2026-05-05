@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Plus, Settings } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import type { BudgetView } from "./budgetTypes";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ const FILTER_ITEMS: { label: string; view: BudgetView }[] = [
 export default function BudgetSidebar() {
   const { lists, activeListId, currentView, setActiveList, setView, addList } =
     useBudgetStore();
+  const { selectedMovie } = useAuditionStore();
   const [listsOpen, setListsOpen] = useState(true);
   const [castOpen, setCastOpen] = useState(true);
   const [rentalOpen, setRentalOpen] = useState(true);
@@ -27,7 +29,7 @@ export default function BudgetSidebar() {
 
   async function handleCreate() {
     if (!newName.trim()) return;
-    const id = await addList(newName.trim());
+    const id = await addList(newName.trim(), selectedMovie?.id);
     setActiveList(id);
     setView("line-items");
     setNewName("");

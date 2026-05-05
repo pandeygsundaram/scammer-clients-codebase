@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, CalendarDays, BarChart2 } from "lucide-react";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
-import { useStripBoardStore, SAMPLE_SCENES } from "@/store/useStripBoardStore";
+import { useStripBoardStore } from "@/store/useStripBoardStore";
 import ImportBreakdownDialog from "./ImportBreakdownDialog";
 
 export default function StripBoardWelcome() {
@@ -13,7 +13,7 @@ export default function StripBoardWelcome() {
   const [showImport, setShowImport] = useState(false);
 
   function handleBlank() {
-    initBoard(SAMPLE_SCENES);
+    initBoard([]);
     router.push("/schedule/strip-board/dashboard");
   }
 
