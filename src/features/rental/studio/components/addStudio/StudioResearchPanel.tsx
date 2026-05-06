@@ -7,7 +7,8 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { categoryConfig, formSections } from "../../config/addStudio";
 import { CategoryKey } from "../../types/addStudio";
-import Modal from "../../../../../components/ui/Modal";
+import Modal from "@/components/ui/Modal";
+
 interface StudioResearchPanelProps {
   open: boolean;
   onClose: () => void;

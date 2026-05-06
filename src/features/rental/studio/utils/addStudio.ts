@@ -1,3 +1,4 @@
+import { useGetServicesField, useRentalCategories } from "../api/queries";
 import {
   baseService,
   equipmentByServiceConfig,
@@ -221,7 +222,7 @@ export const buildInitialServices = () => {
   return init;
 };
 
-export const buildFormData = (data: any): FormData => {
+export const buildFormData = (data: any, serviceFields: any): FormData => {
   const formData = new FormData();
 
   // 🟢 Basic Details
@@ -230,7 +231,6 @@ export const buildFormData = (data: any): FormData => {
   formData.append("rental_item[name]", data.name);
   formData.append("rental_item[description]", data.about);
   formData.append("rental_item[city]", data.location);
-
   formData.append("response_time", data.responseTime);
   formData.append("established_year", data.establishedYear);
 
@@ -260,8 +260,16 @@ export const buildFormData = (data: any): FormData => {
 
   Object.entries(data.services).forEach(([key, service]: any) => {
     if (!service.enabled) return;
+    const requiredService = serviceFields?.data?.results?.filter(
+      (item: any) => item?.code === key,
+    )?.[0];
+    const rateType = (type: string) =>
+      requiredService?.rate_type?.filter(
+        (rate: any) => rate?.unit === "hour",
+      )?.[0]?.id;
+    console.log(data?.services, serviceFields, requiredService, "s");
 
-    formData.append(`pricing[${pricingIndex}][service]`, key);
+    formData.append(`pricing[${pricingIndex}][service]`, requiredService?.id);
 
     // Full package
     if (service.fullPackagePrice) {
@@ -280,28 +288,28 @@ export const buildFormData = (data: any): FormData => {
 
     if (service.hourlyRate) {
       rateTypes.push({
-        rate_type: "hourly",
+        rate_type: rateType("hour"),
         price: service.hourlyRate,
       });
     }
 
     if (service.dayShiftRate) {
       rateTypes.push({
-        rate_type: "shift",
+        rate_type: rateType("day"),
         price: service.dayShiftRate,
       });
     }
 
     if (service.perMinuteRate) {
       rateTypes.push({
-        rate_type: "minute",
+        rate_type: rateType("minute"),
         price: service.perMinuteRate,
       });
     }
 
     if (service.perReelRate) {
       rateTypes.push({
-        rate_type: "reel",
+        rate_type: rateType("reel"),
         price: service.perReelRate,
       });
     }

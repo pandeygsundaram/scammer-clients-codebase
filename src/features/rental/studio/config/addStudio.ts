@@ -40,23 +40,23 @@ export const serviceConfig: Record<
 > = {
   Audio: [
     {
-      key: "voiceDialogue",
+      key: "voice_dialogue",
       label: "Voice & Dialogue Recording",
       description: "Dubbing, ADR, voiceover, and dialogue replacement",
     },
     {
-      key: "soundDesign",
+      key: "sound_design",
       label: "Sound Design",
       description: "Atmospheres, Foley, SFX creation, and audio layering",
     },
     {
-      key: "mixMastering",
+      key: "mix_mastering",
       label: "Mix & Mastering",
       description:
         "Stereo, surround & immersive audio mixing and final mastering",
     },
     {
-      key: "fullSuite",
+      key: "full_suite",
       label: "Full Suite",
       description: "End-to-end audio post-production with all services bundled",
     },
@@ -68,12 +68,12 @@ export const serviceConfig: Record<
       description: "Offline/online editing, assembly, and rough-cut services",
     },
     {
-      key: "diColourist",
+      key: "di_colourist",
       label: "DI & Color Grading",
       description: "Digital intermediate, color correction, and HDR grading",
     },
     {
-      key: "fullSuiteStudio",
+      key: "full_suite_video",
       label: "Full Suite Studio",
       description: "Complete post-production with editing, grading, and VFX",
     },
