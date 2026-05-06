@@ -1,15 +1,22 @@
 import {
   Building2,
+  Cpu,
   CreditCard,
+  FileText,
+  Film,
   Headphones,
   ImageIcon,
+  Info,
   Layers,
   LayoutDashboard,
   Mic2,
+  Monitor,
   MonitorPlay,
+  Music,
   Palette,
   Percent,
   Puzzle,
+  Radio,
   Scissors,
   ShieldCheck,
   Sliders,
@@ -18,6 +25,7 @@ import {
 } from "lucide-react";
 import {
   CategoryKey,
+  EquipmentContainer,
   FormTab,
   LayoutItem,
   PolicyItem,
@@ -70,23 +78,6 @@ export const serviceConfig: Record<
       description: "Complete post-production with editing, grading, and VFX",
     },
   ],
-  "VFX & CG": [
-    {
-      key: "compositing",
-      label: "Compositing",
-      description: "Multi-layer compositing, rotoscoping, and paint work",
-    },
-    {
-      key: "animation3d",
-      label: "3D Animation & Modeling",
-      description: "Character animation, environment modeling, and rigging",
-    },
-    {
-      key: "fullPipeline",
-      label: "Full Pipeline",
-      description: "End-to-end VFX production from pre-viz to final output",
-    },
-  ],
 };
 
 export const defaultLayouts: Record<StudioType, LayoutItem[]> = {
@@ -133,29 +124,6 @@ export const defaultLayouts: Record<StudioType, LayoutItem[]> = {
       name: "Green Screen Area",
       dimensions: "20' x 15'",
       specs: "Chroma Key Backdrop",
-      isEditing: false,
-    },
-  ],
-  "VFX & CG": [
-    {
-      id: "l1",
-      name: "Workstation Bay",
-      dimensions: "30' x 20'",
-      specs: "Climate Controlled",
-      isEditing: false,
-    },
-    {
-      id: "l2",
-      name: "Render Farm Room",
-      dimensions: "15' x 10'",
-      specs: "Server Racks, UPS Backup",
-      isEditing: false,
-    },
-    {
-      id: "l3",
-      name: "Mo-Cap Stage",
-      dimensions: "25' x 25'",
-      specs: "OptiTrack Camera Array",
       isEditing: false,
     },
   ],
@@ -214,32 +182,6 @@ export const defaultWorkstations: Record<StudioType, WorkstationItem[]> = {
       isEditing: false,
     },
   ],
-  "VFX & CG": [
-    {
-      id: "w1",
-      name: "System / GPU",
-      specs: "Dual Xeon — NVIDIA RTX 6000 Ada (×4)",
-      isEditing: false,
-    },
-    {
-      id: "w2",
-      name: "Monitors / Displays",
-      specs: "ASUS ProArt PA32UCG-K (HDR Reference)",
-      isEditing: false,
-    },
-    {
-      id: "w3",
-      name: "Software",
-      specs: "Nuke 15, Houdini 20, Maya 2024, ZBrush 2024",
-      isEditing: false,
-    },
-    {
-      id: "w4",
-      name: "Render Engine",
-      specs: "Arnold 7, V-Ray 6, Redshift 3.5",
-      isEditing: false,
-    },
-  ],
 };
 
 export const baseService = {
@@ -261,8 +203,6 @@ export const placeholderImages: Record<StudioType, string> = {
     "https://images.unsplash.com/photo-1769509068789-f242b5a6fc47?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaWonlMjBhdWRpbyUyMHJlY29yZGluZyUyMHN0dWRpb3xlbnwxfHx8fDE3NzA0OTkxNzJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
   Video:
     "https://images.unsplash.com/photo-1655195215472-c2d66f170e10?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmaWxtJTIwdmlkZW8lMjBwcm9kdWN0aW9uJTIwc3R1ZGlvfGVufDF8fHx8MTc3MDQ5OTE3Mnww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-  "VFX & CG":
-    "https://images.unsplash.com/photo-1760008486655-920728c9ae67?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzRCUyMHJlbmRlcmluZyUyMHZpc3VhbCUyMGVmZmVjdHMlMjB3b3Jrc3BhY2V8ZW58MXx8fHwxNzcwNDk5MTc2fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
 };
 
 export const initialStudios: Studio[] = [
@@ -307,27 +247,6 @@ export const initialStudios: Studio[] = [
     totalBookings: 15,
     nextBooking: "2023-10-20",
     lastMaintenance: "2023-09-25",
-  },
-  {
-    id: "STD-003",
-    name: "PixelForge Studio",
-    type: "VFX & CG",
-    status: "Available",
-    location: "Powai, Mumbai",
-    capacity: 25,
-    ratePerHour: "₹8,000",
-    rating: 4.7,
-    description:
-      "High-end VFX & CG workstation cluster with render farm, motion capture space, and Nuke/Houdini licenses.",
-    image:
-      "https://images.unsplash.com/photo-1760008486655-920728c9ae67?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHwzRCUyMHJlbmRlcmluZyUyMHZpc3VhbCUyMGVmZmVjdHMlMjB3b3Jrc3BhY2V8ZW58MXx8fHwxNzcwNDk5MTc2fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    amenities: ["Render Farm", "Mo-Cap Stage", "Nuke/Houdini"],
-    // Agency-specific fields
-    utilization: 60,
-    monthlyRevenue: "₹48,000",
-    totalBookings: 8,
-    nextBooking: "2023-10-10",
-    lastMaintenance: "2023-09-15",
   },
   {
     id: "STD-004",
@@ -475,16 +394,6 @@ export const integrationOptions: Record<StudioType, string[]> = {
     "Live Streaming",
     "Multi-Cam Editing",
     "4K Projector",
-  ],
-  "VFX & CG": [
-    "Nuke Compositing",
-    "Houdini FX",
-    "Maya/3DS Max",
-    "Unreal Engine",
-    "Arnold/V-Ray Render",
-    "Motion Capture",
-    "ZBrush Sculpting",
-    "Substance Painter",
   ],
 };
 
@@ -779,3 +688,968 @@ export const formSections = [
     tip: "Policies are shown to clients before booking. Clear policies reduce disputes.",
   },
 ];
+
+export const mapToStudioType: Record<string, StudioType> = {
+  audio_studio: "Audio",
+  video_studio: "Video",
+};
+
+export const equipmentByServiceConfig: Record<
+  StudioType,
+  Record<string, EquipmentContainer[]>
+> = {
+  Audio: {
+    "Voice & Dialogue": [
+      {
+        id: "vd-room",
+        title: "Room Acoustics",
+        subtitle: "Precision-tuned environment for critical listening",
+        icon: Building2,
+        specs: [
+          {
+            label: "Studio Layout",
+            defaultValue: "Double Booth (Control + Recording)",
+          },
+          { label: "Control Room", defaultValue: "20' × 15' — Diffused" },
+          {
+            label: "Dubbing Booth",
+            defaultValue: "12' × 10' — Floating Floor",
+          },
+          {
+            label: "Treatment",
+            defaultValue: "Broadband Bass Traps, Skyline Diffusers",
+          },
+          { label: "Noise Rating", defaultValue: "NC-15 (Silent Environment)" },
+        ],
+      },
+      {
+        id: "vd-ws",
+        title: "Workstation Specs",
+        subtitle: "High-performance hardware for audio production",
+        icon: Cpu,
+        specs: [
+          {
+            label: "System / OS",
+            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+          },
+          {
+            label: "PC & GPU Workstation",
+            defaultValue: "N/A (Mac-only Workflow)",
+          },
+          {
+            label: "Monitors / Displays",
+            defaultValue: "Apple Pro Display XDR (Reference)",
+          },
+          {
+            label: "Main Audio Monitors",
+            defaultValue: "Genelec 8351B (Main), Yamaha NS-10 (Nearfield)",
+          },
+        ],
+      },
+      {
+        id: "vd-daw",
+        title: "DAW & Software",
+        subtitle: "Digital audio workstation and plugin ecosystem",
+        icon: Music,
+        specs: [
+          { label: "Primary DAW", defaultValue: "Pro Tools Ultimate 2024" },
+          { label: "Secondary DAW", defaultValue: "Logic Pro X" },
+          {
+            label: "Plugins",
+            defaultValue: "iZotope RX, Waves, FabFilter, Soundtoys",
+          },
+        ],
+      },
+      {
+        id: "vd-mic",
+        title: "Microphones & Gear",
+        subtitle: "Recording chain from mic to converter",
+        icon: Mic2,
+        specs: [
+          {
+            label: "Microphones",
+            defaultValue: "Neumann U87, Sennheiser MKH 416",
+          },
+          { label: "Preamps", defaultValue: "Neve 1073, Avalon V5" },
+          { label: "Interface", defaultValue: "Avid MTRX II — 64 ch I/O" },
+          {
+            label: "Talkback",
+            defaultValue: "Built-in Talkback w/ Cue System",
+          },
+        ],
+      },
+      {
+        id: "vd-imp",
+        title: "Import & Deliverables",
+        subtitle: "Supported input/output formats and delivery pipeline",
+        icon: FileText,
+        specs: [
+          { label: "Input Formats", defaultValue: "WAV, AIFF, BWF, AAF, OMF" },
+          {
+            label: "Input Video",
+            defaultValue: "ProRes, H.264, DNxHR (reference video)",
+          },
+          {
+            label: "Deliverables",
+            defaultValue: "Broadcast WAV, Stems, Mix Prints",
+          },
+          { label: "Transfer", defaultValue: "Aspera, Signiant, MASV, FTP" },
+          {
+            label: "Archiving",
+            defaultValue: "LTO-9 Tape, Cloud Backup (AWS S3)",
+          },
+        ],
+      },
+      {
+        id: "vd-str",
+        title: "Storage & Media Infrastructure",
+        subtitle: "Networked storage, backup, and asset management",
+        icon: Info,
+        specs: [
+          { label: "Shared Storage", defaultValue: "Jellyfish Tower — 96 TB" },
+          {
+            label: "Networking",
+            defaultValue: "10 GbE Backbone, Dante Audio Network",
+          },
+          {
+            label: "Storage",
+            defaultValue: "NVMe SSD (Session), HDD RAID (Archive)",
+          },
+          {
+            label: "Asset Mgmt",
+            defaultValue: "Soundminer, AVID MediaCentral",
+          },
+          {
+            label: "Remote",
+            defaultValue: "Source-Connect Pro, SessionLink Pro",
+          },
+          {
+            label: "Local NAS/RAID",
+            defaultValue: "Synology RS3621xs+ (RAID 6)",
+          },
+          {
+            label: "Backup",
+            defaultValue: "Daily Incremental, Weekly Full Backup",
+          },
+        ],
+      },
+    ],
+    "Sound Design": [
+      {
+        id: "sd-room",
+        title: "Room Acoustics",
+        subtitle: "Multi-booth environment for sound design and foley",
+        icon: Building2,
+        specs: [
+          {
+            label: "Studio Layout",
+            defaultValue: "Multi-Booth (Control + Recording + Foley)",
+          },
+          {
+            label: "Control Room",
+            defaultValue: "22' ���� 16' — Diffused + Absorptive",
+          },
+          {
+            label: "Dubbing / Foley Booth",
+            defaultValue: "15' × 12' — Floating Floor, Variable Acoustics",
+          },
+          {
+            label: "Treatment",
+            defaultValue: "RPG Diffusers, Auralex Bass Traps, Fabric Panels",
+          },
+          {
+            label: "Noise Rating",
+            defaultValue: "NC-10 (Ultra-Silent Environment)",
+          },
+        ],
+      },
+      {
+        id: "sd-ws",
+        title: "Workstation Specs",
+        subtitle: "High-performance hardware for sound design",
+        icon: Cpu,
+        specs: [
+          {
+            label: "System / OS",
+            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+          },
+          {
+            label: "PC & GPU Workstation",
+            defaultValue: "Custom Threadripper — NVIDIA RTX 4090",
+          },
+          {
+            label: "Monitors / Displays",
+            defaultValue: "Apple Pro Display XDR, Dell U3223QE",
+          },
+          {
+            label: "Main Audio Monitors",
+            defaultValue: "Genelec 8351B (Main), Focal Solo6 (Nearfield)",
+          },
+        ],
+      },
+      {
+        id: "sd-daw",
+        title: "DAW & Software",
+        subtitle: "Digital audio workstation and plugin ecosystem",
+        icon: Music,
+        specs: [
+          { label: "Primary DAW", defaultValue: "Pro Tools Ultimate 2024" },
+          { label: "Secondary DAW", defaultValue: "Nuendo 13, Reaper" },
+          {
+            label: "Plugins",
+            defaultValue: "Krotos, Boom Library, Spitfire, iZotope",
+          },
+        ],
+      },
+      {
+        id: "sd-mic",
+        title: "Microphones & Gear",
+        subtitle: "Recording chain from mic to converter",
+        icon: Mic2,
+        specs: [
+          {
+            label: "Microphones",
+            defaultValue: "Sennheiser MKH 8040/8050, DPA 4006",
+          },
+          { label: "Preamps", defaultValue: "Grace Design m108, RME Micstasy" },
+          { label: "Interface", defaultValue: "RME MADIface XT — 128 ch I/O" },
+          {
+            label: "Talkback",
+            defaultValue: "Built-in Talkback w/ Cue System",
+          },
+        ],
+      },
+      {
+        id: "sd-fol",
+        title: "Foley Studio Specs",
+        subtitle: "Physical surfaces and props for foley recording",
+        icon: Radio,
+        specs: [
+          {
+            label: "Surfaces",
+            defaultValue: "Concrete, Gravel, Wood, Carpet, Metal Grate",
+          },
+          {
+            label: "Props",
+            defaultValue: "Extensive library — 500+ categorized items",
+          },
+          { label: "Pits", defaultValue: "Water Pit, Sand Pit, Dirt Pit" },
+        ],
+      },
+      {
+        id: "sd-imp",
+        title: "Import & Deliverables",
+        subtitle: "Supported input/output formats and delivery pipeline",
+        icon: FileText,
+        specs: [
+          { label: "Input Formats", defaultValue: "WAV, AIFF, BWF, AAF, OMF" },
+          {
+            label: "Input Video",
+            defaultValue: "ProRes, H.264, DNxHR (reference video)",
+          },
+          {
+            label: "Deliverables",
+            defaultValue: "SFX Stems, Foley Stems, Design Stems",
+          },
+          { label: "Transfer", defaultValue: "Aspera, Signiant, MASV, FTP" },
+          {
+            label: "Archiving",
+            defaultValue: "LTO-9 Tape, Cloud Backup (AWS S3)",
+          },
+        ],
+      },
+      {
+        id: "sd-lib",
+        title: "Sound Design & Libraries",
+        subtitle: "Sound libraries, synthesis tools, and field recording gear",
+        icon: Volume2,
+        specs: [
+          {
+            label: "Libraries",
+            defaultValue: "Boom, Krotos, Sonniss GDC, Pro Sound Effects",
+          },
+          {
+            label: "Synthesis",
+            defaultValue: "Serum, Massive X, Alchemy, Omnisphere",
+          },
+          {
+            label: "Field Gear",
+            defaultValue: "Sound Devices MixPre-6 II, Zoom F6",
+          },
+          { label: "Restoration", defaultValue: "iZotope RX 10, Cedar DNS" },
+        ],
+      },
+      {
+        id: "sd-str",
+        title: "Storage & Media Infrastructure",
+        subtitle: "Networked storage, backup, and asset management",
+        icon: Info,
+        specs: [
+          { label: "Shared Storage", defaultValue: "Jellyfish Tower — 120 TB" },
+          {
+            label: "Networking",
+            defaultValue: "10 GbE Backbone, Dante Audio Network",
+          },
+          {
+            label: "Storage",
+            defaultValue: "NVMe SSD (Session), HDD RAID (Archive)",
+          },
+          {
+            label: "Asset Mgmt",
+            defaultValue: "Soundminer HD Plus, Reaper SWS",
+          },
+          {
+            label: "Remote",
+            defaultValue: "Source-Connect Pro, SessionLink Pro",
+          },
+          {
+            label: "Local NAS/RAID",
+            defaultValue: "Synology RS3621xs+ (RAID 6)",
+          },
+          {
+            label: "Backup",
+            defaultValue: "Daily Incremental, Weekly Full Backup",
+          },
+        ],
+      },
+    ],
+    "Mix & Mastering": [
+      {
+        id: "mm-room",
+        title: "Room Acoustics",
+        subtitle: "Precision-tuned environment for mixing and mastering",
+        icon: Building2,
+        specs: [
+          {
+            label: "Studio Layout",
+            defaultValue: "Dedicated Mix Room + Mastering Suite",
+          },
+          {
+            label: "Control Room",
+            defaultValue: "28' × 20' — THX pm3 Certified",
+          },
+          {
+            label: "Treatment",
+            defaultValue: "Custom RPG Diffusers, Full-range Bass Traps",
+          },
+          {
+            label: "Noise Rating",
+            defaultValue: "NC-10 (Reference-Grade Silence)",
+          },
+        ],
+      },
+      {
+        id: "mm-suite",
+        title: "Mixing & Mastering Suite",
+        subtitle: "Console, surround formats, and processing chain",
+        icon: Sliders,
+        specs: [
+          {
+            label: "Console",
+            defaultValue: "Avid S6 M40 — 32 Fader (or Neve DFC Gemini)",
+          },
+          {
+            label: "Formats",
+            defaultValue: "Stereo, 5.1, 7.1, Dolby Atmos (7.1.4)",
+          },
+          {
+            label: "Processing",
+            defaultValue: "Bricasti M7, Lexicon 480L, TC Electronic 6000",
+          },
+          {
+            label: "Compliance",
+            defaultValue: "Netflix, Disney+, Amazon, Theatrical DCP",
+          },
+        ],
+      },
+      {
+        id: "mm-mws",
+        title: "Mix & Master Workstation",
+        subtitle: "Monitor chain and playback references",
+        icon: Monitor,
+        specs: [
+          {
+            label: "Projector",
+            defaultValue: "Sony VPL-VW995ES 4K HDR (or equivalent)",
+          },
+          { label: "Screen", defaultValue: 'Stewart Filmscreen — 120" (16:9)' },
+          {
+            label: "Main Monitors",
+            defaultValue: "ATC SCM45A (L/C/R), ATC SCM25A (Surrounds)",
+          },
+          { label: "Nearfield", defaultValue: "Focal Solo6 Be, Amphion One18" },
+          { label: "Subwoofer", defaultValue: "Genelec 7380A (×2)" },
+          {
+            label: "Headphones",
+            defaultValue: "Audeze LCD-X, Sennheiser HD 800 S",
+          },
+        ],
+      },
+      {
+        id: "mm-daw",
+        title: "DAW & Software",
+        subtitle: "Digital audio workstation and plugin ecosystem",
+        icon: Music,
+        specs: [
+          {
+            label: "Primary DAW",
+            defaultValue: "Pro Tools Ultimate 2024 (HDX)",
+          },
+          { label: "Secondary DAW", defaultValue: "Nuendo 13, Logic Pro X" },
+          {
+            label: "Plugins",
+            defaultValue: "FabFilter, Waves Mercury, iZotope, Sonnox",
+          },
+        ],
+      },
+      {
+        id: "mm-imp",
+        title: "Import & Deliverables",
+        subtitle: "Supported input/output formats and delivery pipeline",
+        icon: FileText,
+        specs: [
+          {
+            label: "Input Formats",
+            defaultValue: "WAV, AIFF, BWF, AAF, OMF, ADM BWF",
+          },
+          {
+            label: "Input Video",
+            defaultValue: "ProRes, DCP, IMF (reference + final)",
+          },
+          {
+            label: "Deliverables",
+            defaultValue: "Print Masters, M&E, Stems, QC Reports",
+          },
+          { label: "Transfer", defaultValue: "Aspera, Signiant, MASV, FTP" },
+          {
+            label: "Archiving",
+            defaultValue: "LTO-9 Tape, Cloud Backup (AWS S3)",
+          },
+        ],
+      },
+      {
+        id: "mm-str",
+        title: "Storage & Media Infrastructure",
+        subtitle: "Networked storage, backup, and asset management",
+        icon: Info,
+        specs: [
+          { label: "Shared Storage", defaultValue: "Avid NEXIS | E5 — 160 TB" },
+          { label: "Networking", defaultValue: "25 GbE Backbone, Dante/AES67" },
+          {
+            label: "Storage",
+            defaultValue: "NVMe SSD (Session), HDD RAID (Archive)",
+          },
+          {
+            label: "Asset Mgmt",
+            defaultValue: "AVID MediaCentral, Soundminer",
+          },
+          {
+            label: "Remote",
+            defaultValue: "Source-Connect Pro, Dolby Atmos Connect",
+          },
+          { label: "Local NAS/RAID", defaultValue: "QNAP TS-h3087XU (RAID 6)" },
+          {
+            label: "Backup",
+            defaultValue: "Real-time Replication + Daily Archive",
+          },
+        ],
+      },
+    ],
+    "Full Suite": [
+      {
+        id: "fs-room",
+        title: "Room Acoustics",
+        subtitle: "Complete facility with multiple specialized rooms",
+        icon: Building2,
+        specs: [
+          {
+            label: "Studio Layout",
+            defaultValue: "Multi-Room Complex (Recording + Foley + Mix)",
+          },
+          {
+            label: "Control Room",
+            defaultValue: "28' × 20' — THX pm3 Certified",
+          },
+          {
+            label: "Dubbing Booth",
+            defaultValue: "12' × 10' — Floating Floor",
+          },
+          {
+            label: "Mixing Room",
+            defaultValue: "24' × 18' — Dolby Atmos Certified",
+          },
+          {
+            label: "Treatment",
+            defaultValue: "Custom RPG, Auralex, Full-range Trapping",
+          },
+          {
+            label: "Noise Rating",
+            defaultValue: "NC-10 (Reference-Grade Silence)",
+          },
+        ],
+      },
+      {
+        id: "fs-ws",
+        title: "Workstation Specs",
+        subtitle: "High-performance hardware for all workflows",
+        icon: Cpu,
+        specs: [
+          {
+            label: "System / OS",
+            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+          },
+          {
+            label: "PC & GPU Workstation",
+            defaultValue: "Custom Threadripper — NVIDIA RTX 4090",
+          },
+          {
+            label: "Monitors / Displays",
+            defaultValue: "Apple Pro Display XDR, Sony BVM-HX310",
+          },
+          {
+            label: "Main Audio Monitors",
+            defaultValue: "ATC SCM45A (Main), Genelec 8351B (Nearfield)",
+          },
+        ],
+      },
+      {
+        id: "fs-mic",
+        title: "Microphones & Gear",
+        subtitle: "Complete recording chain for all services",
+        icon: Mic2,
+        specs: [
+          {
+            label: "Microphones",
+            defaultValue: "Neumann U87, Sennheiser MKH 8040, DPA 4006",
+          },
+          {
+            label: "Preamps",
+            defaultValue: "Neve 1073, Grace Design m108, Avalon V5",
+          },
+          {
+            label: "Interface",
+            defaultValue: "Avid MTRX II + RME MADIface XT",
+          },
+          {
+            label: "Talkback",
+            defaultValue: "Built-in Talkback w/ Multi-Room Cue",
+          },
+          {
+            label: "Recorder",
+            defaultValue: "Sound Devices Scorpio — 32 Track",
+          },
+        ],
+      },
+      {
+        id: "fs-daw",
+        title: "DAW & Software",
+        subtitle: "Digital audio workstation and plugin ecosystem",
+        icon: Music,
+        specs: [
+          {
+            label: "Primary DAW",
+            defaultValue: "Pro Tools Ultimate 2024 (HDX)",
+          },
+          {
+            label: "Secondary DAW",
+            defaultValue: "Nuendo 13, Logic Pro X, Reaper",
+          },
+          {
+            label: "Plugins",
+            defaultValue:
+              "Complete — iZotope, Waves, FabFilter, Krotos, Sonnox",
+          },
+        ],
+      },
+      {
+        id: "fs-fol",
+        title: "Foley Studio Specs",
+        subtitle: "Physical surfaces and props for foley recording",
+        icon: Radio,
+        specs: [
+          {
+            label: "Surfaces",
+            defaultValue: "Concrete, Gravel, Wood, Carpet, Metal Grate",
+          },
+          {
+            label: "Props",
+            defaultValue: "Extensive library — 500+ categorized items",
+          },
+          { label: "Pits", defaultValue: "Water Pit, Sand Pit, Dirt Pit" },
+        ],
+      },
+      {
+        id: "fs-lib",
+        title: "Sound Design & Libraries",
+        subtitle: "Sound libraries, synthesis tools, and field recording gear",
+        icon: Volume2,
+        specs: [
+          {
+            label: "Libraries",
+            defaultValue: "Boom, Krotos, Sonniss GDC, Pro Sound Effects",
+          },
+          {
+            label: "Synthesis",
+            defaultValue: "Serum, Massive X, Alchemy, Omnisphere",
+          },
+          {
+            label: "Field Gear",
+            defaultValue: "Sound Devices MixPre-6 II, Zoom F6",
+          },
+          { label: "Restoration", defaultValue: "iZotope RX 10, Cedar DNS" },
+        ],
+      },
+      {
+        id: "fs-mws",
+        title: "Mix & Master Workstation",
+        subtitle: "Monitor chain and playback references",
+        icon: Monitor,
+        specs: [
+          { label: "Projector", defaultValue: "Sony VPL-VW995ES 4K HDR" },
+          { label: "Screen", defaultValue: 'Stewart Filmscreen — 120" (16:9)' },
+          {
+            label: "Main Monitors",
+            defaultValue: "ATC SCM45A (L/C/R), ATC SCM25A (Surr)",
+          },
+          { label: "Nearfield", defaultValue: "Focal Solo6 Be, Amphion One18" },
+          { label: "Subwoofer", defaultValue: "Genelec 7380A (×2)" },
+          {
+            label: "Headphones",
+            defaultValue: "Audeze LCD-X, Sennheiser HD 800 S",
+          },
+        ],
+      },
+      {
+        id: "fs-suite",
+        title: "Mixing & Mastering Suite",
+        subtitle: "Console, surround formats, and processing chain",
+        icon: Sliders,
+        specs: [
+          { label: "Console", defaultValue: "Avid S6 M40 — 32 Fader" },
+          {
+            label: "Formats",
+            defaultValue: "Stereo, 5.1, 7.1, Dolby Atmos (7.1.4)",
+          },
+          {
+            label: "Processing",
+            defaultValue: "Bricasti M7, Lexicon 480L, TC 6000",
+          },
+          {
+            label: "Compliance",
+            defaultValue: "Netflix, Disney+, Amazon, Theatrical",
+          },
+        ],
+      },
+      {
+        id: "fs-imp",
+        title: "Import & Deliverables",
+        subtitle: "Supported input/output formats and delivery pipeline",
+        icon: FileText,
+        specs: [
+          {
+            label: "Input Formats",
+            defaultValue: "WAV, AIFF, BWF, AAF, OMF, ADM BWF",
+          },
+          {
+            label: "Input Video",
+            defaultValue: "ProRes, DCP, IMF, H.264, DNxHR",
+          },
+          {
+            label: "Deliverables",
+            defaultValue: "Print Masters, M&E, Stems, QC, SFX Stems",
+          },
+          { label: "Transfer", defaultValue: "Aspera, Signiant, MASV, FTP" },
+          {
+            label: "Archiving",
+            defaultValue: "LTO-9 Tape, Cloud Backup (AWS S3)",
+          },
+        ],
+      },
+      {
+        id: "fs-str",
+        title: "Storage & Media Infrastructure",
+        subtitle: "Enterprise-grade networked storage and backup",
+        icon: Info,
+        specs: [
+          { label: "Shared Storage", defaultValue: "Avid NEXIS | E5 — 200 TB" },
+          { label: "Networking", defaultValue: "25 GbE Backbone, Dante/AES67" },
+          {
+            label: "Storage",
+            defaultValue: "NVMe SSD (Session), HDD RAID (Archive)",
+          },
+          {
+            label: "Asset Mgmt",
+            defaultValue: "AVID MediaCentral, Soundminer HD Plus",
+          },
+          {
+            label: "Remote",
+            defaultValue: "Source-Connect Pro, Dolby Atmos Connect",
+          },
+          { label: "Local NAS/RAID", defaultValue: "QNAP TS-h3087XU (RAID 6)" },
+          {
+            label: "Backup",
+            defaultValue: "Real-time Replication + Daily Archive",
+          },
+        ],
+      },
+    ],
+  },
+  Video: {
+    Editing: [
+      {
+        id: "ed-suite",
+        title: "Suite Layout",
+        subtitle: "Editing room specifications",
+        icon: Building2,
+        specs: [
+          { label: "Edit Suite", defaultValue: "20' × 15' — Sound-isolated" },
+          {
+            label: "Client Area",
+            defaultValue: "Comfort seating for 4 clients",
+          },
+          {
+            label: "Treatment",
+            defaultValue: "Acoustic panels, dimmed lighting",
+          },
+        ],
+      },
+      {
+        id: "ed-ws",
+        title: "Workstation Specs",
+        subtitle: "Hardware for editing workflow",
+        icon: Cpu,
+        specs: [
+          {
+            label: "System / OS",
+            defaultValue: "Mac Studio M2 Max — macOS Sonoma",
+          },
+          {
+            label: "Monitors / Displays",
+            defaultValue: "Apple Pro Display XDR (Reference)",
+          },
+          { label: "I/O", defaultValue: "Blackmagic DeckLink 8K Pro" },
+        ],
+      },
+      {
+        id: "ed-nle",
+        title: "NLE & Software",
+        subtitle: "Non-linear editing tools",
+        icon: Film,
+        specs: [
+          { label: "Primary NLE", defaultValue: "DaVinci Resolve Studio 19" },
+          { label: "Secondary NLE", defaultValue: "Adobe Premiere Pro 2024" },
+          {
+            label: "Plugins",
+            defaultValue: "Boris FX, Red Giant, FilmConvert",
+          },
+        ],
+      },
+      {
+        id: "ed-imp",
+        title: "Import & Deliverables",
+        subtitle: "Supported formats and delivery",
+        icon: FileText,
+        specs: [
+          {
+            label: "Input Formats",
+            defaultValue: "ProRes, DNxHR, RAW, R3D, BRAW",
+          },
+          { label: "Deliverables", defaultValue: "DCP, ProRes, H.265, IMF" },
+          { label: "Transfer", defaultValue: "Aspera, Frame.io, MASV" },
+        ],
+      },
+      {
+        id: "ed-str",
+        title: "Storage & Infrastructure",
+        subtitle: "Shared storage and networking",
+        icon: Info,
+        specs: [
+          { label: "Shared Storage", defaultValue: "Jellyfish Tower — 96 TB" },
+          { label: "Networking", defaultValue: "10 GbE Backbone" },
+          { label: "Backup", defaultValue: "Daily Incremental, LTO-9 Archive" },
+        ],
+      },
+    ],
+    "DI Colourist": [
+      {
+        id: "di-suite",
+        title: "Grading Suite",
+        subtitle: "Color-critical environment",
+        icon: Building2,
+        specs: [
+          {
+            label: "Suite Layout",
+            defaultValue: "22' × 16' — D65 Neutral Grey Walls",
+          },
+          {
+            label: "Ambient Lighting",
+            defaultValue: "Bias Lighting 6500K, Blackout Capable",
+          },
+          {
+            label: "Client Area",
+            defaultValue: "Comfort seating, calibrated client monitor",
+          },
+        ],
+      },
+      {
+        id: "di-ws",
+        title: "Grading Workstation",
+        subtitle: "Color-critical hardware chain",
+        icon: Cpu,
+        specs: [
+          {
+            label: "System / GPU",
+            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+          },
+          {
+            label: "Reference Monitor",
+            defaultValue: "Sony BVM-HX310 (4K HDR Reference)",
+          },
+          {
+            label: "Grading Panel",
+            defaultValue: "DaVinci Resolve Advanced Panel",
+          },
+          {
+            label: "I/O",
+            defaultValue: "Blackmagic DeckLink 8K Pro, AJA Corvid Ultra",
+          },
+        ],
+      },
+      {
+        id: "di-sw",
+        title: "Color & DI Software",
+        subtitle: "Grading and finishing tools",
+        icon: Palette,
+        specs: [
+          { label: "Primary", defaultValue: "DaVinci Resolve Studio 19" },
+          { label: "Secondary", defaultValue: "Baselight, Mistika" },
+          {
+            label: "Color Space",
+            defaultValue: "ACES 1.3, DCI-P3, Rec.2020, Rec.709",
+          },
+        ],
+      },
+      {
+        id: "di-imp",
+        title: "Import & Deliverables",
+        subtitle: "Supported formats and delivery",
+        icon: FileText,
+        specs: [
+          {
+            label: "Input Formats",
+            defaultValue: "RAW, R3D, ARRIRAW, ProRes, BRAW",
+          },
+          {
+            label: "Deliverables",
+            defaultValue: "DCP, HDR10+, Dolby Vision, IMF",
+          },
+          { label: "Transfer", defaultValue: "Aspera, Frame.io, MASV" },
+        ],
+      },
+      {
+        id: "di-str",
+        title: "Storage & Infrastructure",
+        subtitle: "High-bandwidth storage for 4K/8K",
+        icon: Info,
+        specs: [
+          { label: "Shared Storage", defaultValue: "Avid NEXIS | E5 — 120 TB" },
+          { label: "Networking", defaultValue: "25 GbE Backbone" },
+          { label: "Backup", defaultValue: "Real-time Replication, LTO-9" },
+        ],
+      },
+    ],
+    "Full Suite Studio": [
+      {
+        id: "fv-suite",
+        title: "Facility Layout",
+        subtitle: "Complete post-production facility",
+        icon: Building2,
+        specs: [
+          { label: "Edit Suite", defaultValue: "20' × 15' — Sound-isolated" },
+          {
+            label: "Grading Suite",
+            defaultValue: "22' × 16' ��� D65 Neutral Grey",
+          },
+          {
+            label: "Review Theater",
+            defaultValue: "30' × 20' — 7.1 Surround, 4K Projection",
+          },
+        ],
+      },
+      {
+        id: "fv-ws",
+        title: "Workstation Specs",
+        subtitle: "Hardware for all workflows",
+        icon: Cpu,
+        specs: [
+          {
+            label: "Edit System",
+            defaultValue: "Mac Studio M2 Max — macOS Sonoma",
+          },
+          {
+            label: "Color System",
+            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+          },
+          {
+            label: "Reference Monitor",
+            defaultValue: "Sony BVM-HX310, Apple Pro Display XDR",
+          },
+          {
+            label: "Grading Panel",
+            defaultValue: "DaVinci Resolve Advanced Panel",
+          },
+        ],
+      },
+      {
+        id: "fv-nle",
+        title: "NLE & Software",
+        subtitle: "Complete software ecosystem",
+        icon: Film,
+        specs: [
+          { label: "Primary NLE", defaultValue: "DaVinci Resolve Studio 19" },
+          { label: "Secondary NLE", defaultValue: "Adobe Premiere Pro 2024" },
+          { label: "Color", defaultValue: "DaVinci Resolve, Baselight" },
+          { label: "VFX", defaultValue: "Fusion, After Effects, Nuke" },
+        ],
+      },
+      {
+        id: "fv-imp",
+        title: "Import & Deliverables",
+        subtitle: "Complete format support",
+        icon: FileText,
+        specs: [
+          {
+            label: "Input Formats",
+            defaultValue: "RAW, R3D, ARRIRAW, ProRes, BRAW, DNxHR",
+          },
+          {
+            label: "Deliverables",
+            defaultValue: "DCP, HDR10+, Dolby Vision, IMF, ProRes",
+          },
+          {
+            label: "Transfer",
+            defaultValue: "Aspera, Frame.io, MASV, Signiant",
+          },
+        ],
+      },
+      {
+        id: "fv-str",
+        title: "Storage & Infrastructure",
+        subtitle: "Enterprise-grade storage",
+        icon: Info,
+        specs: [
+          { label: "Shared Storage", defaultValue: "Avid NEXIS | E5 — 200 TB" },
+          { label: "Networking", defaultValue: "25 GbE Backbone" },
+          {
+            label: "Backup",
+            defaultValue: "Real-time Replication, LTO-9, Cloud",
+          },
+        ],
+      },
+    ],
+  },
+};
+export const typeIcons: Record<StudioType, typeof Mic2> = {
+  Audio: Mic2,
+  Video: Video,
+};
