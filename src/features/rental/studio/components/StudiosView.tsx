@@ -3,6 +3,8 @@
 import { useState } from "react";
 import {
   useDeleteStudio,
+  useGetServicesField,
+  useRentalCategories,
   useStudiosListAgency,
   useUpdateStudio,
 } from "../api/queries";
@@ -34,9 +36,16 @@ export const StudiosView = ({
   setResearchOpen,
   viewMode,
 }: StudiosViewProps) => {
-  const { data: studiosList, isLoading, isError } = useStudiosListAgency();
+  const [studioType, setStudioType] = useState<StudioType>("Audio");
+  const { data: studiosList } = useStudiosListAgency();
   const { mutate: deleteStudioById, isPending } = useDeleteStudio();
   const { mutate } = useUpdateStudio();
+  const { data, isLoading, error } = useRentalCategories("studio");
+  const { data: serviceFields } = useGetServicesField(
+    data?.data?.results?.filter((item: any) =>
+      item?.name?.includes(studioType),
+    )?.[0]?.code,
+  );
 
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("all");
@@ -46,7 +55,7 @@ export const StudiosView = ({
   // Handle save from the Add Studio panel
   const handlePanelSave = async (data: any) => {
     try {
-      await addStudio(buildFormData(data));
+      await addStudio(buildFormData(data, serviceFields));
     } catch (error) {
       console.error(error);
     }
@@ -90,6 +99,8 @@ export const StudiosView = ({
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
         onSave={handlePanelSave}
+        studioType={studioType}
+        setStudioType={setStudioType}
       />
       <StudioResearchPanel
         open={researchOpen}

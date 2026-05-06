@@ -2,7 +2,6 @@
 
 import { FilterAndViewToggle } from "@/features/rental/studio/components/FilterAndViewToggle";
 import { InventoryHeaderCard } from "@/features/rental/studio/components/InventoryHeaderCard";
-import { RentalLayout } from "@/components/layout/agency/rental/RentalLayout";
 import { useState } from "react";
 import { StudiosView } from "@/features/rental/studio/components/StudiosView";
 import { filterTabsStudio } from "@/features/rental/studio/config/rental";
