@@ -168,7 +168,8 @@ export const RateInputs = ({
                   return (
                     <Button
                       key={h}
-                      type="button"
+                      // type="button"
+                      variant="outline"
                       onClick={() =>
                         updateService(svc.key, "dayShiftDuration", h)
                       }
@@ -176,7 +177,7 @@ export const RateInputs = ({
                         "h-8 min-w-[60px] px-3 rounded-[8px] text-[13px] border transition-all duration-150",
                         isSelected
                           ? "border-[#007FFF] text-[#007FFF] bg-blue-50/50"
-                          : "border-zinc-200 text-zinc-500 bg-white hover:border-zinc-300 hover:text-zinc-700",
+                          : "border-zinc-200 text-zinc-500 bg-white hover:border-zinc-300 !hover:text-zinc-700",
                       )}
                     >
                       {h}hrs
@@ -210,7 +211,7 @@ export const RateInputs = ({
                         />
                       </div>
                       <Button
-                        type="button"
+                        variant="outline"
                         onClick={() =>
                           updateService(svc.key, "dayShiftDuration", "8")
                         }
@@ -223,7 +224,7 @@ export const RateInputs = ({
                 }
                 return (
                   <Button
-                    type="button"
+                    variant={"outline"}
                     onClick={() =>
                       updateService(svc.key, "dayShiftDuration", "")
                     }

@@ -14,6 +14,7 @@ import { buildServiceConfig } from "../../utils/addStudio";
 import { defaultLayouts, defaultWorkstations } from "../../config/addStudio";
 import { Check, Layers, Mic2, Monitor, Video } from "lucide-react";
 import SectionHeader from "../SectionHeader";
+import { useGetServicesField } from "../../api/queries";
 
 type TypeCardsProps = {
   studioType: StudioType;
@@ -49,7 +50,6 @@ export const TypeCards = ({
   const typeIcons: Record<StudioType, typeof Mic2> = {
     Audio: Mic2,
     Video: Video,
-    "VFX & CG": Monitor,
   };
 
   const handleTypeChange = (type: StudioType) => {
@@ -159,11 +159,9 @@ export const TypeCards = ({
                         )}
                       </div>
                       <p className="font-medium truncate text-[12px] text-zinc-500">
-                        {type === "Audio"
+                        {type?.includes("Audio")
                           ? "Recording & Mix"
-                          : type === "Video"
-                            ? "Production & Post"
-                            : "Effects & CG"}
+                          : "Production & Post"}
                       </p>
                     </div>
                   </button>

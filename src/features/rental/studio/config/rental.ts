@@ -16,6 +16,7 @@ import {
   Boxes,
   Mic2,
 } from "lucide-react";
+import { StudioStatus, StudioType } from "../types/addStudio";
 
 export const navGroups = [
   {
@@ -165,3 +166,41 @@ export const filterTabsStudio = [
     icon: Video,
   },
 ];
+
+export const typeConfig: Record<
+  StudioType,
+  { icon: typeof Mic2; color: string; bg: string; border: string }
+> = {
+  Audio: {
+    icon: Mic2,
+    color: "text-violet-600",
+    bg: "bg-violet-50",
+    border: "border-violet-200/60",
+  },
+  Video: {
+    icon: Video,
+    color: "text-sky-600",
+    bg: "bg-sky-50",
+    border: "border-sky-200/60",
+  },
+};
+
+export const statusConfig: Record<
+  StudioStatus,
+  { className: string; dot: string }
+> = {
+  Available: {
+    className:
+      "bg-emerald-50 text-emerald-700 border-emerald-200/60 hover:bg-emerald-50",
+    dot: "bg-emerald-500",
+  },
+  Booked: {
+    className: "bg-sky-50 text-sky-700 border-sky-200/60 hover:bg-sky-50",
+    dot: "bg-sky-500",
+  },
+  Maintenance: {
+    className:
+      "bg-amber-50 text-amber-700 border-amber-200/60 hover:bg-amber-50",
+    dot: "bg-amber-500",
+  },
+};

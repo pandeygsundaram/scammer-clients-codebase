@@ -1,17 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { useStudiosListAgency } from "../api/queries";
+import {
+  useDeleteStudio,
+  useStudiosListAgency,
+  useUpdateStudio,
+} from "../api/queries";
 import { initialStudios, placeholderImages } from "../config/addStudio";
 import { Studio, StudioType } from "../types/addStudio";
 import { AddStudioPanel } from "./addStudio/AddStudioPanel";
 import { StudioResearchPanel } from "./addStudio/StudioResearchPanel";
+import { addStudio } from "../api";
+import { StudioGridCard } from "./StudioGridCard";
+import { Card, CardContent } from "@/components/ui/card";
+import { Plus, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { buildFormData } from "../utils/addStudio";
+import { useQueryClient } from "@tanstack/react-query";
+import { StudioListRow } from "./StudioListCard";
 
 interface StudiosViewProps {
   panelOpen: boolean;
   setPanelOpen: (open: boolean) => void;
   researchOpen: boolean;
   setResearchOpen: (open: boolean) => void;
+  viewMode: "grid" | "list";
 }
 
 export const StudiosView = ({
@@ -19,40 +32,57 @@ export const StudiosView = ({
   setPanelOpen,
   researchOpen,
   setResearchOpen,
+  viewMode,
 }: StudiosViewProps) => {
-  const [studios, setStudios] = useState<Studio[]>(initialStudios);
-  const { data, isLoading, isError } = useStudiosListAgency();
+  const { data: studiosList, isLoading, isError } = useStudiosListAgency();
+  const { mutate: deleteStudioById, isPending } = useDeleteStudio();
+  const { mutate } = useUpdateStudio();
 
-  const handlePanelSave = (data: any) => {
-    const studio: Studio = {
-      id: `STD-${String(studios.length + 1).padStart(3, "0")}`,
-      name: data.name || "Untitled Studio",
-      type: data.studioType || "Audio",
-      status: "Available",
-      location: data.location || "Mumbai",
-      capacity: 20,
-      ratePerHour: data.services
-        ? `₹${Object.values(data.services as Record<string, any>).find((s: any) => s.enabled)?.hourlyRate || "0"}`
-        : "₹0",
-      rating: 4.5,
-      description: data.about || "New studio added to inventory.",
-      image:
-        placeholderImages[data.studioType as StudioType] ||
-        placeholderImages.Audio,
-      amenities: data.features || ["Standard Setup"],
-      utilization: 0,
-      monthlyRevenue: "₹0",
-      totalBookings: 0,
-      nextBooking: null,
-      lastMaintenance: new Date().toISOString().split("T")[0],
-      gst: data?.gst,
-    };
-    setStudios((prev) => [studio, ...prev]);
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  // const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  // Handle save from the Add Studio panel
+  const handlePanelSave = async (data: any) => {
+    try {
+      await addStudio(buildFormData(data));
+    } catch (error) {
+      console.error(error);
+    }
     setPanelOpen(false);
   };
 
   // if (isLoading) return <div>Loading...</div>;
   // if (isError) return <div>Error loading studios</div>;
+
+  const filteredStudios = studiosList?.data?.results.filter((s: any) => {
+    const matchesTab = activeTab === "all" || s.type === activeTab;
+    const matchesSearch =
+      searchQuery === "" ||
+      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.description.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesTab && matchesSearch;
+  });
+
+  const handleDeleteStudio = (id: string) => {
+    deleteStudioById(id);
+    queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
+  };
+
+  const handleArchiveStudio = (id: string) => {
+    const formData = new FormData();
+    formData.append("rental_item[is_archived]", "true");
+    mutate({ id, body: formData });
+  };
+
+  const handleChangeStatus = (id: string, status: string) => {
+    console.log(status);
+    const formData = new FormData();
+    formData.append("rental_item[status]", status);
+    mutate({ id, body: formData });
+  };
 
   return (
     <div>
@@ -65,6 +95,66 @@ export const StudiosView = ({
         open={researchOpen}
         onClose={() => setResearchOpen(false)}
       />
+      {filteredStudios?.length === 0 ? (
+        <Card className="rounded-xl border-zinc-200/80">
+          <CardContent className="py-16 flex flex-col items-center justify-center text-center">
+            <div className="h-12 w-12 rounded-full bg-zinc-100 flex items-center justify-center mb-3">
+              <Search className="h-5 w-5 text-zinc-400" />
+            </div>
+            <h3 className="text-[15px] font-semibold text-zinc-700">
+              No studios found
+            </h3>
+            <p className="text-[13px] text-zinc-400 mt-1">
+              Try adjusting your search or filter, or add a new studio.
+            </p>
+            <Button
+              size="sm"
+              className="mt-4 gap-1.5 text-[12px] bg-[#007FFF] hover:bg-[#0066CC]"
+              onClick={() => setPanelOpen(true)}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Studio
+            </Button>
+          </CardContent>
+        </Card>
+      ) : viewMode === "grid" ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 justify-items-center [&>*]:w-full [&>*]:max-w-[300px]">
+          {filteredStudios?.map((studio: any) => (
+            <div key={studio.id}>
+              {!studio?.rental_item?.is_archived && (
+                <div key={studio?.id}>
+                  {!studio?.rental_item?.is_archived && (
+                    <StudioGridCard
+                      studio={studio}
+                      onDelete={handleDeleteStudio}
+                      onArchive={handleArchiveStudio}
+                      onStatusChange={handleChangeStatus}
+                      // onViewBookings={handleViewBookings}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filteredStudios.map((studio: any) => (
+            <div key={studio?.id}>
+              {!studio?.rental_item?.is_archived && (
+                <StudioListRow
+                  key={studio.id}
+                  studio={studio}
+                  onDelete={handleDeleteStudio}
+                  onArchive={handleArchiveStudio}
+                  onStatusChange={handleChangeStatus}
+                  // onViewBookings={handleViewBookings}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

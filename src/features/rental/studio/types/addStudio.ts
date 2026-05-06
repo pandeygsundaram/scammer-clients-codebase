@@ -13,7 +13,7 @@ import {
   Wand2,
 } from "lucide-react";
 
-export type StudioType = "Audio" | "Video" | "VFX & CG";
+export type StudioType = "Audio" | "Video";
 
 export interface ServicePricing {
   enabled: boolean;
@@ -167,32 +167,6 @@ export const subtypeDetailConfig: Record<
       icon: MonitorPlay,
     },
   ],
-  "VFX & CG": [
-    {
-      value: "Compositing",
-      label: "Compositing",
-      description: "Multi-layer, Rotoscoping",
-      icon: Aperture,
-    },
-    {
-      value: "3D Animation",
-      label: "3D Animation",
-      description: "Modeling, Rigging, Anim",
-      icon: Box,
-    },
-    {
-      value: "Motion Capture",
-      label: "Motion Capture",
-      description: "Performance Capture",
-      icon: Cpu,
-    },
-    {
-      value: "Full Pipeline",
-      label: "Full Pipeline",
-      description: "End-to-end VFX",
-      icon: Wand2,
-    },
-  ],
 };
 
 export interface Studio {
@@ -213,7 +187,7 @@ export interface Studio {
   totalBookings: number;
   nextBooking: string | null; // date string or null
   lastMaintenance: string; // date string
-  gst: any;
+  gst?: any;
 }
 
 export type StudioStatus = "Available" | "Booked" | "Maintenance";
@@ -315,4 +289,17 @@ export interface DeliverableItem {
   description: string;
   price: string;
   isEditing: boolean;
+}
+
+export interface EquipmentContainer {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: typeof Mic2;
+  specs: EquipmentSpec[];
+}
+
+export interface EquipmentSpec {
+  label: string;
+  defaultValue: string;
 }

@@ -17,6 +17,7 @@ import { Calendar, Check, Plus, Trash2, Upload, X } from "lucide-react";
 import { integrationOptions, suggestions } from "../../config/addStudio";
 import { Dispatch } from "react";
 import { GalleryPhoto, StudioForm, StudioType } from "../../types/addStudio";
+import { useGetCities } from "../../api/queries";
 
 interface BasicInfoProps {
   currentTab: string;
@@ -47,6 +48,8 @@ export const BasicInfo = ({
   studioType,
   setSelectedIntegrations,
 }: BasicInfoProps) => {
+  const { data: cities, isLoading, error } = useGetCities();
+
   const toggleIntegration = (val: string) => {
     setSelectedIntegrations((prev) =>
       prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val],
@@ -74,6 +77,8 @@ export const BasicInfo = ({
     setPhotos((prev) => [...prev, ...newPhotos]);
   };
 
+  console.log(form?.location);
+
   return (
     <>
       {currentTab === "details" && (
@@ -96,14 +101,27 @@ export const BasicInfo = ({
                   <Label className="text-[14px]">
                     City <span className="text-red-400">*</span>
                   </Label>
-                  <Input
-                    placeholder="e.g. Mumbai"
+                  <Select
                     value={form?.location}
-                    onChange={(e) =>
-                      setForm({ ...form, location: e.target.value })
+                    onValueChange={(value) =>
+                      setForm({ ...form, location: value })
                     }
-                    className="h-9 text-[13px] focus-visible:ring-[#007FFF]"
-                  />
+                  >
+                    <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
+                      <SelectValue placeholder="Select city" />
+                    </SelectTrigger>
+                    <SelectContent className="z-[200]">
+                      {cities?.data?.results?.map(
+                        (item: { id: string; name: string }) => {
+                          return (
+                            <SelectItem key={item?.id} value={item?.id}>
+                              {item?.name}
+                            </SelectItem>
+                          );
+                        },
+                      )}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-[14px]">
