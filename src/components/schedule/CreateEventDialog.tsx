@@ -5,7 +5,7 @@ import { X, Trash2, Copy, CheckCircle, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
-import { PHASES, PHASE_CATEGORIES } from "./scheduleConstants";
+import { PHASES, PHASE_CATEGORIES } from "./scheduleConstants"; // PHASE_CATEGORIES kept as fallback for empty phases
 import type { ScheduleEvent, EventStatus, PhaseKey, ScheduleTask, ApiPhase } from "./scheduleTypes";
 import { v4 as uuid } from "uuid";
 import { format } from "date-fns";
@@ -29,10 +29,13 @@ const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-30
 const today = format(new Date(), "yyyy-MM-dd");
 
 export default function CreateEventDialog({ open, onClose, onSave, onDelete, initial, timelineName, phases = [] }: Props) {
+  const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
+  const defaultCategory = initial?.category ?? phases[0]?.categories[0]?.name ?? PHASE_CATEGORIES["Development"]?.[0] ?? "";
+
   const [name, setName] = useState(initial?.name ?? "");
   const [status, setStatus] = useState<EventStatus>(initial?.status ?? "In Progress");
-  const [phase, setPhase] = useState<PhaseKey>(initial?.phase ?? "Development");
-  const [category, setCategory] = useState(initial?.category ?? PHASE_CATEGORIES["Development"][0]);
+  const [phase, setPhase] = useState<PhaseKey>(defaultPhase);
+  const [category, setCategory] = useState(defaultCategory);
   const [startDate, setStartDate] = useState(initial?.startDate ?? today);
   const [endDate, setEndDate] = useState(initial?.endDate ?? today);
   const [tasks, setTasks] = useState<ScheduleTask[]>(initial?.tasks ?? []);
