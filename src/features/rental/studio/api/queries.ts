@@ -7,6 +7,7 @@ import {
   deleteStudio,
   getServicesField,
   updateStudio,
+  getViewBookings,
 } from ".";
 
 export const useStudiosListAgency = () => {
@@ -78,5 +79,12 @@ export const useUpdateStudio = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
     },
+  });
+};
+
+export const useViewBookings = () => {
+  return useQuery({
+    queryKey: ["view-bookings"],
+    queryFn: getViewBookings,
   });
 };

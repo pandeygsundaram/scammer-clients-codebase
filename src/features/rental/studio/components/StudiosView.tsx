@@ -7,8 +7,8 @@ import {
   useRentalCategories,
   useStudiosListAgency,
   useUpdateStudio,
+  useViewBookings,
 } from "../api/queries";
-import { initialStudios, placeholderImages } from "../config/addStudio";
 import { Studio, StudioType } from "../types/addStudio";
 import { AddStudioPanel } from "./addStudio/AddStudioPanel";
 import { StudioResearchPanel } from "./addStudio/StudioResearchPanel";
@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { buildFormData } from "../utils/addStudio";
 import { useQueryClient } from "@tanstack/react-query";
 import { StudioListRow } from "./StudioListCard";
+import { StudioBookingsPanel } from "./StudioBookingsPanel";
 
 interface StudiosViewProps {
   panelOpen: boolean;
@@ -37,7 +38,11 @@ export const StudiosView = ({
   viewMode,
 }: StudiosViewProps) => {
   const [studioType, setStudioType] = useState<StudioType>("Audio");
+  const [bookingsPanelStudio, setBookingsPanelStudio] = useState<Studio | null>(
+    null,
+  );
   const { data: studiosList } = useStudiosListAgency();
+
   const { mutate: deleteStudioById, isPending } = useDeleteStudio();
   const { mutate } = useUpdateStudio();
   const { data, isLoading, error } = useRentalCategories("studio");
@@ -87,7 +92,6 @@ export const StudiosView = ({
   };
 
   const handleChangeStatus = (id: string, status: string) => {
-    console.log(status);
     const formData = new FormData();
     formData.append("rental_item[status]", status);
     mutate({ id, body: formData });
@@ -106,6 +110,12 @@ export const StudiosView = ({
         open={researchOpen}
         onClose={() => setResearchOpen(false)}
       />
+      <StudioBookingsPanel
+        open={bookingsPanelStudio ? true : false}
+        onClose={() => setBookingsPanelStudio(null)}
+        studio={bookingsPanelStudio}
+      />
+
       {filteredStudios?.length === 0 ? (
         <Card className="rounded-xl border-zinc-200/80">
           <CardContent className="py-16 flex flex-col items-center justify-center text-center">
@@ -140,7 +150,7 @@ export const StudiosView = ({
                       onDelete={handleDeleteStudio}
                       onArchive={handleArchiveStudio}
                       onStatusChange={handleChangeStatus}
-                      // onViewBookings={handleViewBookings}
+                      onViewBookings={setBookingsPanelStudio}
                     />
                   )}
                 </div>
@@ -159,7 +169,7 @@ export const StudiosView = ({
                   onDelete={handleDeleteStudio}
                   onArchive={handleArchiveStudio}
                   onStatusChange={handleChangeStatus}
-                  // onViewBookings={handleViewBookings}
+                  onViewBookings={setBookingsPanelStudio}
                 />
               )}
             </div>
