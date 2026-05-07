@@ -135,32 +135,34 @@ export const useScheduleStore = create<ScheduleStore>()(
   // ── Timelines ─────────────────────────────────────────────────────────────
 
   async fetchTimelines(movieId) {
-    // If already loaded for this movie, skip (avoids refetch on re-mount)
-    if (get().currentMovieId === movieId && get().timelines.length > 0) return;
-
     set({ loading: true, error: null, currentMovieId: movieId });
     try {
-      const res: any = await apiClient.get(DJANGO_SCHEDULE.timelines(), {
-        params: { movie: movieId },
-      });
-      // API wraps all responses: { status_code, status, message, data: [...] or { results: [...] } }
-      const payload = res?.data;
-      const data: any[] = Array.isArray(payload)
-        ? payload
-        : Array.isArray(payload?.results)
-          ? payload.results
-          : [];
-      const colors = TIMELINE_COLORS;
-      const timelines: ScheduleTimeline[] = data.map((t: any, i: number) => ({
+      let page = 1;
+      let allData: any[] = [];
+      while (true) {
+        const res: any = await apiClient.get(DJANGO_SCHEDULE.timelines(), {
+          params: { movie: movieId, page },
+        });
+        const payload = res?.data;
+        const results: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.results)
+            ? payload.results
+            : [];
+        allData = [...allData, ...results];
+        const hasNext = payload?.page?.next != null || !!payload?.links?.next || !!payload?.next;
+        if (!hasNext || results.length === 0) break;
+        page++;
+        if (page > 20) break;
+      }
+      const timelines: ScheduleTimeline[] = allData.map((t: any, i: number) => ({
         id: String(t.id),
         name: t.name ?? "Untitled",
         type: t.is_scripted ? "scripted" : "blank",
-        color: colors[i % colors.length],
+        color: TIMELINE_COLORS[i % TIMELINE_COLORS.length],
       }));
-      // Always reset activeTimelineId and events when loading a (potentially different) movie
       const firstId = timelines[0]?.id ?? null;
       set({ timelines, activeTimelineId: firstId, events: [], loading: false });
-
       if (firstId) {
         get().fetchTimelineDetail(firstId);
       }
@@ -204,22 +206,36 @@ export const useScheduleStore = create<ScheduleStore>()(
     try {
       const res: any = await apiClient.get(DJANGO_SCHEDULE.timeline(id));
       // API wraps response: { status_code, status, message, data: { id, name, phases, ... } }
-      const detail = res?.data ?? res;
+      const detail = res?.data?.data ?? res?.data ?? res;
       const rawPhases: any[] = detail?.phases ?? [];
       const phases: ApiPhase[] = rawPhases.map((p: any) => ({
         id: String(p.id),
         name: p.name ?? "",
+        order_index: p.order_index ?? 0,
         categories: (p.categories ?? []).map((c: any) => ({
           id: String(c.id),
           name: c.name ?? "",
+          order_index: c.order_index ?? 0,
         })),
       }));
       set((s) => ({
         timelines: s.timelines.map((t) => (t.id === id ? { ...t, phases } : t)),
       }));
-      // Now fetch events — we must do this after phases are stored so we can
-      // filter events by phase ID (events endpoint returns all timelines' events)
-      await get().fetchEvents(id, new Set(phases.map((p) => p.id)));
+
+      // Extract events embedded in phases[].categories[].events[]
+      const embeddedEvents: ScheduleEvent[] = [];
+      rawPhases.forEach((p: any) => {
+        (p.categories ?? []).forEach((c: any) => {
+          (c.events ?? []).forEach((e: any) => {
+            embeddedEvents.push(parseApiEvent({
+              ...e,
+              phase: { id: String(p.id), name: p.name },
+              category: { id: String(c.id), name: c.name },
+            }));
+          });
+        });
+      });
+      set({ events: embeddedEvents, eventsLoading: false });
     } catch (e) {
       console.error("fetchTimelineDetail error:", e);
       set({ eventsLoading: false });
