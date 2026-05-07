@@ -112,3 +112,18 @@ export const deleteStudio = async (id: string) => {
 
   return res.data;
 };
+
+export const getViewBookings = async () => {
+  const token = await getAuthToken();
+
+  const res = await axios.get(
+    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/ad-order/agency-order/`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
