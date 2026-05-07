@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Download, Edit2, CheckCircle, Clock, Search } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -59,18 +60,25 @@ const CREW_STATUS_STYLES = {
 };
 
 const ACK_TABS = ["ALL", "CONFIRMED", "PENDING"] as const;
+type AckTab = typeof ACK_TABS[number];
 
 export default function ShootingDayDetailDialog({
   dayNumber, date, status, location, locationAddress, scenes, crew, onClose, onUpdateCallSheet,
 }: Props) {
+  const [ackTab, setAckTab] = useState<AckTab>("ALL");
   const st = STATUS_STYLES[status];
   const dateLabel = format(parseISO(date), "MMMM d, yyyy");
   const confirmed = crew.filter((c) => c.status === "Confirmed").length;
   const pending   = crew.filter((c) => c.status === "Pending").length;
+  const filteredCrew = crew.filter((m) => {
+    if (ackTab === "CONFIRMED") return m.status === "Confirmed";
+    if (ackTab === "PENDING")   return m.status === "Pending";
+    return true;
+  });
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-4xl p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
+      <DialogContent className="!w-[90vw] !max-w-7xl p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
         {/* Header */}
         <div className="px-8 pt-7 pb-5 border-b border-gray-100">
           <div className="flex items-start justify-between">
@@ -162,10 +170,16 @@ export default function ShootingDayDetailDialog({
                 <h3 className="text-base font-bold text-gray-900">Cast & Crew Acknowledgements</h3>
                 <p className="text-xs text-gray-400 mt-0.5">Auto-tracking delivery via App, SMS, and Email</p>
               </div>
-              <div className="flex items-center gap-3 text-sm">
-                <span className="font-semibold text-gray-600">Total <span className="text-gray-900 font-bold">{crew.length}</span></span>
-                <span className="font-semibold text-green-600">Confirmed <span className="font-bold">{confirmed}</span></span>
-                <span className="font-semibold text-orange-500">Pending <span className="font-bold">{pending}</span></span>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="border border-gray-200 rounded-lg px-3 py-1.5 font-semibold text-gray-600">
+                  TOTAL <span className="text-gray-900 font-black ml-1">{crew.length}</span>
+                </span>
+                <span className="border border-green-200 bg-green-50 rounded-lg px-3 py-1.5 font-semibold text-green-700">
+                  CONFIRMED <span className="font-black ml-1">{confirmed}</span>
+                </span>
+                <span className="border border-orange-200 bg-orange-50 rounded-lg px-3 py-1.5 font-semibold text-orange-600">
+                  PENDING <span className="font-black ml-1">{pending}</span>
+                </span>
               </div>
             </div>
 
@@ -173,16 +187,16 @@ export default function ShootingDayDetailDialog({
             <div className="flex items-center justify-between mb-3">
               <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
                 {ACK_TABS.map((t) => (
-                  <button key={t} className="px-4 py-1.5 text-xs font-semibold rounded-md bg-gray-900 text-white first:bg-gray-900 cursor-pointer">
+                  <button
+                    key={t}
+                    onClick={() => setAckTab(t)}
+                    className={`px-4 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
+                      ackTab === t ? "bg-gray-900 text-white shadow-sm" : "text-gray-500 hover:bg-white"
+                    }`}
+                  >
                     {t}
                   </button>
-                )).slice(0, 1).concat(
-                  ACK_TABS.slice(1).map((t) => (
-                    <button key={t} className="px-4 py-1.5 text-xs font-semibold rounded-md text-gray-500 hover:bg-white cursor-pointer transition">
-                      {t}
-                    </button>
-                  ))
-                )}
+                ))}
               </div>
               <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5">
                 <Search className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
@@ -200,7 +214,7 @@ export default function ShootingDayDetailDialog({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {crew.map((m) => (
+                  {filteredCrew.map((m) => (
                     <tr key={m.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">

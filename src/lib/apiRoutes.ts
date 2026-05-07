@@ -196,7 +196,8 @@ export const DJANGO_BUDGET_V2 = {
   compareDayWise: (id1: string, id2: string) => `${DJANGO_BASE}/api/day-wise-schedule/compare-daywise/?budget=${id1}&budget=${id2}`,
 
   // Reports
-  report: () => `${DJANGO_BASE}/api/budget-report/`,
+  report: (budgetId: string) => `${DJANGO_BASE}/api/budget-report/?budget=${budgetId}`,
+  lineItemReport: (budgetId: string) => `${DJANGO_BASE}/api/lineitem-report/?budget=${budgetId}`,
 
   // Marketing budget (add cart item to budget, also used for cast/crew direct add)
   marketingBudget: () => `${DJANGO_BASE}/api/marketing-budget/`,

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip } from "lucide-react";
+import { useState, useRef } from "react";
+import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip, Database, DollarSign, Search, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { StripboardDay } from "@/store/useStripBoardStore";
+import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { format, parseISO } from "date-fns";
 import toast from "react-hot-toast";
+import { useGetTalentsQuery } from "@/features/audition/lib/api/queries";
 
 interface Props {
   day: StripboardDay;
@@ -18,8 +19,8 @@ interface Props {
   onNext: () => void;
 }
 
-interface CastRow { id: string; character: string; artist: string; pickup: string; onSet: string; }
-interface CrewRow { id: string; dept: string; role: string; name: string; pickup: string; onSet: string; }
+type CastRow = CallSheetCastRow;
+type CrewRow = CallSheetCrewRow;
 
 const DEPT_NOTES = ["Direction", "Camera & Lighting", "Art & Set", "Costume & Makeup"];
 
@@ -27,33 +28,102 @@ function parseDayNight(label: string) { return /\bNIGHT\b/i.test(label) ? "NIGHT
 function parseIntExt(label: string) { return /\bEXT\b/i.test(label) ? "EXT" : "INT"; }
 
 export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, onPublish, onPrev, onNext }: Props) {
-  const { activeStripboardId, publishDay, publishStripboard } = useStripBoardStore();
+  const { activeStripboardId, publishDay, publishStripboard, callSheetForms, saveCallSheetForm } = useStripBoardStore();
+
+  const cached = callSheetForms[day.id];
+
+  function defaultCall() {
+    if (cached?.generalCall) return cached.generalCall;
+    const t = day.call_sheets[0]?.from_time?.slice(0, 5);
+    return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "07:00 AM";
+  }
+  function defaultWrap() {
+    if (cached?.estWrap) return cached.estWrap;
+    const t = day.call_sheets[0]?.to_time?.slice(0, 5);
+    return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "06:00 PM";
+  }
 
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(day.status === "completed");
-  const [location, setLocation] = useState("Film City");
-  const [locationDetail, setLocationDetail] = useState("Goregaon East\nMumbai, Maharashtra");
+  const [location, setLocation] = useState(cached?.location ?? "Film City");
+  const [locationDetail, setLocationDetail] = useState(cached?.locationDetail ?? "Goregaon East\nMumbai, Maharashtra");
   const [editingLocation, setEditingLocation] = useState(false);
 
-  const [generalCall, setGeneralCall] = useState(
-    day.call_sheets[0]?.from_time?.slice(0, 5)
-      ? `${day.call_sheets[0].from_time.slice(0, 5)} ${parseInt(day.call_sheets[0].from_time) < 12 ? "AM" : "PM"}`
-      : "07:00 AM"
-  );
-  const [readyToShoot, setReadyToShoot] = useState("08:00 AM");
-  const [lunchStart, setLunchStart] = useState("01:00 PM");
-  const [lunchEnd, setLunchEnd] = useState("02:00 PM");
-  const [estWrap, setEstWrap] = useState(
-    day.call_sheets[0]?.to_time?.slice(0, 5)
-      ? `${day.call_sheets[0].to_time.slice(0, 5)} ${parseInt(day.call_sheets[0].to_time) < 12 ? "AM" : "PM"}`
-      : "06:00 PM"
-  );
+  const [generalCall, setGeneralCall] = useState(defaultCall);
+  const [readyToShoot, setReadyToShoot] = useState(cached?.readyToShoot ?? "08:00 AM");
+  const [lunchStart, setLunchStart] = useState(cached?.lunchStart ?? "01:00 PM");
+  const [lunchEnd, setLunchEnd] = useState(cached?.lunchEnd ?? "02:00 PM");
+  const [estWrap, setEstWrap] = useState(defaultWrap);
 
-  const [castRows, setCastRows] = useState<CastRow[]>([]);
-  const [crewRows, setCrewRows] = useState<CrewRow[]>([]);
-  const [generalNotes, setGeneralNotes] = useState("");
+  const [castRows, setCastRows] = useState<CastRow[]>(cached?.castRows ?? []);
+  const [crewRows, setCrewRows] = useState<CrewRow[]>(cached?.crewRows ?? []);
+  const [generalNotes, setGeneralNotes] = useState(cached?.generalNotes ?? "");
+
+  // Crew picker
+  const [crewPickerOpen, setCrewPickerOpen] = useState(false);
+  const [crewPickerSearch, setCrewPickerSearch] = useState("");
+  const [crewPickerType, setCrewPickerType] = useState<"All" | "cast" | "crew">("All");
+  const [crewPickerSelected, setCrewPickerSelected] = useState<Set<string>>(new Set());
+
+  const { data: talentData, isLoading: talentLoading } = useGetTalentsQuery({
+    page: 1,
+    search: crewPickerSearch || undefined,
+    user_type: crewPickerType === "All" ? undefined : crewPickerType,
+  });
+  const talents: any[] = talentData?.data?.results ?? [];
+
+  const talentsRef = useRef<any[]>([]);
+  talentsRef.current = talents;
+  const crewPickerSelectedRef = useRef<Set<string>>(crewPickerSelected);
+  crewPickerSelectedRef.current = crewPickerSelected;
+
+  function commitPickerSelection() {
+    const toAdd = talentsRef.current.filter((t) => crewPickerSelectedRef.current.has(String(t.id)));
+    if (toAdd.length > 0) {
+      const castAdds = toAdd.filter((t) => t.user_type !== "crew");
+      const crewAdds = toAdd.filter((t) => t.user_type === "crew");
+      if (castAdds.length > 0) {
+        setCastRows((prev) => [
+          ...prev,
+          ...castAdds.map((t) => ({
+            id: `picker-${t.id}-${Date.now()}`,
+            character: t.user?.department ?? t.user_type ?? "",
+            artist: t.screen_name ?? "—",
+            pickup: "",
+            onSet: "",
+          })),
+        ]);
+      }
+      if (crewAdds.length > 0) {
+        setCrewRows((prev) => [
+          ...prev,
+          ...crewAdds.map((t) => ({
+            id: `picker-${t.id}-${Date.now()}`,
+            dept: t.user?.department ?? "",
+            role: t.user?.role ?? t.user_type ?? "",
+            name: t.screen_name ?? "—",
+            pickup: "",
+            onSet: "",
+          })),
+        ]);
+      }
+    }
+    setCrewPickerOpen(false);
+    setCrewPickerSelected(new Set());
+    setCrewPickerSearch("");
+    setCrewPickerType("All");
+  }
+
+function togglePickerSelect(id: string) {
+    setCrewPickerSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
   const [deptNotes, setDeptNotes] = useState<Record<string, string>>(
-    Object.fromEntries(DEPT_NOTES.map((d) => [d, ""]))
+    cached?.deptNotes ?? Object.fromEntries(DEPT_NOTES.map((d) => [d, ""]))
   );
 
   function addCastRow() {
@@ -74,11 +144,36 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
 
   async function handlePublish() {
     setPublishing(true);
-    // Mark this day as completed
+    // Persist form state so it survives overlay close/reopen
+    saveCallSheetForm(day.id, {
+      location, locationDetail, generalCall, readyToShoot,
+      lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes,
+    });
     const dayOk = await publishDay(day.id);
-    // Also publish the stripboard master if we have it
     if (activeStripboardId) {
-      await publishStripboard(activeStripboardId);
+      const deptReqs = Object.entries(deptNotes)
+        .filter(([, desc]) => desc.trim())
+        .map(([name, description]) => ({ name, description }));
+      const payload = [{
+        id: day.id,
+        note: generalNotes,
+        interval: { title: "Lunch", time: `${lunchStart} to ${lunchEnd}` },
+        casts: castRows.map((c) => ({
+          character: c.character,
+          artist: c.artist,
+          pickup_time: c.pickup,
+          onset_time: c.onSet,
+        })),
+        crews: crewRows.map((c) => ({
+          department: c.dept,
+          role: c.role,
+          name: c.name,
+          pickup_time: c.pickup,
+          onset_time: c.onSet,
+        })),
+        department_requirements: deptReqs,
+      }];
+      await publishStripboard(activeStripboardId, payload);
     }
     setPublishing(false);
     if (dayOk) {
@@ -126,9 +221,9 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                 </div>
                 <div className="grid grid-cols-3 divide-x divide-gray-100 mb-4">
                   {[
-                    { value: String(castRows.length + crewRows.length || "—"), label: "Total Sent" },
-                    { value: String(crewRows.length || "—"), label: "Crew Members" },
-                    { value: String(castRows.length || "—"), label: "Cast & Talent" },
+                    { value: String(castRows.length + crewRows.length), label: "Total Sent" },
+                    { value: String(crewRows.length), label: "Crew Members" },
+                    { value: String(castRows.length), label: "Cast & Talent" },
                   ].map((s) => (
                     <div key={s.label} className="text-center px-4 first:pl-0 last:pr-0">
                       <p className="text-3xl font-black text-gray-900">{s.value}</p>
@@ -225,7 +320,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
       <div className="flex-1 bg-black/40" onClick={onClose} />
 
       {/* Panel */}
-      <div className="w-[620px] bg-white flex flex-col shadow-2xl overflow-hidden">
+      <div className="w-[620px] bg-white flex flex-col shadow-2xl overflow-hidden relative">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
           <div>
@@ -296,7 +391,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
               ))}
             </div>
 
-            {/* Location + Atmosphere */}
+            {/* Location + Call Shifts */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-[10px] font-semibold text-gray-400 uppercase mb-2">Location</p>
@@ -304,19 +399,8 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   <MapPin className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
                   {editingLocation ? (
                     <div className="flex-1 space-y-1">
-                      <input
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
-                        onBlur={() => setEditingLocation(false)}
-                        autoFocus
-                        className="w-full text-sm font-semibold text-gray-800 outline-none border-b border-blue-400"
-                      />
-                      <textarea
-                        value={locationDetail}
-                        onChange={(e) => setLocationDetail(e.target.value)}
-                        rows={2}
-                        className="w-full text-xs text-gray-500 outline-none resize-none"
-                      />
+                      <input value={location} onChange={(e) => setLocation(e.target.value)} onBlur={() => setEditingLocation(false)} autoFocus className="w-full text-sm font-semibold text-gray-800 outline-none border-b border-blue-400" />
+                      <textarea value={locationDetail} onChange={(e) => setLocationDetail(e.target.value)} rows={2} className="w-full text-xs text-gray-500 outline-none resize-none" />
                     </div>
                   ) : (
                     <div className="flex-1 cursor-pointer" onClick={() => setEditingLocation(true)}>
@@ -340,6 +424,47 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   )}
                 </div>
               </div>
+            </div>
+
+            {/* Import Cast & Crew Members */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Import Cast & Crew Members</p>
+              </div>
+              <p className="text-[11px] text-gray-400 mb-3">Select a source to populate your information and add your crew.</p>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setCrewPickerOpen(true)}
+                  className="flex items-center gap-3 p-3.5 border border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50/40 transition group text-left cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                    <DollarSign className="w-4 h-4 text-emerald-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-gray-800 leading-tight">Production Budget</p>
+                    <p className="text-[10px] text-gray-400 mt-0.5 leading-tight">Add cast & crew from budget</p>
+                  </div>
+                  <svg className="w-4 h-4 text-gray-300 group-hover:text-blue-400 transition flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => setCrewPickerOpen(true)}
+                  className="flex items-center gap-3 p-3.5 border border-gray-200 rounded-xl hover:border-blue-300 hover:bg-blue-50/40 transition group text-left cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
+                    <Database className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-gray-800 leading-tight">Talent Database</p>
+                    <p className="text-[10px] text-gray-400 mt-0.5 leading-tight">Add from talent database</p>
+                  </div>
+                  <svg className="w-4 h-4 text-gray-300 group-hover:text-blue-400 transition flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+
             </div>
 
             {/* Shooting schedule table — real scene data */}
@@ -378,7 +503,11 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                             </td>
                             <td className="px-3 py-2 text-gray-600">{parseDayNight(sc.scene_label)}</td>
                             <td className="px-3 py-2 text-gray-600">{parseIntExt(sc.scene_label)}</td>
-                            <td className="px-3 py-2 text-gray-500">{sc.shoot_location ?? "—"}</td>
+                            <td className="px-3 py-2 text-gray-500">
+                              {typeof sc.shoot_location === "object" && sc.shoot_location !== null
+                                ? (sc.shoot_location as any).name ?? "—"
+                                : sc.shoot_location ?? "—"}
+                            </td>
                             <td className="px-3 py-2 font-semibold text-gray-700">{sc.pages || "—"}</td>
                           </tr>
                         );
@@ -534,13 +663,132 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
           </div>
         </div>
 
+        {/* Crew picker — absolute over full panel to escape overflow-y-auto clipping */}
+        {crewPickerOpen && (
+          <div className="absolute inset-0 z-20 bg-white flex flex-col p-4">
+            {/* Header */}
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="font-bold text-sm text-zinc-900 leading-none">Add Crew Member</h3>
+                <p className="mt-0.5 text-[10px] text-zinc-500">Search by name or role</p>
+              </div>
+              <button
+                onClick={commitPickerSelection}
+                className="h-7 w-7 rounded-full flex items-center justify-center hover:bg-zinc-100 transition cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5 text-zinc-600" />
+              </button>
+            </div>
+
+            {/* Search */}
+            <div className="relative mb-2.5">
+              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400" />
+              <input
+                autoFocus
+                value={crewPickerSearch}
+                onChange={(e) => setCrewPickerSearch(e.target.value)}
+                placeholder="Search..."
+                className="w-full pl-8 pr-3 h-8 text-[13px] bg-zinc-50 border border-zinc-200 rounded-md outline-none focus:bg-white focus:border-blue-300 transition"
+              />
+            </div>
+
+            {/* Type filter */}
+            <div className="flex gap-1.5 mb-3 overflow-x-auto pb-0.5">
+              {(["All", "cast", "crew"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setCrewPickerType(t)}
+                  className={`whitespace-nowrap px-2.5 py-1 text-[11px] font-medium rounded-lg transition-colors shrink-0 cursor-pointer ${
+                    crewPickerType === t
+                      ? "bg-zinc-900 text-white"
+                      : "border border-zinc-200 text-zinc-600 hover:bg-zinc-100"
+                  }`}
+                >
+                  {t === "All" ? "All" : t === "cast" ? "Cast" : "Crew"}
+                </button>
+              ))}
+            </div>
+
+            {/* Results count + select all */}
+            <div className="flex items-center justify-between mb-2 px-0.5">
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
+                {talentLoading ? "Loading…" : `${talents.length} Results`}
+              </span>
+              <button
+                onClick={() => setCrewPickerSelected(new Set(talents.map((t) => String(t.id))))}
+                className="text-[10px] font-bold text-blue-600 hover:text-blue-700 uppercase tracking-wider cursor-pointer"
+              >
+                Select All
+              </button>
+            </div>
+
+            {/* Talent list */}
+            <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
+              {talentLoading ? (
+                <div className="flex items-center justify-center h-full text-xs text-zinc-400">Loading…</div>
+              ) : talents.length === 0 ? (
+                <div className="flex items-center justify-center h-full text-xs text-zinc-400">No results found</div>
+              ) : talents.map((talent) => {
+                const id = String(talent.id);
+                const selected = crewPickerSelected.has(id);
+                const photo = talent.image || null;
+                const name = talent.screen_name || "Unnamed";
+                const role = talent.user?.department ?? (talent.user_type === "cast" ? "Cast" : talent.user_type === "crew" ? "Crew" : talent.user_type ?? "—");
+                const initials = name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
+                return (
+                  <div
+                    key={id}
+                    onClick={() => togglePickerSelect(id)}
+                    className={`flex items-center gap-2.5 p-2 rounded-lg border cursor-pointer transition-all ${
+                      selected ? "border-blue-300 bg-blue-50/50" : "border-zinc-100 bg-white hover:border-blue-200 hover:bg-blue-50/30"
+                    }`}
+                  >
+                    <div className="h-8 w-8 rounded-full overflow-hidden bg-zinc-100 ring-1 ring-zinc-100 shrink-0 flex items-center justify-center">
+                      {photo
+                        ? <img src={photo} alt={name} className="h-full w-full object-cover" />
+                        : <span className="text-[10px] font-bold text-zinc-500">{initials}</span>
+                      }
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-bold text-zinc-900 leading-tight truncate">{name}</p>
+                      <p className="text-[11px] text-zinc-500 font-medium truncate">{role}</p>
+                    </div>
+                    <div className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${
+                      selected ? "bg-blue-500 border-blue-500" : "bg-white border-zinc-300"
+                    }`}>
+                      {selected && <Check className="h-3 w-3 text-white" />}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Confirm */}
+            <button
+              onClick={commitPickerSelection}
+              className={`mt-3 w-full text-xs font-bold rounded-lg py-2.5 transition cursor-pointer ${
+                crewPickerSelected.size > 0
+                  ? "bg-blue-500 hover:bg-blue-600 text-white"
+                  : "bg-zinc-100 text-zinc-400"
+              }`}
+            >
+              {crewPickerSelected.size > 0
+                ? `Add ${crewPickerSelected.size} Member${crewPickerSelected.size !== 1 ? "s" : ""} to Call Sheet`
+                : "Select members to add"}
+            </button>
+          </div>
+        )}
+
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 flex-shrink-0 bg-white">
           <Button onClick={onClose} variant="ghost" disabled={publishing}>Cancel</Button>
+          {castRows.length === 0 && crewRows.length === 0 && (
+            <p className="text-xs text-amber-500 font-medium">Add at least one cast or crew member to publish</p>
+          )}
           <Button
             onClick={handlePublish}
-            disabled={publishing}
-            className="bg-blue-500 hover:bg-blue-600 rounded-xl px-6 h-10 min-w-[160px]"
+            disabled={publishing || (castRows.length === 0 && crewRows.length === 0)}
+            className="bg-blue-500 hover:bg-blue-600 disabled:opacity-50 rounded-xl px-6 h-10 min-w-[160px]"
           >
             {publishing ? (
               <span className="flex items-center gap-2">

@@ -10,6 +10,7 @@ import { useAuditionStore } from "@/store/useAuditionStore";
 import CallTimePopup from "./CallTimePopup";
 import SyncScriptDialog from "./SyncScriptDialog";
 import CallSheetOverlay from "./CallSheetOverlay";
+import ImportBreakdownDialog from "./ImportBreakdownDialog";
 
 // Derive INT/EXT and DAY/NIGHT tags from scene label
 function parseTags(label: string): string[] {
@@ -39,7 +40,7 @@ export default function StripBoardDashboard() {
     stripboardMasters, activeStripboardId, breakdownScenes, screenplays, callSheets,
     scenesLoading, loading,
     fetchStripboards, fetchBreakdownScenes, fetchCallSheets, fetchScreenplays,
-    dragScene, removeScene, addDay, setActiveStripboard, publishStripboard,
+    dragScene, removeScene, addDay, setActiveStripboard,
   } = useStripBoardStore();
 
   const activeBoard: StripboardMaster | undefined = stripboardMasters.find((m) => m.id === activeStripboardId);
@@ -48,16 +49,17 @@ export default function StripBoardDashboard() {
   const [tab, setTab] = useState<TabFilter>("ALL");
   const [leftFilter, setLeftFilter] = useState("");
   const [showEventDropdown, setShowEventDropdown] = useState(false);
+  const [showCreateBoard, setShowCreateBoard] = useState(false);
   const [showSync, setShowSync] = useState(false);
+  const [addingDay, setAddingDay] = useState(false);
   const [callTimeForDay, setCallTimeForDay] = useState<string | null>(null);
   const [callTimeAnchor, setCallTimeAnchor] = useState<{ top: number; left: number } | null>(null);
   const [callSheetDayIdx, setCallSheetDayIdx] = useState<number | null>(null);
-  const [publishingAll, setPublishingAll] = useState(false);
 
   const draggingScene = useRef<BreakdownScene | null>(null);
   const [draggingOverDay, setDraggingOverDay] = useState<string | null>(null);
 
-  // Fetch stripboards + scenes on mount
+  // Fetch stripboards + scenes + timelines on mount
   useEffect(() => {
     if (!movieId) return;
     fetchStripboards(movieId).then(() => {
@@ -111,21 +113,30 @@ export default function StripBoardDashboard() {
   }
 
   async function handleAddDay() {
-    if (!activeBoard) return;
+    if (!activeBoard || addingDay) return;
     const lastDay = shootingDays[shootingDays.length - 1];
-    const nextDate = lastDay
-      ? format(addDays(parseISO(lastDay.date), 1), "yyyy-MM-dd")
+    const baseDate = lastDay?.date ? parseISO(lastDay.date) : new Date();
+    const nextDate = lastDay?.date
+      ? format(addDays(baseDate, 1), "yyyy-MM-dd")
       : format(new Date(), "yyyy-MM-dd");
-
     const newDayNumber = (lastDay?.day ?? 0) + 1;
     const defaultCallSheet = callSheets[0]?.id;
-    await addDay(activeBoard.id, [
-      {
-        day: newDayNumber,
-        date: nextDate,
-        call_sheets: defaultCallSheet ? [{ call_sheet: defaultCallSheet }] : [],
-      },
-    ]);
+
+    setAddingDay(true);
+    try {
+      await addDay(activeBoard.id, [
+        {
+          day: newDayNumber,
+          date: nextDate,
+          call_sheets: defaultCallSheet ? [{ call_sheet: defaultCallSheet }] : [],
+        },
+      ]);
+      toast.success(`Day ${newDayNumber} added`);
+    } catch {
+      toast.error("Failed to add day. Check console for details.");
+    } finally {
+      setAddingDay(false);
+    }
   }
 
   const callSheetDayObj = callSheetDayIdx !== null ? shootingDays[callSheetDayIdx] : null;
@@ -152,7 +163,7 @@ export default function StripBoardDashboard() {
               >
                 <span className="w-2 h-2 rounded-full bg-green-500 flex-shrink-0" />
                 <span className="text-sm font-bold text-gray-900 uppercase tracking-wide">
-                  {activeBoard ? `Board ${activeBoard.id.slice(0, 6)}` : "No Board"}
+                  {activeBoard ? (activeBoard.name ?? `Board ${activeBoard.id.slice(0, 6)}`) : "No Board"}
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
               </button>
@@ -167,14 +178,24 @@ export default function StripBoardDashboard() {
                         className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-sm text-gray-700 cursor-pointer"
                       >
                         <span className="w-2 h-2 rounded-full bg-green-500" />
-                        <span className="flex-1 text-left">Board {m.id.slice(0, 6)}</span>
+                        <span className="flex-1 text-left">{m.name ?? `Board ${m.id.slice(0, 6)}`}</span>
                         {m.id === activeStripboardId && <Check className="w-3.5 h-3.5 text-blue-500" />}
                       </button>
                     ))}
+                    <div className="border-t border-gray-100 mt-1 pt-1">
+                      <button
+                        onClick={() => { setShowEventDropdown(false); setShowCreateBoard(true); }}
+                        className="w-full flex items-center gap-2 px-3 py-2 hover:bg-indigo-50 text-sm text-indigo-600 font-semibold cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        New Stripboard
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
             </div>
+
           </div>
           <div className="flex items-center gap-3 text-xs text-gray-500">
             <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
@@ -193,22 +214,13 @@ export default function StripBoardDashboard() {
             Re-Sync Script
           </button>
           <button
-            onClick={async () => {
-              if (!activeStripboardId || shootingDays.length === 0) return;
-              setPublishingAll(true);
-              await publishStripboard(activeStripboardId);
-              setPublishingAll(false);
-              // Open first day's call sheet to review
+            onClick={() => {
+              if (shootingDays.length === 0) return;
               setCallSheetDayIdx(0);
             }}
-            disabled={publishingAll || shootingDays.length === 0}
+            disabled={shootingDays.length === 0}
             className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 disabled:opacity-60 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer"
           >
-            {publishingAll ? (
-              <svg className="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            ) : null}
             Publish Shooting Call Sheet
           </button>
         </div>
@@ -356,13 +368,16 @@ export default function StripBoardDashboard() {
               <div className="w-[120px] flex-shrink-0 flex items-start justify-center pt-6 px-3">
                 <button
                   onClick={handleAddDay}
-                  disabled={loading}
+                  disabled={addingDay || loading}
                   className="flex flex-col items-center gap-2 text-gray-400 hover:text-blue-500 transition cursor-pointer group disabled:opacity-50"
                 >
                   <div className="w-10 h-10 rounded-full border-2 border-dashed border-gray-300 group-hover:border-blue-400 flex items-center justify-center transition">
-                    <Plus className="w-5 h-5" />
+                    {addingDay
+                      ? <RefreshCw className="w-4 h-4 animate-spin" />
+                      : <Plus className="w-5 h-5" />
+                    }
                   </div>
-                  <span className="text-xs font-medium">Add Day</span>
+                  <span className="text-xs font-medium">{addingDay ? "Adding…" : "Add Day"}</span>
                 </button>
               </div>
             </div>
@@ -404,6 +419,16 @@ export default function StripBoardDashboard() {
           onPublish={() => {}}
           onPrev={() => setCallSheetDayIdx((i) => Math.max(0, (i ?? 0) - 1))}
           onNext={() => setCallSheetDayIdx((i) => Math.min(shootingDays.length - 1, (i ?? 0) + 1))}
+        />
+      )}
+
+      {showCreateBoard && (
+        <ImportBreakdownDialog
+          open={showCreateBoard}
+          mode="blank"
+          movieId={movieId}
+          onClose={() => setShowCreateBoard(false)}
+          onCreated={() => setShowCreateBoard(false)}
         />
       )}
     </div>
