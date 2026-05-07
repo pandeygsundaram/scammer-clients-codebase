@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import apiClient from "@/lib/api-client";
+import { api } from "@/lib/api/client";
 import { DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 
 // ── API types ──────────────────────────────────────────────────────────────────
@@ -48,6 +49,7 @@ export interface StripboardDay {
 
 export interface StripboardMaster {
   id: string;
+  name?: string;
   event: string;       // schedule event ID
   movie: string | null;
   stripboard: StripboardDay[];
@@ -59,12 +61,45 @@ export interface ScreenplayItem {
   name?: string;
 }
 
+export interface ShootingDayPageData {
+  id: string;
+  dayNum: number;
+  dayCode: string;
+  date: string;
+  weekday: string;
+  scenes: { num: string; dn: string; ie: string; desc: string; pages: string }[];
+  castCount: number;
+  extras?: number;
+  locations: string[];
+  status: "Completed" | "In Progress" | "Planned";
+  callSheet: { type: string; start: string; end: string };
+}
+
 // ── Board-creation helper types ────────────────────────────────────────────────
 
 export interface BoardInput {
   day: number;
   date: string;
   call_sheets: { call_sheet: string }[];
+}
+
+// ── Call sheet form cache (persisted per day) ──────────────────────────────────
+
+export interface CallSheetCastRow { id: string; character: string; artist: string; pickup: string; onSet: string; }
+export interface CallSheetCrewRow { id: string; dept: string; role: string; name: string; pickup: string; onSet: string; }
+
+export interface CallSheetFormData {
+  location: string;
+  locationDetail: string;
+  generalCall: string;
+  readyToShoot: string;
+  lunchStart: string;
+  lunchEnd: string;
+  estWrap: string;
+  castRows: CallSheetCastRow[];
+  crewRows: CallSheetCrewRow[];
+  generalNotes: string;
+  deptNotes: Record<string, string>;
 }
 
 // ── Store interface ────────────────────────────────────────────────────────────
@@ -77,6 +112,16 @@ interface StripBoardStore {
   breakdownScenes: BreakdownScene[];
   screenplays: ScreenplayItem[];
 
+  // Cached call sheet form data, keyed by day ID
+  callSheetForms: Record<string, CallSheetFormData>;
+
+  // Shooting days page data
+  scheduledDays: ShootingDayPageData[];
+
+  // Shooting days fetched by timeline selector
+  timelineShootingDays: StripboardDay[];
+  timelineShootingDaysLoading: boolean;
+
   // UI state
   loading: boolean;
   scenesLoading: boolean;
@@ -85,17 +130,20 @@ interface StripBoardStore {
   currentMovieId: string | null;
 
   // ── Actions ──
+  saveCallSheetForm: (dayId: string, data: CallSheetFormData) => void;
+  fetchScheduledDays: (movieId: string, timelineId?: string) => Promise<void>;
+  fetchShootingDaysByTimeline: (timelineId: string) => Promise<void>;
   fetchCallSheets: () => Promise<void>;
   fetchStripboards: (movieId: string) => Promise<void>;
   fetchStripboardDetail: (id: string) => Promise<void>;
   fetchScreenplays: (movieId: string) => Promise<void>;
   fetchBreakdownScenes: (screenplayId: string, stripboardMasterId?: string) => Promise<void>;
-  createStripboard: (eventId: string, boards: BoardInput[]) => Promise<string | null>;
+  createStripboard: (eventId: string, boards: BoardInput[], name?: string) => Promise<string | null>;
   addDay: (stripboardMasterId: string, boards: BoardInput[]) => Promise<void>;
   dragScene: (breakdownId: string, stripBoardDayId: string, order: number) => Promise<void>;
   removeScene: (placementId: string, sceneId: string, dayId: string) => Promise<void>;
   publishDay: (dayId: string) => Promise<boolean>;
-  publishStripboard: (stripboardMasterId: string) => Promise<boolean>;
+  publishStripboard: (stripboardMasterId: string, payload?: any[]) => Promise<boolean>;
   setActiveStripboard: (id: string) => void;
   reset: () => void;
 }
@@ -109,7 +157,9 @@ function parseBreakdownScene(s: any): BreakdownScene {
     scene_label: s.scene_label ?? s.description ?? "",
     description: s.description ?? "",
     pages: s.pages ?? "",
-    shoot_location: s.shoot_location ?? null,
+    shoot_location: typeof s.shoot_location === "object" && s.shoot_location !== null
+      ? (s.shoot_location as any).name ?? null
+      : s.shoot_location ?? null,
     elements_count: s.elements_count ?? 0,
     notes: s.notes ?? null,
     preview: s.preview,
@@ -141,6 +191,7 @@ function parseStripboardDay(d: any): StripboardDay {
 function parseStripboardMaster(m: any): StripboardMaster {
   return {
     id: String(m.id),
+    name: m.name ?? undefined,
     event: String(m.event),
     movie: m.movie ?? null,
     stripboard: (m.stripboard ?? []).map(parseStripboardDay),
@@ -154,6 +205,10 @@ export const useStripBoardStore = create<StripBoardStore>()(
     (set, get) => ({
       callSheets: [],
       stripboardMasters: [],
+      callSheetForms: {},
+      scheduledDays: [],
+      timelineShootingDays: [],
+      timelineShootingDaysLoading: false,
       activeStripboardId: null,
       breakdownScenes: [],
       screenplays: [],
@@ -162,6 +217,75 @@ export const useStripBoardStore = create<StripBoardStore>()(
       error: null,
       hasBoard: false,
       currentMovieId: null,
+
+      saveCallSheetForm(dayId, data) {
+        set((s) => ({ callSheetForms: { ...s.callSheetForms, [dayId]: data } }));
+      },
+
+      async fetchScheduledDays(movieId, timelineId) {
+        set({ loading: true });
+        try {
+          const params = timelineId ? { timeline: timelineId } : { movie: movieId };
+          const res: any = await apiClient.get(DJANGO_STRIPBOARD.shootingDays(), { params });
+          const data: any[] = res?.data?.results ?? res?.results ?? (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
+          const DAYS_OF_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+          const scheduledDays: ShootingDayPageData[] = data.map((d: any) => {
+            const date = d.date ?? d.shoot_date ?? "";
+            const weekday = date ? DAYS_OF_WEEK[new Date(date).getDay()] : "";
+            const dayNum = d.day_number ?? d.dayNum ?? 1;
+            const rawStatus = (d.status ?? "planned") as string;
+            const status: ShootingDayPageData["status"] =
+              rawStatus.toLowerCase() === "completed" ? "Completed"
+              : rawStatus.toLowerCase().includes("progress") ? "In Progress"
+              : "Planned";
+            return {
+              id: String(d.id),
+              dayNum,
+              dayCode: `D${dayNum}`,
+              date,
+              weekday,
+              scenes: (d.scenes ?? []).map((s: any) => ({
+                num: String(s.scene_number ?? s.num ?? ""),
+                dn: s.day_night ?? s.dn ?? "Day",
+                ie: s.int_ext ?? s.ie ?? "INT",
+                desc: s.description ?? s.desc ?? "",
+                pages: s.pages ?? "",
+              })),
+              castCount: d.cast_count ?? d.castCount ?? 0,
+              extras: d.extras ?? undefined,
+              locations: d.locations ?? (d.location ? [d.location] : []),
+              status,
+              callSheet: {
+                type: d.call_sheet_type ?? "Regular",
+                start: d.call_sheet_start ?? "7am",
+                end: d.call_sheet_end ?? "7pm",
+              },
+            };
+          });
+          set({ scheduledDays, loading: false });
+        } catch {
+          set({ loading: false });
+        }
+      },
+
+      async fetchShootingDaysByTimeline(timelineId) {
+        set({ timelineShootingDaysLoading: true, timelineShootingDays: [] });
+        try {
+          const res: any = await apiClient.get(DJANGO_STRIPBOARD.shootingDays(), {
+            params: { timeline: timelineId },
+          });
+          // Response: { status_code, status, message, data: [ ...days ] }
+          const raw = res?.data;
+          const data: any[] = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
+          set({
+            timelineShootingDays: data.map(parseStripboardDay),
+            timelineShootingDaysLoading: false,
+          });
+        } catch (e: any) {
+          console.error("fetchShootingDaysByTimeline error:", e?.message);
+          set({ timelineShootingDaysLoading: false });
+        }
+      },
 
       async fetchCallSheets() {
         if (get().callSheets.length > 0) return; // already loaded
@@ -267,13 +391,12 @@ export const useStripBoardStore = create<StripBoardStore>()(
         }
       },
 
-      async createStripboard(eventId, boards) {
+      async createStripboard(eventId, boards, name) {
         set({ loading: true });
         try {
-          const res: any = await apiClient.post(DJANGO_STRIPBOARD.boards(), {
-            event: eventId,
-            boards,
-          });
+          const payload: Record<string, any> = { event: eventId, boards };
+          if (name?.trim()) payload.name = name.trim();
+          const res: any = await apiClient.post(DJANGO_STRIPBOARD.boards(), payload);
           const raw = res?.data ?? res;
           const master = parseStripboardMaster(raw);
           set((s) => ({
@@ -291,19 +414,17 @@ export const useStripBoardStore = create<StripBoardStore>()(
       },
 
       async addDay(stripboardMasterId, boards) {
+        set({ loading: true });
+        const payload = { boards };
         try {
-          const res: any = await apiClient.patch(DJANGO_STRIPBOARD.board(stripboardMasterId), {
-            boards,
-          });
-          const raw = res?.data ?? res;
-          const master = parseStripboardMaster(raw);
-          set((s) => ({
-            stripboardMasters: s.stripboardMasters.map((m) =>
-              m.id === stripboardMasterId ? master : m
-            ),
-          }));
+          const res: any = await apiClient.patch(DJANGO_STRIPBOARD.board(stripboardMasterId), payload);
+          // PATCH may return only the new day, not the full board — refetch to get all days with correct order
+          await get().fetchStripboardDetail(stripboardMasterId);
+          set({ loading: false });
         } catch (e: any) {
-          console.error("addDay error:", e?.message);
+          console.error("[addDay] error:", e?.message, e?.response?.data);
+          set({ loading: false });
+          throw e;
         }
       },
 
@@ -444,14 +565,40 @@ export const useStripBoardStore = create<StripBoardStore>()(
         }
       },
 
-      async publishStripboard(stripboardMasterId) {
+      async publishStripboard(stripboardMasterId, payload?) {
         try {
-          await apiClient.post(DJANGO_STRIPBOARD.preview(), {
-            stripboard_master: stripboardMasterId,
+          const formData = new FormData();
+          const days = payload ?? [];
+          days.forEach((day: any, di: number) => {
+            formData.append(`stripboards[${di}][id]`, day.id);
+            formData.append(`stripboards[${di}][note]`, day.note ?? "");
+            if (day.interval) {
+              formData.append(`stripboards[${di}][interval]`, JSON.stringify(day.interval));
+            }
+            (day.casts ?? []).forEach((c: any, ci: number) => {
+              formData.append(`stripboards[${di}][casts][${ci}][character]`, c.character ?? "");
+              formData.append(`stripboards[${di}][casts][${ci}][artist]`, c.artist ?? "");
+              if (c.pickup_time) formData.append(`stripboards[${di}][casts][${ci}][pickup_time]`, c.pickup_time);
+              if (c.onset_time) formData.append(`stripboards[${di}][casts][${ci}][onset_time]`, c.onset_time);
+              if (c.user) formData.append(`stripboards[${di}][casts][${ci}][user]`, c.user);
+            });
+            (day.crews ?? []).forEach((c: any, ci: number) => {
+              formData.append(`stripboards[${di}][crews][${ci}][department]`, c.department ?? "");
+              formData.append(`stripboards[${di}][crews][${ci}][role]`, c.role ?? "");
+              formData.append(`stripboards[${di}][crews][${ci}][name]`, c.name ?? "");
+              if (c.pickup_time) formData.append(`stripboards[${di}][crews][${ci}][pickup_time]`, c.pickup_time);
+              if (c.onset_time) formData.append(`stripboards[${di}][crews][${ci}][onset_time]`, c.onset_time);
+            });
+            (day.department_requirements ?? []).forEach((d: any, ri: number) => {
+              formData.append(`stripboards[${di}][department_requirements][${ri}][name]`, d.name ?? "");
+              formData.append(`stripboards[${di}][department_requirements][${ri}][description]`, d.description ?? "");
+            });
           });
+          await api.uploadFile(DJANGO_STRIPBOARD.preview(), formData);
           return true;
         } catch (e: any) {
           console.error("publishStripboard error:", e?.message);
+          console.error("publishStripboard 400 detail:", JSON.stringify(e?.response?.data, null, 2));
           return false;
         }
       },
@@ -479,6 +626,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
         currentMovieId: state.currentMovieId,
         callSheets: state.callSheets,
         screenplays: state.screenplays,
+        callSheetForms: state.callSheetForms,
       }),
     }
   )

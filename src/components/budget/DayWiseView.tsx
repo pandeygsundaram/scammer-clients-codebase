@@ -454,7 +454,13 @@ export default function DayWiseView() {
         onClose={() => setAddFromListDayId(null)}
       />
 
-      {showReport && <BudgetReportOverlay onClose={() => setShowReport(false)} />}
+      {showReport && activeListId && (
+        <BudgetReportOverlay
+          reportType="day-wise"
+          budgetId={activeListId}
+          onClose={() => setShowReport(false)}
+        />
+      )}
     </div>
   );
 }
