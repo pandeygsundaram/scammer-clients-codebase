@@ -11,11 +11,13 @@ export type PhaseKey =
 export interface ApiCategory {
   id: string;
   name: string;
+  order_index?: number;
 }
 
 export interface ApiPhase {
   id: string;
   name: string;
+  order_index?: number;
   categories: ApiCategory[];
 }
 
