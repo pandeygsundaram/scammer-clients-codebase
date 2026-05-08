@@ -249,7 +249,13 @@ export default function LineItemsView() {
       </div>
     </div>
 
-    {showReport && <BudgetReportOverlay onClose={() => setShowReport(false)} />}
+    {showReport && activeListId && (
+      <BudgetReportOverlay
+        reportType="line-items"
+        budgetId={activeListId}
+        onClose={() => setShowReport(false)}
+      />
+    )}
     </>
   );
 }

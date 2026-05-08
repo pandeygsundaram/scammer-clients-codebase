@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, X, Plus } from "lucide-react";
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay, isSameMonth } from "date-fns";
-import type { CallSheetBlock, ShootingDay } from "@/store/useStripBoardStore";
+import type { StripboardDay } from "@/store/useStripBoardStore";
 
 interface Props {
-  day: ShootingDay;
+  day: StripboardDay;
   onToggleBlock: (blockId: string) => void;
   onClose: () => void;
 }
@@ -21,7 +21,7 @@ export default function CallTimePopup({ day, onToggleBlock, onClose }: Props) {
   const startDow = getDay(monthStart); // 0=Sun
   const blanksBefore = Array(startDow).fill(null);
 
-  const enabledCount = day.callSheetBlocks.filter((b) => b.enabled).length;
+  const enabledCount = day.call_sheets?.length ?? 0;
 
   return (
     <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 flex overflow-hidden" style={{ width: 520 }}>
@@ -76,32 +76,23 @@ export default function CallTimePopup({ day, onToggleBlock, onClose }: Props) {
         </div>
 
         <div className="space-y-2">
-          {day.callSheetBlocks.map((block) => (
-            <button
-              key={block.id}
-              onClick={() => onToggleBlock(block.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border-2 transition cursor-pointer text-left ${
-                block.enabled
-                  ? "border-blue-400 bg-blue-50"
-                  : "border-gray-200 hover:border-gray-300 bg-white"
-              }`}
+          {(day.call_sheets ?? []).map((cs) => (
+            <div
+              key={cs.id}
+              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border-2 border-blue-400 bg-blue-50"
             >
               <div className="flex items-center gap-2">
-                <div className={`w-4 h-4 rounded flex items-center justify-center border-2 transition ${block.enabled ? "border-blue-500 bg-blue-500" : "border-gray-300"}`}>
-                  {block.enabled && (
-                    <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
+                <div className="w-4 h-4 rounded flex items-center justify-center border-2 border-blue-500 bg-blue-500">
+                  <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  </svg>
                 </div>
-                <span className={`text-sm font-semibold ${block.enabled ? "text-blue-700" : "text-gray-700"}`}>
-                  {block.type}
-                </span>
+                <span className="text-sm font-semibold text-blue-700">{cs.name}</span>
               </div>
-              <span className={`text-[11px] font-medium ${block.enabled ? "text-blue-500" : "text-gray-400"}`}>
-                {block.startTime.replace(":00 ", "").toLowerCase()}–{block.endTime.replace(":00 ", "").toLowerCase()}
+              <span className="text-[11px] font-medium text-blue-500">
+                {cs.from_time?.slice(0, 5)}–{cs.to_time?.slice(0, 5)}
               </span>
-            </button>
+            </div>
           ))}
         </div>
 
