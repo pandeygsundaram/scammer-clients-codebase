@@ -92,7 +92,7 @@ export default function AddShootingDayDialog({
   }
 
   async function handleCreate() {
-    if (!activeListId || !shootDate || !dayNo) return;
+    if (!activeListId || !dayNo) return;
     setCreating(true);
     try {
       await addShootingDay({
@@ -138,7 +138,7 @@ export default function AddShootingDayDialog({
           </div>
           <Button
             onClick={handleCreate}
-            disabled={creating || !activeListId || !shootDate || !dayNo}
+            disabled={creating || !activeListId || !dayNo}
             className="bg-gray-900 hover:bg-gray-800 px-5"
           >
             {creating ? "Creating…" : "Create Day Schedule"}
@@ -165,14 +165,12 @@ export default function AddShootingDayDialog({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-gray-400 mb-1">
-                    Shoot Date <span className="text-red-400">*</span>
-                  </label>
+                  <label className="block text-[10px] text-gray-400 mb-1">Shoot Date</label>
                   <input
                     type="date"
                     value={shootDate}
                     onChange={(e) => setShootDate(e.target.value)}
-                    className={`w-full border rounded-lg px-2 py-1.5 text-xs text-gray-900 outline-none focus:border-blue-400 transition ${!shootDate ? "border-red-300 bg-red-50" : "border-gray-200"}`}
+                    className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs text-gray-900 outline-none focus:border-blue-400 transition"
                   />
                 </div>
               </div>
