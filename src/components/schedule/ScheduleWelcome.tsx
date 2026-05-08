@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarCheck, Send, CheckCircle } from "lucide-react";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
@@ -10,43 +10,77 @@ import { useAuditionStore } from "@/store/useAuditionStore";
 
 export default function ScheduleWelcome() {
   const router = useRouter();
-  const { addTimeline } = useScheduleStore();
   const { selectedMovie } = useAuditionStore();
+  const { fetchTimelines, createTimeline, timelines, loading } = useScheduleStore();
+
   const [showScriptedDialog, setShowScriptedDialog] = useState(false);
   const [timelineName, setTimelineName] = useState("");
+  const [creating, setCreating] = useState(false);
+  // Track whether we've finished the initial timeline check
+  const [checked, setChecked] = useState(false);
+
+  const movieId = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+
+  // On mount: fetch timelines for this movie.
+  // If any already exist, send the user straight to the dashboard.
+  useEffect(() => {
+    if (!movieId) {
+      setChecked(true);
+      return;
+    }
+    fetchTimelines(movieId).then(() => {
+      setChecked(true);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movieId]);
+
+  // Separate effect: once checked, redirect if timelines exist
+  useEffect(() => {
+    if (checked && timelines.length > 0) {
+      router.replace("/schedule/dashboard");
+    }
+  }, [checked, timelines.length, router]);
 
   async function handleCreateScripted() {
     if (!timelineName.trim()) return;
-    if (!selectedMovie?.id) {
-      alert("Please select a project from the Movies page first.");
-      return;
+    setCreating(true);
+    try {
+      await createTimeline(timelineName.trim(), true, movieId);
+      setShowScriptedDialog(false);
+      setTimelineName("");
+      router.push("/schedule/dashboard");
+    } finally {
+      setCreating(false);
     }
-    await addTimeline(timelineName.trim(), "scripted", selectedMovie.id);
-    setShowScriptedDialog(false);
-    setTimelineName("");
-    router.push("/schedule/dashboard");
   }
 
   async function handleBlank() {
-    if (!selectedMovie?.id) {
-      alert("Please select a project from the Movies page first.");
-      return;
-    }
-    await addTimeline("Main Shoot", "blank", selectedMovie.id);
+    await createTimeline("Main Shoot", false, movieId);
     router.push("/schedule/dashboard");
   }
+
+  // Don't render anything while checking for existing timelines
+  if (!checked) return null;
 
   return (
     <>
       <WelcomeScreen
-        mainIcon={<img src="/icons/schedule-calendar.svg" alt="schedule" className="w-8 h-8" />}
+        mainIcon={
+          <img src="/icons/schedule-calendar.svg" alt="schedule" className="w-8 h-8" />
+        }
         heroClassName="flex flex-col lg:flex-row flex-wrap items-center justify-start gap-12"
         featuresAlign="left"
         badgeText="Schedule"
         title="Schedule your Tasks"
         description="Schedule tasks and instantly send call sheets to your crew via email or message—keeping everyone informed and on time for the shoot."
-        primaryButton={{ label: "Scripted Schedule", onClick: () => setShowScriptedDialog(true) }}
-        secondaryButton={{ label: "Blank Schedule", onClick: handleBlank }}
+        primaryButton={{
+          label: "Scripted Schedule",
+          onClick: () => setShowScriptedDialog(true),
+        }}
+        secondaryButton={{
+          label: "Blank Schedule",
+          onClick: handleBlank,
+        }}
         illustrationSrc="/schedule-illustration.svg"
         features={[
           {
@@ -70,6 +104,7 @@ export default function ScheduleWelcome() {
         ]}
       />
 
+      {/* Scripted schedule naming dialog */}
       <Dialog open={showScriptedDialog} onOpenChange={(v) => !v && setShowScriptedDialog(false)}>
         <DialogContent className="max-w-sm p-8 rounded-2xl">
           <div className="flex items-center gap-3 mb-6">
@@ -78,6 +113,7 @@ export default function ScheduleWelcome() {
               Scripted Schedule Timeline Name
             </DialogTitle>
           </div>
+
           <input
             type="text"
             value={timelineName}
@@ -87,12 +123,13 @@ export default function ScheduleWelcome() {
             className="w-full px-4 py-3 border border-orange-300 rounded-xl text-sm outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400 transition placeholder:text-gray-300 mb-6"
             autoFocus
           />
+
           <button
             onClick={handleCreateScripted}
-            disabled={!timelineName.trim()}
+            disabled={!timelineName.trim() || creating}
             className="w-full bg-blue-500 hover:bg-blue-600 disabled:bg-gray-200 text-white font-semibold py-3 rounded-xl transition cursor-pointer"
           >
-            Create Schedule Timeline
+            {creating ? "Creating..." : "Create Schedule Timeline"}
           </button>
         </DialogContent>
       </Dialog>

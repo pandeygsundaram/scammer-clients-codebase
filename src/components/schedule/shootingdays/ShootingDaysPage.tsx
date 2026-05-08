@@ -1,19 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { parseISO } from "date-fns";
-import { LayoutGrid, List, CheckCircle, Clock, Calendar } from "lucide-react";
+import { LayoutGrid, List, CheckCircle, Clock, Calendar, ChevronDown, ChevronLeft, ChevronRight, Check } from "lucide-react";
 import ShootingDayDetailDialog from "./ShootingDayDetailDialog";
 import { useStripBoardStore, type ShootingDayPageData } from "@/store/useStripBoardStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { useScheduleStore } from "@/store/useScheduleStore";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
-
-const TIMELINE_PILLS = [
-  { label: "Main Shoot",  color: "#4f46e5" },
-  { label: "Song Shoot",  color: "#8b5cf6" },
-  { label: "Patch Work",  color: "#f97316" },
-];
 
 const STATUS_STYLES: Record<DayStatus, { bg: string; text: string; dot: string; icon: React.ReactNode }> = {
   Completed:    { bg: "bg-green-100", text: "text-green-700", dot: "bg-green-500",  icon: <CheckCircle className="w-3.5 h-3.5" /> },
@@ -40,14 +35,50 @@ const STATIC_CREW = [
 export default function ShootingDaysPage() {
   const { scheduledDays, fetchScheduledDays } = useStripBoardStore();
   const { selectedMovie } = useAuditionStore();
+  const { timelines, fetchTimelines } = useScheduleStore();
+  const movieId: string = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+
   const [view, setView] = useState<"grid" | "list">("grid");
-  const [activeTimeline, setActiveTimeline] = useState("Main Shoot");
+  const [activeTimelineId, setActiveTimelineId] = useState<string | null>(null);
+  const [showTimelineDropdown, setShowTimelineDropdown] = useState(false);
+  const [dropdownPage, setDropdownPage] = useState(0);
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [detailDay, setDetailDay] = useState<ShootingDayPageData | null>(null);
+  const timelineDropdownRef = useRef<HTMLDivElement>(null);
 
+  // Close dropdown on outside click
   useEffect(() => {
-    if (selectedMovie?.id) fetchScheduledDays(selectedMovie.id);
-  }, [selectedMovie?.id]);
+    if (!showTimelineDropdown) return;
+    function handler(e: MouseEvent) {
+      if (timelineDropdownRef.current && !timelineDropdownRef.current.contains(e.target as Node)) {
+        setShowTimelineDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [showTimelineDropdown]);
+
+  // Load timelines on mount
+  useEffect(() => {
+    if (!movieId) return;
+    if (timelines.length === 0) fetchTimelines(movieId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movieId]);
+
+  // Auto-select first timeline once loaded
+  useEffect(() => {
+    if (timelines.length > 0 && !activeTimelineId) {
+      const first = timelines[0].id;
+      setActiveTimelineId(first);
+      if (movieId) fetchScheduledDays(movieId, first);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timelines.length]);
+
+  function selectTimeline(id: string) {
+    setActiveTimelineId(id);
+    if (movieId) fetchScheduledDays(movieId, id);
+  }
 
   const filtered = scheduledDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
   const counts: Record<string, number> = { ALL: scheduledDays.length };
@@ -77,21 +108,64 @@ export default function ShootingDaysPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Timeline pills */}
-          <div className="flex items-center gap-1.5">
-            {TIMELINE_PILLS.map((p) => (
-              <button
-                key={p.label}
-                onClick={() => setActiveTimeline(p.label)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
-                  activeTimeline === p.label ? "border-transparent text-white" : "border-gray-200 text-gray-600 bg-white hover:border-gray-300"
-                }`}
-                style={activeTimeline === p.label ? { background: p.color } : {}}
-              >
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: activeTimeline === p.label ? "rgba(255,255,255,0.8)" : p.color }} />
-                {p.label}
-              </button>
-            ))}
+          {/* Timeline selector */}
+          <div className="relative" ref={timelineDropdownRef}>
+            <button
+              onClick={() => setShowTimelineDropdown((v) => !v)}
+              className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ background: timelines.find((t) => t.id === activeTimelineId)?.color ?? "#6b7280" }}
+              />
+              {timelines.find((t) => t.id === activeTimelineId)?.name ?? "Select Timeline"}
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+            </button>
+            {showTimelineDropdown && timelines.length > 0 && (() => {
+              const PAGE_SIZE = 6;
+              const totalPages = Math.ceil(timelines.length / PAGE_SIZE);
+              const page = Math.min(dropdownPage, totalPages - 1);
+              const pageItems = timelines.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+              return (
+                <div className="absolute right-0 mt-1 w-56 bg-white border border-gray-100 rounded-xl shadow-lg z-50 overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Timelines</p>
+                    {totalPages > 1 && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setDropdownPage((p) => Math.max(0, p - 1)); }}
+                          disabled={page === 0}
+                          className="p-0.5 rounded hover:bg-gray-100 disabled:opacity-30 cursor-pointer disabled:cursor-default transition"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5 text-gray-500" />
+                        </button>
+                        <span className="text-[10px] text-gray-400 font-medium">{page + 1}/{totalPages}</span>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setDropdownPage((p) => Math.min(totalPages - 1, p + 1)); }}
+                          disabled={page === totalPages - 1}
+                          className="p-0.5 rounded hover:bg-gray-100 disabled:opacity-30 cursor-pointer disabled:cursor-default transition"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5 text-gray-500" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="py-1">
+                    {pageItems.map((t) => (
+                      <button
+                        key={t.id}
+                        onClick={() => { selectTimeline(t.id); setShowTimelineDropdown(false); }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-gray-50 transition cursor-pointer"
+                      >
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ background: t.color }} />
+                        <span className="text-sm text-gray-700 flex-1 text-left truncate">{t.name}</span>
+                        {t.id === activeTimelineId && <Check className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* View toggle */}
@@ -150,7 +224,7 @@ function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDeta
       {/* Card header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-blue-500 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-gray-900 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
             {day.dayCode}
           </div>
           <div>
@@ -163,12 +237,22 @@ function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDeta
         </span>
       </div>
 
-      {/* Scenes */}
-      <div className="space-y-1 mb-3">
-        <div className="flex items-center justify-between text-[10px] font-semibold text-gray-400 uppercase">
+      {/* Scenes + Call Sheet two-col header */}
+      <div className="flex items-start justify-between text-[10px] font-semibold text-gray-400 uppercase mb-1.5">
+        <div>
           <span>Scenes</span>
-          <span>Call Sheet</span>
+          <p className="text-xl font-bold text-gray-900 mt-0.5 leading-none">{day.scenes.length}</p>
         </div>
+        <div className="text-right">
+          <span>Call Sheet</span>
+          <p className="text-[11px] font-semibold text-gray-600 mt-0.5 normal-case">
+            {day.callSheet.type} {day.callSheet.start} – {day.callSheet.end}
+          </p>
+        </div>
+      </div>
+
+      {/* Scenes list */}
+      <div className="space-y-1 mb-3">
         {day.scenes.slice(0, 3).map((s, i) => (
           <div key={i} className="flex items-center gap-2">
             <span className="text-[11px] font-bold text-blue-500 w-6 flex-shrink-0">{s.num}</span>
@@ -221,7 +305,7 @@ function ListView({ days, onViewDetails }: { days: ShootingDayPageData[]; onView
               <tr key={day.id} className="hover:bg-gray-50 transition">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-blue-500 text-white text-[10px] font-bold flex items-center justify-center">{day.dayCode}</div>
+                    <div className="w-7 h-7 rounded-lg bg-gray-900 text-white text-[10px] font-bold flex items-center justify-center">{day.dayCode}</div>
                     <div>
                       <p className="text-sm font-semibold text-gray-800">Day {day.dayNum}</p>
                       <p className="text-xs text-gray-400">{day.weekday}, Apr {parseISO(day.date).getDate()}</p>
