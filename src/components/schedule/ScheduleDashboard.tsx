@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   addDays, differenceInDays, format, parseISO, startOfDay, isToday,
 } from "date-fns";
@@ -48,6 +49,7 @@ export default function ScheduleDashboard() {
     updateEvent, createTimeline, setActiveTimeline, fetchTimelines,
     saveEvent, updateEventApi, deleteEventApi, fetchTimelineDetail,
   } = useScheduleStore();
+  const router = useRouter();
   const { selectedMovie } = useAuditionStore();
   const movieId = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
 
@@ -652,6 +654,7 @@ export default function ScheduleDashboard() {
           onSave={handleSaveNewEvent}
           timelineName={activeTimeline?.name}
           phases={activeTimeline?.phases ?? []}
+          onOpenStripboard={() => router.push("/schedule/strip-board")}
         />
       )}
 

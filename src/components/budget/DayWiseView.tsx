@@ -17,14 +17,13 @@ function fmt(n: number) {
 
 export default function DayWiseView() {
   const {
-    activeListId, shootingDays, dayItems,
+    activeListId, lists, shootingDays, dayItems,
     fetchShootingDays, fetchDayItems,
     addCustomItemToDay, removeDayItem,
-    setView,
+    setView, setActiveList,
   } = useBudgetStore();
   const { selectedMovie } = useAuditionStore();
   const [showReport, setShowReport] = useState(false);
-  const [activeVersion, setActiveVersion] = useState("Standard Budget");
   const [search, setSearch] = useState("");
   const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
   const [addDayOpen, setAddDayOpen] = useState(false);
@@ -79,7 +78,11 @@ export default function DayWiseView() {
               </span>
             </div>
           </div>
-          <BudgetVersionDropdown activeVersion={activeVersion} onSelect={setActiveVersion} />
+          <BudgetVersionDropdown
+            lists={lists}
+            activeListId={activeListId}
+            onSelect={(id) => { setActiveList(id); fetchShootingDays(id); }}
+          />
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -110,7 +113,7 @@ export default function DayWiseView() {
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
             <p className="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-0.5">
-              {activeVersion}
+              {lists.find((l) => l.id === activeListId)?.name ?? "Budget List"}
             </p>
             <h3 className="text-lg font-bold text-gray-900">Day Wise</h3>
           </div>
@@ -184,7 +187,10 @@ export default function DayWiseView() {
                 <Search className="w-5 h-5 text-gray-300" />
               </div>
               <p className="text-gray-500 text-sm">No items found in this Day wise Budget.</p>
-              <button className="text-blue-500 text-sm font-medium hover:underline cursor-pointer">
+              <button
+                onClick={() => setAddDayOpen(true)}
+                className="text-blue-500 text-sm font-medium hover:underline cursor-pointer"
+              >
                 Create your first Day wise
               </button>
             </div>

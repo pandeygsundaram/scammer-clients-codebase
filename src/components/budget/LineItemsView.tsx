@@ -16,11 +16,15 @@ const CATEGORIES: { key: LineItemCategory; label: string; icon: string }[] = [
 ];
 
 export default function LineItemsView() {
-  const { activeListId, lists, lineItems, setView } = useBudgetStore();
+  const { activeListId, lists, lineItems, setView, setActiveList, fetchLineItems } = useBudgetStore();
   const [activeCategory, setActiveCategory] = useState<LineItemCategory>("all");
   const [search, setSearch] = useState("");
-  const [activeVersion, setActiveVersion] = useState("Standard Budget");
   const [showReport, setShowReport] = useState(false);
+
+  async function handleSelectList(id: string) {
+    setActiveList(id);
+    await fetchLineItems(id);
+  }
 
   const activeList = lists.find((l) => l.id === activeListId);
 
@@ -63,8 +67,9 @@ export default function LineItemsView() {
             </div>
           </div>
           <BudgetVersionDropdown
-            activeVersion={activeVersion}
-            onSelect={setActiveVersion}
+            lists={lists}
+            activeListId={activeListId}
+            onSelect={handleSelectList}
           />
         </div>
 
@@ -97,7 +102,7 @@ export default function LineItemsView() {
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
             <p className="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-0.5">
-              {activeVersion}
+              {lists.find((l) => l.id === activeListId)?.name ?? "Budget List"}
             </p>
             <h3 className="text-lg font-bold text-gray-900">Line Items</h3>
           </div>
