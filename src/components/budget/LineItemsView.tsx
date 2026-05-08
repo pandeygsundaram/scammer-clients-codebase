@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Search, Download, ArrowUpDown, Plus, Filter } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import BudgetVersionDropdown from "./BudgetVersionDropdown";
@@ -16,15 +16,11 @@ const CATEGORIES: { key: LineItemCategory; label: string; icon: string }[] = [
 ];
 
 export default function LineItemsView() {
-  const { activeListId, lists, lineItems, fetchLineItems, setView } = useBudgetStore();
+  const { activeListId, lists, lineItems, setView } = useBudgetStore();
   const [activeCategory, setActiveCategory] = useState<LineItemCategory>("all");
   const [search, setSearch] = useState("");
   const [activeVersion, setActiveVersion] = useState("Standard Budget");
   const [showReport, setShowReport] = useState(false);
-
-  useEffect(() => {
-    if (activeListId) fetchLineItems(activeListId);
-  }, [activeListId]);
 
   const activeList = lists.find((l) => l.id === activeListId);
 
@@ -84,7 +80,7 @@ export default function LineItemsView() {
           </button>
           <div className="w-px h-5 bg-gray-200 mx-1" />
           <button
-            onClick={() => setView("compare")}
+            onClick={() => setView("compare", "line-items")}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer"
           >
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -253,7 +249,13 @@ export default function LineItemsView() {
       </div>
     </div>
 
-    {showReport && <BudgetReportOverlay onClose={() => setShowReport(false)} />}
+    {showReport && activeListId && (
+      <BudgetReportOverlay
+        reportType="line-items"
+        budgetId={activeListId}
+        onClose={() => setShowReport(false)}
+      />
+    )}
     </>
   );
 }

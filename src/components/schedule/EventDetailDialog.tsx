@@ -1,7 +1,8 @@
 "use client";
 
 import { Edit2, CheckCircle } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { PHASE_COLORS, STATUS_STYLES } from "./scheduleConstants";
 import type { ScheduleEvent } from "./scheduleTypes";
 import { format, differenceInDays, parseISO } from "date-fns";
@@ -31,6 +32,9 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
+        <VisuallyHidden>
+          <DialogTitle>{event.name}</DialogTitle>
+        </VisuallyHidden>
         {/* Header */}
         <div className="px-6 pt-6 pb-5 border-b border-gray-100">
           <div className="flex items-start justify-between gap-4">

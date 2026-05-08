@@ -1,5 +1,31 @@
 export type BudgetDepartment = "cast-crew" | "rental" | "marketing" | "release";
 
+export interface CallSheet {
+  id: string;
+  name: string;
+  code: string;
+  from_time: string;
+  to_time: string;
+}
+
+export interface BreakdownScene {
+  id: string;
+  scene_number: number;
+  scene_label: string;
+  description: string;
+  int_ext: string;
+  day_night: string;
+  pages: string;
+}
+
+export interface LocationInput {
+  id?: string;
+  location_name: string;
+  full_addres: string;
+  maplink: string;
+  details: string;
+}
+
 export interface BudgetList {
   id: string;
   name: string;
@@ -14,6 +40,7 @@ export interface LineItem {
   id: string;
   listId: string;
   department: BudgetDepartment;
+  categoryCode: string;
   subCategory?: string;
   name: string;
   agency?: string;
@@ -25,13 +52,33 @@ export interface LineItem {
   imageUrl?: string;
 }
 
+export interface DayItem {
+  id: string;
+  category: string;
+  item_details: {
+    id: string;
+    name: string;
+    image: string | null;
+    role?: string;
+    price_per_day?: number | null;
+    total_amount?: string;
+  };
+}
+
+export interface DayItemsMap {
+  [category: string]: DayItem[];
+  item_total?: any;
+}
+
 export interface ShootingDay {
   id: string;
   listId: string;
   dayNo: number;
   shootDate: string;
   locationName: string;
-  sceneNumbers: number[];
+  locations: LocationInput[];
+  sceneIds: string[];
+  callSheetIds: string[];
   callSheetAdded: boolean;
   productionNote: string;
   totalCost: number;
@@ -63,13 +110,32 @@ export type LineItemCategory = "all" | BudgetDepartment;
 
 export interface CastCrewMember {
   id: string;
+  userId: string;
   name: string;
   type: "Cast" | "Crew";
+  department: string;
   role: string;
   location: string;
   pincode: string;
   about: string;
   imageUrl: string;
+  contactPerson: string;
+  ethnicity: string;
+  playingAgeMin: number | null;
+  playingAgeMax: number | null;
+  experienceLevel: string;
+  totalExperience: number | null;
+  actingLevel: { name: string; experience: string }[];
+  languageSkills: { name: string; experience: string }[];
+  specialSkills: Record<string, { name: string; experience: string }[]>;
+  billRates: {
+    id: string;
+    billingType: string;
+    dailyRate: number | null;
+    totalProjectFee: number | null;
+    durationDays: number | null;
+    dailyAllowance: number | null;
+  }[];
 }
 
 export interface RentalListing {

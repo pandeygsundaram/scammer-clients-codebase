@@ -199,7 +199,7 @@ export default function BreakdownTable({ rows, movieId }: Props) {
 
   return (
     <div className="p-6">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center gap-y-2 justify-between">
         <div className="flex items-center gap-4">
           <div className="relative">
             <Button variant="ghost" size="sm" className="bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700">All Scenes</Button>
@@ -270,8 +270,8 @@ export default function BreakdownTable({ rows, movieId }: Props) {
         </div>
       </div>
 
-      <div className="bg-white border rounded overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="bg-white border rounded overflow-hidden overflow-x-auto">
+        <table className="w-full text-sm min-w-[700px]">
           <thead>
             <tr className="text-left text-xs text-gray-500">
               <th className="p-3"><Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" /></th>
