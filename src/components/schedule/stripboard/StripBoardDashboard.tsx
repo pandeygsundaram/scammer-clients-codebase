@@ -29,7 +29,7 @@ const TAG_COLORS: Record<string, string> = {
   NIGHT: "bg-indigo-100 text-indigo-600",
 };
 
-const TAB_FILTERS = ["ALL", "AVAILABLE", "PLACED"] as const;
+const TAB_FILTERS = ["ALL", "PENDING", "SHOT"] as const;
 type TabFilter = (typeof TAB_FILTERS)[number];
 
 export default function StripBoardDashboard() {
@@ -80,8 +80,8 @@ export default function StripBoardDashboard() {
   }, [activeBoard?.id, screenplays.length]);
 
   const filteredScenes = breakdownScenes.filter((s) => {
-    if (tab === "AVAILABLE" && s.is_present) return false;
-    if (tab === "PLACED" && !s.is_present) return false;
+    if (tab === "PENDING" && s.is_present) return false;
+    if (tab === "SHOT" && !s.is_present) return false;
     if (leftFilter.trim() && !s.scene_label.toLowerCase().includes(leftFilter.toLowerCase())) return false;
     return true;
   });
@@ -198,10 +198,12 @@ export default function StripBoardDashboard() {
 
           </div>
           <div className="flex items-center gap-3 text-xs text-gray-500">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <span>Shot: <span className="font-semibold text-gray-800">{placedCount}</span></span>
             <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-            <span><span className="font-semibold text-gray-800">{placedCount}</span> · Placed</span>
+            <span>Scheduled: <span className="font-semibold text-gray-800">{shootingDays.reduce((s, d) => s + d.scenes.length, 0)}</span></span>
             <span className="w-1.5 h-1.5 rounded-full bg-orange-400" />
-            <span><span className="font-semibold text-gray-800">{availableCount}</span> · Available</span>
+            <span>Pending: <span className="font-semibold text-gray-800">{availableCount}</span></span>
           </div>
         </div>
 
@@ -231,9 +233,9 @@ export default function StripBoardDashboard() {
         {/* ── Left — Script Breakdown ── */}
         <div className="w-[280px] flex-shrink-0 bg-white border-r border-gray-100 flex flex-col">
           <div className="px-4 py-3 border-b border-gray-100">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2 mb-2">
               <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Script Breakdown</span>
-              <span className="text-xs text-gray-400">{breakdownScenes.length} scenes</span>
+              <span className="text-[10px] font-bold text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">{breakdownScenes.length}</span>
             </div>
 
             {/* Tabs */}
@@ -343,7 +345,7 @@ export default function StripBoardDashboard() {
 
           {/* Day columns */}
           <div className="flex-1 overflow-x-auto overflow-y-auto">
-            <div className="flex h-full gap-0" style={{ minWidth: shootingDays.length * 280 + 120 }}>
+            <div className="flex h-full gap-3 p-3" style={{ minWidth: shootingDays.length * 296 + 120 }}>
               {shootingDays.map((day, idx) => (
                 <ShootingDayColumn
                   key={day.id}
@@ -365,7 +367,7 @@ export default function StripBoardDashboard() {
               ))}
 
               {/* Add Day button */}
-              <div className="w-[120px] flex-shrink-0 flex items-start justify-center pt-6 px-3">
+              <div className="w-[120px] flex-shrink-0 flex items-start justify-center pt-3 px-3">
                 <button
                   onClick={handleAddDay}
                   disabled={addingDay || loading}
@@ -456,7 +458,7 @@ function ShootingDayColumn({
 
   return (
     <div
-      className={`w-[280px] flex-shrink-0 border-r border-gray-100 flex flex-col transition ${isDraggingOver ? "bg-blue-50" : "bg-white"}`}
+      className={`w-[280px] flex-shrink-0 rounded-xl border flex flex-col transition ${isDraggingOver ? "bg-blue-50 border-blue-200" : "bg-white border-gray-200"}`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
