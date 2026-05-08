@@ -17,8 +17,8 @@ interface Props {
   onDelete?: () => void;
   initial?: ScheduleEvent | null;
   timelineName?: string;
-  // API phases from the active timeline — used for dropdowns instead of hardcoded constants
   phases?: ApiPhase[];
+  onOpenStripboard?: () => void;
 }
 
 const STATUSES: EventStatus[] = ["In Progress", "On Hold", "Needs Review", "Completed"];
@@ -28,7 +28,7 @@ const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-30
 
 const today = format(new Date(), "yyyy-MM-dd");
 
-export default function CreateEventDialog({ open, onClose, onSave, onDelete, initial, timelineName, phases = [] }: Props) {
+export default function CreateEventDialog({ open, onClose, onSave, onDelete, initial, timelineName, phases = [], onOpenStripboard }: Props) {
   const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
   const defaultCategory = initial?.category ?? phases[0]?.categories[0]?.name ?? PHASE_CATEGORIES["Development"]?.[0] ?? "";
 
@@ -193,7 +193,10 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
                 <p className="text-xs text-green-700 mt-0.5 leading-relaxed">
                   Stripboard is specifically for organising your shooting schedule — arrange scenes into shooting days, manage day breaks, and optimise your shoot order.
                 </p>
-                <button className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-700 bg-green-100 hover:bg-green-200 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                <button
+                  onClick={() => { onClose(); onOpenStripboard?.(); }}
+                  className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-700 bg-green-100 hover:bg-green-200 px-3 py-1.5 rounded-lg transition cursor-pointer"
+                >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
