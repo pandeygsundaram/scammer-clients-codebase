@@ -303,3 +303,43 @@ export interface EquipmentSpec {
   label: string;
   defaultValue: string;
 }
+
+export type BookingStatus =
+  | "Confirmed"
+  | "Pending"
+  | "Completed"
+  | "Cancelled"
+  | "In Progress";
+
+export type PaymentStatus = "Paid" | "Pending" | "Partial" | "Refunded";
+
+export interface Booking {
+  id: string;
+  studioId: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  clientCompany: string;
+  projectName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  duration: string;
+  amount: string;
+  amountNum: number;
+  status: BookingStatus;
+  paymentStatus: PaymentStatus;
+  notes: string;
+  createdAt: string;
+  engineer?: string;
+}
+
+export interface StudioInfo {
+  id: string;
+  name: string;
+  type: string;
+  status: string;
+  location: string;
+  image: string;
+  ratePerHour: string;
+}

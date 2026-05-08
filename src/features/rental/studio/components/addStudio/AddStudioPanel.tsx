@@ -29,11 +29,11 @@ import { Button } from "@/components/ui/button";
 import { TabBar } from "./TabBar";
 import { BasicInfo } from "./BasicInfo";
 import { LayoutAndEquipment } from "./LayoutAndEquipment";
-import Modal from "../../../../../components/ui/Modal";
+import Modal from "@/components/ui/Modal";
 import { ServicesAndPayment } from "./servicesAndPayment/ServicesAndPayment";
 import { GstTab } from "./GstTab";
 import { StudioPolicies } from "./StudioPolicies";
-import { useRentalCategories } from "../../api/queries";
+import { useGetServicesField, useRentalCategories } from "../../api/queries";
 import { LivePreview } from "@/components/workspace/social-media/LivePreview";
 import { LivePreviewPanel } from "../preview/LivePreviewPane";
 
@@ -41,16 +41,25 @@ interface AddStudioPanelProps {
   open: boolean;
   onClose: () => void;
   onSave: (studio: any) => void;
+  studioType: StudioType;
+  setStudioType: (studioType: StudioType) => void;
 }
 
 export const AddStudioPanel = ({
   open,
   onClose,
   onSave,
+  studioType,
+  setStudioType,
 }: AddStudioPanelProps) => {
   const { data, isLoading, error } = useRentalCategories("studio");
+  const { data: serviceFields } = useGetServicesField(
+    data?.data?.results?.filter((item: any) =>
+      item?.name?.includes(studioType),
+    )?.[0]?.code,
+  );
+
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [studioType, setStudioType] = useState<StudioType>("Audio");
   const [subType, setSubType] = useState<string[]>([]);
   const [policies, setPolicies] = useState<PolicyItem[]>(defaultPolicies);
   const [features, setFeatures] = useState<string[]>([]);
@@ -312,6 +321,8 @@ export const AddStudioPanel = ({
               setEditingFieldMap={setEditingFieldMap}
               setNewFieldSectionId={setNewFieldSectionId}
               setServices={setServices}
+              data={data}
+              serviceFields={serviceFields}
             />
             <TabBar
               setActiveSection={setActiveSection}
@@ -362,6 +373,8 @@ export const AddStudioPanel = ({
                   expandedService={expandedService}
                   setExpandedService={setExpandedService}
                   setServices={setServices}
+                  serviceFields={serviceFields}
+                  subType={subType}
                 />
               )}
               {currentTab === "gst" && (

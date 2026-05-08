@@ -5,11 +5,7 @@ import { redirect } from "next/navigation";
 import { useState } from "react";
 
 export default function RentalPage() {
-  const [activePage, setActivePage] = useState("inventory-studios");
+  const [activePage, setActivePage] = useState("");
 
-  return (
-    <RentalLayout activePage={activePage} setActivePage={setActivePage}>
-      <div>hi</div>
-    </RentalLayout>
-  );
+  return <></>;
 }

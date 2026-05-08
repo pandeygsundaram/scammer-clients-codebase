@@ -42,6 +42,8 @@ interface ServicesAndPaymentProps {
   expandedService: string | null;
   setExpandedService: (service: string | null) => void;
   setServices: Dispatch<SetStateAction<Record<string, ServicePricing>>>;
+  serviceFields: any;
+  subType: string[];
 }
 
 export const ServicesAndPayment = ({
@@ -51,6 +53,8 @@ export const ServicesAndPayment = ({
   expandedService,
   setExpandedService,
   setServices,
+  serviceFields,
+  subType,
 }: ServicesAndPaymentProps) => {
   const updateService = (
     key: string,
@@ -62,6 +66,8 @@ export const ServicesAndPayment = ({
       [key]: { ...prev[key], [field]: value },
     }));
   };
+
+  console.log(services, expandedService, "ser");
 
   const updateFullSuiteConfig = (
     serviceKey: string,

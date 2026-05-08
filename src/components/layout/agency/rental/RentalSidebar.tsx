@@ -7,6 +7,7 @@ import { navGroups } from "@/features/rental/studio/config/rental";
 import { cn } from "@/lib/utils";
 // import cineArteryLogo from "@/assets/cineartery-logo.svg";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 type SidebarContentProps = {
   activePage: string;
@@ -21,6 +22,7 @@ export const RentalSidebar = ({
   setIsMobileMenuOpen,
   collapsed = false,
 }: SidebarContentProps) => {
+  const router = useRouter();
   return (
     <div
       className="flex h-full flex-col"
@@ -69,6 +71,7 @@ export const RentalSidebar = ({
                     key={item.id}
                     onClick={() => {
                       setActivePage(item.id);
+                      router.push(item?.href);
                       if (setIsMobileMenuOpen) setIsMobileMenuOpen(false);
                     }}
                     className={cn(

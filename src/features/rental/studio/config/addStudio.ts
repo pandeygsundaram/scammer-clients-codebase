@@ -1,5 +1,7 @@
 import {
+  AlertCircle,
   Building2,
+  CheckCircle2,
   Cpu,
   CreditCard,
   FileText,
@@ -20,14 +22,18 @@ import {
   Scissors,
   ShieldCheck,
   Sliders,
+  Timer,
   Video,
   Volume2,
+  XCircle,
 } from "lucide-react";
 import {
+  BookingStatus,
   CategoryKey,
   EquipmentContainer,
   FormTab,
   LayoutItem,
+  PaymentStatus,
   PolicyItem,
   Studio,
   StudioType,
@@ -40,23 +46,23 @@ export const serviceConfig: Record<
 > = {
   Audio: [
     {
-      key: "voiceDialogue",
+      key: "voice_dialogue",
       label: "Voice & Dialogue Recording",
       description: "Dubbing, ADR, voiceover, and dialogue replacement",
     },
     {
-      key: "soundDesign",
+      key: "sound_design",
       label: "Sound Design",
       description: "Atmospheres, Foley, SFX creation, and audio layering",
     },
     {
-      key: "mixMastering",
+      key: "mix_mastering",
       label: "Mix & Mastering",
       description:
         "Stereo, surround & immersive audio mixing and final mastering",
     },
     {
-      key: "fullSuite",
+      key: "full_suite",
       label: "Full Suite",
       description: "End-to-end audio post-production with all services bundled",
     },
@@ -68,12 +74,12 @@ export const serviceConfig: Record<
       description: "Offline/online editing, assembly, and rough-cut services",
     },
     {
-      key: "diColourist",
+      key: "di_colourist",
       label: "DI & Color Grading",
       description: "Digital intermediate, color correction, and HDR grading",
     },
     {
-      key: "fullSuiteStudio",
+      key: "full_suite_video",
       label: "Full Suite Studio",
       description: "Complete post-production with editing, grading, and VFX",
     },
@@ -1653,3 +1659,42 @@ export const typeIcons: Record<StudioType, typeof Mic2> = {
   Audio: Mic2,
   Video: Video,
 };
+
+export const bookingStatusConfig: Record<
+  BookingStatus,
+  { className: string; dot: string; icon: React.ElementType }
+> = {
+  Confirmed: {
+    className: "bg-blue-50 text-blue-700 border-blue-200",
+    dot: "bg-blue-500",
+    icon: CheckCircle2,
+  },
+  Pending: {
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+    dot: "bg-amber-500",
+    icon: AlertCircle,
+  },
+  "In Progress": {
+    className: "bg-violet-50 text-violet-700 border-violet-200",
+    dot: "bg-violet-500",
+    icon: Timer,
+  },
+  Completed: {
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    dot: "bg-emerald-500",
+    icon: CheckCircle2,
+  },
+  Cancelled: {
+    className: "bg-red-50 text-red-700 border-red-200",
+    dot: "bg-red-500",
+    icon: XCircle,
+  },
+};
+
+export const paymentStatusConfig: Record<PaymentStatus, { className: string }> =
+  {
+    Paid: { className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+    Pending: { className: "bg-amber-50 text-amber-700 border-amber-200" },
+    Partial: { className: "bg-sky-50 text-sky-700 border-sky-200" },
+    Refunded: { className: "bg-zinc-50 text-zinc-500 border-zinc-200" },
+  };

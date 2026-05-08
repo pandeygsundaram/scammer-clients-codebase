@@ -12,6 +12,8 @@ import CastCrewPanel from "./CastCrewPanel";
 import MarketingPanel from "./MarketingPanel";
 import RentalPanel from "./RentalPanel";
 import BudgetComparisonView from "./BudgetComparisonView";
+import { MarketplaceView } from "@/features/budget/rental/MarketplaceView";
+import RentalProducer from "@/app/(producer)/budget/rental/page";
 
 export default function BudgetDashboard() {
   const { lists, activeListId, currentView, fetchLists, fetchLineItems } = useBudgetStore();
@@ -40,7 +42,7 @@ export default function BudgetDashboard() {
       case "marketing":
         return <MarketingPanel />;
       case "rental":
-        return <RentalPanel />;
+        return <RentalProducer />;
       case "compare":
         return <BudgetComparisonView />;
       default:
