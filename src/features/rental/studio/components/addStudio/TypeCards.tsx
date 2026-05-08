@@ -14,7 +14,7 @@ import { buildServiceConfig } from "../../utils/addStudio";
 import { defaultLayouts, defaultWorkstations } from "../../config/addStudio";
 import { Check, Layers, Mic2, Monitor, Video } from "lucide-react";
 import SectionHeader from "../SectionHeader";
-import { useGetServicesField } from "../../api/queries";
+import { useGetServicesField, useRentalCategories } from "../../api/queries";
 
 type TypeCardsProps = {
   studioType: StudioType;
@@ -30,6 +30,8 @@ type TypeCardsProps = {
   setEditingFieldMap: (map: Record<string, boolean>) => void;
   setNewFieldSectionId: (id: string | null) => void;
   setServices: (services: Record<string, ServicePricing>) => void;
+  data: any;
+  serviceFields: any;
 };
 
 export const TypeCards = ({
@@ -46,6 +48,8 @@ export const TypeCards = ({
   setEditingFieldMap,
   setNewFieldSectionId,
   setServices,
+  serviceFields,
+  data,
 }: TypeCardsProps) => {
   const typeIcons: Record<StudioType, typeof Mic2> = {
     Audio: Mic2,

@@ -2,14 +2,15 @@
 
 import { FilterAndViewToggle } from "@/features/rental/studio/components/FilterAndViewToggle";
 import { InventoryHeaderCard } from "@/features/rental/studio/components/InventoryHeaderCard";
-import { RentalLayout } from "@/components/layout/agency/rental/RentalLayout";
 import { useState } from "react";
 import { StudiosView } from "@/features/rental/studio/components/StudiosView";
 import { filterTabsStudio } from "@/features/rental/studio/config/rental";
 import { Button } from "@/components/ui/button";
 import { Plus, TrendingUp } from "lucide-react";
+import { useStudiosListAgency } from "@/features/rental/studio/api/queries";
 
 export default function RentalPage() {
+  const { data: studiosList } = useStudiosListAgency();
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -23,7 +24,15 @@ export default function RentalPage() {
   const [panelOpen, setPanelOpen] = useState(false);
 
   const counts = {
-    all: 10,
+    all: studiosList?.data?.count,
+    Audio:
+      studiosList?.data?.results?.filter((studio: any) =>
+        studio.rental_item.category.name.includes("Audio"),
+      ).length ?? 0,
+    Video:
+      studiosList?.data?.results?.filter((studio: any) =>
+        studio.rental_item.category.name.includes("Video"),
+      ).length ?? 0,
   };
 
   return (

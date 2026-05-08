@@ -62,7 +62,7 @@ export function StudioGridCard({
   onDelete: (id: string) => void;
   onArchive: (id: string) => void;
   onStatusChange: (id: string, status: string) => void;
-  onViewBookings?: (studio: Studio) => void;
+  onViewBookings: (studio: Studio) => void;
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -73,6 +73,20 @@ export function StudioGridCard({
       : "text-sky-600 bg-sky-50 border-sky-200";
 
   const mappedType = mapToStudioType[type];
+
+  const getHourlyPrice = () => {
+    for (const item of studio?.service_rates) {
+      const hourlyRate = item.rates?.find(
+        (rate: any) => rate.rate_type?.unit === "hour",
+      );
+
+      if (hourlyRate) {
+        return Number(hourlyRate.price);
+      }
+    }
+
+    return 0;
+  };
 
   const typeConf = mappedType ? typeConfig[mappedType] : null;
   const TypeIcon = type === "Audio" ? Mic2 : Video;
@@ -122,7 +136,8 @@ export function StudioGridCard({
             <div className="flex items-center gap-1 mt-0.5 text-[11px] text-zinc-500">
               <MapPin className="h-2.5 w-2.5 shrink-0" />
               <span className="truncate">
-                {studio?.rental_item?.city?.name}
+                {studio?.rental_item?.city?.name},{" "}
+                {studio?.rental_item?.state?.name}
               </span>
             </div>
           </div>
@@ -213,7 +228,7 @@ export function StudioGridCard({
               <span>Rate</span>
             </div>
             <span className="text-[12px] font-semibold text-zinc-800">
-              {studio.ratePerHour || 0}/hr
+              {getHourlyPrice() || 0}/hr
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -249,6 +264,7 @@ export function StudioGridCard({
             variant="outline"
             size="sm"
             className="flex-1 h-7 text-[11px] gap-1 rounded-lg"
+            onClick={() => onViewBookings(studio)}
           >
             <Eye className="h-3 w-3" />
             View
@@ -352,7 +368,7 @@ export function StudioGridCard({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="text-[12px] gap-2 cursor-pointer"
-                // onClick={() => onViewBookings(studio)}
+                onClick={() => onViewBookings(studio)}
               >
                 <CalendarCheck className="h-3.5 w-3.5 text-zinc-500" />
                 View Bookings

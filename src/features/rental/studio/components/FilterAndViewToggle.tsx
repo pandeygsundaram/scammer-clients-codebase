@@ -69,6 +69,7 @@ export const FilterAndViewToggle = ({
                 </Badge>
               </TabsTrigger>
               {filterTabs?.map((tab) => {
+                console.log(tab, "tab");
                 const Icon = tab?.icon;
                 return (
                   <TabsTrigger

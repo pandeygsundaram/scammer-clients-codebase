@@ -60,7 +60,7 @@ export function StudioListRow({
   onDelete: (id: string) => void;
   onArchive: (id: string) => void;
   onStatusChange: (id: string, status: string) => void;
-  onViewBookings?: (studio: Studio) => void;
+  onViewBookings: (studio: Studio) => void;
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -181,7 +181,12 @@ export function StudioListRow({
             <div className="hidden sm:flex items-center gap-1">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-7 w-7">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => onViewBookings(studio)}
+                  >
                     <Eye className="h-3.5 w-3.5 text-zinc-400" />
                   </Button>
                 </TooltipTrigger>
@@ -293,7 +298,7 @@ export function StudioListRow({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     className="text-[12px] gap-2 cursor-pointer"
-                    // onClick={() => onViewBookings(studio)}
+                    onClick={() => onViewBookings(studio)}
                   >
                     <CalendarCheck className="h-3.5 w-3.5 text-zinc-500" />
                     View Bookings

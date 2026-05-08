@@ -1,10 +1,18 @@
+import { useGetServicesField, useRentalCategories } from "../api/queries";
 import {
   baseService,
   equipmentByServiceConfig,
   genId,
   serviceConfig,
 } from "../config/addStudio";
-import { DynSection, ServicePricing, StudioType } from "../types/addStudio";
+import {
+  Booking,
+  BookingStatus,
+  DynSection,
+  PaymentStatus,
+  ServicePricing,
+  StudioType,
+} from "../types/addStudio";
 
 export const buildServiceConfig = (type: StudioType) => {
   const init: Record<string, ServicePricing> = {};
@@ -221,7 +229,7 @@ export const buildInitialServices = () => {
   return init;
 };
 
-export const buildFormData = (data: any): FormData => {
+export const buildFormData = (data: any, serviceFields: any): FormData => {
   const formData = new FormData();
 
   // 🟢 Basic Details
@@ -230,7 +238,7 @@ export const buildFormData = (data: any): FormData => {
   formData.append("rental_item[name]", data.name);
   formData.append("rental_item[description]", data.about);
   formData.append("rental_item[city]", data.location);
-
+  formData.append("rental_item[state]", data.studioState);
   formData.append("response_time", data.responseTime);
   formData.append("established_year", data.establishedYear);
 
@@ -260,8 +268,16 @@ export const buildFormData = (data: any): FormData => {
 
   Object.entries(data.services).forEach(([key, service]: any) => {
     if (!service.enabled) return;
+    const requiredService = serviceFields?.data?.results?.filter(
+      (item: any) => item?.code === key,
+    )?.[0];
+    const rateType = (type: string) =>
+      requiredService?.rate_type?.filter(
+        (rate: any) => rate?.unit === "hour",
+      )?.[0]?.id;
+    console.log(data?.services, serviceFields, requiredService, "s");
 
-    formData.append(`pricing[${pricingIndex}][service]`, key);
+    formData.append(`pricing[${pricingIndex}][service]`, requiredService?.id);
 
     // Full package
     if (service.fullPackagePrice) {
@@ -280,28 +296,28 @@ export const buildFormData = (data: any): FormData => {
 
     if (service.hourlyRate) {
       rateTypes.push({
-        rate_type: "hourly",
+        rate_type: rateType("hour"),
         price: service.hourlyRate,
       });
     }
 
     if (service.dayShiftRate) {
       rateTypes.push({
-        rate_type: "shift",
+        rate_type: rateType("day"),
         price: service.dayShiftRate,
       });
     }
 
     if (service.perMinuteRate) {
       rateTypes.push({
-        rate_type: "minute",
+        rate_type: rateType("minute"),
         price: service.perMinuteRate,
       });
     }
 
     if (service.perReelRate) {
       rateTypes.push({
-        rate_type: "reel",
+        rate_type: rateType("reel"),
         price: service.perReelRate,
       });
     }
@@ -385,4 +401,191 @@ export function buildSectionsFromConfig(
     }
   }
   return sections;
+}
+
+export function generateMockBookings(studioId: string): Booking[] {
+  const clients = [
+    {
+      name: "Rahul Verma",
+      email: "rahul@sonicsphere.in",
+      phone: "+91 98765 43210",
+      company: "Sonic Sphere Productions",
+      project: "Album Mastering — Midnight Echoes",
+    },
+    {
+      name: "Priya Deshmukh",
+      email: "priya@vizcraft.co",
+      phone: "+91 87654 32109",
+      company: "VizCraft Studios",
+      project: "TV Commercial — Tata Motors",
+    },
+    {
+      name: "Arjun Mehta",
+      email: "arjun@cinelux.in",
+      phone: "+91 76543 21098",
+      company: "CineLux Films",
+      project: "Feature Film Post — Dharavi Dreams",
+    },
+    {
+      name: "Sneha Iyer",
+      email: "sneha@audiomint.com",
+      phone: "+91 65432 10987",
+      company: "AudioMint",
+      project: "Podcast Recording — Tech Untold S3",
+    },
+    {
+      name: "Vikram Singh",
+      email: "vikram@pixelforge.co",
+      phone: "+91 54321 09876",
+      company: "PixelForge VFX",
+      project: "VFX Compositing — Mythic Wars",
+    },
+    {
+      name: "Ananya Das",
+      email: "ananya@storyarc.in",
+      phone: "+91 43210 98765",
+      company: "StoryArc Media",
+      project: "Documentary Score — Ganges Rising",
+    },
+    {
+      name: "Kabir Joshi",
+      email: "kabir@beatlab.in",
+      phone: "+91 32109 87654",
+      company: "BeatLab Records",
+      project: "Hip-Hop EP — Street Cipher",
+    },
+    {
+      name: "Meera Patel",
+      email: "meera@adwave.co",
+      phone: "+91 21098 76543",
+      company: "AdWave Digital",
+      project: "Radio Jingle — Flipkart Diwali",
+    },
+    {
+      name: "Rohan Kapoor",
+      email: "rohan@skyline.film",
+      phone: "+91 10987 65432",
+      company: "Skyline Productions",
+      project: "Web Series ADR — Broken Silence",
+    },
+    {
+      name: "Divya Sharma",
+      email: "divya@harmonic.in",
+      phone: "+91 99887 76655",
+      company: "Harmonic Audio",
+      project: "Audiobook — The Last Monsoon",
+    },
+  ];
+
+  const engineers = [
+    "Sanjay K.",
+    "Ritika M.",
+    "Farhan A.",
+    "Kavitha S.",
+    "Aditya R.",
+  ];
+
+  const statuses: BookingStatus[] = [
+    "Confirmed",
+    "Pending",
+    "Completed",
+    "Cancelled",
+    "In Progress",
+  ];
+  const payStatuses: PaymentStatus[] = [
+    "Paid",
+    "Pending",
+    "Partial",
+    "Refunded",
+  ];
+
+  const dates = [
+    "2026-02-03",
+    "2026-02-05",
+    "2026-02-07",
+    "2026-02-08",
+    "2026-02-10",
+    "2026-02-11",
+    "2026-02-12",
+    "2026-02-14",
+    "2026-02-16",
+    "2026-02-18",
+    "2026-02-20",
+    "2026-02-22",
+    "2026-02-24",
+  ];
+
+  const timeSlots = [
+    { start: "09:00 AM", end: "12:00 PM", dur: "3 hrs" },
+    { start: "10:00 AM", end: "02:00 PM", dur: "4 hrs" },
+    { start: "01:00 PM", end: "05:00 PM", dur: "4 hrs" },
+    { start: "02:00 PM", end: "06:00 PM", dur: "4 hrs" },
+    { start: "06:00 PM", end: "10:00 PM", dur: "4 hrs" },
+    { start: "09:00 AM", end: "06:00 PM", dur: "9 hrs" },
+    { start: "10:00 AM", end: "01:00 PM", dur: "3 hrs" },
+    { start: "03:00 PM", end: "08:00 PM", dur: "5 hrs" },
+  ];
+
+  const amounts = [
+    3500, 7000, 10500, 14000, 15000, 28000, 31500, 45000, 60000, 80000,
+  ];
+
+  const notes = [
+    "Client requested additional vocal booth setup. Engineer Sanjay confirmed.",
+    "Full-day block with catering included. Priority client — handle with care.",
+    "Rescheduled from Feb 1. Client needs Dolby Atmos room specifically.",
+    "First-time client. Referred by Priya Deshmukh. Offer 10% introductory discount.",
+    "Recurring weekly session. Auto-renews until March end.",
+    "Late cancellation — 50% cancellation fee applied per policy.",
+    "Equipment rental add-on: Neumann U87 + Apollo Twin. Added to invoice.",
+    "Post-production mixing session. Client bringing external hard drive with stems.",
+    "Live recording session. 6-piece band. Additional mics reserved.",
+    "",
+  ];
+
+  // Generate deterministic bookings based on studioId hash
+  const seed = studioId
+    .split("")
+    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const count = 8 + (seed % 5); // 8–12 bookings per studio
+
+  return Array.from({ length: count }, (_, i) => {
+    const idx = (seed + i * 7) % clients.length;
+    const client = clients[idx];
+    const timeSlot = timeSlots[(seed + i * 3) % timeSlots.length];
+    const status =
+      i === 0
+        ? "In Progress"
+        : i < 3
+          ? "Confirmed"
+          : statuses[(seed + i * 5) % statuses.length];
+    const payStat =
+      status === "Cancelled"
+        ? "Refunded"
+        : status === "Completed"
+          ? "Paid"
+          : payStatuses[(seed + i * 2) % payStatuses.length];
+    const amt = amounts[(seed + i * 4) % amounts.length];
+
+    return {
+      id: `BKG-${studioId.replace("STD-", "")}${String(i + 1).padStart(2, "0")}`,
+      studioId,
+      clientName: client.name,
+      clientEmail: client.email,
+      clientPhone: client.phone,
+      clientCompany: client.company,
+      projectName: client.project,
+      date: dates[i % dates.length],
+      startTime: timeSlot.start,
+      endTime: timeSlot.end,
+      duration: timeSlot.dur,
+      amount: `₹${amt.toLocaleString("en-IN")}`,
+      amountNum: amt,
+      status,
+      paymentStatus: payStat,
+      notes: notes[(seed + i) % notes.length],
+      createdAt: `2026-01-${String(15 + (i % 15)).padStart(2, "0")}`,
+      engineer: engineers[(seed + i) % engineers.length],
+    };
+  });
 }

@@ -17,7 +17,7 @@ import { Calendar, Check, Plus, Trash2, Upload, X } from "lucide-react";
 import { integrationOptions, suggestions } from "../../config/addStudio";
 import { Dispatch } from "react";
 import { GalleryPhoto, StudioForm, StudioType } from "../../types/addStudio";
-import { useGetCities } from "../../api/queries";
+import { useGetCities, useGetStates } from "../../api/queries";
 
 interface BasicInfoProps {
   currentTab: string;
@@ -48,7 +48,10 @@ export const BasicInfo = ({
   studioType,
   setSelectedIntegrations,
 }: BasicInfoProps) => {
-  const { data: cities, isLoading, error } = useGetCities();
+  const { data: cities } = useGetCities();
+  const { data: states } = useGetStates();
+
+  console.log(states, "s");
 
   const toggleIntegration = (val: string) => {
     setSelectedIntegrations((prev) =>
@@ -77,7 +80,7 @@ export const BasicInfo = ({
     setPhotos((prev) => [...prev, ...newPhotos]);
   };
 
-  console.log(form?.location);
+  console.log(form?.studioState, "j");
 
   return (
     <>
@@ -127,14 +130,27 @@ export const BasicInfo = ({
                   <Label className="text-[14px]">
                     State <span className="text-red-400">*</span>
                   </Label>
-                  <Input
-                    placeholder="e.g. Maharashtra"
+                  <Select
                     value={form?.studioState}
-                    onChange={(e) =>
-                      setForm({ ...form, studioState: e.target.value })
+                    onValueChange={(value) =>
+                      setForm({ ...form, studioState: value })
                     }
-                    className="h-9 text-[13px] focus-visible:ring-[#007FFF]"
-                  />
+                  >
+                    <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
+                      <SelectValue placeholder="Select state" />
+                    </SelectTrigger>
+                    <SelectContent className="z-[200]">
+                      {states?.data?.results?.map(
+                        (item: { id: string; name: string }) => {
+                          return (
+                            <SelectItem key={item?.id} value={item?.id}>
+                              {item?.name}
+                            </SelectItem>
+                          );
+                        },
+                      )}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </div>

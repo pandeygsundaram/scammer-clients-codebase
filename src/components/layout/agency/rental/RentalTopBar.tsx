@@ -32,7 +32,7 @@ export function RentalTopBar({
   const notificationCount = 3;
 
   React.useEffect(() => {
-    const info = getUserInfo();
+    // const info = getUserInfo();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
