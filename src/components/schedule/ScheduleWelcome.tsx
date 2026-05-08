@@ -1,30 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarCheck, Send, CheckCircle } from "lucide-react";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useScheduleStore } from "@/store/useScheduleStore";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 export default function ScheduleWelcome() {
   const router = useRouter();
-  const { addTimeline } = useScheduleStore();
+  const { selectedMovie } = useAuditionStore();
+  const { fetchTimelines, createTimeline, timelines, loading } = useScheduleStore();
+
   const [showScriptedDialog, setShowScriptedDialog] = useState(false);
   const [timelineName, setTimelineName] = useState("");
+  const [creating, setCreating] = useState(false);
+  // Track whether we've finished the initial timeline check
+  const [checked, setChecked] = useState(false);
 
-  function handleCreateScripted() {
+  const movieId = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+
+  // On mount: fetch timelines for this movie.
+  // If any already exist, send the user straight to the dashboard.
+  useEffect(() => {
+    if (!movieId) {
+      setChecked(true);
+      return;
+    }
+    fetchTimelines(movieId).then(() => {
+      setChecked(true);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movieId]);
+
+  // Separate effect: once checked, redirect if timelines exist
+  useEffect(() => {
+    if (checked && timelines.length > 0) {
+      router.replace("/schedule/dashboard");
+    }
+  }, [checked, timelines.length, router]);
+
+  async function handleCreateScripted() {
     if (!timelineName.trim()) return;
-    addTimeline(timelineName.trim(), "scripted");
-    setShowScriptedDialog(false);
-    setTimelineName("");
+    setCreating(true);
+    try {
+      await createTimeline(timelineName.trim(), true, movieId);
+      setShowScriptedDialog(false);
+      setTimelineName("");
+      router.push("/schedule/dashboard");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleBlank() {
+    await createTimeline("Main Shoot", false, movieId);
     router.push("/schedule/dashboard");
   }
 
-  function handleBlank() {
-    addTimeline("Main Shoot", "blank");
-    router.push("/schedule/dashboard");
-  }
+  // Don't render anything while checking for existing timelines
+  if (!checked) return null;
 
   return (
     <>
@@ -90,10 +126,10 @@ export default function ScheduleWelcome() {
 
           <button
             onClick={handleCreateScripted}
-            disabled={!timelineName.trim()}
+            disabled={!timelineName.trim() || creating}
             className="w-full bg-blue-500 hover:bg-blue-600 disabled:bg-gray-200 text-white font-semibold py-3 rounded-xl transition cursor-pointer"
           >
-            Create Schedule Timeline
+            {creating ? "Creating..." : "Create Schedule Timeline"}
           </button>
         </DialogContent>
       </Dialog>

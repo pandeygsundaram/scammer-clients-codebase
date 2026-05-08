@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { X, Trash2, Copy, CheckCircle, Plus } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
-import { PHASES, PHASE_CATEGORIES } from "./scheduleConstants";
-import type { ScheduleEvent, EventStatus, PhaseKey, ScheduleTask } from "./scheduleTypes";
+import { PHASES, PHASE_CATEGORIES } from "./scheduleConstants"; // PHASE_CATEGORIES kept as fallback for empty phases
+import type { ScheduleEvent, EventStatus, PhaseKey, ScheduleTask, ApiPhase } from "./scheduleTypes";
 import { v4 as uuid } from "uuid";
 import { format } from "date-fns";
 
@@ -16,6 +17,8 @@ interface Props {
   onDelete?: () => void;
   initial?: ScheduleEvent | null;
   timelineName?: string;
+  // API phases from the active timeline — used for dropdowns instead of hardcoded constants
+  phases?: ApiPhase[];
 }
 
 const STATUSES: EventStatus[] = ["In Progress", "On Hold", "Needs Review", "Completed"];
@@ -25,11 +28,14 @@ const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-30
 
 const today = format(new Date(), "yyyy-MM-dd");
 
-export default function CreateEventDialog({ open, onClose, onSave, onDelete, initial, timelineName }: Props) {
+export default function CreateEventDialog({ open, onClose, onSave, onDelete, initial, timelineName, phases = [] }: Props) {
+  const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
+  const defaultCategory = initial?.category ?? phases[0]?.categories[0]?.name ?? PHASE_CATEGORIES["Development"]?.[0] ?? "";
+
   const [name, setName] = useState(initial?.name ?? "");
   const [status, setStatus] = useState<EventStatus>(initial?.status ?? "In Progress");
-  const [phase, setPhase] = useState<PhaseKey>(initial?.phase ?? "Development");
-  const [category, setCategory] = useState(initial?.category ?? PHASE_CATEGORIES["Development"][0]);
+  const [phase, setPhase] = useState<PhaseKey>(defaultPhase);
+  const [category, setCategory] = useState(defaultCategory);
   const [startDate, setStartDate] = useState(initial?.startDate ?? today);
   const [endDate, setEndDate] = useState(initial?.endDate ?? today);
   const [tasks, setTasks] = useState<ScheduleTask[]>(initial?.tasks ?? []);
@@ -40,9 +46,26 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
 
   const isEdit = !!initial;
 
+  // Use API phases when available, fall back to hardcoded constants
+  const hasApiPhases = phases.length > 0;
+  const phaseNames: PhaseKey[] = hasApiPhases
+    ? (phases.map((p) => p.name) as PhaseKey[])
+    : PHASES;
+
+  function categoriesForPhase(p: PhaseKey): string[] {
+    if (hasApiPhases) {
+      const apiPhase = phases.find((ap) => ap.name.toLowerCase() === p.toLowerCase());
+      if (apiPhase && apiPhase.categories.length > 0) {
+        return apiPhase.categories.map((c) => c.name);
+      }
+    }
+    return PHASE_CATEGORIES[p] ?? [];
+  }
+
   function handlePhaseChange(p: PhaseKey) {
     setPhase(p);
-    setCategory(PHASE_CATEGORIES[p][0]);
+    const cats = categoriesForPhase(p);
+    setCategory(cats[0] ?? "");
   }
 
   function addTask() {
@@ -61,7 +84,21 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
 
   function handleSave() {
     if (!name.trim()) return;
-    onSave({ name: name.trim(), status, phase, category, startDate, endDate, tasks, assignedMembers: members, notes });
+    const apiPhase    = phases.find((p) => p.name.toLowerCase() === phase.toLowerCase());
+    const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === category.toLowerCase());
+    onSave({
+      name: name.trim(),
+      status,
+      phase,
+      phaseId:    apiPhase?.id,
+      category,
+      categoryId: apiCategory?.id,
+      startDate,
+      endDate,
+      tasks,
+      assignedMembers: members,
+      notes,
+    });
     onClose();
   }
 
@@ -70,6 +107,9 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
+        <VisuallyHidden>
+          <DialogTitle>{isEdit ? "Edit Event" : "Create New Event"}</DialogTitle>
+        </VisuallyHidden>
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-gray-100">
           <div className="flex items-start justify-between">
@@ -121,7 +161,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
                 onChange={(e) => handlePhaseChange(e.target.value as PhaseKey)}
                 className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-400 transition bg-white cursor-pointer"
               >
-                {PHASES.map((p) => (
+                {phaseNames.map((p) => (
                   <option key={p} value={p}>{p}</option>
                 ))}
               </select>
@@ -133,7 +173,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-400 transition bg-white cursor-pointer"
               >
-                {PHASE_CATEGORIES[phase].map((c) => (
+                {categoriesForPhase(phase).map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>

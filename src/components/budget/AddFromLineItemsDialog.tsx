@@ -3,56 +3,30 @@
 import { useState } from "react";
 import { X, Search } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
+import { LineItem } from "@/components/budget/budgetTypes";
 
-interface LineItemEntry {
-  id: string;
-  name: string;
-  agency?: string;
-  role: string;
-  department: string;
-  tags?: string[];
-  rate: number;
-  days: number;
-  subtotal: number;
-  totalBudget?: number;
-}
-
-const ALL_CATS = ["All", "Cast & Crew", "Rental", "Market", "Release"];
+const ALL_CATS = ["All", "Cast & Crew", "Rental", "Marketing", "Release"];
 
 interface AddFromLineItemsDialogProps {
   open: boolean;
   onClose: () => void;
-  onAdd: (items: LineItemEntry[]) => void;
-  totalItems?: number;
-  projectedTotal?: number;
+  dayId: string;
 }
 
 export default function AddFromLineItemsDialog({
   open,
   onClose,
-  onAdd,
-  totalItems,
-  projectedTotal,
+  dayId,
 }: AddFromLineItemsDialogProps) {
-  const { lineItems } = useBudgetStore();
+  const { lineItems, addItemsToDay } = useBudgetStore();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [activeCat, setActiveCat] = useState("All");
   const [search, setSearch] = useState("");
+  const [adding, setAdding] = useState(false);
 
   if (!open) return null;
 
-  const entries: LineItemEntry[] = lineItems.map((item) => ({
-    id: item.id,
-    name: item.name,
-    agency: item.agency,
-    role: item.role,
-    department: item.department,
-    tags: item.tags,
-    rate: item.rate,
-    days: item.days,
-    subtotal: item.subtotal,
-  }));
-
+  const entries: LineItem[] = lineItems;
   const computedTotal = entries.reduce((s, e) => s + e.subtotal, 0);
 
   function toggle(id: string) {
@@ -73,7 +47,7 @@ export default function AddFromLineItemsDialog({
     return matchCat && matchSearch;
   });
 
-  const groups = filtered.reduce<Record<string, LineItemEntry[]>>((acc, item) => {
+  const groups = filtered.reduce<Record<string, LineItem[]>>((acc, item) => {
     const key = item.department;
     if (!acc[key]) acc[key] = [];
     acc[key].push(item);
@@ -125,7 +99,7 @@ export default function AddFromLineItemsDialog({
               <div className="text-right">
                 <p className="text-[10px] text-gray-400">PROJECTED TOTAL</p>
                 <p className="text-sm font-bold text-gray-900">
-                  ₹{((projectedTotal ?? computedTotal) / 100000).toFixed(2)}L
+                  ₹{(computedTotal / 100000).toFixed(2)}L
                 </p>
               </div>
             </div>
@@ -212,14 +186,20 @@ export default function AddFromLineItemsDialog({
               Cancel
             </button>
             <button
-              onClick={() => {
-                const items = entries.filter((e) => selected.has(e.id));
-                onAdd(items);
+              disabled={adding || selected.size === 0}
+              onClick={async () => {
+                setAdding(true);
+                const items = entries
+                  .filter((e) => selected.has(e.id))
+                  .map((e) => ({ category: e.categoryCode, object_id: e.id }));
+                await addItemsToDay(dayId, items);
+                setAdding(false);
+                setSelected(new Set());
                 onClose();
               }}
-              className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg transition cursor-pointer"
+              className="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition cursor-pointer"
             >
-              Add to Daily Schedule
+              {adding ? "Adding…" : "Add to Daily Schedule"}
             </button>
           </div>
         </div>

@@ -1,51 +1,377 @@
 import { create } from "zustand";
-import type { ScheduleEvent, ScheduleTimeline } from "@/components/schedule/scheduleTypes";
-import { TIMELINE_COLORS } from "@/components/schedule/scheduleConstants";
+import { persist } from "zustand/middleware";
+import type { ScheduleEvent, ScheduleTimeline, ApiPhase, PhaseKey, EventStatus } from "@/components/schedule/scheduleTypes";
+import { TIMELINE_COLORS, PHASES } from "@/components/schedule/scheduleConstants";
+import { DJANGO_SCHEDULE } from "@/lib/apiRoutes";
+import apiClient from "@/lib/api-client";
 import { v4 as uuid } from "uuid";
+
+// ── Status mapping between frontend labels and API snake_case ──────────────
+const STATUS_TO_API: Record<EventStatus, string> = {
+  "In Progress":   "in_progress",
+  "On Hold":       "on_hold",
+  "Needs Review":  "needs_review",
+  "Completed":     "completed",
+};
+
+const STATUS_FROM_API: Record<string, EventStatus> = {
+  // snake_case variants
+  "in_progress":   "In Progress",
+  "on_hold":       "On Hold",
+  "needs_review":  "Needs Review",
+  "completed":     "Completed",
+  // Hyphen variants (actual API returns "In-Progress")
+  "In-Progress":   "In Progress",
+  "On-Hold":       "On Hold",
+  "Needs-Review":  "Needs Review",
+  "Completed":     "Completed",
+  // Already-correct variants
+  "In Progress":   "In Progress",
+  "On Hold":       "On Hold",
+  "Needs Review":  "Needs Review",
+};
+
+// Normalise any string into a known PhaseKey (case-insensitive fallback)
+function toPhaseKey(name: string): PhaseKey {
+  const match = PHASES.find(
+    (p) => p.toLowerCase() === (name ?? "").toLowerCase()
+  );
+  return (match ?? "Development") as PhaseKey;
+}
+
+// Build a FormData from an event + resolved IDs
+function buildEventFormData(
+  event: Omit<ScheduleEvent, "id">,
+  phaseId: string,
+  categoryId: string,
+): FormData {
+  const fd = new FormData();
+  fd.append("name", event.name);
+  fd.append("phase", phaseId);
+  fd.append("category", categoryId);
+  fd.append("start_date", event.startDate);
+  fd.append("end_date", event.endDate);
+  fd.append("status", STATUS_TO_API[event.status] ?? "in_progress");
+  fd.append("note", event.notes ?? "");
+
+  event.tasks.forEach((task, i) => {
+    // Note: API has a typo — "desciption" (missing 'r')
+    fd.append(`tasks[${i}][desciption]`, task.text);
+    fd.append(`tasks[${i}][is_completed]`, task.done ? "true" : "false");
+  });
+
+  event.assignedMembers.forEach((memberId, i) => {
+    fd.append(`members[${i}][member]`, memberId);
+  });
+
+  return fd;
+}
+
+// Parse a single event object from the API into our ScheduleEvent shape
+function parseApiEvent(e: any): ScheduleEvent {
+  const phaseName = e.phase?.name ?? e.phase_name ?? "";
+  const phaseId   = e.phase?.id   ?? (typeof e.phase === "string" ? e.phase : "");
+  const catName   = e.category?.name ?? e.category_name ?? (typeof e.category === "string" ? e.category : "");
+  const catId     = e.category?.id   ?? (typeof e.category === "string" ? e.category : "");
+  return {
+    id:              String(e.id),
+    name:            e.name ?? "",
+    phase:           toPhaseKey(phaseName),
+    phaseId,
+    category:        catName,
+    categoryId:      catId,
+    status:          STATUS_FROM_API[e.status] ?? "In Progress",
+    startDate:       e.start_date  ?? e.startDate  ?? "",
+    endDate:         e.end_date    ?? e.endDate    ?? "",
+    tasks: (e.tasks ?? []).map((t: any) => ({
+      id:   String(t.id ?? uuid()),
+      text: t.desciption ?? t.description ?? t.text ?? "", // API typo
+      done: t.is_completed ?? t.done ?? false,
+    })),
+    // members[n].member is the user object — extract the user ID
+    assignedMembers: (e.members ?? []).map(
+      (m: any) => m.member?.id ?? m.member ?? m.id ?? String(m)
+    ),
+    notes: e.note ?? e.notes ?? "",
+  };
+}
 
 interface ScheduleStore {
   timelines: ScheduleTimeline[];
   events: ScheduleEvent[];
   activeTimelineId: string | null;
+  currentMovieId: string | null; // tracks which movie we've loaded for
+  loading: boolean;
+  eventsLoading: boolean;
+  error: string | null;
 
-  addTimeline: (name: string, type: "scripted" | "blank") => string;
+  // Timeline API
+  fetchTimelines: (movieId: string) => Promise<void>;
+  createTimeline: (name: string, isScripted: boolean, movieId: string) => Promise<string>;
+  fetchTimelineDetail: (id: string) => Promise<void>;
   setActiveTimeline: (id: string) => void;
 
-  addEvent: (event: Omit<ScheduleEvent, "id">) => void;
+  // Event API
+  fetchEvents: (timelineId: string, phaseIds?: Set<string>) => Promise<void>;
+  saveEvent: (event: Omit<ScheduleEvent, "id">, timelineId: string) => Promise<void>;
+  updateEventApi: (id: string, event: Omit<ScheduleEvent, "id">) => Promise<void>;
+  deleteEventApi: (id: string) => Promise<void>;
+
+  // Local-only resize/drag helpers (no API — purely visual)
   updateEvent: (id: string, updates: Partial<ScheduleEvent>) => void;
-  deleteEvent: (id: string) => void;
 }
 
-export const useScheduleStore = create<ScheduleStore>((set, get) => ({
+export const useScheduleStore = create<ScheduleStore>()(
+  persist(
+    (set, get) => ({
   timelines: [],
   events: [],
   activeTimelineId: null,
+  currentMovieId: null,
+  loading: false,
+  eventsLoading: false,
+  error: null,
 
-  addTimeline(name, type) {
-    const id = uuid();
-    const color = TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
-    set((s) => ({
-      timelines: [...s.timelines, { id, name, type, color }],
-      activeTimelineId: s.activeTimelineId ?? id,
-    }));
-    return id;
+  // ── Timelines ─────────────────────────────────────────────────────────────
+
+  async fetchTimelines(movieId) {
+    set({ loading: true, error: null, currentMovieId: movieId });
+    try {
+      let page = 1;
+      let allData: any[] = [];
+      while (true) {
+        const res: any = await apiClient.get(DJANGO_SCHEDULE.timelines(), {
+          params: { movie: movieId, page },
+        });
+        const payload = res?.data;
+        const results: any[] = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.results)
+            ? payload.results
+            : [];
+        allData = [...allData, ...results];
+        const hasNext = payload?.page?.next != null || !!payload?.links?.next || !!payload?.next;
+        if (!hasNext || results.length === 0) break;
+        page++;
+        if (page > 20) break;
+      }
+      const timelines: ScheduleTimeline[] = allData.map((t: any, i: number) => ({
+        id: String(t.id),
+        name: t.name ?? "Untitled",
+        type: t.is_scripted ? "scripted" : "blank",
+        color: TIMELINE_COLORS[i % TIMELINE_COLORS.length],
+      }));
+      const firstId = timelines[0]?.id ?? null;
+      set({ timelines, activeTimelineId: firstId, events: [], loading: false });
+      if (firstId) {
+        get().fetchTimelineDetail(firstId);
+      }
+    } catch (e: any) {
+      set({ loading: false, error: e?.message ?? "Failed to fetch timelines" });
+    }
+  },
+
+  async createTimeline(name, isScripted, movieId) {
+    try {
+      const res: any = await apiClient.post(DJANGO_SCHEDULE.timelines(), {
+        movie: movieId,
+        name,
+        is_scripted: isScripted,
+      });
+      const id = String(res?.id ?? res?.data?.id ?? uuid());
+      const color = TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
+      const timeline: ScheduleTimeline = { id, name, type: isScripted ? "scripted" : "blank", color };
+      // Make the new timeline active and clear events — a brand-new timeline has none
+      set((s) => ({
+        timelines: [...s.timelines, timeline],
+        activeTimelineId: id,
+        events: [],
+      }));
+      get().fetchTimelineDetail(id);
+      return id;
+    } catch (e: any) {
+      const id = uuid();
+      const color = TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
+      set((s) => ({
+        timelines: [...s.timelines, { id, name, type: isScripted ? "scripted" : "blank", color }],
+        activeTimelineId: id,
+        events: [],
+      }));
+      console.error("createTimeline API error:", e?.message);
+      return id;
+    }
+  },
+
+  async fetchTimelineDetail(id) {
+    try {
+      const res: any = await apiClient.get(DJANGO_SCHEDULE.timeline(id));
+      // API wraps response: { status_code, status, message, data: { id, name, phases, ... } }
+      const detail = res?.data?.data ?? res?.data ?? res;
+      const rawPhases: any[] = detail?.phases ?? [];
+      const phases: ApiPhase[] = rawPhases.map((p: any) => ({
+        id: String(p.id),
+        name: p.name ?? "",
+        order_index: p.order_index ?? 0,
+        categories: (p.categories ?? []).map((c: any) => ({
+          id: String(c.id),
+          name: c.name ?? "",
+          order_index: c.order_index ?? 0,
+        })),
+      }));
+      set((s) => ({
+        timelines: s.timelines.map((t) => (t.id === id ? { ...t, phases } : t)),
+      }));
+
+      // Extract events embedded in phases[].categories[].events[]
+      const embeddedEvents: ScheduleEvent[] = [];
+      rawPhases.forEach((p: any) => {
+        (p.categories ?? []).forEach((c: any) => {
+          (c.events ?? []).forEach((e: any) => {
+            embeddedEvents.push(parseApiEvent({
+              ...e,
+              phase: { id: String(p.id), name: p.name },
+              category: { id: String(c.id), name: c.name },
+            }));
+          });
+        });
+      });
+      set({ events: embeddedEvents, eventsLoading: false });
+    } catch (e) {
+      console.error("fetchTimelineDetail error:", e);
+      set({ eventsLoading: false });
+    }
   },
 
   setActiveTimeline(id) {
-    set({ activeTimelineId: id });
+    set({ activeTimelineId: id, events: [], eventsLoading: true });
+    get().fetchTimelineDetail(id);
   },
 
-  addEvent(event) {
-    set((s) => ({ events: [...s.events, { ...event, id: uuid() }] }));
+  // ── Events ────────────────────────────────────────────────────────────────
+
+  async fetchEvents(timelineId, phaseIds?: Set<string>) {
+    set({ eventsLoading: true });
+    try {
+      // Paginate through all pages so we never miss events on page 2+
+      let page = 1;
+      let allRaw: any[] = [];
+      while (true) {
+        const res: any = await apiClient.get(DJANGO_SCHEDULE.events(), {
+          params: { page },
+        });
+        const payload = res?.data;
+        const results: any[] = Array.isArray(payload?.results)
+          ? payload.results
+          : Array.isArray(payload)
+            ? payload
+            : [];
+        allRaw = [...allRaw, ...results];
+        // Stop when there is no next page
+        const hasNext = payload?.page?.next != null || !!payload?.links?.next;
+        if (!hasNext || results.length === 0) break;
+        page++;
+        if (page > 50) break; // hard safety cap
+      }
+
+      const allEvents: ScheduleEvent[] = allRaw.map(parseApiEvent);
+
+      // Filter to only events whose phase belongs to this timeline.
+      // The events endpoint returns all timelines' events; phase IDs are unique per timeline.
+      const events = phaseIds && phaseIds.size > 0
+        ? allEvents.filter((e) => phaseIds.has(e.phaseId ?? ""))
+        : allEvents;
+
+      set({ events, eventsLoading: false });
+    } catch (e: any) {
+      console.error("fetchEvents error:", e?.message);
+      set({ eventsLoading: false });
+    }
   },
 
+  async saveEvent(event, timelineId) {
+    // Resolve phase/category IDs from the active timeline's phases
+    const { timelines, activeTimelineId } = get();
+    const activeTimeline = timelines.find((t) => t.id === (activeTimelineId ?? timelineId));
+    const apiPhase    = activeTimeline?.phases?.find((p) => p.name.toLowerCase() === event.phase.toLowerCase());
+    const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === event.category.toLowerCase());
+
+    const phaseId    = event.phaseId    ?? apiPhase?.id    ?? "";
+    const categoryId = event.categoryId ?? apiCategory?.id ?? "";
+
+    // Optimistic local add so the Gantt updates immediately
+    const tempId = uuid();
+    set((s) => ({
+      events: [...s.events, { ...event, id: tempId, phaseId, categoryId }],
+    }));
+
+    try {
+      const fd = buildEventFormData(event, phaseId, categoryId);
+      const res: any = await apiClient.post(DJANGO_SCHEDULE.events(), fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      // API wraps: { status_code, status, message, data: { id, ... } }
+      const realId = String(res?.data?.id ?? res?.id ?? tempId);
+      // Replace temp ID with the real server ID
+      set((s) => ({
+        events: s.events.map((e) =>
+          e.id === tempId ? { ...e, id: realId } : e
+        ),
+      }));
+    } catch (e: any) {
+      console.error("saveEvent API error:", e?.message);
+      // Keep the optimistic entry so the UI doesn't regress
+    }
+  },
+
+  async updateEventApi(id, event) {
+    // Optimistic update
+    set((s) => ({
+      events: s.events.map((e) => (e.id === id ? { ...e, ...event } : e)),
+    }));
+
+    const { timelines, activeTimelineId } = get();
+    const activeTimeline = timelines.find((t) => t.id === activeTimelineId);
+    const apiPhase    = activeTimeline?.phases?.find((p) => p.name.toLowerCase() === event.phase.toLowerCase());
+    const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === event.category.toLowerCase());
+    const phaseId    = event.phaseId    ?? apiPhase?.id    ?? "";
+    const categoryId = event.categoryId ?? apiCategory?.id ?? "";
+
+    try {
+      const fd = buildEventFormData(event, phaseId, categoryId);
+      await apiClient.patch(DJANGO_SCHEDULE.event(id), fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+    } catch (e: any) {
+      console.error("updateEventApi error:", e?.message);
+    }
+  },
+
+  async deleteEventApi(id) {
+    // Optimistic remove
+    set((s) => ({ events: s.events.filter((e) => e.id !== id) }));
+    try {
+      await apiClient.delete(DJANGO_SCHEDULE.event(id));
+    } catch (e: any) {
+      console.error("deleteEventApi error:", e?.message);
+    }
+  },
+
+  // Local-only: used for drag-resize on the Gantt (no API call needed per drag tick)
   updateEvent(id, updates) {
     set((s) => ({
       events: s.events.map((e) => (e.id === id ? { ...e, ...updates } : e)),
     }));
   },
-
-  deleteEvent(id) {
-    set((s) => ({ events: s.events.filter((e) => e.id !== id) }));
-  },
-}));
+    }),
+    {
+      name: "schedule-storage",
+      // Persist only the shape data — not loading flags or functions.
+      // Events are always re-fetched on mount so we don't persist stale event data.
+      partialize: (state) => ({
+        timelines:       state.timelines,
+        activeTimelineId: state.activeTimelineId,
+        currentMovieId:  state.currentMovieId,
+      }),
+    }
+  )
+);

@@ -219,15 +219,6 @@ export default function ScriptSidebar({
                         </motion.span>
                       )}
                       
-                      {sidebarExpanded && item.label === "Budget" && (
-                        <ChevronDown
-                          className={cn(
-                            "w-4 h-4 ml-auto transition-transform",
-                            budgetOpen && "rotate-180",
-                            isItemActive ? "text-white" : "text-gray-400"
-                          )}
-                        />
-                      )}
 
                       {!sidebarExpanded && (
                         <div className="absolute left-16 bg-zinc-900 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none transition-all z-50">

@@ -241,6 +241,7 @@ export const TaggerEditor = ({
         breakdownTags={breakdownTags}
         expandedElements={expandedElements}
         collapsed={sidebarCollapsed}
+        onToggleSidebar={handleToggleSidebar}
         onExpandToggle={id => setExpandedElements(prev => ({ ...prev, [id]: !prev[id] }))}
         onTagClick={(tag, element) => tagAllOccurrencesAsync(tag.name, element.id, tag.id)}
         onTagAll={tagAllOccurrencesAsync}
@@ -263,7 +264,7 @@ export const TaggerEditor = ({
       {/* Main content */}
       <div ref={scrollContainerRef} className="flex-1 flex flex-col overflow-y-auto relative">
         <div className="flex-1 py-12 px-8">
-          <div className="max-w-[900px] mx-auto min-h-[1100px] px-36 py-20 bg-white rounded-lg shadow-sm border border-gray-200">
+          <div className="max-w-[900px] mx-auto min-h-[1100px] px-4 sm:px-16 md:px-28 lg:px-36 py-20 bg-white rounded-lg shadow-sm border border-gray-200">
             {sceneContent &&
               (() => {
                 let cumulativeIndex = 0;

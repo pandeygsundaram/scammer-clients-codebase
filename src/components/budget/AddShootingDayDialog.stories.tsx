@@ -16,8 +16,7 @@ export const Open: Story = {
   args: {
     open: true,
     onClose: () => {},
-    onCreateDay: () => {},
     nextDayNo: 6,
-    listId: "mock-list",
+    movieId: "mock-movie-id",
   },
 };
