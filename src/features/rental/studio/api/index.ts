@@ -98,6 +98,22 @@ export const getCities = async () => {
   return response.data;
 };
 
+export const getStates = async () => {
+  const token = await getAuthToken();
+
+  const response = await axios.get(
+    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/hoarding/state-list/`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return response.data;
+};
+
 export const deleteStudio = async (id: string) => {
   const token = await getAuthToken();
 

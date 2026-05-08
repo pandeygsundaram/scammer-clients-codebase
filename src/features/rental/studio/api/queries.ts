@@ -8,6 +8,7 @@ import {
   getServicesField,
   updateStudio,
   getViewBookings,
+  getStates,
 } from ".";
 
 export const useStudiosListAgency = () => {
@@ -29,6 +30,13 @@ export const useGetCities = () => {
   return useQuery({
     queryKey: ["cities"],
     queryFn: getCities,
+  });
+};
+
+export const useGetStates = () => {
+  return useQuery({
+    queryKey: ["states"],
+    queryFn: getStates,
   });
 };
 
