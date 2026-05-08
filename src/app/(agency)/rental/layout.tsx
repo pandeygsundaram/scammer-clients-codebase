@@ -21,7 +21,7 @@ export default function RentalLayout({ children }: DashboardLayoutProps) {
   const isMobile = bp === "xs" || bp === "sm";
   const isTablet = bp === "md";
   const isWide = bp === "2xl";
-  const [activePage, setActivePage] = useState("inventory-studios");
+  const [activePage, setActivePage] = useState("");
 
   useEffect(() => {
     hasMountedRef.current = true;

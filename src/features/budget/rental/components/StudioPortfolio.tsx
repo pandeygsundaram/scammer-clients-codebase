@@ -17,6 +17,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ImageWithFallback } from "./ImageWithFallback";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  audioAwards,
+  audioProjects,
+  audioTeam,
+  diAwards,
+  diProjects,
+  diTeam,
+} from "../config";
 
 interface StudioPortfolioProps {
   product: any;
@@ -26,153 +34,8 @@ interface StudioPortfolioProps {
 export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   const [activeTab, setActiveTab] = useState("projects");
   const isDI = product.subType === "DI/Color";
-
-  const audioProjects = [
-    {
-      title: "RRR",
-      role: "Full Sound Design & Mixing",
-      year: "2022",
-      image:
-        "https://images.unsplash.com/photo-1761948245185-fc300ad20316?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb3ZpZSUyMHBvc3RlciUyMGFjdGlvbnxlbnwxfHx8fDE3NjUxODgzNDd8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-      description:
-        "Complete Dolby Atmos mixing for the global blockbuster. Handled over 2000 tracks of audio including complex action sequences.",
-      tags: ["Feature Film", "Dolby Atmos", "Action"],
-    },
-    {
-      title: "KGF Chapter 2",
-      role: "Dubbing & SFX",
-      year: "2022",
-      image:
-        "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=1000&auto=format&fit=crop",
-      description:
-        "Managed multi-language dubbing coordination for 5 languages. Created signature sound effects for high-octane sequences.",
-      tags: ["Feature Film", "Multi-Language", "Sound Design"],
-    },
-    {
-      title: "Coke Studio Season 14",
-      role: "Live Recording",
-      year: "2023",
-      image:
-        "https://images.unsplash.com/photo-1493225255756-d9584f8606e9?q=80&w=1000&auto=format&fit=crop",
-      description:
-        "Primary recording facility for the season's hit tracks. Provided vintage microphone collection and analog preamps.",
-      tags: ["Music", "Live Recording", "TV"],
-    },
-  ];
-
-  const diProjects = [
-    {
-      title: "Kalki 2898 AD",
-      role: "DI & Color Grading",
-      year: "2024",
-      image:
-        "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=1080&auto=format&fit=crop",
-      description:
-        "Handled the complete color pipeline for this futuristic epic. Created distinct look vocabularies for different time periods and worlds.",
-      tags: ["Feature Film", "HDR", "VFX Heavy"],
-    },
-    {
-      title: "Jawan",
-      role: "Color Grading",
-      year: "2023",
-      image:
-        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=1080&auto=format&fit=crop",
-      description:
-        "Delivered high-contrast, stylized looks for high-octane action sequences. Worked closely with the DP to enhance the visual narrative.",
-      tags: ["Feature Film", "Action", "Blockbuster"],
-    },
-    {
-      title: "Made in Heaven S2",
-      role: "Series Grading",
-      year: "2023",
-      image:
-        "https://images.unsplash.com/photo-1594909122845-11baa439b7bf?q=80&w=1080&auto=format&fit=crop",
-      description:
-        "Maintained consistent visual tone across 7 episodes. Focused on rich skin tones and luxurious interior aesthetics.",
-      tags: ["Web Series", "Drama", "4K HDR"],
-    },
-  ];
-
   const projects = isDI ? diProjects : audioProjects;
-
-  const audioAwards = [
-    {
-      title: "Best Sound Mixing",
-      org: "National Film Awards",
-      year: "2023",
-      project: "RRR",
-    },
-    {
-      title: "Excellence in Audio Post",
-      org: "IRA Awards",
-      year: "2022",
-      project: "KGF 2",
-    },
-    {
-      title: "Studio of the Year",
-      org: "Pro Sound Middle East",
-      year: "2021",
-      project: "Overall",
-    },
-  ];
-
-  const diAwards = [
-    {
-      title: "Best Colorist",
-      org: "National Film Awards",
-      year: "2023",
-      project: "Kalki 2898 AD",
-    },
-    {
-      title: "Outstanding Color Grading",
-      org: "Apollo Awards",
-      year: "2022",
-      project: "Jawan",
-    },
-    {
-      title: "Best Visual Style",
-      org: "OTT Awards",
-      year: "2023",
-      project: "Made in Heaven",
-    },
-  ];
-
   const awards = isDI ? diAwards : audioAwards;
-
-  const audioTeam = [
-    {
-      name: "Arjun Reddy",
-      role: "Chief Sound Engineer",
-      exp: "15+ Years",
-      image:
-        "https://images.unsplash.com/photo-1543060797-19e2654eb1b0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzb3VuZCUyMGVuZ2luZWVyJTIwd29ya2luZ3xlbnwxfHx8fDE3NjUyMjE5NDB8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    },
-    {
-      name: "Sarah Khan",
-      role: "Studio Manager",
-      exp: "8+ Years",
-      image:
-        "https://images.unsplash.com/photo-1641077818264-e09d3b9b4d3e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxyZWNvcmRpbmclMjBzdHVkaW8lMjB0ZWFtfGVufDF8fHx8MTc2NTI1NDU4OHww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    },
-  ];
-
-  const diTeam = [
-    {
-      name: "Rohan Sharma",
-      role: "Senior Colorist",
-      exp: "12+ Years",
-      image:
-        "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=1080&auto=format&fit=crop",
-    },
-    {
-      name: "Anita Roy",
-      role: "DI Producer",
-      exp: "10+ Years",
-      image:
-        "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=1080&auto=format&fit=crop",
-    },
-  ];
-
   const team = isDI ? diTeam : audioTeam;
 
   return (

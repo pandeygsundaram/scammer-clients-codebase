@@ -1,0 +1,1035 @@
+import { Label } from "@/components/ui/label";
+import { BundleOption } from "./BundleOption";
+import { RateOption } from "./RateOptions";
+import { CalendarDays, Clock } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { format } from "date-fns";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { DateRange } from "react-day-picker";
+import { SetStateAction } from "react";
+
+type RateOptionsTilesProps = {
+  serviceType: string;
+  isAudio: boolean;
+  details: any;
+  bundleItems: {
+    dubbing: boolean;
+    sfx: boolean;
+    mixing: boolean;
+    songs: boolean;
+    editing: boolean;
+    di: boolean;
+    cgi: boolean;
+    comp: boolean;
+    advanced: boolean;
+  };
+  setBundleItems: React.Dispatch<
+    React.SetStateAction<{
+      dubbing: boolean;
+      sfx: boolean;
+      mixing: boolean;
+      songs: boolean;
+      editing: boolean;
+      di: boolean;
+      cgi: boolean;
+      comp: boolean;
+      advanced: boolean;
+    }>
+  >;
+  fullSuiteMixType: string;
+  setFullSuiteMixType: React.Dispatch<
+    React.SetStateAction<"5.1" | "7.1" | "atmos">
+  >;
+  billingMode: string;
+  setBillingMode: React.Dispatch<React.SetStateAction<string>>;
+  quantity: number;
+  setQuantity: React.Dispatch<React.SetStateAction<number>>;
+  isMultiDay: boolean;
+  setIsMultiDay: React.Dispatch<React.SetStateAction<boolean>>;
+  dateRange: DateRange | undefined;
+  setDateRange: React.Dispatch<React.SetStateAction<DateRange | undefined>>;
+  selectedDays: number[];
+  setSelectedDays: React.Dispatch<React.SetStateAction<number[]>>;
+  timeSlot: { start: string; end: string };
+  setTimeSlot: React.Dispatch<SetStateAction<{ start: string; end: string }>>;
+  isPost: boolean;
+};
+
+export const RateOptionsTiles = ({
+  serviceType,
+  isAudio,
+  details,
+  bundleItems,
+  setBundleItems,
+  fullSuiteMixType,
+  setFullSuiteMixType,
+  billingMode,
+  setBillingMode,
+  quantity,
+  setQuantity,
+  isMultiDay,
+  setIsMultiDay,
+  dateRange,
+  setDateRange,
+  selectedDays,
+  setSelectedDays,
+  timeSlot,
+  setTimeSlot,
+  isPost,
+}: RateOptionsTilesProps) => {
+  return (
+    <div className="space-y-2">
+      <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
+        {serviceType === "full_suite"
+          ? "Configure Package"
+          : "Select Rate Plan"}
+      </Label>
+      <div className="grid grid-cols-1 gap-2">
+        {/* Full Suite Logic */}
+        {isAudio && serviceType === "full_suite" && (
+          <div className="space-y-2">
+            <BundleOption
+              label="Dubbing Suite"
+              sub="Complete Package (200 Hrs / 25 Days)"
+              price={details.pricing.dubbing_movie_pkg}
+              checked={bundleItems.dubbing}
+              onCheckedChange={(c: boolean) =>
+                setBundleItems((prev) => ({ ...prev, dubbing: c }))
+              }
+            />
+            <BundleOption
+              label="Song Recording"
+              sub="Album Package (5 Songs)"
+              price={150000}
+              checked={bundleItems.songs}
+              onCheckedChange={(c: boolean) =>
+                setBundleItems((prev) => ({ ...prev, songs: c }))
+              }
+            />
+            <BundleOption
+              label="Sound Design (SFX)"
+              sub="Feature Length (Up to 150 mins)"
+              price={details.pricing.sfx_movie}
+              checked={bundleItems.sfx}
+              onCheckedChange={(c: boolean) =>
+                setBundleItems((prev) => ({ ...prev, sfx: c }))
+              }
+            />
+            <BundleOption
+              label="Mixing & Mastering"
+              sub={
+                (fullSuiteMixType === "5.1"
+                  ? "5.1 Surround"
+                  : fullSuiteMixType === "7.1"
+                    ? "7.1 Surround"
+                    : "Dolby Atmos") + " (Up to 150 mins)"
+              }
+              price={
+                fullSuiteMixType === "5.1"
+                  ? details.pricing.mix_51_movie
+                  : fullSuiteMixType === "7.1"
+                    ? details.pricing.mix_71_movie
+                    : details.pricing.mix_atmos_movie
+              }
+              checked={bundleItems.mixing}
+              onCheckedChange={(c: boolean) =>
+                setBundleItems((prev) => ({ ...prev, mixing: c }))
+              }
+            />
+            {bundleItems.mixing && (
+              <div className="pl-9 flex gap-2 mt-1 mb-2">
+                {[
+                  { id: "5.1", label: "5.1 Surround" },
+                  { id: "7.1", label: "7.1 Surround" },
+                  { id: "atmos", label: "Dolby Atmos" },
+                ].map((type) => (
+                  <button
+                    key={type.id}
+                    onClick={() => setFullSuiteMixType(type.id as any)}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all uppercase whitespace-nowrap",
+                      fullSuiteMixType === type.id
+                        ? "bg-[#4880FF] text-white border-[#4880FF] shadow-sm"
+                        : "bg-white text-zinc-400 border-zinc-200 hover:border-zinc-300 hover:text-zinc-600",
+                    )}
+                  >
+                    {type.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {isAudio && serviceType === "dubbing" /* DUBBING_BLOCK */ && (
+          <>
+            <RateOption
+              id="hourly"
+              label="Hourly Rate"
+              price={details.pricing.dubbing_hr}
+              unit="/ hr"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Hours"
+            />
+            {billingMode === "hourly" && (
+              <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                    Requested Slot
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Label
+                      onClick={() => setIsMultiDay(false)}
+                      className={cn(
+                        "text-[10px] font-medium cursor-pointer transition-colors",
+                        !isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                      )}
+                    >
+                      Single Day
+                    </Label>
+                    <Switch
+                      id="multi-day-dub"
+                      checked={isMultiDay}
+                      onCheckedChange={setIsMultiDay}
+                      className="scale-75 origin-center"
+                    />
+                    <Label
+                      htmlFor="multi-day-dub"
+                      data-dub="true"
+                      className={cn(
+                        "text-[10px] font-medium cursor-pointer transition-colors",
+                        isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                      )}
+                    >
+                      Multi Day
+                    </Label>
+                  </div>
+                </div>
+
+                {isMultiDay ? (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-[10px] text-zinc-400 mb-1 block">
+                          From
+                        </Label>
+                        <div className="relative">
+                          <CalendarDays className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                          <Input
+                            type="date"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            value={
+                              dateRange?.from
+                                ? format(dateRange.from, "yyyy-MM-dd")
+                                : ""
+                            }
+                            onChange={(e) =>
+                              setDateRange((prev) => ({
+                                ...prev,
+                                from: e.target.value
+                                  ? new Date(e.target.value)
+                                  : undefined,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-[10px] text-zinc-400 mb-1 block">
+                          To
+                        </Label>
+                        <div className="relative">
+                          <CalendarDays className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                          <Input
+                            type="date"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            value={
+                              dateRange?.to
+                                ? format(dateRange.to, "yyyy-MM-dd")
+                                : ""
+                            }
+                            onChange={(e) =>
+                              setDateRange((prev) => ({
+                                ...prev,
+                                from: prev?.from ?? undefined,
+                                to: e.target.value
+                                  ? new Date(e.target.value)
+                                  : undefined,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-1 justify-between">
+                      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+                        (d, i) => {
+                          const isSelected = selectedDays.includes(i);
+                          return (
+                            <div
+                              key={i}
+                              onClick={() => {
+                                if (isSelected)
+                                  setSelectedDays(
+                                    selectedDays.filter((d) => d !== i),
+                                  );
+                                else setSelectedDays([...selectedDays, i]);
+                              }}
+                              className={cn(
+                                "h-6 w-8 rounded flex items-center justify-center text-[10px] font-bold border cursor-pointer transition-all",
+                                isSelected
+                                  ? "bg-blue-50 text-blue-600 border-blue-100"
+                                  : "bg-white text-zinc-300 border-zinc-100 hover:border-zinc-300",
+                              )}
+                            >
+                              {d}
+                            </div>
+                          );
+                        },
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                          Start
+                        </Label>
+                        <div className="relative">
+                          <Clock className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                          <Input
+                            type="time"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            value={timeSlot.start}
+                            onChange={(e) =>
+                              setTimeSlot((prev) => ({
+                                ...prev,
+                                start: e.target.value,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                          End
+                        </Label>
+                        <div className="relative">
+                          <Clock className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                          <Input
+                            type="time"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            value={timeSlot.end}
+                            onChange={(e) =>
+                              setTimeSlot((prev) => ({
+                                ...prev,
+                                end: e.target.value,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="col-span-2">
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        Date
+                      </Label>
+                      <div className="relative">
+                        <CalendarDays className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                        <Input
+                          type="date"
+                          className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                          value={
+                            dateRange?.from
+                              ? format(dateRange.from, "yyyy-MM-dd")
+                              : ""
+                          }
+                          onChange={(e) => {
+                            const d = e.target.value
+                              ? new Date(e.target.value)
+                              : undefined;
+                            setDateRange({ from: d, to: d });
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        Start Time
+                      </Label>
+                      <div className="relative">
+                        <Clock className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                        <Input
+                          type="time"
+                          className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                          value={timeSlot.start}
+                          onChange={(e) =>
+                            setTimeSlot((prev) => ({
+                              ...prev,
+                              start: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        End Time
+                      </Label>
+                      <div className="relative">
+                        <Clock className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                        <Input
+                          type="time"
+                          className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                          value={timeSlot.end}
+                          onChange={(e) =>
+                            setTimeSlot((prev) => ({
+                              ...prev,
+                              end: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            <RateOption
+              id="daily"
+              label="Day Shift (8 Hrs)"
+              price={details.pricing.dubbing_day}
+              unit="/ day"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Days"
+            />
+            <RateOption
+              id="movie_pkg"
+              label="Bulk Hours (Movie Pkg)"
+              price={details.pricing.dubbing_bulk_hr}
+              unit="/ hr (bulk)"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Bulk Hours"
+            />
+            {billingMode === "daily" && (
+              <div className="mt-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-2">
+                  Duration Discounts
+                </span>
+                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                  {[
+                    { label: "3+ Days", value: "5%" },
+                    { label: "7+ Days", value: "10%" },
+                    { label: "10+ Days", value: "15%" },
+                    { label: "15+ Days", value: "20%" },
+                    { label: "30+ Days", value: "25%" },
+                  ].map((tier) => (
+                    <div
+                      key={tier.label}
+                      className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
+                    >
+                      <span className="text-sm font-bold text-zinc-900">
+                        {tier.value}
+                      </span>
+                      <span className="text-zinc-500 font-medium uppercase text-[10px]">
+                        {tier.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {isAudio && serviceType === "sfx" && (
+          <>
+            <RateOption
+              id="per_min"
+              label="Per Minute"
+              price={details.pricing.sfx_min}
+              unit="/ min"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Minutes"
+            />
+            <RateOption
+              id="per_reel"
+              label="Per Reel (~20 min)"
+              price={details.pricing.sfx_reel}
+              unit="/ reel"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Reels"
+            />
+            {billingMode === "per_reel" && (
+              <div className="mt-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-2">
+                  Duration Discounts
+                </span>
+                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                  {[
+                    { label: "3+ Reels", value: "5%" },
+                    { label: "5+ Reels", value: "10%" },
+                    { label: "7+ Reels", value: "15%" },
+                    { label: "10+ Reels", value: "20%" },
+                  ].map((tier) => (
+                    <div
+                      key={tier.label}
+                      className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
+                    >
+                      <span className="text-sm font-bold text-zinc-900">
+                        {tier.value}
+                      </span>
+                      <span className="text-[9px] text-zinc-500 font-medium uppercase">
+                        {tier.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <RateOption
+              id="movie_pkg"
+              label="Full Movie Cap"
+              price={details.pricing.sfx_movie}
+              unit="fixed"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={false}
+            />
+          </>
+        )}
+
+        {isAudio && serviceType === "mixing" && (
+          <Accordion
+            type="single"
+            collapsible
+            defaultValue={
+              !billingMode || billingMode.includes("mix_51")
+                ? "mix_51"
+                : billingMode.includes("mix_71")
+                  ? "mix_71"
+                  : "mix_atmos"
+            }
+            className="space-y-3"
+          >
+            {/* 5.1 Surround Section */}
+            <AccordionItem
+              value="mix_51"
+              className="group rounded-xl border border-zinc-200 bg-white overflow-hidden data-[state=open]:border-zinc-300 data-[state=open]:shadow-sm"
+            >
+              <AccordionTrigger className="px-4 py-3 hover:bg-zinc-50 hover:no-underline">
+                <div className="flex items-center gap-2">
+                  <Label className="text-sm font-black text-zinc-800 uppercase tracking-wide cursor-pointer pointer-events-none">
+                    5.1 Surround
+                  </Label>
+                  {billingMode?.includes("mix_51") && (
+                    <Badge
+                      variant="secondary"
+                      className="h-5 text-[10px] px-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200"
+                    >
+                      Active
+                    </Badge>
+                  )}
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-3 pb-3 pt-1 bg-zinc-50/50 border-t border-zinc-100">
+                <div className="space-y-1">
+                  <RateOption
+                    id="mix_51_min"
+                    label="Per Minute"
+                    price={details.pricing.mix_51_min}
+                    unit="/ min"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={true}
+                    quantity={quantity}
+                    setQuantity={setQuantity}
+                    inputLabel="Minutes"
+                  />
+                  <RateOption
+                    id="mix_51_reel"
+                    label="Per Reel (<20min)"
+                    price={details.pricing.mix_51_reel}
+                    unit="/ reel"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={true}
+                    quantity={quantity}
+                    setQuantity={setQuantity}
+                    inputLabel="Reels"
+                  />
+                  <RateOption
+                    id="mix_51_movie"
+                    label="Full Movie Pkg"
+                    price={details.pricing.mix_51_movie}
+                    unit="fixed"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={false}
+                  />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* 7.1 Surround Section */}
+            <AccordionItem
+              value="mix_71"
+              className="group rounded-xl border border-zinc-200 bg-white overflow-hidden data-[state=open]:border-zinc-300 data-[state=open]:shadow-sm"
+            >
+              <AccordionTrigger className="px-4 py-3 hover:bg-zinc-50 hover:no-underline">
+                <div className="flex items-center gap-2">
+                  <Label className="text-sm font-black text-zinc-800 uppercase tracking-wide cursor-pointer pointer-events-none">
+                    7.1 Surround
+                  </Label>
+                  {billingMode?.includes("mix_71") && (
+                    <Badge
+                      variant="secondary"
+                      className="h-5 text-[10px] px-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200"
+                    >
+                      Active
+                    </Badge>
+                  )}
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-3 pb-3 pt-1 bg-zinc-50/50 border-t border-zinc-100">
+                <div className="space-y-1">
+                  <RateOption
+                    id="mix_71_min"
+                    label="Per Minute"
+                    price={details.pricing.mix_71_min}
+                    unit="/ min"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={true}
+                    quantity={quantity}
+                    setQuantity={setQuantity}
+                    inputLabel="Minutes"
+                  />
+                  <RateOption
+                    id="mix_71_reel"
+                    label="Per Reel (<20min)"
+                    price={details.pricing.mix_71_reel}
+                    unit="/ reel"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={true}
+                    quantity={quantity}
+                    setQuantity={setQuantity}
+                    inputLabel="Reels"
+                  />
+                  <RateOption
+                    id="mix_71_movie"
+                    label="Full Movie Pkg"
+                    price={details.pricing.mix_71_movie}
+                    unit="fixed"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={false}
+                  />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Dolby Atmos Section */}
+            <AccordionItem
+              value="mix_atmos"
+              className="group rounded-xl border border-zinc-200 bg-white overflow-hidden data-[state=open]:border-zinc-300 data-[state=open]:shadow-sm"
+            >
+              <AccordionTrigger className="px-4 py-3 hover:bg-zinc-50 hover:no-underline">
+                <div className="flex items-center gap-2">
+                  <Label className="text-sm font-black text-zinc-800 uppercase tracking-wide cursor-pointer pointer-events-none">
+                    Dolby Atmos
+                  </Label>
+                  {billingMode?.includes("mix_atmos") && (
+                    <Badge
+                      variant="secondary"
+                      className="h-5 text-[10px] px-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200"
+                    >
+                      Active
+                    </Badge>
+                  )}
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-3 pb-3 pt-1 bg-zinc-50/50 border-t border-zinc-100">
+                <div className="space-y-1">
+                  <RateOption
+                    id="mix_atmos_min"
+                    label="Per Minute"
+                    price={details.pricing.mix_atmos_min}
+                    unit="/ min"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={true}
+                    quantity={quantity}
+                    setQuantity={setQuantity}
+                    inputLabel="Minutes"
+                  />
+                  <RateOption
+                    id="mix_atmos_reel"
+                    label="Per Reel (<20min)"
+                    price={details.pricing.mix_atmos_reel}
+                    unit="/ reel"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={true}
+                    quantity={quantity}
+                    setQuantity={setQuantity}
+                    inputLabel="Reels"
+                  />
+                  <RateOption
+                    id="mix_atmos_movie"
+                    label="Full Movie Pkg"
+                    price={details.pricing.mix_atmos_movie}
+                    unit="fixed"
+                    selected={billingMode}
+                    onSelect={setBillingMode}
+                    showInput={false}
+                  />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        )}
+
+        {/* Post Production Logic */}
+        {isPost && serviceType === "full_suite" && (
+          <div className="space-y-2">
+            <BundleOption
+              label="Offline Editing"
+              sub="Full Feature Edit (480 Hrs / 60 Days)"
+              price={details.pricing.edit_movie}
+              checked={bundleItems.editing}
+              onCheckedChange={(c: boolean) =>
+                setBundleItems((prev) => ({ ...prev, editing: c }))
+              }
+            />
+            <BundleOption
+              label="DI & Color Grading"
+              sub="Theatrical Grade (200 Hrs / 25 Days)"
+              price={details.pricing.di_movie}
+              checked={bundleItems.di}
+              onCheckedChange={(c: boolean) =>
+                setBundleItems((prev) => ({ ...prev, di: c }))
+              }
+            />
+          </div>
+        )}
+
+        {isPost && serviceType === "editing" && (
+          <>
+            <RateOption
+              id="hourly"
+              label="Hourly Rate"
+              price={details.pricing.edit_hr}
+              unit="/ hr"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Hours"
+            />
+            {billingMode === "hourly" && (
+              <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                    Requested Slot
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Label
+                      htmlFor="multi-day-edit"
+                      className="text-[10px] text-zinc-400 font-medium cursor-pointer"
+                    >
+                      Multi-day
+                    </Label>
+                    <Switch
+                      id="multi-day-edit"
+                      checked={isMultiDay}
+                      onCheckedChange={setIsMultiDay}
+                      className="scale-75 origin-right"
+                    />
+                  </div>
+                </div>
+
+                {isMultiDay ? (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-[10px] text-zinc-400 mb-1 block">
+                          From
+                        </Label>
+                        <div className="relative">
+                          <CalendarDays className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                          <Input
+                            type="date"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            value={
+                              dateRange?.from
+                                ? format(dateRange.from, "yyyy-MM-dd")
+                                : ""
+                            }
+                            onChange={(e) =>
+                              setDateRange((prev) => ({
+                                ...prev,
+                                from: e.target.value
+                                  ? new Date(e.target.value)
+                                  : undefined,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-[10px] text-zinc-400 mb-1 block">
+                          To
+                        </Label>
+                        <div className="relative">
+                          <CalendarDays className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                          <Input
+                            type="date"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            value={
+                              dateRange?.to
+                                ? format(dateRange.to, "yyyy-MM-dd")
+                                : ""
+                            }
+                            onChange={(e) =>
+                              setDateRange((prev) => ({
+                                ...prev,
+                                from: prev?.from ?? undefined,
+                                to: e.target.value
+                                  ? new Date(e.target.value)
+                                  : undefined,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-1 justify-between">
+                      {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => {
+                        const isSelected = selectedDays.includes(i);
+                        return (
+                          <div
+                            key={i}
+                            onClick={() => {
+                              if (isSelected)
+                                setSelectedDays(
+                                  selectedDays.filter((d) => d !== i),
+                                );
+                              else setSelectedDays([...selectedDays, i]);
+                            }}
+                            className={cn(
+                              "h-6 w-6 rounded flex items-center justify-center text-[10px] font-bold border cursor-pointer transition-all",
+                              isSelected
+                                ? "bg-blue-50 text-blue-600 border-blue-100"
+                                : "bg-white text-zinc-300 border-zinc-100 hover:border-zinc-300",
+                            )}
+                          >
+                            {d}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                          Start
+                        </Label>
+                        <div className="relative">
+                          <Clock className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                          <Input
+                            type="time"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            value={timeSlot.start}
+                            onChange={(e) =>
+                              setTimeSlot((prev) => ({
+                                ...prev,
+                                start: e.target.value,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                          End
+                        </Label>
+                        <div className="relative">
+                          <Clock className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                          <Input
+                            type="time"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            value={timeSlot.end}
+                            onChange={(e) =>
+                              setTimeSlot((prev) => ({
+                                ...prev,
+                                end: e.target.value,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="col-span-2">
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        Date
+                      </Label>
+                      <div className="relative">
+                        <CalendarDays className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                        <Input
+                          type="date"
+                          className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                          value={
+                            dateRange?.from
+                              ? format(dateRange.from, "yyyy-MM-dd")
+                              : ""
+                          }
+                          onChange={(e) => {
+                            const d = e.target.value
+                              ? new Date(e.target.value)
+                              : undefined;
+                            setDateRange({ from: d, to: d });
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        Start Time
+                      </Label>
+                      <div className="relative">
+                        <Clock className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                        <Input
+                          type="time"
+                          className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                          value={timeSlot.start}
+                          onChange={(e) =>
+                            setTimeSlot((prev) => ({
+                              ...prev,
+                              start: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        End Time
+                      </Label>
+                      <div className="relative">
+                        <Clock className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
+                        <Input
+                          type="time"
+                          className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                          value={timeSlot.end}
+                          onChange={(e) =>
+                            setTimeSlot((prev) => ({
+                              ...prev,
+                              end: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            <RateOption
+              id="daily"
+              label="Day Shift"
+              price={details.pricing.edit_day}
+              unit="/ day"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Days"
+            />
+            <RateOption
+              id="movie_pkg"
+              label="Movie Package"
+              price={details.pricing.edit_movie}
+              unit="fixed"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={false}
+            />
+          </>
+        )}
+
+        {isPost && serviceType === "di" && (
+          <>
+            <RateOption
+              id="di_min"
+              label="Per Minute"
+              price={details.pricing.di_min}
+              unit="/ min"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Minutes"
+            />
+            <RateOption
+              id="di_reel"
+              label="Per Reel (<20min)"
+              price={details.pricing.di_reel}
+              unit="/ reel"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={true}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              inputLabel="Reels"
+            />
+            <RateOption
+              id="di_movie"
+              label="Full Movie Pkg"
+              price={details.pricing.di_movie}
+              unit="fixed"
+              selected={billingMode}
+              onSelect={setBillingMode}
+              showInput={false}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

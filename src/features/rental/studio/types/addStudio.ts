@@ -343,9 +343,3 @@ export interface StudioInfo {
   image: string;
   ratePerHour: string;
 }
-
-export interface StudioBookingsPanelProps {
-  open: boolean;
-  onClose: () => void;
-  studio: StudioInfo | null;
-}

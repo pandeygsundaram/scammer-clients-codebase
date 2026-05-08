@@ -238,6 +238,7 @@ export const buildFormData = (data: any, serviceFields: any): FormData => {
   formData.append("rental_item[name]", data.name);
   formData.append("rental_item[description]", data.about);
   formData.append("rental_item[city]", data.location);
+  formData.append("rental_item[state]", data.studioState);
   formData.append("response_time", data.responseTime);
   formData.append("established_year", data.establishedYear);
 
