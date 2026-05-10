@@ -249,11 +249,16 @@ export const buildFormData = (data: any, serviceFields: any): FormData => {
   // 🔵 Layouts (equipmentSections → layouts[])
   data.equipmentSections.forEach((section: any, i: number) => {
     const layout = {
-      title: section.title,
-      fields: section.fields.map((f: any) => ({
-        key: f.label,
-        value: f.value,
-      })),
+      name: section.title,
+      description: section.description || "",
+      field_data: section.fields.reduce(
+        (acc: Record<string, string>, f: any) => {
+          acc[f.label] = f.value;
+          return acc;
+        },
+        {},
+      ),
+      is_active: true,
     };
 
     formData.append(`layouts[${i}]`, JSON.stringify(layout));
