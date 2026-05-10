@@ -61,8 +61,6 @@ export function StudioBookingsPanel({
     null,
   );
 
-  console.log(viewBookings, "sss");
-
   // Generate bookings when studio changes
   React.useEffect(() => {
     if (studio) {
@@ -180,12 +178,6 @@ export function StudioBookingsPanel({
     : Mic2;
 
   if (!open || !studio) return null;
-
-  console.log(
-    studio,
-    studio?.rental_item?.category?.name?.split(" ")?.[0],
-    "ss",
-  );
 
   return (
     <div
