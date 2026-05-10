@@ -15,7 +15,10 @@ import {
 import { Button } from "../ui/button";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
-import { listSubscriptionPlansAPI, PlanDataById } from "@/lib/api/listSubscriptionPlans";
+import {
+  listSubscriptionPlansAPI,
+  PlanDataById,
+} from "@/lib/api/listSubscriptionPlans";
 import { loadRazorpay } from "@/lib/scripts/razorPay";
 import { ErrorAlert } from "@/features/audition/components/Shared";
 import { ProcessingScreen } from "../payment/ProcessingScreen";
@@ -33,7 +36,7 @@ interface PaymentCheckoutProps {
   // Which settings page to land on after successful payment
   // "marketing" → /marketing/settings?initial=true  (default)
   // "crew"      → /cast-crew/settings?initial=true
-  settingsTarget?: "marketing" | "crew";
+  settingsTarget?: "marketing" | "crew" | "rental";
 }
 
 type CheckoutStep = "checkout" | "processing" | "success" | "failure";
@@ -122,11 +125,14 @@ export function PaymentCheckout({
 
       const data = await listSubscriptionPlansAPI.createSubscriptionPlan({
         bill_cycle_id: selectedPrice.id,
-        plan_id: selectedPlanId
+        plan_id: selectedPlanId,
       });
 
       // Log the full response so we can see exactly what the backend returns
-      console.log("📡 Full subscription response:", JSON.stringify(data, null, 2));
+      console.log(
+        "📡 Full subscription response:",
+        JSON.stringify(data, null, 2),
+      );
 
       if (!data?.status) {
         throw new Error(data?.message || "Failed to create subscription");
@@ -155,8 +161,14 @@ export function PaymentCheckout({
 
       // Dynamic key discovery with additional common field names
       const razorpayKey =
-        findInObject(data, (val) => typeof val === "string" && val.startsWith("rzp_")) ||
-        findInObject(selectedPlan, (val) => typeof val === "string" && val.startsWith("rzp_")) ||
+        findInObject(
+          data,
+          (val) => typeof val === "string" && val.startsWith("rzp_"),
+        ) ||
+        findInObject(
+          selectedPlan,
+          (val) => typeof val === "string" && val.startsWith("rzp_"),
+        ) ||
         data?.key ||
         data?.razorpay_key_id ||
         data?.key_id ||
@@ -168,31 +180,44 @@ export function PaymentCheckout({
         process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
         "";
 
-      const razorpaySubscriptionId =
-        findInObject(data, (val) => typeof val === "string" && val.startsWith("sub_"));
+      const razorpaySubscriptionId = findInObject(
+        data,
+        (val) => typeof val === "string" && val.startsWith("sub_"),
+      );
 
-      const razorpayOrderId =
-        findInObject(data, (val) => typeof val === "string" && val.startsWith("order_"));
+      const razorpayOrderId = findInObject(
+        data,
+        (val) => typeof val === "string" && val.startsWith("order_"),
+      );
 
       console.log("📡 DEBUG - Razorpay Discovery:");
-      console.log("   - Key found:", razorpayKey ? `YES (${razorpayKey.substring(0, 10)}...)` : "NO");
+      console.log(
+        "   - Key found:",
+        razorpayKey ? `YES (${razorpayKey.substring(0, 10)}...)` : "NO",
+      );
       console.log("   - Sub ID:", razorpaySubscriptionId || "NONE");
       console.log("   - Order ID:", razorpayOrderId || "NONE");
 
       if (!razorpayKey) {
-        console.error("❌ CRITICAL: No Razorpay Key found in response or environment.");
+        console.error(
+          "❌ CRITICAL: No Razorpay Key found in response or environment.",
+        );
         console.log("   Response JSON:", JSON.stringify(data, null, 2));
       }
 
       if (!razorpaySubscriptionId && !razorpayOrderId) {
         throw new Error(
           "Backend did not return a valid Razorpay subscription or order ID. " +
-          "Available fields: " + Object.keys(subscriptionData || {}).concat(Object.keys(data || {})).join(", ")
+            "Available fields: " +
+            Object.keys(subscriptionData || {})
+              .concat(Object.keys(data || {}))
+              .join(", "),
         );
       }
 
       const user_details = subscriptionData?.user_details;
-      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
 
       // Build options based on what the backend returned —
       // subscriptions use subscription_id, one-time payments use order_id
@@ -211,8 +236,8 @@ export function PaymentCheckout({
           console.log("✅ Razorpay payment success:", response);
           setTransactionId(
             response?.razorpay_payment_id ||
-            response?.razorpay_subscription_id ||
-            response?.razorpay_order_id
+              response?.razorpay_subscription_id ||
+              response?.razorpay_order_id,
           );
           setPaymentOutcome("success");
           setStep("processing");
@@ -229,10 +254,12 @@ export function PaymentCheckout({
         razorpayOptions.subscription_id = razorpaySubscriptionId;
       } else {
         razorpayOptions.order_id = razorpayOrderId;
-        razorpayOptions.amount = subscriptionData?.amount || data?.amount || Math.round(
-          (selectedPrice.inclusive_of_gst || 0) * 100
-        ); // paise
-        razorpayOptions.currency = subscriptionData?.currency || data?.currency || "INR";
+        razorpayOptions.amount =
+          subscriptionData?.amount ||
+          data?.amount ||
+          Math.round((selectedPrice.inclusive_of_gst || 0) * 100); // paise
+        razorpayOptions.currency =
+          subscriptionData?.currency || data?.currency || "INR";
       }
 
       const rzp = new (window as any).Razorpay(razorpayOptions);
@@ -245,7 +272,9 @@ export function PaymentCheckout({
       rzp.open();
     } catch (error: any) {
       console.error("Checkout error:", error.message);
-      setError(error.message || "Payment initialization failed. Please try again.");
+      setError(
+        error.message || "Payment initialization failed. Please try again.",
+      );
     }
   };
 
@@ -292,9 +321,7 @@ export function PaymentCheckout({
       className="min-h-screen bg-zinc-50"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
-      {error && (
-        <ErrorAlert message={error} onDismiss={() => setError(null)} />
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {/* Top Navigation */}
       <div className="bg-white border-b border-zinc-200">
@@ -386,10 +413,9 @@ export function PaymentCheckout({
                             <div className="flex items-center justify-end gap-2">
                               <span className="text-xs line-through text-zinc-400 font-bold decoration-[1.5px] decoration-zinc-300">
                                 ₹
-                                {(
-                                  selectedPrice?.actual_amount
-                                    ? parseFloat(selectedPrice.actual_amount)
-                                    : 0
+                                {(selectedPrice?.actual_amount
+                                  ? parseFloat(selectedPrice.actual_amount)
+                                  : 0
                                 ).toLocaleString("en-IN")}
                               </span>
                               <span className="text-[9px] font-black text-emerald-600 bg-emerald-100/50 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -402,8 +428,8 @@ export function PaymentCheckout({
                               ₹
                               {selectedPrice?.amount
                                 ? parseFloat(
-                                  selectedPrice.amount,
-                                ).toLocaleString("en-IN")
+                                    selectedPrice.amount,
+                                  ).toLocaleString("en-IN")
                                 : "0"}
                             </p>
                           </div>
@@ -503,8 +529,8 @@ export function PaymentCheckout({
                       ₹
                       {selectedPrice?.amount
                         ? parseFloat(selectedPrice.amount).toLocaleString(
-                          "en-IN",
-                        )
+                            "en-IN",
+                          )
                         : "0"}
                     </span>
                   </div>
@@ -599,7 +625,9 @@ export function PaymentCheckout({
                 <div className="px-7 pb-5 space-y-4">
                   <Button
                     onClick={handleRazorpayCheckout}
-                    disabled={!agreeTerms || !!error || !selectedPlan || !selectedPrice}
+                    disabled={
+                      !agreeTerms || !!error || !selectedPlan || !selectedPrice
+                    }
                     className={cn(
                       "w-full h-[52px] rounded-2xl text-[12px] font-black uppercase tracking-[0.15em] transition-all flex items-center justify-center gap-2.5 group cursor-pointer",
                       agreeTerms
