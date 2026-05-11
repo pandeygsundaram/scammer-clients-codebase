@@ -51,8 +51,6 @@ export const BasicInfo = ({
   const { data: cities } = useGetCities();
   const { data: states } = useGetStates();
 
-  console.log(states, "s");
-
   const toggleIntegration = (val: string) => {
     setSelectedIntegrations((prev) =>
       prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val],
@@ -79,8 +77,6 @@ export const BasicInfo = ({
 
     setPhotos((prev) => [...prev, ...newPhotos]);
   };
-
-  console.log(form?.studioState, "j");
 
   return (
     <>
