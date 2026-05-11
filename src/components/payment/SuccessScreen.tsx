@@ -11,7 +11,7 @@ interface Props {
   planName: string;
   amount: number;
   transactionId: string | null;
-  settingsTarget?: "marketing" | "crew" | "producer" | "home";
+  settingsTarget?: "marketing" | "crew" | "producer" | "home" | "rental";
 }
 
 export function SuccessScreen({
@@ -38,6 +38,8 @@ export function SuccessScreen({
       target = "/cast-crew/settings?initial=true&from=payment";
     } else if (settingsTarget === "marketing") {
       target = "/marketing/settings?initial=true&from=payment";
+    } else if (settingsTarget === "rental") {
+      target = "/rental/";
     } else {
       target = "/";
     }
@@ -60,7 +62,12 @@ export function SuccessScreen({
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.1, type: "spring", stiffness: 200 }}
+          transition={{
+            duration: 0.5,
+            delay: 0.1,
+            type: "spring",
+            stiffness: 200,
+          }}
           className="relative mb-8"
         >
           <motion.div
@@ -106,11 +113,15 @@ export function SuccessScreen({
             <div className="p-5 space-y-1">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <CircleCheck className="h-5 w-5 text-emerald-500" />
-                <span className="text-sm text-emerald-500">Payment Confirmed</span>
+                <span className="text-sm text-emerald-500">
+                  Payment Confirmed
+                </span>
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-sm text-zinc-400">Plan</span>
-                <span className="text-sm text-black font-medium">{planName}</span>
+                <span className="text-sm text-black font-medium">
+                  {planName}
+                </span>
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-sm text-zinc-400">Amount</span>
@@ -130,7 +141,10 @@ export function SuccessScreen({
                   Paid
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1" suppressHydrationWarning>
+              <div
+                className="flex items-center justify-between py-1"
+                suppressHydrationWarning
+              >
                 <span className="text-sm text-zinc-400">Date & Time</span>
                 <span className="text-sm text-black font-medium">
                   {new Date().toLocaleDateString("en-IN", {

@@ -17,13 +17,13 @@ import {
 export const buildServiceConfig = (type: StudioType) => {
   const init: Record<string, ServicePricing> = {};
   serviceConfig[type].forEach((s) => {
-    const isMixMaster = type === "Audio" && s.key === "mixMastering";
+    const isMixMaster = type === "Audio" && s.key === "mix_mastering";
     const isMinuteReel =
-      (type === "Audio" && s.key === "soundDesign") ||
-      (type === "Video" && s.key === "diColourist");
+      (type === "Audio" && s.key === "sound_design") ||
+      (type === "Video" && s.key === "di_colourist");
     const isFullSuite =
-      (type === "Audio" && s.key === "fullSuite") ||
-      s.key === "fullSuiteStudio" ||
+      (type === "Audio" && s.key === "full_suite") ||
+      s.key === "full_suite_video" ||
       s.key === "fullPipeline";
 
     init[s.key] = {
@@ -210,9 +210,9 @@ export const buildInitialServices = () => {
   const init: Record<string, ServicePricing> = {};
 
   serviceConfig.Audio.forEach((s) => {
-    const isMixMaster = s.key === "mixMastering";
-    const isSoundDesign = s.key === "soundDesign";
-    const isFullSuite = s.key === "fullSuite";
+    const isMixMaster = s.key === "mix_mastering";
+    const isSoundDesign = s.key === "sound_design";
+    const isFullSuite = s.key === "full_suite";
 
     init[s.key] = {
       ...baseService,
@@ -249,11 +249,16 @@ export const buildFormData = (data: any, serviceFields: any): FormData => {
   // 🔵 Layouts (equipmentSections → layouts[])
   data.equipmentSections.forEach((section: any, i: number) => {
     const layout = {
-      title: section.title,
-      fields: section.fields.map((f: any) => ({
-        key: f.label,
-        value: f.value,
-      })),
+      name: section.title,
+      description: section.description || "",
+      field_data: section.fields.reduce(
+        (acc: Record<string, string>, f: any) => {
+          acc[f.label] = f.value;
+          return acc;
+        },
+        {},
+      ),
+      is_active: true,
     };
 
     formData.append(`layouts[${i}]`, JSON.stringify(layout));
@@ -275,7 +280,6 @@ export const buildFormData = (data: any, serviceFields: any): FormData => {
       requiredService?.rate_type?.filter(
         (rate: any) => rate?.unit === "hour",
       )?.[0]?.id;
-    console.log(data?.services, serviceFields, requiredService, "s");
 
     formData.append(`pricing[${pricingIndex}][service]`, requiredService?.id);
 
