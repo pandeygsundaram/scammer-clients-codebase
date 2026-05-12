@@ -29,6 +29,7 @@ export type ElementItem = {
   name: string;
   description?: string | null;
   default_color: string | null;
+  icon?: string | null;
   elements?: TagItem[];
 };
 

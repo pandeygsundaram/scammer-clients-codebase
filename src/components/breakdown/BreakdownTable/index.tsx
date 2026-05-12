@@ -1,15 +1,40 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { getScenePreview, getLocations, assignLocations, createLocation, getBreakdownLocations, getCast, createCast, assignCasts } from '@/lib/breakdown/breakdown';
+import { getScenePreview, getLocations, assignLocations, createLocation, getBreakdownLocations, getCast, createCast, assignCasts, omitBreakdown, createBreakdownScene, updateBreakdownScene, duplicateBreakdownScene } from '@/lib/breakdown/breakdown';
 import { IoLocation, IoPeople, IoTrash } from 'react-icons/io5';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Search, X, Plus, MoreHorizontal, Printer, Upload, Download, Settings, FileText, FilePlus, Pencil, Copy, Layers, Slash } from 'lucide-react';
 import AssignLocationModal from './AssignLocationModal';
+import WriteSceneModal from './WriteSceneModal';
+import EditSceneModal from './EditSceneModal';
 import AssignCastModal from './AssignCastModal';
 import OmitConfirmDialog from './OmitConfirmDialog';
 import ScenePreviewModal from './ScenePreviewModal';
+import CustomizeColumnsModal, { type ColumnKey } from './CustomizeColumnsModal';
+import SelectScenesModal from './SelectScenesModal';
+
+const COLUMN_STORAGE_KEY = 'breakdown-table-columns';
+const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
+  sceneSetting: true,
+  description: true,
+  castId: true,
+  shootLocation: true,
+  pageCount: true,
+  elements: true,
+  notes: false,
+  preview: true,
+};
+
+function loadColumnPrefs(): Record<ColumnKey, boolean> {
+  try {
+    const raw = localStorage.getItem(COLUMN_STORAGE_KEY);
+    if (raw) return { ...DEFAULT_COLUMNS, ...JSON.parse(raw) };
+  } catch {}
+  return { ...DEFAULT_COLUMNS };
+}
 
 type BreakdownRow = {
   id: string;
@@ -28,10 +53,19 @@ type BreakdownRow = {
 type Props = {
   rows: BreakdownRow[];
   movieId: string;
+  omittedFilter?: 'all' | 'active' | 'omitted';
 };
 
-export default function BreakdownTable({ rows, movieId }: Props) {
+export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter = 'all' }: Props) {
   const router = useRouter();
+  const [showWriteScene, setShowWriteScene] = useState(false);
+  const [addSceneAfterId, setAddSceneAfterId] = useState<string | null>(null);
+  const [editDetailsRow, setEditDetailsRow] = useState<BreakdownRow | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [showSelectScenes, setShowSelectScenes] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const nextSceneNumber = Math.max(0, ...rows.map(r => r.scene_number)) + 1;
+  const screenplayId = rows[0]?.screenplay_id ?? '';
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const allSelected = rows.length > 0 && rows.every(r => selected[r.id]);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -66,6 +100,27 @@ export default function BreakdownTable({ rows, movieId }: Props) {
   const [showAddCastInline, setShowAddCastInline] = useState(false);
   const [tagAllMentionsChecked, setTagAllMentionsChecked] = useState(false);
 
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
+  const [rowMenuId, setRowMenuId] = useState<string | null>(null);
+  const rowMenuRef = useRef<HTMLDivElement>(null);
+  const [showCustomizeColumns, setShowCustomizeColumns] = useState(false);
+  const [visibleColumns, setVisibleColumns] = useState<Record<ColumnKey, boolean>>(DEFAULT_COLUMNS);
+
+  useEffect(() => {
+    setVisibleColumns(loadColumnPrefs());
+  }, []);
+
+  const handleColumnChange = (key: ColumnKey, value: boolean) => {
+    setVisibleColumns(prev => {
+      const next = { ...prev, [key]: value };
+      try { localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({ visible: false, message: '', type: 'success' });
   const [deleteConfirmDialog, setDeleteConfirmDialog] = useState<{ visible: boolean; count: number; selectedIds: string[] }>({ visible: false, count: 0, selectedIds: [] });
   const [omittedIds, setOmittedIds] = useState<Set<string>>(
@@ -85,8 +140,8 @@ export default function BreakdownTable({ rows, movieId }: Props) {
           const characters = Array.isArray(data.characters) ? data.characters : [];
           if (!mounted) return;
           setPreviewCache((prev) => ({ ...prev, [r.id]: { heading: data.heading || '', nodes, characters } }));
-        } catch (err) {
-          console.debug('prefetch preview failed for', r.id, err);
+        } catch {
+          // silently skip prefetch failure
         }
       }
     })();
@@ -102,8 +157,8 @@ export default function BreakdownTable({ rows, movieId }: Props) {
       try {
         const locMap = await getBreakdownLocations(rowIds) as Record<string, string>;
         if (mounted) setRowLocations(locMap);
-      } catch (err) {
-        console.debug('failed to load breakdown locations', err);
+      } catch {
+        // silently skip location prefetch failure
       }
     })();
     return () => { mounted = false; };
@@ -186,88 +241,444 @@ export default function BreakdownTable({ rows, movieId }: Props) {
     }
   };
 
-  const handleOmitConfirm = () => {
+  const handleOmitConfirm = async () => {
     const selectedIds = deleteConfirmDialog.selectedIds;
     setDeleteConfirmDialog({ visible: false, count: 0, selectedIds: [] });
-    setOmittedIds(prev => new Set([...prev, ...selectedIds]));
-    setSelected({});
-    const msg = selectedIds.length === 1
-      ? 'Scene marked as omitted'
-      : `${selectedIds.length} scenes marked as omitted`;
-    setToast({ visible: true, message: msg, type: 'success' });
+    try {
+      await Promise.all(selectedIds.map(id => omitBreakdown(id, true)));
+      setOmittedIds(prev => new Set([...prev, ...selectedIds]));
+      setSelected({});
+      const msg = selectedIds.length === 1
+        ? 'Scene marked as omitted'
+        : `${selectedIds.length} scenes marked as omitted`;
+      setToast({ visible: true, message: msg, type: 'success' });
+    } catch (err) {
+      console.error('Failed to omit scene(s)', err);
+      setToast({ visible: true, message: 'Failed to omit scene. Please try again.', type: 'error' });
+    }
+    setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
   };
+
+  const handlePrint = () => {
+    setMoreMenuOpen(false);
+    const win = window.open('', '_blank', 'width=1100,height=800');
+    if (!win) return;
+    const ths = [
+      'Scene #',
+      ...(visibleColumns.sceneSetting ? ['Scene Setting'] : []),
+      ...(visibleColumns.description ? ['Description'] : []),
+      ...(visibleColumns.shootLocation ? ['Shoot Location'] : []),
+      ...(visibleColumns.pageCount ? ['Pages'] : []),
+      ...(visibleColumns.elements ? ['Elements'] : []),
+      ...(visibleColumns.notes ? ['Notes'] : []),
+    ].map(h => `<th style="border:1px solid #ddd;padding:8px;background:#f3f4f6;text-align:left">${h}</th>`).join('');
+    const trs = filteredRows.map(r => {
+      const tds = [
+        r.scene_number,
+        ...(visibleColumns.sceneSetting ? [r.scene_label || '—'] : []),
+        ...(visibleColumns.description ? [r.description || '—'] : []),
+        ...(visibleColumns.shootLocation ? [rowLocations[r.id] || '—'] : []),
+        ...(visibleColumns.pageCount ? [r.pages || '—'] : []),
+        ...(visibleColumns.elements ? [r.elements_count ?? 0] : []),
+        ...(visibleColumns.notes ? [r.notes || '—'] : []),
+      ].map(v => `<td style="border:1px solid #ddd;padding:8px">${v}</td>`).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    win.document.head.innerHTML = `<title>Breakdown</title><style>body{font-family:sans-serif;font-size:13px}table{border-collapse:collapse;width:100%}@media print{button{display:none}}</style>`;
+    win.document.body.innerHTML = `<h2 style="margin-bottom:12px">Scene Breakdown</h2><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table><br><button onclick="window.print()">Print</button>`;
+    win.focus();
+  };
+
+  const handleExportCSV = () => {
+    setMoreMenuOpen(false);
+    const headers = [
+      'Scene #',
+      ...(visibleColumns.sceneSetting ? ['Scene Setting'] : []),
+      ...(visibleColumns.description ? ['Description'] : []),
+      ...(visibleColumns.shootLocation ? ['Shoot Location'] : []),
+      ...(visibleColumns.pageCount ? ['Pages'] : []),
+      ...(visibleColumns.elements ? ['Elements'] : []),
+      ...(visibleColumns.notes ? ['Notes'] : []),
+    ];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csvRows = [
+      headers.map(esc).join(','),
+      ...filteredRows.map(r => [
+        r.scene_number,
+        ...(visibleColumns.sceneSetting ? [r.scene_label || ''] : []),
+        ...(visibleColumns.description ? [r.description || ''] : []),
+        ...(visibleColumns.shootLocation ? [rowLocations[r.id] || ''] : []),
+        ...(visibleColumns.pageCount ? [r.pages || ''] : []),
+        ...(visibleColumns.elements ? [r.elements_count ?? 0] : []),
+        ...(visibleColumns.notes ? [r.notes || ''] : []),
+      ].map(esc).join(',')),
+    ];
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'breakdown.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleGeneratePDF = async (selectedIds: string[]) => {
+    setGeneratingPdf(true);
+    try {
+      const { jsPDF } = await import('jspdf');
+      const selectedRows = rows.filter(r => selectedIds.includes(r.id));
+
+      // Build unique cast list across selected scenes
+      const allCharsOrdered: string[] = [];
+      const seenChars = new Set<string>();
+      for (const r of selectedRows) {
+        for (const c of previewCache[r.id]?.characters ?? []) {
+          if (!seenChars.has(c)) { seenChars.add(c); allCharsOrdered.push(c); }
+        }
+      }
+      const castIndexMap = new Map(allCharsOrdered.map((c, i) => [c, i + 1]));
+
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const marginL = 36;
+      const marginR = 36;
+      const contentW = pageW - marginL - marginR;
+      let y = 44;
+
+      // Header
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.setTextColor(20, 20, 20);
+      doc.text('BREAKDOWN REPORT', pageW / 2, y, { align: 'center' });
+      y += 20;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(120, 120, 120);
+      doc.text(`Generated ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}  ·  ${selectedRows.length} scene${selectedRows.length !== 1 ? 's' : ''}`, pageW / 2, y, { align: 'center' });
+      doc.setTextColor(0, 0, 0);
+      y += 18;
+      doc.setDrawColor(220, 220, 220);
+      doc.line(marginL, y, pageW - marginR, y);
+      y += 16;
+
+      // Cast Legend
+      if (allCharsOrdered.length > 0) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(80, 80, 80);
+        doc.text('CAST LEGEND', marginL, y);
+        y += 13;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(0, 0, 0);
+        const colW = contentW / 3;
+        allCharsOrdered.forEach((name, idx) => {
+          const col = idx % 3;
+          const row = Math.floor(idx / 3);
+          doc.text(`${idx + 1}.  ${name}`, marginL + col * colW, y + row * 13);
+        });
+        y += Math.ceil(allCharsOrdered.length / 3) * 13 + 12;
+        doc.setDrawColor(220, 220, 220);
+        doc.line(marginL, y, pageW - marginR, y);
+        y += 16;
+      }
+
+      // Table columns (widths must sum to contentW ≈ 523pt)
+      const cols = [
+        { label: 'SC.#', w: 36 },
+        { label: 'SCENE SETTING', w: 162 },
+        { label: 'CAST ID', w: 62 },
+        { label: 'SHOOT LOCATION', w: 115 },
+        { label: 'PAGES', w: 50 },
+        { label: 'ELMS', w: 48 },
+        { label: 'EST.', w: 50 },
+      ];
+      const rowH = 22;
+
+      const drawTableHeader = () => {
+        doc.setFillColor(245, 245, 247);
+        doc.rect(marginL, y, contentW, rowH, 'F');
+        doc.setDrawColor(210, 210, 210);
+        doc.rect(marginL, y, contentW, rowH, 'S');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(80, 80, 80);
+        let x = marginL + 5;
+        for (const col of cols) {
+          doc.text(col.label, x, y + 14);
+          x += col.w;
+        }
+        y += rowH;
+      };
+
+      drawTableHeader();
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(0, 0, 0);
+
+      for (let i = 0; i < selectedRows.length; i++) {
+        if (y + rowH > pageH - 36) {
+          doc.addPage();
+          y = 40;
+          drawTableHeader();
+        }
+        const r = selectedRows[i];
+        if (i % 2 === 1) {
+          doc.setFillColor(251, 251, 253);
+          doc.rect(marginL, y, contentW, rowH, 'F');
+        }
+        doc.setDrawColor(225, 225, 225);
+        doc.rect(marginL, y, contentW, rowH, 'S');
+
+        const chars = previewCache[r.id]?.characters ?? [];
+        const castIds = chars.map(c => castIndexMap.get(c)).filter(Boolean).join(', ');
+
+        const cells = [
+          String(r.scene_number),
+          r.scene_label || '—',
+          castIds || '—',
+          rowLocations[r.id] || '—',
+          r.pages || '—',
+          String(r.elements_count ?? 0),
+          r.pages || '—',
+        ];
+
+        let x = marginL + 5;
+        doc.setTextColor(0, 0, 0);
+        for (let ci = 0; ci < cols.length; ci++) {
+          const truncated = doc.splitTextToSize(cells[ci], cols[ci].w - 8)[0] ?? '';
+          doc.text(truncated, x, y + 14);
+          x += cols[ci].w;
+        }
+        y += rowH;
+      }
+
+      doc.save('breakdown-report.pdf');
+      setShowSelectScenes(false);
+    } catch (err) {
+      console.error('PDF generation failed', err);
+      setToast({ visible: true, message: 'Failed to generate PDF. Please try again.', type: 'error' });
+      setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
+    } finally {
+      setGeneratingPdf(false);
+    }
+  };
+
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+      if (rowMenuRef.current && !rowMenuRef.current.contains(e.target as Node)) {
+        setRowMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const filteredRows = searchQuery
+    ? rows.filter(r =>
+        (r.description || r.scene_label || '').toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : rows;
 
   return (
     <div className="p-6">
-      <div className="mb-4 flex flex-wrap items-center gap-y-2 justify-between">
-        <div className="flex items-center gap-4">
-          <div className="relative">
-            <Button variant="ghost" size="sm" className="bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700">All Scenes</Button>
-          </div>
-          <div className="text-sm text-gray-600">{selectedCount} of {rows.length} scenes selected</div>
-        </div>
+      {/* Toolbar */}
+      <div className="mb-4 flex items-center justify-between gap-2">
+        {selectedCount === 0 ? (
+          /* Default toolbar — no selection */
+          <>
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-semibold"
+                  onClick={() => setFilterMenuOpen(o => !o)}
+                >
+                  {omittedFilter === 'omitted' ? 'Omitted Scenes' : omittedFilter === 'active' ? 'Active Scenes' : 'All Scenes'}
+                  <svg className="ml-1 w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                </Button>
+                {filterMenuOpen && (
+                  <div className="absolute left-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-xl w-44 py-1">
+                    {(['all', 'active', 'omitted'] as const).map(f => (
+                      <button
+                        key={f}
+                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${omittedFilter === f ? 'text-blue-600 font-medium' : 'text-gray-700'}`}
+                        onClick={() => {
+                          setFilterMenuOpen(false);
+                          const params = new URLSearchParams(window.location.search);
+                          if (f === 'all') params.delete('omitted');
+                          else params.set('omitted', f === 'omitted' ? 'true' : 'false');
+                          router.push(`?${params.toString()}`);
+                        }}
+                      >
+                        {f === 'all' ? 'All Scenes' : f === 'active' ? 'Active Scenes' : 'Omitted Scenes'}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <span className="text-sm text-gray-500">{rows.length} scene{rows.length !== 1 ? 's' : ''}</span>
+              {searchOpen ? (
+                <div className="relative flex items-center">
+                  <Search className="absolute left-2 w-4 h-4 text-gray-400" />
+                  <input
+                    autoFocus
+                    type="text"
+                    placeholder="Search Scenes..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="pl-8 pr-8 py-1.5 text-sm border border-blue-300 rounded-md outline-none focus:ring-1 focus:ring-blue-400 w-52"
+                  />
+                  <button
+                    onClick={() => { setSearchOpen(false); setSearchQuery(''); }}
+                    className="absolute right-2 text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setSearchOpen(true)}
+                  className="p-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-500 transition-colors"
+                  title="Search scenes"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              )}
+            </div>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={selectedCount === 0 || selectedCount > 1}
-            onClick={async () => {
-              const selectedIds = Object.keys(selected).filter(k => selected[k]);
-              setAssigningRowIds(selectedIds);
-              try {
-                const list = await getLocations() as any[];
-                setLocations(Array.isArray(list) ? list : []);
-                const selectedRow = rows.find(r => r.id === selectedIds[0]);
-                setSelectedLocation(selectedRow?.shoot_location_id ?? null);
-              } catch (err) {
-                console.error('Failed to load locations', err);
-              }
-              setAssignOpen(true);
-            }}
-          >
-            <IoLocation className="text-sm" />
-            Assign Location
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={selectedCount === 0 || selectedCount > 1}
-            onClick={async () => {
-              const selectedIds = Object.keys(selected).filter(k => selected[k]);
-              setAssigningCastRowId(selectedIds[0]);
-              setSelectedCastIds(new Set());
-              setCastSearch('');
-              setShowAddCastInline(false);
-              setNewCastName('');
-              setTagAllMentionsChecked(false);
-              try {
-                const list = await getCast() as any[];
-                setCastList(Array.isArray(list) ? list : []);
-              } catch (err) {
-                console.error('Failed to load cast', err);
-              }
-              setCastOpen(true);
-            }}
-          >
-            <IoPeople className="text-sm" />
-            Assign Cast
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={selectedCount === 0}
-            className="text-red-600 hover:text-red-700"
-            onClick={() => {
-              const selectedIds = Object.keys(selected).filter(k => selected[k]);
-              if (selectedIds.length === 0) return;
-              setDeleteConfirmDialog({ visible: true, count: selectedIds.length, selectedIds });
-            }}
-          >
-            <IoTrash className="text-sm" />
-            Omit
-          </Button>
-        </div>
+            <div className="flex items-center gap-2">
+              <Button variant="brand" size="sm" onClick={() => setShowWriteScene(true)}>
+                <Plus className="w-4 h-4 mr-1" />
+                New Scene
+              </Button>
+
+              {/* 3-dot more menu */}
+              <div className="relative" ref={moreMenuRef}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="px-2"
+                  onClick={() => setMoreMenuOpen(o => !o)}
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+                {moreMenuOpen && (
+                  <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-xl w-56 py-2">
+                    <div className="px-3 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wider">More Options</div>
+                    <button
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      onClick={handlePrint}
+                    >
+                      <Printer className="w-4 h-4 text-gray-400" /> Print
+                    </button>
+                    <button className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                      <Upload className="w-4 h-4 text-gray-400" /> Import Script
+                    </button>
+                    <button
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      onClick={handleExportCSV}
+                    >
+                      <Download className="w-4 h-4 text-gray-400" /> Export CSV
+                    </button>
+                    <button
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      onClick={() => { setMoreMenuOpen(false); setShowCustomizeColumns(true); }}
+                    >
+                      <Settings className="w-4 h-4 text-gray-400" /> Customize Columns
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <Button variant="outline" size="sm" className="px-2" title="Download PDF" onClick={() => setShowSelectScenes(true)}>
+                <FileText className="w-4 h-4" />
+              </Button>
+            </div>
+          </>
+        ) : (
+          /* Selection toolbar */
+          <>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setSelected({})}
+                className="p-1 rounded hover:bg-gray-100 text-gray-400"
+                title="Clear selection"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <span className="text-sm font-medium text-gray-700">{selectedCount} of {rows.length} scenes selected</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={selectedCount > 1}
+                onClick={async () => {
+                  const selectedIds = Object.keys(selected).filter(k => selected[k]);
+                  setAssigningRowIds(selectedIds);
+                  try {
+                    const list = await getLocations() as any[];
+                    setLocations(Array.isArray(list) ? list : []);
+                    const selectedRow = rows.find(r => r.id === selectedIds[0]);
+                    setSelectedLocation(selectedRow?.shoot_location_id ?? null);
+                  } catch (err) {
+                    console.error('Failed to load locations', err);
+                  }
+                  setAssignOpen(true);
+                }}
+              >
+                <IoLocation className="text-sm mr-1" />
+                Assign Location
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={selectedCount > 1}
+                onClick={async () => {
+                  const selectedIds = Object.keys(selected).filter(k => selected[k]);
+                  setAssigningCastRowId(selectedIds[0]);
+                  setSelectedCastIds(new Set());
+                  setCastSearch('');
+                  setShowAddCastInline(false);
+                  setNewCastName('');
+                  setTagAllMentionsChecked(false);
+                  try {
+                    const list = await getCast() as any[];
+                    setCastList(Array.isArray(list) ? list : []);
+                  } catch (err) {
+                    console.error('Failed to load cast', err);
+                  }
+                  setCastOpen(true);
+                }}
+              >
+                <IoPeople className="text-sm mr-1" />
+                Assign Cast
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
+                onClick={() => {
+                  const selectedIds = Object.keys(selected).filter(k => selected[k]);
+                  if (selectedIds.length === 0) return;
+                  setDeleteConfirmDialog({ visible: true, count: selectedIds.length, selectedIds });
+                }}
+              >
+                <IoTrash className="text-sm mr-1" />
+                Omit
+              </Button>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="bg-white border rounded overflow-hidden overflow-x-auto">
@@ -276,80 +687,161 @@ export default function BreakdownTable({ rows, movieId }: Props) {
             <tr className="text-left text-xs text-gray-500">
               <th className="p-3"><Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" /></th>
               <th className="p-3">Scene #</th>
-              <th className="p-3">Scene description</th>
-              <th className="p-3">Cast ID</th>
-              <th className="p-3">Shoot Location</th>
-              <th className="p-3">Elements</th>
-              <th className="p-3">Preview</th>
+              {visibleColumns.sceneSetting && <th className="p-3">Scene Setting</th>}
+              {visibleColumns.description && <th className="p-3">Description</th>}
+              {visibleColumns.castId && <th className="p-3">Cast ID</th>}
+              {visibleColumns.shootLocation && <th className="p-3">Shoot Location</th>}
+              {visibleColumns.pageCount && <th className="p-3">Pages</th>}
+              {visibleColumns.elements && <th className="p-3">Elements</th>}
+              {visibleColumns.notes && <th className="p-3">Notes</th>}
+              {visibleColumns.preview && <th className="p-3">Preview</th>}
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t hover:bg-gray-50">
+            {filteredRows.map((r) => (
+              <tr
+                key={r.id}
+                className="border-t hover:bg-gray-50 relative group"
+                onMouseEnter={() => setHoveredRowId(r.id)}
+                onMouseLeave={() => { setHoveredRowId(null); }}
+              >
                 <td className="p-3"><Checkbox checked={!!selected[r.id]} onCheckedChange={() => toggle(r.id)} /></td>
                 <td className="p-3 font-medium">{r.scene_number}</td>
-                <td className="p-3 cursor-pointer hover:text-blue-600" onClick={() => router.push(`/breakdown/${r.id}/tag`)}>
-                  {omittedIds.has(r.id) ? (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-600">
-                      Omitted
-                    </span>
-                  ) : (
-                    r.description?.toUpperCase() || r.scene_label?.toUpperCase()
-                  )}
-                </td>
-                <td className="p-3 text-center">
-                  <div className="inline-flex gap-1">
-                    {previewCache[r.id] && Array.isArray(previewCache[r.id].characters) && previewCache[r.id].characters!.length > 0 ? (
-                      previewCache[r.id].characters!.map((c, idx) => (
-                        <div
-                          key={idx}
-                          className="bg-blue-50 text-blue-600 rounded px-1 text-xs cursor-pointer"
-                          onMouseEnter={(e) => {
-                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                            setTooltip({ visible: true, text: `${idx + 1}: ${c}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
-                          }}
-                          onMouseLeave={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
-                          onFocus={(e) => {
-                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                            setTooltip({ visible: true, text: `${idx + 1}: ${c}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
-                          }}
-                          onBlur={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
-                          tabIndex={0}
-                          role="button"
-                        >{idx + 1}</div>
-                      ))
+                {visibleColumns.sceneSetting && (
+                  <td className="p-3 text-gray-700">{r.scene_label || '—'}</td>
+                )}
+                {visibleColumns.description && (
+                  <td className="p-3 cursor-pointer hover:text-blue-600" onClick={() => router.push(`/breakdown/${r.id}/tag`)}>
+                    {omittedIds.has(r.id) ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-600">
+                        Omitted
+                      </span>
                     ) : (
-                      <div className="text-gray-400">—</div>
+                      r.description?.toUpperCase() || '—'
                     )}
-                  </div>
-                </td>
-                <td className="p-3">{rowLocations[r.id] || '—'}</td>
-                <td className="p-3">{r.elements_count ?? 0}</td>
+                  </td>
+                )}
+                {visibleColumns.castId && (
+                  <td className="p-3 text-center">
+                    <div className="inline-flex gap-1">
+                      {previewCache[r.id] && Array.isArray(previewCache[r.id].characters) && previewCache[r.id].characters!.length > 0 ? (
+                        previewCache[r.id].characters!.map((c, idx) => (
+                          <div
+                            key={idx}
+                            className="bg-blue-50 text-blue-600 rounded px-1 text-xs cursor-pointer"
+                            onMouseEnter={(e) => {
+                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                              setTooltip({ visible: true, text: `${idx + 1}: ${c}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
+                            }}
+                            onMouseLeave={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
+                            onFocus={(e) => {
+                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                              setTooltip({ visible: true, text: `${idx + 1}: ${c}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
+                            }}
+                            onBlur={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
+                            tabIndex={0}
+                            role="button"
+                          >{idx + 1}</div>
+                        ))
+                      ) : (
+                        <div className="text-gray-400">—</div>
+                      )}
+                    </div>
+                  </td>
+                )}
+                {visibleColumns.shootLocation && <td className="p-3">{rowLocations[r.id] || '—'}</td>}
+                {visibleColumns.pageCount && <td className="p-3">{r.pages || '—'}</td>}
+                {visibleColumns.elements && <td className="p-3">{r.elements_count ?? 0}</td>}
+                {visibleColumns.notes && <td className="p-3 text-sm text-gray-500 max-w-[160px] truncate">{r.notes || '—'}</td>}
                 <td className="p-3">
-                  <Button variant="outline" size="sm" onClick={async () => {
-                    try {
-                      const cached = previewCache[r.id];
-                      if (cached) {
-                        setPreviewHeading(cached.heading || '');
-                        setPreviewNodes(Array.isArray(cached.nodes) ? cached.nodes : []);
-                        setPreviewCharacters(Array.isArray(cached.characters) ? cached.characters : []);
+                  <div className="flex items-center gap-2">
+                    {visibleColumns.preview && <Button variant="outline" size="sm" onClick={async () => {
+                      try {
+                        const cached = previewCache[r.id];
+                        if (cached) {
+                          setPreviewHeading(cached.heading || '');
+                          setPreviewNodes(Array.isArray(cached.nodes) ? cached.nodes : []);
+                          setPreviewCharacters(Array.isArray(cached.characters) ? cached.characters : []);
+                          setPreviewSceneNumber(r.scene_number ?? null);
+                          setPreviewOpen(true);
+                          return;
+                        }
+                        const data = await getScenePreview(r.id as string);
+                        const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+                        const characters = Array.isArray(data.characters) ? data.characters : [];
+                        setPreviewCache(prev => ({ ...prev, [r.id]: { heading: data.heading || '', nodes, characters } }));
+                        setPreviewHeading(data.heading || '');
+                        setPreviewNodes(nodes);
+                        setPreviewCharacters(characters);
                         setPreviewSceneNumber(r.scene_number ?? null);
                         setPreviewOpen(true);
-                        return;
+                      } catch (err) {
+                        console.error('Failed to load scene preview', err);
                       }
-                      const data = await getScenePreview(r.id as string);
-                      const nodes = Array.isArray(data.nodes) ? data.nodes : [];
-                      const characters = Array.isArray(data.characters) ? data.characters : [];
-                      setPreviewCache(prev => ({ ...prev, [r.id]: { heading: data.heading || '', nodes, characters } }));
-                      setPreviewHeading(data.heading || '');
-                      setPreviewNodes(nodes);
-                      setPreviewCharacters(characters);
-                      setPreviewSceneNumber(r.scene_number ?? null);
-                      setPreviewOpen(true);
-                    } catch (err) {
-                      console.error('Failed to load scene preview', err);
-                    }
-                  }}>Preview</Button>
+                    }}>Preview</Button>}
+
+                    {/* Row 3-dot menu */}
+                    <div className="relative" ref={rowMenuId === r.id ? rowMenuRef : undefined}>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setRowMenuId(prev => prev === r.id ? null : r.id); }}
+                        className={`p-1 rounded hover:bg-gray-200 text-gray-500 transition-colors ${hoveredRowId === r.id || rowMenuId === r.id ? 'visible' : 'invisible'}`}
+                      >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </button>
+                        {rowMenuId === r.id && (
+                          <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-xl w-52 py-1.5">
+                            <button
+                              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                              onClick={() => { setRowMenuId(null); setAddSceneAfterId(r.id); }}
+                            >
+                              <FilePlus className="w-4 h-4 text-gray-400" /> Add Scene Under
+                            </button>
+                            <button
+                              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                              onClick={() => { setRowMenuId(null); setEditDetailsRow(r); }}
+                            >
+                              <Pencil className="w-4 h-4 text-gray-400" /> Edit Details
+                            </button>
+                            <button
+                              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                              disabled={duplicatingId === r.id}
+                              onClick={async () => {
+                                setRowMenuId(null);
+                                setDuplicatingId(r.id);
+                                try {
+                                  await duplicateBreakdownScene(r.id);
+                                  router.refresh();
+                                } catch {
+                                  setToast({ visible: true, message: 'Failed to duplicate scene.', type: 'error' });
+                                  setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
+                                } finally {
+                                  setDuplicatingId(null);
+                                }
+                              }}
+                            >
+                              <Copy className="w-4 h-4 text-gray-400" />
+                              {duplicatingId === r.id ? 'Duplicating...' : 'Duplicate Scene'}
+                            </button>
+                            <button
+                              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                              onClick={() => { setRowMenuId(null); router.push(`/breakdown/${r.id}/tag`); }}
+                            >
+                              <Layers className="w-4 h-4 text-gray-400" /> View Breakdown
+                            </button>
+                            <div className="border-t my-1" />
+                            <button
+                              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                              onClick={() => {
+                                setRowMenuId(null);
+                                setDeleteConfirmDialog({ visible: true, count: 1, selectedIds: [r.id] });
+                              }}
+                            >
+                              <Slash className="w-4 h-4" /> Omit Scene
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -417,6 +909,14 @@ export default function BreakdownTable({ rows, movieId }: Props) {
         onConfirm={handleOmitConfirm}
       />
 
+      {showCustomizeColumns && (
+        <CustomizeColumnsModal
+          visibleColumns={visibleColumns}
+          onChange={handleColumnChange}
+          onClose={() => setShowCustomizeColumns(false)}
+        />
+      )}
+
       {tooltip.visible && (
         <div style={{ position: 'fixed', left: tooltip.x, top: tooltip.y, zIndex: 60, transform: 'translate(-50%, -100%)' }}>
           <div className="bg-white text-black text-xs rounded px-2 py-1 shadow border pointer-events-none">{tooltip.text}</div>
@@ -435,6 +935,55 @@ export default function BreakdownTable({ rows, movieId }: Props) {
             </div>
           </div>
         </div>
+      )}
+
+      {(showWriteScene || addSceneAfterId) && (
+        <WriteSceneModal
+          sceneNumber={nextSceneNumber}
+          screenplayId={screenplayId}
+          afterSceneId={addSceneAfterId ?? undefined}
+          onClose={() => { setShowWriteScene(false); setAddSceneAfterId(null); }}
+          onSave={async (nodes) => {
+            try {
+              await createBreakdownScene(screenplayId, nodes, addSceneAfterId ?? undefined);
+              setShowWriteScene(false);
+              setAddSceneAfterId(null);
+              router.refresh();
+            } catch {
+              setToast({ visible: true, message: 'Failed to create scene. Please try again.', type: 'error' });
+              setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
+            }
+          }}
+        />
+      )}
+
+      {showSelectScenes && (
+        <SelectScenesModal
+          scenes={rows}
+          generating={generatingPdf}
+          onClose={() => setShowSelectScenes(false)}
+          onGenerate={handleGeneratePDF}
+        />
+      )}
+
+      {editDetailsRow && (
+        <EditSceneModal
+          sceneNumber={editDetailsRow.scene_number}
+          sceneLabel={editDetailsRow.scene_label ?? null}
+          description={editDetailsRow.description ?? null}
+          pages={editDetailsRow.pages ?? null}
+          onClose={() => setEditDetailsRow(null)}
+          onSave={async (data) => {
+            try {
+              await updateBreakdownScene(editDetailsRow.id, data);
+              setEditDetailsRow(null);
+              router.refresh();
+            } catch {
+              setToast({ visible: true, message: 'Failed to update scene. Please try again.', type: 'error' });
+              setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
+            }
+          }}
+        />
       )}
     </div>
   );

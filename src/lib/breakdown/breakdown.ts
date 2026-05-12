@@ -162,6 +162,42 @@ export async function tagAllMentions(screenplayId: string, characterName: string
 // ============ BREAKDOWN OPERATIONS ============
 
 /**
+ * Create a single new breakdown scene with written content
+ */
+export async function createBreakdownScene(screenplayId: string, nodes: unknown[], afterSceneId?: string) {
+  await ensureAuth();
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createScene(), { screenplay_id: screenplayId, nodes, after_scene_id: afterSceneId });
+  } catch (error: any) {
+    throw new Error(`Failed to create scene: ${error.message}`);
+  }
+}
+
+/**
+ * Update a breakdown scene's editable fields
+ */
+export async function updateBreakdownScene(breakdownId: string, data: { scene_label?: string; description?: string; pages?: string }) {
+  await ensureAuth();
+  try {
+    return await serverApiClient.patch(DJANGO_BREAKDOWN.getById(breakdownId), data);
+  } catch (error: any) {
+    throw new Error(`Failed to update scene: ${error.message}`);
+  }
+}
+
+/**
+ * Duplicate a breakdown scene
+ */
+export async function duplicateBreakdownScene(breakdownId: string) {
+  await ensureAuth();
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.duplicateScene(breakdownId), {});
+  } catch (error: any) {
+    throw new Error(`Failed to duplicate scene: ${error.message}`);
+  }
+}
+
+/**
  * Create breakdown rows for a screenplay
  */
 export async function createBreakdownFromScreenplay(screenplayId: string) {
@@ -194,11 +230,15 @@ export async function breakdownExists(screenplayId: string) {
 /**
  * Fetch breakdown rows for a given screenplay id
  */
-export async function getBreakdownByScreenplay(screenplayId: string) {
+export async function getBreakdownByScreenplay(screenplayId: string, omitted?: boolean) {
   await ensureAuth();
 
   try {
-    return await serverApiClient.get(DJANGO_BREAKDOWN.byScreenplay(screenplayId));
+    let url = DJANGO_BREAKDOWN.byScreenplay(screenplayId);
+    if (omitted !== undefined) url += `?omitted=${omitted}`;
+    const result = await serverApiClient.get(url);
+    console.log('[breakdown API] getBreakdownByScreenplay response:', JSON.stringify(result, null, 2));
+    return result;
   } catch (error) {
     console.error('Error fetching breakdown by screenplay:', error);
     return [];
@@ -244,7 +284,8 @@ export async function getScenePreview(breakdownId: string) {
   await ensureAuth();
 
   try {
-    return await serverApiClient.get(DJANGO_BREAKDOWN.preview(breakdownId));
+    const res = await serverApiClient.get(DJANGO_BREAKDOWN.preview(breakdownId));
+    return res.data;
   } catch (error) {
     console.error('Error fetching scene preview:', error);
     return null;
@@ -336,12 +377,12 @@ export async function getElementCategories(screenplayId?: string) {
 /**
  * Create a new element category
  */
-export async function createElementCategory(name: string, screenplayId?: string, description?: string, defaultColor?: string) {
+export async function createElementCategory(name: string, screenplayId?: string, description?: string, defaultColor?: string, icon?: string) {
   await ensureAuth();
 
   try {
-    return await serverApiClient.post(DJANGO_BREAKDOWN.createElementCategory(), { 
-      name, screenplay_id: screenplayId, description, default_color: defaultColor 
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createElementCategory(), {
+      name, screenplay_id: screenplayId, description, default_color: defaultColor, icon
     });
   } catch (error: any) {
     throw new Error(`Failed to create element category: ${error.message}`);
@@ -351,12 +392,12 @@ export async function createElementCategory(name: string, screenplayId?: string,
 /**
  * Update element category
  */
-export async function updateElementCategory(categoryId: string, name: string, description?: string, defaultColor?: string) {
+export async function updateElementCategory(categoryId: string, name: string, description?: string, defaultColor?: string, icon?: string) {
   await ensureAuth();
 
   try {
-    return await serverApiClient.put(DJANGO_BREAKDOWN.updateElementCategory(categoryId), { 
-      name, description, default_color: defaultColor 
+    return await serverApiClient.put(DJANGO_BREAKDOWN.updateElementCategory(categoryId), {
+      name, description, default_color: defaultColor, icon
     });
   } catch (error: any) {
     throw new Error(`Failed to update element category: ${error.message}`);
@@ -534,7 +575,7 @@ export async function deleteTag(tagId: string) {
 /**
  * Get all tag instances for a breakdown row
  */
-export async function getBreakdownTags(breakdownId: string, screenplayId?: string) {
+export async function getBreakdownTags(breakdownId: string) {
   const session = await auth();
   if (!session?.user) return [];
 
@@ -587,6 +628,20 @@ export async function deleteBreakdownTag(breakdownTagId: string) {
     return { success: true };
   } catch (error: any) {
     throw new Error(`Failed to delete breakdown tag: ${error.message}`);
+  }
+}
+
+/**
+ * Mark a breakdown scene as omitted
+ */
+export async function omitBreakdown(breakdownId: string, isOmitted: boolean) {
+  await ensureAuth();
+
+  try {
+    const res = await serverApiClient.patch(DJANGO_BREAKDOWN.getById(breakdownId), { is_omitted: String(isOmitted) });
+    return res;
+  } catch (error: any) {
+    throw new Error(`Failed to omit breakdown: ${error.message}`);
   }
 }
 

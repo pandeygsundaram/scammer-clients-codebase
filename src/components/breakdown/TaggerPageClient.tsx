@@ -46,7 +46,6 @@ export default function TaggerPageClient({
         sceneLabel={sceneLabel}
         totalScenes={totalScenes}
         currentPage={currentPage}
-        totalPages={totalScenes}
         prevBreakdownId={prevBreakdownId}
         nextBreakdownId={nextBreakdownId}
         location={location}
