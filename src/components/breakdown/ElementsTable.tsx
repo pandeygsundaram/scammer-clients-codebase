@@ -29,6 +29,7 @@ type CategoryItem = {
   id: string;
   name: string;
   default_color: string | null;
+  icon?: string | null;
 };
 
 interface ElementsTableProps {
@@ -54,6 +55,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
   const [modalCategoryId, setModalCategoryId] = useState<string | null>(null);
   const [modalInputValue, setModalInputValue] = useState('');
   const [modalCategoryColor, setModalCategoryColor] = useState('#cccccc');
+  const [modalCategoryIcon, setModalCategoryIcon] = useState<string | null>(null);
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [notesElementId, setNotesElementId] = useState<string | null>(null);
   const [notesElementName, setNotesElementName] = useState('');
@@ -139,6 +141,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
     categoryId?: string,
     currentName?: string,
     currentColor?: string,
+    currentIcon?: string | null,
   ) => {
     setModalMode(mode);
     setModalTarget(target);
@@ -146,6 +149,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
     setModalCategoryId(categoryId || null);
     setModalInputValue(currentName || '');
     setModalCategoryColor(currentColor || '#cccccc');
+    setModalCategoryIcon(currentIcon ?? null);
     setShowElementModal(true);
   };
 
@@ -155,6 +159,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
     setModalElementId(null);
     setModalCategoryId(null);
     setModalCategoryColor('#cccccc');
+    setModalCategoryIcon(null);
   };
 
   const handleModalSubmit = async () => {
@@ -166,7 +171,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
           await updateElement(modalElementId, modalInputValue.trim());
         } else if (modalMode === 'add' && modalCategoryId) {
           const { createElement } = await import('@/lib/breakdown/breakdown');
-          await createElement(modalCategoryId, modalInputValue.trim());
+          await createElement(modalCategoryId, modalInputValue.trim(), modalCategoryIcon ?? undefined);
         } else if (modalMode === 'delete' && modalElementId) {
           const { deleteElement } = await import('@/lib/breakdown/breakdown');
           await deleteElement(modalElementId);
@@ -232,7 +237,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
         onOpenMenu={setOpenMenuId}
         getCategoryCount={getCategoryCount}
         totalCount={elements.length}
-        onEditCategory={(id, name) => openElementModal('edit', 'category', undefined, id, name)}
+        onEditCategory={(id, name, color, icon) => openElementModal('edit', 'category', undefined, id, name, color ?? undefined, icon)}
         onDeleteCategory={(id, name) => openElementModal('delete', 'category', undefined, id, name)}
       />
 
@@ -281,6 +286,8 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
           onInputChange={setModalInputValue}
           categoryColor={modalCategoryColor}
           onColorChange={setModalCategoryColor}
+          categoryIcon={modalCategoryIcon}
+          onIconChange={setModalCategoryIcon}
           onSubmit={handleModalSubmit}
           onClose={closeElementModal}
         />

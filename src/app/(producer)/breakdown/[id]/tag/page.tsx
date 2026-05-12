@@ -58,7 +58,7 @@ export default async function ScriptTagPage({
   let breakdownCasts: CastMember[] = castMap[id] || [];
 
   const scenePreview = await getScenePreview(id);
-  const characterOrder: string[] = scenePreview.characters || [];
+  const characterOrder: string[] = scenePreview?.characters || [];
 
   if (characterOrder.length > 0 && breakdownCasts.length > 0) {
     breakdownCasts = breakdownCasts.sort((a: CastMember, b: CastMember) => {

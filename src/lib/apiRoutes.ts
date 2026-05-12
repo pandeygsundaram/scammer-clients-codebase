@@ -61,6 +61,8 @@ export const DJANGO_BREAKDOWN = {
 
   // Breakdown operations
   createFromScreenplay: () => `${DJANGO_BASE}/api/breakdown/create-from-screenplay/`,
+  createScene: () => `${DJANGO_BASE}/api/breakdown/create-scene/`,
+  duplicateScene: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/duplicate/`,
   exists: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/exists/${screenplayId}/`,
   byScreenplay: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/by-screenplay/${screenplayId}/`,
   existsForMovie: (movieId: string) => `${DJANGO_BASE}/api/breakdown/exists-for-movie/${movieId}/`,
