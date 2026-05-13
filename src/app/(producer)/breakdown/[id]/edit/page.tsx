@@ -11,13 +11,16 @@ import {
 
 export default async function BreakdownPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ omitted?: string }>;
 }) {
   const session = await auth();
   const user = session!.user;
 
   const { id } = await params;
+  const { omitted } = await searchParams;
   const movies = await getMovieById(id);
   const movie = Array.isArray(movies) ? movies[0] : movies;
   if (!movie) return notFound();
@@ -31,12 +34,15 @@ export default async function BreakdownPage({
     description?: string | null;
   }> = [];
 
+  const omittedParam = omitted === 'true' ? true : omitted === 'false' ? false : undefined;
+  const omittedFilter = omitted === 'true' ? 'omitted' : omitted === 'false' ? 'active' : 'all';
+
   const spWithBreakdown = await getScreenplayIdWithBreakdown(id);
   if (spWithBreakdown) {
-    breakdownRows = await getBreakdownByScreenplay(spWithBreakdown);
+    breakdownRows = await getBreakdownByScreenplay(spWithBreakdown, omittedParam);
   } else if (Array.isArray(screenplays) && screenplays.length > 0) {
     const spId = screenplays[0].id;
-    breakdownRows = await getBreakdownByScreenplay(spId);
+    breakdownRows = await getBreakdownByScreenplay(spId, omittedParam);
   }
 
   return (
@@ -48,7 +54,7 @@ export default async function BreakdownPage({
         movieId={movies[0].id}
       />
       {Array.isArray(screenplays) && screenplays.length > 0 ? (
-        <BreakdownTable rows={breakdownRows} movieId={id} />
+        <BreakdownTable rows={breakdownRows} movieId={id} omittedFilter={omittedFilter} />
       ) : (
         <div className="p-6 text-sm text-gray-500">
           No screenplay available to create a breakdown. Use the Breakdown intro

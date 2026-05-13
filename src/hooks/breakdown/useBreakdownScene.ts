@@ -12,6 +12,7 @@ import {
   createBreakdownTag,
   deleteBreakdownTag,
   deleteElement,
+  updateElement,
 } from '@/lib/breakdown/breakdown';
 
 export const breakdownKeys = {
@@ -69,7 +70,7 @@ export const useBreakdownTags = (
 ) =>
   useQuery<any[]>({
     queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId),
-    queryFn: () => getBreakdownTags(breakdownId, screenplayId) as Promise<any[]>,
+    queryFn: () => getBreakdownTags(breakdownId) as Promise<any[]>,
     enabled: !!breakdownId && !!screenplayId,
     ...(initialData !== undefined ? { initialData } : {}),
   });
@@ -87,8 +88,8 @@ export const useSaveSceneNote = (breakdownId: string) => {
 export const useCreateElementCategory = (screenplayId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ name, color }: { name: string; color: string }) =>
-      createElementCategory(name, screenplayId, '', color),
+    mutationFn: ({ name, color, icon }: { name: string; color: string; icon?: string | null }) =>
+      createElementCategory(name, screenplayId, '', color, icon ?? undefined),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: breakdownKeys.elementCategories(screenplayId) });
     },
@@ -102,11 +103,13 @@ export const useGetOrCreateElement = (screenplayId: string) => {
       categoryId,
       name,
       color,
+      qty,
     }: {
       categoryId: string;
       name: string;
       color: string;
-    }): Promise<any> => getOrCreateElement(categoryId, name, screenplayId, undefined, color),
+      qty?: number;
+    }): Promise<any> => getOrCreateElement(categoryId, name, screenplayId, undefined, color, qty),
     onSuccess: (result: any, { categoryId, color }) => {
       queryClient.setQueryData(
         breakdownKeys.elementCategories(screenplayId),
@@ -204,6 +207,17 @@ export const useDeleteElement = (screenplayId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (elementId: string) => deleteElement(elementId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: breakdownKeys.elementCategories(screenplayId) });
+    },
+  });
+};
+
+export const useUpdateElement = (screenplayId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ elementId, name }: { elementId: string; name: string }) =>
+      updateElement(elementId, name),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: breakdownKeys.elementCategories(screenplayId) });
     },

@@ -40,8 +40,15 @@ const renderTextWithHighlights = (
     parts.push(
       <span
         key={`mark-${idx}`}
-        style={{ color: highlightColor, fontWeight: 'bold', cursor: 'pointer' }}
-        className="text-current"
+        style={{
+          color: '#000000',
+          fontWeight: 600,
+          cursor: 'pointer',
+          border: `1.5px solid ${highlightColor}`,
+          borderRadius: '3px',
+          padding: '0 2px',
+          backgroundColor: `${highlightColor}18`,
+        }}
         title={highlight.elementName || ''}
       >
         {text.slice(adjustedStart, end)}
