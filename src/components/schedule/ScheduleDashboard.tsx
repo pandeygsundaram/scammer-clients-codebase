@@ -447,6 +447,28 @@ export default function ScheduleDashboard() {
   const phaseEventCount = (phaseKey: PhaseKey) => events.filter((e) => e.phase === phaseKey).length;
   const catEventCount = (phaseKey: PhaseKey, cat: string) =>
     events.filter((e) => e.phase === phaseKey && e.category === cat).length;
+  const getCategoryRowHeight = (phaseKey: PhaseKey, cat: string) => {
+    const sortedCatEvents = events
+      .filter((e) => e.phase === phaseKey && e.category === cat)
+      .slice()
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+    const laneEndDates: Date[] = [];
+    sortedCatEvents.forEach((ev) => {
+      const evStart = parseISO(ev.startDate);
+      const evEnd = parseISO(ev.endDate);
+      const lane = laneEndDates.findIndex((end) => evStart > end);
+      if (lane === -1) laneEndDates.push(evEnd);
+      else laneEndDates[lane] = evEnd;
+    });
+    const laneCount = Math.max(1, laneEndDates.length);
+    const EVENT_HEIGHT = 20;
+    const EVENT_GAP = 4;
+    const ROW_VERTICAL_PADDING = 4;
+    return Math.max(
+      ROW_HEIGHT,
+      ROW_VERTICAL_PADDING * 2 + laneCount * EVENT_HEIGHT + (laneCount - 1) * EVENT_GAP
+    );
+  };
 
   function handleSaveNewEvent(ev: Omit<ScheduleEvent, "id">) {
     if (activeTimelineId) saveEvent(ev, activeTimelineId);
@@ -679,7 +701,7 @@ export default function ScheduleDashboard() {
                         {count}
                       </span>
                     )}
-                    <button
+                    {/* <button
                       data-phase-menu-trigger
                       onClick={(e) => {
                         e.stopPropagation();
@@ -693,7 +715,7 @@ export default function ScheduleDashboard() {
                       className="ml-1 text-[#94A3B8] hover:text-[#64748B] cursor-pointer"
                     >
                       <MoreHorizontal className="w-4 h-4" />
-                    </button>
+                    </button> */}
                   </div>
                   {!isCollapsed && p.categories.map((cat) => {
                     const cnt = catEventCount(p.phaseKey, cat);
@@ -701,7 +723,7 @@ export default function ScheduleDashboard() {
                       <div
                         key={cat}
                         className="group relative flex items-center gap-2 pl-8 pr-3 border-b border-gray-50 cursor-pointer transition-all duration-200"
-                        style={{ height: ROW_HEIGHT }}
+                        style={{ height: getCategoryRowHeight(p.phaseKey, cat) }}
                       >
                         <span
                           className="absolute left-0 top-0 h-full w-[2px] transition-all duration-200 group-hover:w-[3px]"
@@ -714,7 +736,7 @@ export default function ScheduleDashboard() {
                       </div>
                     );
                   })}
-                  {!isCollapsed && (
+                  {/* {!isCollapsed && (
                     <div
                       className="group relative flex items-center gap-2 pl-8 pr-3 border-b border-gray-50 cursor-pointer transition-all duration-200 text-[#94A3B8] hover:text-[#64748B]"
                       style={{ height: ROW_HEIGHT }}
@@ -723,12 +745,12 @@ export default function ScheduleDashboard() {
                       <Plus className="w-3.5 h-3.5" />
                       <span className="text-xs font-medium">Add Category</span>
                     </div>
-                  )}
+                  )} */}
                 </div>
               );
             })}
 
-            <div className="px-3 py-2">
+            {/* <div className="px-3 py-2">
               {isAddingPhase ? (
                 <div className="w-full h-9 rounded-xl border border-dashed border-gray-300 flex items-center gap-2 px-3">
                   <Plus className="w-4 h-4 text-[#9CA3AF]" />
@@ -758,7 +780,7 @@ export default function ScheduleDashboard() {
                   Add Phase
                 </button>
               )}
-            </div>
+            </div> */}
           </div>
         </div>
 
@@ -934,12 +956,33 @@ export default function ScheduleDashboard() {
                     {/* Category rows */}
                     {!isCollapsed && p.categories.map((cat, catIdx) => {
                       const catEvents = events.filter((e) => e.phase === p.phaseKey && e.category === cat);
+                      const sortedCatEvents = catEvents
+                        .slice()
+                        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+                      const laneEndDates: Date[] = [];
+                      const laneByEventId: Record<string, number> = {};
+                      sortedCatEvents.forEach((ev) => {
+                        const evStart = parseISO(ev.startDate);
+                        const evEnd = parseISO(ev.endDate);
+                        let lane = laneEndDates.findIndex((end) => evStart > end);
+                        if (lane === -1) {
+                          lane = laneEndDates.length;
+                          laneEndDates.push(evEnd);
+                        } else {
+                          laneEndDates[lane] = evEnd;
+                        }
+                        laneByEventId[ev.id] = lane;
+                      });
+                      const EVENT_HEIGHT = 20;
+                      const EVENT_GAP = 4;
+                      const ROW_VERTICAL_PADDING = 4;
+                      const dynamicRowHeight = getCategoryRowHeight(p.phaseKey, cat);
                       return (
                         <div
                           key={cat}
                           className="relative border-b"
                           style={{
-                            height: ROW_HEIGHT,
+                            height: dynamicRowHeight,
                             background: "transparent",
                             zIndex: 5,
                             borderBottomWidth: "1.5px",
@@ -967,32 +1010,17 @@ export default function ScheduleDashboard() {
                             );
                           })}
 
-                          {catEvents
-                            .slice()
-                            .sort((a, b) => a.startDate.localeCompare(b.startDate))
-                            .map((ev, eventIdx, arr) => {
+                          {sortedCatEvents.map((ev) => {
                             const { left, width } = getEventBar(ev);
                             if (width <= 0) return null;
                             const dayCount = differenceInDays(parseISO(ev.endDate), parseISO(ev.startDate)) + 1;
-                            const evStart = parseISO(ev.startDate);
-                            const lanes: Date[] = [];
-                            let lane = 0;
-                            for (let i = 0; i < eventIdx; i++) {
-                              const prev = arr[i];
-                              const prevStart = parseISO(prev.startDate);
-                              const prevEnd = parseISO(prev.endDate);
-                              if (evStart <= prevEnd && parseISO(ev.endDate) >= prevStart) {
-                                lanes.push(prevEnd);
-                              }
-                            }
-                            lanes.sort((a, b) => a.getTime() - b.getTime());
-                            while (lane < lanes.length && evStart <= lanes[lane]) lane++;
-                            const laneTop = 4 + (lane % 3) * 10;
+                            const lane = laneByEventId[ev.id] ?? 0;
+                            const laneTop = ROW_VERTICAL_PADDING + lane * (EVENT_HEIGHT + EVENT_GAP);
                             return (
                               <div
                                 key={ev.id}
                                 className="absolute rounded-[4px] flex items-center px-2.5 gap-1.5 cursor-pointer overflow-visible group z-10"
-                                style={{ top: laneTop, left: Math.max(0, left) + 2, width: Math.max(0, width - 4), height: 20, background: "#E8EDFF", border: "1px solid #7C8CFF", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.45)" }}
+                                style={{ top: laneTop, left: Math.max(0, left) + 2, width: Math.max(0, width - 4), height: EVENT_HEIGHT, background: "#E8EDFF", border: "1px solid #7C8CFF", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.45)" }}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (!dragRef.current?.moved) setSelectedEvent(ev);
@@ -1062,7 +1090,7 @@ export default function ScheduleDashboard() {
         <div className="fixed inset-0 z-40" onClick={() => setShowTimelineDropdown(false)} />
       )}
 
-      {phaseMenu && (
+      {/* {phaseMenu && (
         <div
           data-phase-menu
           className="fixed z-50 w-52 rounded-xl border border-[#E5E7EB] bg-white shadow-[0_10px_25px_rgba(15,23,42,0.16)] py-1"
@@ -1098,7 +1126,7 @@ export default function ScheduleDashboard() {
             );
           })()}
         </div>
-      )}
+      )} */}
     </div>
   );
 }
