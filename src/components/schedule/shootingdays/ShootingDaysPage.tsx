@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { parseISO } from "date-fns";
-import { LayoutGrid, List, CheckCircle, Clock, Calendar, ChevronDown, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, ChevronLeft, ChevronRight, Check, Users, MapPin, Pencil } from "lucide-react";
 import ShootingDayDetailDialog from "./ShootingDayDetailDialog";
 import { useStripBoardStore, type ShootingDayPageData } from "@/store/useStripBoardStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
@@ -10,10 +10,10 @@ import { useScheduleStore } from "@/store/useScheduleStore";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
 
-const STATUS_STYLES: Record<DayStatus, { bg: string; text: string; dot: string; icon: React.ReactNode }> = {
-  Completed:    { bg: "bg-green-100", text: "text-green-700", dot: "bg-green-500",  icon: <CheckCircle className="w-3.5 h-3.5" /> },
-  "In Progress":{ bg: "bg-blue-100",  text: "text-blue-700",  dot: "bg-blue-500",   icon: <Clock className="w-3.5 h-3.5" /> },
-  Planned:      { bg: "bg-purple-50", text: "text-purple-600",dot: "bg-purple-400", icon: <Calendar className="w-3.5 h-3.5" /> },
+const STATUS_STYLES: Record<DayStatus, { bg: string; border: string; text: string; dot: string; icon: React.ReactNode }> = {
+  Completed:    { bg: "bg-green-50",  border: "border-green-200",  text: "text-green-600",  dot: "bg-green-500",  icon: <CheckCircle2 className="w-4 h-4" /> },
+  "In Progress":{ bg: "bg-blue-50",   border: "border-blue-200",   text: "text-blue-600",   dot: "bg-blue-500",   icon: <Clock className="w-4 h-4" /> },
+  Planned:      { bg: "bg-purple-50", border: "border-purple-200", text: "text-purple-600", dot: "bg-purple-400", icon: <Clock3 className="w-4 h-4" /> },
 };
 
 const FILTER_TABS = [
@@ -43,7 +43,9 @@ export default function ShootingDaysPage() {
   const [showTimelineDropdown, setShowTimelineDropdown] = useState(false);
   const [dropdownPage, setDropdownPage] = useState(0);
   const [filterStatus, setFilterStatus] = useState("ALL");
+  const [shootType, setShootType] = useState("Main Shoot");
   const [detailDay, setDetailDay] = useState<ShootingDayPageData | null>(null);
+  const [daysLoading, setDaysLoading] = useState(true);
   const timelineDropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on outside click
@@ -70,14 +72,25 @@ export default function ShootingDaysPage() {
     if (timelines.length > 0 && !activeTimelineId) {
       const first = timelines[0].id;
       setActiveTimelineId(first);
-      if (movieId) fetchScheduledDays(movieId, first);
+      if (movieId) {
+        setDaysLoading(true);
+        fetchScheduledDays(movieId, first).finally(() => setDaysLoading(false));
+      } else {
+        setDaysLoading(false);
+      }
+    } else if (timelines.length === 0) {
+      setDaysLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timelines.length]);
 
   function selectTimeline(id: string) {
     setActiveTimelineId(id);
-    if (movieId) fetchScheduledDays(movieId, id);
+    setShowTimelineDropdown(false);
+    if (movieId) {
+      setDaysLoading(true);
+      fetchScheduledDays(movieId, id).finally(() => setDaysLoading(false));
+    }
   }
 
   const filtered = scheduledDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
@@ -87,39 +100,72 @@ export default function ShootingDaysPage() {
   return (
     <div className="flex flex-col bg-[#F5F6FA] h-full">
       {/* ── Filter bar ── */}
-      <div className="bg-white border-b border-gray-100 px-6 py-2.5 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-1">
-          {FILTER_TABS.map((t) => (
+      <div className="bg-white border-b border-slate-200 px-6 h-16 flex items-center justify-between shrink-0">
+
+        {/* Left: status filters */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setFilterStatus("ALL")}
+            className={`h-10 px-5 rounded-xl text-sm font-semibold transition cursor-pointer ${filterStatus === "ALL" ? "bg-slate-900 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-400 hover:bg-slate-50"}`}
+          >
+            All ({counts.ALL ?? 0})
+          </button>
+          <button
+            onClick={() => setFilterStatus("Completed")}
+            className={`h-10 px-4 rounded-xl text-sm font-medium flex items-center gap-2 transition cursor-pointer ${filterStatus === "Completed" ? "bg-slate-900 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-400 hover:bg-slate-50"}`}
+          >
+            <CheckCircle2 className="w-4 h-4 text-slate-300" />
+            Completed ({counts["Completed"] ?? 0})
+          </button>
+          <button
+            onClick={() => setFilterStatus("In Progress")}
+            className={`h-10 px-4 rounded-xl text-sm font-medium flex items-center gap-2 transition cursor-pointer ${filterStatus === "In Progress" ? "bg-slate-900 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-400 hover:bg-slate-50"}`}
+          >
+            <PlayCircle className="w-4 h-4 text-slate-300" />
+            In Progress ({counts["In Progress"] ?? 0})
+          </button>
+          <button
+            onClick={() => setFilterStatus("Planned")}
+            className={`h-10 px-4 rounded-xl text-sm font-medium flex items-center gap-2 transition cursor-pointer ${filterStatus === "Planned" ? "bg-slate-900 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-400 hover:bg-slate-50"}`}
+          >
+            <Clock3 className="w-4 h-4 text-slate-300" />
+            Planned ({counts["Planned"] ?? 0})
+          </button>
+        </div>
+
+        {/* Center: shoot type toggle */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100">
+          {[
+            { label: "Main Shoot", dot: "bg-slate-900" },
+            { label: "Song Shoot", dot: "bg-purple-400" },
+            { label: "Patch Work", dot: "bg-orange-400" },
+          ].map(({ label, dot }) => (
             <button
-              key={t.key}
-              onClick={() => setFilterStatus(t.key)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
-                filterStatus === t.key ? "bg-blue-50 text-blue-600 font-semibold" : "text-gray-500 hover:bg-gray-50"
+              key={label}
+              onClick={() => setShootType(label)}
+              className={`h-10 px-4 rounded-lg text-sm flex items-center gap-2 transition cursor-pointer ${
+                shootType === label
+                  ? "bg-white border border-slate-200 shadow-sm text-slate-700 font-semibold"
+                  : "font-medium text-slate-500 hover:bg-slate-200/50"
               }`}
             >
-              {t.label}
-              <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
-                filterStatus === t.key ? "bg-blue-100 text-blue-600" : "bg-gray-100 text-gray-500"
-              }`}>
-                {counts[t.key === "ALL" ? "ALL" : t.key] ?? 0}
-              </span>
+              <div className={`w-2 h-2 rounded-full ${dot}`} />
+              {label}
             </button>
           ))}
         </div>
 
+        {/* Right: timeline selector + view toggle */}
         <div className="flex items-center gap-3">
           {/* Timeline selector */}
           <div className="relative" ref={timelineDropdownRef}>
             <button
               onClick={() => setShowTimelineDropdown((v) => !v)}
-              className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+              className="flex items-center gap-2 h-10 px-4 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-sm"
             >
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ background: timelines.find((t) => t.id === activeTimelineId)?.color ?? "#6b7280" }}
-              />
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: timelines.find((t) => t.id === activeTimelineId)?.color ?? "#6b7280" }} />
               {timelines.find((t) => t.id === activeTimelineId)?.name ?? "Select Timeline"}
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
             </button>
             {showTimelineDropdown && timelines.length > 0 && (() => {
               const PAGE_SIZE = 6;
@@ -127,38 +173,26 @@ export default function ShootingDaysPage() {
               const page = Math.min(dropdownPage, totalPages - 1);
               const pageItems = timelines.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
               return (
-                <div className="absolute right-0 mt-1 w-56 bg-white border border-gray-100 rounded-xl shadow-lg z-50 overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
-                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Timelines</p>
+                <div className="absolute right-0 mt-1 w-56 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
+                    <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Timelines</p>
                     {totalPages > 1 && (
                       <div className="flex items-center gap-1">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setDropdownPage((p) => Math.max(0, p - 1)); }}
-                          disabled={page === 0}
-                          className="p-0.5 rounded hover:bg-gray-100 disabled:opacity-30 cursor-pointer disabled:cursor-default transition"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5 text-gray-500" />
+                        <button onClick={(e) => { e.stopPropagation(); setDropdownPage((p) => Math.max(0, p - 1)); }} disabled={page === 0} className="p-0.5 rounded hover:bg-slate-100 disabled:opacity-30 cursor-pointer disabled:cursor-default transition">
+                          <ChevronLeft className="w-3.5 h-3.5 text-slate-500" />
                         </button>
-                        <span className="text-[10px] text-gray-400 font-medium">{page + 1}/{totalPages}</span>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setDropdownPage((p) => Math.min(totalPages - 1, p + 1)); }}
-                          disabled={page === totalPages - 1}
-                          className="p-0.5 rounded hover:bg-gray-100 disabled:opacity-30 cursor-pointer disabled:cursor-default transition"
-                        >
-                          <ChevronRight className="w-3.5 h-3.5 text-gray-500" />
+                        <span className="text-[10px] text-slate-400 font-medium">{page + 1}/{totalPages}</span>
+                        <button onClick={(e) => { e.stopPropagation(); setDropdownPage((p) => Math.min(totalPages - 1, p + 1)); }} disabled={page === totalPages - 1} className="p-0.5 rounded hover:bg-slate-100 disabled:opacity-30 cursor-pointer disabled:cursor-default transition">
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                         </button>
                       </div>
                     )}
                   </div>
                   <div className="py-1">
                     {pageItems.map((t) => (
-                      <button
-                        key={t.id}
-                        onClick={() => { selectTimeline(t.id); setShowTimelineDropdown(false); }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-gray-50 transition cursor-pointer"
-                      >
+                      <button key={t.id} onClick={() => { selectTimeline(t.id); setShowTimelineDropdown(false); }} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 transition cursor-pointer">
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ background: t.color }} />
-                        <span className="text-sm text-gray-700 flex-1 text-left truncate">{t.name}</span>
+                        <span className="text-sm text-slate-700 flex-1 text-left truncate">{t.name}</span>
                         {t.id === activeTimelineId && <Check className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
                       </button>
                     ))}
@@ -169,26 +203,41 @@ export default function ShootingDaysPage() {
           </div>
 
           {/* View toggle */}
-          <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100">
             <button
               onClick={() => setView("grid")}
-              className={`px-3 py-1.5 transition cursor-pointer flex items-center gap-1.5 text-sm font-medium ${view === "grid" ? "bg-gray-900 text-white" : "text-gray-500 hover:bg-gray-50"}`}
+              className={`h-10 px-4 rounded-lg text-sm font-medium flex items-center gap-2 transition cursor-pointer ${view === "grid" ? "bg-white border border-slate-200 shadow-sm text-slate-700 font-semibold" : "text-slate-500 hover:bg-slate-200/50"}`}
             >
-              <LayoutGrid className="w-4 h-4" /> Grid
+              <LayoutGrid className="w-4 h-4 text-slate-500" /> Grid
             </button>
             <button
               onClick={() => setView("list")}
-              className={`px-3 py-1.5 transition cursor-pointer flex items-center gap-1.5 text-sm font-medium ${view === "list" ? "bg-gray-900 text-white" : "text-gray-500 hover:bg-gray-50"}`}
+              className={`h-10 px-4 rounded-lg text-sm font-medium flex items-center gap-2 transition cursor-pointer ${view === "list" ? "bg-white border border-slate-200 shadow-sm text-slate-700 font-semibold" : "text-slate-500 hover:bg-slate-200/50"}`}
             >
-              <List className="w-4 h-4" /> List
+              <List className="w-4 h-4 text-slate-400" /> List
             </button>
           </div>
         </div>
       </div>
 
       {/* ── Content ── */}
-      <div className="flex-1 overflow-auto p-6">
-        {view === "grid" ? (
+      <div className="flex-1 overflow-auto p-4">
+        {daysLoading ? (
+          <div className="flex flex-1 items-center justify-center h-full">
+            <div className="flex flex-col items-center gap-4">
+              <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+              <p className="text-sm text-gray-400 font-medium">Loading shooting days...</p>
+            </div>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full gap-4">
+            <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
+              <CalendarDays className="w-8 h-8 text-slate-300" />
+            </div>
+            <p className="text-xl text-slate-400 font-medium">No shooting days found</p>
+            <p className="text-sm text-slate-300">Select a different timeline or add shooting days</p>
+          </div>
+        ) : view === "grid" ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filtered.map((day) => (
               <GridCard key={day.id} day={day} onViewDetails={() => setDetailDay(day)} />
@@ -219,68 +268,81 @@ export default function ShootingDaysPage() {
 /* ── Grid Card ── */
 function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDetails: () => void }) {
   const st = STATUS_STYLES[day.status];
+  const parsedDate = parseISO(day.date);
+  const dateStr = `${day.weekday}, ${parsedDate.toLocaleString("default", { month: "short" })} ${parsedDate.getDate()}`;
+
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-4 hover:shadow-md transition">
-      {/* Card header */}
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gray-900 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+    <div
+      onClick={onViewDetails}
+      className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden w-full cursor-pointer hover:shadow-md transition"
+    >
+      {/* Top section */}
+      <div className="flex items-start justify-between px-5 py-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm font-bold shadow-sm shrink-0">
             {day.dayCode}
           </div>
-          <div>
-            <p className="text-sm font-bold text-gray-900">Day {day.dayNum}</p>
-            <p className="text-xs text-gray-400">{day.weekday}, Apr {parseISO(day.date).getDate()}</p>
+          <div className="flex flex-col">
+            <h3 className="text-lg font-bold text-slate-900">Day {day.dayNum}</h3>
+            <p className="text-sm text-slate-400 font-medium">{dateStr}</p>
           </div>
         </div>
-        <span className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${st.bg} ${st.text}`}>
-          {st.icon} {day.status}
-        </span>
-      </div>
-
-      {/* Scenes + Call Sheet two-col header */}
-      <div className="flex items-start justify-between text-[10px] font-semibold text-gray-400 uppercase mb-1.5">
-        <div>
-          <span>Scenes</span>
-          <p className="text-xl font-bold text-gray-900 mt-0.5 leading-none">{day.scenes.length}</p>
-        </div>
-        <div className="text-right">
-          <span>Call Sheet</span>
-          <p className="text-[11px] font-semibold text-gray-600 mt-0.5 normal-case">
-            {day.callSheet.type} {day.callSheet.start} – {day.callSheet.end}
-          </p>
+        <div className={`flex items-center gap-2 px-3 h-8 rounded-full border text-sm font-semibold ${st.bg} ${st.border} ${st.text}`}>
+          {st.icon}
+          {day.status}
         </div>
       </div>
 
-      {/* Scenes list */}
-      <div className="space-y-1 mb-3">
-        {day.scenes.slice(0, 3).map((s, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <span className="text-[11px] font-bold text-blue-500 w-6 flex-shrink-0">{s.num}</span>
-            <span className="text-[11px] text-gray-600 flex-1 truncate">{s.desc}</span>
-            <div className="flex items-center gap-1 flex-shrink-0">
-              <span className={`text-[9px] font-semibold px-1 rounded ${s.ie === "INT" ? "bg-blue-100 text-blue-600" : "bg-orange-100 text-orange-600"}`}>{s.ie}</span>
-              <span className={`text-[9px] font-semibold px-1 rounded ${s.dn === "Day" ? "bg-yellow-100 text-yellow-700" : "bg-indigo-100 text-indigo-600"}`}>{s.dn.toUpperCase()}</span>
+      {/* Middle info */}
+      <div className="grid grid-cols-2 border-t border-slate-100">
+        <div className="px-5 py-4 border-r border-slate-100">
+          <p className="text-xs uppercase tracking-wide text-slate-400 font-semibold">Scenes</p>
+          <p className="text-3xl font-bold tracking-tight text-slate-900 mt-1">{day.scenes.length}</p>
+        </div>
+        <div className="px-5 py-4">
+          <p className="text-xs uppercase tracking-wide text-slate-400 font-semibold">Call Sheet</p>
+          <div className="mt-1 text-sm text-slate-600 leading-5">
+            {day.callSheet.type && <p>{day.callSheet.type}&nbsp;&nbsp;{day.callSheet.start} – {day.callSheet.end}</p>}
+            {!day.callSheet.type && <p className="text-slate-400">Not set</p>}
+          </div>
+        </div>
+      </div>
+
+      {/* Scene list */}
+      <div className="border-t border-slate-100">
+        {day.scenes.slice(0, 3).map((s, i) => {
+          const isLast = i === day.scenes.length - 1 || i === 2;
+          const highlighted = i % 2 === 1;
+          return (
+            <div
+              key={i}
+              className={`grid grid-cols-[30px_1fr_auto] items-center px-5 h-11 ${!isLast ? "border-b border-slate-50" : ""} ${highlighted ? "bg-green-50/40" : ""}`}
+            >
+              <span className={`font-bold text-sm ${highlighted ? "text-green-600" : "text-slate-700"}`}>{s.num}</span>
+              <p className={`text-sm truncate ${highlighted ? "text-slate-700" : "text-slate-500"}`}>{s.desc}</p>
+              <span className={`text-[11px] uppercase tracking-wide font-bold ${highlighted ? "text-green-600" : "text-slate-400"}`}>
+                {s.ie} · {s.dn}
+              </span>
             </div>
-          </div>
-        ))}
+          );
+        })}
         {day.scenes.length > 3 && (
-          <p className="text-[11px] text-gray-400">+{day.scenes.length - 3} more scenes</p>
+          <div className="px-5 h-9 flex items-center">
+            <p className="text-xs text-slate-400">+{day.scenes.length - 3} more scenes</p>
+          </div>
         )}
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-        <div className="flex items-center gap-3 text-xs text-gray-500">
-          <span>{day.castCount} cast{day.extras ? ` +${day.extras} extras` : ""}</span>
-          <span>·</span>
-          <span>{day.locations.length} locs</span>
+      <div className="flex items-center justify-between px-5 h-12 border-t border-slate-100 text-slate-500">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Users className="w-4 h-4 text-slate-400" />
+          {day.castCount} cast{day.extras ? ` +${day.extras}` : ""}
         </div>
-        <button
-          onClick={onViewDetails}
-          className="text-xs font-semibold text-blue-500 hover:text-blue-700 cursor-pointer transition"
-        >
-          View →
-        </button>
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <MapPin className="w-4 h-4 text-slate-400" />
+          {day.locations.length} locs
+        </div>
       </div>
     </div>
   );
@@ -288,90 +350,92 @@ function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDeta
 
 /* ── List View ── */
 function ListView({ days, onViewDetails }: { days: ShootingDayPageData[]; onViewDetails: (d: ShootingDayPageData) => void }) {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-      <table className="w-full text-sm">
-        <thead className="bg-gray-50 border-b border-gray-100">
-          <tr>
-            {["DAY","CALL SHEET","SCENES","CAST","LOCATIONS","STATUS","ACTIONS"].map((h) => (
-              <th key={h} className="px-4 py-3 text-left text-[10px] font-bold text-gray-400 uppercase tracking-widest">{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-50">
-          {days.map((day) => {
-            const st = STATUS_STYLES[day.status];
-            return (
-              <tr key={day.id} className="hover:bg-gray-50 transition">
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-gray-900 text-white text-[10px] font-bold flex items-center justify-center">{day.dayCode}</div>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-800">Day {day.dayNum}</p>
-                      <p className="text-xs text-gray-400">{day.weekday}, Apr {parseISO(day.date).getDate()}</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  <p className="text-xs font-semibold text-gray-700">{day.callSheet.type}</p>
-                  <p className="text-xs text-gray-400">{day.callSheet.start} – {day.callSheet.end}</p>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="space-y-0.5">
-                    {day.scenes.slice(0, 2).map((s, i) => (
-                      <div key={i} className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-bold text-blue-500 w-5">{s.num}</span>
-                        <span className="text-[11px] text-gray-600 truncate max-w-[160px]">{s.desc}</span>
-                        <span className={`text-[9px] font-bold px-1 rounded ${s.ie === "INT" ? "bg-blue-100 text-blue-600" : "bg-orange-100 text-orange-600"}`}>{s.ie}</span>
-                        <span className={`text-[9px] font-bold px-1 rounded ${s.dn === "Day" ? "bg-yellow-100 text-yellow-700" : "bg-indigo-100 text-indigo-600"}`}>{s.dn.toUpperCase()}</span>
-                      </div>
-                    ))}
-                    {day.scenes.length > 2 && <p className="text-[11px] text-gray-400">+{day.scenes.length - 2} more</p>}
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-xs text-gray-600">
-                  {day.castCount} cast{day.extras ? <span className="text-gray-400"> +{day.extras} extras</span> : ""}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="space-y-0.5">
-                    {day.locations.slice(0, 2).map((loc, i) => (
-                      <p key={i} className="text-[11px] text-gray-600 truncate max-w-[120px]">{loc}</p>
-                    ))}
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  <span className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full w-fit ${st.bg} ${st.text}`}>
-                    {st.icon} {day.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => onViewDetails(day)} className="text-xs font-semibold text-blue-500 hover:text-blue-700 cursor-pointer transition">
-                      View Details
-                    </button>
-                    <span className="text-gray-200">|</span>
-                    <button className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 cursor-pointer transition">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                      Edit
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+  const COLS = "grid-cols-[1.1fr_1.2fr_2fr_0.8fr_1fr_1fr_0.9fr]";
+  const VISIBLE = 5;
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? days : days.slice(0, VISIBLE);
+  const remaining = days.length - VISIBLE;
 
-      <div className="px-4 py-3 border-t border-gray-100 text-center">
-        <button className="text-sm font-semibold text-gray-500 hover:text-gray-700 cursor-pointer transition flex items-center gap-1.5 mx-auto">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-          View More
-        </button>
+  return (
+    <div className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
+      {/* Header */}
+      <div className={`grid ${COLS} h-14 items-center px-5 border-b border-slate-200 bg-slate-50/50 text-[11px] uppercase tracking-wider font-bold text-slate-400`}>
+        <div>Day</div><div>Call Sheet</div><div>Scenes</div>
+        <div>Cast</div><div>Locations</div><div>Status</div><div>Actions</div>
       </div>
+
+      {/* Rows */}
+      {visible.map((day) => {
+        const st = STATUS_STYLES[day.status];
+        const parsedDate = parseISO(day.date);
+        const dateStr = `${day.weekday}, ${parsedDate.toLocaleString("default", { month: "short" })} ${parsedDate.getDate()}`;
+        return (
+          <div key={day.id} className={`grid ${COLS} px-5 py-5 border-b border-slate-100 hover:bg-slate-50/40 transition`}>
+            {/* Day */}
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-sm font-bold shadow-sm shrink-0">{day.dayCode}</div>
+              <div>
+                <h3 className="text-2xl font-bold tracking-tight text-slate-900">Day {day.dayNum}</h3>
+                <p className="text-base text-slate-400 font-medium mt-1">{dateStr}</p>
+              </div>
+            </div>
+            {/* Call Sheet */}
+            <div className="flex flex-col gap-2 text-base text-slate-500">
+              {day.callSheet.type
+                ? <div><span>{day.callSheet.type}</span><span className="text-slate-300 ml-2">{day.callSheet.start} – {day.callSheet.end}</span></div>
+                : <span className="text-slate-300">Not set</span>}
+            </div>
+            {/* Scenes */}
+            <div className="flex flex-col gap-3">
+              {day.scenes.slice(0, 2).map((s, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <span className={`text-lg font-bold w-6 ${i % 2 === 1 ? "text-green-600" : "text-slate-700"}`}>{s.num}</span>
+                  <div className="h-4 w-px bg-slate-200" />
+                  <p className={`text-base truncate ${i % 2 === 1 ? "text-slate-600" : "text-slate-500"}`}>{s.desc}</p>
+                  <span className={`text-[11px] uppercase tracking-wide font-bold whitespace-nowrap ${i % 2 === 1 ? "text-green-700" : "text-slate-500"}`}>{s.ie} · {s.dn}</span>
+                </div>
+              ))}
+              {day.scenes.length > 2 && <p className="text-sm text-slate-400 font-medium ml-9">+{day.scenes.length - 2} more scenes</p>}
+            </div>
+            {/* Cast */}
+            <div className="flex flex-col gap-3 text-base text-slate-500">
+              <div className="flex items-center gap-2"><Users className="w-4 h-4 text-slate-400" />{day.castCount} cast</div>
+              {day.extras > 0 && <p className="text-slate-300 ml-6">+{day.extras} extras</p>}
+            </div>
+            {/* Locations */}
+            <div className="flex flex-col gap-3 text-base text-slate-500">
+              {day.locations.slice(0, 2).map((loc, i) => <p key={i} className="truncate">{loc}</p>)}
+              {day.locations.length > 2 && <p className="text-slate-300">+{day.locations.length - 2} more</p>}
+            </div>
+            {/* Status */}
+            <div>
+              <div className={`inline-flex items-center gap-2 px-4 h-9 rounded-full border text-sm font-semibold ${st.bg} ${st.border} ${st.text}`}>
+                {st.icon} {day.status}
+              </div>
+            </div>
+            {/* Actions */}
+            <div className="flex flex-col gap-3">
+              <button onClick={() => onViewDetails(day)} className="h-11 px-5 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-sm hover:bg-slate-800 transition cursor-pointer">
+                View Details
+              </button>
+              <button className="h-11 px-5 rounded-2xl border border-slate-200 bg-white text-slate-600 text-sm font-medium hover:bg-slate-50 transition flex items-center justify-center gap-2 cursor-pointer">
+                <Pencil className="w-4 h-4 text-slate-400" /> Edit
+              </button>
+            </div>
+          </div>
+        );
+      })}
+
+      {/* Footer */}
+      {!showAll && remaining > 0 && (
+        <div className="flex items-center justify-center py-5 bg-slate-50/40">
+          <button onClick={() => setShowAll(true)} className="h-12 px-6 rounded-2xl border border-slate-200 bg-white shadow-sm text-slate-600 text-sm font-semibold flex items-center gap-3 hover:bg-slate-50 transition cursor-pointer">
+            <ChevronDown className="w-4 h-4 text-slate-400" />
+            View More
+            <span className="text-slate-400 font-medium">({remaining} remaining)</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
