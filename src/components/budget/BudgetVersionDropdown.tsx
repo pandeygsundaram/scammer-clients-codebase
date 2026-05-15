@@ -13,6 +13,7 @@ interface BudgetVersionDropdownProps {
   activeListId: string | null;
   onSelect: (id: string) => void;
   onCreateNew?: () => void;
+  nameClassName?: string;
 }
 
 export default function BudgetVersionDropdown({
@@ -20,6 +21,7 @@ export default function BudgetVersionDropdown({
   activeListId,
   onSelect,
   onCreateNew,
+  nameClassName = "text-xl font-bold text-gray-900",
 }: BudgetVersionDropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -40,7 +42,7 @@ export default function BudgetVersionDropdown({
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-2 cursor-pointer group"
       >
-        <h2 className="text-xl font-bold text-gray-900">{active?.name ?? "Select Budget"}</h2>
+        <h2 className={nameClassName}>{active?.name ?? "Select Budget"}</h2>
         <ChevronDown className="w-5 h-5 text-gray-500 group-hover:text-gray-700 transition" />
       </button>
 
