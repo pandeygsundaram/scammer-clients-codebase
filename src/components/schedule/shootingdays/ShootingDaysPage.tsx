@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, ChevronLeft, ChevronRight, Check, Users, MapPin, Pencil } from "lucide-react";
 import ShootingDayDetailDialog from "./ShootingDayDetailDialog";
+import EditShootingDayDialog from "./EditShootingDayDialog";
 import { useStripBoardStore, type ShootingDayPageData } from "@/store/useStripBoardStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useScheduleStore } from "@/store/useScheduleStore";
@@ -45,6 +46,7 @@ export default function ShootingDaysPage() {
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [shootType, setShootType] = useState("Main Shoot");
   const [detailDay, setDetailDay] = useState<ShootingDayPageData | null>(null);
+  const [editDay, setEditDay] = useState<ShootingDayPageData | null>(null);
   const [daysLoading, setDaysLoading] = useState(true);
   const timelineDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -240,33 +242,69 @@ export default function ShootingDaysPage() {
         ) : view === "grid" ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filtered.map((day) => (
-              <GridCard key={day.id} day={day} onViewDetails={() => setDetailDay(day)} />
+              <GridCard key={day.id} day={day} onViewDetails={() => setDetailDay(day)} onEdit={() => setEditDay(day)} />
             ))}
           </div>
         ) : (
-          <ListView days={filtered} onViewDetails={(d) => setDetailDay(d)} />
+          <ListView days={filtered} onViewDetails={(d) => setDetailDay(d)} onEdit={(d) => setEditDay(d)} />
         )}
       </div>
 
-      {detailDay && (
-        <ShootingDayDetailDialog
-          dayNumber={detailDay.dayNum}
-          date={detailDay.date}
-          status={detailDay.status}
-          location="Film City, Mumbai"
-          locationAddress="GOREGAON EAST, AAREY COLONY, MUMBAI 400065"
-          scenes={detailDay.scenes.map((s) => ({ num: s.num, dn: s.dn, ie: s.ie, description: s.desc, pages: s.pages }))}
-          crew={STATIC_CREW}
-          onClose={() => setDetailDay(null)}
-          onUpdateCallSheet={() => setDetailDay(null)}
-        />
+      {detailDay && (() => {
+        const COLORS = ["#6366f1","#a855f7","#64748b","#ec4899","#0ea5e9","#84cc16","#f59e0b","#10b981"];
+        const toInitials = (n: string) => n.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+        const castMembers = (detailDay.casts ?? []).map((c, i) => ({
+          id: `cast-${i}`,
+          name: c.name || c.character,
+          role: c.character,
+          dept: "CAST",
+          via: "email" as const,
+          status: "Pending" as const,
+          activity: c.onsetTime ?? c.pickupTime ?? "—",
+          initials: toInitials(c.name || c.character),
+          color: COLORS[i % COLORS.length],
+        }));
+        const crewMembers = (detailDay.crews ?? []).map((c, i) => ({
+          id: `crew-${i}`,
+          name: c.name,
+          role: c.role,
+          dept: c.dept.toUpperCase(),
+          via: "email" as const,
+          status: "Pending" as const,
+          activity: c.onsetTime ?? c.pickupTime ?? "—",
+          initials: toInitials(c.name),
+          color: COLORS[(castMembers.length + i) % COLORS.length],
+        }));
+        const crew = [...castMembers, ...crewMembers].length > 0
+          ? [...castMembers, ...crewMembers]
+          : STATIC_CREW;
+        return (
+          <ShootingDayDetailDialog
+            dayNumber={detailDay.dayNum}
+            date={detailDay.date}
+            status={detailDay.status}
+            location={detailDay.locations[0] ?? ""}
+            locationAddress={detailDay.locations.slice(1).join(", ") || undefined}
+            callSheetType={detailDay.callSheet.type}
+            callStart={detailDay.callSheet.start}
+            callEnd={detailDay.callSheet.end}
+            scenes={detailDay.scenes.map((s) => ({ num: s.num, dn: s.dn, ie: s.ie, description: s.desc, pages: s.pages }))}
+            crew={crew}
+            onClose={() => setDetailDay(null)}
+            onUpdateCallSheet={() => setDetailDay(null)}
+          />
+        );
+      })()}
+
+      {editDay && (
+        <EditShootingDayDialog day={editDay} onClose={() => setEditDay(null)} />
       )}
     </div>
   );
 }
 
 /* ── Grid Card ── */
-function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDetails: () => void }) {
+function GridCard({ day, onViewDetails, onEdit }: { day: ShootingDayPageData; onViewDetails: () => void; onEdit: () => void }) {
   const st = STATUS_STYLES[day.status];
   const parsedDate = parseISO(day.date);
   const dateStr = `${day.weekday}, ${parsedDate.toLocaleString("default", { month: "short" })} ${parsedDate.getDate()}`;
@@ -349,7 +387,7 @@ function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDeta
 }
 
 /* ── List View ── */
-function ListView({ days, onViewDetails }: { days: ShootingDayPageData[]; onViewDetails: (d: ShootingDayPageData) => void }) {
+function ListView({ days, onViewDetails, onEdit }: { days: ShootingDayPageData[]; onViewDetails: (d: ShootingDayPageData) => void; onEdit: (d: ShootingDayPageData) => void }) {
   const COLS = "grid-cols-[1.1fr_1.2fr_2fr_0.8fr_1fr_1fr_0.9fr]";
   const VISIBLE = 5;
   const [showAll, setShowAll] = useState(false);
@@ -418,7 +456,7 @@ function ListView({ days, onViewDetails }: { days: ShootingDayPageData[]; onView
               <button onClick={() => onViewDetails(day)} className="h-11 px-5 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-sm hover:bg-slate-800 transition cursor-pointer">
                 View Details
               </button>
-              <button className="h-11 px-5 rounded-2xl border border-slate-200 bg-white text-slate-600 text-sm font-medium hover:bg-slate-50 transition flex items-center justify-center gap-2 cursor-pointer">
+              <button onClick={() => onEdit(day)} className="h-11 px-5 rounded-2xl border border-slate-200 bg-white text-slate-600 text-sm font-medium hover:bg-slate-50 transition flex items-center justify-center gap-2 cursor-pointer">
                 <Pencil className="w-4 h-4 text-slate-400" /> Edit
               </button>
             </div>
