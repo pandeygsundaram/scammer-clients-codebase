@@ -102,9 +102,12 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
         name: b.title ?? b.name ?? "Untitled",
         status: "planning",
         createdAt: b.created_at ?? new Date().toLocaleString(),
-        agency: "",
-        designation: "",
-        collaboratorCount: 0,
+        agency: b.agency ?? "",
+        designation: b.designation ?? "",
+        collaboratorCount: b.collaborator_count ?? 0,
+        imageUrl: b.image ?? b.thumbnail ?? "",
+        totalBudget: b.total_budget ?? b.budget_amount ?? "",
+        memberPhotos: Array.isArray(b.members) ? b.members.map((m: any) => m.image ?? m.avatar ?? "").filter(Boolean) : [],
       }));
       set((s) => ({
         lists,

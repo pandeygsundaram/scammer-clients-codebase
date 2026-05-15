@@ -5,11 +5,15 @@ import { Search, MoreHorizontal } from "lucide-react";
 interface BudgetListTopbarProps {
   listName?: string;
   listCount?: number;
+  searchQuery?: string;
+  onSearchChange?: (q: string) => void;
 }
 
 export default function BudgetListTopbar({
   listName = "List Name",
   listCount = 5,
+  searchQuery = "",
+  onSearchChange,
 }: BudgetListTopbarProps) {
   return (
     <header className="flex items-center justify-between px-6 py-3 bg-white border-b border-gray-100 h-[60px]">
@@ -37,6 +41,8 @@ export default function BudgetListTopbar({
           <input
             type="text"
             placeholder="Search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange?.(e.target.value)}
             className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 w-full"
           />
         </div>
@@ -46,9 +52,6 @@ export default function BudgetListTopbar({
       <div className="flex items-center gap-2">
         <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition cursor-pointer">
           <MoreHorizontal className="w-4 h-4 text-gray-600" />
-        </button>
-        <button className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition cursor-pointer">
-          <img src="/chat.svg" alt="chat" className="w-4 h-4" />
         </button>
       </div>
     </header>

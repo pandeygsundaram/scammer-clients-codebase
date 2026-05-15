@@ -34,6 +34,9 @@ export interface BudgetList {
   agency?: string;
   designation?: string;
   collaboratorCount?: number;
+  imageUrl?: string;
+  totalBudget?: string;
+  memberPhotos?: string[];
 }
 
 export interface LineItem {
