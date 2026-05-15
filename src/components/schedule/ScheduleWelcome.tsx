@@ -59,8 +59,16 @@ export default function ScheduleWelcome() {
     router.push("/schedule/dashboard");
   }
 
-  // Don't render anything while checking for existing timelines
-  if (!checked) return null;
+  if (!checked || loading) return (
+    <div className="flex flex-1 items-center justify-center h-full">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+        <p className="text-sm text-gray-400 font-medium">Loading your schedule...</p>
+      </div>
+    </div>
+  );
+
+  if (timelines.length > 0) return null;
 
   return (
     <>

@@ -41,7 +41,16 @@ export default function StripBoardWelcome() {
     router.push("/schedule/strip-board/dashboard");
   }
 
-  if (!checked) return null;
+  if (!checked || loading) return (
+    <div className="flex flex-1 items-center justify-center h-full">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+        <p className="text-sm text-gray-400 font-medium">Loading stripboard...</p>
+      </div>
+    </div>
+  );
+
+  if (stripboardMasters.length > 0) return null;
 
   return (
     <>
@@ -64,7 +73,7 @@ export default function StripBoardWelcome() {
           onClick: () => openCreate("blank"),
           icon: <CalendarDays className="w-5 h-5" />,
         }}
-        illustrationSrc="/stripboard-illustration.svg"
+        illustrationSrc="/welcome-stripboard.svg"
         features={[
           {
             id: "drag-drop",
