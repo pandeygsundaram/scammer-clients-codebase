@@ -141,6 +141,15 @@ export default function StripBoardDashboard() {
 
   const callSheetDayObj = callSheetDayIdx !== null ? shootingDays[callSheetDayIdx] : null;
 
+  if (loading) return (
+    <div className="flex flex-1 items-center justify-center bg-[#F5F6FA] h-full">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+        <p className="text-sm text-gray-400 font-medium">Loading stripboard...</p>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex flex-col bg-[#F5F6FA] h-full">
       {/* ── Sub-header ── */}
