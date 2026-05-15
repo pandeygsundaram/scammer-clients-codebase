@@ -6,7 +6,7 @@ import {
   addDays, differenceInDays, format, parseISO, startOfDay, isToday,
 } from "date-fns";
 import {
-  ChevronDown, ChevronRight, Plus, Search, ChevronLeft, LayoutGrid, Check,
+  ChevronDown, ChevronRight, Plus, Search, ChevronLeft, LayoutGrid, Check, MoreHorizontal, Pencil, Trash2,
 } from "lucide-react";
 import { useScheduleStore } from "@/store/useScheduleStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
@@ -20,8 +20,8 @@ import EventDetailDialog from "./EventDetailDialog";
 import NewTimelineDialog from "./NewTimelineDialog";
 
 const PHASE_PALETTE = [
-  { color: "#4f46e5", bg: "#eef2ff" },
-  { color: "#3b82f6", bg: "#eff6ff" },
+  { color: "#6366F1", bg: "#EEF2FF" },
+  { color: "#60A5FA", bg: "#EFF6FF" },
   { color: "#10b981", bg: "#f0fdf4" },
   { color: "#f59e0b", bg: "#fffbeb" },
   { color: "#8b5cf6", bg: "#f5f3ff" },
@@ -29,6 +29,17 @@ const PHASE_PALETTE = [
   { color: "#ec4899", bg: "#fdf4ff" },
   { color: "#f97316", bg: "#fff7ed" },
 ];
+
+// Phase-specific weekend colors: { phaseNameOrKey: { saturday, sunday } }
+const PHASE_WEEKEND_COLORS: Record<string, { saturday: string; sunday: string }> = {
+  "Development": { saturday: "#F0F2F7", sunday: "#EBEDF2" },
+  "Pre-Production": { saturday: "#eff4f9", sunday: "#eaf0f7" },
+  "Production": { saturday: "#f0f8f5", sunday: "#ecf6f2" },
+  "Post-Production": { saturday: "#f6f3fa", sunday: "#f2eef8" },
+  "Censor & Upload": { saturday: "#f8f4f1", sunday: "#f5f0ec" },
+  "Marketing": { saturday: "#f8f5f5", sunday: "#f5f1f1" },
+  "Release": { saturday: "#f8f4f6", sunday: "#f5f0f4" },
+};
 
 function normalizePhaseKey(name: string): PhaseKey {
   const found = PHASES.find((p) => p.toLowerCase() === (name ?? "").toLowerCase());
@@ -41,6 +52,24 @@ function ganttStartDefault() {
   const d = startOfDay(new Date());
   d.setDate(d.getDate() - 14);
   return d;
+}
+
+// Helper to get weekend colors for a phase
+function getPhaseWeekendColors(phaseName: string): { saturday: string; sunday: string } {
+  return PHASE_WEEKEND_COLORS[phaseName] || PHASE_WEEKEND_COLORS["Development"];
+}
+
+// Component to render weekend backgrounds for a single row
+function WeekendBackgrounds({ dayWidth, totalDays, days }: { dayWidth: number; totalDays: number; days: Date[] }) {
+  return (
+    <>
+      {days.map((d, i) => {
+        const weekend = d.getDay() === 0 || d.getDay() === 6;
+        if (!weekend) return null;
+        return null; // Weekends will be rendered per-phase below
+      })}
+    </>
+  );
 }
 
 export default function ScheduleDashboard() {
@@ -83,6 +112,15 @@ export default function ScheduleDashboard() {
   const [dropdownPage, setDropdownPage] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<ScheduleEvent | null>(null);
   const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const [phaseMenu, setPhaseMenu] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [isAddingPhase, setIsAddingPhase] = useState(false);
+  const [newPhaseName, setNewPhaseName] = useState("");
+  const [localPhases, setLocalPhases] = useState<Array<{ id: string; name: string; categories: string[] }>>([]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Click-outside to close timeline dropdown
   const timelineDropdownRef = useRef<HTMLDivElement>(null);
@@ -97,12 +135,33 @@ export default function ScheduleDashboard() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showTimelineDropdown]);
 
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      if (!phaseMenu) return;
+      const target = e.target as HTMLElement;
+      if (!target.closest("[data-phase-menu]") && !target.closest("[data-phase-menu-trigger]")) {
+        setPhaseMenu(null);
+      }
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [phaseMenu]);
+
   // drag-resize state
   const resizeRef = useRef<{
     eventId: string;
     side: "left" | "right";
     startX: number;
     originalDate: string;
+  } | null>(null);
+  const dragRef = useRef<{
+    eventId: string;
+    startX: number;
+    originalStartDate: string;
+    originalEndDate: string;
+    originalPhase: PhaseKey;
+    originalCategory: string;
+    moved: boolean;
   } | null>(null);
 
   // scroll sync refs
@@ -111,11 +170,37 @@ export default function ScheduleDashboard() {
   const dateHeaderRef = useRef<HTMLDivElement>(null);
   const isSyncingLeft = useRef(false);
   const isSyncingRight = useRef(false);
+  const phaseSpanRef = useRef<Record<string, { start: string; end: string }>>({});
 
-  const dayWidth = VIEW_DAY_WIDTH[viewMode];
+  useEffect(() => {
+    phaseSpanRef.current = {};
+  }, [activeTimelineId]);
+
+  useEffect(() => {
+    for (const phase of PHASES) {
+      const phaseEvents = events.filter((e) => e.phase === phase);
+      if (!phaseEvents.length) continue;
+      const starts = phaseEvents.map((e) => e.startDate).sort();
+      const ends = phaseEvents.map((e) => e.endDate).sort();
+      const currentMinStart = starts[0];
+      const currentMaxEnd = ends[ends.length - 1];
+      const prev = phaseSpanRef.current[phase];
+      if (!prev) {
+        phaseSpanRef.current[phase] = { start: currentMinStart, end: currentMaxEnd };
+      } else {
+        phaseSpanRef.current[phase] = {
+          start: prev.start < currentMinStart ? prev.start : currentMinStart,
+          end: prev.end > currentMaxEnd ? prev.end : currentMaxEnd,
+        };
+      }
+    }
+  }, [events]);
+
+  const dayWidth = viewMode === "Day" ? 70 : VIEW_DAY_WIDTH[viewMode];
   const totalDays = VIEW_TOTAL_DAYS[viewMode];
   const days = Array.from({ length: totalDays }, (_, i) => addDays(ganttStart, i));
   const totalWidth = totalDays * dayWidth;
+  const timelineHeaderHeight = (viewMode === "Week" || viewMode === "Month") ? "auto" : HEADER_HEIGHT;
 
   const activeTimeline = timelines.find((t) => t.id === activeTimelineId);
 
@@ -139,20 +224,6 @@ export default function ScheduleDashboard() {
     if (last && last.label === label) last.count++;
     else yearGroups.push({ label, count: 1 });
   });
-
-  // Week view: group into chunks of 7
-  const weekGroups: { label: string; sublabel: string; count: number; hasToday: boolean }[] = [];
-  if (viewMode === "Week") {
-    for (let i = 0; i < days.length; i += 7) {
-      const chunk = days.slice(i, Math.min(i + 7, days.length));
-      weekGroups.push({
-        label: `Week ${weekGroups.length + 1}`,
-        sublabel: format(chunk[0], "MMM d"),
-        count: chunk.length,
-        hasToday: chunk.some((d) => isToday(d)),
-      });
-    }
-  }
 
   // Today offset
   const todayOffset = differenceInDays(startOfDay(new Date()), ganttStart) * dayWidth;
@@ -189,6 +260,40 @@ export default function ScheduleDashboard() {
   }
   function goToToday() {
     setGanttStart(ganttStartDefault);
+  }
+
+  function handlePhaseAction(action: "rename" | "addCategory" | "delete", phaseName: string) {
+    setPhaseMenu(null);
+    // UI hooks only for now; wire to API actions when phase mutation endpoints are available.
+    if (action === "rename") window.alert(`Rename Phase: ${phaseName}`);
+    if (action === "addCategory") window.alert(`Add Category in: ${phaseName}`);
+    if (action === "delete") window.alert(`Delete Phase: ${phaseName}`);
+  }
+
+  function handleAddPhase() {
+    setIsAddingPhase(true);
+    setNewPhaseName("");
+  }
+
+  function submitNewPhase() {
+    const name = newPhaseName.trim();
+    if (!name) {
+      setIsAddingPhase(false);
+      return;
+    }
+    const id = `local-phase-${Date.now()}`;
+    setLocalPhases((prev) => [...prev, { id, name, categories: [] }]);
+    setCollapsedPhases((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setIsAddingPhase(false);
+    setNewPhaseName("");
+  }
+
+  function handleAddCategory(phaseName: string) {
+    window.alert(`Add Category in: ${phaseName}`);
   }
 
   function startResize(e: React.MouseEvent, ev: ScheduleEvent, side: "left" | "right") {
@@ -229,6 +334,68 @@ export default function ScheduleDashboard() {
     document.addEventListener("mouseup", onMouseUp);
   }
 
+  function startDragMove(e: React.MouseEvent, ev: ScheduleEvent) {
+    const target = e.target as HTMLElement;
+    if (target.closest("[data-resize-handle='true']")) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    dragRef.current = {
+      eventId: ev.id,
+      startX: e.clientX,
+      originalStartDate: ev.startDate,
+      originalEndDate: ev.endDate,
+      originalPhase: ev.phase,
+      originalCategory: ev.category,
+      moved: false,
+    };
+
+    function onMouseMove(me: MouseEvent) {
+      const d = dragRef.current;
+      if (!d) return;
+      const deltaDays = Math.round((me.clientX - d.startX) / dayWidth);
+      if (Math.abs(me.clientX - d.startX) > 3) d.moved = true;
+      const nextStart = format(addDays(parseISO(d.originalStartDate), deltaDays), "yyyy-MM-dd");
+      const nextEnd = format(addDays(parseISO(d.originalEndDate), deltaDays), "yyyy-MM-dd");
+      updateEvent(d.eventId, { startDate: nextStart, endDate: nextEnd });
+    }
+
+    function onMouseUp(me: MouseEvent) {
+      const d = dragRef.current;
+      if (d) {
+        const current = events.find((evt) => evt.id === d.eventId);
+        const rowEl = document.elementFromPoint(me.clientX, me.clientY)?.closest("[data-row-phase][data-row-category]") as HTMLElement | null;
+        const rowPhase = rowEl?.dataset.rowPhase as PhaseKey | undefined;
+        const rowCategory = rowEl?.dataset.rowCategory;
+        if (rowPhase && rowCategory) {
+          updateEvent(d.eventId, { phase: rowPhase, category: rowCategory });
+          if (current) {
+            updateEventApi(d.eventId, {
+              ...current,
+              phase: rowPhase,
+              category: rowCategory,
+            });
+          }
+        } else {
+          updateEvent(d.eventId, { phase: d.originalPhase, category: d.originalCategory });
+          if (current) {
+            updateEventApi(d.eventId, {
+              ...current,
+              phase: d.originalPhase,
+              category: d.originalCategory,
+            });
+          }
+        }
+      }
+      dragRef.current = null;
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    }
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  }
+
   function getEventBar(event: ScheduleEvent) {
     const start = parseISO(event.startDate);
     const end = parseISO(event.endDate);
@@ -238,12 +405,10 @@ export default function ScheduleDashboard() {
   }
 
   function getPhaseBar(phase: PhaseKey) {
-    const phaseEvents = events.filter((e) => e.phase === phase);
-    if (!phaseEvents.length) return null;
-    const starts = phaseEvents.map((e) => parseISO(e.startDate).getTime());
-    const ends = phaseEvents.map((e) => parseISO(e.endDate).getTime());
-    const minStart = new Date(Math.min(...starts));
-    const maxEnd = new Date(Math.max(...ends));
+    const span = phaseSpanRef.current[phase];
+    if (!span) return null;
+    const minStart = parseISO(span.start);
+    const maxEnd = parseISO(span.end);
     const left = differenceInDays(startOfDay(minStart), startOfDay(ganttStart)) * dayWidth;
     const width = (differenceInDays(startOfDay(maxEnd), startOfDay(minStart)) + 1) * dayWidth;
     const dayCount = differenceInDays(startOfDay(maxEnd), startOfDay(minStart)) + 1;
@@ -252,7 +417,7 @@ export default function ScheduleDashboard() {
 
   const apiPhases = activeTimeline?.phases ?? [];
 
-  const phasesToRender = [...apiPhases]
+  const mappedApiPhases = [...apiPhases]
     .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
     .map((p, i) => ({
       key: p.id,
@@ -265,6 +430,19 @@ export default function ScheduleDashboard() {
         .map((c) => c.name)
         .filter((c) => !filterText.trim() || c.toLowerCase().includes(filterText.toLowerCase())),
     }));
+
+  const localPhasesToRender = localPhases
+    .filter((p) => !filterText.trim() || p.name.toLowerCase().includes(filterText.toLowerCase()))
+    .map((p, i) => ({
+      key: p.id,
+      name: p.name,
+      phaseKey: normalizePhaseKey(p.name),
+      color: PHASE_PALETTE[(mappedApiPhases.length + i) % PHASE_PALETTE.length].color,
+      bg: PHASE_PALETTE[(mappedApiPhases.length + i) % PHASE_PALETTE.length].bg,
+      categories: p.categories,
+    }));
+
+  const phasesToRender = [...mappedApiPhases, ...localPhasesToRender];
 
   const phaseEventCount = (phaseKey: PhaseKey) => events.filter((e) => e.phase === phaseKey).length;
   const catEventCount = (phaseKey: PhaseKey, cat: string) =>
@@ -293,6 +471,21 @@ export default function ScheduleDashboard() {
 
   async function handleNewTimeline(name: string, type: "scripted" | "blank") {
     await createTimeline(name, type === "scripted", movieId);
+  }
+
+  if (!mounted) {
+    return (
+      <div className="flex h-full flex-col bg-[#F8FAFC] font-['Inter'] text-[#111827]">
+        <div className="flex flex-shrink-0 items-center justify-between gap-4 border-b border-[#E5E7EB] bg-[#FFFFFF] px-4 py-3 shadow-[0_1px_0_rgba(17,24,39,0.03)]">
+          <div className="h-6 w-56 animate-pulse rounded-md bg-[#EEF2FF]" />
+          <div className="h-6 w-64 animate-pulse rounded-md bg-[#F3F4F6]" />
+        </div>
+        <div className="flex flex-1 overflow-hidden">
+          <div className="w-[280px] border-r border-[#E5E7EB] bg-white" />
+          <div className="flex-1 bg-white" />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -340,7 +533,7 @@ export default function ScheduleDashboard() {
               const page = Math.min(dropdownPage, totalPages - 1);
               const pageItems = timelines.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
               return (
-                <div className="absolute right-0 mt-1 w-56 bg-white border border-gray-100 rounded-xl shadow-lg z-50 overflow-hidden">
+                <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-gray-100 rounded-xl shadow-lg z-50 overflow-hidden">
                   {/* Header with pagination */}
                   <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
                     <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">
@@ -386,12 +579,16 @@ export default function ScheduleDashboard() {
           </div>
 
           {/* View mode */}
-          <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex items-center gap-1 rounded-xl border border-gray-200 bg-[#F8FAFC] p-1">
             {(["Day", "Week", "Month", "Year"] as ViewMode[]).map((v) => (
               <button
                 key={v}
                 onClick={() => setViewMode(v)}
-                className={`px-3 py-1.5 text-sm font-medium transition cursor-pointer ${viewMode === v ? "bg-blue-500 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition cursor-pointer ${
+                  viewMode === v
+                    ? "bg-white text-[#1F2937] shadow-[0_1px_2px_rgba(15,23,42,0.14)]"
+                    : "text-[#64748B] hover:bg-[#F8FAFC]"
+                }`}
               >
                 {v}
               </button>
@@ -464,41 +661,104 @@ export default function ScheduleDashboard() {
               return (
                 <div key={p.key}>
                   <div
-                    className="flex items-center gap-2 px-3 cursor-pointer hover:bg-gray-50 border-b border-gray-50 select-none"
+                    className="flex items-center gap-2 px-3 cursor-pointer border-b border-gray-50 select-none"
                     style={{ height: ROW_HEIGHT }}
                     onClick={() => togglePhase(p.key)}
                   >
                     {isCollapsed
-                      ? <ChevronRight className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-                      : <ChevronDown className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                      ? <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" style={{ color: p.color }} />
+                      : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: p.color }} />
                     }
                     <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: p.color }} />
-                    <span className="text-xs font-bold text-gray-700 uppercase tracking-wide">{p.name}</span>
+                    <span className="text-xs font-bold uppercase tracking-wide" style={{ color: p.color }}>{p.name}</span>
                     {count > 0 && (
-                      <span className="ml-auto text-xs font-semibold text-gray-400">{count}</span>
+                      <span
+                        className="ml-auto px-2 py-0.5 rounded-full text-xs font-semibold"
+                        style={{ color: p.color, background: `${p.color}1F` }}
+                      >
+                        {count}
+                      </span>
                     )}
+                    <button
+                      data-phase-menu-trigger
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        setPhaseMenu({
+                          key: p.key,
+                          x: rect.right + 6,
+                          y: rect.top + rect.height / 2,
+                        });
+                      }}
+                      className="ml-1 text-[#94A3B8] hover:text-[#64748B] cursor-pointer"
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                    </button>
                   </div>
                   {!isCollapsed && p.categories.map((cat) => {
                     const cnt = catEventCount(p.phaseKey, cat);
                     return (
                       <div
                         key={cat}
-                        className="flex items-center gap-2 pl-8 pr-3 border-b border-gray-50 hover:bg-gray-50"
+                        className="group relative flex items-center gap-2 pl-8 pr-3 border-b border-gray-50 cursor-pointer transition-all duration-200"
                         style={{ height: ROW_HEIGHT }}
                       >
-                        <span className="text-xs text-gray-600 flex-1 truncate">{cat}</span>
+                        <span
+                          className="absolute left-0 top-0 h-full w-[2px] transition-all duration-200 group-hover:w-[3px]"
+                          style={{ background: `${p.color}55` }}
+                        />
+                        <span className="text-xs text-[#64748B] flex-1 truncate">{cat}</span>
                         {cnt > 0 && (
                           <span className="text-[10px] font-semibold text-gray-400">{cnt}</span>
                         )}
                       </div>
                     );
                   })}
+                  {!isCollapsed && (
+                    <div
+                      className="group relative flex items-center gap-2 pl-8 pr-3 border-b border-gray-50 cursor-pointer transition-all duration-200 text-[#94A3B8] hover:text-[#64748B]"
+                      style={{ height: ROW_HEIGHT }}
+                      onClick={() => handleAddCategory(p.name)}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span className="text-xs font-medium">Add Category</span>
+                    </div>
+                  )}
                 </div>
               );
             })}
 
-            {/* Bottom padding */}
-            <div style={{ height: 40 }} />
+            <div className="px-3 py-2">
+              {isAddingPhase ? (
+                <div className="w-full h-9 rounded-xl border border-dashed border-gray-300 flex items-center gap-2 px-3">
+                  <Plus className="w-4 h-4 text-[#9CA3AF]" />
+                  <input
+                    autoFocus
+                    type="text"
+                    value={newPhaseName}
+                    onChange={(e) => setNewPhaseName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") submitNewPhase();
+                      if (e.key === "Escape") {
+                        setIsAddingPhase(false);
+                        setNewPhaseName("");
+                      }
+                    }}
+                    onBlur={submitNewPhase}
+                    placeholder="Add Phase"
+                    className="flex-1 text-sm text-[#64748B] placeholder:text-[#9CA3AF] bg-transparent outline-none"
+                  />
+                </div>
+              ) : (
+                <button
+                  onClick={handleAddPhase}
+                  className="w-full h-9 rounded-xl border border-dashed border-gray-200 text-[#9CA3AF] hover:text-[#6B7280] hover:border-gray-300 text-sm font-medium flex items-center gap-2 px-3 transition cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Phase
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -507,45 +767,78 @@ export default function ScheduleDashboard() {
           {/* Date header — scrolls horizontally in sync with gantt rows */}
           <div
             ref={dateHeaderRef}
-            className="bg-white border-b border-gray-100 overflow-x-hidden flex-shrink-0"
-            style={{ height: HEADER_HEIGHT, scrollbarWidth: "none" }}
+            className="sticky top-0 z-20 bg-white border-b border-[#E5E7EB] overflow-x-hidden flex-shrink-0"
+            style={{ height: timelineHeaderHeight, scrollbarWidth: "none" }}
           >
             <div style={{ width: totalWidth, minWidth: totalWidth }}>
               {/* Top row */}
-              <div className="flex border-b border-gray-100">
-                {(viewMode === "Month" || viewMode === "Year"
-                  ? yearGroups.map((g) => ({ label: g.label, width: g.count * dayWidth }))
-                  : monthGroups.map((g) => ({ label: g.label, width: g.count * dayWidth }))
-                ).map((g, i) => (
-                  <div key={i} className="border-r border-gray-100 px-3 py-1.5 flex-shrink-0 flex items-center" style={{ width: g.width }}>
-                    <span className="text-xs font-semibold text-gray-600 truncate">{g.label}</span>
+              <div className={`flex border-b border-[#E5E7EB] ${viewMode === "Year" ? "h-8" : viewMode === "Month" ? "h-8" : "h-10"}`}>
+                {(viewMode === "Week" || viewMode === "Month"
+                  ? monthGroups.map((g) => ({ label: g.label, width: g.count * dayWidth, start: g.start }))
+                  : (viewMode === "Year"
+                  ? monthGroups.map((g) => ({ label: g.label, width: g.count * dayWidth, start: g.start }))
+                  : monthGroups.map((g) => ({ label: g.label, width: g.count * dayWidth, start: g.start }))
+                )).map((g: any, i) => (
+                  <div
+                    key={i}
+                    className={`border-r border-[#E5E7EB] flex-shrink-0 flex items-center bg-[#FFFFFF] ${(viewMode === "Day" || viewMode === "Week" || viewMode === "Month" || viewMode === "Year") ? "justify-start px-2" : "justify-center px-3"}`}
+                    style={{ width: g.width }}
+                  >
+                    <span className={`${viewMode === "Week" ? "text-sm font-medium text-[#64748B]" : viewMode === "Month" ? "text-xs font-medium text-[#64748B]" : viewMode === "Year" ? "text-[11px] font-medium text-[#64748B]" : "text-xs font-medium text-[#64748B]"} truncate`}>
+                      {viewMode === "Year" ? format(days[g.start] ?? days[0], "MMM ''yy") : g.label}
+                    </span>
                   </div>
                 ))}
               </div>
               {/* Bottom row */}
-              <div className="flex">
+              <div
+                className={`flex ${viewMode === "Year" ? "border-b border-[#E5E7EB]" : viewMode === "Month" ? "h-8" : "h-10"}`}
+                style={viewMode === "Year" ? { height: HEADER_HEIGHT - 20 } : undefined}
+              >
                 {viewMode === "Day" && days.map((d, i) => {
                   const todayDay = isToday(d);
                   const weekend = d.getDay() === 0 || d.getDay() === 6;
                   return (
-                    <div key={i} className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-50 py-1 ${todayDay ? "bg-blue-50" : weekend ? "bg-gray-50/60" : ""}`} style={{ width: dayWidth }}>
-                      <span className={`text-[9px] font-medium ${todayDay ? "text-blue-500" : "text-gray-400"}`}>{format(d, "EEE")}</span>
-                      <span className={`text-xs font-bold ${todayDay ? "text-blue-600" : weekend ? "text-gray-400" : "text-gray-600"}`}>{format(d, "d")}</span>
+                    <div key={i} className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-[#E5E7EB] ${todayDay ? "bg-blue-50" : weekend ? "bg-[#F8FAFC]" : "bg-[#FFFFFF]"}`} style={{ width: dayWidth }}>
+                      <span className={`text-[10px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
+                      <span className={`mt-0.5 text-[18px] leading-none font-semibold ${todayDay ? "text-[#2563EB]" : weekend ? "text-[#CBD5E1]" : "text-[#334155]"}`}>{format(d, "d")}</span>
                     </div>
                   );
                 })}
-                {viewMode === "Week" && weekGroups.map((g, i) => (
-                  <div key={i} className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-50 py-1 ${g.hasToday ? "bg-blue-50" : ""}`} style={{ width: g.count * dayWidth }}>
-                    <span className={`text-xs font-bold ${g.hasToday ? "text-blue-600" : "text-gray-700"}`}>{g.label}</span>
-                    <span className={`text-[9px] font-medium ${g.hasToday ? "text-blue-400" : "text-gray-400"}`}>{g.sublabel}</span>
-                  </div>
-                ))}
-                {(viewMode === "Month" || viewMode === "Year") && monthGroups.map((g, i) => (
-                  <div key={i} className="flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-50 py-1" style={{ width: g.count * dayWidth }}>
-                    <span className="text-xs font-bold text-gray-700 truncate px-1">
-                      {viewMode === "Month" ? g.label.split(" ")[0] : g.label.split(" ")[0].slice(0, 3)}
-                    </span>
-                  </div>
+                {viewMode === "Week" && days.map((d, i) => {
+                  const todayDay = isToday(d);
+                  const weekend = d.getDay() === 0 || d.getDay() === 6;
+                  return (
+                    <div
+                      key={i}
+                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-[#E5E7EB] ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-[#F8FAFC]" : ""}`}
+                      style={{ width: dayWidth }}
+                    >
+                      <span className={`text-[10px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
+                      <span className={`text-xs font-medium leading-none ${todayDay ? "text-[#2563EB]" : weekend ? "text-[#CBD5E1]" : "text-[#475569]"}`}>{format(d, "d")}</span>
+                    </div>
+                  );
+                })}
+                {viewMode === "Month" && days.map((d, i) => {
+                  const todayDay = isToday(d);
+                  const weekend = d.getDay() === 0 || d.getDay() === 6;
+                  return (
+                    <div
+                      key={i}
+                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-[#E5E7EB] ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-[#F8FAFC]" : ""}`}
+                      style={{ width: dayWidth }}
+                    >
+                      <span className={`text-[9px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
+                      <span className={`text-[11px] leading-none font-medium ${todayDay ? "text-[#2563EB]" : weekend ? "text-[#CBD5E1]" : "text-[#475569]"}`}>{format(d, "d")}</span>
+                    </div>
+                  );
+                })}
+                {viewMode === "Year" && days.map((_, i) => (
+                  <div
+                    key={i}
+                    className="flex-shrink-0 border-r border-[#E5E7EB] bg-[#FFFFFF]"
+                    style={{ width: dayWidth }}
+                  />
                 ))}
               </div>
             </div>
@@ -567,68 +860,149 @@ export default function ScheduleDashboard() {
                 </div>
               </div>
             )}
-            <div style={{ width: totalWidth, minWidth: totalWidth, position: "relative" }}>
-              {/* Weekend column shading */}
-              {days.map((d, i) => {
-                const weekend = d.getDay() === 0 || d.getDay() === 6;
-                if (!weekend) return null;
-                return (
-                  <div
-                    key={i}
-                    className="absolute top-0 bottom-0 bg-gray-50/70 pointer-events-none"
-                    style={{ left: i * dayWidth, width: dayWidth }}
-                  />
-                );
-              })}
-
-              {/* Today vertical line */}
+            <div style={{ width: totalWidth, minWidth: totalWidth, position: "relative", background: "#FBFBFC" }}>
+              {/* Vertical primary separators - ultra-subtle */}
+              {days.map((d, i) => (
+                <div
+                  key={`vline-${i}`}
+                  className="absolute top-0 bottom-0 pointer-events-none"
+                  style={{
+                    left: i * dayWidth,
+                    width: "1px",
+                    background: "#E5E7EB",
+                    zIndex: 2,
+                  }}
+                />
+              ))}
+              {/* Today vertical line - subtle accent */}
               {todayOffset >= 0 && todayOffset <= totalWidth && (
                 <div
                   className="absolute top-0 bottom-0 pointer-events-none z-10"
-                  style={{ left: todayOffset + dayWidth / 2, width: 2, background: "#f97316" }}
+                  style={{ left: todayOffset + dayWidth / 2, width: 1.5, background: "#f97316", opacity: 0.5 }}
                 />
               )}
 
-              {/* Phase + category rows */}
-              {phasesToRender.map((p) => {
+              {/* Phase rows with phase-specific weekend backgrounds */}
+              {phasesToRender.map((p, phaseIdx) => {
                 const isCollapsed = collapsedPhases.has(p.key);
                 const phaseBar = getPhaseBar(p.phaseKey);
+                const weekendColors = getPhaseWeekendColors(p.name);
 
                 return (
                   <div key={p.key}>
+                    {/* Phase header row */}
                     <div
-                      className="relative border-b border-gray-100"
-                      style={{ height: ROW_HEIGHT, background: p.bg }}
+                      className="relative border-b"
+                      style={{
+                        height: ROW_HEIGHT,
+                        background: "transparent",
+                        zIndex: 5,
+                        borderBottomWidth: "1.5px",
+                        borderBottomColor: "#F4F6F8",
+                      }}
                     >
+                      {/* Weekend backgrounds for phase header */}
+                      {days.map((d, i) => {
+                        const weekend = d.getDay() === 0 || d.getDay() === 6;
+                        const isSunday = d.getDay() === 0;
+                        if (!weekend) return null;
+                        return (
+                          <div
+                            key={`weekend-header-${p.key}-${i}`}
+                            className="absolute top-0 bottom-0 pointer-events-none"
+                            style={{
+                              left: i * dayWidth,
+                              width: dayWidth,
+                              background: isSunday ? weekendColors.sunday : weekendColors.saturday,
+                              zIndex: 1,
+                            }}
+                          />
+                        );
+                      })}
+
                       {phaseBar && phaseBar.width > 0 && (
                         <div
-                          className="absolute top-1/2 -translate-y-1/2 rounded-lg flex items-center px-3 gap-2 overflow-hidden cursor-pointer hover:opacity-90 transition"
-                          style={{ left: Math.max(0, phaseBar.left), width: phaseBar.width, background: p.color, height: 28 }}
+                          className="absolute top-1/2 -translate-y-1/2 rounded-[6px] flex items-center px-3 gap-2 overflow-hidden cursor-pointer z-10"
+                          style={{ left: Math.max(0, phaseBar.left) + 2, width: Math.max(0, phaseBar.width - 4), background: p.color, height: 26, border: "1px solid rgba(255,255,255,0.22)" }}
                         >
-                          <span className="text-white text-xs font-bold uppercase whitespace-nowrap truncate flex-1">{p.name}</span>
-                          <span className="text-white/80 text-[10px] font-semibold whitespace-nowrap flex-shrink-0">{phaseBar.dayCount} Days</span>
+                          <span className="text-white/90 text-xs font-semibold uppercase whitespace-nowrap truncate flex-1">{p.name}</span>
+                          <span className="text-white/70 text-[10px] font-medium whitespace-nowrap flex-shrink-0">{phaseBar.dayCount} Days</span>
                         </div>
                       )}
                     </div>
-                    {!isCollapsed && p.categories.map((cat) => {
+
+                    {/* Category rows */}
+                    {!isCollapsed && p.categories.map((cat, catIdx) => {
                       const catEvents = events.filter((e) => e.phase === p.phaseKey && e.category === cat);
                       return (
-                        <div key={cat} className="relative border-b border-gray-100 bg-white hover:bg-gray-50/50" style={{ height: ROW_HEIGHT }}>
-                          {catEvents.map((ev) => {
+                        <div
+                          key={cat}
+                          className="relative border-b"
+                          style={{
+                            height: ROW_HEIGHT,
+                            background: "transparent",
+                            zIndex: 5,
+                            borderBottomWidth: "1.5px",
+                            borderBottomColor: "#F4F6F8",
+                          }}
+                          data-row-phase={p.phaseKey}
+                          data-row-category={cat}
+                        >
+                          {/* Weekend backgrounds for category row */}
+                          {days.map((d, i) => {
+                            const weekend = d.getDay() === 0 || d.getDay() === 6;
+                            const isSunday = d.getDay() === 0;
+                            if (!weekend) return null;
+                            return (
+                              <div
+                                key={`weekend-cat-${p.key}-${cat}-${i}`}
+                                className="absolute top-0 bottom-0 pointer-events-none"
+                                style={{
+                                  left: i * dayWidth,
+                                  width: dayWidth,
+                                  background: isSunday ? weekendColors.sunday : weekendColors.saturday,
+                                  zIndex: 1,
+                                }}
+                              />
+                            );
+                          })}
+
+                          {catEvents
+                            .slice()
+                            .sort((a, b) => a.startDate.localeCompare(b.startDate))
+                            .map((ev, eventIdx, arr) => {
                             const { left, width } = getEventBar(ev);
                             if (width <= 0) return null;
                             const dayCount = differenceInDays(parseISO(ev.endDate), parseISO(ev.startDate)) + 1;
+                            const evStart = parseISO(ev.startDate);
+                            const lanes: Date[] = [];
+                            let lane = 0;
+                            for (let i = 0; i < eventIdx; i++) {
+                              const prev = arr[i];
+                              const prevStart = parseISO(prev.startDate);
+                              const prevEnd = parseISO(prev.endDate);
+                              if (evStart <= prevEnd && parseISO(ev.endDate) >= prevStart) {
+                                lanes.push(prevEnd);
+                              }
+                            }
+                            lanes.sort((a, b) => a.getTime() - b.getTime());
+                            while (lane < lanes.length && evStart <= lanes[lane]) lane++;
+                            const laneTop = 4 + (lane % 3) * 10;
                             return (
                               <div
                                 key={ev.id}
-                                className="absolute top-1/2 -translate-y-1/2 rounded-lg flex items-center px-2 gap-1.5 cursor-pointer hover:opacity-90 transition overflow-visible group"
-                                style={{ left: Math.max(0, left), width, height: 28, background: `${p.color}22`, border: `1.5px solid ${p.color}55` }}
-                                onClick={(e) => { e.stopPropagation(); setSelectedEvent(ev); }}
+                                className="absolute rounded-[4px] flex items-center px-2.5 gap-1.5 cursor-pointer overflow-visible group z-10"
+                                style={{ top: laneTop, left: Math.max(0, left) + 2, width: Math.max(0, width - 4), height: 20, background: "#E8EDFF", border: "1px solid #7C8CFF", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.45)" }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (!dragRef.current?.moved) setSelectedEvent(ev);
+                                }}
+                                onMouseDown={(e) => startDragMove(e, ev)}
                               >
-                                <div className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize z-10 rounded-l-lg hover:bg-black/10" onMouseDown={(e) => startResize(e, ev, "left")} onClick={(e) => e.stopPropagation()} />
-                                <span className="text-xs font-semibold truncate flex-1 select-none" style={{ color: p.color }}>{ev.name}</span>
-                                <span className="text-[10px] font-semibold flex-shrink-0 select-none" style={{ color: `${p.color}cc` }}>{dayCount}d</span>
-                                <div className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize z-10 rounded-r-lg hover:bg-black/10" onMouseDown={(e) => startResize(e, ev, "right")} onClick={(e) => e.stopPropagation()} />
+                                <div data-resize-handle="true" className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize z-10" onMouseDown={(e) => startResize(e, ev, "left")} onClick={(e) => e.stopPropagation()} />
+                                <span className="text-xs font-medium truncate flex-1 select-none" style={{ color: "#3730A3" }}>{ev.name}</span>
+                                <span className="text-[10px] font-medium flex-shrink-0 select-none text-[#818CF8]">{dayCount}d</span>
+                                <div data-resize-handle="true" className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize z-10" onMouseDown={(e) => startResize(e, ev, "right")} onClick={(e) => e.stopPropagation()} />
                               </div>
                             );
                           })}
@@ -638,9 +1012,6 @@ export default function ScheduleDashboard() {
                   </div>
                 );
               })}
-
-              {/* Bottom padding */}
-              <div style={{ height: 40 }} />
             </div>
           </div>
         </div>
@@ -689,6 +1060,44 @@ export default function ScheduleDashboard() {
       {/* Timeline selector click-outside */}
       {showTimelineDropdown && (
         <div className="fixed inset-0 z-40" onClick={() => setShowTimelineDropdown(false)} />
+      )}
+
+      {phaseMenu && (
+        <div
+          data-phase-menu
+          className="fixed z-50 w-52 rounded-xl border border-[#E5E7EB] bg-white shadow-[0_10px_25px_rgba(15,23,42,0.16)] py-1"
+          style={{ left: phaseMenu.x, top: phaseMenu.y }}
+        >
+          {(() => {
+            const phase = phasesToRender.find((p) => p.key === phaseMenu.key);
+            if (!phase) return null;
+            return (
+              <>
+                <button
+                  onClick={() => handlePhaseAction("rename", phase.name)}
+                  className="w-full px-3 py-2 text-left text-sm text-[#475569] hover:bg-[#F8FAFC] flex items-center gap-2"
+                >
+                  <Pencil className="w-4 h-4" />
+                  Rename Phase
+                </button>
+                <button
+                  onClick={() => handlePhaseAction("addCategory", phase.name)}
+                  className="w-full px-3 py-2 text-left text-sm text-[#475569] hover:bg-[#F8FAFC] flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Category
+                </button>
+                <button
+                  onClick={() => handlePhaseAction("delete", phase.name)}
+                  className="w-full px-3 py-2 text-left text-sm text-[#EF4444] hover:bg-[#FEF2F2] flex items-center gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete Phase
+                </button>
+              </>
+            );
+          })()}
+        </div>
       )}
     </div>
   );
