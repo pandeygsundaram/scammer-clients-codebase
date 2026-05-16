@@ -5,14 +5,11 @@ import { format, addDays, parseISO } from "date-fns";
 import {
   RefreshCw,
   Plus,
-  ChevronDown,
-  Check,
   GripVertical,
   X,
   Clock,
   Calendar,
   FileText,
-  ArrowUpRight,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
@@ -25,7 +22,6 @@ import { useAuditionStore } from "@/store/useAuditionStore";
 import CallTimePopup from "./CallTimePopup";
 import SyncScriptDialog from "./SyncScriptDialog";
 import CallSheetOverlay from "./CallSheetOverlay";
-import ImportBreakdownDialog from "./ImportBreakdownDialog";
 
 /* ── Exact combo badge colors from reference ── */
 const COMBO_TAG_COLORS: Record<string, string> = {
@@ -115,27 +111,6 @@ function DocumentIcon({ className }: { className?: string }) {
   );
 }
 
-/* ── Expand / Diagonal Arrows Icon (image 8) ── */
-function ExpandIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M15 3h6v6" />
-      <path d="M9 21H3v-6" />
-      <path d="M21 3l-7 7" />
-      <path d="M3 21l7-7" />
-    </svg>
-  );
-}
 
 function SquareOutlineTagIcon({ className }: { className?: string }) {
   return (
@@ -177,7 +152,7 @@ export default function StripBoardDashboard() {
     dragScene,
     removeScene,
     addDay,
-    setActiveStripboard,
+    publishDay,
   } = useStripBoardStore();
 
   const activeBoard: StripboardMaster | undefined = stripboardMasters.find(
@@ -187,8 +162,6 @@ export default function StripBoardDashboard() {
 
   const [tab, setTab] = useState<TabFilter>("ALL");
   const [leftFilter, setLeftFilter] = useState("");
-  const [showEventDropdown, setShowEventDropdown] = useState(false);
-  const [showCreateBoard, setShowCreateBoard] = useState(false);
   const [showSync, setShowSync] = useState(false);
   const [addingDay, setAddingDay] = useState(false);
   const [callTimeForDay, setCallTimeForDay] = useState<string | null>(null);
@@ -290,7 +263,9 @@ export default function StripBoardDashboard() {
       }
 
       const order = targetDay.scenes.length + 1;
-      await dragScene(scene.id, dayId, order);
+      // Pass the scene object directly so the optimistic add works even when
+      // breakdownScenes isn't populated (cross-day drags don't need the lookup)
+      await dragScene(scene.id, dayId, order, scene);
     } catch {
       toast.error("Failed to move scene to this day.");
     }
@@ -352,57 +327,10 @@ export default function StripBoardDashboard() {
           <FilmStripIcon className="flex-shrink-0" />
 
           {/* Project title */}
-          <div className="relative flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <span className="text-sm font-bold text-gray-900 uppercase tracking-wide">
               PROJECT: {projectName}
             </span>
-            {/* Stripboard switcher (preserved logic) */}
-            <button
-              onClick={() => setShowEventDropdown((v) => !v)}
-              className="flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-gray-700 transition cursor-pointer"
-            >
-              <ChevronDown className="w-3 h-3" />
-            </button>
-            {showEventDropdown && (
-              <>
-                <div
-                  className="fixed inset-0 z-30"
-                  onClick={() => setShowEventDropdown(false)}
-                />
-                <div className="absolute left-0 top-full mt-1 w-52 bg-white border border-gray-100 rounded-xl shadow-lg z-40 py-1 overflow-hidden">
-                  {stripboardMasters.map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => {
-                        setActiveStripboard(m.id);
-                        setShowEventDropdown(false);
-                      }}
-                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-sm text-gray-700 cursor-pointer"
-                    >
-                      <span className="w-2 h-2 rounded-full bg-green-500" />
-                      <span className="flex-1 text-left">
-                        {m.name ?? `Board ${m.id.slice(0, 6)}`}
-                      </span>
-                      {m.id === activeStripboardId && (
-                        <Check className="w-3.5 h-3.5 text-blue-500" />
-                      )}
-                    </button>
-                  ))}
-                  <div className="border-t border-gray-100 mt-1 pt-1">
-                    <button
-                      onClick={() => {
-                        setShowEventDropdown(false);
-                        setShowCreateBoard(true);
-                      }}
-                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-indigo-50 text-sm text-indigo-600 font-semibold cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      New Stripboard
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
           </div>
 
           {/* Status chips */}
@@ -475,7 +403,6 @@ export default function StripBoardDashboard() {
               <span className="text-[10px] font-bold text-gray-500 bg-gray-100 rounded-md px-2 py-0.5">
                 {breakdownScenes.length}
               </span>
-              <ExpandIcon className="text-gray-400 ml-auto" />
             </div>
 
             {/* Tabs - segmented control style (image 8) */}
@@ -523,12 +450,9 @@ export default function StripBoardDashboard() {
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-1">
                 Slugline
               </span>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  PGS
-                </span>
-                <ExpandIcon className="text-gray-400 w-3 h-3" />
-              </div>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-shrink-0">
+                PGS
+              </span>
             </div>
           </div>
 
@@ -785,7 +709,12 @@ export default function StripBoardDashboard() {
           dayIndex={callSheetDayIdx! + 1}
           totalDays={shootingDays.length}
           onClose={() => setCallSheetDayIdx(null)}
-          onPublish={() => {}}
+          onPublish={async () => {
+            if (callSheetDayObj) {
+              await publishDay(callSheetDayObj.id);
+              setCallSheetDayIdx(null);
+            }
+          }}
           onPrev={() =>
             setCallSheetDayIdx((i) => Math.max(0, (i ?? 0) - 1))
           }
@@ -797,15 +726,6 @@ export default function StripBoardDashboard() {
         />
       )}
 
-      {showCreateBoard && (
-        <ImportBreakdownDialog
-          open={showCreateBoard}
-          mode="blank"
-          movieId={movieId}
-          onClose={() => setShowCreateBoard(false)}
-          onCreated={() => setShowCreateBoard(false)}
-        />
-      )}
     </div>
   );
 }
