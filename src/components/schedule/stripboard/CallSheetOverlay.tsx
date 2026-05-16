@@ -142,6 +142,30 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
     setCrewRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
   }
 
+  function handleDownloadPDF() {
+    const content = document.getElementById("call-sheet-printable");
+    if (!content) return;
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) return;
+    win.document.write(`
+      <html><head><title>Call Sheet – Day ${day.day}</title>
+      <style>
+        body { font-family: sans-serif; padding: 24px; color: #111; font-size: 13px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+        th, td { padding: 6px 10px; border-bottom: 1px solid #eee; text-align: left; }
+        th { font-weight: 700; font-size: 10px; text-transform: uppercase; color: #666; }
+        h1 { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+        h2 { font-size: 13px; font-weight: 700; margin: 16px 0 8px; color: #444; }
+        .meta { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; background: #f9fafb; padding: 12px; border-radius: 8px; }
+        .meta-label { font-size: 10px; text-transform: uppercase; color: #9ca3af; font-weight: 700; }
+        .meta-val { font-weight: 600; }
+      </style></head><body>${content.innerHTML}</body></html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
+  }
+
   async function handlePublish() {
     setPublishing(true);
     saveCallSheetForm(day.id, {
@@ -209,7 +233,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
           </div>
 
           <div className="flex-1 overflow-y-auto bg-gray-50">
-            <div className="p-6 space-y-4">
+            <div id="call-sheet-printable" className="p-6 space-y-4">
               <div className="bg-white rounded-2xl border border-gray-100 p-5">
                 <div className="flex items-center justify-between mb-4">
                   <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Distribution Report</p>
@@ -279,7 +303,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
 
           <div className="flex-shrink-0 bg-white border-t border-gray-100 p-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <button className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
+              <button onClick={handleDownloadPDF} className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>

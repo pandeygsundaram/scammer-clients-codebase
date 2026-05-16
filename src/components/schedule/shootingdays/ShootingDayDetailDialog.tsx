@@ -102,7 +102,7 @@ export default function ShootingDayDetailDialog({
           </div>
         </div>
 
-        <div className="overflow-y-auto flex-1 px-8 py-6 space-y-6">
+        <div id="shooting-day-detail-body" className="overflow-y-auto flex-1 px-8 py-6 space-y-6">
           {/* Location + Weather */}
           <div className="flex items-start justify-between gap-6 p-5 border border-gray-100 rounded-2xl bg-gray-50">
             <div className="flex items-start gap-3">
@@ -257,9 +257,21 @@ export default function ShootingDayDetailDialog({
           <div className="flex items-center gap-3">
             <Button onClick={onUpdateCallSheet} variant="outline" className="rounded-xl px-5 h-10">
               <Edit2 className="w-4 h-4" />
-              Update Call Sheet
+              Edit in Stripboard
             </Button>
-            <Button className="bg-gray-900 hover:bg-gray-800 rounded-xl px-5 h-10">
+            <Button
+              className="bg-gray-900 hover:bg-gray-800 rounded-xl px-5 h-10"
+              onClick={() => {
+                const content = document.getElementById("shooting-day-detail-body");
+                if (!content) return;
+                const win = window.open("", "_blank", "width=900,height=700");
+                if (!win) return;
+                win.document.write(`<html><head><title>Call Sheet – Day ${dayNumber}</title><style>body{font-family:sans-serif;padding:24px;color:#111;font-size:13px;}table{width:100%;border-collapse:collapse;}th,td{padding:6px 10px;border-bottom:1px solid #eee;text-align:left;}th{font-size:10px;text-transform:uppercase;color:#666;font-weight:700;}</style></head><body>${content.innerHTML}</body></html>`);
+                win.document.close();
+                win.focus();
+                setTimeout(() => { win.print(); }, 400);
+              }}
+            >
               <Download className="w-4 h-4" />
               Download Call Sheet
             </Button>

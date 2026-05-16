@@ -311,6 +311,33 @@ export default function BudgetReportOverlay({ reportType, budgetId, onClose }: P
   const [dayWiseData, setDayWiseData] = useState<DayWiseData | null>(null);
   const [lineItemData, setLineItemData] = useState<LineItemData | null>(null);
 
+  function handleExportPDF() {
+    const content = document.getElementById("budget-report-body");
+    if (!content) return;
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) return;
+    win.document.write(`
+      <html><head><title>${reportType === "day-wise" ? "Day Wise Budget Report" : "Line Item Budget Report"}</title>
+      <style>
+        body { font-family: sans-serif; padding: 24px; color: #111; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { padding: 6px 10px; border-bottom: 1px solid #eee; text-align: left; }
+        th { font-weight: 700; font-size: 10px; text-transform: uppercase; color: #888; }
+        .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin: 16px 0; }
+        .stat-card { background: #f9fafb; padding: 14px; border-radius: 10px; border: 1px solid #e5e7eb; }
+        .stat-label { font-size: 10px; text-transform: uppercase; color: #9ca3af; font-weight: 700; }
+        .stat-val { font-size: 20px; font-weight: 900; margin: 4px 0; }
+        .day-header { background: #f9fafb; padding: 10px 14px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+        .section { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+      </style></head><body>
+      ${content.innerHTML}
+      </body></html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
+  }
+
   useEffect(() => {
     async function fetchReport() {
       try {
@@ -340,7 +367,7 @@ export default function BudgetReportOverlay({ reportType, budgetId, onClose }: P
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
 
-      <div className="relative bg-white rounded-2xl shadow-2xl w-[720px] max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="relative bg-white rounded-2xl shadow-2xl w-[90vw] max-w-6xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-start justify-between px-6 py-5 border-b border-gray-100 shrink-0">
           <div className="flex items-center gap-3">
@@ -365,7 +392,7 @@ export default function BudgetReportOverlay({ reportType, budgetId, onClose }: P
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div id="budget-report-body" className="flex-1 overflow-y-auto px-6 py-5">
           {loading && (
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
@@ -387,11 +414,19 @@ export default function BudgetReportOverlay({ reportType, budgetId, onClose }: P
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-100 shrink-0 bg-white">
-          <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer">
+          <button
+            onClick={handleExportPDF}
+            disabled={loading || !!error}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer disabled:opacity-40"
+          >
             <Printer className="w-4 h-4" />
             Print Report
           </button>
-          <button className="flex items-center gap-2 px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition cursor-pointer">
+          <button
+            onClick={handleExportPDF}
+            disabled={loading || !!error}
+            className="flex items-center gap-2 px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-sm font-semibold transition cursor-pointer"
+          >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
