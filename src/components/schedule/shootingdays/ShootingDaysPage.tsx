@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { parseISO } from "date-fns";
-import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, ChevronLeft, ChevronRight, Check, Users, MapPin, Pencil } from "lucide-react";
+import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
 import ShootingDayDetailDialog from "./ShootingDayDetailDialog";
-import EditShootingDayDialog from "./EditShootingDayDialog";
-import { useStripBoardStore, type ShootingDayPageData } from "@/store/useStripBoardStore";
+import { useStripBoardStore, stripboardDayToPageData, type ShootingDayPageData } from "@/store/useStripBoardStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
-import { useScheduleStore } from "@/store/useScheduleStore";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
 
@@ -34,70 +33,31 @@ const STATIC_CREW = [
 ];
 
 export default function ShootingDaysPage() {
-  const { scheduledDays, fetchScheduledDays } = useStripBoardStore();
+  const router = useRouter();
+  const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
   const { selectedMovie } = useAuditionStore();
-  const { timelines, fetchTimelines } = useScheduleStore();
   const movieId: string = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
 
+  const activeBoard = stripboardMasters.find((m) => m.id === activeStripboardId);
+  // Derive shooting day cards directly from the active stripboard's days
+  const allDays: ShootingDayPageData[] = (activeBoard?.stripboard ?? []).map(stripboardDayToPageData);
+
   const [view, setView] = useState<"grid" | "list">("grid");
-  const [activeTimelineId, setActiveTimelineId] = useState<string | null>(null);
-  const [showTimelineDropdown, setShowTimelineDropdown] = useState(false);
-  const [dropdownPage, setDropdownPage] = useState(0);
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [shootType, setShootType] = useState("Main Shoot");
   const [detailDay, setDetailDay] = useState<ShootingDayPageData | null>(null);
-  const [editDay, setEditDay] = useState<ShootingDayPageData | null>(null);
-  const [daysLoading, setDaysLoading] = useState(true);
-  const timelineDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
-    if (!showTimelineDropdown) return;
-    function handler(e: MouseEvent) {
-      if (timelineDropdownRef.current && !timelineDropdownRef.current.contains(e.target as Node)) {
-        setShowTimelineDropdown(false);
-      }
-    }
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [showTimelineDropdown]);
-
-  // Load timelines on mount
-  useEffect(() => {
-    if (!movieId) return;
-    if (timelines.length === 0) fetchTimelines(movieId);
+    // Fetch stripboards if not yet loaded (they carry all the day data we need)
+    if (!movieId || stripboardMasters.length > 0) return;
+    fetchStripboards(movieId);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
 
-  // Auto-select first timeline once loaded
-  useEffect(() => {
-    if (timelines.length > 0 && !activeTimelineId) {
-      const first = timelines[0].id;
-      setActiveTimelineId(first);
-      if (movieId) {
-        setDaysLoading(true);
-        fetchScheduledDays(movieId, first).finally(() => setDaysLoading(false));
-      } else {
-        setDaysLoading(false);
-      }
-    } else if (timelines.length === 0) {
-      setDaysLoading(false);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timelines.length]);
-
-  function selectTimeline(id: string) {
-    setActiveTimelineId(id);
-    setShowTimelineDropdown(false);
-    if (movieId) {
-      setDaysLoading(true);
-      fetchScheduledDays(movieId, id).finally(() => setDaysLoading(false));
-    }
-  }
-
-  const filtered = scheduledDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
-  const counts: Record<string, number> = { ALL: scheduledDays.length };
-  scheduledDays.forEach((d) => { counts[d.status] = (counts[d.status] ?? 0) + 1; });
+  const filtered = allDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
+  const counts: Record<string, number> = { ALL: allDays.length };
+  allDays.forEach((d) => { counts[d.status] = (counts[d.status] ?? 0) + 1; });
+  const daysLoading = loading && allDays.length === 0;
 
   return (
     <div className="flex flex-col bg-[#F5F6FA] h-full">
@@ -157,53 +117,8 @@ export default function ShootingDaysPage() {
           ))}
         </div>
 
-        {/* Right: timeline selector + view toggle */}
+        {/* Right: view toggle */}
         <div className="flex items-center gap-3">
-          {/* Timeline selector */}
-          <div className="relative" ref={timelineDropdownRef}>
-            <button
-              onClick={() => setShowTimelineDropdown((v) => !v)}
-              className="flex items-center gap-2 h-10 px-4 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-sm"
-            >
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: timelines.find((t) => t.id === activeTimelineId)?.color ?? "#6b7280" }} />
-              {timelines.find((t) => t.id === activeTimelineId)?.name ?? "Select Timeline"}
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-            {showTimelineDropdown && timelines.length > 0 && (() => {
-              const PAGE_SIZE = 6;
-              const totalPages = Math.ceil(timelines.length / PAGE_SIZE);
-              const page = Math.min(dropdownPage, totalPages - 1);
-              const pageItems = timelines.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-              return (
-                <div className="absolute right-0 mt-1 w-56 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
-                    <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Timelines</p>
-                    {totalPages > 1 && (
-                      <div className="flex items-center gap-1">
-                        <button onClick={(e) => { e.stopPropagation(); setDropdownPage((p) => Math.max(0, p - 1)); }} disabled={page === 0} className="p-0.5 rounded hover:bg-slate-100 disabled:opacity-30 cursor-pointer disabled:cursor-default transition">
-                          <ChevronLeft className="w-3.5 h-3.5 text-slate-500" />
-                        </button>
-                        <span className="text-[10px] text-slate-400 font-medium">{page + 1}/{totalPages}</span>
-                        <button onClick={(e) => { e.stopPropagation(); setDropdownPage((p) => Math.min(totalPages - 1, p + 1)); }} disabled={page === totalPages - 1} className="p-0.5 rounded hover:bg-slate-100 disabled:opacity-30 cursor-pointer disabled:cursor-default transition">
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="py-1">
-                    {pageItems.map((t) => (
-                      <button key={t.id} onClick={() => { selectTimeline(t.id); setShowTimelineDropdown(false); }} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 transition cursor-pointer">
-                        <span className="w-2 h-2 rounded-full shrink-0" style={{ background: t.color }} />
-                        <span className="text-sm text-slate-700 flex-1 text-left truncate">{t.name}</span>
-                        {t.id === activeTimelineId && <Check className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-
           {/* View toggle */}
           <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100">
             <button
@@ -237,16 +152,16 @@ export default function ShootingDaysPage() {
               <CalendarDays className="w-8 h-8 text-slate-300" />
             </div>
             <p className="text-xl text-slate-400 font-medium">No shooting days found</p>
-            <p className="text-sm text-slate-300">Select a different timeline or add shooting days</p>
+            <p className="text-sm text-slate-300">Add shooting days from the Stripboard</p>
           </div>
         ) : view === "grid" ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filtered.map((day) => (
-              <GridCard key={day.id} day={day} onViewDetails={() => setDetailDay(day)} onEdit={() => setEditDay(day)} />
+              <GridCard key={day.id} day={day} onViewDetails={() => setDetailDay(day)} onEdit={() => router.push("/schedule/strip-board/dashboard")} />
             ))}
           </div>
         ) : (
-          <ListView days={filtered} onViewDetails={(d) => setDetailDay(d)} onEdit={(d) => setEditDay(d)} />
+          <ListView days={filtered} onViewDetails={(d) => setDetailDay(d)} onEdit={() => router.push("/schedule/strip-board/dashboard")} />
         )}
       </div>
 
@@ -291,14 +206,11 @@ export default function ShootingDaysPage() {
             scenes={detailDay.scenes.map((s) => ({ num: s.num, dn: s.dn, ie: s.ie, description: s.desc, pages: s.pages }))}
             crew={crew}
             onClose={() => setDetailDay(null)}
-            onUpdateCallSheet={() => setDetailDay(null)}
+            onUpdateCallSheet={() => { setDetailDay(null); router.push("/schedule/strip-board/dashboard"); }}
           />
         );
       })()}
 
-      {editDay && (
-        <EditShootingDayDialog day={editDay} onClose={() => setEditDay(null)} />
-      )}
     </div>
   );
 }
