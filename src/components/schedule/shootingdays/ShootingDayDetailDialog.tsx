@@ -22,7 +22,10 @@ interface Props {
   date: string;
   status: "Completed" | "In Progress" | "Planned";
   location: string;
-  locationAddress: string;
+  locationAddress?: string;
+  callSheetType?: string;
+  callStart?: string;
+  callEnd?: string;
   scenes: Scene[];
   crew: CrewMember[];
   onClose: () => void;
@@ -63,7 +66,7 @@ const ACK_TABS = ["ALL", "CONFIRMED", "PENDING"] as const;
 type AckTab = typeof ACK_TABS[number];
 
 export default function ShootingDayDetailDialog({
-  dayNumber, date, status, location, locationAddress, scenes, crew, onClose, onUpdateCallSheet,
+  dayNumber, date, status, location, locationAddress, callSheetType, callStart, callEnd, scenes, crew, onClose, onUpdateCallSheet,
 }: Props) {
   const [ackTab, setAckTab] = useState<AckTab>("ALL");
   const st = STATUS_STYLES[status];
@@ -92,10 +95,8 @@ export default function ShootingDayDetailDialog({
               </div>
               <p className="text-sm text-gray-500">
                 <span className="font-semibold text-gray-700">{dateLabel}</span>
-                <span className="mx-2">·</span>
-                Regular Call Sheet
-                <span className="mx-2">·</span>
-                06:00 AM - 06:00 PM
+                {callSheetType && <><span className="mx-2">·</span>{callSheetType}</>}
+                {(callStart || callEnd) && <><span className="mx-2">·</span>{callStart} - {callEnd}</>}
               </p>
             </div>
           </div>
@@ -112,8 +113,8 @@ export default function ShootingDayDetailDialog({
                 </svg>
               </div>
               <div>
-                <p className="text-base font-bold text-gray-900">{location}</p>
-                <p className="text-sm text-gray-400 uppercase tracking-wide mt-0.5">{locationAddress}</p>
+                <p className="text-base font-bold text-gray-900">{location || "Location not set"}</p>
+                {locationAddress && <p className="text-sm text-gray-400 uppercase tracking-wide mt-0.5">{locationAddress}</p>}
               </div>
             </div>
             <div className="flex items-center gap-6 flex-shrink-0">
