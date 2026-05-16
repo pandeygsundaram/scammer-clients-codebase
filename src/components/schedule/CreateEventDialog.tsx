@@ -20,6 +20,7 @@ interface Props {
   timelineName?: string;
   phases?: ApiPhase[];
   onOpenStripboard?: () => void;
+  onSaveAndOpenStripboard?: (event: Omit<ScheduleEvent, "id">) => Promise<void>;
 }
 
 interface CustomSelectProps {
@@ -104,7 +105,7 @@ const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-30
 
 const today = format(new Date(), "yyyy-MM-dd");
 
-export default function CreateEventDialog({ open, onClose, onSave, onDelete, initial, timelineName, phases = [], onOpenStripboard }: Props) {
+export default function CreateEventDialog({ open, onClose, onSave, onDelete, initial, timelineName, phases = [], onOpenStripboard, onSaveAndOpenStripboard }: Props) {
   const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
   const defaultCategory = initial?.category ?? phases[0]?.categories[0]?.name ?? PHASE_CATEGORIES["Development"]?.[0] ?? "";
 
@@ -121,6 +122,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
   const [showMemberDropdown, setShowMemberDropdown] = useState(false);
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [savingToStripboard, setSavingToStripboard] = useState(false);
   const memberRef = useRef<HTMLDivElement | null>(null);
 
   const { data: memberData, isLoading: membersLoading } = useGetTalentsQuery({
@@ -191,11 +193,10 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
 
-  function handleSave() {
-    if (!name.trim()) return;
+  function buildEventPayload() {
     const apiPhase = phases.find((p) => p.name.toLowerCase() === phase.toLowerCase());
     const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === category.toLowerCase());
-    onSave({
+    return {
       name: name.trim(),
       status,
       phase,
@@ -208,7 +209,20 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
       assignedMembers: members,
       notes,
       attachments,
-    });
+    };
+  }
+
+  function handleSave() {
+    if (!name.trim()) return;
+    onSave(buildEventPayload());
+    onClose();
+  }
+
+  async function handleSaveAndOpenStripboard() {
+    if (!name.trim() || !onSaveAndOpenStripboard) return;
+    setSavingToStripboard(true);
+    await onSaveAndOpenStripboard(buildEventPayload());
+    setSavingToStripboard(false);
     onClose();
   }
 
@@ -288,15 +302,16 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
                   Stripboard is specifically for organising your shooting schedule — arrange scenes into shooting days, manage day breaks, and optimise your shoot order.
                 </p>
                 <button
-                  onClick={() => { onClose(); onOpenStripboard?.(); }}
-                  className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-800 bg-green-200 hover:bg-green-300 px-3 py-1.5 rounded-lg transition cursor-pointer"
+                  onClick={onSaveAndOpenStripboard ? handleSaveAndOpenStripboard : () => { onClose(); onOpenStripboard?.(); }}
+                  disabled={savingToStripboard || !name.trim()}
+                  className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-800 bg-green-200 hover:bg-green-300 disabled:opacity-50 px-3 py-1.5 rounded-lg transition cursor-pointer"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <rect x="3.5" y="4" width="17" height="5" rx="2.5" strokeWidth={2.2} />
                     <rect x="3.5" y="10" width="15" height="5" rx="2.5" strokeWidth={2.2} />
                     <rect x="3.5" y="16" width="11" height="4.5" rx="2.25" strokeWidth={2.2} />
                   </svg>
-                  Open Stripboard →
+                  {savingToStripboard ? "Saving…" : "Save & Open Stripboard →"}
                 </button>
               </div>
             </div>

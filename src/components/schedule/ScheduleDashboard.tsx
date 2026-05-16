@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useScheduleStore } from "@/store/useScheduleStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { useStripBoardStore } from "@/store/useStripBoardStore";
 import {
   PHASES, ROW_HEIGHT, HEADER_HEIGHT, VIEW_DAY_WIDTH, VIEW_TOTAL_DAYS,
 } from "./scheduleConstants";
@@ -325,6 +326,16 @@ export default function ScheduleDashboard() {
     }
 
     function onMouseUp() {
+      const r = resizeRef.current;
+      if (r) {
+        // Persist the resized dates to the API using the final store state
+        const { events: latest, updateEventApi: apiUpdate } = useScheduleStore.getState();
+        const finalEvent = latest.find((e) => e.id === r.eventId);
+        if (finalEvent) {
+          const { id, ...rest } = finalEvent;
+          apiUpdate(id, rest);
+        }
+      }
       resizeRef.current = null;
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseup", onMouseUp);
@@ -363,24 +374,25 @@ export default function ScheduleDashboard() {
     function onMouseUp(me: MouseEvent) {
       const d = dragRef.current;
       if (d) {
-        const current = events.find((evt) => evt.id === d.eventId);
+        // Use fresh store state so we get the dates that were updated during drag
+        const fresh = useScheduleStore.getState().events.find((evt) => evt.id === d.eventId);
         const rowEl = document.elementFromPoint(me.clientX, me.clientY)?.closest("[data-row-phase][data-row-category]") as HTMLElement | null;
         const rowPhase = rowEl?.dataset.rowPhase as PhaseKey | undefined;
         const rowCategory = rowEl?.dataset.rowCategory;
         if (rowPhase && rowCategory) {
           updateEvent(d.eventId, { phase: rowPhase, category: rowCategory });
-          if (current) {
+          if (fresh) {
             updateEventApi(d.eventId, {
-              ...current,
+              ...fresh,
               phase: rowPhase,
               category: rowCategory,
             });
           }
         } else {
           updateEvent(d.eventId, { phase: d.originalPhase, category: d.originalCategory });
-          if (current) {
+          if (fresh) {
             updateEventApi(d.eventId, {
-              ...current,
+              ...fresh,
               phase: d.originalPhase,
               category: d.originalCategory,
             });
@@ -472,6 +484,20 @@ export default function ScheduleDashboard() {
 
   function handleSaveNewEvent(ev: Omit<ScheduleEvent, "id">) {
     if (activeTimelineId) saveEvent(ev, activeTimelineId);
+  }
+
+  async function handleSaveAndOpenStripboard(ev: Omit<ScheduleEvent, "id">) {
+    if (!activeTimelineId) return;
+    const eventId = await saveEvent(ev, activeTimelineId);
+    const { stripboardMasters, createStripboard, fetchStripboards } = useStripBoardStore.getState();
+    // Ensure we have up-to-date stripboard list
+    if (stripboardMasters.length === 0 && movieId) await fetchStripboards(movieId);
+    const boards = useStripBoardStore.getState().stripboardMasters;
+    if (boards.length === 0) {
+      // No stripboard yet — create one with this event
+      await createStripboard(eventId, []);
+    }
+    router.push("/schedule/strip-board/dashboard");
   }
 
   function handleSaveEditEvent(ev: Omit<ScheduleEvent, "id">) {
@@ -1054,6 +1080,7 @@ export default function ScheduleDashboard() {
           timelineName={activeTimeline?.name}
           phases={activeTimeline?.phases ?? []}
           onOpenStripboard={() => router.push("/schedule/strip-board")}
+          onSaveAndOpenStripboard={handleSaveAndOpenStripboard}
         />
       )}
 
