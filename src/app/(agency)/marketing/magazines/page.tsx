@@ -275,12 +275,12 @@ export default function WorkspacePage() {
   if (currentStep === "loading" || isLoadingSetup) {
     return (
       <>
-        <AgencyTopBar
+        {/* <AgencyTopBar
           userName={userInfo.name}
           userEmail={userInfo.email}
           userRole={userInfo.role}
           accountType={userInfo.accountType}
-        />
+        /> */}
         <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
@@ -299,12 +299,12 @@ export default function WorkspacePage() {
   if (currentStep === "publication_profile") {
     return (
       <div className={`flex flex-col min-h-screen ${inter.className}`}>
-        <AgencyTopBar
+        {/* <AgencyTopBar
           userName={userInfo.name}
           userEmail={userInfo.email}
           userRole={userInfo.role}
           accountType={userInfo.accountType}
-        />
+        /> */}
         <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-12">
             <motion.div
@@ -390,12 +390,12 @@ export default function WorkspacePage() {
   // ─── Main workspace ───────────────────────────────────────────────────────
   return (
     <>
-      <AgencyTopBar
+      {/* <AgencyTopNavBar
         userName={userInfo.name}
         userEmail={userInfo.email}
         userRole={userInfo.role}
         accountType={userInfo.accountType}
-      />
+      /> */}
 
       <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
