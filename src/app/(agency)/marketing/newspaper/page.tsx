@@ -272,7 +272,7 @@ export default function WorkspacePage() {
   if (isLoadingSetup) {
     return (
       <>
-     <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
+     {/* <AgencyTopNavBar userName={name} userEmail={email} userRole={role} accountType={role} /> */}
         <main
           className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}
         >
@@ -300,7 +300,7 @@ export default function WorkspacePage() {
   if (currentStep === "publication_profile") {
     return (
       <div className={`flex flex-col min-h-screen ${inter.className}`}>
-       <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
+       {/* <AgencyTopNavBar userName={name} userEmail={email} userRole={role} accountType={role} /> */}
 
         <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-12">
@@ -388,7 +388,7 @@ export default function WorkspacePage() {
 
   return (
     <>
-    <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
+    {/* <AgencyTopNavBar userName={name} userEmail={email} userRole={role} accountType={role} /> */}
 
 
       <main
