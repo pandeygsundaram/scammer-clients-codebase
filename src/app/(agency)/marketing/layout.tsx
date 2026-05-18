@@ -120,8 +120,7 @@ export default function MarketLayout({
           transition={{ duration: 0.4, ease: "easeOut" }}
           className={cn(
             "flex-1 w-full",
-            "px-4 sm:px-5 md:px-6 lg:px-8 xl:px-10",
-            "py-4 sm:py-5 md:py-6",
+            
           )}
         >
           {children}
