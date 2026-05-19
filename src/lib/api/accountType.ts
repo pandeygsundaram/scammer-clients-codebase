@@ -64,12 +64,12 @@ export const getWorkspaceRouteForAccountType = (accountTypeName: string): string
   const routeMap: Record<string, string> = {
     'cast & crew talents':            '/marketing',
     'film/ ad/ corporate companies':  '/marketing',
-    'rental vendors':                 '/marketing',
+    'rental vendors':                 '/rental',
     'marketing & publicity platform': '/marketing',
     // Legacy
     'cast & crew': '/marketing',
     'production': '/marketing',
-    'rental your gear easily': '/marketing',
+    'rental your gear easily': '/rental',
     'marketing, publicity & promotion': '/marketing',
     'movie distribution network': '/marketing',
     'content acquisition': '/marketing',
