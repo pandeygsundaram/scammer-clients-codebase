@@ -155,17 +155,27 @@ function getDashboardRouteForRole(role: string): string {
 
   if (normalized === "new_user") return "/onboarding";
 
-  if (
-    normalized.includes("marketing") ||
-    normalized.includes("rental") ||
-    normalized.includes("content acquisition") ||
-    normalized.includes("production") ||
-    normalized.includes("movie network") ||
-    normalized.includes("movie distribution")
-  ) {
-    return "/marketing/settings?initial=true";
-  }
+  // if (
+  //   normalized.includes("marketing") ||
+  //   normalized.includes("rental") ||
+  //   normalized.includes("content acquisition") ||
+  //   normalized.includes("production") ||
+  //   normalized.includes("movie network") ||
+  //   normalized.includes("movie distribution")
+  // ) {
+  //   return "/marketing/settings?initial=true";
+  // }
+  if (normalized.includes("marketing")) {
+  return "/marketing/settings?initial=true";
+}
 
+if (normalized.includes("rental")) {
+  return "/rental";
+}
+
+if (normalized.includes("production")) {
+  return "/production/settings?initial=true";
+}
   if (normalized.includes("cast") || normalized.includes("crew")) {
     return "/cast-crew/settings?initial=true";
   }
