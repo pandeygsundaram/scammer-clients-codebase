@@ -3,20 +3,6 @@
 import { NewsAgency } from '@/features/newspaper/api/newsAgency';
 import { ArrowRight } from 'lucide-react';
 import Image from 'next/image';
-import { Poppins, Inter } from 'next/font/google';
-
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: 'swap',
-});
-
 interface NewsCardProps {
   newspaper: NewsAgency;
   onViewDetails: (newspaper: NewsAgency) => void;
@@ -113,7 +99,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
   if (viewMode === 'list') {
     return (
       <div
-        className={`${poppins.className} group bg-card border border-border/50 rounded-xl overflow-hidden hover:shadow-md transition-all duration-300 flex w-full min-w-0 cursor-pointer`}
+        className="group bg-card border border-border/50 rounded-xl overflow-hidden hover:shadow-md transition-all duration-300 flex w-full min-w-0 cursor-pointer"
         onClick={() => onViewDetails(newspaper)}
       >
         {/* Image Area */}
@@ -183,7 +169,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
                 Starting from
               </span>
              <span className="text-xl font-bold text-foreground leading-none block">
-  <span className={inter.className}>₹</span>
+  <span>₹</span>
   {startingPrice.toLocaleString("en-IN")}
 </span>
               <span className="text-[10px] text-muted-foreground font-normal block mt-1">
@@ -209,7 +195,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
   // GRID VIEW
   return (
     <div
-      className={`${poppins.className} group bg-card border border-border/50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full w-full min-w-0 cursor-pointer`}
+      className="group bg-card border border-border/50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full w-full min-w-0 cursor-pointer"
       onClick={() => onViewDetails(newspaper)}
     >
       {/* Image Area */}
@@ -227,7 +213,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
       {/* Card Body */}
      <div className="pt-4 pb-4 pl-4 pr-0 flex flex-col flex-1 min-w-0 gap-3">
         {/* Title Section */}
-        <div className="">
+        <div>
           <h3 className="font-semibold text-base leading-tight text-foreground mb-0.5 line-clamp-1" style={{ fontWeight: 600 }}>
             {newspaper.name}
           </h3>
@@ -282,7 +268,7 @@ export function NewsCard({ newspaper, onViewDetails, viewMode = 'grid' }: NewsCa
               Starting from
             </span>
            <span className="text-lg font-semibold text-foreground leading-none">
-  <span className={inter.className}>₹</span>
+  <span>₹</span>
   {startingPrice.toLocaleString("en-IN")}
 </span>
             <span className="text-[10px] text-muted-foreground font-normal">

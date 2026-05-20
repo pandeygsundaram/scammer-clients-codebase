@@ -7,18 +7,11 @@ import { X, Check, ChevronRight, Save, ChevronDown, Loader2, Upload, Trash2, Plu
 import { cn } from '@/lib/utils';
 import { hoardingAPI, HoardingFieldOption } from '@/lib/api/hoarding';
 import { toast } from 'react-hot-toast';
-import {Poppins} from 'next/font/google';
-
 interface CreateBillboardDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   editBillboardId?: string | null;
 }
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['300','400','500','600','700'],
-});
-
 const STEPS = [
   { id: 1, title: 'Basic', subtitle: 'Information' },
   { id: 2, title: 'Specifications', subtitle: '& Media' },
@@ -1727,7 +1720,6 @@ case 4:
   exit={{ x: '100%' }}
   transition={{ type: 'spring', damping: 30, stiffness: 300 }}
   className={cn(
-    poppins.className,
     "fixed right-0 top-0 bottom-0 w-full max-w-[95vw] sm:max-w-[90vw] md:max-w-3xl lg:max-w-4xl xl:max-w-5xl bg-white border-l border-slate-200 shadow-2xl z-50 flex flex-col"
   )}
 >

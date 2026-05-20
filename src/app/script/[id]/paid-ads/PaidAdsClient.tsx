@@ -6,7 +6,6 @@
 
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Poppins } from 'next/font/google';
 import { ShoppingCart } from 'lucide-react';
 import { Sidebar } from '@/components/layout/SideBar';
 import { TopBar } from '@/components/layout/TopBar';
@@ -18,12 +17,6 @@ import { CompareModal } from '@/components/paid-ads/CompareModal';
 import { CartDrawer } from '@/components/paid-ads/CartDrawer';
 import { mockAdPackages } from '@/types/mockAds';
 import { AdPackage, CartItem, FilterState } from '@/types/ads';
-
-const poppins = Poppins({
-  weight: ['300', '400', '500', '600', '700'],
-  subsets: ['latin'],
-  display: 'swap',
-});
 
 interface PaidAdsClientProps {
   movieId: string;
@@ -104,7 +97,7 @@ function PaidAdsContent({ movieId, movieName, userName, userEmail }: PaidAdsClie
   };
 
   return (
-    <div className={`${poppins.className} min-h-screen bg-background`}>
+    <div className="min-h-screen bg-background">
       {/* Sidebar — same props shape as Newspaper page */}
       <Sidebar
         movieId={movieId}

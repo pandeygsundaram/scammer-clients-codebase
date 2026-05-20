@@ -2,15 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Inter } from "next/font/google";
 import { Plus, Tag, Ruler } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 
-const inter = Inter({ 
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-inter",
-});
 type MediaType = "newsagency" | "magazine";
 
 interface AdFormatListProps {
@@ -111,7 +105,7 @@ const filtered = data.filter(
 
   if (loading) {
     return (
-      <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full ${inter.className}`}>
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full">
         {/* Header */}
         <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
           <h3 className="text-base font-semibold text-slate-800">
@@ -137,7 +131,7 @@ const filtered = data.filter(
 
   if (formats.length === 0) {
     return (
-      <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full ${inter.className}`}>
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full">
         {/* Header */}
         <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
           <h3 className="text-base font-semibold text-slate-800">
@@ -168,7 +162,7 @@ const filtered = data.filter(
   }
 
   return (
-    <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full ${inter.className}`}>
+    <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full">
       {/* ── Header ───────────────────────────── */}
       <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
         <h3 className="text-base font-semibold text-slate-800">
@@ -316,7 +310,7 @@ const filtered = data.filter(
   <div className="flex items-center justify-between">
     {/* Price big, but not too big (match card scale) */}
     <div className="text-[14px] font-semibold text-slate-900 ml-11">
-      <span className={inter.className}>₹</span>
+      <span>₹</span>
       {Math.round(priceDisplay).toLocaleString("en-IN")}
     </div>
     {/* Time optional (kept small to match original card) */}

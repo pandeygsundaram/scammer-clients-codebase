@@ -38,7 +38,6 @@ export const JobViewOptionsBar: React.FC<JobViewOptionsBarProps> = ({
       {/* LEFT: Tabs */}
       <div
         className="flex items-center gap-6 overflow-x-auto"
-        style={{ fontFamily: "Inter, sans-serif" }}
       >
         <button
           onClick={onRecommendedClick}
