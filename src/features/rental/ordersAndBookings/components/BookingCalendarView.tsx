@@ -1,3 +1,5 @@
+"use client";
+
 import { useMemo, useState } from "react";
 import { OrderBooking } from "../types";
 import { Card, CardContent } from "@/components/ui/card";
