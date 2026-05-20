@@ -34,7 +34,7 @@ export function BundleOption({
           </span>
         </div>
         <span className="text-lg font-bold text-zinc-900 whitespace-nowrap">
-          ₹{price.toLocaleString()}
+          ₹{price?.toLocaleString()}
         </span>
       </div>
     </div>
