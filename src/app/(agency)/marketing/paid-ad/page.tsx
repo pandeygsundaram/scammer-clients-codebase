@@ -3,7 +3,6 @@
 
 import { useState, useEffect, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Inter } from "next/font/google";
 import {
   PlaySquare, Package, DollarSign, Gift, Settings,
   ShoppingBag, Loader2, AlertCircle, CheckCircle2,
@@ -17,11 +16,6 @@ import { ProfileSettings } from "@/components/workspace/paid-ads/ProfileSettings
 import { paidAdsProfileAPI, PaidAdsProfile } from "@/lib/api/PaidAds/paidAdsProfile";
 import { getUserInfo } from "@/lib/utils/getUserInfo";
 import toast from "react-hot-toast";
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type MainTabType   = "List of Ads" | "Profile Setting";
@@ -398,7 +392,7 @@ export default function AdManagementPage() {
           userRole={userInfo.role}
           accountType={userInfo.accountType}
         />
-        <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
+        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-[#4880FF] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -422,7 +416,7 @@ export default function AdManagementPage() {
           userRole={userInfo.role}
           accountType={userInfo.accountType}
         />
-        <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
+        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto">
             <PaidAdsSetupWizard
               onComplete={(newProfile) => {
@@ -445,7 +439,7 @@ export default function AdManagementPage() {
         userRole={userInfo.role}
         accountType={userInfo.accountType}
       />
-      <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
+      <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
           <PaidAdsWorkspace profile={profile!} />
         </div>

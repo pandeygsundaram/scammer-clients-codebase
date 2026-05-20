@@ -163,12 +163,12 @@ export const BookingDialog = ({
                 </div>
               </div>
 
-              <div className="border border-zinc-200 rounded-xl px-3 pt-3 pb-0.5 bg-zinc-50/30 font-['Inter']">
+              <div className="border border-zinc-200 rounded-xl px-3 pt-3 pb-0.5 bg-zinc-50/30">
                 <CrewSelection />
               </div>
 
               {billingMode === "hourly" && dateRange?.from ? (
-                <div className="flex-1 flex flex-col pt-1 font-['Inter']">
+                <div className="flex-1 flex flex-col pt-1">
                   <div className="flex justify-between items-end mb-4 mt-6">
                     <div>
                       <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1 block">
@@ -640,7 +640,6 @@ export const BookingDialog = ({
               {bookingStep === "otp" && (
                 <div
                   className="flex-1 flex flex-col items-center justify-center text-center border border-zinc-200 rounded-2xl shadow-md p-6 bg-white"
-                  style={{ fontFamily: "'Inter', sans-serif" }}
                 >
                   {/* Shield Icon */}
                   <div className="h-16 w-16 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-6">

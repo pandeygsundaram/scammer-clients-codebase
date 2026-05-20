@@ -19,13 +19,11 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       <div>
         <h2
           className="text-2xl font-bold text-zinc-900 tracking-tight mb-0.5"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           My Workspace
         </h2>
         <p
           className="text-[14px] text-zinc-500 font-medium"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           Access all your film projects, scripts, and breakdowns
         </p>
@@ -37,13 +35,11 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             placeholder="Search workspace..."
             onChange={(e) => onSearchChange?.(e.target.value)}
             className="pl-9 w-64 border-zinc-200 rounded-md bg-white text-[13px] h-10 shadow-sm focus-visible:ring-1 focus-visible:ring-zinc-900 transition-all placeholder:text-zinc-400"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           />
         </div>
         <Button
           onClick={onNewProjectClick}
           className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-md px-4 h-10 shadow-md transition-all"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           <Plus className="w-4 h-4 mr-2" />
           <span className="font-semibold text-[13px]">New Project</span>

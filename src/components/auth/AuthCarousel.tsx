@@ -135,7 +135,6 @@ export const AuthCarousel = ({
         {/* Bottom Content Area */}
         <div
           className="absolute bottom-0 left-0 right-6 p-8 pb-10 z-20"
-          style={{ fontFamily: "Inter, sans-serif" }}
         >
           {/* Main Heading & Intro */}
           <div
