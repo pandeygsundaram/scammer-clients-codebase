@@ -3,11 +3,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function ProductionCardSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div className="space-y-4 w-full font-['Inter']">
+    <div className="space-y-4 w-full">
       {Array.from({ length: count }).map((_, i) => (
         <Card
           key={i}
-          className="relative flex  flex-row items-stretch rounded-xl shadow-sm bg-white overflow-hidden"
+          className="relative flex flex-row items-stretch rounded-xl shadow-sm bg-white overflow-hidden"
         >
           {/* Poster Skeleton */}
           <div className="w-44 shrink-0 rounded-lg overflow-hidden relative">

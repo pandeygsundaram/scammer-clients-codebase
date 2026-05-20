@@ -85,7 +85,7 @@
 ========================= */
 :root {
   /* Figma Design System Colors */
-  --font-family: 'Poppins', sans-serif;
+  --font-family: var(--font-inter), sans-serif;
   --font-size: 16px;
   --radius: 0.625rem;
   

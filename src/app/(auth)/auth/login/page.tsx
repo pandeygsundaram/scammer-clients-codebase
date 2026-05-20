@@ -379,7 +379,6 @@ function LoginPageContent() {
             <div
               className="relative bg-white rounded-3xl border border-zinc-200/60 shadow-[0_2px_20px_rgba(0,0,0,0.03),0_8px_40px_rgba(0,0,0,0.04)] p-8 overflow-hidden"
               style={{
-                fontFamily: "Inter, sans-serif",
                 animation:
                   "ca-fade-in-up 0.5s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both",
               }}
@@ -613,7 +612,6 @@ function LoginPageContent() {
             <div
               className="mt-6 flex flex-col items-center gap-3"
               style={{
-                fontFamily: "Inter, sans-serif",
                 animation:
                   "ca-fade-in-up 0.5s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
               }}

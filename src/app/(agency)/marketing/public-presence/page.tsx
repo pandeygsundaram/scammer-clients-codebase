@@ -27,12 +27,8 @@ import { Service, TabType, ViewMode } from "./types/service";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { Inter } from "next/font/google";
-
 type SetupStep   = "profile_setup" | "complete";
 type MainTabType = "List of Ads" | "Profile Setting";
-
-const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
 
 // Map API list item → frontend Service shape
 function mapAPIToService(item: SEOServiceListItem, categories: SEOCategory[]): Service {
@@ -225,7 +221,7 @@ export default function ServicesPage() {
     return (
       <>
         <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
+        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-[#4880FF] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -240,7 +236,7 @@ export default function ServicesPage() {
   // ── Profile setup state ────────────────────────────────────────────────
   if (currentStep === "profile_setup") {
     return (
-      <div className={`flex flex-col min-h-screen ${inter.className}`}>
+      <div className="flex flex-col min-h-screen">
         <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
         <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-12">
@@ -292,7 +288,7 @@ export default function ServicesPage() {
 
   // ── Main workspace ─────────────────────────────────────────────────────
   return (
-    <div className={`flex flex-col min-h-screen ${inter.className}`}>
+    <div className="flex flex-col min-h-screen">
       <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
 
       <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">

@@ -20,14 +20,6 @@
     Search, MapPin, Languages, LayoutPanelTop, Loader2
   } from 'lucide-react';
 
-  import { Poppins } from 'next/font/google';
-
-  const poppins = Poppins({
-    weight: ['300', '400', '500', '600', '700'],
-    subsets: ['latin'],
-    display: 'swap',
-  });
-
   // ─────────────────────────────────────────────
   //  CONSTANTS
   // ─────────────────────────────────────────────
@@ -353,7 +345,7 @@
 
     /* ═══════════════════════ RENDER ═══════════════════════ */
     return (
-      <div className={`${poppins.className} min-h-screen bg-background`}>
+      <div className="min-h-screen bg-background">
         <Sidebar movieId={movieId} submenuOpen={submenuOpen} setSubmenuOpen={setSubmenuOpen} />
         <TopBar
           sidebarExpanded={sidebarExpanded} onCloseSubmenu={() => setSubmenuOpen(false)} onToggleSubmenu={() => setSubmenuOpen(p => !p)}
