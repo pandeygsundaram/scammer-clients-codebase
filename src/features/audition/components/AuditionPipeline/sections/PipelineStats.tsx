@@ -24,7 +24,7 @@ export function PipelineStats({ stats, toggleColumnCollapse }: PipelineStatsProp
             key={opt.value}
             onClick={() => toggleColumnCollapse(opt.value)}
             className={cn(
-              "min-w-[140px] border-t-[3px] shadow-sm hover:shadow-md transition-all cursor-pointer bg-white hover:-translate-y-1 duration-300 group font-['Poppins']",
+              "min-w-[140px] border-t-[3px] shadow-sm hover:shadow-md transition-all cursor-pointer bg-white hover:-translate-y-1 duration-300 group",
               STAGE_ACCENTS[opt.label] || "border-slate-300",
             )}
           >

@@ -2,16 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Inter } from "next/font/google";
 import { Plus, X, Upload, Info, Save, Trash2 } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import toast from "react-hot-toast";
 
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
 
 interface Category {
   id: string;
@@ -351,7 +345,7 @@ format_type: "standard" as const,
   const priceNum = parseFloat(customPrice) || 0;
 
   return (
-    <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden ${inter.className}`}>
+    <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
 
       {/* ── Header — exact Figma ────────────────────────────────────────────── */}
       <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF] flex items-center justify-between">

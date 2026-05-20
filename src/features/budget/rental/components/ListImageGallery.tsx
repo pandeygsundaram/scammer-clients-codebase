@@ -69,11 +69,11 @@ export function ListImageGallery({ item }: { item: any }) {
 
       {/* Badges */}
       {item.featured && (
-        <div className="absolute top-3 left-3 bg-black/90 text-white px-2 py-1 rounded-[4px] text-[10px] uppercase font-bold tracking-wider shadow-sm font-poppins md:hidden z-10">
+        <div className="absolute top-3 left-3 bg-black/90 text-white px-2 py-1 rounded-[4px] text-[10px] uppercase font-bold tracking-wider shadow-sm md:hidden z-10">
           Featured
         </div>
       )}
-      <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-zinc-900 px-2 py-1 rounded-[4px] text-[10px] uppercase font-bold tracking-widest shadow-sm font-poppins md:hidden z-10">
+      <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-zinc-900 px-2 py-1 rounded-[4px] text-[10px] uppercase font-bold tracking-widest shadow-sm md:hidden z-10">
         {item.subType}
       </div>
     </div>

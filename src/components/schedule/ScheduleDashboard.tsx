@@ -523,7 +523,7 @@ export default function ScheduleDashboard() {
 
   if (!mounted) {
     return (
-      <div className="flex h-full flex-col bg-[#F8FAFC] font-['Inter'] text-[#111827]">
+      <div className="flex h-full flex-col bg-[#F8FAFC] text-[#111827]">
         <div className="flex flex-shrink-0 items-center justify-between gap-4 border-b border-[#E5E7EB] bg-[#FFFFFF] px-4 py-3 shadow-[0_1px_0_rgba(17,24,39,0.03)]">
           <div className="h-6 w-56 animate-pulse rounded-md bg-[#EEF2FF]" />
           <div className="h-6 w-64 animate-pulse rounded-md bg-[#F3F4F6]" />

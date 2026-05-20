@@ -109,8 +109,8 @@ export function TVCard({ station, onViewDetails }: TVCardProps) {
         </div>
 
         <div className="absolute bottom-2 right-2 px-2.5 py-1 bg-white/95 backdrop-blur-sm rounded-lg" suppressHydrationWarning>
-          <div className="text-xs font-bold text-gray-900 font-['Poppins']">₹{station.price.toLocaleString('en-IN')}</div>
-          <div className="text-[10px] text-gray-600 font-['Poppins']">{station.priceLabel}</div>
+          <div className="text-xs font-bold text-gray-900">₹{station.price.toLocaleString('en-IN')}</div>
+          <div className="text-[10px] text-gray-600">{station.priceLabel}</div>
         </div>
       </div>
 

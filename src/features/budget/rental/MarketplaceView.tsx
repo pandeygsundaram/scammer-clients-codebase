@@ -1582,18 +1582,18 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                               <div className="flex flex-col flex-1 pt-2 pb-2 pl-5 pr-3 min-w-0">
                                 <div className="hidden md:flex items-center justify-between gap-2 mb-1">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-semibold uppercase tracking-widest text-zinc-900 font-poppins bg-zinc-100 px-1.5 py-[1px] rounded-[4px] text-[10px]">
+                                    <span className="font-semibold uppercase tracking-widest text-zinc-900 bg-zinc-100 px-1.5 py-[1px] rounded-[4px] text-[10px]">
                                       {item.subType}
                                     </span>
                                   </div>
                                   {item.featured && (
-                                    <span className="font-semibold uppercase tracking-widest text-zinc-700 font-poppins bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-[4px] text-[10px] shadow-sm">
+                                    <span className="font-semibold uppercase tracking-widest text-zinc-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-[4px] text-[10px] shadow-sm">
                                       Promoted
                                     </span>
                                   )}
                                 </div>
 
-                                <h3 className="font-semibold text-zinc-900 leading-tight font-poppins truncate group-hover:text-black mb-1 text-[20px]">
+                                <h3 className="font-semibold text-zinc-900 leading-tight truncate group-hover:text-black mb-1 text-[20px]">
                                   {item.title}
                                 </h3>
 
@@ -1671,21 +1671,21 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                               {/* Right: Action & Price */}
                               <div className="w-full md:w-[210px] shrink-0 border-t md:border-t-0 md:border-l border-zinc-100 p-4 md:p-5 flex flex-row md:flex-col justify-between md:justify-center items-center md:items-stretch gap-0 md:gap-6">
                                 <div className="flex flex-col items-start w-full pl-4">
-                                  <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-bold font-poppins mb-1">
+                                  <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-bold mb-1">
                                     Starting from
                                   </span>
                                   <div className="flex items-baseline gap-1 md:gap-1.5">
-                                    <span className="font-bold text-xl md:text-2xl text-zinc-900 font-poppins leading-none">
+                                    <span className="font-bold text-xl md:text-2xl text-zinc-900 leading-none">
                                       {item.price}
                                     </span>
-                                    <span className="text-xs text-zinc-500 font-medium font-poppins">
+                                    <span className="text-xs text-zinc-500 font-medium">
                                       {item.unit}
                                     </span>
                                   </div>
                                 </div>
 
                                 <div className="hidden md:flex w-full pl-4">
-                                  <button className="group flex items-center gap-1.5 font-poppins font-semibold text-sm text-blue-600 bg-transparent border-none p-0 cursor-pointer">
+                                  <button className="group flex items-center gap-1.5 font-semibold text-sm text-blue-600 bg-transparent border-none p-0 cursor-pointer">
                                     <span className="border-b border-transparent group-hover:border-blue-600 transition-colors duration-200">
                                       View Details
                                     </span>{" "}
@@ -1694,7 +1694,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                                 </div>
 
                                 {/* Mobile Only button */}
-                                <div className="flex md:hidden items-center gap-2 text-sm font-semibold text-zinc-900 font-poppins">
+                                <div className="flex md:hidden items-center gap-2 text-sm font-semibold text-zinc-900">
                                   <span>View</span>
                                   <ArrowRight className="w-4 h-4" />
                                 </div>
@@ -1725,7 +1725,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                               <div className="flex flex-col flex-1 p-3">
                                 {/* Eyebrow Data (Category & Featured) */}
                                 <div className="flex justify-between items-center gap-2 mb-1">
-                                  <span className="px-2 py-0.5 bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-[4px] font-semibold uppercase tracking-widest font-poppins inline-flex items-center text-[8px]">
+                                  <span className="px-2 py-0.5 bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-[4px] font-semibold uppercase tracking-widest inline-flex items-center text-[8px]">
                                     {item.subType === "Recording"
                                       ? "Audio"
                                       : item.subType}
@@ -1738,7 +1738,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                                 </div>
 
                                 {/* Title */}
-                                <h3 className="font-semibold text-lg text-zinc-900 leading-snug mb-1 font-poppins line-clamp-1 group-hover:text-black">
+                                <h3 className="font-semibold text-lg text-zinc-900 leading-snug mb-1 line-clamp-1 group-hover:text-black">
                                   {item.title}
                                 </h3>
 
@@ -1825,7 +1825,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                                 {/* Footer Action */}
                                 <div className="flex items-center justify-between pt-2 border-t border-zinc-100 mt-1">
                                   <div className="flex items-baseline gap-1">
-                                    <span className="font-bold text-lg text-zinc-900 font-poppins">
+                                    <span className="font-bold text-lg text-zinc-900">
                                       {item.price}
                                     </span>
                                     <span className="text-xs text-zinc-500 font-medium">
@@ -1883,7 +1883,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                     <div className="flex flex-col flex-1 p-3">
                       {/* Eyebrow Data (Category & Featured) */}
                       <div className="flex justify-between items-center gap-2 mb-1">
-                        <span className="px-2 py-0.5 bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-[4px] font-semibold uppercase tracking-widest font-poppins inline-flex items-center text-[8px]">
+                        <span className="px-2 py-0.5 bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-[4px] font-semibold uppercase tracking-widest inline-flex items-center text-[8px]">
                           {item.subType === "Recording"
                             ? "Audio"
                             : item.subType}
@@ -1896,7 +1896,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                       </div>
 
                       {/* Title */}
-                      <h3 className="font-semibold text-lg text-zinc-900 leading-snug mb-1 font-poppins line-clamp-1 group-hover:text-black">
+                      <h3 className="font-semibold text-lg text-zinc-900 leading-snug mb-1 line-clamp-1 group-hover:text-black">
                         {item.title}
                       </h3>
 
@@ -1973,7 +1973,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                       {/* Footer Action */}
                       <div className="flex items-center justify-between pt-2 border-t border-zinc-100 mt-1">
                         <div className="flex items-baseline gap-1">
-                          <span className="font-bold text-lg text-zinc-900 font-poppins">
+                          <span className="font-bold text-lg text-zinc-900">
                             {item.price}
                           </span>
                           <span className="text-xs text-zinc-500 font-medium">

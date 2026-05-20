@@ -192,7 +192,6 @@ export function DetailsSidebar({ package: pkg, onClose, onAddToCart }: DetailsSi
         exit={{ x: '100%' }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         className="fixed inset-y-0 right-0 w-[900px] bg-white shadow-2xl z-50 overflow-hidden flex flex-col"
-        style={{ fontFamily: '"Poppins", sans-serif' }}
       >
         {/* ── Header ── */}
         <div className="flex items-center justify-between p-4 border-b bg-white flex-shrink-0">

@@ -4,7 +4,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Inter } from "next/font/google";
 import { Save, X, Loader2, Upload, Trash2 } from "lucide-react";
 import {
   seoAgencyProfileAPI,
@@ -12,12 +11,6 @@ import {
   SEOTags,
 } from "@/lib/api/SEOProfiles/seoAgencyProfile";
 import toast from "react-hot-toast";
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-inter",
-});
 
 // ── Exported data shape (consumed by page.tsx header card) ────────────────────
 
@@ -215,7 +208,7 @@ export function SEOProfileDetails({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden shadow-sm ${inter.className}`}
+      className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden shadow-sm"
     >
       {/* ── Form Header (identical structure to PublicationDetails) ── */}
       <div className="bg-gradient-to-r from-slate-50 to-white dark:from-gray-800 dark:to-gray-900 px-8 py-6 border-b border-slate-200 dark:border-gray-800">

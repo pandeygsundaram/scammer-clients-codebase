@@ -252,7 +252,6 @@ export const InterestCard = ({
             <div>
               <h3
                 className="font-bold text-zinc-900 text-xl mb-1 leading-tight"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 {interest.production}
               </h3>

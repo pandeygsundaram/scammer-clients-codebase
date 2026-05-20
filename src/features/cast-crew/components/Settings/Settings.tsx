@@ -14,10 +14,6 @@ import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
 import apiClient from "@/lib/api-client";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { useQuery } from "@tanstack/react-query";
-import { Inter } from "next/font/google";
-
-const inter = Inter({ subsets: ["latin"] });
-
 export function Settings() {
   const [activeTab, setActiveTab] = useState("profile");
   const { profile, setProfile } = useCastCrewStore();
@@ -66,7 +62,7 @@ export function Settings() {
   });
 
   return (
-    <div className={`space-y-6 ${inter.className} w-full py-2 bg-zinc-50/50 min-h-screen`}>
+    <div className="space-y-6 w-full py-2 bg-zinc-50/50 min-h-screen">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white border border-zinc-200 shadow-sm rounded-2xl p-4 sm:p-6 lg:p-8">
         <div>
