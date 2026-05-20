@@ -45,7 +45,7 @@ export const JobFilterBar: React.FC<JobFilterBarProps> = ({
 }) => {
   return (
     <Card className="border border-zinc-200 rounded-xl mt-3 shadow-sm bg-white">
-      <div className="p-6" style={{ fontFamily: "Inter, sans-serif" }}>
+      <div className="p-6">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
           <div className="flex items-center gap-4 shrink-0">
             <h3 className="font-bold text-zinc-900 text-lg">{title}</h3>

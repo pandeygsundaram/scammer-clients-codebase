@@ -7,7 +7,7 @@ import type { LocationItem } from "@/lib/api/PublicationProfiles/agencyProfile";
 import type { WorkspaceMediaType } from "./workspaceTypes";
 
 type Props = {
-  className: string;
+  className?: string;
   showForm: boolean;
   setShowForm: (value: boolean) => void;
   publicationData: PublicationDetailsData;
@@ -20,7 +20,7 @@ type Props = {
 };
 
 export function PublicationSetupScreen({
-  className,
+  className = "",
   showForm,
   setShowForm,
   publicationData,

@@ -30,14 +30,7 @@
   import { cn } from '@/lib/utils';
   import { SvgIcon } from '@/components/SvgIcon';
   import { sidebarIcons } from '@/lib/sidebarIcons';
-  import { Poppins } from 'next/font/google';
 import Image from 'next/image';
-
-  const poppins = Poppins({
-    weight: ['400', '500', '600', '700', '800'],
-    subsets: ['latin'],
-    display: 'swap',
-  });
 
   interface SidebarProps {
     movieId?: string;
@@ -206,7 +199,7 @@ import Image from 'next/image';
     return (
       <>
         {/* Main Sidebar - Matching Original Width: 220px */}
-        <div className={`${poppins.className} fixed left-0 top-0 bottom-0 w-[220px] bg-white dark:bg-[#1A1A2E] border-r border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.08)] flex flex-col z-30`}>
+        <div className="fixed left-0 top-0 bottom-0 w-[220px] bg-white dark:bg-[#1A1A2E] border-r border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.08)] flex flex-col z-30">
           {/* Logo - Height: ~54px */}
           <div className="h-[54px] flex items-center justify-center px-5">
             <div className="flex items-center gap-2.5">
@@ -371,7 +364,7 @@ import Image from 'next/image';
         <AnimatePresence mode="sync">
           {departmentOpen && (
             <motion.div
-              className={`${poppins.className} fixed left-[220px] top-0 bottom-0 w-[240px] bg-white dark:bg-[#1A1A2E] border-r border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] z-25 shadow-lg overflow-hidden`}
+              className="fixed left-[220px] top-0 bottom-0 w-[240px] bg-white dark:bg-[#1A1A2E] border-r border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] z-25 shadow-lg overflow-hidden"
               initial={{ x: -240, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -240, opacity: 0 }}

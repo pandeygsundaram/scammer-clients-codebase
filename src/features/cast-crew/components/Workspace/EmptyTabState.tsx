@@ -32,20 +32,17 @@ export const EmptyTabState: React.FC<EmptyTabStateProps> = ({
         </div>
         <h3
           className="text-[16px] font-bold text-zinc-900 mb-1"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           {title}
         </h3>
         <p
           className="text-zinc-500 text-[13px] mb-5 text-center max-w-xs leading-relaxed"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           {description}
         </p>
         <Button
           onClick={onButtonClick}
           className="bg-zinc-900 text-white hover:bg-zinc-800 rounded-md px-5 h-9 text-[12px] font-semibold"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           {buttonText}
         </Button>
@@ -63,20 +60,17 @@ export const EmptyTabState: React.FC<EmptyTabStateProps> = ({
       </div>
       <h3
         className="text-[18px] font-bold text-zinc-900 mb-2"
-        style={{ fontFamily: "Poppins, sans-serif" }}
       >
         {title}
       </h3>
       <p
         className="text-zinc-500 text-[14px] mb-8 text-center max-w-sm leading-snug"
-        style={{ fontFamily: "Poppins, sans-serif" }}
       >
         {description}
       </p>
       <Button
         onClick={onButtonClick}
         className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-md px-6 h-11 shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5"
-        style={{ fontFamily: "Poppins, sans-serif" }}
       >
         {showPlusIcon && (
           <svg

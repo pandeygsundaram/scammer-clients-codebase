@@ -18,14 +18,6 @@ import { cn } from '@/lib/utils';
 import { AlertCircle, Grid3x3, List, X, ChevronDown, LayoutGrid } from 'lucide-react';
 import { getAuthToken } from '@/lib/api/config';
 import { useSettingsGuard } from '@/hooks/useSettingsGuard';
-import { Poppins } from 'next/font/google';
-
-const poppins = Poppins({
-  weight: ['300', '400', '500', '600', '700'],
-  subsets: ['latin'],
-  display: 'swap',
-});
-
 interface NewspaperPageClientProps {
   movieId?: string;
   movieName?: string;
@@ -327,7 +319,7 @@ const handleCloseSubmenu = () => {
   // ── gate loader: while useSettingsGuard is checking / redirecting ──
   if (!settingsReady) {
     return (
-      <div className={`${poppins.className} min-h-screen bg-background flex items-center justify-center`}>
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="w-10 h-10 border-[3px] border-[#4880FF] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-[13px] text-[#717182] font-medium">Checking your profile…</p>
@@ -337,7 +329,7 @@ const handleCloseSubmenu = () => {
   }
 
   return (
-    <div className={`${poppins.className} min-h-screen bg-background`}>
+    <div className="min-h-screen bg-background">
       <Sidebar movieId={movieId} 
   submenuOpen={submenuOpen}
   setSubmenuOpen={setSubmenuOpen} />

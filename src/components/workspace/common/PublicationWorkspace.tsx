@@ -1,7 +1,5 @@
 "use client";
 
-import { Inter } from "next/font/google";
-
 import { PublicationHeaderCard } from "./PublicationHeaderCard";
 import { PublicationSetupScreen } from "./PublicationSetupScreen";
 import { usePublicationWorkspace } from "./usePublicationWorkspace";
@@ -10,11 +8,6 @@ import { WorkspacePanels } from "./WorkspacePanels";
 import { WorkspaceTabs } from "./WorkspaceTabs";
 
 import type { WorkspacePageConfig } from "./workspaceTypes";
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
 
 type Props = {
   config: WorkspacePageConfig;
@@ -64,7 +57,7 @@ export function PublicationWorkspace({
   // =========================
 
   if (workspace.isLoadingSetup) {
-    return <WorkspaceLoading className={inter.className} />;
+    return <WorkspaceLoading />;
   }
 
   // =========================
@@ -74,7 +67,6 @@ export function PublicationWorkspace({
   if (workspace.currentStep === "publication_profile") {
     return (
       <PublicationSetupScreen
-        className={inter.className}
         showForm={showForm}
         setShowForm={setShowForm}
         publicationData={workspace.publicationData}
@@ -94,7 +86,7 @@ export function PublicationWorkspace({
 
   return (
     <main
-      className={`flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 ${inter.className}`}
+      className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950"
     >
       <div className="p-4 md:p-6 max-w-7xl mx-auto">
         <PublicationHeaderCard

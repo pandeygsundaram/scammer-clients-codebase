@@ -209,8 +209,8 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
               <p className="text-xs font-semibold text-gray-900">⭐ {station.rating}</p>
             </div>
             <div className="px-3 py-2 bg-gray-50 rounded text-center">
-              <p className="text-[10px] text-gray-500 mb-0.5 font-['Poppins']">Base rate</p>
-              <p className="text-xs font-semibold text-gray-900 font-['Poppins']" suppressHydrationWarning>₹{station.price.toLocaleString('en-IN')}</p>
+              <p className="text-[10px] text-gray-500 mb-0.5">Base rate</p>
+              <p className="text-xs font-semibold text-gray-900" suppressHydrationWarning>₹{station.price.toLocaleString('en-IN')}</p>
             </div>
           </div>
         </div>
@@ -272,10 +272,10 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
                       )}
                       <div className="pr-7">
                         <div className="flex items-baseline justify-between mb-1">
-                          <span className="text-sm font-medium text-gray-900 font-['Poppins']">{format.name}</span>
-                          <span className="text-xs text-gray-600 font-['Poppins']" suppressHydrationWarning>₹{format.price.toLocaleString('en-IN')}</span>
+                          <span className="text-sm font-medium text-gray-900">{format.name}</span>
+                          <span className="text-xs text-gray-600" suppressHydrationWarning>₹{format.price.toLocaleString('en-IN')}</span>
                         </div>
-                        <p className="text-xs text-gray-600 leading-snug line-clamp-2 font-['Poppins']">
+                        <p className="text-xs text-gray-600 leading-snug line-clamp-2">
                           {format.description}
                         </p>
                       </div>
@@ -495,8 +495,8 @@ export function DetailsDrawer({ open, onClose, station }: DetailsDrawerProps) {
                               )}
                             </div>
                             <div className="text-right ml-4">
-                              <p className="text-base font-bold text-gray-900 font-['Poppins']" suppressHydrationWarning>₹{Math.round(adjustedPrice).toLocaleString('en-IN')}</p>
-                              <p className="text-xs text-gray-500 font-['Poppins']">per slot</p>
+                              <p className="text-base font-bold text-gray-900" suppressHydrationWarning>₹{Math.round(adjustedPrice).toLocaleString('en-IN')}</p>
+                              <p className="text-xs text-gray-500">per slot</p>
                             </div>
                           </div>
                         </button>

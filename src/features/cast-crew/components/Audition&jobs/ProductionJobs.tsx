@@ -27,7 +27,7 @@ export default function ProductionJobs({
   };
 
   return (
-    <div className="space-y-4 font-['Inter']">
+    <div className="space-y-4">
       {filteredProductions &&
         filteredProductions.map((production) => (
           <React.Fragment key={production.id}>
