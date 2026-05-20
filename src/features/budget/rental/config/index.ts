@@ -140,7 +140,11 @@ export const diTeam = [
   },
 ];
 
-export const getDetails = (type: string, subType: string) => {
+export const getDetails = (
+  type: string,
+  subType: string,
+  productDetails: any,
+) => {
   const base = {
     intro:
       "Verified resource for professional film production. Maintained to industry standards with 24/7 support availability.",

@@ -22,11 +22,12 @@ import { ImageWithFallback } from "./ImageWithFallback";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
-import { differenceInDays, format } from "date-fns";
+import { addDays, differenceInDays, format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { BookingConfirmation } from "./BookingConfirmation";
 import { useMemo, useState } from "react";
 import { CrewSelection } from "./CrewSelection";
+import { loadRazorpay } from "@/lib/scripts/razorPay";
 
 type BookingDialogProps = {
   isBookingOpen: boolean;
@@ -96,12 +97,74 @@ export const BookingDialog = ({
     } else if (bookingStep === "payment") {
       if (paymentMethod === "online") {
         // Mock Online Payment
-        setBookingSuccess(true);
+        handleRazorpayPayment();
+        // setBookingSuccess(true);
       } else if (paymentMethod === "cash") {
         setBookingStep("otp");
       }
     } else if (bookingStep === "otp") {
       setBookingSuccess(true);
+    }
+  };
+
+  const handleRazorpayPayment = async () => {
+    try {
+      const isLoaded = await loadRazorpay();
+
+      if (!isLoaded) {
+        alert("Razorpay failed to load");
+        return;
+      }
+
+      // CLOSE YOUR DIALOG FIRST
+      setIsBookingOpen(false);
+
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+
+        amount: financials.netPayable * 100,
+
+        currency: "INR",
+
+        name: "CineArtery",
+
+        description: "Studio Booking Payment",
+
+        image: "/logo.png",
+
+        handler: function (response: any) {
+          console.log("Payment Success:", response);
+
+          setBookingSuccess(true);
+
+          setBookingStep("summary");
+
+          setPaymentMethod(null);
+
+          // reopen success modal
+          setIsBookingOpen(true);
+        },
+
+        prefill: {
+          name: "Customer Name",
+          email: "customer@example.com",
+          contact: "9999999999",
+        },
+
+        notes: {
+          bookingId: bookingRef.id,
+        },
+
+        theme: {
+          color: "#4880FF",
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+
+      razorpay.open();
+    } catch (error) {
+      console.error("Razorpay Error:", error);
     }
   };
 
@@ -287,39 +350,53 @@ export const BookingDialog = ({
                   <div className="flex-1 w-full flex justify-center mb-2">
                     <Calendar
                       mode="range"
-                      defaultMonth={dateRange?.from}
+                      defaultMonth={dateRange?.from || new Date()}
                       selected={dateRange}
                       onSelect={setDateRange}
                       numberOfMonths={2}
-                      className="p-0 w-full"
+                      pagedNavigation
+                      disabled={[
+                        {
+                          from: addDays(new Date(), 5),
+                          to: addDays(new Date(), 7),
+                        },
+                        {
+                          from: addDays(new Date(), 20),
+                          to: addDays(new Date(), 22),
+                        },
+                      ]}
+                      className="bg-transparent pointer-events-auto"
                       classNames={{
                         months:
-                          "flex flex-col sm:flex-row space-y-4 sm:space-x-8 sm:space-y-0 justify-center w-full",
-                        month: "space-y-4 w-full",
+                          "flex flex-col md:flex-row space-y-4 md:space-x-8 md:space-y-0",
+                        month: "space-y-4",
                         caption:
-                          "flex justify-start pt-1 relative items-center mb-3 pl-2",
-                        caption_label: "text-sm font-bold text-zinc-900",
-                        nav: "space-x-1 flex items-center absolute right-0 top-0",
+                          "flex justify-center pt-1 relative items-center mb-4",
+                        caption_label: "text-sm font-semibold text-zinc-800",
+                        nav: "space-x-1 flex items-center",
                         nav_button:
-                          "h-7 w-7 bg-white border border-zinc-100 text-zinc-500 p-0 hover:bg-zinc-50 hover:text-zinc-900 hover:border-zinc-200 rounded-md flex items-center justify-center transition-all shadow-sm",
-                        nav_button_previous: "static mr-1",
-                        nav_button_next: "static",
-                        table: "w-full border-collapse",
-                        head_row: "flex justify-between mb-2",
+                          "h-7 w-7 bg-white border border-zinc-200 p-0 hover:bg-zinc-100 transition-colors rounded-full shadow-sm flex items-center justify-center",
+                        nav_button_previous: "absolute left-1",
+                        nav_button_next: "absolute right-1",
+                        table: "w-full border-collapse space-y-1",
+                        head_row: "flex",
                         head_cell:
-                          "text-zinc-400 rounded-md w-9 font-medium text-[0.65rem] uppercase tracking-wider text-center",
-                        row: "flex w-full mt-1 justify-between",
-                        cell: "h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-lg [&:has([aria-selected].day-outside)]:bg-zinc-50 [&:has([aria-selected])]:bg-zinc-50 first:[&:has([aria-selected])]:rounded-l-lg last:[&:has([aria-selected])]:rounded-r-lg focus-within:relative focus-within:z-20",
-                        day: "h-9 w-9 p-0 font-medium aria-selected:opacity-100 hover:bg-zinc-100 hover:text-zinc-900 rounded-lg transition-all text-zinc-600 text-xs",
-                        day_range_start: "day-range-start",
-                        day_range_end: "day-range-end",
+                          "text-zinc-400 rounded-md w-9 font-medium text-[0.75rem] text-center",
+                        row: "flex w-full mt-2",
+                        cell: "text-center text-sm p-0 relative [&:has([aria-selected])]:bg-orange-100 [&:has([aria-selected].day-range-start)]:rounded-l-full [&:has([aria-selected].day-range-end)]:rounded-r-full first:[&:has([aria-selected])]:rounded-l-full last:[&:has([aria-selected])]:rounded-r-full focus-within:relative focus-within:z-20",
+                        day: "h-9 w-9 p-0 font-normal aria-selected:opacity-100 hover:bg-zinc-100 rounded-full transition-colors",
                         day_selected:
-                          "bg-zinc-900 text-white shadow-md shadow-zinc-200 hover:bg-zinc-800 hover:text-white focus:bg-zinc-900 focus:text-white",
-                        day_today: "bg-zinc-50 text-zinc-900 font-bold",
-                        day_outside: "text-zinc-300 opacity-30",
-                        day_disabled: "text-zinc-300 opacity-30",
+                          "bg-orange-500 text-white hover:bg-orange-600 focus:bg-orange-500 rounded-full font-semibold",
+                        day_today:
+                          "bg-zinc-100 text-zinc-900 font-bold ring-1 ring-inset ring-zinc-300 rounded-full",
+                        day_outside:
+                          "text-zinc-300 opacity-40 aria-selected:bg-orange-50 aria-selected:text-zinc-300",
+                        day_disabled:
+                          "text-zinc-300 line-through decoration-red-400 decoration-2 cursor-not-allowed opacity-60",
+                        day_range_start: "day-range-start rounded-full",
+                        day_range_end: "day-range-end rounded-full",
                         day_range_middle:
-                          "aria-selected:bg-zinc-50 aria-selected:text-zinc-900 rounded-none",
+                          "aria-selected:bg-orange-100 aria-selected:text-zinc-800 rounded-none",
                         day_hidden: "invisible",
                       }}
                     />
