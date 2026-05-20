@@ -54,26 +54,22 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         <div className="space-y-1 mb-3">
           <h3
             className="text-[17px] font-bold text-zinc-900 leading-tight line-clamp-1"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             {project.title}
           </h3>
           <p
             className="text-[13px] text-zinc-500 font-medium line-clamp-1"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             {project.production}
           </p>
           <div
             className="text-[12px] text-zinc-400 font-medium flex items-center gap-1.5"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span>Today 07:19 AM</span>
           </div>
           <p
             className="text-[13px] text-zinc-500 font-medium line-clamp-2"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             {project.role}
           </p>
@@ -91,9 +87,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="group relative z-0 hover:z-10 w-8 h-8 rounded-full border-2 border-white bg-zinc-200 overflow-hidden shadow-sm
-                   transition-all duration-300 ease-out
-                   hover:-translate-y-0.5 hover:scale-105 hover:shadow-md"
+                className="group relative z-0 hover:z-10 w-8 h-8 rounded-full border-2 border-white bg-zinc-200 overflow-hidden shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:scale-105 hover:shadow-md"
               >
                 <img
                   src={`https://i.pravatar.cc/150?u=${project.id}-${i}`}
@@ -104,13 +98,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             ))}
 
             <div
-              className="group relative z-0 hover:z-10 w-8 h-8 rounded-full border-2 border-white
-                 bg-linear-to-r from-blue-500/10 to-indigo-500/10
-                 flex items-center justify-center text-[10px] font-bold text-blue-600
-                 shadow-sm backdrop-blur-sm
-                 transition-all duration-300 ease-out
-                 hover:-translate-y-0.5 hover:scale-105 hover:shadow-md"
-              style={{ fontFamily: "Poppins, sans-serif" }}
+              className="group relative z-0 hover:z-10 w-8 h-8 rounded-full border-2 border-white bg-linear-to-r from-blue-500/10 to-indigo-500/10 flex items-center justify-center text-[10px] font-bold text-blue-600 shadow-sm backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:scale-105 hover:shadow-md"
             >
               15+
             </div>

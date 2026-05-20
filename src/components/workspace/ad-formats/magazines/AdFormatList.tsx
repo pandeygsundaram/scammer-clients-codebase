@@ -2,15 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Inter } from "next/font/google";
 import { Plus, Ruler } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-inter",
-});
 
 type MediaType = "newsagency" | "magazine";
 
@@ -97,7 +90,7 @@ export default function AdFormatList({
   // ── Loading state — exact Figma header ───────────────────────────────────
   if (loading) {
     return (
-      <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full ${inter.className}`}>
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full">
         <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
           <h3 className="text-lg font-medium text-slate-800">Recently Added</h3>
           <p className="text-sm text-slate-500 mt-1">History of added formats</p>
@@ -115,7 +108,7 @@ export default function AdFormatList({
   // ── Empty state — exact Figma style ──────────────────────────────────────
   if (formats.length === 0) {
     return (
-      <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full ${inter.className}`}>
+      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full">
         <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
           <h3 className="text-lg font-medium text-slate-800">Recently Added</h3>
           <p className="text-sm text-slate-500 mt-1">History of added formats</p>
@@ -135,7 +128,7 @@ export default function AdFormatList({
 
   // ── Populated list — exact Figma card design ──────────────────────────────
   return (
-    <div className={`bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full ${inter.className}`}>
+    <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden flex flex-col h-full">
 
       {/* Header — exact Figma */}
       <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">

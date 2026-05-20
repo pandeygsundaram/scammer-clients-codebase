@@ -26,15 +26,8 @@ import { clearAuthData, getAuthToken, API_BASE_URL } from "@/lib/api/config";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { signOut } from "next-auth/react";
 import toast from "react-hot-toast";
-import { Poppins } from "next/font/google";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 
-
-const poppins = Poppins({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  display: "swap",
-});
 
 const locationOptions = [
   "All Location",
@@ -322,7 +315,7 @@ export function TopBar({
     <>
       {/* Top Row — z-[45] */}
       <div
-        className={`${poppins.className} fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-[45]`}
+        className="fixed top-0 right-0 left-[220px] h-16 bg-white dark:bg-card border-b border-border z-[45]"
       >
         <div className="h-full px-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -483,7 +476,7 @@ export function TopBar({
 
       {/* Movable Sections — z-[40] */}
       <motion.div
-        className={`${poppins.className} fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-[40] shadow-sm`}
+        className="fixed top-16 right-0 bg-white dark:bg-card border-b border-border z-[40] shadow-sm"
         animate={{
           y: isVisible ? 0 : -400,
           left: sidebarExpanded ? 460 : 220,

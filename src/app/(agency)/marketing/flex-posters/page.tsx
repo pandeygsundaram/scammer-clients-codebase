@@ -14,7 +14,6 @@ import {
   Settings, Save, Building2, MapPin, Percent,
 } from "lucide-react";
 import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { Inter } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { getPosterList, deletePosterDetails, type PrintMasterRecord } from "@/lib/api/printMaster";
@@ -23,8 +22,6 @@ import {
   type PrintMasterProfile,
   type PrintMasterProfilePayload,
 } from "@/lib/api/printMasterProfile";
-
-const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
 
 /* ─── Types & constants ──────────────────────────────────────────────────── */
 
@@ -525,7 +522,7 @@ function PrintMediaInner() {
   /* ── Global loading ──────────────────────────────────────────────────── */
   if (profileLoading) {
     return (
-      <div className={`flex flex-col min-h-screen bg-gray-50 ${inter.className}`}>
+      <div className="flex flex-col min-h-screen bg-gray-50">
         <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
         <main className="flex-1 flex items-center justify-center pt-16">
           <div className="text-center">
@@ -540,7 +537,7 @@ function PrintMediaInner() {
   /* ── Profile setup gate ──────────────────────────────────────────────── */
   if (!profile) {
     return (
-      <div className={`flex flex-col min-h-screen bg-gray-50 ${inter.className}`}>
+      <div className="flex flex-col min-h-screen bg-gray-50">
         <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
         <main className="flex-1 overflow-y-auto pt-16">
           <div className="max-w-4xl mx-auto p-6 space-y-6">
@@ -588,7 +585,7 @@ function PrintMediaInner() {
 
   /* ── Main workspace ──────────────────────────────────────────────────── */
   return (
-    <div className={`flex flex-col min-h-screen bg-gray-50 ${inter.className}`}>
+    <div className="flex flex-col min-h-screen bg-gray-50">
       <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
 
       {deleteTarget && (

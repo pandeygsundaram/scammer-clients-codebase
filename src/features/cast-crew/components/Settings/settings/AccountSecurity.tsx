@@ -169,13 +169,11 @@ export function AccountSecurity() {
         <div>
           <h3
             className="text-lg font-medium text-[#111827] mb-1"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Contact Verification
           </h3>
           <p
             className="text-sm text-[#6B7280]"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Manage your verified email and phone number for account security.
           </p>
@@ -187,7 +185,6 @@ export function AccountSecurity() {
             <div className="flex items-center justify-between">
               <Label
                 className="text-sm font-medium text-[#374151]"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Email Address
               </Label>
@@ -277,7 +274,6 @@ export function AccountSecurity() {
             <div className="flex items-center justify-between">
               <Label
                 className="text-sm font-medium text-[#374151]"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Phone Number
               </Label>
@@ -368,7 +364,6 @@ export function AccountSecurity() {
             <div className="flex items-center justify-between">
               <Label
                 className="text-sm font-medium text-[#374151]"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 WhatsApp Number
               </Label>
@@ -458,7 +453,7 @@ export function AccountSecurity() {
       <Card className="p-6 rounded-xl border border-[#E5E7EB] shadow-sm">
         <h3
           className="text-[#111827] mb-4"
-          style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600 }}
+          style={{ fontWeight: 600 }}
         >
           Change Password
         </h3>
@@ -467,7 +462,6 @@ export function AccountSecurity() {
             <Label
               htmlFor="currentPassword"
               className="text-[#111827]"
-              style={{ fontFamily: "Poppins, sans-serif" }}
             >
               Current Password
             </Label>
@@ -483,7 +477,6 @@ export function AccountSecurity() {
             <Label
               htmlFor="newPassword"
               className="text-[#111827]"
-              style={{ fontFamily: "Poppins, sans-serif" }}
             >
               New Password
             </Label>
@@ -499,7 +492,6 @@ export function AccountSecurity() {
             <Label
               htmlFor="confirmPassword"
               className="text-[#111827]"
-              style={{ fontFamily: "Poppins, sans-serif" }}
             >
               Confirm New Password
             </Label>
@@ -513,7 +505,6 @@ export function AccountSecurity() {
 
           <Button
             className="bg-[#2563EB] hover:bg-[#1E40AF] text-white rounded-lg"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Update Password
           </Button>
@@ -527,7 +518,7 @@ export function AccountSecurity() {
             <div className="flex items-center gap-3 mb-1">
               <h3
                 className="text-[#111827] text-lg"
-                style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600 }}
+                style={{ fontWeight: 600 }}
               >
                 2-Step Verification
               </h3>
@@ -537,7 +528,6 @@ export function AccountSecurity() {
             </div>
             <p
               className="text-sm text-[#6B7280]"
-              style={{ fontFamily: "Poppins, sans-serif" }}
             >
               Add an extra layer of security.
             </p>
@@ -558,7 +548,6 @@ export function AccountSecurity() {
               <div>
                 <h4
                   className="text-sm font-semibold text-gray-900"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Authenticator App
                 </h4>
@@ -581,7 +570,6 @@ export function AccountSecurity() {
               <div>
                 <h4
                   className="text-sm font-semibold text-gray-900"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Email Backup
                 </h4>
@@ -601,13 +589,12 @@ export function AccountSecurity() {
           <div>
             <h3
               className="text-[#111827] text-lg mb-1"
-              style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600 }}
+              style={{ fontWeight: 600 }}
             >
               Active Sessions
             </h3>
             <p
               className="text-sm text-[#6B7280]"
-              style={{ fontFamily: "Poppins, sans-serif" }}
             >
               Manage devices logged into your account.
             </p>
@@ -646,13 +633,11 @@ export function AccountSecurity() {
                 <div>
                   <h4
                     className="text-sm font-semibold text-[#111827]"
-                    style={{ fontFamily: "Poppins, sans-serif" }}
                   >
                     {session.device}
                   </h4>
                   <p
                     className="text-xs text-[#6B7280] mt-0.5"
-                    style={{ fontFamily: "Poppins, sans-serif" }}
                   >
                     {session.current
                       ? `Chrome • Hyderabad, IN • ${session.ip}`
@@ -665,14 +650,12 @@ export function AccountSecurity() {
                 {session.current ? (
                   <span
                     className="px-3 py-1 rounded-full bg-[#DBEAFE] text-[#2563EB] text-xs font-semibold"
-                    style={{ fontFamily: "Poppins, sans-serif" }}
                   >
                     This Device
                   </span>
                 ) : (
                   <button
                     className="text-sm font-semibold text-[#EF4444] hover:text-[#DC2626] transition-colors"
-                    style={{ fontFamily: "Poppins, sans-serif" }}
                   >
                     Revoke
                   </button>
@@ -686,7 +669,6 @@ export function AccountSecurity() {
         <Button
           variant="outline"
           className="w-full py-6 border-[#E5E7EB] text-[#4B5563] hover:text-[#111827] hover:bg-gray-50 flex items-center justify-center gap-2"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           <svg
             width="16"
@@ -711,7 +693,6 @@ export function AccountSecurity() {
         <div className="flex items-center justify-between mb-4">
           <h3
             className="text-[#111827] text-lg font-semibold"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Login Audit Log
           </h3>
@@ -738,13 +719,11 @@ export function AccountSecurity() {
               <div>
                 <h4
                   className="text-[#111827] text-sm font-medium"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Chrome on Mac
                 </h4>
                 <p
                   className="text-xs text-[#6B7280] mt-0.5"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Hyderabad, IN
                 </p>
@@ -752,7 +731,6 @@ export function AccountSecurity() {
             </div>
             <span
               className="text-xs text-[#6B7280]"
-              style={{ fontFamily: "Poppins, sans-serif" }}
             >
               Just now
             </span>
@@ -765,13 +743,11 @@ export function AccountSecurity() {
               <div>
                 <h4
                   className="text-[#111827] text-sm font-medium"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Safari on iPhone
                 </h4>
                 <p
                   className="text-xs text-[#6B7280] mt-0.5"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Bangalore, IN
                 </p>
@@ -779,7 +755,6 @@ export function AccountSecurity() {
             </div>
             <span
               className="text-xs text-[#6B7280]"
-              style={{ fontFamily: "Poppins, sans-serif" }}
             >
               2 hours ago
             </span>
@@ -792,13 +767,11 @@ export function AccountSecurity() {
               <div>
                 <h4
                   className="text-[#111827] text-sm font-medium"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Firefox on Windows
                 </h4>
                 <p
                   className="text-xs text-[#6B7280] mt-0.5"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Mumbai, IN
                 </p>
@@ -807,13 +780,11 @@ export function AccountSecurity() {
             <div className="text-right">
               <span
                 className="text-xs text-[#6B7280] block"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Yesterday
               </span>
               <span
                 className="text-xs text-[#EF4444] flex items-center justify-end gap-1 mt-0.5 font-medium"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 <svg
                   className="w-3 h-3"
@@ -837,7 +808,6 @@ export function AccountSecurity() {
         <div className="mt-4 text-center">
           <button
             className="text-sm font-medium text-[#2563EB] hover:underline"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             View full audit logs
           </button>
@@ -867,13 +837,11 @@ export function AccountSecurity() {
             <div>
               <h3
                 className="text-[#111827] text-base font-semibold leading-tight"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Deactivate Account
               </h3>
               <p
                 className="text-sm text-[#6B7280] leading-snug mt-0.5 max-w-xl"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Hide your profile and stop all activity. You can reactivate your
                 account anytime by logging back in.
@@ -885,18 +853,16 @@ export function AccountSecurity() {
               <Button
                 variant="outline"
                 className="border-[#E5E7EB] text-[#374151] hover:bg-white hover:text-[#111827] hover:border-gray-300 shrink-0 shadow-sm"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Deactivate
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle style={{ fontFamily: "Poppins, sans-serif" }}>
+                <AlertDialogTitle>
                   Deactivate your account?
                 </AlertDialogTitle>
                 <AlertDialogDescription
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Your account will be temporarily disabled. You can reactivate
                   it by simply logging in again within 30 days.
@@ -904,13 +870,11 @@ export function AccountSecurity() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Cancel
                 </AlertDialogCancel>
                 <AlertDialogAction
                   className="bg-[#111827] hover:bg-black"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Deactivate
                 </AlertDialogAction>
@@ -940,13 +904,11 @@ export function AccountSecurity() {
             <div>
               <h3
                 className="text-[#991B1B] text-base font-semibold leading-tight"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Delete Account
               </h3>
               <p
                 className="text-sm text-[#6B7280] leading-snug mt-0.5 max-w-xl"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Permanently remove your account and all data. This action is
                 irreversible and cannot be undone.
@@ -957,18 +919,16 @@ export function AccountSecurity() {
             <AlertDialogTrigger asChild>
               <Button
                 className="bg-[#DC2626] hover:bg-[#B91C1C] text-white border-none shrink-0 shadow-sm"
-                style={{ fontFamily: "Poppins, sans-serif" }}
               >
                 Delete Account
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle style={{ fontFamily: "Poppins, sans-serif" }}>
+                <AlertDialogTitle>
                   Are you absolutely sure?
                 </AlertDialogTitle>
                 <AlertDialogDescription
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   This action cannot be undone. This will permanently delete
                   your account and remove all your data from our servers.
@@ -976,13 +936,11 @@ export function AccountSecurity() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Cancel
                 </AlertDialogCancel>
                 <AlertDialogAction
                   className="bg-[#DC2626] hover:bg-[#B91C1C]"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   Delete Permanently
                 </AlertDialogAction>

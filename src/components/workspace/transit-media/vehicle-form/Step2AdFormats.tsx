@@ -359,7 +359,7 @@ export function Step2AdFormats({
   // RENDER
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-6 font-['Poppins']">
+    <div className="space-y-6">
 
       {/* ── ROW 1: Reference | Added (always visible) ── */}
       <div className="grid grid-cols-2 gap-6" style={{ height: 460 }}>
