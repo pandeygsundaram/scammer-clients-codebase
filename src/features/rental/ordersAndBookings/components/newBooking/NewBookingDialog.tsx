@@ -4,22 +4,8 @@ import React, { useState, useMemo } from "react";
 import {
   Plus,
   CheckCircle2,
-  User,
-  Building2,
-  Mail,
-  Phone,
   Calendar as CalendarIcon,
-  Clock,
-  FileText,
-  IndianRupee,
-  CreditCard,
-  Banknote,
-  Search,
-  Sparkles,
-  CircleCheck,
   Loader2,
-  X,
-  UserCog,
   Package,
 } from "lucide-react";
 import {
@@ -30,24 +16,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -58,12 +27,9 @@ import {
 } from "../../types";
 import {
   CALL_SHIFTS_NEW_BOOKING,
-  engineers,
   existingClients,
   inventoryCategories,
   inventoryItemsNewBooking,
-  projectSuggestions,
-  timeSlotsNewBooking,
 } from "../../config";
 import { Section1 } from "./Section1";
 import { Section2 } from "./Section2";
