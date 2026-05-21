@@ -16,18 +16,10 @@ import {
   AlertCircle, LayoutGrid, List,
   Search, X, ChevronDown,
 } from 'lucide-react';
-import { Poppins } from 'next/font/google';
-
 // ── Same category images as hoarding page ──
 import categoryAll      from '../../../../../public/hoarding/category-all.jpg';
 import categoryHoarding from '../../../../../public/hoarding/category-hoarding.jpg';
 import categoryDigitalOoh from '../../../../../public/hoarding/category-digital-ooh.jpg';
-
-const poppins = Poppins({
-  weight: ['300', '400', '500', '600', '700'],
-  subsets: ['latin'],
-  display: 'swap',
-});
 
 interface WebPortalPageClientProps {
   movieId: string;
@@ -108,7 +100,7 @@ function WebPortalPageContent({ movieId, movieName, userName, userEmail }: WebPo
   };
 
   return (
-    <div className={`${poppins.className} min-h-screen bg-[#F9FAFB]`}>
+    <div className="min-h-screen bg-[#F9FAFB]">
       <Sidebar movieId={movieId} submenuOpen={submenuOpen} setSubmenuOpen={setSubmenuOpen} />
 
       <TopBar

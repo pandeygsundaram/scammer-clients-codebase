@@ -275,7 +275,7 @@ export function ListOfAdsTab() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="text-sm font-semibold text-gray-900 font-['Poppins']" suppressHydrationWarning>
+                        <span className="text-sm font-semibold text-gray-900" suppressHydrationWarning>
                           ₹{(format.price || 0).toLocaleString('en-IN')}
                         </span>
                       </td>
@@ -365,7 +365,7 @@ export function ListOfAdsTab() {
                     </div>
                     <p className="text-xs text-gray-500 line-clamp-2">{format.description}</p>
                   </div>
-                  <span className="text-xs font-medium text-gray-500 shrink-0 mt-0.5 font-['Poppins']" suppressHydrationWarning>
+                  <span className="text-xs font-medium text-gray-500 shrink-0 mt-0.5" suppressHydrationWarning>
                     ₹{(format.price || 0).toLocaleString('en-IN')}
                   </span>
                 </div>

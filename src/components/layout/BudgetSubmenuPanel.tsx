@@ -16,14 +16,6 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Poppins } from "next/font/google";
-
-const poppins = Poppins({
-  weight: ["400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export type SubmenuLinkItem = {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -122,7 +114,7 @@ export function BudgetSubmenuPanel({
     <AnimatePresence mode="sync">
       {open && (
         <motion.div
-          className={`${poppins.className} fixed left-[220px] top-0 bottom-0 w-[240px] bg-white dark:bg-[#1A1A2E] border-r border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] z-25 shadow-lg overflow-hidden`}
+          className="fixed left-[220px] top-0 bottom-0 w-[240px] bg-white dark:bg-[#1A1A2E] border-r border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] z-25 shadow-lg overflow-hidden"
           initial={{ x: -240, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: -240, opacity: 0 }}
