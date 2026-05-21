@@ -48,7 +48,7 @@ export default async function ReportsPage({
   }
 
   const elements = await getElementsWithScenes(activeScreenplayId);
-  const categories = await getElementCategories();
+  const categories = await getElementCategories(activeScreenplayId ?? undefined);
 
   return (
     <>

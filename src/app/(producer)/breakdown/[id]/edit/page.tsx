@@ -5,7 +5,7 @@ import { getAllScreenplays } from "@/lib/screenplay/screenplay";
 import { notFound } from "next/navigation";
 import BreakdownTable from "@/components/breakdown/BreakdownTable";
 import {
-  getBreakdownByScreenplay,
+  getBreakdownByScreenplayV2,
   getScreenplayIdWithBreakdown,
 } from "@/lib/breakdown/breakdown";
 
@@ -27,22 +27,19 @@ export default async function BreakdownPage({
 
   const screenplays = await getAllScreenplays({ movieId: id });
 
-  let breakdownRows: Array<{
-    id: string;
-    scene_number: number;
-    scene_label?: string | null;
-    description?: string | null;
-  }> = [];
+  let breakdownRows: any[] = [];
+  let savedColumns: string[] = [];
 
   const omittedParam = omitted === 'true' ? true : omitted === 'false' ? false : undefined;
   const omittedFilter = omitted === 'true' ? 'omitted' : omitted === 'false' ? 'active' : 'all';
 
   const spWithBreakdown = await getScreenplayIdWithBreakdown(id);
-  if (spWithBreakdown) {
-    breakdownRows = await getBreakdownByScreenplay(spWithBreakdown, omittedParam);
-  } else if (Array.isArray(screenplays) && screenplays.length > 0) {
-    const spId = screenplays[0].id;
-    breakdownRows = await getBreakdownByScreenplay(spId, omittedParam);
+  const spId = spWithBreakdown ?? (Array.isArray(screenplays) && screenplays.length > 0 ? screenplays[0].id : null);
+
+  if (spId) {
+    const v2 = await getBreakdownByScreenplayV2(spId, omittedParam);
+    breakdownRows = v2.results;
+    savedColumns = v2.columns;
   }
 
   return (
@@ -54,7 +51,7 @@ export default async function BreakdownPage({
         movieId={movies[0].id}
       />
       {Array.isArray(screenplays) && screenplays.length > 0 ? (
-        <BreakdownTable rows={breakdownRows} movieId={id} omittedFilter={omittedFilter} />
+        <BreakdownTable rows={breakdownRows} movieId={id} omittedFilter={omittedFilter} savedColumns={savedColumns} />
       ) : (
         <div className="p-6 text-sm text-gray-500">
           No screenplay available to create a breakdown. Use the Breakdown intro
