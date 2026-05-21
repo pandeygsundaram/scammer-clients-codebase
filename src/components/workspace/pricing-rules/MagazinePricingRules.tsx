@@ -1,24 +1,28 @@
-'use client';
+"use client";
 
-import { AlertTriangle, CalendarDays, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CalendarDays, RefreshCw } from "lucide-react";
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 
 
-import { useMagazinePricingRules } from './useMagazinePricingRules';
-import type { MagazinePricingRulesProps } from './pricing.types';
-import { EditionSchedulePricingSection } from './editionScheduleTable/EditionSchedulePricingSection';
-import { SpecialIssueSurchargesSection } from './specialIssueSurcharges/SpecialIssueSurchargesSection';
-import { PublicationFrequencySection } from './publicationFrequency/PublicationFrequencySection';
+import type { MagazinePricingRulesProps } from "./pricing.types";
+import { EditionSchedulePricingSection } from "./editionScheduleTable/EditionSchedulePricingSection";
+import { SpecialIssueSurchargesSection } from "./specialIssueSurcharges/SpecialIssueSurchargesSection";
+import { PublicationFrequencySection } from "./publicationFrequency/PublicationFrequencySection";
+import { SectionHeader } from "./MagazineSharedComponents";
+import { useEditionSchedulePricing, useSpecialIssueSurcharges } from "./useMagazinePricingRules";
+import { useEffect } from "react";
+
 
 export function MagazinePricingRules({
   agencyReady = true,
+  publicationData
 }: MagazinePricingRulesProps) {
-  const {
-    publicationFrequency,
-    editionSchedulePricing,
-    specialIssueSurcharges,
-  } = useMagazinePricingRules();
+
+
+const editionSchedulePricing = useEditionSchedulePricing();
+
+const specialIssueSurcharges = useSpecialIssueSurcharges();
 
   // if (!agencyReady) {
   //   return (
@@ -56,49 +60,58 @@ export function MagazinePricingRules({
     );
   }
 
+
+
   return (
-    <div className="space-y-8">
-      <PublicationFrequencySection
-        durationType={publicationFrequency.durationType}
-        onDurationChange={publicationFrequency.setDurationType}
-      />
+    <div className="space-y-5">
+      <div className=" bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
+        <SectionHeader
+          title="Duration Type"
+          subtitle="Select the magazine's publication frequency — this generates the issue schedule with dates and multipliers"
+        />
+        <PublicationFrequencySection
+          durationType={publicationData?.schedule ?? null}
+          
+        />
 
-      <EditionSchedulePricingSection
-        durationType={publicationFrequency.durationType}
-        isLoading={editionSchedulePricing.isLoading}
-        isLoadingExpired={editionSchedulePricing.isLoadingExpired}
-        upcomingEntries={editionSchedulePricing.upcomingEntries}
-        expiredEntries={editionSchedulePricing.expiredEntries}
-        deadlineDays={editionSchedulePricing.deadlineDays}
-        isSavingDeadline={editionSchedulePricing.isSavingDeadline}
-        hasDeadlineConfig={Boolean(editionSchedulePricing.deadlineConfig)}
-        addForm={editionSchedulePricing.addForm}
-        isAdding={editionSchedulePricing.isAdding}
-        editState={editionSchedulePricing.editState}
-        deletingId={editionSchedulePricing.deletingId}
-        togglingId={editionSchedulePricing.togglingId}
-        isSavingEdit={editionSchedulePricing.isSavingEdit}
-        getDeadlineInfo={editionSchedulePricing.getDeadlineInfo}
-        onDeadlineDaysChange={editionSchedulePricing.handleDeadlineDaysChange}
-        onAddFormChange={editionSchedulePricing.setAddForm}
-        onAddEntry={editionSchedulePricing.handleAddEntry}
-        onEditStateChange={editionSchedulePricing.setEditState}
-        onStartEdit={editionSchedulePricing.handleStartEdit}
-        onCancelEdit={editionSchedulePricing.handleCancelEdit}
-        onSaveEdit={editionSchedulePricing.handleSaveEdit}
-        onDelete={editionSchedulePricing.handleDelete}
-        onToggleActive={editionSchedulePricing.handleToggleActive}
-        onRefresh={editionSchedulePricing.refresh}
-      />
+        <EditionSchedulePricingSection
+          durationType={publicationData?.schedule ?? null}
+          isLoading={editionSchedulePricing.isLoading}
+          isLoadingExpired={editionSchedulePricing.isLoadingExpired}
+          upcomingEntries={editionSchedulePricing.upcomingEntries}
+          expiredEntries={editionSchedulePricing.expiredEntries}
+          deadlineDays={editionSchedulePricing.deadlineDays}
+          isSavingDeadline={editionSchedulePricing.isSavingDeadline}
+          hasDeadlineConfig={Boolean(editionSchedulePricing.deadlineConfig)}
+          addForm={editionSchedulePricing.addForm}
+          isAdding={editionSchedulePricing.isAdding}
+          editState={editionSchedulePricing.editState}
+          deletingId={editionSchedulePricing.deletingId}
+          togglingId={editionSchedulePricing.togglingId}
+          isSavingEdit={editionSchedulePricing.isSavingEdit}
+          getDeadlineInfo={editionSchedulePricing.getDeadlineInfo}
+          onDeadlineDaysChange={editionSchedulePricing.handleDeadlineDaysChange}
+          onAddFormChange={editionSchedulePricing.setAddForm}
+          onAddEntry={editionSchedulePricing.handleAddEntry}
+          onEditStateChange={editionSchedulePricing.setEditState}
+          onStartEdit={editionSchedulePricing.handleStartEdit}
+          onCancelEdit={editionSchedulePricing.handleCancelEdit}
+          onSaveEdit={editionSchedulePricing.handleSaveEdit}
+          onDelete={editionSchedulePricing.handleDelete}
+          onToggleActive={editionSchedulePricing.handleToggleActive}
+          onRefresh={editionSchedulePricing.refresh}
+        />
 
-      <SpecialIssueSurchargesSection
-        surcharges={specialIssueSurcharges.surcharges}
-        form={specialIssueSurcharges.surchargeForm}
-        onFormChange={specialIssueSurcharges.setSurchargeForm}
-        onAddSurcharge={specialIssueSurcharges.handleAddSurcharge}
-        onDeleteSurcharge={specialIssueSurcharges.handleDeleteSurcharge}
-        onToggleSurcharge={specialIssueSurcharges.handleToggleSurcharge}
-      />
+
+      </div>
+              <SpecialIssueSurchargesSection
+          surcharges={specialIssueSurcharges.surcharges}
+          form={specialIssueSurcharges.surchargeForm}
+          onFormChange={specialIssueSurcharges.setSurchargeForm}
+          onAddSurcharge={specialIssueSurcharges.handleAddSurcharge}
+          onDeleteSurcharge={specialIssueSurcharges.handleDeleteSurcharge}
+          onToggleSurcharge={specialIssueSurcharges.handleToggleSurcharge}
+        />
     </div>
   );
 }

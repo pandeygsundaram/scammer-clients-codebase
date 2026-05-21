@@ -12,7 +12,7 @@ import { EditionScheduleRow } from './EditionScheduleRow';
 import { SkeletonRow } from '../MagazineSharedComponents';
 
 interface EditionScheduleTableProps {
-  durationType: DurationType;
+  durationType: string | null;
   isLoading: boolean;
   isLoadingExpired: boolean;
   expiredEntries: UIScheduleEntry[];

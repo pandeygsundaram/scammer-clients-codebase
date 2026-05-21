@@ -27,6 +27,7 @@ export interface AgencyProfile {
   estd_year: string | null;
   state?: LocationItem[];
   city?: LocationItem[];
+  booking_deadline:number;
 }
 
 export interface AgencyProfileResponse {
@@ -49,6 +50,7 @@ export interface UpdateProfilePayload {
   media_type?: string; // ✅ required so backend saves to the correct profile
   state?: string[];
   city?: string[];
+  booking_deadline?:number;
 }
 
 export const agencyProfileAPI = {
@@ -79,7 +81,7 @@ export const agencyProfileAPI = {
       const res = await apiClient.get('/api/newspaper/agency-profile/', {
         params: { media_type: mediaType }
       }) as any;
-      const json = res.data || res;
+      const json =  res;
 
       // ✅ Return data whenever it has an id — don't block on name being empty
       if (json.data && json.data.id) {

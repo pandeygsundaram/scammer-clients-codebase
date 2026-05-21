@@ -42,6 +42,7 @@ export const magazinePricingAPI = {
   },
 
   getBookingDeadline() {
+    console.log("Fteching----",MEDIA_TYPE)
     return bookingDeadlineAPI.get(MEDIA_TYPE);
   },
 
