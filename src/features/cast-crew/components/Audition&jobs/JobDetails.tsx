@@ -228,7 +228,7 @@ export function JobDetailsPage({
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
         {/* Background decoration */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-zinc-50 rounded-full -translate-y-1/2 translate-x-1/2 opacity-50 pointer-events-none" />
-        <div className="flex  flex-col md:flex-row gap-8 relative z-10">
+        <div className="flex flex-col md:flex-row gap-8 relative z-10">
           {/* Poster */}
           <div className="w-full md:w-60 shrink-0">
             <div className="aspect-2/3 rounded-xl overflow-hidden shadow-lg border border-zinc-200 relative group">
@@ -370,7 +370,7 @@ export function JobDetailsPage({
       </div>
 
       {/* Action Bar (Desktop) & Roles Header */}
-      <div className="flex flex-col max-w-5xl mx-auto sm:px-6 px-4 py-4 md:flex-row md:items-end justify-between font-['Inter'] border border-zinc-200 rounded-2xl bg-white shadow-sm">
+      <div className="flex flex-col max-w-5xl mx-auto sm:px-6 px-4 py-4 md:flex-row md:items-end justify-between border border-zinc-200 rounded-2xl bg-white shadow-sm">
         <div>
           <h2 className="text-2xl font-bold text-zinc-800 tracking-tight flex items-center gap-3">
             <Users className="w-6 h-6 text-zinc-500" />
@@ -404,7 +404,7 @@ export function JobDetailsPage({
         </div>
       </div>
       {/* ROLES LIST */}
-      <div className="space-y-4 max-w-5xl mx-auto px-4 sm:px-6 py-10 font-['Inter']">
+      <div className="space-y-4 max-w-5xl mx-auto px-4 sm:px-6 py-10">
         {job?.audition_role?.map((role: any) => {
           return (
             <div

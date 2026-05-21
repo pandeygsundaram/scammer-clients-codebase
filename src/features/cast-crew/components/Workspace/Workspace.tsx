@@ -233,35 +233,30 @@ export default function Workspace() {
           <TabsTrigger
             value="projects"
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:text-zinc-900 text-zinc-500 font-semibold text-[14px] px-0 py-3 data-[state=active]:shadow-none transition-all hover:text-zinc-800"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             All Film Project
           </TabsTrigger>
           <TabsTrigger
             value="scripts"
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:text-zinc-900 text-zinc-500 font-semibold text-[14px] px-0 py-3 data-[state=active]:shadow-none transition-all hover:text-zinc-800"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Scripts
           </TabsTrigger>
           <TabsTrigger
             value="breakdowns"
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:text-zinc-900 text-zinc-500 font-semibold text-[14px] px-0 py-3 data-[state=active]:shadow-none transition-all hover:text-zinc-800"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Breakdowns
           </TabsTrigger>
           <TabsTrigger
             value="budgets"
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:text-zinc-900 text-zinc-500 font-semibold text-[14px] px-0 py-3 data-[state=active]:shadow-none transition-all hover:text-zinc-800"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Budgets
           </TabsTrigger>
           <TabsTrigger
             value="schedule"
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-zinc-900 data-[state=active]:bg-transparent data-[state=active]:text-zinc-900 text-zinc-500 font-semibold text-[14px] px-0 py-3 data-[state=active]:shadow-none transition-all hover:text-zinc-800"
-            style={{ fontFamily: "Poppins, sans-serif" }}
           >
             Schedule
           </TabsTrigger>

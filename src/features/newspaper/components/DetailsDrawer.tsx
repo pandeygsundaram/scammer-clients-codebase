@@ -108,7 +108,7 @@ const AdFormatPreview = ({
     if (!format) {
       return (
         <div className="w-28 h-28 bg-slate-100 border-[3px] border-slate-300 rounded flex items-center justify-center">
-          <div className="text-center text-xs text-slate-600 px-2 font-['Poppins']">
+          <div className="text-center text-xs text-slate-600 px-2">
             <FileText className="w-6 h-6 mx-auto mb-1" />
             <div className="text-[10px]">Select Format</div>
           </div>
@@ -131,7 +131,7 @@ const AdFormatPreview = ({
             className="border-4 border-dashed border-blue-400 bg-blue-50 rounded flex items-center justify-center transition-all duration-300"
             style={{ width: `${Math.min(pxW, 160)}px`, height: `${Math.min(pxH, 160)}px` }}
           >
-            <div className="text-center px-2 font-['Poppins']">
+            <div className="text-center px-2">
               <Ruler className="w-5 h-5 mx-auto mb-1 text-blue-600" />
               <div className="text-xs text-blue-700 font-medium leading-tight">{dimLabel}</div>
               <div className="text-[10px] text-blue-600 mt-0.5">Custom</div>
@@ -146,23 +146,23 @@ const AdFormatPreview = ({
     let node: React.ReactNode;
 
     if (category.includes('quarter') || name.includes('quarter')) {
-      node = <div className="w-24 h-32 bg-white border-4 border-green-500 shadow-lg rounded flex items-center justify-center"><div className="text-center p-2 font-['Poppins']"><Layers className="w-5 h-5 mx-auto mb-1 text-green-600" /><div className="text-xs text-slate-700 font-bold">Quarter</div>{format.dimensions && <div className="text-[10px] text-slate-500">{formatDimStr(format.dimensions)}</div>}</div></div>;
+      node = <div className="w-24 h-32 bg-white border-4 border-green-500 shadow-lg rounded flex items-center justify-center"><div className="text-center p-2"><Layers className="w-5 h-5 mx-auto mb-1 text-green-600" /><div className="text-xs text-slate-700 font-bold">Quarter</div>{format.dimensions && <div className="text-[10px] text-slate-500">{formatDimStr(format.dimensions)}</div>}</div></div>;
     } else if (category.includes('half') || name.includes('half')) {
-      node = <div className="w-28 h-36 bg-white border-4 border-purple-500 shadow-lg rounded flex items-center justify-center"><div className="text-center p-2 font-['Poppins']"><NewspaperIcon className="w-6 h-6 mx-auto mb-1 text-purple-600" /><div className="text-xs text-slate-700 font-bold">Half Page</div>{format.dimensions && <div className="text-[10px] text-slate-500">{formatDimStr(format.dimensions)}</div>}</div></div>;
+      node = <div className="w-28 h-36 bg-white border-4 border-purple-500 shadow-lg rounded flex items-center justify-center"><div className="text-center p-2"><NewspaperIcon className="w-6 h-6 mx-auto mb-1 text-purple-600" /><div className="text-xs text-slate-700 font-bold">Half Page</div>{format.dimensions && <div className="text-[10px] text-slate-500">{formatDimStr(format.dimensions)}</div>}</div></div>;
     } else if (category.includes('full') || name.includes('full')) {
-      node = <div className="w-28 h-40 bg-white border-4 border-orange-500 shadow-xl rounded flex items-center justify-center"><div className="text-center p-2 font-['Poppins']"><FileText className="w-8 h-8 mx-auto mb-1 text-orange-600" /><div className="text-xs text-slate-700 font-bold">Full Page</div>{format.dimensions && <div className="text-[10px] text-slate-500">{formatDimStr(format.dimensions)}</div>}</div></div>;
+      node = <div className="w-28 h-40 bg-white border-4 border-orange-500 shadow-xl rounded flex items-center justify-center"><div className="text-center p-2"><FileText className="w-8 h-8 mx-auto mb-1 text-orange-600" /><div className="text-xs text-slate-700 font-bold">Full Page</div>{format.dimensions && <div className="text-[10px] text-slate-500">{formatDimStr(format.dimensions)}</div>}</div></div>;
     } else if (name.includes('jacket') && name.includes('front')) {
-      node = <div className="w-32 h-40 bg-gradient-to-br from-amber-400 to-yellow-500 border-4 border-yellow-600 shadow-xl rounded-lg flex items-center justify-center"><div className="text-center text-white px-2 font-['Poppins']"><Award className="w-8 h-8 mx-auto mb-1" /><div className="font-bold text-xs">Jacket Front</div><div className="text-[10px]">Premium Wrap</div></div></div>;
+      node = <div className="w-32 h-40 bg-gradient-to-br from-amber-400 to-yellow-500 border-4 border-yellow-600 shadow-xl rounded-lg flex items-center justify-center"><div className="text-center text-white px-2"><Award className="w-8 h-8 mx-auto mb-1" /><div className="font-bold text-xs">Jacket Front</div><div className="text-[10px]">Premium Wrap</div></div></div>;
     } else if (name.includes('jacket') && name.includes('back')) {
-      node = <div className="w-32 h-40 bg-gradient-to-br from-amber-300 to-yellow-400 border-4 border-yellow-500 shadow-xl rounded-lg flex items-center justify-center"><div className="text-center text-gray-800 px-2 font-['Poppins']"><Star className="w-8 h-8 mx-auto mb-1" /><div className="font-bold text-xs">Jacket Back</div><div className="text-[10px]">Back Cover</div></div></div>;
+      node = <div className="w-32 h-40 bg-gradient-to-br from-amber-300 to-yellow-400 border-4 border-yellow-500 shadow-xl rounded-lg flex items-center justify-center"><div className="text-center text-gray-800 px-2"><Star className="w-8 h-8 mx-auto mb-1" /><div className="font-bold text-xs">Jacket Back</div><div className="text-[10px]">Back Cover</div></div></div>;
     } else if (category.includes('jacket') || name.includes('jacket')) {
-      node = <div className="w-32 h-40 bg-gradient-to-br from-amber-400 to-yellow-500 border-4 border-yellow-600 shadow-xl rounded-lg flex items-center justify-center"><div className="text-center text-white px-2 font-['Poppins']"><Award className="w-8 h-8 mx-auto mb-1" /><div className="font-bold text-xs">{format.name || 'Jacket'}</div><div className="text-[10px]">Premium</div></div></div>;
+      node = <div className="w-32 h-40 bg-gradient-to-br from-amber-400 to-yellow-500 border-4 border-yellow-600 shadow-xl rounded-lg flex items-center justify-center"><div className="text-center text-white px-2"><Award className="w-8 h-8 mx-auto mb-1" /><div className="font-bold text-xs">{format.name || 'Jacket'}</div><div className="text-[10px]">Premium</div></div></div>;
     } else if (category.includes('special') || category.includes('premium')) {
-      node = <div className="w-32 h-36 bg-gradient-to-br from-purple-100 to-purple-200 border-4 border-purple-500 shadow-lg rounded-lg flex items-center justify-center"><div className="text-center px-2 font-['Poppins']"><div className="text-3xl mb-1">✨</div><div className="text-xs text-slate-900 font-bold">{format.name || 'Special'}</div>{format.dimensions && <div className="text-[10px] opacity-70 text-slate-600">{formatDimStr(format.dimensions)}</div>}</div></div>;
+      node = <div className="w-32 h-36 bg-gradient-to-br from-purple-100 to-purple-200 border-4 border-purple-500 shadow-lg rounded-lg flex items-center justify-center"><div className="text-center px-2"><div className="text-3xl mb-1">✨</div><div className="text-xs text-slate-900 font-bold">{format.name || 'Special'}</div>{format.dimensions && <div className="text-[10px] opacity-70 text-slate-600">{formatDimStr(format.dimensions)}</div>}</div></div>;
     } else if (name.includes('bookmark')) {
-      node = <div className="w-16 h-40 bg-gradient-to-b from-violet-200 to-violet-300 border-[3px] border-violet-500 shadow-lg rounded flex items-center justify-center"><div className="text-center text-xs text-violet-800 px-1 font-['Poppins']"><Bookmark className="w-5 h-5 mx-auto mb-1" /><div className="text-[10px]">Bookmark</div></div></div>;
+      node = <div className="w-16 h-40 bg-gradient-to-b from-violet-200 to-violet-300 border-[3px] border-violet-500 shadow-lg rounded flex items-center justify-center"><div className="text-center text-xs text-violet-800 px-1"><Bookmark className="w-5 h-5 mx-auto mb-1" /><div className="text-[10px]">Bookmark</div></div></div>;
     } else {
-      node = <div className="w-28 h-36 bg-white border-4 border-slate-400 shadow-md rounded flex items-center justify-center"><div className="text-center p-2 font-['Poppins']"><FileText className="w-6 h-6 mx-auto mb-1 text-slate-600" /><div className="text-xs text-slate-700 font-bold">{format.name || getCategoryName(format.category) || 'Ad Format'}</div>{format.dimensions && <div className="text-[10px] text-slate-500">{formatDimStr(format.dimensions)}</div>}</div></div>;
+      node = <div className="w-28 h-36 bg-white border-4 border-slate-400 shadow-md rounded flex items-center justify-center"><div className="text-center p-2"><FileText className="w-6 h-6 mx-auto mb-1 text-slate-600" /><div className="text-xs text-slate-700 font-bold">{format.name || getCategoryName(format.category) || 'Ad Format'}</div>{format.dimensions && <div className="text-[10px] text-slate-500">{formatDimStr(format.dimensions)}</div>}</div></div>;
     }
 
     return <div style={scaleStyle}>{node}</div>;
@@ -178,7 +178,7 @@ const AdFormatPreview = ({
             className="absolute top-2 left-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/90 backdrop-blur border border-slate-200 shadow-md hover:bg-white transition-all z-10"
           >
             <ZoomIn className="w-3.5 h-3.5 text-slate-600" />
-            <span className="text-[12px] font-medium text-slate-600 font-['Poppins']">Enlarge</span>
+            <span className="text-[12px] font-medium text-slate-600">Enlarge</span>
           </button>
         )}
         <div className="cursor-pointer" onClick={() => setIsZoomed(true)}>
@@ -215,9 +215,9 @@ const AdFormatPreview = ({
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b bg-slate-50">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900 font-['Poppins']">{formatName}</h3>
+                <h3 className="text-sm font-semibold text-slate-900">{formatName}</h3>
                 {format?.tagline && (
-                  <p className="text-xs text-slate-500 mt-0.5 font-['Poppins']">{format.tagline}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{format.tagline}</p>
                 )}
                 {images.length > 1 && (
                   <p className="text-xs text-slate-400 mt-0.5">{activeImage + 1} of {images.length} images</p>
@@ -642,7 +642,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
   return (
     <>
       <Sheet open={open} onOpenChange={onClose}>
-        <SheetContent className="w-full sm:max-w-[960px] p-0 gap-0 flex flex-col overflow-hidden font-['Poppins'] [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
+        <SheetContent className="w-full sm:max-w-[960px] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
 
           {/* ━━━ HEADER ━━━ */}
           <div className="px-4 pt-3 pb-3 border-b border-border bg-white flex-shrink-0">
@@ -652,12 +652,12 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
             </SheetDescription>
             <div className="flex justify-between items-start gap-4">
               <div className="flex-1 space-y-1.5 min-w-0">
-                <h2 className="text-xl font-bold text-slate-900 leading-tight font-['Poppins']">
+                <h2 className="text-xl font-bold text-slate-900 leading-tight">
                   {newspaperDetails?.name || newspaper.name}
                 </h2>
                 {(newspaperDetails?.description || (newspaper as any).description) && (
                   <div className="pl-3 border-l-2 border-slate-300">
-                    <p className="text-[12px] text-slate-600 leading-relaxed font-['Poppins'] line-clamp-2">
+                    <p className="text-[12px] text-slate-600 leading-relaxed line-clamp-2">
                       {newspaperDetails?.description || (newspaper as any).description}
                     </p>
                   </div>
@@ -727,7 +727,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
               </div>
 
               <ScrollArea className="flex-1 bg-slate-50/50">
-                <div className="p-4 space-y-4 pb-6 font-['Poppins']">
+                <div className="p-4 space-y-4 pb-6">
                   {isLoading ? (
                     <div className="flex items-center justify-center py-12">
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#4880FF]" />
@@ -925,7 +925,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
               {/* Configuration — scrollable */}
               <div className="flex-1 overflow-y-auto">
-                <div className="p-5 space-y-5 bg-slate-50 min-h-full font-['Poppins']">
+                <div className="p-5 space-y-5 bg-slate-50 min-h-full">
                   {isLoading ? (
                     <div className="flex items-center justify-center py-16">
                       <div className="text-center">
@@ -976,7 +976,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                       {/* Ad Size & Pricing — custom */}
                       {isCustomSelected && allCustomDimensions.length > 0 && (
                         <div>
-                          <label className="text-[14px] font-bold text-slate-900 mb-3 flex items-center gap-1.5 font-['Poppins']">
+                          <label className="text-[14px] font-bold text-slate-900 mb-3 flex items-center gap-1.5">
                             <div className="w-1 h-3 bg-[#4880FF]" />
                             Ad Size &amp; Pricing
                           </label>
@@ -1056,7 +1056,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                       <div className="grid grid-cols-2 gap-3 items-start">
                         {/* Position */}
                         <div>
-                          <label className="text-[14px] font-bold text-slate-900 mb-2 flex items-center gap-1.5 font-['Poppins']">
+                          <label className="text-[14px] font-bold text-slate-900 mb-2 flex items-center gap-1.5">
                             <div className="w-1 h-3 bg-[#4880FF]" />
                             Position
                           </label>
@@ -1082,9 +1082,9 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                                     }`}>
                                       {isSelected && <div className="w-1 h-1 rounded-full bg-white shadow-sm" />}
                                     </div>
-                                    <span className="font-medium text-[14px] font-['Poppins'] text-slate-900">{pos.name}</span>
+                                    <span className="font-medium text-[14px] text-slate-900">{pos.name}</span>
                                   </div>
-                                  <span className="text-[12px] font-semibold text-slate-800 font-['Poppins']">
+                                  <span className="text-[12px] font-semibold text-slate-800">
                                     {multiplierPercent > 0 ? `+${multiplierPercent}%` : 'Std'}
                                   </span>
                                 </button>
@@ -1095,7 +1095,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
                         {/* Days */}
                         <div>
-                          <label className="text-[14px] font-bold text-slate-900 mb-2 flex items-center gap-1.5 font-['Poppins']">
+                          <label className="text-[14px] font-bold text-slate-900 mb-2 flex items-center gap-1.5">
                             <div className="w-1 h-3 bg-[#4880FF]" />
                             Select Days{' '}
                             <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold">
@@ -1127,9 +1127,9 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                                           </svg>
                                         )}
                                       </div>
-                                      <span className="font-medium text-[14px] font-['Poppins'] text-slate-900">{dayData.day}</span>
+                                      <span className="font-medium text-[14px] text-slate-900">{dayData.day}</span>
                                     </div>
-                                    <span className={`text-[12px] font-semibold font-['Poppins'] ${isSelected ? 'text-[#4880FF]' : 'text-slate-800'}`}>
+                                    <span className={`text-[12px] font-semibold ${isSelected ? 'text-[#4880FF]' : 'text-slate-800'}`}>
                                       ₹{Math.round(price).toLocaleString('en-IN')}
                                     </span>
                                   </button>
@@ -1162,7 +1162,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                       {selectedDays.length > 0 && selectedFormatData && (!isCustomSelected || selectedCustomDim) && (
                         <div className="bg-white rounded-xl border border-[#4880FF]/20 shadow-sm overflow-hidden relative">
                           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#4880FF] to-[#3870EF]" />
-                          <div className="p-3 space-y-3 font-['Poppins']">
+                          <div className="p-3 space-y-3">
                             <div className="flex flex-wrap gap-1.5">
                               <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
                                 {isCustomSelected && selectedCustomDim
@@ -1210,7 +1210,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                                 <span className="text-sm font-medium">Add to Budget List</span>
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="w-56 font-['Poppins']">
+                            <DropdownMenuContent align="start" className="w-56">
                               <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">Budget List 1</DropdownMenuItem>
                               <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">Budget List 2</DropdownMenuItem>
                               <DropdownMenuItem onClick={handleAddToCart} className="cursor-pointer">Budget List 3</DropdownMenuItem>
@@ -1228,10 +1228,10 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                           </Button>
                         </div>
                         <div className="text-center">
-                          <span className="text-xs text-slate-500 mr-1.5 font-['Poppins']">Need a custom Ads?</span>
+                          <span className="text-xs text-slate-500 mr-1.5">Need a custom Ads?</span>
                           <button
                             onClick={() => setShowQuoteModal(true)}
-                            className="text-xs font-semibold text-[#4880FF] hover:underline font-['Poppins'] hover:text-[#3870EF] transition-colors"
+                            className="text-xs font-semibold text-[#4880FF] hover:underline hover:text-[#3870EF] transition-colors"
                           >
                             Request Quote
                           </button>
@@ -1248,7 +1248,7 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
 
       {/* ━━━ QUOTE MODAL ━━━ */}
       <Dialog open={showQuoteModal} onOpenChange={setShowQuoteModal}>
-        <DialogContent className="sm:max-w-[700px] font-['Poppins'] z-[9999]">
+        <DialogContent className="sm:max-w-[700px] z-[9999]">
           <DialogHeader>
             <DialogTitle className="text-slate-900">Request Custom Quote</DialogTitle>
             <DialogDescription className="text-slate-500">

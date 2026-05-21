@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
 import SessionProvider from "@/components/SessionProvider";
@@ -7,10 +7,11 @@ import { Toaster } from "react-hot-toast";
 import { RouteTracker } from "@/components/RouteTracker";
 import { QueryProvider } from "@/lib/QueryProvider";
 
-const inter = Inter({ subsets: ["latin"] });
-const poppins = Poppins({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${inter.className} ${poppins.className}`}
+        className={`${inter.variable} ${inter.className}`}
         suppressHydrationWarning
       >
         <QueryProvider>

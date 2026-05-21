@@ -119,7 +119,6 @@ export const OTPInput = forwardRef<OTPInputHandle, OTPInputProps>(
                     : "border-zinc-200",
                   otpAttempts >= maxAttempts ? "opacity-50 cursor-not-allowed" : ""
                 )}
-                style={{ fontFamily: "Inter, sans-serif" }}
                 autoFocus={index === 0}
                 ref={(el) => {
                   otpInputRefs.current[index] = el;

@@ -98,10 +98,10 @@ export function CrewSelection() {
             <Users className="h-4 w-4 text-zinc-500" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-zinc-900 leading-none font-['Inter']">
+            <h3 className="text-sm font-bold text-zinc-900 leading-none">
               Add Cast & Crew
             </h3>
-            <p className="text-zinc-500 mt-0.5 text-[12px] font-['Inter']">
+            <p className="text-zinc-500 mt-0.5 text-[12px]">
               Manage session team
             </p>
           </div>
@@ -110,7 +110,7 @@ export function CrewSelection() {
         {selectedCrew.length > 0 && (
           <Button
             onClick={() => setShowSearch(true)}
-            className="h-8 text-[12px] gap-1 bg-[#4880FF] hover:bg-[#4880FF]/90 text-white px-2 rounded-lg font-semibold font-['Inter'] shadow-sm shadow-blue-100 transition-all"
+            className="h-8 text-[12px] gap-1 bg-[#4880FF] hover:bg-[#4880FF]/90 text-white px-2 rounded-lg font-semibold shadow-sm shadow-blue-100 transition-all"
           >
             <Plus className="h-3.5 w-3.5" /> Add Member
           </Button>
