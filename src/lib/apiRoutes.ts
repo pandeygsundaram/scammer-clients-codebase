@@ -61,13 +61,17 @@ export const DJANGO_BREAKDOWN = {
 
   // Breakdown operations
   createFromScreenplay: () => `${DJANGO_BASE}/api/breakdown/create-from-screenplay/`,
-  createScene: () => `${DJANGO_BASE}/api/breakdown/create-scene/`,
+  newScene: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/new-scene/`,
   duplicateScene: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/duplicate/`,
+  subscene: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/subscene/`,
   exists: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/exists/${screenplayId}/`,
   byScreenplay: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/by-screenplay/${screenplayId}/`,
+  byScreenplayV2: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/by-screenplay-v2/${screenplayId}/`,
+  columnPreferences: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/breakdown/by-screenplay/${screenplayId}/column-preferences/`,
   existsForMovie: (movieId: string) => `${DJANGO_BASE}/api/breakdown/exists-for-movie/${movieId}/`,
   screenplayWithBreakdown: (movieId: string) => `${DJANGO_BASE}/api/breakdown/screenplay-with-breakdown/${movieId}/`,
   getById: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/`,
+  updateDetails: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/details/`,
   preview: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/preview/`,
   content: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/content/`,
   saveNote: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/note/`,
@@ -78,6 +82,12 @@ export const DJANGO_BREAKDOWN = {
   createElementCategory: () => `${DJANGO_BASE}/api/breakdown/element-categories/create/`,
   updateElementCategory: (categoryId: string) => `${DJANGO_BASE}/api/breakdown/element-categories/${categoryId}/`,
   deleteElementCategory: (categoryId: string) => `${DJANGO_BASE}/api/breakdown/element-categories/${categoryId}/delete/`,
+
+  // Connect element to talent
+  connectElementToTalent: () => `${DJANGO_BASE}/api/breakdown/connect-element-to-talent/`,
+
+  // Element image
+  elementImage: (elementId: string) => `${DJANGO_BASE}/api/breakdown/elements/${elementId}/image/`,
 
   // Element operations
   elementsByCategory: (categoryId: string) => `${DJANGO_BASE}/api/breakdown/elements/by-category/${categoryId}/`,
@@ -100,6 +110,9 @@ export const DJANGO_BREAKDOWN = {
   breakdownTags: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/tags/`,
   createBreakdownTag: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/tags/create/`,
   deleteBreakdownTag: (breakdownTagId: string) => `${DJANGO_BASE}/api/breakdown/breakdown-tags/${breakdownTagId}/delete/`,
+
+  // Sync breakdowns to screenplay
+  syncToScreenplay: () => `${DJANGO_BASE}/api/breakdown/breakdowns/sync-to-screenplay/`,
 
   // Breakdown deletion
   deleteBreakdown: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/`,
