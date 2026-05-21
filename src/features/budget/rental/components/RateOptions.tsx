@@ -108,7 +108,7 @@ export function RateOption({
               type="number"
               value={quantity}
               onChange={(e) => setQuantity(Number(e.target.value))}
-              className="h-5 w-8 text-center text-lg font-bold p-0 border-none bg-transparent focus-visible:ring-0 text-zinc-900 leading-none"
+              className="h-5 w-8 text-center text-lg font-bold p-0 border-none bg-transparent focus-visible:ring-0 text-zinc-900 leading-none !shadow-none"
             />
             <span className="text-[9px] text-zinc-500 font-bold uppercase">
               {inputLabel}

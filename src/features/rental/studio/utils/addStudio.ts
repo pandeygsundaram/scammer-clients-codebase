@@ -243,7 +243,7 @@ export const buildFormData = (data: any, serviceFields: any): FormData => {
   formData.append("established_year", data.establishedYear);
 
   // 🟡 Arrays
-  formData.append("tags", JSON.stringify(data.subType));
+  formData.append("tags", JSON.stringify(data.selectedIntegrations));
   formData.append("amenities", JSON.stringify(data.features));
 
   // 🔵 Layouts (equipmentSections → layouts[])
