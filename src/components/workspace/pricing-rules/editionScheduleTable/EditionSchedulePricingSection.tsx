@@ -13,7 +13,7 @@ import { EditionScheduleTable } from './EditionScheduleTable';
 import { SectionHeader,InfoBox } from '../MagazineSharedComponents';
 
 interface EditionSchedulePricingSectionProps {
-  durationType: DurationType;
+  durationType: string | null;
   isLoading: boolean;
   isLoadingExpired: boolean;
   upcomingEntries: UIScheduleEntry[];
@@ -68,20 +68,17 @@ export function EditionSchedulePricingSection({
   onRefresh,
 }: EditionSchedulePricingSectionProps) {
   return (
-    <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
-      <SectionHeader
-        title="Edition Schedule & Pricing"
-        subtitle="Manage upcoming magazine issues and set price multipliers per edition"
-      />
+    <div className="bg-white  overflow-hidden pb-5">
+      
 
-      <div className="p-6 space-y-6">
-        <InfoBox>
+      <div className="px-6 space-y-6">
+        {/* <InfoBox>
           <span className="font-semibold">How it works:</span> Each edition is
           saved to the system and appears in the booking flow. Set a{' '}
           <span className="font-semibold">Price Multiplier</span> above 1.0 for
           premium/festive issues, or below 1.0 for discounted rates. Final Cost =
           Base Price × Position Multiplier × Edition Multiplier.
-        </InfoBox>
+        </InfoBox> */}
 
         <BookingDeadlineCard
           deadlineDays={deadlineDays}

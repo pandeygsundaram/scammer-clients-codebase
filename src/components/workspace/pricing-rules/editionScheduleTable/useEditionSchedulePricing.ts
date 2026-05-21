@@ -17,6 +17,7 @@ import type {
   EditionFormState,
   UIScheduleEntry,
 } from '../pricing.types';
+import { AgencyProfile, agencyProfileAPI } from '@/lib/api/PublicationProfiles/agencyProfile';
 
 const initialAddForm: EditionFormState = {
   name: '',
@@ -34,7 +35,7 @@ const initialEditState: EditionEditState = {
 export function useEditionSchedulePricing() {
   const [upcomingEntries, setUpcomingEntries] = useState<UIScheduleEntry[]>([]);
   const [expiredEntries, setExpiredEntries] = useState<UIScheduleEntry[]>([]);
-  const [deadlineConfig, setDeadlineConfig] = useState<BookingDeadlineState>(null);
+  const [deadlineConfig, setDeadlineConfig] = useState<AgencyProfile>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingExpired, setIsLoadingExpired] = useState(false);
@@ -49,7 +50,7 @@ export function useEditionSchedulePricing() {
   const [addForm, setAddForm] = useState<EditionFormState>(initialAddForm);
   const [isAdding, setIsAdding] = useState(false);
 
-  const [deadlineDays, setDeadlineDays] = useState(5);
+  const [deadlineDays, setDeadlineDays] = useState(0);
   const [isSavingDeadline, setIsSavingDeadline] = useState(false);
   const deadlineTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -58,15 +59,23 @@ export function useEditionSchedulePricing() {
     setLoadError(null);
 
     try {
-      const [upcoming, deadline] = await Promise.all([
+      const [upcoming, profile] = await Promise.all([
         magazinePricingAPI.getUpcomingEntries(),
-        magazinePricingAPI.getBookingDeadline(),
+        agencyProfileAPI.getProfile(),
       ]);
 
       setUpcomingEntries(upcoming.map(toUIEntry));
-      setDeadlineConfig(deadline);
+      console.log("Profile with deadline info:", profile);
 
-      if (deadline) setDeadlineDays(deadline.booking_deadline);
+     if(profile){
+      setDeadlineConfig(profile);
+
+
+     } 
+
+      if (profile?.booking_deadline !== undefined) {
+        setDeadlineDays(profile.booking_deadline);
+      }
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : 'Failed to load pricing data';
@@ -123,9 +132,9 @@ export function useEditionSchedulePricing() {
       setIsSavingDeadline(true);
 
       try {
-        const updated = await magazinePricingAPI.updateBookingDeadline(
-          deadlineConfig.id,
-          value,
+        const updated = await agencyProfileAPI.updateProfile(
+          { booking_deadline: value },
+          deadlineConfig?.media_type || "magazine"
         );
 
         if (updated) setDeadlineConfig(updated);

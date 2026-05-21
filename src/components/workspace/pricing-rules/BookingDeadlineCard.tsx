@@ -55,7 +55,7 @@ export function BookingDeadlineCard({
               value={deadlineDays}
               onChange={(e) => onDeadlineDaysChange(e.target.value)}
               disabled={isSavingDeadline}
-              className="h-8 w-16 bg-slate-50 border-slate-200 focus:border-[#4880FF] text-center text-sm font-semibold text-slate-900"
+              className="h-8 w-16 bg-slate-50 border-slate-200 focus:border-[#4880FF] text-center rounded-[8px] text-sm font-semibold text-slate-900"
             />
             <span className="text-xs text-slate-500 whitespace-nowrap">
               days before

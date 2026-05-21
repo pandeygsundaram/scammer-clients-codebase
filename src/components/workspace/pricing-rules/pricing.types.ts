@@ -56,6 +56,7 @@ export type DurationType =
   | "Annual/Yearbook";
 
   import type { BookingDeadlineConfig } from '@/lib/api/issuePricing';
+import { PublicationDetailsData } from "../newspaper/PublicationDetails";
 
 
 
@@ -88,6 +89,7 @@ export interface DeadlineInfo {
 
 export interface MagazinePricingRulesProps {
   agencyReady?: boolean;
+  publicationData?:PublicationDetailsData
 }
 
 export interface EditionFormState {

@@ -1,28 +1,43 @@
-import { AlertTriangle, CalendarIcon, CheckCircle2, Clock, Edit2, Loader2, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarIcon,
+  CheckCircle2,
+  Clock,
+  Edit2,
+  Loader2,
+  Trash2,
+  X,
+} from "lucide-react";
 
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/single-calendar';
-import { Input } from '@/components/ui/input';
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/single-calendar";
+import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
-import { Switch } from '@/components/ui/switch';
+} from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 
-import { BASE_EXAMPLE_PRICE } from '../pricing.constants';
+import { BASE_EXAMPLE_PRICE } from "../pricing.constants";
 import {
   formatDateDisplay,
   getMultiplierLabel,
   toISODate,
-} from '../pricing.helpers';
-import type { DeadlineInfo, EditionEditState, UIScheduleEntry } from '../pricing.types';
+} from "../pricing.helpers";
+import type {
+  DeadlineInfo,
+  EditionEditState,
+  UIScheduleEntry,
+} from "../pricing.types";
+import { Calendar2 } from "@/components/ui/Calendar2";
+import { useState } from "react";
 
 interface EditionScheduleRowProps {
   entry: UIScheduleEntry;
   index: number;
-  bucket: 'expired' | 'upcoming';
+  bucket: "expired" | "upcoming";
   editState: EditionEditState;
   deletingId: string | null;
   togglingId: string | null;
@@ -53,6 +68,7 @@ export function EditionScheduleRow({
   onToggleActive,
 }: EditionScheduleRowProps) {
   const isEditing = editState.id === entry.id;
+  const [editDateOpen, setEditDateOpen] = useState(false);
   const isDeleting = deletingId === entry.id;
   const isToggling = togglingId === entry.id;
   const displayMult = isEditing
@@ -66,28 +82,32 @@ export function EditionScheduleRow({
     <div
       className={`px-5 py-3 grid grid-cols-12 gap-3 items-center text-sm transition-all duration-200 ${
         isDeleting
-          ? 'opacity-25 pointer-events-none'
+          ? "opacity-25 pointer-events-none"
           : entry.isOptimistic
-            ? 'opacity-60'
-            : bucket === 'expired'
-              ? 'bg-red-50/30 opacity-60'
+            ? "opacity-60"
+            : bucket === "expired"
+              ? "bg-red-50/30 opacity-60"
               : index % 2 === 0
-                ? 'bg-white'
-                : 'bg-slate-50/30'
+                ? "bg-white"
+                : "bg-slate-50/30"
       }`}
     >
       <div className="col-span-3 font-medium">
         {isEditing ? (
           <Input
             value={editState.name}
-            onChange={(e) => onEditStateChange({ ...editState, name: e.target.value })}
-            className="h-7 text-xs bg-white border-[#4880FF]"
+            onChange={(e) =>
+              onEditStateChange({ ...editState, name: e.target.value })
+            }
+            className="h-7 text-xs bg-white rounded-[8px] border-[#4880FF]"
             autoFocus
           />
         ) : (
           <span
             className={
-              bucket === 'expired' ? 'line-through text-slate-400' : 'text-slate-800'
+              bucket === "expired"
+                ? "line-through text-slate-400"
+                : "text-slate-800"
             }
           >
             {entry.name}
@@ -97,15 +117,19 @@ export function EditionScheduleRow({
 
       <div className="col-span-2">
         {isEditing ? (
-          <Popover>
+          <Popover open={editDateOpen} onOpenChange={setEditDateOpen}>
             <PopoverTrigger asChild>
               <Button
+                type="button"
                 variant="outline"
                 className="h-8 w-full justify-start text-xs bg-white border-slate-200 hover:border-[#4880FF]"
               >
                 <CalendarIcon size={11} className="mr-1 text-slate-400" />
+
                 {editState.date ? (
-                  formatDateDisplay(toISODate(editState.date))
+                  <span className="text-slate-800">
+                    {formatDateDisplay(toISODate(editState.date))}
+                  </span>
                 ) : (
                   <span className="text-slate-400">Pick date</span>
                 )}
@@ -114,15 +138,26 @@ export function EditionScheduleRow({
 
             <PopoverContent
               align="start"
-              className="w-auto p-0 rounded-xl border border-slate-200 shadow-lg"
+              sideOffset={6}
+              className="w-auto p-0 bg-white rounded-xl border border-slate-200 shadow-lg z-[9999]"
             >
-              <Calendar
+              <Calendar2
                 mode="single"
-                selected={editState.date}
-                onSelect={(date) => onEditStateChange({ ...editState, date })}
-                fromDate={new Date()}
+                selected={editState.date ?? undefined}
+                onSelect={(date) => {
+                  if (!date) return;
+
+                  onEditStateChange({
+                    ...editState,
+                    date,
+                  });
+
+                  setEditDateOpen(false);
+                }}
+                disabled={(date) =>
+                  date < new Date(new Date().setHours(0, 0, 0, 0))
+                }
                 initialFocus
-                className="p-3"
               />
             </PopoverContent>
           </Popover>
@@ -130,12 +165,14 @@ export function EditionScheduleRow({
           <>
             <div
               className={`flex items-center gap-1.5 text-xs ${
-                bucket === 'expired' ? 'text-slate-400' : 'text-slate-500'
+                bucket === "expired" ? "text-slate-400" : "text-slate-500"
               }`}
             >
               <Clock
                 size={12}
-                className={bucket === 'expired' ? 'text-red-300' : 'text-slate-400'}
+                className={
+                  bucket === "expired" ? "text-red-300" : "text-slate-400"
+                }
               />
               {formatDateDisplay(entry.start_date)}
             </div>
@@ -143,7 +180,7 @@ export function EditionScheduleRow({
             {deadline && (
               <div
                 className={`flex items-center gap-1 mt-1 ${
-                  deadline.isPast ? 'text-red-500' : 'text-amber-600'
+                  deadline.isPast ? "text-red-500" : "text-amber-600"
                 }`}
               >
                 <AlertTriangle size={10} className="shrink-0" />
@@ -155,7 +192,7 @@ export function EditionScheduleRow({
       </div>
 
       <div className="col-span-2 flex justify-center">
-        {bucket === 'expired' ? (
+        {bucket === "expired" ? (
           <Badge
             variant="outline"
             className="text-[10px] border-red-200 bg-red-50 text-red-500 px-2.5 py-0.5"
@@ -199,7 +236,7 @@ export function EditionScheduleRow({
               onChange={(e) =>
                 onEditStateChange({ ...editState, multiplier: e.target.value })
               }
-              className="h-8 w-20 text-center text-xs font-semibold bg-slate-50 border-slate-200 focus:border-[#4880FF]"
+              className="h-8 w-20 text-center text-xs font-semibold bg-slate-50 rounded-[8px] border-slate-200 focus:border-[#4880FF]"
             />
           ) : (
             <span className="text-xs font-semibold text-slate-700">
@@ -210,10 +247,10 @@ export function EditionScheduleRow({
           <span
             className={`text-[10px] font-medium ${
               displayMult > 1
-                ? 'text-[#4880FF]'
+                ? "text-[#4880FF]"
                 : displayMult < 1
-                  ? 'text-emerald-600'
-                  : 'text-slate-400'
+                  ? "text-emerald-600"
+                  : "text-slate-400"
             }`}
           >
             {getMultiplierLabel(displayMult)}
@@ -224,21 +261,24 @@ export function EditionScheduleRow({
       <div className="col-span-1 text-right">
         <span
           className={`text-sm font-medium ${
-            bucket === 'expired'
-              ? 'text-slate-400'
+            bucket === "expired"
+              ? "text-slate-400"
               : entry.price_multiplier > 1
-                ? 'text-[#4880FF]'
+                ? "text-[#4880FF]"
                 : entry.price_multiplier < 1
-                  ? 'text-emerald-600'
-                  : 'text-slate-700'
+                  ? "text-emerald-600"
+                  : "text-slate-700"
           }`}
         >
-          ₹{(BASE_EXAMPLE_PRICE * entry.price_multiplier).toLocaleString('en-IN')}
+          ₹
+          {(BASE_EXAMPLE_PRICE * entry.price_multiplier).toLocaleString(
+            "en-IN",
+          )}
         </span>
       </div>
 
       <div className="col-span-1 flex justify-center">
-        {bucket === 'upcoming' ? (
+        {bucket === "upcoming" ? (
           isToggling ? (
             <Loader2 size={14} className="animate-spin text-[#4880FF]" />
           ) : (
@@ -246,7 +286,7 @@ export function EditionScheduleRow({
               checked={entry.is_active}
               onCheckedChange={() => onToggleActive(entry)}
               disabled={busyOther || isSavingEdit}
-              className="scale-75 data-[state=checked]:bg-[#4880FF]"
+              className="scale-75 data-[state=checked]:bg-[#000000] bg-slate-400"
             />
           )
         ) : (
@@ -255,7 +295,7 @@ export function EditionScheduleRow({
       </div>
 
       <div className="col-span-1 flex justify-center gap-1">
-        {bucket === 'upcoming' ? (
+        {bucket === "upcoming" ? (
           isEditing ? (
             <>
               <button
