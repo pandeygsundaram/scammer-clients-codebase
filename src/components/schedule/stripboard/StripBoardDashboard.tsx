@@ -11,6 +11,8 @@ import {
   Calendar,
   FileText,
   PanelLeftOpen,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
@@ -395,9 +397,19 @@ export default function StripBoardDashboard() {
                 Script Breakdown
               </span>
               </div>
-              <span className="text-[10px] font-bold text-gray-500 bg-gray-100 rounded-md px-2 py-0.5">
-                {breakdownScenes.length}
-              </span>
+              <div className="flex items-center gap-1">
+                <span className="text-[10px] font-bold text-gray-400 bg-gray-200 px-1.5 rounded mr-2">
+                  {breakdownScenes.length}
+                </span>
+                <button
+                  onClick={() => setShowBreakdownPanel(false)}
+                  className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer"
+                  title="Restore View"
+                  type="button"
+                >
+                  <Minimize2 className="w-[14px] h-[14px]" />
+                </button>
+              </div>
             </div>
 
             {/* Tabs - segmented control style (image 8) */}
@@ -445,9 +457,18 @@ export default function StripBoardDashboard() {
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-1">
                 Slugline
               </span>
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-shrink-0">
-                PGS
-              </span>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  PGS
+                </span>
+                <button
+                  className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                  title="Expand Preview"
+                  type="button"
+                >
+                  <Maximize2 className="w-[10px] h-[10px]" />
+                </button>
+              </div>
             </div>
           </div>
 
