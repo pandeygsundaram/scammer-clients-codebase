@@ -13,7 +13,7 @@ import {
 import type { ElementItem, TagItem, BreakdownTag } from '@/types/breakdown';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronDown, ChevronRight, MoreVertical, Plus, PanelLeftOpen, Pencil, MinusCircle, Trash2, User } from 'lucide-react';
+import { ChevronDown, ChevronRight, MoreVertical, Plus, PanelLeftOpen, Pencil, MinusCircle, Trash2, User, Check } from 'lucide-react';
 import { CATEGORY_ICON_MAP } from '@/components/breakdown/elements/modals/ElementCategoryModal';
 
 type TaggerSidebarProps = {
@@ -49,6 +49,7 @@ export const TaggerSidebar = ({
   const [newElementColor, setNewElementColor] = useState('#cccccc');
   const [newElementIcon, setNewElementIcon] = useState<string | null>(null);
   const [newTagName, setNewTagName] = useState('');
+  const [newTagQty, setNewTagQty] = useState('1');
   const [tagAllMentions, setTagAllMentions] = useState(false);
   const [openMenuTag, setOpenMenuTag] = useState<{ id: string; name: string } | null>(null);
   const openMenuTagId = openMenuTag?.id ?? null;
@@ -95,6 +96,7 @@ export const TaggerSidebar = ({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await getOrCreateElementMutation.mutateAsync({ categoryId: elementId, name: tagName, color }) as any;
       setNewTagName('');
+      setNewTagQty('1');
       setAddTagOpen(null);
 
       if (autoTag) {
@@ -162,7 +164,7 @@ export const TaggerSidebar = ({
 
   return (
     <>
-      <aside className="w-[216px] border-r bg-white h-full flex flex-col">
+      <aside className="w-[300px] border-r bg-white h-full flex flex-col">
         {/* Header */}
         <div className="px-3 flex items-center justify-between border-b h-[33px]" style={{ backgroundColor: '#F2F4F6', borderBottomColor: '#C6C6CD' }}>
           <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
@@ -201,7 +203,7 @@ export const TaggerSidebar = ({
                     ? <IconComp size={13} className="shrink-0" style={{ color }} />
                     : <User size={13} className="shrink-0" style={{ color }} />
                   }
-                  <span className="flex-1 text-left text-xs font-semibold text-slate-800 truncate">
+                  <span className="flex-1 text-left text-[16px] font-semibold text-slate-800 truncate">
                     {element.name}
                   </span>
                   <span className="text-[11px] text-slate-500 bg-slate-100 rounded-full px-1.5 py-0.5 shrink-0">{categoryCount}</span>
@@ -223,7 +225,7 @@ export const TaggerSidebar = ({
                             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                             <button
                               onClick={() => onTagClick(tag, element)}
-                              className={`flex-1 text-left text-xs truncate ${active ? 'text-slate-900 font-medium' : 'text-slate-500'}`}
+                              className={`flex-1 text-left text-[14px] truncate ${active ? 'text-slate-900 font-medium' : 'text-slate-500'}`}
                             >
                               {tag.name}
                             </button>
@@ -252,30 +254,44 @@ export const TaggerSidebar = ({
 
                     {/* Add Tag */}
                     {addTagOpen === element.id ? (
-                      <div className="space-y-2 mt-2">
-                        <Input
-                          placeholder={`Add ${element.name}...`}
-                          value={newTagName}
-                          onChange={e => setNewTagName(e.target.value)}
-                          onKeyDown={e => { if (e.key === 'Enter') handleAddTag(element.id, tagAllMentions); }}
-                          className="h-8 text-sm"
-                          autoFocus
-                        />
-                        <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                      <div className="mt-2 px-1">
+                        {/* Underline input + QTY */}
+                        <div className="flex items-end gap-2 mb-3">
+                          <input
+                            type="text"
+                            placeholder={`Add ${element.name}...`}
+                            value={newTagName}
+                            onChange={e => setNewTagName(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') handleAddTag(element.id, tagAllMentions); }}
+                            autoFocus
+                            className="flex-1 border-0 border-b-2 border-blue-500 outline-none text-sm pb-1 bg-transparent placeholder:text-slate-400"
+                          />
+                          <div className="flex flex-col items-center shrink-0">
+                            <span className="text-[10px] font-semibold text-slate-400 mb-0.5">QTY</span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={newTagQty}
+                              onChange={e => setNewTagQty(e.target.value)}
+                              className="w-10 border-0 border-b-2 border-blue-500 outline-none text-sm pb-1 bg-transparent text-center"
+                            />
+                          </div>
+                        </div>
+                        <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none mb-3">
                           <input
                             type="checkbox"
                             checked={tagAllMentions}
                             onChange={e => setTagAllMentions(e.target.checked)}
                             className="rounded border-slate-300"
                           />
-                          Tag all mentions
+                          Tag all mentions scene
                         </label>
-                        <div className="grid grid-cols-2 gap-1.5">
+                        <div className="flex gap-2 justify-end">
+                          <Button variant="outline" size="sm" onClick={() => { setAddTagOpen(null); setNewTagName(''); setNewTagQty('1'); setTagAllMentions(false); }}>
+                            Cancel
+                          </Button>
                           <Button size="sm" variant="brand" onClick={() => handleAddTag(element.id, tagAllMentions)} disabled={getOrCreateElementMutation.isPending}>
                             Save
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={() => { setAddTagOpen(null); setNewTagName(''); setTagAllMentions(false); }}>
-                            Cancel
                           </Button>
                         </div>
                       </div>
@@ -300,7 +316,7 @@ export const TaggerSidebar = ({
             className="w-full py-2 text-sm text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 border-t mt-1"
           >
             <Plus className="w-4 h-4" />
-            Add More Elements
+            Add More Category
           </button>
         </div>
       </aside>
@@ -355,12 +371,20 @@ export const TaggerSidebar = ({
               className="mb-3"
             />
             <label className="text-sm block mb-2">Color</label>
-            <input
-              type="color"
-              value={newElementColor}
-              onChange={e => setNewElementColor(e.target.value)}
-              className="w-full h-10 mb-4"
-            />
+            <div className="flex flex-wrap gap-2 mb-4">
+              {['#ef4444','#f97316','#facc15','#84cc16','#22c55e','#14b8a6','#38bdf8','#3b82f6',
+                '#7c3aed','#d946ef','#ec4899','#fb7185','#92400e','#065f46','#64748b','#111827'].map(color => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setNewElementColor(color)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                  style={{ backgroundColor: color, outline: newElementColor === color ? `3px solid ${color}` : 'none', outlineOffset: '2px' }}
+                >
+                  {newElementColor === color && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+                </button>
+              ))}
+            </div>
             <label className="text-sm block mb-2">Icon <span className="text-gray-400 font-normal">(optional)</span></label>
             <div className="grid grid-cols-10 gap-1 mb-4">
               {Object.entries(CATEGORY_ICON_MAP).map(([name, Icon]) => (
@@ -376,16 +400,17 @@ export const TaggerSidebar = ({
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => setAddElementOpen(false)}>
+                Cancel
+              </Button>
               <Button
                 variant="brand"
                 onClick={handleAddElement}
                 disabled={createCategoryMutation.isPending}
               >
-                {createCategoryMutation.isPending ? 'Adding...' : 'Add'}
+                {createCategoryMutation.isPending ? 'Saving...' : 'Save Element'}
               </Button>
-              <Button variant="outline" onClick={() => setAddElementOpen(false)}>
-                Cancel
-              </Button>
+              
             </div>
           </div>
         </div>
