@@ -107,7 +107,10 @@ export default function Topbar({
   const router = useRouter();
   const pathname = usePathname();
   const { selectedMovie } = useAuditionStore();
-  const projectName = (selectedMovie as any)?.title;
+  // Movie can be stored either flat ({ title }) or nested ({ movie: { title } })
+  // depending on which payload set it — match the resolution used elsewhere.
+  const projectName =
+    (selectedMovie as any)?.movie?.title || (selectedMovie as any)?.title;
   const showProject = isMovieContext(pathname) && !!projectName;
   const [trialInfo, setTrialInfo] = useState<{
     inTrial: boolean;

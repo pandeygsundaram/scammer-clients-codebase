@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useMemo, useCallback, useState } from 'react';
-import { createEditor, Descendant, Transforms, Editor, Element as SlateElement } from 'slate';
-import { Slate, Editable, withReact, RenderElementProps, useSlate } from 'slate-react';
+import React, { useMemo, useCallback, useState, useRef, useEffect } from 'react';
+import { createEditor, Descendant, Transforms, Editor, Element as SlateElement, Range, Path } from 'slate';
+import { Slate, Editable, withReact, RenderElementProps, ReactEditor } from 'slate-react';
 import { withHistory } from 'slate-history';
 import Image from 'next/image';
-import { X, Pencil } from 'lucide-react';
+import { X, Pencil, ChevronsRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -14,35 +14,45 @@ type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue'
 const BLOCK_TYPES: BlockType[] = ['scene', 'action', 'character', 'parenthetical', 'dialogue', 'transition', 'general'];
 const SCRIPT_FONT = '"Courier Prime", Courier, monospace';
 
-declare module 'slate' {
-  interface CustomTypes {
-    Element: { type: BlockType; id: string; sceneLabel?: string; children: { text: string }[] };
-    Text: { text: string };
-  }
-}
+// Smart Enter: each block type flows into the next logical one
+const NEXT_BLOCK: Partial<Record<BlockType, BlockType>> = {
+  scene: 'action',
+  character: 'dialogue',
+  dialogue: 'action',
+  parenthetical: 'dialogue',
+};
 
-// ── Block renderer ────────────────────────────────────────────────────────────
+// Tab cycles through block types
+const TAB_CYCLE: BlockType[] = ['scene', 'action', 'character', 'parenthetical', 'dialogue', 'transition', 'general'];
 
-function SceneBlock({ attributes, children, element, sceneNumber }: RenderElementProps & { sceneNumber: number }) {
-  const label = (element as any).sceneLabel || String(sceneNumber);
-  return (
-    <div className="relative flex items-start mt-8 mb-4 tracking-wider" style={{ fontFamily: SCRIPT_FONT, lineHeight: 1 }}>
-      <span className="absolute left-[-48px] top-0 text-black font-mono w-12 text-right select-none text-sm">{label}</span>
-      <div {...attributes} className="flex-1 uppercase font-bold text-black px-2 min-h-[32px]">{children}</div>
-      <span className="absolute right-[-48px] top-0 text-black font-mono w-12 text-left select-none text-sm">{label}</span>
-    </div>
-  );
-}
+// ── Block renderer (matches ScreenplayEditor visuals exactly) ─────────────────
 
-function ElementRenderer({ attributes, children, element, sceneNumber }: RenderElementProps & { sceneNumber: number }) {
-  const base = { fontFamily: SCRIPT_FONT, lineHeight: '1' as const };
+const BlockRenderer = ({ attributes, children, element }: RenderElementProps) => {
+  const base = { fontFamily: SCRIPT_FONT, color: '#000', lineHeight: '1' as const };
+
   switch (element.type) {
-    case 'scene':
-      return <SceneBlock attributes={attributes} children={children} element={element} sceneNumber={sceneNumber} />;
+    case 'scene': {
+      const sceneLabel = (element as { sceneLabel?: string }).sceneLabel ?? '';
+      return (
+        <div {...attributes} className="relative flex items-start mt-8 mb-4 tracking-wider" style={{ minHeight: 32, ...base }}>
+          <span className="absolute left-[-48px] top-0 text-black w-12 text-right select-none font-bold" contentEditable={false} aria-hidden style={base}>
+            {sceneLabel}
+          </span>
+          <div className="flex-1 uppercase font-bold text-black px-2" style={{ minHeight: 32 }}>
+            {children}
+          </div>
+          <span className="absolute right-[-48px] top-0 text-black w-12 text-left select-none font-bold" contentEditable={false} aria-hidden style={base}>
+            {sceneLabel}
+          </span>
+        </div>
+      );
+    }
     case 'action':
       return (
         <div {...attributes} className="mb-4 flex items-start" style={base}>
-          <span className="select-none mr-1 -ml-4 flex-shrink-0 text-gray-400">»</span>
+          <span contentEditable={false} className="select-none mr-1 -ml-4 mt-0 flex-shrink-0">
+            <ChevronsRight size={15} className="text-black" />
+          </span>
           <span className="flex-1 px-1">{children}</span>
         </div>
       );
@@ -54,13 +64,17 @@ function ElementRenderer({ attributes, children, element, sceneNumber }: RenderE
       );
     case 'parenthetical':
       return (
-        <div {...attributes} className="text-sm text-center mb-1 italic mx-auto max-w-md" style={base}>
-          <span className="select-none">(</span>{children}<span className="select-none">)</span>
+        <div {...attributes} className="text-sm text-center mb-1 relative mx-auto max-w-md" style={base}>
+          <span className="select-none inline" aria-hidden contentEditable={false} style={{ pointerEvents: 'none' }}>(</span>
+          <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', display: 'inline' }}>{children}</span>
+          <span className="select-none inline" aria-hidden contentEditable={false} style={{ pointerEvents: 'none' }}>)</span>
         </div>
       );
     case 'dialogue':
       return (
-        <div {...attributes} className="text-left mb-4 px-8 sm:px-28" style={base}>{children}</div>
+        <div {...attributes} className="text-left mb-4 px-8 sm:px-28" style={base}>
+          {children}
+        </div>
       );
     case 'transition':
       return (
@@ -69,9 +83,13 @@ function ElementRenderer({ attributes, children, element, sceneNumber }: RenderE
         </div>
       );
     default:
-      return <div {...attributes} className="mb-4 px-2" style={base}>{children}</div>;
+      return (
+        <div {...attributes} className="mb-4 px-2" style={base}>
+          {children}
+        </div>
+      );
   }
-}
+};
 
 // ── Toolbar button ─────────────────────────────────────────────────────────────
 
@@ -97,18 +115,18 @@ function ToolbarButton({ type, active, onClick }: { type: BlockType; active: boo
   );
 }
 
-// ── Block type toggle helper ──────────────────────────────────────────────────
-
-function setBlockType(editor: Editor, type: BlockType) {
-  Transforms.setNodes(editor, { type } as Partial<SlateElement>);
-}
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function getActiveBlockType(editor: Editor): BlockType {
   const [match] = Editor.nodes(editor, {
     match: n => !Editor.isEditor(n) && SlateElement.isElement(n),
   });
-  if (match) return (match[0] as any).type as BlockType;
+  if (match) return (match[0] as { type: BlockType }).type;
   return 'general';
+}
+
+function setBlockType(editor: Editor, type: BlockType) {
+  Transforms.setNodes(editor, { type } as Partial<SlateElement>);
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -127,13 +145,68 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
   const [activeType, setActiveType] = useState<BlockType>('scene');
 
   const initialValue: Descendant[] = useMemo(() => [
-    { type: 'scene', id: uuidv4(), sceneLabel: String(sceneNumber), children: [{ text: '' }] } as any,
+    { type: 'scene', id: uuidv4(), sceneLabel: String(sceneNumber), children: [{ text: '' }] } as Descendant,
   ], [sceneNumber]);
 
   const renderElement = useCallback(
-    (props: RenderElementProps) => <ElementRenderer {...props} sceneNumber={sceneNumber} />,
-    [sceneNumber]
+    (props: RenderElementProps) => <BlockRenderer {...props} />,
+    []
   );
+
+  const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
+    // Tab: cycle block type of current block
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const current = getActiveBlockType(editor);
+      const idx = TAB_CYCLE.indexOf(current);
+      const next = TAB_CYCLE[(idx + 1) % TAB_CYCLE.length];
+      setBlockType(editor, next);
+      setActiveType(next);
+      return;
+    }
+
+    // Alt+letter shortcuts
+    if (event.altKey) {
+      const map: Record<string, BlockType> = {
+        s: 'scene', a: 'action', c: 'character',
+        p: 'parenthetical', d: 'dialogue', t: 'transition', g: 'general',
+      };
+      const type = map[event.key.toLowerCase()];
+      if (type) {
+        event.preventDefault();
+        setBlockType(editor, type);
+        setActiveType(type);
+        return;
+      }
+    }
+
+    // Smart Enter: insert next logical block
+    if (event.key === 'Enter') {
+      const { selection } = editor;
+      if (!selection || !Range.isCollapsed(selection)) return;
+
+      const [blockNode, blockPath] = Editor.above(editor, {
+        match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+      }) || [];
+
+      if (!blockNode || !blockPath || !SlateElement.isElement(blockNode)) return;
+
+      const nextType = NEXT_BLOCK[blockNode.type];
+      if (!nextType) return; // let Slate handle normally (action, transition, general)
+
+      // On empty block — let Slate insert a blank line naturally without forcing a type
+      if (Editor.isEmpty(editor, blockNode)) return;
+
+      event.preventDefault();
+      const newBlock: Descendant = { type: nextType, id: uuidv4(), children: [{ text: '' }] } as Descendant;
+      Transforms.insertNodes(editor, newBlock, { at: Path.next(blockPath) });
+      const newPath = Path.next(blockPath);
+      const point = Editor.start(editor, newPath);
+      Transforms.select(editor, { anchor: point, focus: point });
+      ReactEditor.focus(editor);
+      setActiveType(nextType);
+    }
+  }, [editor]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -165,6 +238,7 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
                 onClick={() => {
                   setBlockType(editor, type);
                   setActiveType(type);
+                  ReactEditor.focus(editor);
                 }}
               />
             ))}
@@ -175,10 +249,10 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
           </button>
         </div>
 
-        {/* Editor area */}
+        {/* Editor area — same gray bg + paper white card as ScreenplayEditor */}
         <div className="flex-1 overflow-y-auto bg-[#eef0f3]">
-          <div className="flex justify-center py-8 px-16">
-            <div className="bg-white w-full max-w-[680px] min-h-[500px] px-14 py-10 shadow-sm">
+          <div className="py-8 px-16">
+            <div className="bg-white w-full max-w-[680px] mx-auto min-h-[500px] px-16 py-10 shadow-sm">
               <Slate
                 editor={editor}
                 initialValue={initialValue}
@@ -189,20 +263,7 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
                   placeholder="Enter scene content"
                   className="outline-none min-h-[400px]"
                   style={{ fontFamily: SCRIPT_FONT }}
-                  onKeyDown={(e) => {
-                    if (e.altKey) {
-                      const map: Record<string, BlockType> = {
-                        s: 'scene', a: 'action', c: 'character',
-                        p: 'parenthetical', d: 'dialogue', t: 'transition', g: 'general',
-                      };
-                      const type = map[e.key.toLowerCase()];
-                      if (type) {
-                        e.preventDefault();
-                        setBlockType(editor, type);
-                        setActiveType(type);
-                      }
-                    }
-                  }}
+                  onKeyDown={handleKeyDown}
                 />
               </Slate>
             </div>

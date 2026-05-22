@@ -35,9 +35,15 @@ export default function SceneHeader({
         y: 0,
     });
 
-    const typeTag = useMemo(() => {
-        const m = sceneLabel.match(/^(INT\.?\/EXT\.?|INT\.?|EXT\.?)\s*(.*?)\s*-\s*(\w+)\s*$/i);
-        return m ? `${m[1].replace(/\./g, '')} - ${m[3]}` : sceneLabel;
+    const parsed = useMemo(() => {
+        const m = sceneLabel.match(/^(INT\.?\/EXT\.?|INT\.?|EXT\.?)\s*(.*?)\s*-\s*(.+?)\s*$/i);
+        if (m) {
+            return {
+                typeTag: `${m[1].replace(/\./g, '').toUpperCase()} - ${m[3].toUpperCase()}`,
+                description: m[2],
+            };
+        }
+        return { typeTag: null, description: sceneLabel };
     }, [sceneLabel]);
 
     return (
@@ -73,13 +79,18 @@ export default function SceneHeader({
                 {/* Center: scene number + tag + location + cast */}
                 <div className="flex-1 flex items-center justify-center gap-4">
                     <div
-                        className="flex items-center shrink-0 text-gray-900 font-bold text-sm"
+                        className="flex items-center shrink-0 text-gray-900 font-bold text-xl"
                         style={{ width: 60, height: 27.99, paddingLeft: 12, borderRight: '0.56px solid #E5E7EB' }}
                     >
                         {currentSceneNumber}
                     </div>
-                    <span className="text-xs font-semibold text-gray-600 bg-gray-100 rounded px-2 py-0.5 uppercase tracking-wide whitespace-nowrap">
-                        {typeTag}
+                    {parsed.typeTag && (
+                        <span className="text-xs font-semibold text-gray-700 border border-gray-300 rounded px-2 py-0.5 uppercase tracking-wide whitespace-nowrap shrink-0">
+                            {parsed.typeTag}
+                        </span>
+                    )}
+                    <span className="text-sm font-bold text-gray-900 truncate max-w-[300px]">
+                        {parsed.description}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                         <MapPin className="w-4 h-4 text-blue-500" />
