@@ -7,14 +7,12 @@ import {
   PlaySquare, Package, DollarSign, Gift, Settings,
   ShoppingBag, Loader2, AlertCircle, CheckCircle2,
 } from "lucide-react"
-import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import { IndividualAds }  from "@/components/workspace/paid-ads/IndividualAds";
 import { AdPackages }     from "@/components/workspace/paid-ads/AdPackages";
 import { MetricPricing }  from "@/components/workspace/paid-ads/MetricPricing";
 import { BundlesOffers }  from "@/components/workspace/paid-ads/BundlesOffers";
 import { ProfileSettings } from "@/components/workspace/paid-ads/ProfileSettings";
 import { paidAdsProfileAPI, PaidAdsProfile } from "@/lib/api/PaidAds/paidAdsProfile";
-import { getUserInfo } from "@/lib/utils/getUserInfo";
 import toast from "react-hot-toast";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -338,17 +336,9 @@ function PaidAdsWorkspace({ profile: initialProfile }: { profile: PaidAdsProfile
 export default function AdManagementPage() {
   const [step,    setStep]    = useState<SetupStep>("loading");
   const [profile, setProfile] = useState<PaidAdsProfile | null>(null);
-  const [userInfo, setUserInfo] = useState({
-    name: "User",
-    email: "user@cineartery.com",
-    role: "Admin",
-    accountType: "Agency",
-  });
 
   // ── Initialise ──────────────────────────────────────────────────────────────
   useEffect(() => {
-    const info = getUserInfo();
-    setUserInfo(info);
     initPage();
   }, []);
 
@@ -376,8 +366,7 @@ export default function AdManagementPage() {
       setStep("complete");
     } catch (error) {
       console.error("Error initialising paid-ads workspace:", error);
-      // If auth error, let AgencyTopBar handle redirect.
-      // Otherwise fall back to setup wizard so the user can try again.
+      // Fall back to setup wizard so the user can try again.
       setStep("profile_setup");
     }
   };
@@ -386,13 +375,7 @@ export default function AdManagementPage() {
   if (step === "loading") {
     return (
       <>
-        <AgencyTopBar
-          userName={userInfo.name}
-          userEmail={userInfo.email}
-          userRole={userInfo.role}
-          accountType={userInfo.accountType}
-        />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-[#4880FF] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -410,13 +393,7 @@ export default function AdManagementPage() {
   if (step === "profile_setup") {
     return (
       <>
-        <AgencyTopBar
-          userName={userInfo.name}
-          userEmail={userInfo.email}
-          userRole={userInfo.role}
-          accountType={userInfo.accountType}
-        />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto">
             <PaidAdsSetupWizard
               onComplete={(newProfile) => {
@@ -433,13 +410,7 @@ export default function AdManagementPage() {
   // ── Full Workspace ────────────────────────────────────────────────────────────
   return (
     <>
-      <AgencyTopBar
-        userName={userInfo.name}
-        userEmail={userInfo.email}
-        userRole={userInfo.role}
-        accountType={userInfo.accountType}
-      />
-      <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+      <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
           <PaidAdsWorkspace profile={profile!} />
         </div>

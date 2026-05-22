@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Send, CheckCircle } from "lucide-react";
+import { CalendarCheck, Send, CheckCircle, FileText, CalendarPlus } from "lucide-react";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useScheduleStore } from "@/store/useScheduleStore";
@@ -84,10 +84,12 @@ export default function ScheduleWelcome() {
         primaryButton={{
           label: "Scripted Schedule",
           onClick: () => setShowScriptedDialog(true),
+          icon: <FileText className="w-4 h-4" />,
         }}
         secondaryButton={{
           label: "Blank Schedule",
           onClick: handleBlank,
+          icon: <CalendarPlus className="w-4 h-4" />,
         }}
         illustrationSrc="/schedule-illustration.svg"
         features={[

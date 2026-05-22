@@ -8,6 +8,7 @@ type ResolvedUser = {
   name: string;
   email: string;
   role: string;
+  image: string;
   isLoading: boolean;
 };
 
@@ -21,67 +22,77 @@ const nameFromEmail = (email: string): string =>
 const isPhoneNumber = (val: string) =>
   /^\d{8,}$/.test((val ?? "").replace(/\s/g, ""));
 
-async function fetchUserAccount(accessToken: string): Promise<any> {
-  const response: any = await apiClient.get("/api/accounts/user-account/", {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+async function fetchUserProfile(accessToken: string): Promise<any> {
+  return apiClient.get("/api/accounts/user-profile/", {
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
-  return response?.data || response;
+}
+
+/**
+ * The user-profile response (after apiClient unwraps to response.data) is:
+ *   { status, message, data: { user: { ...account, user: { user_type,
+ *     full_name, email, designation, ... } } } }
+ * The authoritative person record is data.user.user.
+ */
+function getProfileUser(payload: any): any {
+  return payload?.data?.user?.user ?? null;
 }
 
 export function useResolvedUser(fallbackName?: string): ResolvedUser {
   const { data: session, status } = useSession();
   const accessToken = (session as any)?.accessToken;
+  const authed = !!accessToken && status === "authenticated";
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["user-account", accessToken],
-    queryFn: () => fetchUserAccount(accessToken),
-    enabled: !!accessToken && status === "authenticated",
-    staleTime: 5 * 60 * 1000, // 5 minutes cache
+  const profileQ = useQuery({
+    queryKey: ["user-profile", accessToken],
+    queryFn: () => fetchUserProfile(accessToken),
+    enabled: authed,
+    staleTime: 5 * 60 * 1000,
   });
 
-  const getSessionValues = () => {
-    if (!session) {
-      return {
-        name: fallbackName || "User",
-        email: "",
-        role: "Agency",
-      };
-    }
-    const user = session.user as any;
-    const profile = (session as any).profile;
-    const rawName = profile?.full_name || user?.name || "";
-    const sessionName = !rawName || isPhoneNumber(rawName) ? "" : rawName.trim();
-    return {
-      name: sessionName || fallbackName || "User",
-      email: profile?.email || user?.email || "",
-      role: user?.role || "Agency",
-    };
-  };
+  const profileUser = getProfileUser(profileQ.data);
+  const sessionProfile = (session as any)?.profile;
 
-  const sessionValues = getSessionValues();
+  // Loading until the authoritative profile resolves — the caller shows a
+  // placeholder instead of flickering through session → profile values.
+  const isLoading =
+    status === "loading" || (authed && profileQ.isLoading);
 
-  // If we have API data, resolve enriched values
-  if (data) {
-    const rawAccountName = data.contact_person?.trim() || data.user?.full_name?.trim() || "";
-    const resolvedName =
-      (rawAccountName && !isPhoneNumber(rawAccountName) ? rawAccountName : "") ||
-      (data.contact_person_email?.trim() ? nameFromEmail(data.contact_person_email.trim()) : "") ||
-      (data.user?.email?.trim() ? nameFromEmail(data.user.email.trim()) : "") ||
-      fallbackName ||
-      "User";
+  // ── Name ──────────────────────────────────────────────────────────────
+  const profileName = profileUser?.full_name?.trim() || "";
+  const sessionName = (() => {
+    const raw = sessionProfile?.full_name || (session?.user as any)?.name || "";
+    return !raw || isPhoneNumber(raw) ? "" : raw.trim();
+  })();
+  const profileEmail = profileUser?.email?.trim() || "";
+  const name =
+    (profileName && !isPhoneNumber(profileName) ? profileName : "") ||
+    sessionName ||
+    (profileEmail ? nameFromEmail(profileEmail) : "") ||
+    fallbackName ||
+    "User";
 
-    return {
-      name: resolvedName,
-      email: data.contact_person_email?.trim() || data.user?.email?.trim() || sessionValues.email || "",
-      role: data.user?.designation?.trim() || data.user_type || sessionValues.role || "Agency",
-      isLoading: false,
-    };
-  }
+  // ── Email ─────────────────────────────────────────────────────────────
+  const email =
+    profileEmail ||
+    sessionProfile?.email ||
+    (session?.user as any)?.email ||
+    "";
 
-  return {
-    ...sessionValues,
-    isLoading: status === "loading" || (status === "authenticated" && isLoading),
-  };
+  // ── Role = authoritative user_type (never `designation`) ───────────────
+  const role =
+    profileUser?.user_type?.trim() ||
+    sessionProfile?.user_type?.trim?.() ||
+    (session?.user as any)?.role ||
+    "User";
+
+  // ── Avatar (optional — falls back to a generic icon when absent) ───────
+  const image =
+    profileUser?.image?.trim?.() ||
+    profileUser?.profile_image?.trim?.() ||
+    sessionProfile?.image?.trim?.() ||
+    (session?.user as any)?.image ||
+    "";
+
+  return { name, email, role, image, isLoading };
 }
