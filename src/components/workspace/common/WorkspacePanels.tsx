@@ -95,6 +95,7 @@ export function WorkspacePanels({
           {activeSubTab === "Pricing Rules" && (
             <PricingRules
               refreshTrigger={refreshKey}
+              publicationData={publicationData}
               agencyReady={!!publicationData.newspaperName}
               {...mediaProps}
             />

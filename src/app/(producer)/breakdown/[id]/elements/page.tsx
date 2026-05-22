@@ -54,7 +54,7 @@ export default async function ElementsPage({
       : undefined;
 
   const elements = await getElementsWithScenes(activeScreenplayId, breakdownId);
-  const categories = await getElementCategories();
+  const categories = await getElementCategories(activeScreenplayId ?? undefined);
 
   return (
     <>

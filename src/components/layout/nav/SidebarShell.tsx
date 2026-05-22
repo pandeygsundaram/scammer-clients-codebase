@@ -216,7 +216,7 @@ export function SidebarShell({ menu, pages }: SidebarShellProps) {
               />
             ) : (
               <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center overflow-hidden border border-blue-100">
-                <Image src="/logo.svg" alt="Logo" width={24} height={24} />
+                <Image src="/mlogo.jpeg" alt="Logo" width={36} height={36} />
               </div>
             )}
           </Link>

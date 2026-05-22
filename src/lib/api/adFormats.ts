@@ -83,7 +83,7 @@ function normalizeImages(format: any): string[] {
 export const adFormatsAPI = {
   async getAll(mediaType: MediaType = "newsagency"): Promise<AdFormat[]> {
     try {
-      const res = await apiClient.get('/api/hoarding/ad-format/', {
+      const res = await apiClient.get('/api/newspaper/ad-format/', {
         params: { media_type: mediaType, page_size: 200 }
       }) as any;
       

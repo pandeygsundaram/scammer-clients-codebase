@@ -13,7 +13,6 @@ export default function Success() {
     return (
         <div
             className="min-h-screen bg-gradient-to-b from-white via-zinc-50 to-white"
-            style={{ fontFamily: "'Inter', sans-serif" }}
         >
             {/* Top Navigation Bar */}
             <div className="bg-white border-b border-zinc-200">

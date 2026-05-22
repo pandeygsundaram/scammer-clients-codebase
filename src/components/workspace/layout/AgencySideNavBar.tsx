@@ -27,7 +27,6 @@ export const AgencySideNavBar = ({
   return (
     <div
       className="flex h-full flex-col "
-      style={{ fontFamily: "'Inter', sans-serif" }}
     >
       <div
         className={cn(
