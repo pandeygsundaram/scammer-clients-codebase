@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Trash2, CheckCircle, Plus, ChevronDown, Check, Square } from "lucide-react";
+import { X, CheckCircle, Plus, ChevronDown, Check, Square } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
@@ -108,7 +108,7 @@ const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-30
 
 const today = format(new Date(), "yyyy-MM-dd");
 
-export default function CreateEventDialog({ open, onClose, onSave, onDelete, initial, timelineName, phases = [], onOpenStripboard, onSaveAndOpenStripboard }: Props) {
+export default function CreateEventDialog({ open, onClose, onSave, initial, timelineName, phases = [], onOpenStripboard, onSaveAndOpenStripboard }: Props) {
   const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
   const defaultCategory = initial?.category ?? phases[0]?.categories[0]?.name ?? PHASE_CATEGORIES["Development"]?.[0] ?? "";
 
@@ -119,7 +119,6 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
   const [startDate, setStartDate] = useState(initial?.startDate ?? today);
   const [endDate, setEndDate] = useState(initial?.endDate ?? today);
   const [tasks, setTasks] = useState<ScheduleTask[]>(initial?.tasks ?? []);
-  const [newTask, setNewTask] = useState("");
   const [members, setMembers] = useState(initial?.assignedMembers ?? []);
   const [memberSearch, setMemberSearch] = useState("");
   const [showMemberDropdown, setShowMemberDropdown] = useState(false);
@@ -208,9 +207,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
   }
 
   function addTask() {
-    if (!newTask.trim()) return;
-    setTasks((t) => [...t, { id: uuid(), text: newTask.trim(), done: false }]);
-    setNewTask("");
+    setTasks((t) => [...t, { id: uuid(), text: "", done: false }]);
   }
 
   function toggleTask(id: string) {
@@ -284,7 +281,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="w-[100vw] max-w-[1240px] p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
+      <DialogContent className="w-[100vw] max-w-[1360px] p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
         <VisuallyHidden>
           <DialogTitle>{isEdit ? "Edit Event" : "Create New Event"}</DialogTitle>
         </VisuallyHidden>
@@ -417,10 +414,14 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-2 border border-dashed border-gray-200 rounded-xl px-3 py-2.5">
+            <button
+              type="button"
+              onClick={addTask}
+              className="w-full flex items-center gap-2 border border-dashed border-gray-200 rounded-xl px-3 py-2.5 text-left hover:border-[#A5A6F6] hover:bg-[#F8F9FF] transition"
+            >
               <Plus className="w-4 h-4 text-[#A5A6F6]" />
-              <input type="text" value={newTask} onChange={(e) => setNewTask(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTask()} placeholder="Add task" className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-[#A5A6F6] flex-1" />
-            </div>
+              <span className="text-sm text-[#7C7DEB]">Add task</span>
+            </button>
           </div>
 
           <div>
@@ -572,18 +573,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
           </div>
         </div>
 
-        <div className="flex items-center justify-between px-6 py-4 border-t border-[#E5E7EB] bg-white">
-          <div className="flex items-center gap-2.5">
-            <Button
-              onClick={isEdit ? onDelete : undefined}
-              disabled={!isEdit || !onDelete}
-              variant="outline"
-              className="h-10 rounded-2xl border border-[#F3C2C2] bg-white px-6 text-[#EF4444] hover:bg-[#FFF5F5] hover:text-[#EF4444] disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <Trash2 className="w-4 h-4" />
-              Delete
-            </Button>
-          </div>
+        <div className="flex items-center justify-end px-6 py-4 border-t border-[#E5E7EB] bg-white">
           <div className="flex items-center gap-2.5">
             <Button onClick={onClose} variant="outline" className="h-10 rounded-2xl border border-[#D8DEE8] bg-white px-7 text-[#475569] hover:bg-[#F8FAFC]">Cancel</Button>
             <Button onClick={handleSave} disabled={!name.trim()} className="h-10 rounded-2xl bg-[#0B1437] px-7 text-white hover:bg-[#0A1331]">

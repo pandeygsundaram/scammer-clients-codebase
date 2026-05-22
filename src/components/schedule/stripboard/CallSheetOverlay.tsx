@@ -424,9 +424,16 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   <div className="flex-1">
                     <p className="text-base font-bold text-gray-900 leading-tight">{location}</p>
                     <p className="text-sm font-semibold text-gray-700 mt-0.5 whitespace-pre-line">{locationDetail}</p>
-                    <button className="text-[10px] font-bold text-blue-600 hover:underline mt-2 uppercase tracking-wide">
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        `${location} ${locationDetail}`.trim()
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block text-[10px] font-bold text-blue-600 hover:underline mt-2 uppercase tracking-wide"
+                    >
                       View on Google Maps
-                    </button>
+                    </a>
                   </div>
                 </div>
               </div>
