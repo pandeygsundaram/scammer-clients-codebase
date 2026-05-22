@@ -13,6 +13,7 @@ import {
   PanelLeftOpen,
   Maximize2,
   Minimize2,
+  CircleCheck,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
@@ -155,6 +156,8 @@ export default function StripBoardDashboard() {
 
   const [tab, setTab] = useState<TabFilter>("ALL");
   const [showBreakdownPanel, setShowBreakdownPanel] = useState(true);
+  const [breakdownExpanded, setBreakdownExpanded] = useState(false);
+  const [breakdownPreviewExpanded, setBreakdownPreviewExpanded] = useState(false);
   const [leftFilter, setLeftFilter] = useState("");
   const [showSync, setShowSync] = useState(false);
   const [addingDay, setAddingDay] = useState(false);
@@ -387,7 +390,11 @@ export default function StripBoardDashboard() {
       <div className="flex flex-1 overflow-hidden divide-x divide-gray-200 h-full rounded-2xl">
         {/* ── LEFT: Script Breakdown ── */}
         {showBreakdownPanel && (
-        <div className="w-[300px] flex-shrink-0 bg-white flex flex-col z-10 shadow-lg shadow-black/5 transition-all duration-300 ease-in-out border-r border-gray-200 rounded-l-2xl overflow-hidden">
+        <div
+          className={`min-w-0 bg-white flex flex-col z-10 shadow-lg shadow-black/5 transition-[flex-basis,width] duration-300 ease-in-out border-r border-gray-200 rounded-l-2xl overflow-hidden ${
+            breakdownExpanded ? "basis-[70%]" : "basis-[300px]"
+          }`}
+        >
           {/* Header */}
           <div className="border-b border-gray-200 bg-gray-50 flex flex-col gap-2 p-3 shrink-0">
             <div className="flex items-center justify-between">
@@ -401,14 +408,25 @@ export default function StripBoardDashboard() {
                 <span className="text-[10px] font-bold text-gray-400 bg-gray-200 px-1.5 rounded mr-2">
                   {breakdownScenes.length}
                 </span>
-                <button
-                  onClick={() => setShowBreakdownPanel(false)}
-                  className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer"
-                  title="Restore View"
-                  type="button"
-                >
-                  <Minimize2 className="w-[14px] h-[14px]" />
-                </button>
+                {breakdownExpanded ? (
+                  <button
+                    onClick={() => setBreakdownExpanded(false)}
+                    className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer text-indigo-600 bg-white shadow-sm"
+                    title="Restore View"
+                    type="button"
+                  >
+                    <Minimize2 className="w-[14px] h-[14px]" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setBreakdownExpanded(true)}
+                    className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer"
+                    title="Maximize Breakdown"
+                    type="button"
+                  >
+                    <Maximize2 className="w-[14px] h-[14px]" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -450,26 +468,47 @@ export default function StripBoardDashboard() {
             </div>
 
             {/* Column headers: # / SLUGLINE / PGS (image 8) */}
-            <div className="flex items-center px-1 pt-1">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider w-8 flex-shrink-0">
-                #
-              </span>
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-1">
-                Slugline
-              </span>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  PGS
-                </span>
-                <button
-                  className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
-                  title="Expand Preview"
-                  type="button"
-                >
-                  <Maximize2 className="w-[10px] h-[10px]" />
-                </button>
+            {breakdownPreviewExpanded ? (
+              <div className="flex items-center px-3 py-2 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase grid grid-cols-[60px_2fr_1fr_1fr_60px] gap-4">
+                <span className="text-center">Scene #</span>
+                <span>Scene Name</span>
+                <span className="text-center">Setting</span>
+                <span>Location</span>
+                <div className="flex items-center justify-end gap-1.5">
+                  <span>Pages</span>
+                  <button
+                    onClick={() => setBreakdownPreviewExpanded(false)}
+                    className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                    title="Collapse Preview"
+                    type="button"
+                  >
+                    <Minimize2 className="w-[10px] h-[10px]" />
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center px-1 pt-1">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider w-8 flex-shrink-0">
+                  #
+                </span>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-1">
+                  Slugline
+                </span>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    PGS
+                  </span>
+                  <button
+                    onClick={() => setBreakdownPreviewExpanded(true)}
+                    className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                    title="Expand Preview"
+                    type="button"
+                  >
+                    <Maximize2 className="w-[10px] h-[10px]" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Scene list */}
@@ -488,7 +527,40 @@ export default function StripBoardDashboard() {
                 const comboColor = comboTag
                   ? COMBO_TAG_COLORS[comboTag] ?? "bg-gray-100 text-gray-500"
                   : "";
-                return (
+                return breakdownPreviewExpanded ? (
+                  <div
+                    key={scene.id}
+                    draggable={!scene.is_present}
+                    onDragStart={() => handleDragStart(scene)}
+                    className={`grid grid-cols-[60px_2fr_1fr_1fr_60px] gap-4 items-center p-3 border-b border-gray-100 cursor-pointer group transition-colors ${
+                      scene.is_present ? "bg-gray-50 opacity-60" : "bg-white hover:bg-gray-50"
+                    }`}
+                  >
+                    <div className="font-black text-xl text-gray-900 text-center border-r border-gray-200">
+                      {scene.scene_number}
+                    </div>
+                    <div className="flex flex-col justify-center h-full min-w-0 pr-2">
+                      <div className="font-medium text-sm text-gray-800 line-clamp-1 truncate">
+                        {scene.description || "Action sequence awaiting schedule"}
+                      </div>
+                      {scene.is_present && (
+                        <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 uppercase bg-emerald-100 px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0 w-fit mt-1">
+                          <CircleCheck className="w-2 h-2" />
+                          Shot Day 1/45
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs font-bold uppercase text-gray-500 text-center">
+                      {comboTag && (
+                        <span className={`px-2 py-1 rounded border ${comboColor}`}>
+                          {comboTag.replace(" / ", " - ")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-bold text-sm text-gray-700 truncate">{scene.scene_label}</div>
+                    <div className="font-bold text-sm text-gray-500 text-right pr-6">{scene.pages || ""}</div>
+                  </div>
+                ) : (
                   <div
                     key={scene.id}
                     draggable={!scene.is_present}
@@ -564,7 +636,7 @@ export default function StripBoardDashboard() {
         )}
 
         {/* ── RIGHT: Shooting Schedule ── */}
-        <div className="flex-1 flex flex-col bg-[#d1d5db] overflow-hidden relative transition-all duration-300 rounded-r-2xl">
+        <div className="flex-1 min-w-0 flex flex-col bg-[#d1d5db] overflow-hidden relative transition-all duration-300 rounded-r-2xl">
           {/* Right sub-header */}
           <div className="h-10 border-b border-gray-300 bg-gray-100 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
             <div className="flex items-center gap-2">
