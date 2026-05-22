@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, Search, Check, Calendar, MessageCircle } from "lucide-react";
 import { useGetTalentsQuery } from "@/features/audition/lib/api/queries";
 import { addMonths, format } from "date-fns";
@@ -31,6 +31,7 @@ function availabilityColor(status: "available" | "tentative" | "booked" | "leave
 }
 
 export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenChat }: TalentBudgetPickerProps) {
+  const pickerContainerRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState("");
   const [pickerType, setPickerType] = useState<"All" | "cast" | "crew">("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -38,7 +39,28 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
   const [activeCalendarTalentId, setActiveCalendarTalentId] = useState<string | null>(null);
   const [calendarAnchor, setCalendarAnchor] = useState<{ left: number; top: number } | null>(null);
   const [activeChatTalentId, setActiveChatTalentId] = useState<string | null>(null);
-  const [chatAnchor, setChatAnchor] = useState<{ left: number; top: number } | null>(null);
+  const [pickerBounds, setPickerBounds] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    function syncBounds() {
+      const rect = pickerContainerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setPickerBounds({
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      });
+    }
+    if (!open) return;
+    syncBounds();
+    window.addEventListener("resize", syncBounds);
+    window.addEventListener("scroll", syncBounds, true);
+    return () => {
+      window.removeEventListener("resize", syncBounds);
+      window.removeEventListener("scroll", syncBounds, true);
+    };
+  }, [open]);
 
   const { data: talentData, isLoading: talentLoading } = useGetTalentsQuery({
     page: 1,
@@ -69,7 +91,7 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/10 backdrop-blur-[1px] p-6 flex items-start justify-center">
-      <div className="w-full max-w-[780px] h-[700px] rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col">
+      <div ref={pickerContainerRef} className="w-full max-w-[780px] h-[700px] rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col">
         <div className="px-5 py-4 border-b border-zinc-200">
           <div className="flex items-center justify-between">
             <div>
@@ -172,8 +194,6 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          const rect = (e.currentTarget as HTMLButtonElement).getBoundingClientRect();
-                          setChatAnchor({ left: rect.left + rect.width / 2, top: rect.top });
                           setActiveChatTalentId((prev) => (prev === id ? null : id));
                           onOpenChat?.(talent);
                         }}
@@ -305,7 +325,6 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
 
       <TalentChatPopup
         open={Boolean(activeChatTalentId)}
-        anchor={chatAnchor}
         talent={
           activeChatTalentId
             ? (() => {
@@ -322,6 +341,7 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
               })()
             : null
         }
+        contextBounds={pickerBounds}
         onClose={() => setActiveChatTalentId(null)}
       />
     </div>

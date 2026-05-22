@@ -5,38 +5,56 @@ import { X, Minus, Maximize2, Send } from "lucide-react";
 
 interface TalentChatPopupProps {
   open: boolean;
-  anchor: { left: number; top: number } | null;
   talent: {
     id: string;
     name: string;
     role: string;
     image?: string | null;
   } | null;
+  contextBounds?: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null;
   onClose: () => void;
 }
 
-export default function TalentChatPopup({ open, anchor, talent, onClose }: TalentChatPopupProps) {
+export default function TalentChatPopup({ open, talent, contextBounds, onClose }: TalentChatPopupProps) {
   const [message, setMessage] = useState("");
 
-  const popup = useMemo(() => {
-    if (!anchor) return { left: 0, top: 0 };
-    const width = 340;
-    const height = 520;
-    const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
-    const vh = typeof window !== "undefined" ? window.innerHeight : 720;
-    const left = Math.max(12, Math.min(anchor.left + 20, vw - width - 12));
-    const top = Math.max(12, Math.min(anchor.top - 120, vh - height - 12));
-    return { left, top };
-  }, [anchor]);
+  const position = useMemo(() => {
+    const panelWidth = 340;
+    const panelHeight = 520;
 
-  if (!open || !talent || !anchor) return null;
+    if (!contextBounds) {
+      return { left: window.innerWidth - panelWidth - 24, top: 96 };
+    }
+
+    // Keep it visually connected to picker while slightly overlapping the right content area.
+    const overlap = 110;
+    const desiredLeft = contextBounds.left + contextBounds.width - overlap;
+    const desiredTop = contextBounds.top + 110;
+
+    const minLeft = 12;
+    const maxLeft = Math.max(minLeft, window.innerWidth - panelWidth - 12);
+    const minTop = 12;
+    const maxTop = Math.max(minTop, window.innerHeight - panelHeight - 12);
+
+    return {
+      left: Math.min(Math.max(desiredLeft, minLeft), maxLeft),
+      top: Math.min(Math.max(desiredTop, minTop), maxTop),
+    };
+  }, [contextBounds]);
+
+  if (!open || !talent) return null;
 
   return (
     <>
-      <button className="fixed inset-0 z-[80] cursor-default" onClick={onClose} aria-label="Close chat popup" />
+      <button className="fixed inset-0 z-[82] cursor-default" onClick={onClose} aria-label="Close chat popup" />
       <div
-        className="fixed z-[95] flex flex-col bg-white shadow-2xl border border-zinc-200/60 overflow-hidden rounded-2xl h-[520px]"
-        style={{ left: popup.left, top: popup.top, width: 340 }}
+        className="fixed z-[100] flex flex-col bg-white shadow-2xl border border-zinc-200/60 overflow-hidden rounded-2xl h-[520px] w-[340px]"
+        style={{ left: `${position.left}px`, top: `${position.top}px` }}
       >
         <div className="flex items-center justify-between px-4 py-3 flex-shrink-0 select-none bg-white border-b border-zinc-100">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -136,4 +154,3 @@ export default function TalentChatPopup({ open, anchor, talent, onClose }: Talen
     </>
   );
 }
-
