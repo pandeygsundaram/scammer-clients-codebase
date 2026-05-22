@@ -97,9 +97,9 @@ export default function WelcomeScreen({
         </div>
 
         {/* Features Grid */}
-        <div className={`lg:my-16 my-10 flex flex-wrap gap-y-10 gap-x-4 sm:gap-x-8 lg:gap-x-12 ${featuresAlign === "left" ? "justify-start" : "justify-center"}`}>
+        <div className={`lg:my-16 my-10 flex flex-wrap lg:flex-nowrap gap-y-10 gap-x-4 sm:gap-x-8 lg:gap-x-10 ${featuresAlign === "left" ? "justify-start" : "justify-center"}`}>
           {features.map((feature) => (
-            <div key={feature.id} className={`flex flex-col group hover:transform hover:-translate-y-1 transition-all duration-300 w-full sm:w-[calc(50%-2rem)] lg:w-[21%] ${featuresAlign === "left" ? "items-start text-left" : "items-center text-center"}`}>
+            <div key={feature.id} className={`flex flex-col group hover:transform hover:-translate-y-1 transition-all duration-300 w-full sm:w-[calc(50%-2rem)] lg:w-auto lg:flex-1 lg:min-w-0 ${featuresAlign === "left" ? "items-start text-left" : "items-center text-center"}`}>
               <div className="bg-[#EFF1FE] rounded-full p-4 mb-4 group-hover:bg-indigo-100 transition-colors">
                 {typeof feature.icon === "string" ? (
                   <Image src={feature.icon} alt={feature.title} width={44} height={44} className="opacity-80 group-hover:opacity-100 transition-opacity" />

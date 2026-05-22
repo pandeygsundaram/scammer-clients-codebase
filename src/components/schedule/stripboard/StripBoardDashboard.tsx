@@ -578,7 +578,7 @@ export default function StripBoardDashboard() {
                       </span>
 
                       {/* Vertical divider line */}
-                      <div className="w-px bg-gray-200 self-stretch my-0.5" />
+                      <div className="w-px bg-gray-300 self-stretch my-0.5" />
 
                       {/* Content column */}
                       <div className="flex-1 min-w-0">

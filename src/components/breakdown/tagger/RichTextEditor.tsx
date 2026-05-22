@@ -141,7 +141,7 @@ function Toolbar() {
       <MarkButton format="italic" icon={Italic} />
       <MarkButton format="underline" icon={Underline} />
       <MarkButton format="highlight" icon={Highlighter} />
-      <div className="w-px bg-gray-200 mx-1" />
+      <div className="w-px bg-gray-300 mx-1" />
       <BlockButton format="bulleted-list" icon={List} />
       <BlockButton format="numbered-list" icon={ListOrdered} />
     </div>
