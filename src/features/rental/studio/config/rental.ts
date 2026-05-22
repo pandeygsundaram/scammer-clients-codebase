@@ -37,7 +37,7 @@ export const navGroups = [
         id: "financials",
         label: "Billing & Invoices",
         icon: CreditCard,
-        href: "/rental/financials",
+        href: "/rental/invoices",
       },
       {
         id: "agreements",

@@ -1,3 +1,5 @@
+import { BookingSummary } from "@/store/useCrossView";
+
 export type InvoiceStatus =
   | "Paid"
   | "Pending"
@@ -75,4 +77,66 @@ export interface Expense {
   date: string;
   status: "Approved" | "Pending" | "Rejected";
   receipt: boolean;
+}
+
+export interface InvoiceItem {
+  id: string;
+  description: string;
+  qty: number;
+  unit: string;
+  rate: number;
+  total: number;
+}
+
+export interface NewInvoiceData {
+  id: string;
+  invoiceNo: string;
+  clientName: string;
+  clientCompany: string;
+  clientEmail: string;
+  clientPhone: string;
+  clientGstin: string;
+  clientAddress: string;
+  projectName: string;
+  issueDate: string;
+  dueDate: string;
+  amount: number;
+  paidAmount: number;
+  taxAmount: number;
+  status: InvoiceStatus;
+  items: { description: string; qty: number; rate: number; total: number }[];
+  notes: string;
+  paymentMode: "full" | "instalment";
+  instalments?: {
+    label: string;
+    amount: number;
+    dueDate: string;
+    status: "Unpaid" | "Paid";
+  }[];
+  linkedBookingId?: string | null;
+}
+
+export interface InvoicePrefillFromBooking {
+  bookingId: string;
+  clientName: string;
+  clientCompany: string;
+  clientEmail: string;
+  clientPhone: string;
+  projectName: string;
+  inventoryName: string;
+  inventoryType: string;
+  date: string;
+  duration: string;
+  amount: number;
+}
+
+export interface NewInvoiceDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onInvoiceCreated: (invoice: NewInvoiceData) => void;
+  existingInvoiceCount: number;
+  prefillData?: InvoicePrefillFromBooking | null;
+  onPrefillConsumed?: () => void;
+  availableBookings?: BookingSummary[];
+  existingBookingLinks?: Record<string, string>; // bookingId → invoiceNo (already linked)
 }

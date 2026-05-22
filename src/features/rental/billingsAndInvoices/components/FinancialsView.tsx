@@ -40,6 +40,7 @@ import { KpiCard } from "../../ordersAndBookings/components/KpiCard";
 import { invoiceStatusConfig } from "../config";
 import { InvoiceRow } from "./InvoiceRow";
 import { ViewDetailInvoiceModal } from "./ViewInvoiceDetailModal";
+import { NewInvoiceDialog } from "./NewInvoiceDialog";
 
 const allInvoices = generateInvoices();
 const allPayments = generatePayments();
@@ -854,7 +855,7 @@ export function FinancialsView() {
       />
 
       {/* ── New Invoice Dialog ──────────────────────────── */}
-      {/* <NewInvoiceDialog
+      <NewInvoiceDialog
         open={newInvoiceOpen}
         onOpenChange={(v) => {
           setNewInvoiceOpen(v);
@@ -866,7 +867,7 @@ export function FinancialsView() {
         onPrefillConsumed={() => setInvoicePrefill(null)}
         availableBookings={crossView.availableBookings}
         existingBookingLinks={crossView.bookingInvoiceLinks}
-      /> */}
+      />
     </div>
   );
 }
