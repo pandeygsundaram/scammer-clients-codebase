@@ -244,6 +244,7 @@ export const clients = [
     city: "Mumbai",
     state: "Maharashtra",
     pinCode: "400065",
+    address: "",
   },
   {
     name: "Priya Deshmukh",
@@ -255,6 +256,7 @@ export const clients = [
     city: "Pune",
     state: "Maharashtra",
     pinCode: "411018",
+    address: "",
   },
   {
     name: "Arjun Mehta",
@@ -266,6 +268,7 @@ export const clients = [
     city: "Mumbai",
     state: "Maharashtra",
     pinCode: "400053",
+    address: "",
   },
   {
     name: "Sneha Iyer",
@@ -277,6 +280,7 @@ export const clients = [
     city: "Bengaluru",
     state: "Karnataka",
     pinCode: "560038",
+    address: "",
   },
   {
     name: "Vikram Singh",
@@ -288,6 +292,7 @@ export const clients = [
     city: "Noida",
     state: "Uttar Pradesh",
     pinCode: "201309",
+    address: "",
   },
   {
     name: "Ananya Das",
@@ -299,6 +304,7 @@ export const clients = [
     city: "Kolkata",
     state: "West Bengal",
     pinCode: "700091",
+    address: "",
   },
   {
     name: "Kabir Joshi",
@@ -310,6 +316,7 @@ export const clients = [
     city: "",
     state: "",
     pinCode: "",
+    address: "",
   },
   {
     name: "Meera Patel",
@@ -321,6 +328,7 @@ export const clients = [
     city: "Ahmedabad",
     state: "Gujarat",
     pinCode: "380009",
+    address: "",
   },
   {
     name: "Rohan Kapoor",
@@ -332,6 +340,7 @@ export const clients = [
     city: "Mumbai",
     state: "Maharashtra",
     pinCode: "400051",
+    address: "",
   },
   {
     name: "Divya Sharma",
@@ -343,6 +352,7 @@ export const clients = [
     city: "New Delhi",
     state: "Delhi",
     pinCode: "110016",
+    address: "",
   },
 ];
 

@@ -1,3 +1,5 @@
+"use client";
+
 import { Plus, Receipt, Sparkles, Trash2 } from "lucide-react";
 import { SectionLabel } from "./SectionLabel";
 import { cn } from "@/lib/utils";

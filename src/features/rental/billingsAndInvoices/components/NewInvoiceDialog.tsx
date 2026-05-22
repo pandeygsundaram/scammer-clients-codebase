@@ -1,16 +1,13 @@
+"use client";
+
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
-  Plus,
-  Trash2,
   CheckCircle2,
-  Calendar as CalendarIcon,
-  Sparkles,
   Loader2,
   Search,
   Receipt,
   ChevronDown,
   X,
-  CreditCard,
   Layers,
   Link2,
   ExternalLink,
@@ -23,23 +20,12 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { BookingSummary } from "@/store/useCrossView";
 import { InvoiceItem, NewInvoiceData, NewInvoiceDialogProps } from "../types";
-import { clients, serviceTemplates } from "../config";
-import { SectionLabel } from "./SectionLabel";
+import { clients } from "../config";
 import { Section1 } from "./Section1";
 import { Section2 } from "./Section2";
 import { Section3 } from "./Section3";

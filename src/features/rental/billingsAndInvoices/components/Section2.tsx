@@ -1,3 +1,5 @@
+"use client";
+
 import { CalendarIcon } from "lucide-react";
 import { SectionLabel } from "./SectionLabel";
 import { Label } from "@/components/ui/label";

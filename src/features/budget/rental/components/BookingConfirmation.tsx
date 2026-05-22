@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useEffect } from "react";
 import {
   Check,
@@ -198,9 +200,7 @@ export function BookingConfirmation({
 
                 {/* Ticket Middle: Schedule */}
                 <div className="p-6 py-4">
-                  <div
-                    className="grid grid-cols-2 gap-0 relative"
-                  >
+                  <div className="grid grid-cols-2 gap-0 relative">
                     {/* Vertical Divider */}
                     <div className="absolute left-1/2 top-0 bottom-0 w-px bg-zinc-100 hidden sm:block" />
 
@@ -352,9 +352,7 @@ export function BookingConfirmation({
 
             {/* Sidebar: Status & Actions (30% Width) */}
             <div className="lg:col-span-3 space-y-6">
-              <div
-                className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm relative overflow-hidden"
-              >
+              <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-[0.02] pointer-events-none">
                   <Layers className="h-24 w-24 text-zinc-900" />
                 </div>
@@ -460,9 +458,7 @@ export function BookingConfirmation({
           {/* end top grid row */}
 
           {/* Full-Width: Cast & Crew Acknowledgements */}
-          <div
-            className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden"
-          >
+          <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
             {/* Section Header */}
             <div className="p-5 pb-1">
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">

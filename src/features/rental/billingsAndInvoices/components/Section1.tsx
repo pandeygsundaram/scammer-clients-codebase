@@ -1,3 +1,5 @@
+"use client";
+
 import { CheckCircle2, Plus, Search, User, X } from "lucide-react";
 import { SectionLabel } from "./SectionLabel";
 import { useMemo } from "react";

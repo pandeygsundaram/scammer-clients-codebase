@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -715,9 +717,7 @@ export const BookingDialog = ({
               )}
 
               {bookingStep === "otp" && (
-                <div
-                  className="flex-1 flex flex-col items-center justify-center text-center border border-zinc-200 rounded-2xl shadow-md p-6 bg-white"
-                >
+                <div className="flex-1 flex flex-col items-center justify-center text-center border border-zinc-200 rounded-2xl shadow-md p-6 bg-white">
                   {/* Shield Icon */}
                   <div className="h-16 w-16 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-6">
                     <Shield className="h-8 w-8 text-[#4880FF]" />
