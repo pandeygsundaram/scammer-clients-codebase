@@ -229,7 +229,6 @@ export function Pricing({ type }: PricingProps) {
 
         <div
           className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8"
-          style={{ fontFamily: "'Inter', sans-serif" }}
         >
           {activePlans?.map((plan, index) => (
             <PricingCard

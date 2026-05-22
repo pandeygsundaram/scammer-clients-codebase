@@ -20,7 +20,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="w-[640px] max-w-[95vw] rounded-[24px] bg-[#FCFCFD] border border-[#ECEEF2] shadow-[0_18px_48px_rgba(15,23,42,0.12)] overflow-hidden p-0 max-h-[90vh] flex flex-col gap-0 [&>button]:hidden">
+      <DialogContent className="w-[100vw] max-w-[1360px] rounded-[24px] bg-[#FCFCFD] border border-[#ECEEF2] shadow-[0_18px_48px_rgba(15,23,42,0.12)] overflow-hidden p-0 max-h-[90vh] flex flex-col gap-0 [&>button]:hidden">
         <VisuallyHidden>
           <DialogTitle>{event.name}</DialogTitle>
         </VisuallyHidden>
@@ -28,7 +28,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
         <div className="px-6 pt-6 pb-5 border-b border-[#F1F3F6]">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-[22px] leading-[28px] font-[700] tracking-[-0.02em] text-[#2B3441]">
+              <h2 className="text-[24px] leading-[32px] font-[700] tracking-[-0.02em] text-[#2B3441]">
                 {event.name}
               </h2>
 
@@ -40,45 +40,45 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                   </span>
                 </div>
 
-                <span className="text-[13px] text-[#7B8794]">Updated 2h ago</span>
+                <span className="text-[14px] leading-[20px] font-[500] text-[#7B8794]">Updated 2h ago</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="px-6 py-6 space-y-7 overflow-y-auto">
+        <div className="px-6 py-6 space-y-8 overflow-y-auto">
           <div className="grid grid-cols-2 gap-8">
             <div>
-              <p className="text-[11px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Production Phase</p>
+              <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Production Phase</p>
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-[10px] bg-[#EEF2F6] flex items-center justify-center text-[#5B6472]">⌁</div>
-                <span className="text-[15px] font-[600] text-[#2B3441]">{event.phase}</span>
+                <span className="text-[16px] leading-[22px] font-[600] text-[#2B3441]">{event.phase}</span>
               </div>
             </div>
 
             <div>
-              <p className="text-[11px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Category</p>
+              <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Category</p>
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-[10px] bg-[#EEF2F6] flex items-center justify-center text-[#5B6472]">☰</div>
-                <span className="text-[15px] font-[600] text-[#2B3441]">{event.category}</span>
+                <span className="text-[16px] leading-[22px] font-[600] text-[#2B3441]">{event.category}</span>
               </div>
             </div>
           </div>
 
           <div>
-            <p className="text-[11px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Timeframe</p>
+            <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Timeframe</p>
             <div className="rounded-[18px] border border-[#EEF1F4] bg-white px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-10">
                 <div>
                   <p className="text-[10px] font-[700] uppercase tracking-[0.05em] text-[#98A2B3] mb-1">Start</p>
-                  <p className="text-[16px] font-[700] text-[#2B3441]">{format(parseISO(event.startDate), "MMM d, yyyy")}</p>
+                  <p className="text-[17px] leading-[24px] font-[700] text-[#2B3441]">{format(parseISO(event.startDate), "MMM d, yyyy")}</p>
                 </div>
 
                 <div className="text-[#C7CDD4] text-lg">→</div>
 
                 <div>
                   <p className="text-[10px] font-[700] uppercase tracking-[0.05em] text-[#98A2B3] mb-1">End</p>
-                  <p className="text-[16px] font-[700] text-[#2B3441]">{format(parseISO(event.endDate), "MMM d, yyyy")}</p>
+                  <p className="text-[17px] leading-[24px] font-[700] text-[#2B3441]">{format(parseISO(event.endDate), "MMM d, yyyy")}</p>
                 </div>
               </div>
 
@@ -90,11 +90,11 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
 
           <div>
             <div className="flex items-center justify-between mb-4">
-              <p className="text-[11px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3]">Sequence Tasks</p>
-              <div className="px-2 py-1 rounded-md bg-[#EEF2F6] text-[11px] font-[700] text-[#7B8794]">{event.tasks.length} total</div>
+              <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3]">Sequence Tasks</p>
+              <div className="px-2 py-1 rounded-md bg-[#EEF2F6] text-[12px] leading-[16px] font-[700] text-[#7B8794]">{event.tasks.length} total</div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {event.tasks.map((task) => (
                 <div key={task.id} className="flex items-start gap-3">
                   {task.done ? (
@@ -105,7 +105,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                     <Circle className="w-5 h-5 text-[#C7CDD4]" />
                   )}
 
-                  <p className={`text-[15px] ${task.done ? "text-[#98A2B3] line-through" : "text-[#2B3441]"}`}>
+                  <p className={`text-[15px] leading-[22px] font-[500] ${task.done ? "text-[#98A2B3] line-through" : "text-[#2B3441]"}`}>
                     {task.text}
                   </p>
                 </div>
@@ -114,7 +114,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
           </div>
 
           <div>
-            <p className="text-[11px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-4">Assigned Crew</p>
+            <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-4">Assigned Crew</p>
 
             <div className="grid grid-cols-2 gap-3">
               {event.assignedMembers.map((m) => (
@@ -124,8 +124,8 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                   </div>
 
                   <div>
-                    <p className="text-[14px] font-[700] text-[#2B3441]">{m}</p>
-                    <p className="text-[11px] uppercase tracking-[0.05em] text-[#98A2B3] font-[700]">Crew</p>
+                    <p className="text-[15px] leading-[21px] font-[700] text-[#2B3441]">{m}</p>
+                    <p className="text-[11px] leading-[16px] uppercase tracking-[0.05em] text-[#98A2B3] font-[700]">Crew</p>
                   </div>
                 </div>
               ))}
@@ -138,8 +138,8 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
 
           {event.notes && (
             <div>
-              <p className="text-[11px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Notes</p>
-              <div className="rounded-[14px] border border-[#E8EBF0] bg-white p-3 text-[14px] text-[#2B3441]">
+                <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Notes</p>
+              <div className="rounded-[14px] border border-[#E8EBF0] bg-white p-3 text-[15px] leading-[24px] text-[#2B3441]">
                 {event.notes}
               </div>
             </div>

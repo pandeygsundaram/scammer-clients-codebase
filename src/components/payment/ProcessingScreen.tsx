@@ -7,7 +7,7 @@ interface Props {
 
 export function ProcessingScreen({ progress }: Props) {
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-white flex items-center justify-center">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}

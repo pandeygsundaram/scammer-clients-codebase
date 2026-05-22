@@ -50,7 +50,6 @@ export function SuccessScreen({
   return (
     <div
       className="min-h-screen bg-[radial-gradient(circle_at_top,_#dcfce7_0%,_transparent_60%)] bg-white flex items-center justify-center"
-      style={{ fontFamily: "'Inter', sans-serif" }}
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}

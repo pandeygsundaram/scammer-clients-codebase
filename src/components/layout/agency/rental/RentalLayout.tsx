@@ -43,7 +43,6 @@ export function RentalLayout({
   return (
     <div
       className="flex h-screen overflow-hidden bg-zinc-50 text-zinc-900"
-      style={{ fontFamily: "'Inter', sans-serif" }}
     >
       {/* ─── Desktop Sidebar (MD+) ─────────────────────── */}
       {!isMobile && (
