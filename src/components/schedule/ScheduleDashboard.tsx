@@ -1143,6 +1143,30 @@ export default function ScheduleDashboard() {
         </div>
       </div>
 
+      <div className="px-4 pt-2 pb-6 bg-white border-t border-gray-200">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Advanced Features</span>
+          <div className="flex-1 h-px bg-gray-200" />
+        </div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {[
+            { title: "Scene Scheduling", sub: "Organize scenes" },
+            { title: "Call Sheet", sub: "Generate call sheets" },
+            { title: "Cast Availability", sub: "Track availability" },
+            { title: "Location Mgmt", sub: "Manage locations" },
+            { title: "Dept. Tasks", sub: "Assign dept tasks" },
+          ].map((item) => (
+            <div
+              key={item.title}
+              className="flex flex-col items-center gap-0.5 py-2 px-2 rounded-lg border border-dashed border-gray-200 hover:border-gray-300 hover:bg-gray-50/50 cursor-pointer transition-all"
+            >
+              <span className="text-gray-700 text-center text-[12px] font-medium leading-[16px]">{item.title}</span>
+              <span className="text-gray-500 text-center text-[10px] font-medium leading-[14px]">{item.sub}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* ── Dialogs ── */}
       {showCreateEvent && (
         <CreateEventDialog
