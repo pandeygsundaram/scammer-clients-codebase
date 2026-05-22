@@ -5,10 +5,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { motion } from "framer-motion";
-import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import { EditProfileSheet } from "@/components/workspace/social-media/EditProfileSheet";
 import { PackageManagementSection } from "@/components/workspace/social-media/PackageManagementSection";
-import { useResolvedUser } from "@/hooks/useResolvedUser";
 import {
   getAgencyProfile, AgencyProfile, getAllLanguages, getCities,
   getAvailableSocialMedia, getUserPlatforms, Language, City, SocialMediaType, UserPlatform,
@@ -31,7 +29,6 @@ function getPlatformStyle(name: string) {
 
 export default function SocialMediaPage() {
   const { data: session, status } = useSession();
-  const { name, email, role } = useResolvedUser();
 
   const [profile, setProfile]                         = useState<AgencyProfile | null>(null);
   const [userPlatforms, setUserPlatforms]             = useState<UserPlatform[]>([]);
@@ -66,8 +63,7 @@ export default function SocialMediaPage() {
   if (isLoading) {
     return (
       <>
-        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className="flex-1 overflow-y-auto pt-16 bg-[#F8F9FC]">
+        <main className="flex-1 overflow-y-auto bg-[#F8F9FC]">
           <div className="flex items-center justify-center min-h-[60vh]">
             <div className="flex flex-col items-center gap-3">
               <Loader2 className="w-8 h-8 animate-spin text-[#4880FF]" />
@@ -82,8 +78,7 @@ export default function SocialMediaPage() {
   if (!hasProfile) {
     return (
       <div className="flex flex-col min-h-screen">
-        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className="flex-1 overflow-y-auto pt-16 bg-[#F8F9FC]">
+        <main className="flex-1 overflow-y-auto bg-[#F8F9FC]">
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-12">
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
               className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-6 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -133,8 +128,7 @@ export default function SocialMediaPage() {
 
   return (
     <>
-      <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-      <main className="flex-1 overflow-y-auto pt-16 bg-[#F8F9FC]">
+      <main className="flex-1 overflow-y-auto bg-[#F8F9FC]">
         <div className="p-6 max-w-7xl mx-auto space-y-6 text-slate-900">
           <Tabs defaultValue="packages" className="space-y-8">
 

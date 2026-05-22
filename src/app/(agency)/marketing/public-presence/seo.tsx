@@ -19,8 +19,6 @@ import {
   TrendingUp,
   CheckCircle2,
 } from "lucide-react";
-import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { getUserInfo } from "@/lib/utils/getUserInfo";
 import {
   seoAgencyProfileAPI,
   SEOAgencyProfile,
@@ -61,18 +59,9 @@ export default function SEOWorkspacePage() {
     logoFile:    null,
   });
 
-  // ── User info ─────────────────────────────────────────────────────────────────
-  const [userInfo, setUserInfo] = useState({
-    name:        "User",
-    email:       "user@cineartery.com",
-    role:        "Admin",
-    accountType: "Agency",
-  });
-
   // ── On mount: fetch profile (same initializeWorkspace pattern as newspaper) ──
   useEffect(() => {
     initializeWorkspace();
-    setUserInfo(getUserInfo());
   }, []);
 
   const initializeWorkspace = async () => {
@@ -156,13 +145,7 @@ export default function SEOWorkspacePage() {
   if (isLoadingSetup) {
     return (
       <>
-        <AgencyTopBar
-          userName={userInfo.name}
-          userEmail={userInfo.email}
-          userRole={userInfo.role}
-          accountType={userInfo.accountType}
-        />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-[#4880FF] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -182,13 +165,7 @@ export default function SEOWorkspacePage() {
   if (currentStep === "profile_setup") {
     return (
       <div className="flex flex-col min-h-screen">
-        <AgencyTopBar
-          userName={userInfo.name}
-          userEmail={userInfo.email}
-          userRole={userInfo.role}
-          accountType={userInfo.accountType}
-        />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-12">
 
             {/* Welcome banner (mirrors newspaper welcome banner exactly) */}
@@ -270,14 +247,7 @@ export default function SEOWorkspacePage() {
   // ─────────────────────────────────────────────────────────────────────────────
   return (
     <>
-      <AgencyTopBar
-        userName={userInfo.name}
-        userEmail={userInfo.email}
-        userRole={userInfo.role}
-        accountType={userInfo.accountType}
-      />
-
-      <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+      <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
 
           {/* ── Profile Header Card (mirrors newspaper header card exactly) ── */}

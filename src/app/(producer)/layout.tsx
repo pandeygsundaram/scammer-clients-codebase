@@ -1,7 +1,8 @@
 import { ReactNode } from "react";
-import ScriptSidebar from "@/components/layout/sidebars/ProducerSidebar";
+import { Sidebar } from "@/components/layout/nav/Sidebar";
 import SidebarLayoutWrapper from "@/components/layout/sidebars/SidebarLayoutWrapper";
 import { Toaster } from "react-hot-toast";
+import { TopbarWithSlots } from "@/components/home/TopbarWithSlots";
 
 interface ProducerLayoutProps {
   children: ReactNode;
@@ -10,8 +11,12 @@ interface ProducerLayoutProps {
 export default function ProducerLayout({ children }: ProducerLayoutProps) {
   return (
     <SidebarLayoutWrapper>
-      <ScriptSidebar />
+      {/* Category-driven Sidebar (single reusable shell, content from registry) */}
+      <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden transition-all duration-300">
+        {/* Shared Topbar — only renders when a page opts in via useTopbarSlot.
+            Unmigrated pages continue rendering their own inline Topbar. */}
+        <TopbarWithSlots />
         {children}
       </div>
       <Toaster position="top-right" />

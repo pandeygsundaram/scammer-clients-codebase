@@ -2,13 +2,11 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { FileText, Layout } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import { SponsoredArticlesTab } from "@/components/workspace/webportals/SponsoredArticlesTab";
 import { DisplayAdsTab } from "@/components/workspace/webportals/DisplayAdsTab";
-import { getUserInfo } from "@/lib/utils/getUserInfo";
 
 export default function WebPortalWorkspace() {
   const [activeMainTab, setActiveMainTab] = useState<"normal" | "packages">(
@@ -18,27 +16,8 @@ export default function WebPortalWorkspace() {
     "articles",
   );
 
-  const [userInfo, setUserInfo] = useState({
-    name: "User",
-    email: "user@cineartery.com",
-    role: "Admin",
-    accountType: "Web Portal",
-  });
-
-  useEffect(() => {
-    setUserInfo(getUserInfo());
-  }, []);
-
   return (
     <>
-      {/* Topbar */}
-      <AgencyTopBar
-        userName={userInfo.name}
-        userEmail={userInfo.email}
-        userRole={userInfo.role}
-        accountType={userInfo.accountType}
-      />
-
       {/* Main Content Area */}
       <div className="flex-1 overflow-y-auto">
         <div className="min-h-screen">

@@ -78,15 +78,11 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
   ];
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-[216px] bg-white flex flex-col justify-start items-start border-r border-gray-100 z-40">
+    <aside className="fixed left-0 top-0 h-screen w-[216px] bg-white flex flex-col border-r border-gray-100 z-40 overflow-x-hidden overflow-y-auto">
       {/* === TOP SECTION === */}
-      <div className="flex flex-col">
-        {/* Logo */}
-        <div className="px-6 pt-6 pb-4">
-          {/* <div className="text-xl font-bold">
-            <span className="text-blue-600">Cine</span>
-            <span className="text-gray-800">Artery</span>
-          </div> */}
+      <div className="flex flex-col w-full">
+        {/* Logo — height matches topbar (56px), bottom border aligns with topbar's bottom border */}
+        <div className="h-14 px-5 flex items-center border-b border-gray-100">
           <Image
             src="/mainlogo.svg"
             alt="CineArtery Logo"
@@ -96,15 +92,15 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
         </div>
 
         {/* Menu */}
-        <nav className="flex-1 px-4">
-          <ul suppressHydrationWarning className="space-y-1 mb-8">
+        <nav className="flex-1 px-3 pt-3">
+          <ul suppressHydrationWarning className="space-y-0.5 mb-3">
             {menuItems.map((item) => {
               const isActive = item.label === active;
               return (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
+                  className={`text-sm flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors ${isActive
                       ? "bg-blue-100 text-blue-600 font-medium"
                       : "text-gray-700 hover:bg-blue-50"
                     }`}
@@ -125,14 +121,14 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
           </ul>
 
           {/* Divider */}
-          <hr className="border-gray-200 my-4" />
+          <hr className="border-gray-200 my-2" />
 
           {/* Pages */}
           <div>
-            <h4 className="text-sm font-semibold mb-2 text-gray-500 uppercase tracking-wide px-2">
+            <h4 className="text-xs font-semibold mb-1 text-gray-500 uppercase tracking-wide px-2">
               Pages
             </h4>
-            <ul suppressHydrationWarning className="space-y-1">
+            <ul suppressHydrationWarning className="space-y-0.5">
               {pages.map((item) => {
                 const isActive = item.label === active;
 
@@ -141,7 +137,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                     <button
                       key={item.label}
                       onClick={() => setShowLogoutConfirm(true)}
-                      className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
+                      className={`w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors ${isActive
                           ? "bg-blue-100 text-blue-600 font-medium"
                           : "text-gray-700 hover:bg-blue-50"
                         }`}
@@ -164,7 +160,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                   <Link
                     href={`/${item.label.toLowerCase()}`}
                     key={item.label}
-                    className={`text-sm flex items-center gap-3 px-4 py-2.5 rounded-lg cursor-pointer transition-colors ${isActive
+                    className={`text-sm flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors ${isActive
                         ? "bg-blue-100 text-blue-600 font-medium"
                         : "text-gray-700 hover:bg-blue-50"
                       }`}
