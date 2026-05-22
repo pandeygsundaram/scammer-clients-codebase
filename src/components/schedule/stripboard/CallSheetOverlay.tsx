@@ -348,12 +348,12 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
     <div className="fixed inset-0 z-50 flex">
       <div className="flex-1 bg-black/40" onClick={onClose} />
 
-      <div className="w-[720px] bg-white flex flex-col shadow-2xl overflow-hidden relative">
+      <div className="w-full sm:max-w-[960px] bg-[#F9FAFB] flex flex-col text-gray-900 border-l border-gray-200 shadow-2xl overflow-hidden relative">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
+        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white shrink-0">
           <div>
-            <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Shooting Schedule Preview</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <h2 className="text-lg font-bold uppercase tracking-wide text-gray-900">Shooting Schedule Preview</h2>
+            <p className="text-xs text-gray-500 font-medium mt-0.5">
               {format(parseISO(day.date), "EEEE, MMMM d, yyyy")} · Day {dayIndex} of {totalDays}
             </p>
           </div>
@@ -375,10 +375,10 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
         </div>
 
         {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto bg-gray-50">
-          <div className="p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-8 bg-gray-100 flex justify-center items-start">
+          <div className="w-full max-w-[850px] bg-white shadow-2xl p-12 min-h-full border border-gray-200 text-gray-900 font-sans relative space-y-6 pb-14">
             {/* Dark top bar */}
-            <div className="h-1 bg-gray-900 rounded-full" />
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-gray-900 via-gray-700 to-gray-900" />
 
             {/* Call sheet header */}
             <div className="flex items-start justify-between">
@@ -511,16 +511,16 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   {totalPages > 0 ? ` · ${totalPages.toFixed(1)} pages` : ""}
                 </p>
               </div>
-              <div className="border-2 border-[#1F2937] rounded-none overflow-hidden bg-white shadow-none">
+              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
                 <table className="w-full text-xs">
-                  <thead className="bg-[#F3F4F6] border-b-2 border-[#1F2937]">
+                  <thead className="bg-gray-50 border-b border-gray-800">
                     <tr>
                       {["SCN", "SET / DESCRIPTION", "D/N", "I/E", "LOCATION", "PGS"].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-500 uppercase text-xs tracking-wider border-r-2 border-[#1F2937] last:border-r-0">{h}</th>
+                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y-2 divide-[#1F2937]">
+                  <tbody>
                     {day.scenes.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-3 py-4 text-center text-gray-400">No scenes scheduled</td>
@@ -530,20 +530,20 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                         const sc = placement.breakdown;
                         if (!sc) return null;
                         return (
-                          <tr key={placement.id}>
-                            <td className="px-3 py-2 font-bold text-gray-700 border-r-2 border-[#1F2937]">{sc.scene_number}</td>
-                            <td className="px-3 py-2 border-r-2 border-[#1F2937]">
-                              <p className="font-bold text-gray-800 uppercase text-xs">{sc.scene_label}</p>
-                              {sc.description && <p className="text-gray-400 mt-0.5 text-xs">{sc.description}</p>}
+                          <tr key={placement.id} className="hover:bg-gray-50/50">
+                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center font-bold">{sc.scene_number}</td>
+                            <td className="border-b border-r border-gray-800 px-3 py-3">
+                              <div className="font-black uppercase text-xs mb-1 text-[14px] text-gray-900">{sc.scene_label}</div>
+                              {sc.description && <div className="text-xs font-medium text-gray-600">{sc.description}</div>}
                             </td>
-                            <td className="px-3 py-2 text-gray-600 text-xs border-r-2 border-[#1F2937]">{parseDayNight(sc.scene_label)}</td>
-                            <td className="px-3 py-2 text-gray-600 text-xs border-r-2 border-[#1F2937]">{parseIntExt(sc.scene_label)}</td>
-                            <td className="px-3 py-2 text-gray-500 text-xs border-r-2 border-[#1F2937]">
+                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-bold uppercase">{parseDayNight(sc.scene_label)}</td>
+                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-bold uppercase">{parseIntExt(sc.scene_label)}</td>
+                            <td className="border-b border-r border-gray-800 px-3 py-3 text-xs font-mono text-gray-600">
                               {typeof sc.shoot_location === "object" && sc.shoot_location !== null
                                 ? (sc.shoot_location as any).name ?? "—"
                                 : sc.shoot_location ?? "—"}
                             </td>
-                            <td className="px-3 py-2 font-bold text-gray-700 text-xs">{sc.pages || "—"}</td>
+                            <td className="border-b border-gray-800 px-3 py-3 text-center font-bold text-xs">{sc.pages || "—"}</td>
                           </tr>
                         );
                       })
@@ -561,16 +561,16 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   <Plus className="w-3 h-3" /> ADD ROW
                 </button>
               </div>
-              <div className="border-2 border-[#1F2937] rounded-none overflow-hidden bg-white shadow-none">
+              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
                 <table className="w-full text-xs">
-                  <thead className="bg-[#F3F4F6] border-b-2 border-[#1F2937]">
+                  <thead className="bg-gray-50 border-b border-gray-800">
                     <tr>
                       {["#", "CHARACTER", "ARTIST", "PICKUP", "ON SET", ""].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-500 uppercase text-xs tracking-wider border-r-2 border-[#1F2937] last:border-r-0">{h}</th>
+                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y-2 divide-[#1F2937]">
+                  <tbody className="divide-y divide-gray-800">
                     {castRows.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-3 py-3 text-center text-gray-400">
@@ -580,20 +580,20 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                       </tr>
                     ) : castRows.map((row, i) => (
                       <tr key={row.id} className="group">
-                        <td className="px-3 py-2 text-gray-400 border-r-2 border-[#1F2937]">{i + 1}</td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]">
+                        <td className="px-3 py-2 text-gray-400 border-r border-gray-800">{i + 1}</td>
+                        <td className="px-3 py-2 border-r border-gray-800">
                           <input value={row.character} onChange={(e) => updateCast(row.id, "character", e.target.value)}
                             className="font-bold text-gray-700 bg-transparent outline-none w-full uppercase text-xs" />
                         </td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]">
+                        <td className="px-3 py-2 border-r border-gray-800">
                           <input value={row.artist} onChange={(e) => updateCast(row.id, "artist", e.target.value)}
                             className="text-gray-700 bg-transparent outline-none w-full text-xs" />
                         </td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]">
+                        <td className="px-3 py-2 border-r border-gray-800">
                           <input value={row.pickup} onChange={(e) => updateCast(row.id, "pickup", e.target.value)}
                             className="text-gray-500 bg-transparent outline-none w-20 text-xs" />
                         </td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]">
+                        <td className="px-3 py-2 border-r border-gray-800">
                           <input value={row.onSet} onChange={(e) => updateCast(row.id, "onSet", e.target.value)}
                             className="font-bold text-gray-700 bg-transparent outline-none w-20 text-xs" />
                         </td>
@@ -617,16 +617,16 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   <Plus className="w-3 h-3" /> ADD ROW
                 </button>
               </div>
-              <div className="border-2 border-[#1F2937] rounded-none overflow-hidden bg-white shadow-none">
+              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
                 <table className="w-full text-xs">
-                  <thead className="bg-[#F3F4F6] border-b-2 border-[#1F2937]">
+                  <thead className="bg-gray-50 border-b border-gray-800">
                     <tr>
                       {["#", "DEPT", "ROLE", "NAME", "PICKUP", "ON SET", ""].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-500 uppercase text-xs tracking-wider border-r-2 border-[#1F2937] last:border-r-0">{h}</th>
+                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y-2 divide-[#1F2937]">
+                  <tbody className="divide-y divide-gray-800">
                     {crewRows.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-3 py-3 text-center text-gray-400">
@@ -636,12 +636,12 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                       </tr>
                     ) : crewRows.map((row, i) => (
                       <tr key={row.id} className="group">
-                        <td className="px-3 py-2 text-gray-400 border-r-2 border-[#1F2937]">{i + 1}</td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]"><input value={row.dept} onChange={(e) => updateCrew(row.id, "dept", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]"><input value={row.role} onChange={(e) => updateCrew(row.id, "role", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]"><input value={row.name} onChange={(e) => updateCrew(row.id, "name", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]"><input value={row.pickup} onChange={(e) => updateCrew(row.id, "pickup", e.target.value)} className="text-gray-500 bg-transparent outline-none w-20 text-xs" /></td>
-                        <td className="px-3 py-2 border-r-2 border-[#1F2937]"><input value={row.onSet} onChange={(e) => updateCrew(row.id, "onSet", e.target.value)} className="font-bold text-gray-700 bg-transparent outline-none w-20 text-xs" /></td>
+                        <td className="px-3 py-2 text-gray-400 border-r border-gray-800">{i + 1}</td>
+                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.dept} onChange={(e) => updateCrew(row.id, "dept", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
+                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.role} onChange={(e) => updateCrew(row.id, "role", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
+                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.name} onChange={(e) => updateCrew(row.id, "name", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
+                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.pickup} onChange={(e) => updateCrew(row.id, "pickup", e.target.value)} className="text-gray-500 bg-transparent outline-none w-20 text-xs" /></td>
+                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.onSet} onChange={(e) => updateCrew(row.id, "onSet", e.target.value)} className="font-bold text-gray-700 bg-transparent outline-none w-20 text-xs" /></td>
                         <td className="px-3 py-2 opacity-0 group-hover:opacity-100">
                           <button onClick={() => removeCrewRow(row.id)} className="cursor-pointer text-gray-300 hover:text-red-500 transition"><Trash2 className="w-3.5 h-3.5" /></button>
                         </td>
@@ -660,12 +660,12 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   <Paperclip className="w-3 h-3" /> Attach File
                 </button>
               </div>
-              <textarea
-                value={generalNotes}
+            <textarea
+              value={generalNotes}
                 onChange={(e) => setGeneralNotes(e.target.value)}
                 placeholder="Enter general notes for the entire crew..."
                 rows={3}
-                className="w-full border-2 border-[#1F2937] rounded-none px-4 py-3 text-xs text-gray-700 placeholder:text-gray-300 outline-none focus:border-blue-400 transition resize-none bg-white shadow-none"
+              className="w-full border border-gray-800 rounded-none px-4 py-3 text-xs text-gray-700 placeholder:text-gray-300 outline-none focus:border-[#4880FF] transition resize-none bg-white shadow-none"
               />
             </div>
 
@@ -677,9 +677,9 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                   <Plus className="w-3 h-3" /> ADD DEPT
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-0 border-2 border-[#1F2937] rounded-none overflow-hidden bg-white shadow-none">
+              <div className="grid grid-cols-2 gap-0 border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
                 {DEPT_NOTES.map((dept) => (
-                  <div key={dept} className="border-r-2 border-b-2 border-[#1F2937] p-3 bg-white even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0">
+                  <div key={dept} className="border-r border-b border-gray-800 p-3 bg-white even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0">
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-bold text-gray-400 uppercase">{dept}</p>
                       <Paperclip className="w-3.5 h-3.5 text-gray-300" />
@@ -804,7 +804,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 flex-shrink-0 bg-white">
+        <div className="mt-auto gap-2 px-6 py-4 border-t border-gray-200 bg-white shrink-0 flex flex-row justify-between items-center w-full">
           <button onClick={onClose} className="text-xs text-gray-500 hover:text-gray-700 cursor-pointer transition">Cancel</button>
           {castRows.length === 0 && crewRows.length === 0 && (
             <p className="text-xs text-amber-500 font-medium">Add at least one cast or crew member to publish</p>
