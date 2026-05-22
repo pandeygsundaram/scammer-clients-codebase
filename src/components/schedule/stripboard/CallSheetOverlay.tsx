@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip, Database, DollarSign, Search, Check, Clock, Sun, Printer } from "lucide-react";
+import { useState } from "react";
+import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip, Database, DollarSign, Clock, Sun, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { format, parseISO } from "date-fns";
 import toast from "react-hot-toast";
-import { useGetTalentsQuery } from "@/features/audition/lib/api/queries";
+import TalentBudgetPicker from "@/components/schedule/stripboard/TalentBudgetPicker";
 
 interface Props {
   day: StripboardDay;
@@ -60,24 +60,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
   const [generalNotes, setGeneralNotes] = useState(cached?.generalNotes ?? "");
 
   const [crewPickerOpen, setCrewPickerOpen] = useState(false);
-  const [crewPickerSearch, setCrewPickerSearch] = useState("");
-  const [crewPickerType, setCrewPickerType] = useState<"All" | "cast" | "crew">("All");
-  const [crewPickerSelected, setCrewPickerSelected] = useState<Set<string>>(new Set());
-
-  const { data: talentData, isLoading: talentLoading } = useGetTalentsQuery({
-    page: 1,
-    search: crewPickerSearch || undefined,
-    user_type: crewPickerType === "All" ? undefined : crewPickerType,
-  });
-  const talents: any[] = talentData?.data?.results ?? [];
-
-  const talentsRef = useRef<any[]>([]);
-  talentsRef.current = talents;
-  const crewPickerSelectedRef = useRef<Set<string>>(crewPickerSelected);
-  crewPickerSelectedRef.current = crewPickerSelected;
-
-  function commitPickerSelection() {
-    const toAdd = talentsRef.current.filter((t) => crewPickerSelectedRef.current.has(String(t.id)));
+  function handlePickedTalents(toAdd: any[]) {
     if (toAdd.length > 0) {
       const castAdds = toAdd.filter((t) => t.user_type !== "crew");
       const crewAdds = toAdd.filter((t) => t.user_type === "crew");
@@ -107,19 +90,6 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
         ]);
       }
     }
-    setCrewPickerOpen(false);
-    setCrewPickerSelected(new Set());
-    setCrewPickerSearch("");
-    setCrewPickerType("All");
-  }
-
-  function togglePickerSelect(id: string) {
-    setCrewPickerSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   }
 
   const [deptNotes, setDeptNotes] = useState<Record<string, string>>(
@@ -709,110 +679,11 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
           </div>
         </div>
 
-        {/* Crew picker overlay */}
-        {crewPickerOpen && (
-          <div className="absolute inset-0 z-20 bg-white flex flex-col p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h3 className="font-bold text-sm text-zinc-900 leading-none">Add Crew Member</h3>
-                <p className="mt-0.5 text-xs text-zinc-500">Search by name or role</p>
-              </div>
-              <button
-                onClick={commitPickerSelection}
-                className="h-7 w-7 rounded-full flex items-center justify-center hover:bg-zinc-100 transition cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5 text-zinc-600" />
-              </button>
-            </div>
-            <div className="relative mb-2.5">
-              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400" />
-              <input
-                autoFocus
-                value={crewPickerSearch}
-                onChange={(e) => setCrewPickerSearch(e.target.value)}
-                placeholder="Search..."
-                className="w-full pl-8 pr-3 h-8 text-xs bg-zinc-50 border border-zinc-200 rounded-md outline-none focus:bg-white focus:border-blue-300 transition"
-              />
-            </div>
-            <div className="flex gap-1.5 mb-3 overflow-x-auto pb-0.5">
-              {(["All", "cast", "crew"] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setCrewPickerType(t)}
-                  className={`whitespace-nowrap px-2.5 py-1 text-xs font-medium rounded-lg transition-colors shrink-0 cursor-pointer ${
-                    crewPickerType === t
-                      ? "bg-zinc-900 text-white"
-                      : "border border-zinc-200 text-zinc-600 hover:bg-zinc-100"
-                  }`}
-                >
-                  {t === "All" ? "All" : t === "cast" ? "Cast" : "Crew"}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center justify-between mb-2 px-0.5">
-              <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
-                {talentLoading ? "Loading…" : `${talents.length} Results`}
-              </span>
-              <button
-                onClick={() => setCrewPickerSelected(new Set(talents.map((t) => String(t.id))))}
-                className="text-xs font-bold text-blue-600 hover:text-blue-700 uppercase tracking-wider cursor-pointer"
-              >
-                Select All
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
-              {talentLoading ? (
-                <div className="flex items-center justify-center h-full text-xs text-zinc-400">Loading…</div>
-              ) : talents.length === 0 ? (
-                <div className="flex items-center justify-center h-full text-xs text-zinc-400">No results found</div>
-              ) : talents.map((talent) => {
-                const id = String(talent.id);
-                const selected = crewPickerSelected.has(id);
-                const photo = talent.image || null;
-                const name = talent.screen_name || "Unnamed";
-                const role = talent.user?.department ?? (talent.user_type === "cast" ? "Cast" : talent.user_type === "crew" ? "Crew" : talent.user_type ?? "—");
-                const initials = name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
-                return (
-                  <div
-                    key={id}
-                    onClick={() => togglePickerSelect(id)}
-                    className={`flex items-center gap-2.5 p-2 rounded-lg border cursor-pointer transition-all ${
-                      selected ? "border-blue-300 bg-blue-50/50" : "border-zinc-100 bg-white hover:border-blue-200 hover:bg-blue-50/30"
-                    }`}
-                  >
-                    <div className="h-8 w-8 rounded-full overflow-hidden bg-zinc-100 ring-1 ring-zinc-100 shrink-0 flex items-center justify-center">
-                      {photo
-                        ? <img src={photo} alt={name} className="h-full w-full object-cover" />
-                        : <span className="text-xs font-bold text-zinc-500">{initials}</span>
-                      }
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-zinc-900 leading-tight truncate">{name}</p>
-                      <p className="text-xs text-zinc-500 font-medium truncate">{role}</p>
-                    </div>
-                    <div className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${
-                      selected ? "bg-blue-500 border-blue-500" : "bg-white border-zinc-300"
-                    }`}>
-                      {selected && <Check className="h-3 w-3 text-white" />}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <button
-              onClick={commitPickerSelection}
-              className={`mt-3 w-full text-xs font-bold rounded-lg py-2.5 transition cursor-pointer ${
-                crewPickerSelected.size > 0
-                  ? "bg-blue-500 hover:bg-blue-600 text-white"
-                  : "bg-zinc-100 text-zinc-400"
-              }`}
-            >
-              {crewPickerSelected.size > 0
-                ? `Add ${crewPickerSelected.size} Member${crewPickerSelected.size !== 1 ? "s" : ""} to Call Sheet`
-                : "Select members to add"}
-            </button>
-          </div>
-        )}
+        <TalentBudgetPicker
+          open={crewPickerOpen}
+          onClose={() => setCrewPickerOpen(false)}
+          onConfirm={handlePickedTalents}
+        />
 
         {/* Footer */}
         <div className="mt-auto gap-2 p-4 px-6 py-4 border-t border-gray-200 bg-white shrink-0 flex flex-row justify-between items-center w-full">
