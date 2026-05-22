@@ -45,7 +45,6 @@ export default function MarketLayout({
   return (
     <div
       className="flex h-screen overflow-hidden bg-zinc-50 text-zinc-900"
-      style={{ fontFamily: "'Inter', sans-serif" }}
     >
       {!isMobile && (
         <aside

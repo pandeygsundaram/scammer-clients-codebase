@@ -323,7 +323,6 @@ export default function OnboardingPage() {
   return (
     <div
       className="min-h-screen relative overflow-hidden flex flex-col bg-white"
-      style={{ fontFamily: "'Inter', sans-serif" }}
     >
       {/* Top Navigation */}
       {store.step < 4 && (
