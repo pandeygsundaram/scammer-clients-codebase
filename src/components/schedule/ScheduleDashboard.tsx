@@ -21,25 +21,25 @@ import EventDetailDialog from "./EventDetailDialog";
 import NewTimelineDialog from "./NewTimelineDialog";
 
 const PHASE_PALETTE = [
-  { color: "#6366F1", bg: "#EEF2FF" },
-  { color: "#60A5FA", bg: "#EFF6FF" },
-  { color: "#10b981", bg: "#f0fdf4" },
-  { color: "#f59e0b", bg: "#fffbeb" },
-  { color: "#8b5cf6", bg: "#f5f3ff" },
-  { color: "#ef4444", bg: "#fef2f2" },
-  { color: "#ec4899", bg: "#fdf4ff" },
-  { color: "#f97316", bg: "#fff7ed" },
+  { color: "#5B5CE6", bg: "#E9ECFF" },
+  { color: "#2F7BEA", bg: "#EAF2FF" },
+  { color: "#1FAE5B", bg: "#EAF9F0" },
+  { color: "#EA7A1B", bg: "#FFF3E8" },
+  { color: "#914FE3", bg: "#F4ECFF" },
+  { color: "#E04B3F", bg: "#FFEDEC" },
+  { color: "#D9489C", bg: "#FDEBFA" },
+  { color: "#C45117", bg: "#FFF1E8" },
 ];
 
 // Phase-specific weekend colors: { phaseNameOrKey: { saturday, sunday } }
 const PHASE_WEEKEND_COLORS: Record<string, { saturday: string; sunday: string }> = {
-  "Development": { saturday: "#F0F2F7", sunday: "#EBEDF2" },
-  "Pre-Production": { saturday: "#eff4f9", sunday: "#eaf0f7" },
-  "Production": { saturday: "#f0f8f5", sunday: "#ecf6f2" },
-  "Post-Production": { saturday: "#f6f3fa", sunday: "#f2eef8" },
-  "Censor & Upload": { saturday: "#f8f4f1", sunday: "#f5f0ec" },
-  "Marketing": { saturday: "#f8f5f5", sunday: "#f5f1f1" },
-  "Release": { saturday: "#f8f4f6", sunday: "#f5f0f4" },
+  "Development": { saturday: "#E7ECF9", sunday: "#E1E8F7" },
+  "Pre-Production": { saturday: "#E6EEFA", sunday: "#E1EAF8" },
+  "Production": { saturday: "#E7F4EC", sunday: "#E1F0E7" },
+  "Post-Production": { saturday: "#EFE8F9", sunday: "#EAE2F7" },
+  "Censor & Upload": { saturday: "#F8ECE3", sunday: "#F5E7DD" },
+  "Marketing": { saturday: "#F8E7F1", sunday: "#F5E2EE" },
+  "Release": { saturday: "#F8E6E6", sunday: "#F5E0E0" },
 };
 
 function normalizePhaseKey(name: string): PhaseKey {
@@ -47,7 +47,7 @@ function normalizePhaseKey(name: string): PhaseKey {
   return (found ?? "Development") as PhaseKey;
 }
 
-const LEFT_COL_WIDTH = 280;
+const LEFT_COL_WIDTH = 260;
 
 function ganttStartDefault() {
   const d = startOfDay(new Date());
@@ -115,6 +115,8 @@ export default function ScheduleDashboard() {
   const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
   const [mounted, setMounted] = useState(false);
   const [phaseMenu, setPhaseMenu] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [categoryMenu, setCategoryMenu] = useState<{ phaseKey: string; category: string; x: number; y: number } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
   const [isAddingPhase, setIsAddingPhase] = useState(false);
   const [newPhaseName, setNewPhaseName] = useState("");
   const [localPhases, setLocalPhases] = useState<Array<{ id: string; name: string; categories: string[] }>>([]);
@@ -138,15 +140,17 @@ export default function ScheduleDashboard() {
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
-      if (!phaseMenu) return;
       const target = e.target as HTMLElement;
-      if (!target.closest("[data-phase-menu]") && !target.closest("[data-phase-menu-trigger]")) {
+      if (phaseMenu && !target.closest("[data-phase-menu]") && !target.closest("[data-phase-menu-trigger]")) {
         setPhaseMenu(null);
+      }
+      if (categoryMenu && !target.closest("[data-category-menu]") && !target.closest("[data-category-menu-trigger]")) {
+        setCategoryMenu(null);
       }
     }
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
-  }, [phaseMenu]);
+  }, [phaseMenu, categoryMenu]);
 
   // drag-resize state
   const resizeRef = useRef<{
@@ -268,7 +272,16 @@ export default function ScheduleDashboard() {
     // UI hooks only for now; wire to API actions when phase mutation endpoints are available.
     if (action === "rename") window.alert(`Rename Phase: ${phaseName}`);
     if (action === "addCategory") window.alert(`Add Category in: ${phaseName}`);
-    if (action === "delete") window.alert(`Delete Phase: ${phaseName}`);
+    if (action === "delete") {
+      setDeleteConfirm({
+        title: "Delete Phase",
+        message: `Are you sure you want to delete phase "${phaseName}"? This action cannot be undone.`,
+        onConfirm: () => {
+          window.alert(`Delete Phase: ${phaseName}`);
+          setDeleteConfirm(null);
+        },
+      });
+    }
   }
 
   function handleAddPhase() {
@@ -295,6 +308,22 @@ export default function ScheduleDashboard() {
 
   function handleAddCategory(phaseName: string) {
     window.alert(`Add Category in: ${phaseName}`);
+  }
+
+  function handleCategoryAction(action: "rename" | "addEvent" | "delete", phaseName: string, category: string) {
+    setCategoryMenu(null);
+    if (action === "rename") window.alert(`Rename Category: ${category} in ${phaseName}`);
+    if (action === "addEvent") window.alert(`Add Event in Category: ${category} (${phaseName})`);
+    if (action === "delete") {
+      setDeleteConfirm({
+        title: "Delete Category",
+        message: `Are you sure you want to delete category "${category}" from "${phaseName}"? This action cannot be undone.`,
+        onConfirm: () => {
+          window.alert(`Delete Category: ${category} in ${phaseName}`);
+          setDeleteConfirm(null);
+        },
+      });
+    }
   }
 
   function startResize(e: React.MouseEvent, ev: ScheduleEvent, side: "left" | "right") {
@@ -529,7 +558,7 @@ export default function ScheduleDashboard() {
           <div className="h-6 w-64 animate-pulse rounded-md bg-[#F3F4F6]" />
         </div>
         <div className="flex flex-1 overflow-hidden">
-          <div className="w-[280px] border-r border-[#E5E7EB] bg-white" />
+          <div className="w-[260px] border-r border-[#E5E7EB] bg-white" />
           <div className="flex-1 bg-white" />
         </div>
       </div>
@@ -539,21 +568,21 @@ export default function ScheduleDashboard() {
   return (
     <div className="flex flex-col bg-[#F5F6FA] h-full">
       {/* ── Sub-header toolbar ── */}
-      <div className="bg-white border-b border-gray-100 px-4 py-2.5 flex items-center justify-between gap-4 flex-shrink-0">
+      <div className="bg-white border-b border-gray-100 px-4 py-2.5 min-h-[64px] max-[1280px]:min-h-[54px] max-[1280px]:py-1.5 flex items-center justify-between gap-4 flex-shrink-0">
         {/* Left: Timeline Manager + action buttons */}
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-gray-500 whitespace-nowrap">Timeline Manager</span>
+          <span className="text-sm max-[1280px]:text-[13px] font-medium text-gray-500 whitespace-nowrap">Timeline Manager</span>
           <div className="h-4 w-px bg-gray-200" />
           <button
             onClick={() => setShowCreateEvent(true)}
-            className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer"
+            className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm max-[1280px]:text-[13px] font-semibold transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Event
           </button>
           <button
             onClick={() => setShowNewTimeline(true)}
-            className="flex items-center gap-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer"
+            className="flex items-center gap-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50 px-3 py-1.5 rounded-lg text-sm max-[1280px]:text-[13px] font-medium transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             New Timeline
@@ -566,7 +595,7 @@ export default function ScheduleDashboard() {
           <div className="relative" ref={timelineDropdownRef}>
             <button
               onClick={() => setShowTimelineDropdown((v) => !v)}
-              className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+              className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 text-sm max-[1280px]:text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
             >
               <span
                 className="w-2 h-2 rounded-full flex-shrink-0"
@@ -632,7 +661,7 @@ export default function ScheduleDashboard() {
               <button
                 key={v}
                 onClick={() => setViewMode(v)}
-                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition cursor-pointer ${
+                className={`rounded-lg px-4 py-1.5 text-sm max-[1280px]:text-[13px] font-medium transition cursor-pointer ${
                   viewMode === v
                     ? "bg-white text-[#1F2937] shadow-[0_1px_2px_rgba(15,23,42,0.14)]"
                     : "text-[#64748B] hover:bg-[#F8FAFC]"
@@ -648,7 +677,7 @@ export default function ScheduleDashboard() {
             <button onClick={goToPrev} className="p-1.5 hover:bg-gray-100 rounded-lg transition cursor-pointer">
               <ChevronLeft className="w-4 h-4 text-gray-600" />
             </button>
-            <button onClick={goToToday} className="px-3 py-1 text-sm font-medium border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer">
+            <button onClick={goToToday} className="px-3 py-1 text-sm max-[1280px]:text-[13px] font-medium border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer">
               Today
             </button>
             <button onClick={goToNext} className="p-1.5 hover:bg-gray-100 rounded-lg transition cursor-pointer">
@@ -662,26 +691,26 @@ export default function ScheduleDashboard() {
       <div className="flex flex-1 overflow-hidden">
         {/* ── Left sidebar ── */}
         <div
-          className="bg-white border-r border-gray-100 flex flex-col flex-shrink-0"
+          className="bg-white border-r border-gray-200 flex flex-col flex-shrink-0"
           style={{ width: LEFT_COL_WIDTH }}
         >
           {/* Left header */}
           <div
-            className="border-b border-gray-100 flex flex-col justify-center px-4 gap-2 flex-shrink-0"
+            className="border-b border-gray-200 bg-[#FAFBFC] flex flex-col justify-center px-3 gap-2 flex-shrink-0"
             style={{ height: HEADER_HEIGHT }}
           >
             <div className="flex items-center gap-2">
               <LayoutGrid className="w-4 h-4 text-gray-400" />
               <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Phase / Category</span>
             </div>
-            <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-2.5 py-1.5">
-              <Search className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+            <div className="h-[38px] flex items-center bg-white rounded-lg px-2 py-[4px] border border-gray-200 focus-within:border-gray-300 transition-all w-full shadow-sm">
+              <Search className="w-3 h-3 text-gray-300 mr-1.5 flex-shrink-0" />
               <input
                 type="text"
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
                 placeholder="Filter..."
-                className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 w-full"
+                className="bg-transparent text-[12px] outline-none w-full placeholder-gray-400 text-gray-700"
               />
             </div>
           </div>
@@ -709,25 +738,27 @@ export default function ScheduleDashboard() {
               return (
                 <div key={p.key}>
                   <div
-                    className="flex items-center gap-2 px-3 cursor-pointer border-b border-gray-50 select-none"
+                    className="group flex items-center border-t-2 border-b border-gray-200 cursor-pointer select-none bg-[#F7F8FA]"
                     style={{ height: ROW_HEIGHT }}
                     onClick={() => togglePhase(p.key)}
                   >
+                    <button className="flex-1 flex items-center gap-1.5 px-2.5 h-full hover:brightness-95 transition-colors text-left cursor-pointer">
                     {isCollapsed
-                      ? <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" style={{ color: p.color }} />
-                      : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: p.color }} />
+                      ? <ChevronRight className="w-3 h-3 shrink-0" style={{ color: p.color }} />
+                      : <ChevronDown className="w-3 h-3 shrink-0" style={{ color: p.color }} />
                     }
-                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: p.color }} />
-                    <span className="text-xs font-bold uppercase tracking-wide" style={{ color: p.color }}>{p.name}</span>
+                    <span className="w-[10px] h-[10px] rounded-sm shrink-0" style={{ background: p.color }} />
+                    <span className="uppercase tracking-wide truncate text-[12px] font-bold" style={{ color: p.color }}>{p.name}</span>
                     {count > 0 && (
                       <span
-                        className="ml-auto px-2 py-0.5 rounded-full text-xs font-semibold"
+                        className="text-[12px] px-[6px] py-[1px] rounded-full shrink-0 ml-auto font-semibold"
                         style={{ color: p.color, background: `${p.color}1F` }}
                       >
                         {count}
                       </span>
                     )}
-                    {/* <button
+                    </button>
+                    <button
                       data-phase-menu-trigger
                       onClick={(e) => {
                         e.stopPropagation();
@@ -738,27 +769,52 @@ export default function ScheduleDashboard() {
                           y: rect.top + rect.height / 2,
                         });
                       }}
-                      className="ml-1 text-[#94A3B8] hover:text-[#64748B] cursor-pointer"
+                      className="p-1 opacity-0 group-hover:opacity-100 hover:bg-gray-200/50 rounded mr-1 transition-all cursor-pointer"
                     >
-                      <MoreHorizontal className="w-4 h-4" />
-                    </button> */}
+                      <MoreHorizontal className="w-3.5 h-3.5 text-gray-400" />
+                    </button>
                   </div>
                   {!isCollapsed && p.categories.map((cat) => {
                     const cnt = catEventCount(p.phaseKey, cat);
                     return (
                       <div
                         key={cat}
-                        className="group relative flex items-center gap-2 pl-8 pr-3 border-b border-gray-50 cursor-pointer transition-all duration-200"
+                        className="group/cat relative flex items-center pl-8 border-b border-gray-200/80 bg-[#FAFBFC] cursor-pointer transition-all duration-200"
                         style={{ height: getCategoryRowHeight(p.phaseKey, cat) }}
                       >
                         <span
                           className="absolute left-0 top-0 h-full w-[2px] transition-all duration-200 group-hover:w-[3px]"
                           style={{ background: `${p.color}55` }}
                         />
-                        <span className="text-xs text-[#64748B] flex-1 truncate">{cat}</span>
-                        {cnt > 0 && (
-                          <span className="text-[10px] font-semibold text-gray-400">{cnt}</span>
-                        )}
+                        <div className="flex-1 flex items-start justify-between gap-1.5 pl-3 pr-1 pt-3 min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[12px] truncate text-gray-600 font-medium uppercase tracking-[0.03em]">{cat}</span>
+                            {cnt > 0 && (
+                              <span
+                                className="text-[12px] px-[6px] py-[1px] rounded-full shrink-0 font-semibold"
+                                style={{ backgroundColor: `${p.color}15`, color: "#3730A3" }}
+                              >
+                                {cnt}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          data-category-menu-trigger
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                            setCategoryMenu({
+                              phaseKey: p.key,
+                              category: cat,
+                              x: rect.right + 6,
+                              y: rect.top + rect.height / 2,
+                            });
+                          }}
+                          className="p-1 opacity-0 group-hover/cat:opacity-100 hover:bg-black/5 rounded transition-all cursor-pointer"
+                        >
+                          <MoreHorizontal className="w-3.5 h-3.5 text-gray-400" />
+                        </button>
                       </div>
                     );
                   })}
@@ -808,6 +864,10 @@ export default function ScheduleDashboard() {
               )}
             </div> */}
           </div>
+
+          <div className="h-12 border-t border-gray-200 bg-white px-4 flex items-center flex-shrink-0">
+            <span className="text-sm font-medium text-[#64748B]">{events.length} events</span>
+          </div>
         </div>
 
         {/* ── Right gantt area ── */}
@@ -820,7 +880,7 @@ export default function ScheduleDashboard() {
           >
             <div style={{ width: totalWidth, minWidth: totalWidth }}>
               {/* Top row */}
-              <div className={`flex border-b border-[#E5E7EB] ${viewMode === "Year" ? "h-8" : viewMode === "Month" ? "h-8" : "h-10"}`}>
+              <div className={`flex border-b border-[#E5E7EB] ${viewMode === "Year" ? "h-8" : viewMode === "Month" ? "h-10" : "h-10"}`}>
                 {(viewMode === "Week" || viewMode === "Month"
                   ? monthGroups.map((g) => ({ label: g.label, width: g.count * dayWidth, start: g.start }))
                   : (viewMode === "Year"
@@ -840,7 +900,7 @@ export default function ScheduleDashboard() {
               </div>
               {/* Bottom row */}
               <div
-                className={`flex ${viewMode === "Year" ? "border-b border-[#E5E7EB]" : viewMode === "Month" ? "h-8" : "h-10"}`}
+                className={`flex ${viewMode === "Year" ? "border-b border-[#E5E7EB]" : viewMode === "Month" ? "h-10" : "h-10"}`}
                 style={viewMode === "Year" ? { height: HEADER_HEIGHT - 20 } : undefined}
               >
                 {viewMode === "Day" && days.map((d, i) => {
@@ -909,6 +969,7 @@ export default function ScheduleDashboard() {
               </div>
             )}
             <div style={{ width: totalWidth, minWidth: totalWidth, position: "relative", background: "#FBFBFC" }}>
+              <div className="absolute top-0 bottom-0 border-r pointer-events-none z-[3]" style={{ left: 56, width: 56, borderColor: "rgba(0,0,0,0.05)", backgroundColor: "#FFFFFF" }} />
               {/* Vertical primary separators - ultra-subtle */}
               {days.map((d, i) => (
                 <div
@@ -926,7 +987,7 @@ export default function ScheduleDashboard() {
               {todayOffset >= 0 && todayOffset <= totalWidth && (
                 <div
                   className="absolute top-0 bottom-0 pointer-events-none z-10"
-                  style={{ left: todayOffset + dayWidth / 2, width: 1.5, background: "#f97316", opacity: 0.5 }}
+                  style={{ left: todayOffset, width: 2, background: "#f59e0b", opacity: 0.9 }}
                 />
               )}
 
@@ -970,11 +1031,19 @@ export default function ScheduleDashboard() {
 
                       {phaseBar && phaseBar.width > 0 && (
                         <div
-                          className="absolute top-1/2 -translate-y-1/2 rounded-[6px] flex items-center px-3 gap-2 overflow-hidden cursor-pointer z-10"
-                          style={{ left: Math.max(0, phaseBar.left) + 2, width: Math.max(0, phaseBar.width - 4), background: p.color, height: 26, border: "1px solid rgba(255,255,255,0.22)" }}
+                          className="absolute flex items-center gap-2 px-2.5 overflow-hidden cursor-pointer z-[2]"
+                          style={{
+                            left: Math.max(0, phaseBar.left) + 2,
+                            width: Math.max(0, phaseBar.width - 2),
+                            top: 3,
+                            backgroundColor: p.color,
+                            height: Math.round(ROW_HEIGHT * 0.8),
+                            borderRadius: 3,
+                          }}
                         >
-                          <span className="text-white/90 text-xs font-semibold uppercase whitespace-nowrap truncate flex-1">{p.name}</span>
-                          <span className="text-white/70 text-[10px] font-medium whitespace-nowrap flex-shrink-0">{phaseBar.dayCount} Days</span>
+                          <span className="w-[8px] h-[8px] rounded-sm bg-white/30 shrink-0" />
+                          <span className="text-[10px] text-white uppercase tracking-wider truncate font-bold flex-1">{p.name}</span>
+                          <span className="text-[9px] text-white/70 shrink-0 ml-auto font-medium">{phaseBar.dayCount} Days</span>
                         </div>
                       )}
                     </div>
@@ -999,7 +1068,7 @@ export default function ScheduleDashboard() {
                         }
                         laneByEventId[ev.id] = lane;
                       });
-                      const EVENT_HEIGHT = 20;
+                      const EVENT_HEIGHT = Math.round(ROW_HEIGHT * 0.8);
                       const EVENT_GAP = 4;
                       const ROW_VERTICAL_PADDING = 4;
                       const dynamicRowHeight = getCategoryRowHeight(p.phaseKey, cat);
@@ -1045,18 +1114,21 @@ export default function ScheduleDashboard() {
                             return (
                               <div
                                 key={ev.id}
-                                className="absolute rounded-[4px] flex items-center px-2.5 gap-1.5 cursor-pointer overflow-visible group z-10"
-                                style={{ top: laneTop, left: Math.max(0, left) + 2, width: Math.max(0, width - 4), height: EVENT_HEIGHT, background: "#E8EDFF", border: "1px solid #7C8CFF", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.45)" }}
+                                className="absolute group transition-all z-[2] cursor-grab hover:shadow-md"
+                                style={{ top: laneTop, left: Math.max(0, left) + 2, width: Math.max(0, width - 2), height: EVENT_HEIGHT, backgroundColor: "#EEF2FF", border: "1px solid #A5B4FC", borderRadius: 0, transition: "box-shadow 0.2s" }}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (!dragRef.current?.moved) setSelectedEvent(ev);
                                 }}
                                 onMouseDown={(e) => startDragMove(e, ev)}
                               >
-                                <div data-resize-handle="true" className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize z-10" onMouseDown={(e) => startResize(e, ev, "left")} onClick={(e) => e.stopPropagation()} />
-                                <span className="text-xs font-medium truncate flex-1 select-none" style={{ color: "#3730A3" }}>{ev.name}</span>
-                                <span className="text-[10px] font-medium flex-shrink-0 select-none text-[#818CF8]">{dayCount}d</span>
-                                <div data-resize-handle="true" className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize z-10" onMouseDown={(e) => startResize(e, ev, "right")} onClick={(e) => e.stopPropagation()} />
+                                <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#6366F1]" />
+                                <div className="flex items-center h-full pl-3 pr-3 gap-1.5 overflow-hidden relative">
+                                  <div data-resize-handle="true" className="absolute left-0 top-0 bottom-0 w-3 cursor-ew-resize hover:bg-black/10 active:bg-black/15 transition-colors z-20" onMouseDown={(e) => startResize(e, ev, "left")} onClick={(e) => e.stopPropagation()} />
+                                  <span className="text-[12px] truncate select-none px-1 font-medium flex-1" style={{ color: "#3730A3" }}>{ev.name}</span>
+                                  <span className="text-[10px] ml-auto shrink-0 opacity-50 select-none pr-1 font-medium" style={{ color: "#3730A3" }}>{dayCount}d</span>
+                                  <div data-resize-handle="true" className="absolute right-0 top-0 bottom-0 w-3 cursor-ew-resize hover:bg-black/10 active:bg-black/15 transition-colors z-20" onMouseDown={(e) => startResize(e, ev, "right")} onClick={(e) => e.stopPropagation()} />
+                                </div>
                               </div>
                             );
                           })}
@@ -1068,6 +1140,30 @@ export default function ScheduleDashboard() {
               })}
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="px-4 pt-2 pb-6 bg-white border-t border-gray-200">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Advanced Features</span>
+          <div className="flex-1 h-px bg-gray-200" />
+        </div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {[
+            { title: "Scene Scheduling", sub: "Organize scenes" },
+            { title: "Call Sheet", sub: "Generate call sheets" },
+            { title: "Cast Availability", sub: "Track availability" },
+            { title: "Location Mgmt", sub: "Manage locations" },
+            { title: "Dept. Tasks", sub: "Assign dept tasks" },
+          ].map((item) => (
+            <div
+              key={item.title}
+              className="flex flex-col items-center gap-0.5 py-2 px-2 rounded-lg border border-dashed border-gray-200 hover:border-gray-300 hover:bg-gray-50/50 cursor-pointer transition-all"
+            >
+              <span className="text-gray-700 text-center text-[12px] font-medium leading-[16px]">{item.title}</span>
+              <span className="text-gray-500 text-center text-[10px] font-medium leading-[14px]">{item.sub}</span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -1117,7 +1213,7 @@ export default function ScheduleDashboard() {
         <div className="fixed inset-0 z-40" onClick={() => setShowTimelineDropdown(false)} />
       )}
 
-      {/* {phaseMenu && (
+      {phaseMenu && (
         <div
           data-phase-menu
           className="fixed z-50 w-52 rounded-xl border border-[#E5E7EB] bg-white shadow-[0_10px_25px_rgba(15,23,42,0.16)] py-1"
@@ -1153,7 +1249,69 @@ export default function ScheduleDashboard() {
             );
           })()}
         </div>
-      )} */}
+      )}
+
+      {categoryMenu && (
+        <div
+          data-category-menu
+          className="fixed z-50 w-56 rounded-xl border border-[#E5E7EB] bg-white shadow-[0_10px_25px_rgba(15,23,42,0.16)] py-1"
+          style={{ left: categoryMenu.x, top: categoryMenu.y }}
+        >
+          {(() => {
+            const phase = phasesToRender.find((p) => p.key === categoryMenu.phaseKey);
+            if (!phase) return null;
+            return (
+              <>
+                <button
+                  onClick={() => handleCategoryAction("rename", phase.name, categoryMenu.category)}
+                  className="w-full px-3 py-2 text-left text-sm text-[#475569] hover:bg-[#F8FAFC] flex items-center gap-2"
+                >
+                  <Pencil className="w-4 h-4" />
+                  Rename
+                </button>
+                <button
+                  onClick={() => handleCategoryAction("addEvent", phase.name, categoryMenu.category)}
+                  className="w-full px-3 py-2 text-left text-sm text-[#475569] hover:bg-[#F8FAFC] flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Event
+                </button>
+                <button
+                  onClick={() => handleCategoryAction("delete", phase.name, categoryMenu.category)}
+                  className="w-full px-3 py-2 text-left text-sm text-[#EF4444] hover:bg-[#FEF2F2] flex items-center gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete 
+                </button>
+              </>
+            );
+          })()}
+        </div>
+      )}
+
+      {deleteConfirm && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/30" onClick={() => setDeleteConfirm(null)} />
+          <div className="relative w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_18px_48px_rgba(15,23,42,0.16)] p-6">
+            <h3 className="text-lg font-semibold text-[#0F172A]">{deleteConfirm.title}</h3>
+            <p className="mt-2 text-sm text-[#64748B]">{deleteConfirm.message}</p>
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button
+                onClick={() => setDeleteConfirm(null)}
+                className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-sm font-medium text-[#475569] hover:bg-[#F8FAFC] transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={deleteConfirm.onConfirm}
+                className="px-4 py-2 rounded-lg bg-[#EF4444] hover:bg-[#DC2626] text-white text-sm font-semibold transition cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
