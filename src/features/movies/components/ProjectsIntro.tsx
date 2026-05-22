@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
-import { Plus } from "lucide-react";
+import { Plus, PlayCircle } from "lucide-react";
 
 export default function ProjectsIntro() {
   const router = useRouter();
@@ -122,6 +122,7 @@ export default function ProjectsIntro() {
         secondaryButton={{
           label: "Tutorials",
           onClick: () => {},
+          icon: <PlayCircle className="w-4 h-4" />,
         }}
         illustrationSrc="/mbg.svg"
         features={features}

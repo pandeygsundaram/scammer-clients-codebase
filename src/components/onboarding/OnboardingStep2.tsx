@@ -195,6 +195,7 @@ export const OnboardingStep2 = ({
                   isSelected={selectedServiceIds.includes(service.id)}
                   onClick={() => onToggleService(service.id)}
                   variants={itemFadeUp}
+                  variant="circle"
                 />
               ))}
             </motion.div>

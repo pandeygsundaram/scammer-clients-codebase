@@ -8,7 +8,6 @@ import {  useState, useEffect, useCallback , Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SocialMediaTopbar } from "@/components/workspace/social-media/SocialMediaTopbar";
 import { ProductBuilderHeader } from "@/components/workspace/posters/product-builder/ProductBuilderHeader";
 import { ProductInformation } from "@/components/workspace/posters/product-builder/ProductInformation";
 import { GstSettings } from "@/components/workspace/posters/product-builder/GstSettings";
@@ -288,7 +287,6 @@ function MerchBuilder() {
   return (
     <TooltipProvider>
       <Sonner />
-      <div className="fixed top-0 left-64 right-0 z-50"><SocialMediaTopbar /></div>
 
       {saving && (
         <div className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center">
@@ -299,7 +297,7 @@ function MerchBuilder() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto pt-16">
+      <div className="flex-1 overflow-y-auto">
         <ProductBuilderHeader productType="Merch" onCancel={() => router.push("/marketing/flex-posters")} onPublish={handlePublish} />
 
         <div className="max-w-[1400px] mx-auto px-6 py-6">

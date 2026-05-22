@@ -85,7 +85,7 @@ export default function CastCrewSidebar() {
             ) : (
               <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center overflow-hidden border border-blue-200">
                  <Image
-                  src="/logo.svg"
+                  src="/mlogo.jpeg"
                   alt="Logo"
                   width={24}
                   height={24}
@@ -152,7 +152,7 @@ export default function CastCrewSidebar() {
           <div className="absolute inset-0 bg-blue-500/20 rounded-2xl" />
           <div className="relative z-10 flex flex-col items-center space-y-1">
             <div className="bg-white/20 rounded-2xl p-3 backdrop-blur-sm">
-              <Image src="/logo.svg" alt="Logo" width={24} height={24} />
+              <Image src="/mlogo.jpeg" alt="Logo" width={24} height={24} />
             </div>
             <h2 className="text-white font-semibold">CineArtery</h2>
             <p className="text-blue-100 text-[10px] leading-tight opacity-90">

@@ -1,8 +1,7 @@
-import BreakdownTopbar from "@/components/breakdown/breakdown_topbar";
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from "@/lib/screenplay/screenplay";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   getElementsWithScenes,
   getElementCategories,
@@ -10,6 +9,7 @@ import {
   getBreakdownByScreenplay,
 } from "@/lib/breakdown/breakdown";
 import ElementsTable from "@/components/breakdown/ElementsTable";
+import { BreakdownTopbarSlot } from "../BreakdownTopbarSlot";
 
 export default async function ElementsPage({
   params,
@@ -17,7 +17,7 @@ export default async function ElementsPage({
   params: Promise<{ id: string }>;
 }) {
   const session = await auth();
-  const user = session!.user;
+  if (!session) redirect("/auth/login");
 
   const { id } = await params;
   const movies = await getMovieById(id);
@@ -35,8 +35,7 @@ export default async function ElementsPage({
   if (!activeScreenplayId) {
     return (
       <>
-        <BreakdownTopbar
-          name={user.name!}
+        <BreakdownTopbarSlot
           projectName={movie.projectName}
           pageName="Elements"
           movieId={movies[0].id}
@@ -59,8 +58,7 @@ export default async function ElementsPage({
 
   return (
     <>
-      <BreakdownTopbar
-        name={user.name!}
+      <BreakdownTopbarSlot
         projectName={movie.projectName}
         pageName="Elements"
         movieId={movies[0].id}

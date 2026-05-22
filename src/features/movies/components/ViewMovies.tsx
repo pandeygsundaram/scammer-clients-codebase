@@ -2,9 +2,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { IoAdd, IoGrid, IoList, IoSwapVertical } from "react-icons/io5";
+import { IoAdd, IoGrid, IoList } from "react-icons/io5";
+import { Lock, LockOpen, Pencil, ArrowRight, Search } from "lucide-react";
 
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
@@ -19,6 +20,7 @@ type Movie = {
   display_picture?: string;
   created_at?: string;
   productionHouseName?: string;
+  active_movie_plans?: boolean;
 };
 
 const MOCK: Movie[] = Array.from({ length: 6 }).map((_, i) => ({
@@ -42,24 +44,52 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
   });
   const data = movies ?? MOCK;
   const [inTrial, setInTrial] = useState(false);
+  const [trialChecked, setTrialChecked] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest">("newest");
+  const [filterBy, setFilterBy] = useState<"all" | "active" | "locked">("all");
+
+  const processedData = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    let list = data.filter((m) => !term || (m.title ?? "").toLowerCase().includes(term));
+    if (filterBy === "active")
+      list = list.filter((m) => m.active_movie_plans || inTrial);
+    else if (filterBy === "locked")
+      list = list.filter((m) => !m.active_movie_plans && !inTrial);
+    return [...list].sort((a, b) => {
+      const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return sortBy === "newest" ? tb - ta : ta - tb;
+    });
+  }, [data, searchTerm, filterBy, sortBy, inTrial]);
+
+  /**
+   * Resolve whether the user is in an active trial. Returns `null` when the
+   * status could not be determined (network/parse error) so callers can avoid
+   * wrongly treating an unknown state as "not in trial".
+   */
+  const checkInTrial = async (): Promise<boolean | null> => {
+    try {
+      const response = await producerPlansAPI.getUserProfile();
+      const profile = response?.data;
+      const active = !!(
+        profile?.in_trial_period ||
+        profile?.in_trail_period ||
+        profile?.subscription?.in_trial_period ||
+        profile?.subscription?.in_trail_period
+      );
+      setInTrial(active);
+      setTrialChecked(true);
+      return active;
+    } catch (error) {
+      console.error("Failed to check trial status in ViewMovies:", error);
+      return null;
+    }
+  };
 
   useEffect(() => {
-    const checkTrialStatus = async () => {
-      try {
-        const response = await producerPlansAPI.getUserProfile();
-        const profile = response?.data;
-        const active =
-          profile?.in_trial_period ||
-          profile?.in_trail_period ||
-          profile?.subscription?.in_trial_period ||
-          profile?.subscription?.in_trail_period ||
-          false;
-        setInTrial(!!active);
-      } catch (error) {
-        console.error("Failed to check trial status in ViewMovies:", error);
-      }
-    };
-    checkTrialStatus();
+    checkInTrial();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
@@ -133,78 +163,140 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
     });
   };
 
+  const formatEdited = (iso?: string) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d
+      .toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+      .toUpperCase();
+  };
+
   const { selectMovie, clearSelectedMovie } = useAuditionStore();
 
-  const handleProjectClick = (project: any): void => {
-    clearSelectedMovie();
-    const fetchData = async () => {
-      try {
-        const { data }: any = await apiClient.get(
-          `/audition-projects/project-setup-details/${project.id}/`,
-        );
+  const enterProject = async (project: any) => {
+    try {
+      const { data }: any = await apiClient.get(
+        `/audition-projects/project-setup-details/${project.id}/`,
+      );
 
-        if (!data || typeof data.is_completed !== "boolean") {
-          throw new Error("Invalid project setup response");
-        }
-
-        if (data.is_completed === false) {
-          selectMovie(project);
-          router.push(`/script/${project.id}`);
-        } else {
-          selectMovie(data);
-          router.push(`/script/${project.id}`);
-        }
-      } catch (error) {
-        console.error("Failed to fetch project setup details:", error);
+      if (!data || typeof data.is_completed !== "boolean") {
+        throw new Error("Invalid project setup response");
       }
-    };
 
-    if (!project.active_movie_plans && !inTrial) {
-      router.push(`/movies/producer-subscribe?movie_id=${project.id}`);
+      selectMovie(data.is_completed === false ? project : data);
+      router.push(`/script/${project.id}`);
+    } catch (error) {
+      console.error("Failed to fetch project setup details:", error);
+    }
+  };
+
+  const handleProjectClick = async (project: any): Promise<void> => {
+    clearSelectedMovie();
+
+    // A movie with its own active plan can always be opened.
+    if (project.active_movie_plans) {
+      await enterProject(project);
+      return;
+    }
+
+    // Otherwise the trial status decides. Resolve it reliably BEFORE deciding:
+    // if the mount-time check hasn't completed yet, fetch it now. This prevents
+    // the intermittent bug where a trial user is sent to the payment screen
+    // because they clicked before `inTrial` had resolved.
+    const trial = trialChecked ? inTrial : await checkInTrial();
+
+    // Unknown status (request failed) → don't block with a payment prompt;
+    // let the project/server enforce access instead of a false redirect.
+    if (trial === null || trial) {
+      await enterProject(project);
     } else {
-      fetchData();
+      router.push(`/movies/producer-subscribe?movie_id=${project.id}`);
     }
   };
 
   return (
     <div
-      className="col-span-1 lg:col-span-3"
+      className="w-full flex flex-col gap-4"
       style={{ scrollbarGutter: "stable" }}
     >
-      <div className="flex items-center justify-between mb-2 bg-white p-4 rounded-sm px-18">
-        <div className="flex items-center gap-4">
-          <div className="relative">
-            <Image
-              src="/icons/search.svg"
-              alt="Search"
-              width={16}
-              height={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2"
-            />
-            <input
-              type="text"
-              placeholder="Search"
-              className="rounded-sm border border-gray-200 pl-9 px-3 py-2 w-64 bg-gray-100 placeholder-gray-400 outline-none text-sm"
-            />
+      {/* My Workspace bar */}
+      <div className="flex items-start justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">My Workspace</h1>
+          <p className="text-sm text-gray-500 mt-1 max-w-2xl">
+            Manage all your projects, production workflows from scripts,
+            breakdown, budget, schedule and Auditions
+          </p>
+        </div>
+        <button
+          onClick={() => router.push("/movies/create")}
+          className="shrink-0 bg-blue-500 text-white pl-4 pr-1 py-1 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer transition-all duration-200 justify-center"
+        >
+          <span className="font-semibold text-sm">New Project</span>
+          <div className="bg-[#458df9c5] rounded-lg w-8 h-8 flex items-center justify-center text-lg font-bold">
+            <span className="text-white">
+              <IoAdd />
+            </span>
           </div>
+        </button>
+      </div>
+
+      {/* Search + filter + sort bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 px-4 rounded-2xl shadow-sm">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search workspace..."
+            className="rounded-lg border border-gray-200 pl-9 pr-3 py-2 w-72 max-w-full bg-gray-50 placeholder-gray-400 outline-none text-sm focus:border-blue-300"
+          />
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* New Project button (use existing styling, but align horizontally) */}
-          <button
-            // onClick={() => router.push("/movies/producer-subscribe")}
-            onClick={() => router.push("/movies/create")}
-            className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200 min-w-[150px] justify-center"
-          >
-            <span className="font-semibold text-sm">New Project</span>
-            <div className="m-1 bg-[#458df9c5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
-              <span className="-mt-0.5 text-white ">
-                <IoAdd></IoAdd>
-              </span>
-            </div>
-          </button>
-          {/* combined grid/list toggle pill */}
+        <div className="flex items-center gap-4">
+          {/* Filter */}
+          <label className="flex items-center gap-2 text-xs">
+            <span className="text-gray-400 font-semibold uppercase tracking-wide">
+              Filter
+            </span>
+            <select
+              value={filterBy}
+              onChange={(e) =>
+                setFilterBy(e.target.value as "all" | "active" | "locked")
+              }
+              className="text-sm font-medium text-blue-600 bg-transparent outline-none cursor-pointer"
+            >
+              <option value="all">All Projects</option>
+              <option value="active">Active</option>
+              <option value="locked">Locked</option>
+            </select>
+          </label>
 
+          {/* Sort */}
+          <label className="flex items-center gap-2 text-xs">
+            <span className="text-gray-400 font-semibold uppercase tracking-wide">
+              Sort by
+            </span>
+            <select
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(e.target.value as "newest" | "oldest")
+              }
+              className="text-sm font-medium text-blue-600 bg-transparent outline-none cursor-pointer"
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+            </select>
+          </label>
+
+          {/* combined grid/list toggle pill */}
           <div className="inline-flex items-center rounded-xl bg-blue-100  shadow-sm overflow-hidden min-w-[96px]">
             <button
               onClick={() => setView(view === "grid" ? "list" : "grid")}
@@ -261,7 +353,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
               </button>
 
               {/* Separator */}
-              <div className="w-px bg-gray-200 self-stretch" />
+              <div className="w-px bg-gray-300 self-stretch" />
 
               <button
                 title="Delete Selected"
@@ -289,49 +381,105 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
       </div>
 
       {view === "grid" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 bg-white px-18 py-8 rounded-2xl h-full">
-          {data.map((m) => (
-            <button onClick={() => handleProjectClick(m)} key={m.id}>
-              <div className="bg-white mx-4 rounded-xl shadow-xl hover:shadow-md transition-shadow cursor-pointer overflow-hidden max-w-[280px] w-full ">
-                <div className="w-full bg-white relative pb-[56.25%] p-4">
-                  <div className="absolute inset-4 rounded-sm overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 content-start bg-white p-6 rounded-2xl">
+          {processedData.length === 0 ? (
+            <div className="col-span-full py-16 text-center text-sm text-gray-400">
+              No projects found.
+            </div>
+          ) : (
+            processedData.map((m) => {
+              const hasAccess = m.active_movie_plans || inTrial;
+              return (
+                <div
+                  key={m.id}
+                  onClick={() => handleProjectClick(m)}
+                  className="group flex flex-col bg-white rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-md transition-shadow cursor-pointer overflow-hidden"
+                >
+                  {/* Cover */}
+                  <div className="relative m-3 mb-0 rounded-xl overflow-hidden aspect-[16/9] bg-gray-100">
                     <Image
                       src={resolveImage(m.display_picture)}
                       alt={m.title}
                       fill
-                      className="object-contain"
+                      className="object-cover"
                     />
                   </div>
+
+                  {/* Body */}
+                  <div className="p-4 flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-bold text-gray-900 text-base leading-tight line-clamp-1">
+                        {m.title}
+                      </h3>
+                      <button
+                        title="Edit project"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditData({
+                            title: m.title,
+                            image: m.display_picture || "",
+                            productionHouseId: m.production_house || "",
+                          });
+                          setSelectedMovies(new Set([m.id]));
+                          setEditModalOpen(true);
+                        }}
+                        className="shrink-0 p-1 rounded-md text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-colors"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Capabilities (static — same module set for every project) */}
+                    <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
+                      {hasAccess ? (
+                        <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      ) : (
+                        <LockOpen className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      )}
+                      <span className="truncate">
+                        Script · Breakdown · Budget · Schedule · Audition
+                      </span>
+                    </div>
+
+                    {/* Edited */}
+                    <div
+                      className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide"
+                      suppressHydrationWarning
+                    >
+                      Edited {formatEdited(m.created_at)}
+                    </div>
+
+                    {/* Footer: collaborators (placeholder) + open */}
+                    <div className="flex items-center justify-between pt-3 mt-1 border-t border-gray-100">
+                      <div className="flex items-center gap-2">
+                        <div className="flex -space-x-2">
+                          {[0, 1, 2].map((i) => (
+                            <span
+                              key={i}
+                              className="w-6 h-6 rounded-full bg-gray-200 border-2 border-white"
+                            />
+                          ))}
+                        </div>
+                        <span className="text-[11px] font-semibold text-gray-400">
+                          +12 COLLABS
+                        </span>
+                      </div>
+                      <button
+                        title="Open project"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleProjectClick(m);
+                        }}
+                        className="shrink-0 w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:border-blue-300 hover:text-blue-500 transition-colors"
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-4">
-                  <h3 className="font-semibold text-gray-900 mb-1">
-                    {m.title}
-                  </h3>
-                  <div className="text-sm text-gray-600 mb-2">
-                    {m.productionHouseName || "Production House"}
-                  </div>
-                  <div className="text-xs text-gray-500 mb-3" suppressHydrationWarning>
-                    {formatDateTime(m.created_at)}
-                  </div>
-                  {/* <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Designation</div> */}
-                  <div className="flex items-center gap-2">
-                    {/* <div className="flex -space-x-2">
-                                            <span className="w-6 h-6 rounded-full bg-blue-300 inline-flex items-center justify-center text-xs font-semibold text-white border border-white">A</span>
-                                            <span className="w-6 h-6 rounded-full bg-purple-300 inline-flex items-center justify-center text-xs font-semibold text-white border border-white">B</span>
-                                            <span className="w-6 h-6 rounded-full bg-green-300 inline-flex items-center justify-center text-xs font-semibold text-white border border-white">C</span>
-                                        </div>
-                                        <span className="w-6 h-6 rounded-full border-2 border-blue-500 inline-flex items-center justify-center text-xs font-semibold text-blue-500">+15</span> */}
-                  </div>
-                </div>
-              </div>
-            </button>
-          ))}
-          <br />
-          <br />
-          <br />
-          <br />
-          <br />
-          <br />
+              );
+            })
+          )}
         </div>
       ) : (
         <div className="bg-white rounded-2xl shadow">
@@ -346,7 +494,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
               </tr>
             </thead>
             <tbody>
-              {data.map((m) => (
+              {processedData.map((m) => (
                 <tr key={m.id} className="border-b hover:bg-gray-50">
                   <td className="px-4 py-4 w-32 flex flex-row items-center gap-4">
                     <input

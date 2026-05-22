@@ -572,7 +572,7 @@ export default function ScheduleDashboard() {
         {/* Left: Timeline Manager + action buttons */}
         <div className="flex items-center gap-2">
           <span className="text-sm max-[1280px]:text-[13px] font-medium text-gray-500 whitespace-nowrap">Timeline Manager</span>
-          <div className="h-4 w-px bg-gray-200" />
+          <div className="h-4 w-px bg-gray-300" />
           <button
             onClick={() => setShowCreateEvent(true)}
             className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm max-[1280px]:text-[13px] font-semibold transition cursor-pointer"

@@ -1,13 +1,13 @@
-import BreakdownTopbar from "@/components/breakdown/breakdown_topbar";
 import { auth } from "@/lib/auth/authConfig";
 import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from "@/lib/screenplay/screenplay";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import BreakdownTable from "@/components/breakdown/BreakdownTable";
 import {
   getBreakdownByScreenplayV2,
   getScreenplayIdWithBreakdown,
 } from "@/lib/breakdown/breakdown";
+import { BreakdownTopbarSlot } from "../BreakdownTopbarSlot";
 
 export default async function BreakdownPage({
   params,
@@ -17,7 +17,7 @@ export default async function BreakdownPage({
   searchParams: Promise<{ omitted?: string }>;
 }) {
   const session = await auth();
-  const user = session!.user;
+  if (!session) redirect("/auth/login");
 
   const { id } = await params;
   const { omitted } = await searchParams;
@@ -44,8 +44,7 @@ export default async function BreakdownPage({
 
   return (
     <>
-      <BreakdownTopbar
-        name={user.name!}
+      <BreakdownTopbarSlot
         projectName={movie.projectName}
         pageName="Breakdown"
         movieId={movies[0].id}
