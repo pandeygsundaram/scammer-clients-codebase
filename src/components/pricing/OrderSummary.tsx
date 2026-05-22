@@ -319,7 +319,6 @@ export function PaymentCheckout({
   return (
     <div
       className="min-h-screen bg-zinc-50"
-      style={{ fontFamily: "'Inter', sans-serif" }}
     >
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
@@ -738,7 +737,6 @@ export function PaymentCheckout({
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.6 }}
           className="mt-16 text-center"
-          style={{ fontFamily: "'Inter', sans-serif" }}
         >
           <Footer />
         </motion.div>
