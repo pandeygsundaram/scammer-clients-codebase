@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Trash2, Copy, CheckCircle, Plus, ChevronDown, Check, Square } from "lucide-react";
+import { X, Trash2, CheckCircle, Plus, ChevronDown, Check, Square } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ interface Props {
 interface CustomSelectProps {
   label: string;
   value: string;
-  options: string[];
+  options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
 }
 
@@ -53,7 +53,10 @@ function CustomSelect({ label, value, options, onChange }: CustomSelectProps) {
     };
   }, []);
 
-  const selectedLabel = useMemo(() => value || options[0] || "Select", [value, options]);
+  const selectedLabel = useMemo(
+    () => options.find((o) => o.value === value)?.label ?? options[0]?.label ?? "Select",
+    [value, options]
+  );
 
   return (
     <div ref={containerRef} className="relative">
@@ -71,13 +74,13 @@ function CustomSelect({ label, value, options, onChange }: CustomSelectProps) {
         <div className="absolute z-50 mt-2 w-full rounded-2xl border border-white/70 bg-white/90 backdrop-blur-md p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.12)]">
           <div className="max-h-64 overflow-auto">
             {options.map((option) => {
-              const isSelected = option === value;
+              const isSelected = option.value === value;
               return (
                 <button
-                  key={option}
+                  key={option.value}
                   type="button"
                   onClick={() => {
-                    onChange(option);
+                    onChange(option.value);
                     setIsOpen(false);
                   }}
                   className={`w-full h-9 px-2.5 text-sm rounded-[10px] transition flex items-center gap-2 ${
@@ -87,7 +90,7 @@ function CustomSelect({ label, value, options, onChange }: CustomSelectProps) {
                   <span className="w-3.5 flex items-center justify-center flex-shrink-0">
                     {isSelected && <Check className="w-3.5 h-3.5 opacity-90" />}
                   </span>
-                  <span className="truncate text-left">{option}</span>
+                  <span className="truncate text-left">{option.label}</span>
                 </button>
               );
             })}
@@ -120,6 +123,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
   const [members, setMembers] = useState(initial?.assignedMembers ?? []);
   const [memberSearch, setMemberSearch] = useState("");
   const [showMemberDropdown, setShowMemberDropdown] = useState(false);
+  const [memberRoleFilter, setMemberRoleFilter] = useState("All");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [attachments, setAttachments] = useState<File[]>([]);
   const [savingToStripboard, setSavingToStripboard] = useState(false);
@@ -130,19 +134,68 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
     search: memberSearch || undefined,
   });
   const memberResults: any[] = memberData?.data?.results ?? [];
+  const roleOptions = useMemo(() => {
+    const roles = Array.from(new Set(
+      memberResults
+        .map((m) => (m?.user?.department ?? m?.user_type ?? "").toString().trim())
+        .filter(Boolean)
+    ));
+    return ["All", ...roles];
+  }, [memberResults]);
+
+  const filteredMemberResults = useMemo(() => {
+    if (memberRoleFilter === "All") return memberResults;
+    return memberResults.filter((m) => {
+      const role = (m?.user?.department ?? m?.user_type ?? "").toString().trim();
+      return role === memberRoleFilter;
+    });
+  }, [memberResults, memberRoleFilter]);
+
+  function getMemberAvatar(member: any): string {
+    const candidates = [
+      member?.profile_image,
+      member?.profile_picture,
+      member?.avatar,
+      member?.image,
+      member?.photo,
+      member?.user?.profile_image,
+      member?.user?.profile_picture,
+      member?.user?.avatar,
+      member?.user?.image,
+      member?.user?.photo,
+    ].filter((v) => typeof v === "string" && v.trim().length > 0) as string[];
+
+    return candidates[0] ?? "";
+  }
 
   const isEdit = !!initial;
 
   const hasApiPhases = phases.length > 0;
+  const orderedApiPhases = useMemo(
+    () => [...phases].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
+    [phases]
+  );
+
   const phaseNames: PhaseKey[] = hasApiPhases
-    ? (phases.map((p) => p.name) as PhaseKey[])
+    ? (orderedApiPhases.map((p) => p.name) as PhaseKey[])
     : PHASES;
+
+  const phaseOptions = useMemo(
+    () => phaseNames.map((p) => ({ value: p, label: p === "Production" ? "Production/Shooting" : p })),
+    [phaseNames]
+  );
+  const categoryOptions = useMemo(
+    () => categoriesForPhase(phase).map((c) => ({ value: c, label: c })),
+    [phase]
+  );
 
   function categoriesForPhase(p: PhaseKey): string[] {
     if (hasApiPhases) {
       const apiPhase = phases.find((ap) => ap.name.toLowerCase() === p.toLowerCase());
       if (apiPhase && apiPhase.categories.length > 0) {
-        return apiPhase.categories.map((c) => c.name);
+        return [...apiPhase.categories]
+          .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+          .map((c) => c.name);
       }
     }
     return PHASE_CATEGORIES[p] ?? [];
@@ -177,6 +230,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
     setMembers((prev) => (prev.includes(label) ? prev : [...prev, label]));
     setShowMemberDropdown(false);
     setMemberSearch("");
+    setMemberRoleFilter("All");
   }
 
   function removeMember(name: string) {
@@ -230,7 +284,7 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="w-[100vw] max-w-[1120px] p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
+      <DialogContent className="w-[100vw] max-w-[1240px] p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
         <VisuallyHidden>
           <DialogTitle>{isEdit ? "Edit Event" : "Create New Event"}</DialogTitle>
         </VisuallyHidden>
@@ -276,13 +330,13 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
             <CustomSelect
               label="Production Phase"
               value={phase}
-              options={phaseNames}
+              options={phaseOptions}
               onChange={(next) => handlePhaseChange(next as PhaseKey)}
             />
             <CustomSelect
               label="Category"
               value={category}
-              options={categoriesForPhase(phase)}
+              options={categoryOptions}
               onChange={setCategory}
             />
           </div>
@@ -388,26 +442,73 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
               </div>
 
               {showMemberDropdown && (
-                <div className="absolute z-40 mt-1 w-full rounded-xl border border-gray-200 bg-white shadow-lg overflow-hidden">
-                  <div className="max-h-52 overflow-y-auto">
+                <div className="absolute z-40 mt-2 w-full rounded-3xl border border-gray-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.16)] overflow-hidden">
+                  <div className="p-4 border-b border-gray-100">
+                    <div className="flex items-center justify-between">
+                      <p className="text-base font-semibold text-gray-900">Add Crew Member</p>
+                      <button type="button" onClick={() => setShowMemberDropdown(false)} className="text-gray-500 hover:text-gray-700">
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">Search by name or role</p>
+                    <div className="mt-3 flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2">
+                      <svg className="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                      <input
+                        type="text"
+                        value={memberSearch}
+                        onChange={(e) => setMemberSearch(e.target.value)}
+                        placeholder="Search..."
+                        className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 flex-1"
+                      />
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+                      {roleOptions.map((role) => (
+                        <button
+                          key={role}
+                          type="button"
+                          onClick={() => setMemberRoleFilter(role)}
+                          className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap border transition ${
+                            memberRoleFilter === role
+                              ? "bg-[#0F172A] text-white border-[#0F172A]"
+                              : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
+                          }`}
+                        >
+                          {role}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto p-3 space-y-2">
                     {membersLoading ? (
                       <div className="px-3 py-2 text-xs text-gray-400">Loading...</div>
-                    ) : memberResults.length === 0 ? (
+                    ) : filteredMemberResults.length === 0 ? (
                       <div className="px-3 py-2 text-xs text-gray-400">No members found</div>
                     ) : (
-                      memberResults.map((m) => {
+                      filteredMemberResults.map((m) => {
                         const label = m?.screen_name ?? m?.name ?? "Unnamed";
                         const role = m?.user?.department ?? m?.user_type ?? "";
+                        const avatar = getMemberAvatar(m);
+                        const isSelected = members.includes(label);
                         return (
-                          <button
-                            key={String(m?.id ?? label)}
-                            type="button"
-                            onClick={() => addMember(m)}
-                            className="w-full px-3 py-2 text-left hover:bg-gray-50 transition"
-                          >
-                            <div className="text-sm text-gray-700 truncate">{label}</div>
-                            {role ? <div className="text-[11px] text-gray-400 truncate">{role}</div> : null}
-                          </button>
+                          <div key={String(m?.id ?? label)} className="w-full px-3 py-2 text-left rounded-2xl border border-gray-200 bg-white flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-full bg-gray-100 overflow-hidden flex items-center justify-center flex-shrink-0">
+                                {avatar ? <img src={avatar} alt={label} className="w-full h-full object-cover" /> : <span className="text-sm font-semibold text-gray-500">{label[0]}</span>}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold text-gray-900 truncate">{label}</div>
+                                {role ? <div className="text-sm text-gray-500 truncate mt-0.5">{role}</div> : null}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => addMember(m)}
+                              disabled={isSelected}
+                              className="w-9 h-9 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          </div>
                         );
                       })
                     )}
@@ -481,10 +582,6 @@ export default function CreateEventDialog({ open, onClose, onSave, onDelete, ini
             >
               <Trash2 className="w-4 h-4" />
               Delete
-            </Button>
-            <Button variant="ghost" className="h-10 rounded-2xl px-3.5 text-[#64748B] hover:bg-transparent hover:text-[#475569]">
-              <Copy className="w-4 h-4" />
-              Duplicate
             </Button>
           </div>
           <div className="flex items-center gap-2.5">

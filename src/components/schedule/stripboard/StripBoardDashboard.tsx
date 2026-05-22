@@ -10,6 +10,7 @@ import {
   Clock,
   Calendar,
   FileText,
+  PanelLeftOpen,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
@@ -112,19 +113,9 @@ function DocumentIcon({ className }: { className?: string }) {
 }
 
 
-function SquareOutlineTagIcon({ className }: { className?: string }) {
+function LocationTagIcon({ className, leftAccentClassName = "border-l-gray-400" }: { className?: string; leftAccentClassName?: string }) {
   return (
-    <svg
-      className={className}
-      width="16"
-      height="18"
-      viewBox="0 0 16 18"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <rect x="2.5" y="2.5" width="11" height="13" stroke="#EAB308" strokeWidth="3" />
-    </svg>
+    <div className={`w-2.5 h-2.5 bg-white border border-gray-200 border-l-[3px] ${leftAccentClassName} ${className ?? ""}`} aria-hidden="true" />
   );
 }
 
@@ -161,6 +152,7 @@ export default function StripBoardDashboard() {
   const shootingDays: StripboardDay[] = activeBoard?.stripboard ?? [];
 
   const [tab, setTab] = useState<TabFilter>("ALL");
+  const [showBreakdownPanel, setShowBreakdownPanel] = useState(true);
   const [leftFilter, setLeftFilter] = useState("");
   const [showSync, setShowSync] = useState(false);
   const [addingDay, setAddingDay] = useState(false);
@@ -392,6 +384,7 @@ export default function StripBoardDashboard() {
          ═══════════════════════════════════════════ */}
       <div className="flex flex-1 overflow-hidden">
         {/* ── LEFT: Script Breakdown ── */}
+        {showBreakdownPanel && (
         <div className="w-[320px] flex-shrink-0 bg-white border-r border-gray-200 flex flex-col">
           {/* Header */}
           <div className="px-5 pt-4 pb-3 border-b border-gray-100">
@@ -505,7 +498,7 @@ export default function StripBoardDashboard() {
                             <span
                               className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase px-2 py-0.5 rounded-[4px] ${comboColor}`}
                             >
-                              <SquareOutlineTagIcon className="h-[18px] w-[16px] min-w-[16px] flex-shrink-0" />
+                              <LocationTagIcon className="min-w-[10px] flex-shrink-0" leftAccentClassName="border-l-gray-400" />
                               {comboTag}
                             </span>
                           )}
@@ -545,6 +538,7 @@ export default function StripBoardDashboard() {
             </span>
           </div>
         </div>
+        )}
 
         {/* ── RIGHT: Shooting Schedule ── */}
         <div className="flex-1 flex flex-col overflow-hidden">
@@ -560,33 +554,27 @@ export default function StripBoardDashboard() {
               {/* Legend squares with colored borders (image 6) */}
               <div className="flex items-center gap-3">
                 {[
-                  { label: "INT/DAY", border: "border-gray-400", bg: "bg-white" },
-                  { label: "INT/NIGHT", border: "border-emerald-500", bg: "bg-white" },
-                  { label: "EXT/DAY", border: "border-amber-400", bg: "bg-white" },
-                  { label: "EXT/NIGHT", border: "border-blue-500", bg: "bg-white" },
+                  { label: "INT/DAY", accent: "border-l-gray-400" },
+                  { label: "INT/NIGHT", accent: "border-l-emerald-500" },
+                  { label: "EXT/DAY", accent: "border-l-amber-400" },
+                  { label: "EXT/NIGHT", accent: "border-l-blue-500" },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center gap-1.5">
-                    <div
-                      className={`w-3.5 h-3.5 rounded-sm border-2 ${item.border} ${item.bg}`}
-                    />
+                    <LocationTagIcon leftAccentClassName={item.accent} />
                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">
                       {item.label}
                     </span>
                   </div>
                 ))}
               </div>
-              {/* Grid icon */}
-              <svg
-                className="w-4 h-4 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+              <button
+                onClick={() => setShowBreakdownPanel((v) => !v)}
+                className="p-1.5 rounded hover:bg-white hover:shadow-sm text-gray-500 hover:text-indigo-600 transition-all text-indigo-600 bg-white shadow-sm"
+                title={showBreakdownPanel ? "Hide Script Breakdown" : "Show Script Breakdown"}
+                type="button"
               >
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
-              </svg>
+                <PanelLeftOpen className="w-[14px] h-[14px]" />
+              </button>
             </div>
           </div>
 
@@ -876,7 +864,7 @@ function ShootingDayColumn({
                           <span
                             className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded ${COMBO_TAG_COLORS[tags] ?? "bg-gray-100 text-gray-500"}`}
                           >
-                            <SquareOutlineTagIcon className="h-[18px] w-[16px] min-w-[16px] flex-shrink-0" />
+                            <LocationTagIcon className="min-w-[10px] flex-shrink-0" leftAccentClassName="border-l-gray-400" />
                             {tags}
                           </span>
                         )}
