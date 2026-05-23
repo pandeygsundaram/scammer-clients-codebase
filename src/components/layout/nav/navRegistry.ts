@@ -231,9 +231,9 @@ function marketingNav(_ctx: NavContext): CategoryNav {
       { icon: LayoutDashboard, label: "Overview", href: "/marketing/overview" },
       { icon: ShoppingCart, label: "Orders & Booking", href: "/marketing/orders" },
       { icon: CreditCard, label: "Billing & Invoices", href: "/marketing/financials" },
-      { icon: FileText, label: "Agreements", href: "/marketing/agreements" },
-      { icon: Package, label: "Packages", href: "/marketing/packages" },
-      { icon: Boxes, label: "Bundles", href: "/marketing/bundles" },
+      // { icon: FileText, label: "Agreements", href: "/marketing/agreements" },
+      // { icon: Package, label: "Packages", href: "/marketing/packages" },
+      // { icon: Boxes, label: "Bundles", href: "/marketing/bundles" },
       {
         icon: Luggage,
         label: "Inventory",
@@ -245,7 +245,7 @@ function marketingNav(_ctx: NavContext): CategoryNav {
     ],
     pages: [
       { icon: MessageSquare, label: "Message", href: "/marketing/messages" },
-      { icon: CalendarDays, label: "Calendar & Schedule", href: "/marketing/calendar" },
+      { icon: CalendarDays, label: "Calendar", href: "/marketing/calendar" },
       { icon: SettingsIcon, label: "Settings", href: "/marketing/settings" },
     ],
   };
@@ -258,9 +258,9 @@ function rentalNav(_ctx: NavContext): CategoryNav {
       { icon: LayoutDashboard, label: "Overview", href: "/rental/overview" },
       { icon: ShoppingCart, label: "Orders & Booking", href: "/rental/orders" },
       { icon: CreditCard, label: "Billing & Invoices", href: "/rental/financials" },
-      { icon: FileText, label: "Agreements", href: "/rental/agreements" },
-      { icon: Package, label: "Packages", href: "/rental/packages" },
-      { icon: Boxes, label: "Bundles", href: "/rental/bundles" },
+      // { icon: FileText, label: "Agreements", href: "/rental/agreements" },
+      // { icon: Package, label: "Packages", href: "/rental/packages" },
+      // { icon: Boxes, label: "Bundles", href: "/rental/bundles" },
       {
         icon: Video,
         label: "Inventory",
@@ -276,7 +276,7 @@ function rentalNav(_ctx: NavContext): CategoryNav {
     ],
     pages: [
       { icon: MessageSquare, label: "Message", href: "/rental/messages" },
-      { icon: CalendarDays, label: "Calendar & Schedule", href: "/rental/calendar" },
+      { icon: CalendarDays, label: "Calendar", href: "/rental/calendar" },
       { icon: SettingsIcon, label: "Settings", href: "/rental/settings" },
     ],
   };
