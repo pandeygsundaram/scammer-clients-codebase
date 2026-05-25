@@ -58,6 +58,7 @@ export const DJANGO_BREAKDOWN = {
   castsByBreakdowns: () => `${DJANGO_BASE}/api/breakdown/cast/by-breakdowns/`,
   assignCasts: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/cast/assign/`,
   tagAllMentions: () => `${DJANGO_BASE}/api/breakdown/tag-all-mentions/`,
+  elementCastList: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/element-cast-list/?screenplay=${screenplayId}`,
 
   // Breakdown operations
   createFromScreenplay: () => `${DJANGO_BASE}/api/breakdown/create-from-screenplay/`,

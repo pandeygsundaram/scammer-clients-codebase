@@ -81,7 +81,7 @@ export default function CustomizeColumnsModal({ visibleColumns, onChange, onClos
         {/* BASIC */}
         <div>
           <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Basic</p>
-          <div className="grid grid-cols-3 gap-x-6 gap-y-3">
+          <div className="grid grid-cols-3 gap-x-6 gap-y-6">
             {/* Scene # always on */}
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm text-gray-700">Scene #</span>

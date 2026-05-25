@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { getScenePreview, getLocations, assignLocations, createLocation, getCast, createCast, assignCasts, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences } from '@/lib/breakdown/breakdown';
+import { getScenePreview, getLocations, assignLocations, createLocation, getCast, createCast, assignCasts, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote } from '@/lib/breakdown/breakdown';
+import type { CreatedLocation, CreatedCast } from '@/lib/breakdown/breakdown';
 import { IoLocation, IoPeople, IoTrash } from 'react-icons/io5';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,6 +16,7 @@ import OmitConfirmDialog from './OmitConfirmDialog';
 import ScenePreviewModal from './ScenePreviewModal';
 import CustomizeColumnsModal, { type ColumnKey } from './CustomizeColumnsModal';
 import type { CustomElement } from '@/types/breakdown';
+
 import SelectScenesModal from './SelectScenesModal';
 import BreakdownNotesModal from './BreakdownNotesModal';
 
@@ -211,10 +213,10 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
 
   const selectedCount = Object.values(selected).filter(Boolean).length;
 
-  const handleCreateLocation = async () => {
+  const handleCreateLocation = async (opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => {
     try {
-      const created = await createLocation(newLocationName.trim(), newLocationUrl) as any;
-      setLocations(prev => [...prev, { id: created.id, name: created.name }]);
+      const created = await createLocation(opts.name, opts.google_map_url, opts.address, opts.city, opts.state, opts.pincode, undefined, opts.icon) as CreatedLocation;
+      setLocations(prev => [...prev, { id: created.id, name: created.name, city: created.city, state: created.state }]);
       setSelectedLocation(created.id);
       setNewLocationName('');
       setNewLocationUrl('');
@@ -247,7 +249,7 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
 
   const handleCreateCast = async () => {
     try {
-      const created = await createCast(newCastName.trim()) as any;
+      const created = await createCast(newCastName.trim()) as CreatedCast;
       setCastList(prev => [...prev, { id: created.id, name: created.name }]);
       setNewCastName('');
       setShowAddCastInline(false);
@@ -292,6 +294,9 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
     setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
   };
 
+  const escHtml = (s: string | number) =>
+    String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
   const handlePrint = () => {
     setMoreMenuOpen(false);
     const win = window.open('', '_blank', 'width=1100,height=800');
@@ -320,7 +325,7 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
         ...(visibleColumns.elements ? [r.elements_count ?? 0] : []),
         ...(visibleColumns.setName ? [r.shoot_location?.set_name || '—'] : []),
         ...(visibleColumns.notes ? [r.notes || '—'] : []),
-      ].map(v => `<td style="border:1px solid #ddd;padding:8px">${v}</td>`).join('');
+      ].map(v => `<td style="border:1px solid #ddd;padding:8px">${escHtml(v)}</td>`).join('');
       return `<tr>${tds}</tr>`;
     }).join('');
     win.document.head.innerHTML = `<title>Breakdown</title><style>body{font-family:sans-serif;font-size:13px}table{border-collapse:collapse;width:100%}@media print{button{display:none}}</style>`;
@@ -600,24 +605,26 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
             </div>
 
             <div className="flex items-center gap-2">
-              <Button variant="brand" size="sm" onClick={() => {}}>
-                <RefreshCw className="w-4 h-4" />
-                Sync Project
-              </Button>
-              <Button variant="brand" size="sm" onClick={() => setShowWriteScene(true)}>
-                <Plus className="w-4 h-4 mr-1" />
-                New Scene
-              </Button>
+              <button onClick={() => {}} className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center justify-between gap-1 hover:bg-blue-400 cursor-pointer transition-all duration-200">
+                <span className="text-sm font-semibold">Sync Project</span>
+                <div className="m-1 rounded-xl w-8 h-8 flex items-center justify-center text-lg font-bold">
+                  <RefreshCw className="w-4 h-4 text-white" />
+                </div>
+              </button>
+              <button onClick={() => setShowWriteScene(true)} className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center justify-between gap-1 hover:bg-blue-400 cursor-pointer transition-all duration-200">
+                <span className="text-sm font-semibold">New Scene</span>
+                <div className="m-1 rounded-xl w-8 h-8 flex items-center justify-center text-lg font-bold">
+                  <Plus className="w-4 h-4 text-white" />
+                </div>
+              </button>
 
               {/* 3-dot more menu */}
               <div className="relative" ref={moreMenuRef}>
                 <Button
-                  variant="outline"
-                  size="sm"
-                  className="px-2"
                   onClick={() => setMoreMenuOpen(o => !o)}
+                  className="cursor-pointer bg-blue-50 rounded-lg p-2 flex items-center justify-center w-10 h-10"
                 >
-                  <MoreHorizontal className="w-4 h-4" />
+                  <MoreHorizontal className="w-[22px] h-[22px] text-blue-500" />
                 </Button>
                 {moreMenuOpen && (
                   <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-xl w-56 py-2">
@@ -654,79 +661,71 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
           </>
         ) : (
           /* Selection toolbar */
-          <>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setSelected({})}
-                className="p-1 rounded hover:bg-gray-100 text-gray-400"
-                title="Clear selection"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              <span className="text-sm font-medium text-gray-700">{selectedCount} of {rows.length} scenes selected</span>
-            </div>
+          <div className="flex items-center gap-3 w-full">
+            <button
+              onClick={() => setSelected({})}
+              className="p-1 rounded-full hover:bg-gray-100 text-gray-400"
+              title="Clear selection"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <span className="text-sm font-medium text-gray-700 mr-2">{selectedCount} of {rows.length} scenes selected</span>
 
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={selectedCount > 1}
-                onClick={async () => {
-                  const selectedIds = Object.keys(selected).filter(k => selected[k]);
-                  setAssigningRowIds(selectedIds);
-                  try {
-                    const list = await getLocations();
-                    setLocations(list);
-                    const selectedRow = rows.find(r => r.id === selectedIds[0]);
-                    setSelectedLocation(selectedRow?.shoot_location_id ?? null);
-                  } catch (err) {
-                    console.error('Failed to load locations', err);
-                  }
-                  setAssignOpen(true);
-                }}
-              >
-                <IoLocation className="text-sm mr-1" />
-                Assign Location
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={selectedCount > 1}
-                onClick={async () => {
-                  const selectedIds = Object.keys(selected).filter(k => selected[k]);
-                  setAssigningCastRowId(selectedIds[0]);
-                  setSelectedCastIds(new Set());
-                  setCastSearch('');
-                  setShowAddCastInline(false);
-                  setNewCastName('');
-                  setTagAllMentionsChecked(false);
-                  try {
-                    const list = await getCast();
-                    setCastList(list);
-                  } catch (err) {
-                    console.error('Failed to load cast', err);
-                  }
-                  setCastOpen(true);
-                }}
-              >
-                <IoPeople className="text-sm mr-1" />
-                Assign Cast
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
-                onClick={() => {
-                  const selectedIds = Object.keys(selected).filter(k => selected[k]);
-                  if (selectedIds.length === 0) return;
-                  setDeleteConfirmDialog({ visible: true, count: selectedIds.length, selectedIds });
-                }}
-              >
-                <IoTrash className="text-sm mr-1" />
-                Omit Scene
-              </Button>
-            </div>
-          </>
+            <button
+              className="flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm px-4 py-2 rounded-full transition-colors disabled:opacity-50"
+              onClick={async () => {
+                const selectedIds = Object.keys(selected).filter(k => selected[k]);
+                setAssigningRowIds(selectedIds);
+                try {
+                  const list = await getLocations();
+                  setLocations(list);
+                  const selectedRow = rows.find(r => r.id === selectedIds[0]);
+                  setSelectedLocation(selectedRow?.shoot_location_id ?? null);
+                } catch (err) {
+                  console.error('Failed to load locations', err);
+                }
+                setAssignOpen(true);
+              }}
+            >
+              <IoLocation className="w-4 h-4" />
+              Assign Locations
+            </button>
+            <button
+              disabled={selectedCount > 1}
+              title={selectedCount > 1 ? 'Assign Cast supports one scene at a time' : undefined}
+              className="flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm px-4 py-2 rounded-full transition-colors disabled:opacity-50"
+              onClick={async () => {
+                const selectedIds = Object.keys(selected).filter(k => selected[k]);
+                setAssigningCastRowId(selectedIds[0]);
+                setSelectedCastIds(new Set());
+                setCastSearch('');
+                setShowAddCastInline(false);
+                setNewCastName('');
+                setTagAllMentionsChecked(false);
+                try {
+                  const list = await getCast();
+                  setCastList(list);
+                } catch (err) {
+                  console.error('Failed to load cast', err);
+                }
+                setCastOpen(true);
+              }}
+            >
+              <img src="/script/c.svg" alt="cast" width={16} height={16} />
+              Assign Cast
+            </button>
+            <button
+              className="flex items-center gap-1.5 bg-gray-100 hover:bg-red-50 text-red-500 font-semibold text-sm px-4 py-2 rounded-full transition-colors"
+              onClick={() => {
+                const selectedIds = Object.keys(selected).filter(k => selected[k]);
+                if (selectedIds.length === 0) return;
+                setDeleteConfirmDialog({ visible: true, count: selectedIds.length, selectedIds });
+              }}
+            >
+              <IoTrash className="w-4 h-4" />
+              Omit Scene
+            </button>
+          </div>
         )}
       </div>
 
@@ -801,7 +800,12 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
                   </td>
                 )}
                 {visibleColumns.shootLocation && (
-                  <td className="p-3 text-gray-700">{rowLocations[r.id] || '—'}</td>
+                  <td className="p-3 text-gray-700">
+                    <div className="flex items-center gap-1.5">
+                      {rowLocations[r.id] && <IoLocation className="w-3.5 h-3.5 text-gray-700 shrink-0" />}
+                      <span>{rowLocations[r.id] || '—'}</span>
+                    </div>
+                  </td>
                 )}
                 {visibleColumns.pageCount && <td className="p-3">{r.pages || '—'}</td>}
                 {visibleColumns.elements && <td className="p-3">{r.elements_count ?? 0}</td>}
@@ -859,10 +863,13 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
                           e.stopPropagation();
                           if (rowMenuId === r.id) { setRowMenuId(null); return; }
                           const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                          setRowMenuPos({ top: rect.bottom + 4, left: rect.right - 208 });
+                          const menuHeight = 220;
+                          const spaceBelow = window.innerHeight - rect.bottom;
+                          const top = spaceBelow < menuHeight ? rect.top - menuHeight - 4 : rect.bottom + 4;
+                          setRowMenuPos({ top, left: rect.right - 208 });
                           setRowMenuId(r.id);
                         }}
-                        className="p-1 rounded hover:bg-gray-200 text-gray-500 transition-colors"
+                        className="p-1 ml-3 rounded hover:bg-gray-200 text-gray-500 transition-colors"
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
@@ -963,11 +970,6 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
         })}
         castSearch={castSearch}
         onSearchChange={setCastSearch}
-        showAddInline={showAddCastInline}
-        onToggleAddInline={setShowAddCastInline}
-        newCastName={newCastName}
-        onNewCastNameChange={setNewCastName}
-        onCreateCast={handleCreateCast}
         tagAllMentionsChecked={tagAllMentionsChecked}
         onTagAllMentionsChange={setTagAllMentionsChecked}
         assigning={assigningCast}
@@ -1082,6 +1084,7 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
       {editDetailsRow && (
         <EditSceneModal
           breakdownId={editDetailsRow.id}
+          screenplayId={editDetailsRow.screenplay_id ?? screenplayId}
           sceneNumber={editDetailsRow.scene_number}
           sceneLabel={editDetailsRow.scene_label ?? null}
           sceneHeading={editDetailsRow.scene_heading ?? null}
@@ -1093,15 +1096,18 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
           onClose={() => setEditDetailsRow(null)}
           onSave={async (data) => {
             try {
-              await updateBreakdownScene(editDetailsRow.id, {
-                scene_number: data.scene_number,
-                casts: data.casts,
-                shoot_location: data.shoot_location,
-                time_of_day: data.time_of_day,
-                scene_heading: data.scene_heading,
-                scene_description: data.scene_description,
-                add_to_screenplay: 'false',
-              });
+              await Promise.all([
+                updateBreakdownScene(editDetailsRow.id, {
+                  scene_number: data.scene_number,
+                  casts: data.casts,
+                  shoot_location: data.shoot_location,
+                  time_of_day: data.time_of_day,
+                  scene_heading: data.scene_heading,
+                  scene_description: data.scene_description,
+                  add_to_screenplay: 'false',
+                }),
+                saveSceneNote(editDetailsRow.id, data.notes),
+              ]);
               setEditDetailsRow(null);
               router.refresh();
             } catch {

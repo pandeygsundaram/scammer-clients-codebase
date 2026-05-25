@@ -47,7 +47,7 @@ export default function SceneHeader({
     }, [sceneLabel]);
 
     return (
-        <div className="sticky top-0 z-50 bg-white border-b border-gray-200 px-4 shadow-sm">
+        <div className="sticky top-14 z-50 border-b border-gray-200 px-4 shadow-sm">
             <div className="flex items-center h-12 gap-3">
 
                 {/* Toggle Sidebar */}
@@ -141,6 +141,7 @@ export default function SceneHeader({
                         </div>
                     )}
                 </div>
+
             </div>
 
             {/* Tooltip */}
