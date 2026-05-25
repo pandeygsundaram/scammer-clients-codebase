@@ -14,7 +14,6 @@ import { AuthCarousel } from "@/components/auth/AuthCarousel";
 import { OTPInput, OTPInputHandle } from "@/components/auth/OTPInput";
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
 import logoImage from "../../../../../public/logo.png";
-import { useRouter } from "next/navigation";
 import { signIn, useSession, getSession } from "next-auth/react";
 import { apiClient } from "@/lib/api-client";
 import axios from "axios";
@@ -184,8 +183,6 @@ if (normalized.includes("production")) {
 }
 
 function LoginPageContent() {
-  const router = useRouter();
-
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"phone" | "otp" | "success">("phone");
@@ -307,16 +304,19 @@ function LoginPageContent() {
             user.role === "NEW_USER"
           ) {
             console.log("🆕 New user detected → /onboarding");
-            router.push("/onboarding");
+            // Hard navigation: clears the client-side Router Cache so the
+            // freshly logged-in user never sees the previous user's cached
+            // server-rendered content (e.g. another account's projects).
+            window.location.assign("/onboarding");
             return;
           }
 
-          router.push(getDashboardRouteForRole(user.role));
+          window.location.assign(getDashboardRouteForRole(user.role));
           return;
         }
         await new Promise((r) => setTimeout(r, 200));
       }
-      router.push("/");
+      window.location.assign("/");
     } else {
       setLoading(false);
       const newAttempts = otpAttempts + 1;

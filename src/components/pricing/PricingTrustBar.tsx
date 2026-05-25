@@ -21,7 +21,7 @@ export const PricingTrustBar = ({
         <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.6 }}
-            className="mt-16 text-center" style={{ fontFamily: "'Inter', sans-serif" }}
+            className="mt-16 text-center"
         >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-0 max-w-6xl mx-auto mb-12 bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-md">
                 <div className="group px-8 py-7 text-left hover:bg-zinc-50/60 transition-all duration-300 border-b md:border-b-0 md:border-r border-zinc-200">

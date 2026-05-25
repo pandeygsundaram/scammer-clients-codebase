@@ -31,7 +31,7 @@ export default function BudgetListTopbar({
           <span className="font-semibold text-sm text-gray-900">{listName}</span>
         </div>
 
-        <div className="h-5 w-px bg-gray-200" />
+        <div className="h-5 w-px bg-gray-300" />
 
         <span className="text-sm text-gray-500 font-medium">{listCount} Lists</span>
 

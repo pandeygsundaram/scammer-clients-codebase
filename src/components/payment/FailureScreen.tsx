@@ -12,7 +12,7 @@ interface Props {
 export function FailureScreen({ planName, amount, onRetry, onBack }: Props & { planName: string; amount: number }) {
   const txnId = `TXN${Date.now().toString().slice(-8)}`;
   return (
-    <div className="min-h-screen bg-gradient-to-b from-red-50/40 via-white to-white flex items-center justify-center" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-gradient-to-b from-red-50/40 via-white to-white flex items-center justify-center">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
