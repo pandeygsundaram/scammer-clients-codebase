@@ -13,11 +13,18 @@ import CastCrewPanel from "./CastCrewPanel";
 import MarketingPanel from "./MarketingPanel";
 import RentalPanel from "./RentalPanel";
 import BudgetComparisonView from "./BudgetComparisonView";
-import { MarketplaceView } from "@/features/budget/rental/MarketplaceView";
+import { MarketplaceView } from "@/features/budget/rental/inventory/MarketplaceView";
 import RentalProducer from "@/app/(producer)/budget/rental/page";
 
 export default function BudgetDashboard() {
-  const { lists, activeListId, currentView, lineItems, fetchLists, fetchLineItems } = useBudgetStore();
+  const {
+    lists,
+    activeListId,
+    currentView,
+    lineItems,
+    fetchLists,
+    fetchLineItems,
+  } = useBudgetStore();
   const { selectedMovie } = useAuditionStore();
   const router = useRouter();
   const [fetchDone, setFetchDone] = useState(false);
@@ -50,7 +57,8 @@ export default function BudgetDashboard() {
 
   useEffect(() => {
     if (activeListId && currentView === "line-items") {
-      const alreadyLoaded = lineItems.length > 0 && lineItems[0]?.listId === activeListId;
+      const alreadyLoaded =
+        lineItems.length > 0 && lineItems[0]?.listId === activeListId;
       if (!alreadyLoaded) setLineItemsLoading(true);
       fetchLineItems(activeListId).finally(() => setLineItemsLoading(false));
     }
@@ -63,14 +71,17 @@ export default function BudgetDashboard() {
       case "home":
         return <BudgetHomeCards searchQuery={searchQuery} />;
       case "line-items":
-        if (lineItemsLoading) return (
-          <div className="flex flex-1 items-center justify-center bg-[#F5F6FA]">
-            <div className="flex flex-col items-center gap-4">
-              <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
-              <p className="text-sm text-gray-400 font-medium">Loading budget items...</p>
+        if (lineItemsLoading)
+          return (
+            <div className="flex flex-1 items-center justify-center bg-[#F5F6FA]">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+                <p className="text-sm text-gray-400 font-medium">
+                  Loading budget items...
+                </p>
+              </div>
             </div>
-          </div>
-        );
+          );
         return <LineItemsView />;
       case "day-wise":
         return <DayWiseView />;
@@ -93,7 +104,9 @@ export default function BudgetDashboard() {
         <div className="flex flex-1 items-center justify-center bg-[#F5F6FA]">
           <div className="flex flex-col items-center gap-4">
             <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
-            <p className="text-sm text-gray-400 font-medium">Loading your budgets...</p>
+            <p className="text-sm text-gray-400 font-medium">
+              Loading your budgets...
+            </p>
           </div>
         </div>
       </div>

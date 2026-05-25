@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
-import { 
-  ChevronDown, 
-  ChevronLeft, 
+import {
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Radio,
   Tv,
@@ -39,16 +39,16 @@ interface SidebarProps {
   active?: string;
 }
 
-export default function ScriptSidebar({
-  active = "Dashboard",
-}: SidebarProps) {
+export default function ScriptSidebar({ active = "Dashboard" }: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [budgetOpen, setBudgetOpen] = useState(() => pathname.startsWith("/budget"));
+  const [budgetOpen, setBudgetOpen] = useState(() =>
+    pathname.startsWith("/budget"),
+  );
   const { sidebarExpanded, toggleSidebar } = useLayoutStore();
-  
+
   useEffect(() => {
     if (pathname.startsWith("/budget")) {
       setBudgetOpen(true);
@@ -56,7 +56,6 @@ export default function ScriptSidebar({
       setBudgetOpen(false);
     }
   }, [pathname]);
-  
 
   const { selectedMovie } = useAuditionStore();
   const movieId = selectedMovie?.movie?.id ?? (selectedMovie as any)?.id;
@@ -98,32 +97,84 @@ export default function ScriptSidebar({
   ];
 
   const marketReacherGroups: SubmenuGroup[] = [
-    { category: "Print Media", items: [
-      { icon: Newspaper, label: "Newspaper", href: getMediaLink("/print-media/newspaper") },
-      { icon: BookOpen, label: "Magazines", href: getMediaLink("/print-media/magazines") },
-    ]},
-    { category: "Broadcast Media", items: [
-      { icon: Radio, label: "Radio", href: getMediaLink("/broadcast-media/radio-ad") },
-      { icon: Tv, label: "TV", href: getMediaLink("/broadcast-media/tv-ad") },
-    ]},
-    { category: "Web Portals", items: [
-      { icon: Youtube, label: "Web Portals", href: getMediaLink("/web-portals") },
-    ]},
-    { category: "Social Media", items: [
-      { icon: Instagram, label: "Social Media", href: getMediaLink("/social-media") },
-    ]},
-    { category: "Transmit Media", items: [
-      { icon: Bus, label: "Transmission Media", href: getMediaLink("/transit-media") },
-    ]},
-    { category: "Posters", items: [
-      { icon: ImageIcon, label: "Posters", href: getMediaLink("/posters") },
-    ]},
-    { category: "Hoarding", items: [
-      { icon: Building2, label: "Hoarding", href: getMediaLink("/hoarding") },
-    ]},
-    { category: "Public Presence", items: [
-      { icon: Users, label: "Public Presence", href: getMediaLink("/public-presence") },
-    ]},
+    {
+      category: "Print Media",
+      items: [
+        {
+          icon: Newspaper,
+          label: "Newspaper",
+          href: getMediaLink("/print-media/newspaper"),
+        },
+        {
+          icon: BookOpen,
+          label: "Magazines",
+          href: getMediaLink("/print-media/magazines"),
+        },
+      ],
+    },
+    {
+      category: "Broadcast Media",
+      items: [
+        {
+          icon: Radio,
+          label: "Radio",
+          href: getMediaLink("/broadcast-media/radio-ad"),
+        },
+        { icon: Tv, label: "TV", href: getMediaLink("/broadcast-media/tv-ad") },
+      ],
+    },
+    {
+      category: "Web Portals",
+      items: [
+        {
+          icon: Youtube,
+          label: "Web Portals",
+          href: getMediaLink("/web-portals"),
+        },
+      ],
+    },
+    {
+      category: "Social Media",
+      items: [
+        {
+          icon: Instagram,
+          label: "Social Media",
+          href: getMediaLink("/social-media"),
+        },
+      ],
+    },
+    {
+      category: "Transmit Media",
+      items: [
+        {
+          icon: Bus,
+          label: "Transmission Media",
+          href: getMediaLink("/transit-media"),
+        },
+      ],
+    },
+    {
+      category: "Posters",
+      items: [
+        { icon: ImageIcon, label: "Posters", href: getMediaLink("/posters") },
+      ],
+    },
+    {
+      category: "Hoarding",
+      items: [
+        { icon: Building2, label: "Hoarding", href: getMediaLink("/hoarding") },
+      ],
+    },
+    {
+      category: "Public Presence",
+      items: [
+        {
+          icon: Users,
+          label: "Public Presence",
+          href: getMediaLink("/public-presence"),
+        },
+      ],
+    },
   ];
 
   const rentalItems: SubmenuLinkItem[] = [
@@ -157,7 +208,9 @@ export default function ScriptSidebar({
 
         <div className="flex flex-col flex-1 overflow-hidden">
           {/* LOGO */}
-          <div className={`px-6 pt-6 pb-4 border-b border-gray-50 flex items-center transition-all ${sidebarExpanded ? "" : "px-4 justify-center"}`}>
+          <div
+            className={`px-6 pt-6 pb-4 border-b border-gray-50 flex items-center transition-all ${sidebarExpanded ? "" : "px-4 justify-center"}`}
+          >
             <Link href={"/"}>
               {sidebarExpanded ? (
                 <Image
@@ -169,12 +222,7 @@ export default function ScriptSidebar({
                 />
               ) : (
                 <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center overflow-hidden border border-blue-100">
-                  <Image
-                    src="/logo.svg"
-                    alt="Logo"
-                    width={24}
-                    height={24}
-                  />
+                  <Image src="/logo.svg" alt="Logo" width={24} height={24} />
                 </div>
               )}
             </Link>
@@ -199,7 +247,7 @@ export default function ScriptSidebar({
                         isItemActive
                           ? "bg-blue-600 text-white shadow-md shadow-blue-200"
                           : "text-gray-600 hover:bg-gray-50",
-                        !sidebarExpanded && "justify-center"
+                        !sidebarExpanded && "justify-center",
                       )}
                     >
                       <Image
@@ -207,7 +255,11 @@ export default function ScriptSidebar({
                         alt={item.label}
                         width={20}
                         height={20}
-                        className={isItemActive ? "brightness-0 invert opacity-100" : "opacity-70"}
+                        className={
+                          isItemActive
+                            ? "brightness-0 invert opacity-100"
+                            : "opacity-70"
+                        }
                       />
                       {sidebarExpanded && (
                         <motion.span
@@ -218,7 +270,6 @@ export default function ScriptSidebar({
                           {item.label}
                         </motion.span>
                       )}
-                      
 
                       {!sidebarExpanded && (
                         <div className="absolute left-16 bg-zinc-900 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none transition-all z-50">
@@ -231,7 +282,9 @@ export default function ScriptSidebar({
               })}
             </ul>
 
-            <div className={`px-2 my-6 transition-all ${sidebarExpanded ? "" : "px-0 flex justify-center"}`}>
+            <div
+              className={`px-2 my-6 transition-all ${sidebarExpanded ? "" : "px-0 flex justify-center"}`}
+            >
               <div className="h-px bg-gray-100 w-full" />
             </div>
 
@@ -255,7 +308,7 @@ export default function ScriptSidebar({
                           isItemActive
                             ? "bg-blue-600 text-white shadow-md shadow-blue-200"
                             : "text-gray-700 hover:bg-gray-50",
-                          !sidebarExpanded && "justify-center"
+                          !sidebarExpanded && "justify-center",
                         )}
                       >
                         <Image
@@ -263,7 +316,11 @@ export default function ScriptSidebar({
                           alt={item.label}
                           width={20}
                           height={20}
-                          className={isItemActive ? "brightness-0 invert opacity-100" : "opacity-70"}
+                          className={
+                            isItemActive
+                              ? "brightness-0 invert opacity-100"
+                              : "opacity-70"
+                          }
                         />
                         {sidebarExpanded && (
                           <motion.span
@@ -296,7 +353,9 @@ export default function ScriptSidebar({
               onClick={() => setShowLogoutConfirm(false)}
             />
             <div className="relative bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
-              <h3 className="text-lg font-semibold text-gray-900">Confirm Logout</h3>
+              <h3 className="text-lg font-semibold text-gray-900">
+                Confirm Logout
+              </h3>
               <p className="mt-2 text-gray-600 text-sm">
                 Are you sure you want to logout of your session?
               </p>

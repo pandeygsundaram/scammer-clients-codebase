@@ -311,7 +311,12 @@ export type BookingStatus =
   | "Cancelled"
   | "In Progress";
 
-export type PaymentStatus = "Paid" | "Pending" | "Partial" | "Refunded";
+export type PaymentStatus =
+  | "Paid"
+  | "Pending"
+  | "Partial"
+  | "Refunded"
+  | "Unpaid";
 
 export interface Booking {
   id: string;

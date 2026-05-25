@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import { ShoppingBag, Search, Film, User, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MarketplaceView } from "@/features/budget/rental/components/MarketplaceView";
-import { ProductDetail } from "@/features/budget/rental/components/ProductDetail";
+import { MarketplaceView } from "@/features/budget/rental/inventory/components/MarketplaceView";
+import { ProductDetail } from "@/features/budget/rental/inventory/components/ProductDetail";
 import { Toaster } from "sonner";
 import { cn } from "@/lib/utils";
 

@@ -57,7 +57,7 @@ import {
   useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
-} from "../api/queries";
+} from "../inventory/api/queries";
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
