@@ -5,8 +5,6 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Building2, MapPin, DollarSign, Calendar, Globe, Info } from 'lucide-react';
-
-import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 import { BillboardStats } from '@/components/workspace/hoardings/BillboardStats';
 import { BillboardFilters } from '@/components/workspace/hoardings/BillboardFilters';
 import { BillboardGrid } from '@/components/workspace/hoardings/BillboardGrid';
@@ -19,7 +17,6 @@ import type { HoardingPublicationDetailsData } from '@/components/workspace/hoar
 import { mapApiBillboard, type Billboard } from '@/types/billboard';
 import { hoardingAPI } from '@/lib/api/hoarding';
 import { hoardingAgencyProfileAPI } from '@/lib/api/PublicationProfiles/hoardingAgencyProfile';
-import { getUserInfo } from '@/lib/utils/getUserInfo';
 import toast from 'react-hot-toast';
 import type { HoardingAgencyProfile } from '@/lib/api/PublicationProfiles/hoardingAgencyProfile';
 
@@ -34,7 +31,6 @@ type MainTabType = 'Billboard Inventory' | 'Profile Setting';
 type ProfileSubTab = 'agency_profile' | 'gst_config';
 
 export default function HoardingsPage() {
-  const [userInfo, setUserInfo] = useState({ name: 'User', email: 'user@example.com', role: 'Admin', accountType: 'Hoarding Agency' });
   const [currentStep, setCurrentStep] = useState<SetupStep>('complete');
   const [isLoadingSetup, setIsLoadingSetup] = useState(true);
   const [agencyProfile, setAgencyProfile] = useState<HoardingAgencyProfile | null>(null);
@@ -66,13 +62,6 @@ export default function HoardingsPage() {
 
   useEffect(() => {
     initializeWorkspace();
-    const info = getUserInfo();
-    setUserInfo({
-      name: info.name || 'User',
-      email: info.email || 'user@example.com',
-      role: info.role || 'Admin',
-      accountType: 'Hoarding Agency',
-    });
   }, []);
 
   useEffect(() => {
@@ -251,8 +240,7 @@ setBillboards(converted);
   if (isLoadingSetup) {
     return (
       <>
-        <AgencyTopBar userName={userInfo.name} userEmail={userInfo.email} userRole={userInfo.role} accountType={userInfo.accountType} />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50">
+        <main className="flex-1 overflow-y-auto bg-gray-50">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-[#4880FF] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -269,8 +257,7 @@ setBillboards(converted);
   if (currentStep === 'agency_profile') {
     return (
       <>
-        <AgencyTopBar userName={userInfo.name} userEmail={userInfo.email} userRole={userInfo.role} accountType={userInfo.accountType} />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50">
+        <main className="flex-1 overflow-y-auto bg-gray-50">
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6">
             {/* Welcome banner (same as newspaper) */}
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
@@ -325,9 +312,7 @@ setBillboards(converted);
 
   return (
     <>
-      <AgencyTopBar userName={userInfo.name} userEmail={userInfo.email} userRole={userInfo.role} accountType={userInfo.accountType} />
-
-      <main className="flex-1 overflow-y-auto pt-16 bg-gray-50">
+      <main className="flex-1 overflow-y-auto bg-gray-50">
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
 
           {/* ── Agency Profile Card (mirrors newspaper publication card) ── */}

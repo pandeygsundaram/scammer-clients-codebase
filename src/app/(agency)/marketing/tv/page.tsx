@@ -4,7 +4,6 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import { CreateAdsTab } from "@/features/radio/components/CreateAdsTab";
 import { TimeSlotsTab } from "@/features/radio/components/TimeSlotsTab";
 import { LivePreviewTab } from "@/features/radio/components/LivePreviewTab";
@@ -15,7 +14,6 @@ import {
   RadioStationData,
 } from "@/features/radio/components/RadioStationDetails";
 import ProfileSettings from "@/components/workspace/settings/ProfileSettings";
-import { getUserInfo } from "@/lib/utils/getUserInfo";
 import { radioProfileAPI } from "@/lib/api/PublicationProfiles/radioProfileAPI";
 import { userAccountAPI } from "@/lib/api/userAccountAPI";
 import {
@@ -34,13 +32,6 @@ export default function RadioAdManagementPage() {
   const [activeSubTab, setActiveSubTab] = useState("create-ads");
   const [activeActionButton, setActiveActionButton] =
     useState("manage-settings");
-  const [userInfo, setUserInfo] = useState({
-    name: "User",
-    email: "user@cineartery.com",
-    role: "Admin",
-    accountType: "Radio Station",
-  });
-
   // Setup flow state
   const [currentStep, setCurrentStep] = useState<SetupStep>("complete");
   const [isLoadingSetup, setIsLoadingSetup] = useState(true);
@@ -62,8 +53,6 @@ export default function RadioAdManagementPage() {
 
   useEffect(() => {
     initializeWorkspace();
-    const info = getUserInfo();
-    setUserInfo(info);
   }, []);
 
   const initializeWorkspace = async () => {
@@ -173,13 +162,7 @@ export default function RadioAdManagementPage() {
     return (
       <>
         <Toaster position="top-right" />
-        <AgencyTopBar
-          userName={userInfo.name}
-          userEmail={userInfo.email}
-          userRole={userInfo.role}
-          accountType={userInfo.accountType}
-        />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
@@ -198,13 +181,7 @@ export default function RadioAdManagementPage() {
     return (
       <>
         <Toaster position="top-right" />
-        <AgencyTopBar
-          userName={userInfo.name}
-          userEmail={userInfo.email}
-          userRole={userInfo.role}
-          accountType={userInfo.accountType}
-        />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6">
             <ProfileSettings
               onComplete={handleProfileSettingsComplete}
@@ -221,13 +198,7 @@ export default function RadioAdManagementPage() {
     return (
       <>
         <Toaster position="top-right" />
-        <AgencyTopBar
-          userName={userInfo.name}
-          userEmail={userInfo.email}
-          userRole={userInfo.role}
-          accountType={userInfo.accountType}
-        />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto">
             {/* Welcome Card */}
             <motion.div
@@ -275,15 +246,8 @@ export default function RadioAdManagementPage() {
     <>
       <Toaster position="top-right" />
 
-      <AgencyTopBar
-        userName={userInfo.name}
-        userEmail={userInfo.email}
-        userRole={userInfo.role}
-        accountType={userInfo.accountType}
-      />
-
       {/* Main Content */}
-      <div className="flex-1 overflow-y-auto pt-16">
+      <div className="flex-1 overflow-y-auto">
         {/* Station Profile Card */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}

@@ -216,6 +216,35 @@ export const OnboardingStep3 = ({
               </motion.span>
             ))}
           </div>
+
+          {/* Brand Signature */}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 1.0 }}
+            className="mt-3 sm:mt-4 flex items-center justify-center gap-2 sm:gap-3"
+          >
+            <div className="h-px w-6 sm:w-8 bg-zinc-300" />
+            <span
+              className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em] text-zinc-700"
+              style={{ fontWeight: 900 }}
+            >
+              CineArtery
+            </span>
+            <span
+              className="flex items-center gap-1 sm:gap-1.5"
+              aria-hidden="true"
+            >
+              <span className="w-1 h-1 rounded-full bg-zinc-400" />
+              <span className="w-1 h-1 rounded-full bg-zinc-300" />
+              <span className="w-1 h-1 rounded-full bg-zinc-200" />
+              <span className="w-1 h-1 rounded-full bg-zinc-100" />
+            </span>
+            <span className="text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.25em] text-zinc-500">
+              V1.0 - 2026
+            </span>
+            <div className="h-px w-6 sm:w-8 bg-zinc-300" />
+          </motion.div>
         </div>
       </div>
     </motion.div>

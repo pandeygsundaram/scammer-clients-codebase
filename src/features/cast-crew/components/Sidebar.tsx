@@ -112,7 +112,7 @@ export default function CastCrewSidebar() {
           <div className="relative z-10 flex flex-col items-center space-y-1">
             <div className="bg-white/20 rounded-2xl p-3">
               <Image
-                src="/logo.svg"
+                src="/mlogo.jpeg"
                 alt="CineArtery Logo"
                 width={24}
                 height={24}
