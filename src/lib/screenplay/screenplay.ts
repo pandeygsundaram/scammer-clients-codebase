@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
 import { DJANGO_SCREENPLAY } from '../apiRoutes';
 import serverApiClient from '../server-api-client';
+import type { Screenplay, ParsedScene } from '@/types/screenplay';
 
 /**
  * Helper to ensure authentication and get session
@@ -17,7 +18,7 @@ async function ensureAuth() {
 /**
  * Create a new screenplay. Requires an authenticated user.
  */
-export async function createScreenplay({ title, movieId }: { title: string; movieId: string }) {
+export async function createScreenplay({ title, movieId }: { title: string; movieId: string }): Promise<{ id: string }> {
   await ensureAuth();
 
   if (!title || !movieId) throw new Error('Missing required fields');
@@ -26,10 +27,9 @@ export async function createScreenplay({ title, movieId }: { title: string; movi
     return await serverApiClient.post(DJANGO_SCREENPLAY.create(), {
       title,
       movie_id: movieId,
-    });
-  } catch (error: any) {
-    console.error('Failed to create screenplay:', error.response?.data || error.message);
-    throw new Error(`Failed to create screenplay: ${error.message}`);
+    }) as unknown as { id: string };
+  } catch (error: unknown) {
+    throw new Error(`Failed to create screenplay: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -45,14 +45,14 @@ export async function saveScreenplay({
 }: {
   id: string;
   content?: string;
-  content_json?: any;
+  content_json?: unknown;
   title?: string;
   logline?: string;
   note?: string;
 }) {
   await ensureAuth();
 
-  const body: any = {};
+  const body: Record<string, unknown> = {};
   if (content !== undefined) body.content = content;
   if (content_json !== undefined) body.content_json = content_json;
   if (title !== undefined) body.title = title;
@@ -60,9 +60,8 @@ export async function saveScreenplay({
 
   try {
     return await serverApiClient.put(DJANGO_SCREENPLAY.save(id), body);
-  } catch (error: any) {
-    console.error('Failed to save screenplay:', error.response?.data || error.message);
-    throw new Error(`Failed to save screenplay: ${error.message}`);
+  } catch (error: unknown) {
+    throw new Error(`Failed to save screenplay: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -72,14 +71,13 @@ export async function saveScreenplay({
 export async function renameRevision(revisionId: string, note: string, color?: string) {
   await ensureAuth();
 
-  const body: any = { note };
+  const body: Record<string, unknown> = { note };
   if (color !== undefined) body.color = color;
 
   try {
     return await serverApiClient.put(DJANGO_SCREENPLAY.renameRevision(revisionId), body);
-  } catch (error: any) {
-    console.error('Failed to rename revision:', error.response?.data || error.message);
-    throw new Error(`Failed to rename revision: ${error.message}`);
+  } catch (error: unknown) {
+    throw new Error(`Failed to rename revision: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -91,9 +89,8 @@ export async function duplicateRevision(revisionId: string) {
 
   try {
     return await serverApiClient.post(DJANGO_SCREENPLAY.duplicateRevision(revisionId));
-  } catch (error: any) {
-    console.error('Failed to duplicate revision:', error.response?.data || error.message);
-    throw new Error(`Failed to duplicate revision: ${error.message}`);
+  } catch (error: unknown) {
+    throw new Error(`Failed to duplicate revision: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -106,56 +103,52 @@ export async function removeRevision(revisionId: string) {
   try {
     await serverApiClient.delete(DJANGO_SCREENPLAY.deleteRevision(revisionId));
     return { success: true };
-  } catch (error: any) {
-    console.error('Failed to delete revision:', error.response?.data || error.message);
-    throw new Error(`Failed to delete revision: ${error.message}`);
+  } catch (error: unknown) {
+    throw new Error(`Failed to delete revision: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /**
  * Update a revision's content/content_json.
  */
-export async function updateRevision(revisionId: string, content?: string, content_json?: any) {
+export async function updateRevision(revisionId: string, content?: string, content_json?: unknown) {
   await ensureAuth();
 
-  const body: any = {};
+  const body: Record<string, unknown> = {};
   if (content !== undefined) body.content = content;
   if (content_json !== undefined) body.content_json = content_json;
 
   try {
     return await serverApiClient.put(DJANGO_SCREENPLAY.updateRevision(revisionId), body);
-  } catch (error: any) {
-    console.error('Failed to update revision:', error.response?.data || error.message);
-    throw new Error(`Failed to update revision: ${error.message}`);
+  } catch (error: unknown) {
+    throw new Error(`Failed to update revision: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /**
  * Get a screenplay by id.
  */
-export async function getScreenplayById(id: string) {
+export async function getScreenplayById(id: string): Promise<Screenplay | null> {
   await ensureAuth();
 
   try {
-    return await serverApiClient.get(DJANGO_SCREENPLAY.getById(id));
-  } catch (error: any) {
-    if (error.response?.status === 404) return null;
-    console.error('Failed to fetch screenplay:', error.response?.data || error.message);
-    throw new Error(`Failed to fetch screenplay: ${error.message}`);
+    return await serverApiClient.get(DJANGO_SCREENPLAY.getById(id)) as unknown as Screenplay;
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } }).response?.status === 404) return null;
+    throw new Error(`Failed to fetch screenplay: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /**
  * Get all screenplays.
  */
-export async function getAllScreenplays({ movieId }: { movieId?: string } = {}) {
+export async function getAllScreenplays({ movieId }: { movieId?: string } = {}): Promise<Screenplay[]> {
   await ensureAuth();
 
   try {
-    return await serverApiClient.get(DJANGO_SCREENPLAY.list(movieId));
-  } catch (error: any) {
-    console.error('Failed to fetch screenplays:', error.response?.data || error.message);
-    throw new Error(`Failed to fetch screenplays: ${error.message}`);
+    return await serverApiClient.get(DJANGO_SCREENPLAY.list(movieId)) as unknown as Screenplay[];
+  } catch (error: unknown) {
+    throw new Error(`Failed to fetch screenplays: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -167,59 +160,56 @@ export async function getScreenplayRevisions(screenplayId: string) {
 
   try {
     return await serverApiClient.get(DJANGO_SCREENPLAY.revisions(screenplayId));
-  } catch (error: any) {
-    console.error('Failed to fetch revisions:', error.response?.data || error.message);
-    throw new Error(`Failed to fetch revisions: ${error.message}`);
+  } catch (error: unknown) {
+    throw new Error(`Failed to fetch revisions: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /**
  * Create a new revision for a screenplay.
  */
-export async function createRevision(screenplayId: string, content?: string, content_json?: any, note?: string) {
+export async function createRevision(screenplayId: string, content?: string, content_json?: unknown, note?: string) {
   await ensureAuth();
 
-  const body: any = {};
+  const body: Record<string, unknown> = {};
   if (content !== undefined) body.content = content;
   if (content_json !== undefined) body.content_json = content_json;
   if (note !== undefined) body.note = note;
 
   try {
     return await serverApiClient.post(DJANGO_SCREENPLAY.createRevision(screenplayId), body);
-  } catch (error: any) {
-    console.error('Failed to create revision:', error.response?.data || error.message);
-    throw new Error(`Failed to create revision: ${error.message}`);
+  } catch (error: unknown) {
+    throw new Error(`Failed to create revision: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /**
  * Parse a Fountain or plain text screenplay into scenes.
  */
-export async function parseFountain(content: string) {
+export async function parseFountain(content: string): Promise<ParsedScene[]> {
   await ensureAuth();
 
   try {
-    return await serverApiClient.post(DJANGO_SCREENPLAY.parseFountain(), { content });
-  } catch (error: any) {
-    console.error('Failed to parse fountain:', error.response?.data || error.message);
-    throw new Error(`Failed to parse fountain: ${error.message}`);
+    return await serverApiClient.post(DJANGO_SCREENPLAY.parseFountain(), { content }) as unknown as ParsedScene[];
+  } catch (error: unknown) {
+    throw new Error(`Failed to parse fountain: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /**
  * Create a screenplay from parsed content.
  */
-export async function createScreenplayFromParsed({ 
-  title, 
-  movieId, 
-  content, 
-  content_json 
-}: { 
-  title: string; 
-  movieId: string; 
-  content: string; 
-  content_json?: any 
-}) {
+export async function createScreenplayFromParsed({
+  title,
+  movieId,
+  content,
+  content_json,
+}: {
+  title: string;
+  movieId: string;
+  content: string;
+  content_json?: unknown;
+}): Promise<{ id: string }> {
   await ensureAuth();
 
   if (!title || !movieId) throw new Error('Missing required fields');
@@ -230,9 +220,8 @@ export async function createScreenplayFromParsed({
       movie_id: movieId,
       content,
       content_json,
-    });
-  } catch (error: any) {
-    console.error('Failed to create screenplay from parsed:', error.response?.data || error.message);
-    throw new Error(`Failed to create screenplay from parsed: ${error.message}`);
+    }) as unknown as { id: string };
+  } catch (error: unknown) {
+    throw new Error(`Failed to create screenplay from parsed: ${error instanceof Error ? error.message : String(error)}`);
   }
 }

@@ -93,8 +93,7 @@ export const TaggerSidebar = ({
     const tagName = newTagName;
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const result = await getOrCreateElementMutation.mutateAsync({ categoryId: elementId, name: tagName, color }) as any;
+      const result = await getOrCreateElementMutation.mutateAsync({ categoryId: elementId, name: tagName, color });
       setNewTagName('');
       setNewTagQty('1');
       setAddTagOpen(null);
@@ -164,10 +163,10 @@ export const TaggerSidebar = ({
 
   return (
     <>
-      <aside className="w-[300px] border-r bg-white h-full flex flex-col">
+      <aside className="w-[280px] border-r bg-white h-full flex flex-col">
         {/* Header */}
         <div className="px-3 flex items-center justify-between border-b h-[33px]" style={{ backgroundColor: '#F2F4F6', borderBottomColor: '#C6C6CD' }}>
-          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+          <h2 className="text-xs font-black text-slate-900 uppercase tracking-wide">
             Scene Elements ({breakdownTags.length})
           </h2>
           <div className="flex items-center gap-1">
@@ -190,7 +189,7 @@ export const TaggerSidebar = ({
             const IconComp = element.icon ? CATEGORY_ICON_MAP[element.icon] : null;
 
             return (
-              <div key={element.id} className="mx-2">
+              <div key={element.id} className={`mx-2 rounded-lg ${expanded ? 'border border-slate-200 bg-slate-50/50' : ''}`}>
                 {/* Category Header Row */}
                 <button
                   onClick={() => onExpandToggle(element.id)}
@@ -206,7 +205,7 @@ export const TaggerSidebar = ({
                   <span className="flex-1 text-left text-[16px] font-semibold text-slate-800 truncate">
                     {element.name}
                   </span>
-                  <span className="text-[11px] text-slate-500 bg-slate-100 rounded-full px-1.5 py-0.5 shrink-0">{categoryCount}</span>
+                  <span className="text-[11px] font-bold text-slate-700 bg-slate-100 rounded-full px-1.5 py-0.5 shrink-0">{categoryCount}</span>
                   <ChevronDown
                     size={13}
                     className={`text-slate-400 shrink-0 transition-transform ${expanded ? '' : '-rotate-90'}`}
@@ -287,18 +286,27 @@ export const TaggerSidebar = ({
                           Tag all mentions scene
                         </label>
                         <div className="flex gap-2 justify-end">
-                          <Button variant="outline" size="sm" onClick={() => { setAddTagOpen(null); setNewTagName(''); setNewTagQty('1'); setTagAllMentions(false); }}>
+                          <button
+                            type="button"
+                            onClick={() => { setAddTagOpen(null); setNewTagName(''); setNewTagQty('1'); setTagAllMentions(false); }}
+                            className="px-4 py-1.5 text-sm font-medium text-slate-600 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                          >
                             Cancel
-                          </Button>
-                          <Button size="sm" variant="brand" onClick={() => handleAddTag(element.id, tagAllMentions)} disabled={getOrCreateElementMutation.isPending}>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleAddTag(element.id, tagAllMentions)}
+                            disabled={getOrCreateElementMutation.isPending}
+                            className="px-4 py-1.5 text-sm font-semibold text-white bg-blue-500 rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
+                          >
                             Save
-                          </Button>
+                          </button>
                         </div>
                       </div>
                     ) : (
                       <button
                         onClick={() => setAddTagOpen(element.id)}
-                        className="mt-1 flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 pl-5"
+                        className="mt-1 flex items-center gap-1 text-[14px] font-semibold text-blue-600 hover:text-blue-700 pl-5"
                       >
                         <Plus className="w-3 h-3" />
                         Add {element.name}
@@ -311,13 +319,15 @@ export const TaggerSidebar = ({
           })}
 
           {/* Footer */}
-          <button
-            onClick={() => setAddElementOpen(true)}
-            className="w-full py-2 text-sm text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 border-t mt-1"
-          >
-            <Plus className="w-4 h-4" />
-            Add More Category
-          </button>
+          <div className="px-3 pb-3 pt-2">
+            <button
+              onClick={() => setAddElementOpen(true)}
+              className="w-full py-2 text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Add More Category
+            </button>
+          </div>
         </div>
       </aside>
 
