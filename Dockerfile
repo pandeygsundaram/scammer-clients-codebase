@@ -6,6 +6,11 @@ FROM base AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
+# Pin npm to the version used to generate package-lock.json. npm's peer-dep
+# resolution changes between minor versions, so an unpinned base-image npm can
+# make `npm ci` reject an otherwise-valid lock ("Missing ... from lock file").
+RUN npm i -g npm@11.13.0
+
 # Install dependencies based on the preferred package manager
 COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
 RUN \
