@@ -6,19 +6,14 @@ FROM base AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Pin npm to the version used to generate package-lock.json. npm's peer-dep
-# resolution changes between minor versions, so an unpinned base-image npm can
-# make `npm ci` reject an otherwise-valid lock ("Missing ... from lock file").
-RUN npm i -g npm@11.13.0
+# pnpm is the canonical package manager. Corepack reads the `packageManager`
+# field in package.json and uses the exact pinned pnpm version both locally
+# and in CI — so the lock format and resolver behavior stay deterministic.
+RUN corepack enable
 
-# Install dependencies based on the preferred package manager
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
-RUN \
-  if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-  elif [ -f package-lock.json ]; then npm ci --force; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm i --frozen-lockfile; \
-  else echo "Lockfile not found." && exit 1; \
-  fi
+# Install dependencies — strict, deterministic, fails if lock is out of sync.
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
 
 # Rebuild the source code only when needed
@@ -52,11 +47,7 @@ ENV NEXT_PUBLIC_RAZORPAY_KEY=$NEXT_PUBLIC_RAZORPAY_KEY
 ENV NEXT_PUBLIC_DJANGO_BASE_URL=$NEXT_PUBLIC_DJANGO_BASE_URL
 ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL
   
-RUN if [ -f yarn.lock ]; then yarn run build; \
-  elif [ -f package-lock.json ]; then npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm run build; \
-  else echo "Lockfile not found." && exit 1; \
-  fi
+RUN corepack enable && pnpm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
