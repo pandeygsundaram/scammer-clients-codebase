@@ -124,11 +124,10 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
 
 
     const features = [
-        { id: "s1", title: "Write/Import script", desc: "Write or upload your story as a script." },
-        { id: "s2", title: "Collaborate", desc: "Collaborate effortlessly. Share scripts via links or secured PDFs." },
-        { id: "s3", title: "Organise", desc: "Organize your docs with folders and add notes with ease." },
-        { id: "s4", title: "Sync", desc: "Sync your script to project to start  pre-production steps." },
-        
+        { id: "s1", title: "Write Scripts", desc: "Create and format industry-standard screenplays with ease." },
+        { id: "s2", title: "Collaborate", desc: "Work together with writers, directors, and production teams in real time, effortlessly." },
+        { id: "s3", title: "Organize Drafts", desc: "Manage script versions in one place. Organise docs into folders and add notes." },
+        { id: "s4", title: "Sync to Production", desc: "Connect scripts directly to breakdowns, schedules, and budgeting." },
     ];
 
     // Scene preview component: renders a scene heading + excerpt (collapsed) and full formatted lines when expanded
@@ -228,8 +227,8 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
             <WelcomeScreen
                 mainIcon={<IoFilm className="w-7 h-7 text-blue-500" />}
                 badgeText="Script Writing"
-                title="Begin writing script"
-                description="Team up and share your screenplays with ease."
+                title="Write Your Story"
+                description="Create, edit, and collaborate on professional screenplays from a single workspace."
                 illustrationSrc="/scriptbg.svg"
                 primaryButton={{
                     label: "Write Script",
@@ -248,6 +247,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
                     ...f,
                     icon: `/${f.id}.svg`
                 }))}
+                featuresAlign="left"
             />
 
             {/* Hidden File Input */}

@@ -197,11 +197,10 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
 
 
     const features = [
-        { id: "importic", title: "Import/sync script", desc: "Import /sync your project script." },
-        { id: "elements", title: "Tag elements", desc: "Click and tag elements, add notes and more." },
-        { id: "report", title: "Summarize elements", desc: "Key record of all elements assigned to each scene." },
-        { id: "share", title: "Share elements", desc: "Collaborate effortlessly. Share scripts via links or secured PDF" },
-
+        { id: "importic", title: "Sync Script", desc: "Preview and Sync Screen play of a project, Single click Project Update" },
+        { id: "elements", title: "Tag Elements", desc: "Click and tag elements and highlight production requirements. Add notes and more." },
+        { id: "report", title: "Scene Summaries", desc: "Generate organized records for every tagged production element." },
+        { id: "share", title: "Share with Teams", desc: "Collaborate with departments and keep everyone production-ready." },
     ];
 
     // Scene preview component: renders a scene heading + excerpt (collapsed) and full formatted lines when expanded
@@ -325,7 +324,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                 mainIcon={<IoFilm className="w-7 h-7 text-blue-500" />}
                 badgeText="Breakdown"
                 title="Breakdown your script"
-                description="Break down your script to identify all production elements—cast, locations, and beyond."
+                description="Analyze scenes and identify all production elements required for filming."
                 illustrationSrc="/icons/breakdownbg.svg"
                 primaryButton={{
                     label: "Sync Script",
@@ -344,6 +343,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                     ...f,
                     icon: `/icons/${f.id}.svg`
                 }))}
+                featuresAlign="left"
             />
 
             {/* Hidden File Input */}

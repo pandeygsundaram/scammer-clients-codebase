@@ -2,15 +2,15 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Send, CheckCircle, FileText, CalendarPlus } from "lucide-react";
+import { CalendarCheck, Send, CheckCircle, FileText, PlayCircle, ListChecks } from "lucide-react";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useScheduleStore } from "@/store/useScheduleStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
 export default function ScheduleWelcome() {
   const router = useRouter();
-  const { selectedMovie } = useAuditionStore();
+  const movieId = useSelectedMovieId();
   const { fetchTimelines, createTimeline, timelines, loading } = useScheduleStore();
 
   const [showScriptedDialog, setShowScriptedDialog] = useState(false);
@@ -18,8 +18,6 @@ export default function ScheduleWelcome() {
   const [creating, setCreating] = useState(false);
   // Track whether we've finished the initial timeline check
   const [checked, setChecked] = useState(false);
-
-  const movieId = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
 
   // On mount: fetch timelines for this movie.
   // If any already exist, send the user straight to the dashboard.
@@ -54,11 +52,6 @@ export default function ScheduleWelcome() {
     }
   }
 
-  async function handleBlank() {
-    await createTimeline("Main Shoot", false, movieId);
-    router.push("/schedule/dashboard");
-  }
-
   if (!checked || loading) return (
     <div className="flex flex-1 items-center justify-center h-full">
       <div className="flex flex-col items-center gap-4">
@@ -80,35 +73,41 @@ export default function ScheduleWelcome() {
         featuresAlign="left"
         badgeText="Schedule"
         title="Schedule your Tasks"
-        description="Schedule tasks and instantly send call sheets to your crew via email or message—keeping everyone informed and on time for the shoot."
+        description="Create shooting schedules, call sheets, tasks and production timelines with ease."
         primaryButton={{
           label: "Scripted Schedule",
           onClick: () => setShowScriptedDialog(true),
           icon: <FileText className="w-4 h-4" />,
         }}
         secondaryButton={{
-          label: "Blank Schedule",
-          onClick: handleBlank,
-          icon: <CalendarPlus className="w-4 h-4" />,
+          label: "Tutorial",
+          onClick: () => {},
+          icon: <PlayCircle className="w-4 h-4" />,
         }}
         illustrationSrc="/schedule-illustration.svg"
         features={[
           {
+            id: "manage-timelines",
+            title: "Manage Timelines",
+            desc: "Organize phases of production from script and shooting to release sequences efficiently.",
+            icon: <ListChecks className="w-6 h-6" />,
+          },
+          {
             id: "create-callsheets",
             title: "Create Call Sheets",
-            desc: "Select and customise your call sheets",
+            desc: "Prepare and distribute professional call sheets for cast and crew.",
             icon: <CalendarCheck className="w-6 h-6" />,
           },
           {
-            id: "send-schedules",
-            title: "Send schedules",
-            desc: "Collaborate effortlessly. Share list via links or secured PDFs.",
+            id: "share-schedules",
+            title: "Share Schedules",
+            desc: "Send updates instantly to departments and collaborators.",
             icon: <Send className="w-6 h-6" />,
           },
           {
-            id: "track-schedules",
-            title: "Track schedules",
-            desc: "Monitor delivery progress, views, and crew confirmations effortlessly.",
+            id: "track-progress",
+            title: "Track Progress",
+            desc: "Monitor shoot timelines, scene completion, and production activity.",
             icon: <CheckCircle className="w-6 h-6" />,
           },
         ]}

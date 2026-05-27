@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Search, Download, RefreshCw, Plus, Pencil, ChevronDown, ChevronUp, Trash2, MapPin, Clapperboard, FileText, Clock3 } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import BudgetViewSwitcher from "./BudgetViewSwitcher";
 import AddShootingDayDialog from "./AddShootingDayDialog";
 import AddFromLineItemsDialog from "./AddFromLineItemsDialog";
@@ -22,7 +22,7 @@ export default function DayWiseView() {
     addCustomItemToDay, removeDayItem,
     setView, setActiveList,
   } = useBudgetStore();
-  const { selectedMovie } = useAuditionStore();
+  const movieId = useSelectedMovieId();
   const [showReport, setShowReport] = useState(false);
   const [search, setSearch] = useState("");
   const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
@@ -429,7 +429,7 @@ export default function DayWiseView() {
         open={addDayOpen}
         onClose={() => setAddDayOpen(false)}
         nextDayNo={days.length + 1}
-        movieId={selectedMovie?.id ?? ""}
+        movieId={movieId}
       />
 
       <AddFromLineItemsDialog
