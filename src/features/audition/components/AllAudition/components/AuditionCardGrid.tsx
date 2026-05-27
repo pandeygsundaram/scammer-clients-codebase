@@ -252,6 +252,8 @@ export default function AuditionCardGrid({
             onClick={() => {
               setAuditionTab("pipeline");
               setSelectedAuditionId(audition.id);
+              const { setSelectedRoleType } = useAuditionStore.getState();
+              setSelectedRoleType(isCrew ? "crew" : "cast");
             }}
             className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold h-11 rounded-lg text-[14px] shadow-none"
           >

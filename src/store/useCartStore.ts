@@ -15,8 +15,9 @@ interface CartState {
   removeFromCart: (id: string | number) => Promise<void>;
   updateQuantity: (id: string | number, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
-  isInCart: (id: string | number, type: 'print' | 'broadcast' | 'billboard') => boolean;
+  isInCart: (id: string | number, type: 'print' | 'broadcast' | 'billboard' | 'cast_crew') => boolean;
   isBillboardInCart: (billboardId: string) => boolean;
+  addCastCrewToCart: (payload: { user_account: string; billing_rate: string; from_date: string; to_date: string; talent_name?: string }) => Promise<void>;
 }
 
 const EMPTY_CART: CartSummary = {
@@ -56,6 +57,9 @@ export const useCartStore = create<CartState>()((set: any, get: any) => ({
     }
     if (type === 'print') {
       return items.some((i) => i.item_type === 'print' && i.newspaper_id === id);
+    }
+    if (type === 'cast_crew') {
+      return items.some((i) => i.item_type === 'cast_crew' && i.talent_id === String(id));
     }
     return false;
   },
@@ -167,6 +171,22 @@ export const useCartStore = create<CartState>()((set: any, get: any) => ({
 
     } catch (error) {
       toast.error('Failed to clear cart');
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  addCastCrewToCart: async (payload) => {
+    set({ isLoading: true });
+    try {
+      const result = await cartAPI.addCastCrew(payload);
+      if (result.cart_item_id) {
+        await get().refreshCart();
+        toast.success(`${payload.talent_name || 'Talent'} added to cart`);
+      }
+    } catch (error) {
+      const err = error as { message?: string };
+      toast.error(err.message || 'Failed to add to cart');
     } finally {
       set({ isLoading: false });
     }

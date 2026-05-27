@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ABOUT_FIELDS, PHYSICAL_FIELDS, SOCIAL_LINKS } from "../constants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FileText, User, Award, Globe, ExternalLink } from "lucide-react";
 
 const EXPERIENCE_LEVEL = {
   entry_level: "Entry Level",
@@ -83,17 +84,19 @@ export default function Overview({ userData }: any) {
   return (
     <div className="space-y-6">
       {/* Professional Bio & Basic Details */}
-      <section id="about" className="max-w-5xl">
-        <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
+      <section id="about" className="w-full">
+        <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+          <FileText className="w-5 h-5 text-zinc-700" />
           About
         </h3>
 
-        <Card className="border-slate-200 shadow-sm">
+        <Card className="border-zinc-300 border  shadow-sm">
           <CardContent className="p-5 space-y-5">
             {/* Description */}
-            <p className="text-sm leading-relaxed text-[rgb(5,5,5)]">
-              {`${fullName} is a versatile and dedicated ${department} professional based in ${location}. 
-      With over ${yearsOfExperience ?? "several"} years of industry experience, they have honed their craft 
+            <p className="text-sm leading-relaxed text-[rgb(5,5,5)] whitespace-pre-line">
+              {userData?.about_user ||
+                `${fullName} is a versatile and dedicated ${department} professional based in ${location}.
+      With over ${yearsOfExperience ?? "several"} years of industry experience, they have honed their craft
       in various challenging roles. Known for a strong work ethic, adaptability, and a collaborative spirit.`}
             </p>
 
@@ -159,7 +162,7 @@ export default function Overview({ userData }: any) {
                   {languages.map((lang: any) => (
                     <div
                       key={lang.name || lang.name}
-                      className="px-2.5 py-1 bg-white border border-slate-200 rounded-[10px]"
+                      className="px-2.5 py-1 bg-white border border-slate-300 rounded-[10px]"
                     >
                       <span className="font-semibold text-slate-900 text-[12px]">
                         {lang.name}
@@ -187,11 +190,12 @@ export default function Overview({ userData }: any) {
       {/* Physical Attributes (Cast Only) */}
       {userData?.user_type === "cast" && userData.physical_attribute?.id && (
         <section>
-          <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
+          <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+            <User className="w-5 h-5 text-zinc-700" />
             Physical Attributes
           </h3>
 
-          <Card className="border-slate-200 shadow-sm overflow-hidden">
+          <Card className="border-zinc-300 border shadow-sm overflow-hidden">
             <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 border-slate-100">
               {PHYSICAL_FIELDS.map((field) => {
                 const value = field.get(userData);
@@ -222,15 +226,16 @@ export default function Overview({ userData }: any) {
 
       {/* Union & Membership */}
       {unions.length > 0 && (
-        <div className="bg-white border-zinc-200 rounded-xl">
+        <div className="bg-white border-zinc-300 rounded-xl">
           {/* Union Affiliations */}
           {hasUnionData && (
             <section id="union">
-              <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
+              <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+                <Award className="w-5 h-5 text-zinc-700" />
                 Union & Membership
               </h3>
 
-              <Card className="border-slate-200 shadow-sm">
+              <Card className="border-zinc-300 border   shadow-sm">
                 <CardContent className="p-6 space-y-6">
                   {/* Union Affiliations */}
                   <div>
@@ -293,7 +298,7 @@ export default function Overview({ userData }: any) {
                                     : "bg-zinc-400"
                                 }`}
                               />
-                              {u?.status.toUpperCase() || "Unknown"}
+                              {u?.status?.toUpperCase() || "Unknown"}
                             </Badge>
                           </div>
 
@@ -320,11 +325,12 @@ export default function Overview({ userData }: any) {
       {/* Social Media & Links */}
       {visibleLinks.length > 0 && (
         <section id="social-media">
-          <h3 className="text-lg font-bold text-zinc-900 mb-3 pb-2 border-b-2 border-zinc-900">
+          <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+            <Globe className="w-5 h-5 text-zinc-700" />
             Social Media & Links
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 justify-start">
             {visibleLinks.map((item) => {
               const url = item.getUrl(userData);
               const Icon = item.icon;
@@ -334,27 +340,35 @@ export default function Overview({ userData }: any) {
                   : item.subLabel;
 
               return (
-                <Button
+                <button
                   key={item.key}
-                  variant="outline"
-                  className={`h-12 justify-start gap-3 bg-white border-slate-200 group ${item.hoverBg} ${item.hoverBorder}`}
                   onClick={() => window.open(url, "_blank")}
+                  className={`group relative flex items-center p-3.5 bg-white border border-zinc-300 rounded-[20px] shadow-sm hover:shadow-md transition-all duration-300 text-left w-full`}
                 >
+                  {/* Icon Container */}
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center ${item.accentBg} ${item.accentHoverBg}`}
+                    className={`w-12 h-12 rounded-full flex items-center justify-center mr-4 flex-shrink-0 transition-transform group-hover:scale-105 ${item.accentBg}`}
                   >
-                    <Icon className={`w-4 h-4 ${item.accentColor}`} />
+                    <Icon className={`w-6 h-6 ${item.accentColor}`} />
                   </div>
 
-                  <div className="text-left">
-                    <div className="text-sm font-medium text-slate-900">
+                  {/* Content */}
+                  <div className="flex-1 min-w-0 pr-6">
+                    <div className="text-[15px] font-bold text-zinc-900 leading-tight truncate">
                       {item.label}
                     </div>
                     {hasValue(sub) && (
-                      <div className="text-[10px] text-slate-500">{sub}</div>
+                      <div className="text-[13px] text-zinc-500 mt-0.5 truncate font-medium">
+                        {sub}
+                      </div>
                     )}
                   </div>
-                </Button>
+
+                  {/* External Link Icon */}
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-40 group-hover:opacity-100 transition-opacity">
+                    <ExternalLink className="w-4 h-4 text-zinc-400" />
+                  </div>
+                </button>
               );
             })}
           </div>

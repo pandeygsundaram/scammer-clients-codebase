@@ -3,7 +3,7 @@ import { IoSearchOutline, IoNotificationsOutline } from "react-icons/io5";
 import { FaUserCircle } from "react-icons/fa";
 import { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Clock } from "lucide-react";
+import { Clock, ShoppingCart } from "lucide-react";
 
 function CountdownTimer({ daysLeft }: { daysLeft: number }) {
   const [timeLeft, setTimeLeft] = useState(() => {
@@ -61,6 +61,7 @@ import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { producerPlansAPI } from "@/lib/api/produderPlan";
 import { useSession } from "next-auth/react";
+import { useCartStore } from "@/store/useCartStore";
 
 interface TopbarProps {
   user?: any;
@@ -118,6 +119,12 @@ export default function Topbar({ user, name }: TopbarProps) {
     if (session) checkTrial();
   }, [session]);
 
+  const { cartCount, refreshCart } = useCartStore();
+
+  useEffect(() => {
+    if (session) refreshCart();
+  }, [session, refreshCart]);
+
   const displayRole = role || "User";
 
   return (
@@ -133,7 +140,7 @@ export default function Topbar({ user, name }: TopbarProps) {
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4">
         {/* Trial Status Badge - Only for Producers */}
         {trialInfo.inTrial && (
           <>
@@ -189,6 +196,20 @@ export default function Topbar({ user, name }: TopbarProps) {
             </Dialog>
           </>
         )}
+
+        {/* Cart Button */}
+        <button
+          onClick={() => router.push("/cart")}
+          className="relative flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 cursor-pointer group"
+        >
+          <ShoppingCart className="w-4 h-4 transition-transform group-hover:scale-110" />
+          <span className="hidden sm:inline">Cart</span>
+          {cartCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-white shadow-sm animate-in zoom-in duration-300">
+              {cartCount}
+            </span>
+          )}
+        </button>
 
         <button className="cursor-pointer bg-blue-100 p-2.5 rounded-full hover:bg-blue-200 transition relative">
           <img src="/chat.svg" alt="chat" className="h-4 w-4" />

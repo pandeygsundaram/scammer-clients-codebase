@@ -101,7 +101,7 @@ export default function AuditionCardDetailed({
 
                   <h3 className="font-bold text-xl mb-1">{audition.title}</h3>
                   <p className="text-muted-foreground">
-                    {audition.project_setup.project_name}
+                    {audition.project_setup?.project_name}
                   </p>
                 </div>
               </div>
@@ -228,7 +228,12 @@ export default function AuditionCardDetailed({
               <Button
                 className="bg-blue-600 hover:bg-blue-700"
                 size="sm"
-                onClick={() => {}}
+                onClick={() => {
+                  setAuditionTab("pipeline");
+                  const { setSelectedAuditionId, setSelectedRoleType } = useAuditionStore.getState();
+                  setSelectedAuditionId(audition.id);
+                  setSelectedRoleType(audition.type?.toLowerCase().includes("crew") ? "crew" : "cast");
+                }}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Go to Pipeline
