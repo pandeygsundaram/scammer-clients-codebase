@@ -158,7 +158,7 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
     setVisibleColumns(prev => {
       const next = { ...prev, [key]: value };
       if (screenplayId) {
-        saveColumnPreferences(screenplayId, columnsToApi(next)).catch(() => {});
+        saveColumnPreferences(screenplayId, columnsToApi(next)).catch(() => { });
       }
       return next;
     });
@@ -532,12 +532,12 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
 
   const filteredRows = searchQuery
     ? rows.filter(r =>
-        [r.description, r.scene_label, r.scene_heading, r.synopsis, r.time_of_day].filter(Boolean).join(' ').toLowerCase().includes(searchQuery.toLowerCase())
-      )
+      [r.description, r.scene_label, r.scene_heading, r.synopsis, r.time_of_day].filter(Boolean).join(' ').toLowerCase().includes(searchQuery.toLowerCase())
+    )
     : rows;
 
   return (
-    <div className="px-6 pt-4 pb-6">
+    <div className=" pb-6">
       {/* Toolbar */}
       <div className="h-[70px] flex items-center justify-between gap-2 bg-white border border-gray-200  px-5 mb-4">
         {selectedCount === 0 ? (
@@ -605,7 +605,7 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
             </div>
 
             <div className="flex items-center gap-2">
-              <button onClick={() => {}} className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center justify-between gap-1 hover:bg-blue-400 cursor-pointer transition-all duration-200">
+              <button onClick={() => { }} className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center justify-between gap-1 hover:bg-blue-400 cursor-pointer transition-all duration-200">
                 <span className="text-sm font-semibold">Sync Project</span>
                 <div className="m-1 rounded-xl w-8 h-8 flex items-center justify-center text-lg font-bold">
                   <RefreshCw className="w-4 h-4 text-white" />
@@ -621,8 +621,9 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
               {/* 3-dot more menu */}
               <div className="relative" ref={moreMenuRef}>
                 <Button
+                  variant="ghost"
                   onClick={() => setMoreMenuOpen(o => !o)}
-                  className="cursor-pointer bg-blue-50 rounded-lg p-2 flex items-center justify-center w-10 h-10"
+                  className="cursor-pointer bg-blue-50 hover:bg-blue-100 rounded-lg p-2 flex items-center justify-center w-10 h-10"
                 >
                   <MoreHorizontal className="w-[22px] h-[22px] text-blue-500" />
                 </Button>
@@ -1019,8 +1020,8 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
       {toast.visible && (
         <div className="fixed bottom-6 right-6 z-[70] animate-in slide-in-from-bottom-4">
           <div className={`rounded-lg px-6 py-4 shadow-lg border ${toast.type === 'success'
-              ? 'bg-green-50 border-green-200 text-green-800'
-              : 'bg-red-50 border-red-200 text-red-800'
+            ? 'bg-green-50 border-green-200 text-green-800'
+            : 'bg-red-50 border-red-200 text-red-800'
             }`}>
             <div className="flex items-center gap-3">
               <span className="text-xl">{toast.type === 'success' ? '✓' : '✕'}</span>
@@ -1034,13 +1035,13 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
         const parentRow = addSceneAfterId ? rows.find(r => r.id === addSceneAfterId) : null;
         const nextSuffix = parentRow
           ? (() => {
-              const used = rows
-                .filter(r => r.scene_number === parentRow.scene_number && r.scene_suffix)
-                .map(r => r.scene_suffix!.toUpperCase());
-              if (!used.length) return 'A';
-              const max = used.sort().pop()!;
-              return String.fromCharCode(max.charCodeAt(0) + 1);
-            })()
+            const used = rows
+              .filter(r => r.scene_number === parentRow.scene_number && r.scene_suffix)
+              .map(r => r.scene_suffix!.toUpperCase());
+            if (!used.length) return 'A';
+            const max = used.sort().pop()!;
+            return String.fromCharCode(max.charCodeAt(0) + 1);
+          })()
           : '';
         const displayNumber = parentRow
           ? parentRow.scene_number

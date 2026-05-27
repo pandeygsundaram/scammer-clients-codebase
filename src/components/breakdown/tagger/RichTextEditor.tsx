@@ -5,6 +5,7 @@ import { createEditor, Descendant, Editor, Element as SlateElement, Transforms, 
 import { Slate, Editable, withReact, RenderLeafProps, RenderElementProps, useSlate, useSlateStatic } from 'slate-react';
 import { withHistory } from 'slate-history';
 import { Bold, Italic, Underline, Highlighter, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Link, Image, ChevronDown } from 'lucide-react';
+import { TEXT_COLORS, COLOR_NAMES } from '@/lib/textEditorColors';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -33,11 +34,6 @@ declare module 'slate' {
     Text: CustomText;
   }
 }
-
-const TEXT_COLORS = [
-  '#000000', '#6b7280', '#ef4444', '#f97316', '#eab308',
-  '#22c55e', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#be123c', '#92400e',
-];
 
 const TEXT_STYLE_LABELS: Record<string, string> = {
   paragraph: 'Body',
@@ -161,12 +157,6 @@ function ColorButton() {
     Editor.addMark(editor, 'color', color);
   };
 
-  const colorNames: Record<string, string> = {
-    '#3b82f6': 'Blue', '#000000': 'Black', '#6b7280': 'Gray', '#ef4444': 'Red',
-    '#f97316': 'Orange', '#eab308': 'Yellow', '#22c55e': 'Green', '#6366f1': 'Indigo',
-    '#8b5cf6': 'Purple', '#ec4899': 'Pink', '#be123c': 'Rose', '#92400e': 'Brown',
-  };
-
   return (
     <div className="relative">
       <button
@@ -175,7 +165,7 @@ function ColorButton() {
         className="flex items-center gap-1 px-2 py-1 rounded hover:bg-gray-100 transition-colors"
       >
         <span className="font-bold text-sm" style={{ color: activeColor, textDecoration: 'underline', textDecorationColor: activeColor }}>A</span>
-        <span className="text-xs text-gray-600">{colorNames[activeColor] ?? 'Color'}</span>
+        <span className="text-xs text-gray-600">{COLOR_NAMES[activeColor] ?? 'Color'}</span>
         <ChevronDown className="w-3 h-3 text-gray-400" />
       </button>
       {open && (
@@ -415,7 +405,7 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder, className
           if (isAstChange) onChange(serialize(nodes));
         }}
     >
-      <div className={`border border-input bg-white rounded-md text-sm overflow-hidden focus-within:ring-1 focus-within:ring-ring ${className}`}>
+      <div className={`bg-white rounded-md text-sm overflow-hidden ${className}`}>
         <Toolbar />
         <Editable
           renderLeaf={renderLeaf}
