@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ChevronDown, ChevronRight, MoreVertical, Plus, PanelLeftOpen, Pencil, MinusCircle, Trash2, User, Check } from 'lucide-react';
 import { CATEGORY_ICON_MAP } from '@/components/breakdown/elements/modals/ElementCategoryModal';
+import { TEXT_COLORS } from '@/lib/textEditorColors';
 
 type TaggerSidebarProps = {
   screenplayId: string;
@@ -382,8 +383,7 @@ export const TaggerSidebar = ({
             />
             <label className="text-sm block mb-2">Color</label>
             <div className="flex flex-wrap gap-2 mb-4">
-              {['#ef4444','#f97316','#facc15','#84cc16','#22c55e','#14b8a6','#38bdf8','#3b82f6',
-                '#7c3aed','#d946ef','#ec4899','#fb7185','#92400e','#065f46','#64748b','#111827'].map(color => (
+            {TEXT_COLORS.map(color => (
                 <button
                   key={color}
                   type="button"
