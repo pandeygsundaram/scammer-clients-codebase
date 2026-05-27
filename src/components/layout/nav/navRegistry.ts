@@ -19,17 +19,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
-  Megaphone,
-  Instagram,
-  Image as ImageIcon,
-  Newspaper,
   BookOpen,
-  Radio,
-  Tv,
-  Bus,
-  Building2,
-  Globe,
-  Users,
   House,
   Folder,
   Briefcase,
@@ -39,9 +29,6 @@ import {
   LayoutDashboard,
   ShoppingCart,
   CreditCard,
-  FileText,
-  Package,
-  Boxes,
   Luggage,
   CalendarDays,
   Video,
@@ -117,25 +104,8 @@ export type NavContext = {
   movieId?: string;
 };
 
-/** Media sub-items for the project context (all scoped to the movie). */
-function mediaChildren(movieId: string): NavItem[] {
-  const base = `/script/${movieId}`;
-  return [
-    { icon: Megaphone, label: "Paid Ads", href: `${base}/paid-ads`, capability: "media" },
-    { icon: Instagram, label: "Social Media", href: `${base}/social-media`, capability: "media" },
-    { icon: ImageIcon, label: "Posters", href: `${base}/posters`, capability: "media" },
-    { icon: Newspaper, label: "Newspaper", href: `${base}/print-media/newspaper`, capability: "media" },
-    { icon: BookOpen, label: "Magazines", href: `${base}/print-media/magazines`, capability: "media" },
-    { icon: Radio, label: "Radio", href: `${base}/broadcast-media/radio-ad`, capability: "media" },
-    { icon: Tv, label: "TV", href: `${base}/broadcast-media/tv-ad`, capability: "media" },
-    { icon: Bus, label: "Transit Media", href: `${base}/transit-media`, capability: "media" },
-    { icon: Building2, label: "Hoarding", href: `${base}/hoarding`, capability: "media" },
-    { icon: Globe, label: "Web Portals", href: `${base}/web-portals`, capability: "media" },
-    { icon: Users, label: "Public Presence", href: `${base}/public-presence`, capability: "media" },
-  ];
-}
-
-/** Producer navigation — mirrors the previous ProducerSidebar behavior, plus a Media group. */
+/** Producer navigation — the producer's project workspace. Marketing/media
+ * lives under the Marketing (agency) category, not here. */
 function producerNav(ctx: NavContext): CategoryNav {
   const isProjectContext =
     ctx.pathname.startsWith("/script/") ||
@@ -176,16 +146,6 @@ function producerNav(ctx: NavContext): CategoryNav {
       { icon: Receipt, label: "Payment & Invoice", href: "#" },
     ];
 
-    // Media group only makes sense with a selected movie.
-    if (ctx.movieId) {
-      menu.push({
-        icon: Megaphone,
-        label: "Media",
-        capability: "media",
-        children: mediaChildren(ctx.movieId),
-      });
-    }
-
     return {
       menu,
       pages: [
@@ -224,16 +184,15 @@ function castCrewNav(_ctx: NavContext): CategoryNav {
   };
 }
 
-/** Marketing (agency) navigation, with an Inventory group. */
+/** Marketing (agency) navigation — agency hub. Per-project Media surfaces
+ * (Print, Broadcast, Paid Ads, Social, …) live under the project's Budget →
+ * Marketing sidebar, not here. */
 function marketingNav(_ctx: NavContext): CategoryNav {
   return {
     menu: [
       { icon: LayoutDashboard, label: "Overview", href: "/marketing/overview" },
       { icon: ShoppingCart, label: "Orders & Booking", href: "/marketing/orders" },
       { icon: CreditCard, label: "Billing & Invoices", href: "/marketing/financials" },
-      // { icon: FileText, label: "Agreements", href: "/marketing/agreements" },
-      // { icon: Package, label: "Packages", href: "/marketing/packages" },
-      // { icon: Boxes, label: "Bundles", href: "/marketing/bundles" },
       {
         icon: Luggage,
         label: "Inventory",

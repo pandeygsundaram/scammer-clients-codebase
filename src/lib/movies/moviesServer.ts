@@ -15,17 +15,15 @@ export async function getMovies(productionHouseId: string, token?: string) {
 }
 
 export async function createMovie({
-  title,
-  image,
+  formData,
 }: {
-  title: string;
-  image: string;
+  formData: FormData;
   token?: string; // Kept for backward compatibility but not used
 }) {
-  const body = { title, display_picture: image };
-
   try {
-    return await serverApiClient.post(DJANGO_MOVIES.create(), body);
+    // FormData → axios sends multipart/form-data with the right boundary.
+    // Backend receives: `title` and `display_picture` (file or string fallback).
+    return await serverApiClient.post(DJANGO_MOVIES.create(), formData);
   } catch (error: any) {
     console.error("Failed to create movie:", error.response?.data || error.message);
     throw new Error(`Failed to create movie: ${error.message}`);
@@ -43,14 +41,16 @@ export async function getMovieById(id: string, token?: string) {
 
 export async function editMovie({
   id,
-  updates,
+  formData,
 }: {
   id: string;
-  updates: Record<string, string | number | boolean | null>;
+  formData: FormData;
   token?: string;
 }) {
   try {
-    return await serverApiClient.put(DJANGO_MOVIES.edit(id), updates);
+    // FormData → multipart/form-data; backend reads `title`, `poster_url`
+    // (file when replaced), `production_house_id` from the parts.
+    return await serverApiClient.put(DJANGO_MOVIES.edit(id), formData);
   } catch (error: any) {
     console.error("Failed to edit movie:", error.response?.data || error.message);
     throw new Error(`Failed to edit movie: ${error.message}`);

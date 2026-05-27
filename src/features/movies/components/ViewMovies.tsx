@@ -2,10 +2,13 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { IoAdd, IoGrid, IoList } from "react-icons/io5";
-import { Lock, LockOpen, Pencil, ArrowRight, Search } from "lucide-react";
+import { Lock, LockOpen, Pencil, ArrowRight, Search, Clapperboard, X as XIcon, ImagePlus } from "lucide-react";
+
+const MAX_POSTER_BYTES = 10 * 1024 * 1024; // 10 MB
+const ACCEPTED_POSTER_TYPES = ["image/png", "image/jpeg"];
 
 import { deleteMovieProject } from "@/lib/movies/deleteMovie";
 import { editMovieProject } from "@/lib/movies/editMovie";
@@ -39,9 +42,16 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editData, setEditData] = useState({
     title: "",
-    image: "",
+    image: "", // existing poster URL (read-only — used for the current preview)
     productionHouseId: "",
   });
+  // Optional NEW poster picked in the edit modal. If null, backend keeps current.
+  const [editPosterFile, setEditPosterFile] = useState<File | null>(null);
+  const [editPosterPreview, setEditPosterPreview] = useState<string | null>(null);
+  const [editPosterError, setEditPosterError] = useState<string | null>(null);
+  const [isEditDraggingPoster, setIsEditDraggingPoster] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const editPosterInputRef = useRef<HTMLInputElement | null>(null);
   const data = movies ?? MOCK;
   const [inTrial, setInTrial] = useState(false);
   const [trialChecked, setTrialChecked] = useState(false);
@@ -92,6 +102,73 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Revoke the temporary object URL when a NEW poster file is swapped/cleared.
+  // We only revoke previews that came from a File (object URLs) — leave
+  // server-hosted URLs (`editData.image`) alone.
+  useEffect(() => {
+    if (!editPosterFile) return;
+    const url = editPosterPreview;
+    return () => {
+      if (url && url.startsWith("blob:")) URL.revokeObjectURL(url);
+    };
+  }, [editPosterFile, editPosterPreview]);
+
+  const resetEditPosterState = () => {
+    setEditPosterFile(null);
+    setEditPosterPreview(null);
+    setEditPosterError(null);
+    setIsEditDraggingPoster(false);
+    if (editPosterInputRef.current) editPosterInputRef.current.value = "";
+  };
+
+  const closeEditModal = () => {
+    if (savingEdit) return;
+    resetEditPosterState();
+    setEditModalOpen(false);
+  };
+
+  const acceptEditPosterFile = (file: File | null | undefined) => {
+    setEditPosterError(null);
+    if (!file) return;
+    if (!ACCEPTED_POSTER_TYPES.includes(file.type)) {
+      setEditPosterError("Please choose a PNG or JPG image.");
+      return;
+    }
+    if (file.size > MAX_POSTER_BYTES) {
+      setEditPosterError("File must be 10MB or smaller.");
+      return;
+    }
+    setEditPosterFile(file);
+    setEditPosterPreview(URL.createObjectURL(file));
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editData.title.trim() || savingEdit) return;
+    const id = Array.from(selectedMovies)[0];
+    if (!id) return;
+    try {
+      setSavingEdit(true);
+      const fd = new FormData();
+      fd.append("id", id);
+      fd.append("title", editData.title.trim());
+      if (editPosterFile) {
+        fd.append("poster_url", editPosterFile, editPosterFile.name);
+      }
+      if (editData.productionHouseId) {
+        fd.append("production_house_id", editData.productionHouseId);
+      }
+      await editMovieProject(fd);
+      resetEditPosterState();
+      setEditModalOpen(false);
+      setSelectedMovies(new Set());
+      router.refresh();
+    } catch (error) {
+      console.error("Failed to edit:", error);
+      setEditPosterError("Could not save changes. Please try again.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const handleSelect = (id: string) => {
     const newSelected = new Set(selectedMovies);
@@ -330,6 +407,10 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                       image: movie.display_picture || "",
                       productionHouseId: movie.production_house || "",
                     });
+                    // Seed preview with existing poster (no File yet).
+                    setEditPosterFile(null);
+                    setEditPosterPreview(movie.display_picture || null);
+                    setEditPosterError(null);
                     setEditModalOpen(true);
                   }
                 }}
@@ -420,6 +501,9 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                             image: m.display_picture || "",
                             productionHouseId: m.production_house || "",
                           });
+                          setEditPosterFile(null);
+                          setEditPosterPreview(m.display_picture || null);
+                          setEditPosterError(null);
                           setSelectedMovies(new Set([m.id]));
                           setEditModalOpen(true);
                         }}
@@ -579,75 +663,144 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
         </div>
       )}
 
-      {/* Edit Modal */}
+      {/* Edit Modal — same shape as the Create modal: clapperboard title, X close,
+          PROJECT NAME field, MOVIE POSTER drag-drop area (showing current poster
+          when not replaced), Cancel + Save Changes. Submits via FormData. */}
       {editModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/40"
-            onClick={() => setEditModalOpen(false)}
+            onClick={closeEditModal}
           />
 
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-            <h2 className="text-lg font-semibold flex items-center gap-3">
-              <span className="inline-block w-1 h-6 bg-blue-500 rounded" />
-              Edit Project
-            </h2>
+          <div className="relative bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
+            <button
+              type="button"
+              onClick={closeEditModal}
+              aria-label="Close"
+              className="absolute top-5 right-5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+            >
+              <XIcon className="w-5 h-5" />
+            </button>
 
-            <div className="mt-4 space-y-4">
-              <div>
-                <label className="block text-sm text-gray-700">
-                  Project name
-                </label>
-                <input
-                  value={editData.title}
-                  onChange={(e) =>
-                    setEditData({ ...editData, title: e.target.value })
-                  }
-                  placeholder="Project name"
-                  className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-300 placeholder:text-gray-300 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm text-gray-700">Image URL</label>
-                <input
-                  value={editData.image}
-                  onChange={(e) =>
-                    setEditData({ ...editData, image: e.target.value })
-                  }
-                  placeholder="Image URL"
-                  className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-300 placeholder:text-gray-300 outline-none"
-                />
-              </div>
+            <div className="flex items-center gap-2.5 mb-7">
+              <Clapperboard className="w-5 h-5 text-gray-900" />
+              <h2 className="text-[28px] font-semibold text-gray-900 tracking-tight">Edit project</h2>
             </div>
 
-            <div className="mt-6 flex gap-3">
+            {/* Project Name */}
+            <div className="mb-6">
+              <label
+                htmlFor="edit-project-name"
+                className="block text-[13px] font-bold text-gray-700 uppercase tracking-[0.08em] mb-2"
+              >
+                Project Name
+              </label>
+              <input
+                id="edit-project-name"
+                value={editData.title}
+                onChange={(e) =>
+                  setEditData({ ...editData, title: e.target.value })
+                }
+                placeholder="e.g., Feature Film Name, Production No. 1"
+                className="w-full border-b border-gray-200 pb-2 outline-none text-sm text-gray-900 placeholder:text-gray-300 focus:border-blue-500 transition-colors"
+              />
+            </div>
+
+            {/* Movie Poster */}
+            <div className="mb-7">
+              <span className="block text-[13px] font-bold text-gray-700 uppercase tracking-[0.08em] mb-2">
+                Movie Poster
+              </span>
+              <label
+                htmlFor="edit-poster-input"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsEditDraggingPoster(true);
+                }}
+                onDragLeave={() => setIsEditDraggingPoster(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsEditDraggingPoster(false);
+                  acceptEditPosterFile(e.dataTransfer.files?.[0]);
+                }}
+                className={`block border-2 border-dashed rounded-xl py-10 px-4 cursor-pointer transition-colors ${
+                  isEditDraggingPoster
+                    ? "border-blue-400 bg-blue-50"
+                    : "border-gray-200 bg-gray-50/60 hover:border-blue-300"
+                }`}
+              >
+                {editPosterPreview ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <img
+                      src={editPosterPreview}
+                      alt="Poster preview"
+                      className="max-h-32 rounded-md object-contain"
+                    />
+                    <p className="text-xs text-gray-500 truncate max-w-full">
+                      {editPosterFile?.name ?? "Current poster"}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setEditPosterFile(null);
+                        setEditPosterPreview(editData.image || null);
+                        if (editPosterInputRef.current)
+                          editPosterInputRef.current.value = "";
+                      }}
+                      className="text-xs text-blue-600 hover:underline"
+                    >
+                      {editPosterFile ? "Remove" : "Replace"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center text-center">
+                    <div className="mb-2 text-gray-400">
+                      <ImagePlus className="w-8 h-8" strokeWidth={1.5} />
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      <span className="font-semibold text-gray-900">
+                        Click to upload
+                      </span>{" "}
+                      or drag and drop
+                    </p>
+                    <p className="text-xs text-gray-400 mt-1">
+                      PNG, JPG up to 10MB
+                    </p>
+                  </div>
+                )}
+              </label>
+              <input
+                id="edit-poster-input"
+                ref={editPosterInputRef}
+                type="file"
+                accept="image/png,image/jpeg"
+                className="hidden"
+                onChange={(e) => acceptEditPosterFile(e.target.files?.[0])}
+              />
+              {editPosterError && (
+                <p className="text-xs text-red-500 mt-2">{editPosterError}</p>
+              )}
+            </div>
+
+            {/* Footer actions — Cancel : Save = 4 : 6 (matches the reference). */}
+            <div className="flex gap-3">
               <button
-                onClick={() => setEditModalOpen(false)}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer"
+                type="button"
+                onClick={closeEditModal}
+                disabled={savingEdit}
+                className="basis-2/5 border border-gray-200 text-gray-900 text-sm font-semibold py-3 rounded-xl hover:bg-gray-50 transition cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
-                onClick={async () => {
-                  try {
-                    const id = Array.from(selectedMovies)[0];
-                    await editMovieProject({
-                      id,
-                      title: editData.title,
-                      poster_url: editData.image,
-                      productionHouseId: editData.productionHouseId,
-                    });
-                    setEditModalOpen(false);
-                    setSelectedMovies(new Set());
-                    router.refresh();
-                  } catch (error) {
-                    console.error("Failed to edit:", error);
-                  }
-                }}
-                className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 cursor-pointer"
+                type="button"
+                onClick={handleSaveEdit}
+                disabled={!editData.title.trim() || savingEdit}
+                className="basis-3/5 bg-blue-600 text-white text-sm font-semibold py-3 rounded-xl hover:bg-blue-700 transition cursor-pointer disabled:bg-blue-300 disabled:cursor-not-allowed"
               >
-                Save Changes
+                {savingEdit ? "Saving..." : "Save Changes"}
               </button>
             </div>
           </div>

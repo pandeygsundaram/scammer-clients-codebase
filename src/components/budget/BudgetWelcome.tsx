@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { Plus, PlayCircle, ClipboardList, BarChart3, TrendingUp, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useBudgetStore } from "@/store/useBudgetStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 
 export default function BudgetWelcome() {
@@ -15,12 +16,12 @@ export default function BudgetWelcome() {
   const [checked, setChecked] = useState(false);
   const router = useRouter();
   const { lists, loading, fetchLists, addList, setActiveList, setView } = useBudgetStore();
-  const { selectedMovie } = useAuditionStore();
+  const movieId = useSelectedMovieId();
 
   useEffect(() => {
-    if (!selectedMovie?.id) { setChecked(true); return; }
-    fetchLists(selectedMovie.id).then(() => setChecked(true));
-  }, [selectedMovie?.id]);
+    if (!movieId) { setChecked(true); return; }
+    fetchLists(movieId).then(() => setChecked(true));
+  }, [movieId]);
 
   useEffect(() => {
     if (checked && lists.length > 0) {
@@ -41,11 +42,11 @@ export default function BudgetWelcome() {
 
   async function handleCreate() {
     if (!listName.trim()) return;
-    if (!selectedMovie?.id) {
+    if (!movieId) {
       alert("Please select a project from the Movies page first.");
       return;
     }
-    const id = await addList(listName.trim(), selectedMovie.id);
+    const id = await addList(listName.trim(), movieId);
     setActiveList(id);
     setView("line-items");
     setListName("");
@@ -58,24 +59,45 @@ export default function BudgetWelcome() {
       <WelcomeScreen
         mainIcon={<img src="/icons/budget-circle.svg" alt="budget" className="w-8 h-8" />}
         badgeText="Budget"
-        title="Budgeting your crew members"
-        description="Plan and allocate your film expenses efficiently across every department."
+        title="Plan Your Production Budget"
+        description="Manage expenses, plan and allocate budget across all departments with better control."
         illustrationSrc="/budget-welcome-illustration.svg"
         heroClassName="flex flex-col lg:flex-row flex-wrap items-center justify-start gap-16"
         featuresAlign="left"
-        primaryButton={{ label: "Create Budget", onClick: () => setOpen(true) }}
+        primaryButton={{
+          label: "Create Budget",
+          onClick: () => setOpen(true),
+          icon: <Plus className="w-4 h-4" />,
+        }}
+        secondaryButton={{
+          label: "Tutorial",
+          onClick: () => {},
+          icon: <PlayCircle className="w-4 h-4" />,
+        }}
         features={[
           {
             id: "b-create",
             title: "Create List",
-            desc: "Select and customise your cast and crew list.",
-            icon: <img src="/icons/create-list.svg" alt="create list" className="w-6 h-6" />,
+            desc: "Build detailed multiple budgets day-wise for cast, crew, rental and other expenses.",
+            icon: <ClipboardList className="w-6 h-6" />,
           },
           {
-            id: "b-collab",
-            title: "Collaborate List",
-            desc: "Collaborate effortlessly. Share list via links or secured PDFs.",
-            icon: <img src="/icons/collaborate.svg" alt="collaborate" className="w-6 h-6" />,
+            id: "b-compare",
+            title: "Compare Budget Plans",
+            desc: "Compare multiple budget scenarios and build the most efficient budget for your film.",
+            icon: <BarChart3 className="w-6 h-6" />,
+          },
+          {
+            id: "b-track",
+            title: "Track Expenses",
+            desc: "Monitor spending and keep production costs under control, based on per-day expenses.",
+            icon: <TrendingUp className="w-6 h-6" />,
+          },
+          {
+            id: "b-reports",
+            title: "Production Reports",
+            desc: "Generate organized reports for planning budget and approvals.",
+            icon: <FileText className="w-6 h-6" />,
           },
         ]}
       />

@@ -1,9 +1,17 @@
 "use client";
 
-import { Bell, HelpCircle, LogOut, MessageCircle } from "lucide-react";
+import {
+  Bell,
+  HelpCircle,
+  LogOut,
+  MessageCircle,
+  MessageSquare,
+  ShoppingCart,
+} from "lucide-react";
 import { FaUserCircle } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
+import { useIsInProject } from "@/hooks/useIsInProject";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 
@@ -14,7 +22,13 @@ interface Props {
 
 /**
  * Standardized right-side controls for the producer topnav.
- * Order: FAQ → Messages → Notifications → divider → Profile → Logout.
+ *
+ * Outside a project: FAQ → Messages → Notifications → divider → Profile → Logout.
+ * Inside a project:  FAQ → Messages → Cart → Notifications → Comment → Share
+ *                      → divider → Profile → Logout.
+ *
+ * Project-only controls (Cart, Comment, Share) are UI-only placeholders for
+ * now — no click behavior wired until the underlying features exist.
  *
  * Profile click navigates to /settings (no dropdown).
  * Logout signs out, clears cast/crew store, redirects to /auth/login.
@@ -23,6 +37,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
   const { name: displayName, role, image, isLoading } = useResolvedUser(fallbackName);
   const router = useRouter();
   const { setProfile } = useCastCrewStore();
+  const inProject = useIsInProject();
   const displayRole = role || "User";
 
   const onLogout = async () => {
@@ -40,28 +55,58 @@ export function TopbarRightControls({ fallbackName }: Props) {
       {/* FAQ */}
       <button
         onClick={() => router.push("/faq")}
-        className="p-2 rounded-full hover:bg-gray-100 transition"
+        className="p-2 rounded-lg hover:bg-gray-100 transition"
         aria-label="Help / FAQ"
       >
         <HelpCircle className="w-5 h-5 text-gray-600" />
       </button>
 
-      {/* Messages */}
-      <button
-        className="p-2 rounded-full hover:bg-gray-100 transition"
-        aria-label="Messages"
-      >
-        <MessageCircle className="w-5 h-5 text-gray-600" />
-      </button>
+      {/* Comment — project only (UI placeholder, no click yet) */}
+      {inProject && (
+        <button
+          className="p-2 rounded-lg hover:bg-gray-100 transition"
+          aria-label="Comments"
+        >
+          <MessageSquare className="w-5 h-5 text-gray-600" />
+        </button>
+      )}
+
+      {/* Cart — project only (UI placeholder, no click yet) */}
+      {inProject && (
+        <button
+          className="p-2 rounded-lg hover:bg-gray-100 transition"
+          aria-label="Cart"
+        >
+          <ShoppingCart className="w-5 h-5 text-gray-600" />
+        </button>
+      )}
 
       {/* Notifications */}
       <button
-        className="relative p-2 rounded-full hover:bg-gray-100 transition"
+        className="relative p-2 rounded-lg hover:bg-gray-100 transition"
         aria-label="Notifications"
       >
         <Bell className="w-5 h-5 text-gray-600" />
         <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full border border-white" />
       </button>
+
+      {/* Messages */}
+      <button
+        className="p-2 rounded-lg hover:bg-gray-100 transition"
+        aria-label="Messages"
+      >
+        <MessageCircle className="w-5 h-5 text-gray-600" />
+      </button>
+
+      {/* Share — project only (UI placeholder, no click yet) */}
+      {inProject && (
+        <button
+          className="ml-1 px-5 py-1.5 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold transition cursor-pointer"
+          aria-label="Share"
+        >
+          Share
+        </button>
+      )}
 
       {/* Vertical divider */}
       <div className="h-6 w-px bg-gray-300 mx-1" />
@@ -69,7 +114,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
       {/* Profile pill — click goes to /settings (no dropdown) */}
       <button
         onClick={() => router.push("/settings")}
-        className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border border-gray-200 hover:bg-gray-50 transition cursor-pointer"
+        className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-2xl border border-gray-200 hover:bg-gray-50 transition cursor-pointer"
       >
         {image ? (
           <img
@@ -102,7 +147,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
       {/* Logout */}
       <button
         onClick={onLogout}
-        className="p-2 rounded-full hover:bg-red-50 transition group"
+        className="p-2 rounded-lg hover:bg-red-50 transition group"
         aria-label="Logout"
       >
         <LogOut className="w-5 h-5 text-gray-600 group-hover:text-red-600 transition-colors" />

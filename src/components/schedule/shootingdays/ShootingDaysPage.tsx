@@ -6,7 +6,7 @@ import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
 import ShootingDayDetailDialog from "./ShootingDayDetailDialog";
 import { useStripBoardStore, stripboardDayToPageData, type ShootingDayPageData } from "@/store/useStripBoardStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
 
@@ -27,8 +27,7 @@ const FILTER_TABS = [
 export default function ShootingDaysPage() {
   const router = useRouter();
   const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
-  const { selectedMovie } = useAuditionStore();
-  const movieId: string = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+  const movieId: string = useSelectedMovieId();
 
   const activeBoard = stripboardMasters.find((m) => m.id === activeStripboardId);
   // Derive shooting day cards directly from the active stripboard's days
