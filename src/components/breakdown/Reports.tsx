@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { getBreakdownsByScreenplayId, getScenePreview, getScreenplayMetadata, getBreakdownLocationInfo, getBreakdownSummary, getElementList, getElementListByScene } from '@/lib/breakdown/breakdown';
+import type { SceneNode } from './BreakdownTable/ScenePreviewModal';
 import { jsPDF } from 'jspdf';
 import { toPng } from 'html-to-image';
 
@@ -16,7 +17,7 @@ type SceneData = {
 
 type ScenePreview = {
   heading: string;
-  nodes: any[];
+  nodes: SceneNode[];
   characters: string[];
 };
 
@@ -60,8 +61,6 @@ type ElementListItem = {
 interface ReportsTableProps {
   screenplayId: string;
   movieId: string;
-  elements?: any[];
-  categories?: any[];
 }
 
 export default function ReportsTable({ screenplayId, movieId }: ReportsTableProps) {
@@ -633,41 +632,31 @@ export default function ReportsTable({ screenplayId, movieId }: ReportsTableProp
 
                   {/* Scene content nodes */}
                   <div className="space-y-4 mt-6">
-                    {scenePreview.nodes.map((node: any, idx: number) => (
+                    {scenePreview.nodes.map((node: SceneNode, idx: number) => (
                       <div key={idx} className="prose prose-sm max-w-none">
                         {node.type === 'scene' && (
                           <p className="font-semibold text-gray-900 uppercase">
-                            {Array.isArray(node.children)
-                              ? node.children.map((c: any) => c.text).join('\n')
-                              : node.sceneLabel || ''}
+                            {(node.children ?? []).map(c => c.text).join('\n') || node.id || ''}
                           </p>
                         )}
                         {node.type === 'action' && (
                           <p className="text-gray-700">
-                            {Array.isArray(node.children)
-                              ? node.children.map((c: any) => c.text).join(' ')
-                              : ''}
+                            {(node.children ?? []).map(c => c.text).join(' ')}
                           </p>
                         )}
                         {node.type === 'character' && (
                           <p className="font-semibold text-blue-600 uppercase">
-                            {Array.isArray(node.children)
-                              ? node.children.map((c: any) => c.text).join(' ')
-                              : ''}
+                            {(node.children ?? []).map(c => c.text).join(' ')}
                           </p>
                         )}
                         {node.type === 'dialogue' && (
                           <p className="text-gray-700 italic">
-                            {Array.isArray(node.children)
-                              ? node.children.map((c: any) => c.text).join(' ')
-                              : ''}
+                            {(node.children ?? []).map(c => c.text).join(' ')}
                           </p>
                         )}
                         {node.type === 'parenthetical' && (
                           <p className="text-gray-600 italic">
-                            ({Array.isArray(node.children)
-                              ? node.children.map((c: any) => c.text).join(' ')
-                              : ''})
+                            ({(node.children ?? []).map(c => c.text).join(' ')})
                           </p>
                         )}
                       </div>
