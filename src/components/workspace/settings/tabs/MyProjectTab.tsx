@@ -1,0 +1,1093 @@
+'use client';
+// components/workspace/settings/tabs/MyProjectTab.tsx
+// Displays active productions/projects for all account types (market, rental, producer)
+// Integrated with filmography API
+
+import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { Search, Filter, Plus, ExternalLink, Loader2, AlertTriangle, X, Upload, Check, Edit2, Trash2 } from 'lucide-react';
+import {
+  useFilmography,
+  useCreateFilmography,
+  useUpdateFilmography,
+  useDeleteFilmography,
+} from '@/lib/api/hooks';
+import {
+  buildFilmographyFormData,
+  extractUniqueYears,
+  getStatusOptions,
+  getMonthOptions,
+  formatStatus,
+  type FilmographyStatus,
+  type FilmographyDetail,
+} from '@/lib/api/services/filmographyService';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+interface FilterState {
+  status: FilmographyStatus | 'all';
+  year: number | 'all';
+}
+
+interface FormData {
+  project_title: string;
+  month: string;
+  year: string;
+  character_name: string;      // User's role in the project
+  production: string;
+  status: FilmographyStatus;
+  project_link: string;
+  awards: string;
+  stats: string;               // Service type (e.g., "Equipment Rental")
+  image: File | null;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function cn(...c: (string | boolean | undefined | null)[]) {
+  return c.filter(Boolean).join(' ');
+}
+
+// ─── Micro UI ─────────────────────────────────────────────────────────────────
+function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn('bg-white border border-zinc-200 shadow-sm rounded-xl', className)}>{children}</div>;
+}
+
+function CardHeader({ children }: { children: React.ReactNode }) {
+  return <div className="px-6 pt-6 pb-4">{children}</div>;
+}
+
+const inputCls = 'w-full h-10 px-3 text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent';
+const selectCls = 'w-full h-10 px-3 text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent';
+
+// ─── Filter Modal ─────────────────────────────────────────────────────────────
+function FilterModal({
+  isOpen,
+  onClose,
+  filters,
+  onApply,
+  availableYears,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  filters: FilterState;
+  onApply: (filters: FilterState) => void;
+  availableYears: number[];
+}) {
+  const [localFilters, setLocalFilters] = useState<FilterState>(filters);
+
+  if (!isOpen) return null;
+
+  const handleApply = () => {
+    onApply(localFilters);
+    onClose();
+  };
+
+  const handleReset = () => {
+    const resetFilters = { status: 'all' as const, year: 'all' as const };
+    setLocalFilters(resetFilters);
+    onApply(resetFilters);
+    onClose();
+  };
+
+  const statusOptions = getStatusOptions();
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
+
+      {/* Modal */}
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md">
+        <div className="p-6 space-y-6">
+          {/* Header */}
+          <div>
+            <h3 className="text-xl font-bold text-zinc-900">Filter Projects</h3>
+          </div>
+
+          {/* Status Filter */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-zinc-600">Status</label>
+            <select
+              value={localFilters.status}
+              onChange={(e) => setLocalFilters({ ...localFilters, status: e.target.value as FilmographyStatus | 'all' })}
+              className={selectCls}
+            >
+              <option value="all">All Statuses</option>
+              {statusOptions.map(opt => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Year Filter */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-zinc-600">Year</label>
+            <select
+              value={localFilters.year}
+              onChange={(e) => setLocalFilters({ ...localFilters, year: e.target.value === 'all' ? 'all' : parseInt(e.target.value) })}
+              className={selectCls}
+            >
+              <option value="all">All Years</option>
+              {availableYears.map(year => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center gap-3 pt-4">
+            <button
+              onClick={handleReset}
+              className="flex-1 h-10 px-4 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
+            >
+              Reset
+            </button>
+            <button
+              onClick={handleApply}
+              className="flex-1 h-10 px-4 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Delete Confirmation Modal ────────────────────────────────────────────────
+function DeleteConfirmModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  projectTitle,
+  isDeleting,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  projectTitle: string;
+  isDeleting: boolean;
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
+
+      {/* Modal */}
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md">
+        <div className="p-6 space-y-4">
+          {/* Icon */}
+          <div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mx-auto">
+            <AlertTriangle className="h-6 w-6 text-red-600" />
+          </div>
+
+          {/* Header */}
+          <div className="text-center">
+            <h3 className="text-lg font-bold text-zinc-900">Delete Project</h3>
+            <p className="text-sm text-zinc-500 mt-2">
+              Are you sure you want to delete <span className="font-semibold">"{projectTitle}"</span>? This action cannot be undone.
+            </p>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center gap-3 pt-2">
+            <button
+              onClick={onClose}
+              disabled={isDeleting}
+              className="flex-1 h-10 px-4 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={onConfirm}
+              disabled={isDeleting}
+              className="flex-1 h-10 px-4 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                'Delete'
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── New Project Modal ────────────────────────────────────────────────────────
+function NewProjectModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  editProject,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+  editProject?: FilmographyDetail | null;
+}) {
+  const { mutate: createProject, isPending: isCreating } = useCreateFilmography();
+  const { mutate: updateProject, isPending: isUpdating } = useUpdateFilmography();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  const isEditMode = !!editProject;
+  const isPending = isCreating || isUpdating;
+
+  const [formData, setFormData] = useState<FormData>({
+    project_title: '',
+    month: '',
+    year: '',
+    character_name: '',
+    production: '',
+    status: 'pre_production',
+    project_link: '',
+    awards: '',
+    stats: '',
+    image: null,
+  });
+
+  // Initialize form with edit data
+  React.useEffect(() => {
+    if (editProject) {
+      setFormData({
+        project_title: editProject.project_title || '',
+        month: editProject.month || '',
+        year: editProject.year ? String(editProject.year) : '',
+        character_name: editProject.character_name || '',
+        production: editProject.production || '',
+        status: editProject.status || 'pre_production',
+        project_link: editProject.project_link || '',
+        awards: editProject.awards || '',
+        stats: editProject.stats || '',
+        image: null,
+      });
+      setImagePreview(editProject.image || null);
+    } else {
+      // Reset for new project
+      setFormData({
+        project_title: '',
+        month: '',
+        year: '',
+        character_name: '',
+        production: '',
+        status: 'pre_production',
+        project_link: '',
+        awards: '',
+        stats: '',
+        image: null,
+      });
+      setImagePreview(null);
+    }
+  }, [editProject, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image must be less than 5MB');
+      return;
+    }
+
+    setFormData({ ...formData, image: file });
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Note: According to Swagger spec, all fields are nullable (x-nullable: true)
+    // However, we'll keep basic validation for better UX
+    // Only validate that at least project_title is provided
+    if (!formData.project_title.trim()) {
+      alert('Project title is required');
+      return;
+    }
+
+    const fd = buildFilmographyFormData({
+      category: null,
+      month: formData.month || null,
+      year: formData.year ? parseInt(formData.year) : null,
+      project_title: formData.project_title || null,
+      role_category: null,
+      character_name: formData.character_name || null,
+      production: formData.production || null,
+      project_link: formData.project_link || null,
+      stats: formData.stats || null,
+      status: formData.status,
+      awards: formData.awards || null,
+      image: formData.image,
+    });
+
+    if (isEditMode && editProject) {
+      // Update existing project
+      updateProject({ id: editProject.id, data: fd }, {
+        onSuccess: () => {
+          onSuccess();
+          onClose();
+        },
+        onError: (error) => {
+          alert(`Failed to update project: ${error.message}`);
+        },
+      });
+    } else {
+      // Create new project
+      createProject(fd, {
+        onSuccess: () => {
+          onSuccess();
+          onClose();
+        },
+        onError: (error) => {
+          alert(`Failed to create project: ${error.message}`);
+        },
+      });
+    }
+  };
+
+  const monthOptions = getMonthOptions();
+  const statusOptions = getStatusOptions();
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 px-4 overflow-y-auto">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
+
+      {/* Modal - Responsive width */}
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-3xl my-10">
+        <form onSubmit={handleSubmit}>
+          <div className="p-4 sm:p-6 md:p-8 space-y-4 md:space-y-6">
+            {/* Header */}
+            <div className="flex items-start justify-between">
+              <div>
+                <h2 className="text-2xl font-bold text-zinc-900">
+                  {isEditMode ? 'Edit Production' : 'Add New Production'}
+                </h2>
+                <p className="text-sm text-zinc-500 mt-1">
+                  {isEditMode ? 'Update the details for this film or project.' : 'Enter the details for the new film or project.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="text-zinc-400 hover:text-zinc-600 transition-colors"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            {/* Form Grid - Responsive */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+              {/* Project Title */}
+              <div className="col-span-1 md:col-span-1 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Project Title <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. The Matrix 5"
+                  value={formData.project_title}
+                  onChange={(e) => setFormData({ ...formData, project_title: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+
+              {/* Production Month & Year */}
+              <div className="col-span-1 md:col-span-1 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Production Month & Year
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <select
+                    value={formData.month}
+                    onChange={(e) => setFormData({ ...formData, month: e.target.value })}
+                    className={selectCls}
+                  >
+                    <option value="">Month</option>
+                    {monthOptions.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={formData.year}
+                    onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+                    className={selectCls}
+                  >
+                    <option value="">Year</option>
+                    {years.map(year => (
+                      <option key={year} value={year}>{year}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Role */}
+              <div className="col-span-1 md:col-span-1 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Role
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Director, Producer"
+                  value={formData.character_name}
+                  onChange={(e) => setFormData({ ...formData, character_name: e.target.value })}
+                  className={inputCls}
+                />
+                <p className="text-xs text-zinc-400">Your role in this project</p>
+              </div>
+
+              {/* Service Type */}
+              <div className="col-span-1 md:col-span-1 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Service Type
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Equipment Rental"
+                  value={formData.stats}
+                  onChange={(e) => setFormData({ ...formData, stats: e.target.value })}
+                  className={inputCls}
+                />
+                <p className="text-xs text-zinc-400">Type of service provided</p>
+              </div>
+
+              {/* Production House */}
+              <div className="col-span-1 md:col-span-2 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Production House
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Warner Bros."
+                  value={formData.production}
+                  onChange={(e) => setFormData({ ...formData, production: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+
+              {/* Status */}
+              <div className="col-span-1 md:col-span-1 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Status
+                </label>
+                <select
+                  value={formData.status}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value as FilmographyStatus })}
+                  className={selectCls}
+                >
+                  {statusOptions.map(opt => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Movie Link */}
+              <div className="col-span-1 md:col-span-1 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Movie Link
+                </label>
+                <input
+                  type="url"
+                  placeholder="e.g. https://imdb.com/..."
+                  value={formData.project_link}
+                  onChange={(e) => setFormData({ ...formData, project_link: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+
+              {/* Awards */}
+              <div className="col-span-1 md:col-span-2 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Awards
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. National Film Award"
+                  value={formData.awards}
+                  onChange={(e) => setFormData({ ...formData, awards: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+
+              {/* Movie Poster */}
+              <div className="col-span-1 md:col-span-2 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Movie Poster
+                </label>
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border-2 border-dashed border-zinc-200 rounded-lg p-6 md:p-8 text-center cursor-pointer hover:border-[#007FFF] hover:bg-zinc-50 transition-colors"
+                >
+                  {imagePreview ? (
+                    <div className="flex flex-col items-center gap-3">
+                      <img src={imagePreview} alt="Preview" className="h-24 md:h-32 w-auto rounded-lg object-cover" />
+                      <p className="text-sm text-zinc-600">Click to change poster</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-3">
+                      <Upload className="h-8 md:h-10 w-8 md:w-10 text-zinc-300" />
+                      <div>
+                        <p className="text-sm font-medium text-zinc-600">Click to upload poster</p>
+                        <p className="text-xs text-zinc-400 mt-1">SVG, PNG, JPG (Vertical)</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-100">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isPending}
+                className="h-10 px-6 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="h-10 px-6 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors disabled:opacity-50 flex items-center gap-2"
+              >
+                {isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {isEditMode ? 'Updating...' : 'Creating...'}
+                  </>
+                ) : (
+                  isEditMode ? 'Update Project' : 'Create Project'
+                )}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ─── MyProjectTab ─────────────────────────────────────────────────────────────
+export default function MyProjectTab() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [filters, setFilters] = useState<FilterState>({ status: 'all', year: 'all' });
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<FilmographyDetail | null>(null);
+  const [deletingProject, setDeletingProject] = useState<FilmographyDetail | null>(null);
+
+  const { mutate: deleteProject, isPending: isDeleting } = useDeleteFilmography();
+
+  // Debounce search query - wait 600ms after user stops typing
+  // Increased from 500ms to 600ms for better stability
+  useEffect(() => {
+    // Trim and validate search query before debouncing
+    const trimmedQuery = searchQuery.trim();
+    
+    const timer = setTimeout(() => {
+      // Only set debounced query if it's different and valid
+      // This prevents unnecessary API calls
+      if (trimmedQuery !== debouncedSearchQuery) {
+        setDebouncedSearchQuery(trimmedQuery);
+      }
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, debouncedSearchQuery]);
+
+  // Build API filters using debounced search with proper validation
+  // Note: The backend 'search' parameter searches across multiple fields:
+  // - project_title
+  // - production (production house)
+  // - character_name (role)
+  // - stats (service type)
+  // - year
+  const apiFilters = useMemo(() => {
+    const apiParams: {
+      search?: string;
+      status?: FilmographyStatus;
+      year?: number;
+    } = {};
+
+    // Only add search if it has at least 1 character after trimming
+    if (debouncedSearchQuery && debouncedSearchQuery.length > 0) {
+      apiParams.search = debouncedSearchQuery;
+    }
+
+    // Only add status if it's not 'all'
+    if (filters.status !== 'all') {
+      apiParams.status = filters.status;
+    }
+
+    // Only add year if it's not 'all'
+    if (filters.year !== 'all') {
+      apiParams.year = filters.year;
+    }
+
+    return apiParams;
+  }, [debouncedSearchQuery, filters]);
+
+  // Fetch filmography with filters
+  const { data, isLoading, error } = useFilmography(apiFilters);
+
+  // Extract unique years for filter dropdown
+  const availableYears = useMemo(() => {
+    if (!data?.results) return [];
+    return extractUniqueYears(data.results);
+  }, [data]);
+
+  const projects = data?.results || [];
+
+  // Handlers with useCallback for performance optimization
+  const handleEdit = useCallback((project: FilmographyDetail) => {
+    setEditingProject(project);
+    setIsNewProjectModalOpen(true);
+  }, []);
+
+  const handleDelete = useCallback((project: FilmographyDetail) => {
+    setDeletingProject(project);
+  }, []);
+
+  const confirmDelete = useCallback(() => {
+    if (!deletingProject) return;
+    
+    deleteProject(deletingProject.id, {
+      onSuccess: () => {
+        setDeletingProject(null);
+      },
+      onError: (error) => {
+        console.error('[confirmDelete] Error:', error);
+        alert(`Failed to delete project: ${error.message}`);
+      },
+    });
+  }, [deletingProject, deleteProject]);
+
+  const handleModalClose = useCallback(() => {
+    setIsNewProjectModalOpen(false);
+    setEditingProject(null);
+  }, []);
+
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      {/* Header Card */}
+      <Card>
+        <CardHeader>
+          {/* Mobile Layout - Stack vertically */}
+          <div className="flex flex-col gap-4 md:hidden">
+            <div className="space-y-1">
+              <h2 className="text-xl font-bold text-zinc-900">Active Productions</h2>
+              <p className="text-sm text-zinc-500">
+                Manage and track the films currently serviced by the agency.
+              </p>
+            </div>
+
+            {/* Search Bar - Full Width on Mobile */}
+            <div className="relative w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+              <input
+                type="text"
+                placeholder="Search projects..."
+                value={searchQuery}
+                onChange={handleSearchChange}
+                className="h-10 pl-9 pr-10 w-full text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent"
+              />
+              {searchQuery && searchQuery !== debouncedSearchQuery && (
+                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 animate-spin" />
+              )}
+            </div>
+
+            {/* Action Buttons - Stack on Mobile */}
+            <div className="flex flex-col gap-3">
+              {/* Filter Button */}
+              <button
+                onClick={() => setIsFilterModalOpen(true)}
+                className="h-10 px-4 flex items-center justify-center gap-2 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors shadow-sm"
+              >
+                <Filter className="h-4 w-4" />
+                Filter
+                {(filters.status !== 'all' || filters.year !== 'all') && (
+                  <span className="flex items-center justify-center w-5 h-5 bg-[#007FFF] text-white text-xs font-bold rounded-full">
+                    {(filters.status !== 'all' ? 1 : 0) + (filters.year !== 'all' ? 1 : 0)}
+                  </span>
+                )}
+              </button>
+
+              {/* New Project Button */}
+              <button
+                onClick={() => setIsNewProjectModalOpen(true)}
+                className="h-10 px-5 flex items-center justify-center gap-2 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors shadow-sm"
+              >
+                <Plus className="h-4 w-4" />
+                New Project
+              </button>
+            </div>
+          </div>
+
+          {/* Desktop Layout - Single row with title on left, controls on right */}
+          <div className="hidden md:flex items-start justify-between gap-6">
+            {/* Left: Title and Subtitle */}
+            <div className="space-y-1">
+              <h2 className="text-2xl font-bold text-zinc-900">Active Productions</h2>
+              <p className="text-sm text-zinc-500">
+                Manage and track the films currently serviced by the agency.
+              </p>
+            </div>
+
+            {/* Right: Search, Filter, and New Project */}
+            <div className="flex flex-row items-end gap-3 min-w-0 shrink-0">
+              {/* Search Bar */}
+              <div className="relative w-[280px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  type="text"
+                  placeholder="Search projects..."
+                  value={searchQuery}
+                  onChange={handleSearchChange}
+                  className="h-10 pl-9 pr-10 w-full text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent"
+                />
+                {searchQuery && searchQuery !== debouncedSearchQuery && (
+                  <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 animate-spin" />
+                )}
+              </div>
+
+              {/* Filter and New Project Buttons */}
+              <div className="flex items-center gap-3">
+                {/* Filter Button */}
+                <button
+                  onClick={() => setIsFilterModalOpen(true)}
+                  className="h-10 px-4 flex items-center justify-center gap-2 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors shadow-sm"
+                >
+                  <Filter className="h-4 w-4" />
+                  Filter
+                  {(filters.status !== 'all' || filters.year !== 'all') && (
+                    <span className="flex items-center justify-center w-5 h-5 bg-[#007FFF] text-white text-xs font-bold rounded-full">
+                      {(filters.status !== 'all' ? 1 : 0) + (filters.year !== 'all' ? 1 : 0)}
+                    </span>
+                  )}
+                </button>
+
+                {/* New Project Button */}
+                <button
+                  onClick={() => setIsNewProjectModalOpen(true)}
+                  className="h-10 px-5 flex items-center justify-center gap-2 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors shadow-sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  New Project
+                </button>
+              </div>
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Projects List */}
+      <div className="space-y-4">
+        {isLoading ? (
+          <Card>
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" />
+            </div>
+          </Card>
+        ) : error ? (
+          <Card>
+            <div className="flex flex-col items-center gap-4 py-16 text-center px-4">
+              <AlertTriangle className="h-8 w-8 text-red-400" />
+              <div className="space-y-2">
+                <p className="text-sm text-zinc-600 font-medium">Failed to load projects</p>
+                <p className="text-xs text-zinc-400 max-w-md">
+                  {(error as any)?.response?.data?.message || 
+                   (error as any)?.message || 
+                   'An error occurred while fetching projects. Please try again.'}
+                </p>
+              </div>
+              <button
+                onClick={() => window.location.reload()}
+                className="h-9 px-4 text-sm font-medium text-white bg-[#007FFF] rounded-lg hover:bg-[#0066CC] transition-colors"
+              >
+                Retry
+              </button>
+            </div>
+          </Card>
+        ) : projects.length === 0 ? (
+          <Card>
+            <div className="flex flex-col items-center gap-3 py-16 text-center px-4">
+              <AlertTriangle className="h-8 w-8 text-zinc-300" />
+              <p className="text-sm text-zinc-600 font-medium">
+                {debouncedSearchQuery || filters.status !== 'all' || filters.year !== 'all'
+                  ? 'No projects found matching your filters'
+                  : 'No active productions yet'}
+              </p>
+              <p className="text-xs text-zinc-400">
+                {debouncedSearchQuery || filters.status !== 'all' || filters.year !== 'all'
+                  ? 'Try adjusting your search or filters'
+                  : 'Click "New Project" to add your first production'}
+              </p>
+            </div>
+          </Card>
+        ) : (
+          projects.map((project) => (
+            <Card key={project.id}>
+              <div className="p-4 md:p-6">
+                {/* Mobile Layout (< md) */}
+                <div className="md:hidden space-y-4">
+                  {/* Top Row: Date Badge + Thumbnail */}
+                  <div className="flex items-start justify-between gap-4">
+                    {/* Date Badge */}
+                    <div className="flex flex-col items-center justify-center w-16 h-16 bg-zinc-50 border border-zinc-200 rounded-lg shrink-0">
+                      <span className="text-[9px] font-medium text-zinc-400 uppercase tracking-wider">
+                        {project.month || 'N/A'}
+                      </span>
+                      <span className="text-xl font-bold text-zinc-900 leading-none mt-1">
+                        {project.year || '—'}
+                      </span>
+                    </div>
+
+                    {/* Thumbnail */}
+                    {project.image ? (
+                      <div className="w-16 h-16 rounded-lg overflow-hidden border border-zinc-200 bg-zinc-100 shrink-0">
+                        <img
+                          src={project.image}
+                          alt={project.project_title || 'Project'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-16 h-16 rounded-lg border border-zinc-200 bg-zinc-50 flex items-center justify-center shrink-0">
+                        <svg className="h-6 w-6 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Project Details */}
+                  <div className="space-y-2">
+                    <h3 className="text-base font-bold text-zinc-900">
+                      {project.project_title || 'Untitled Project'}
+                    </h3>
+
+                    {project.production && (
+                      <p className="text-sm font-semibold text-zinc-700">
+                        {project.production}
+                      </p>
+                    )}
+
+                    {project.status && (
+                      <p className="text-xs text-zinc-400 uppercase tracking-wider">
+                        {formatStatus(project.status)}
+                      </p>
+                    )}
+
+                    {/* Tags */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {/* Service Type & Role */}
+                      {(project.character_name || project.stats) && (
+                        <span className="text-xs text-zinc-600 bg-zinc-50 px-2 py-1 rounded border border-zinc-200">
+                          {[project.character_name, project.stats].filter(Boolean).join(' • ')}
+                        </span>
+                      )}
+
+                      {project.awards && (
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-zinc-100 border border-zinc-200 rounded text-xs font-medium text-zinc-700">
+                          <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                          {project.awards}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center gap-3 pt-2 border-t border-zinc-100">
+                    {project.project_link && (
+                      <a
+                        href={project.project_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 h-9 flex items-center justify-center gap-1.5 text-xs font-medium text-[#007FFF] border border-[#007FFF] rounded-lg hover:bg-[#007FFF] hover:text-white transition-colors"
+                      >
+                        Watch
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    <button
+                      onClick={() => handleEdit(project)}
+                      className="flex-1 h-9 flex items-center justify-center gap-1.5 text-xs font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
+                      title="Edit project"
+                    >
+                      <Edit2 className="h-3 w-3" />
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(project)}
+                      className="flex-1 h-9 flex items-center justify-center gap-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+                      title="Delete project"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Delete
+                    </button>
+                  </div>
+                </div>
+
+                {/* Desktop Layout (>= md) - New Design */}
+                <div className="hidden md:flex items-center gap-6 py-2">
+                  {/* Left: Date Badge */}
+                  <div className="flex flex-col items-center justify-center w-[72px] h-[72px] bg-zinc-50 border border-zinc-200 rounded-xl shrink-0">
+                    <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider">
+                      {project.month || 'N/A'}
+                    </span>
+                    <span className="text-2xl font-bold text-zinc-900 leading-none mt-0.5">
+                      {project.year || '—'}
+                    </span>
+                  </div>
+
+                  {/* Middle: Project Details */}
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    {/* Project Title */}
+                    <h3 className="text-lg font-bold text-zinc-900">
+                      {project.project_title || 'Untitled Project'}
+                    </h3>
+
+                    {/* Service Info & Award */}
+                    <div className="flex items-center gap-3 flex-wrap">
+                      {/* Service Type & Stats */}
+                      {(project.character_name || project.stats) && (
+                        <span className="text-sm text-zinc-600">
+                          {[project.character_name, project.stats].filter(Boolean).join(' • ')}
+                        </span>
+                      )}
+
+                      {/* Award Badge */}
+                      {project.awards && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-zinc-100 border border-zinc-200 rounded-md text-xs font-medium text-zinc-700">
+                          <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                          {project.awards}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right: Production Info & Thumbnail */}
+                  <div className="flex items-center gap-4 shrink-0">
+                    {/* Production Company & Status */}
+                    <div className="text-right space-y-1">
+                      {project.production && (
+                        <p className="text-base font-bold text-zinc-900">
+                          {project.production}
+                        </p>
+                      )}
+                      {project.status && (
+                        <p className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                          {formatStatus(project.status)}
+                        </p>
+                      )}
+                      {/* Watch Link */}
+                      {project.project_link && (
+                        <a
+                          href={project.project_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#007FFF] hover:text-[#0066CC] transition-colors"
+                        >
+                          Watch
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+
+                    {/* Thumbnail */}
+                    {project.image ? (
+                      <div className="w-[88px] h-[88px] rounded-xl overflow-hidden border border-zinc-200 bg-zinc-100 shrink-0 shadow-sm">
+                        <img
+                          src={project.image}
+                          alt={project.project_title || 'Project'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-[88px] h-[88px] rounded-xl border border-zinc-200 bg-zinc-50 flex items-center justify-center shrink-0">
+                        <svg className="h-10 w-10 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
+
+                    {/* Edit & Delete Icons */}
+                    <div className="flex flex-col gap-2">
+                      <button
+                        onClick={() => handleEdit(project)}
+                        className="p-1.5 text-zinc-600 hover:text-[#007FFF] hover:bg-zinc-50 rounded transition-colors"
+                        title="Edit project"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(project)}
+                        className="p-1.5 text-zinc-600 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                        title="Delete project"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ))
+        )}
+      </div>
+
+      {/* Modals */}
+      <FilterModal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        filters={filters}
+        onApply={setFilters}
+        availableYears={availableYears}
+      />
+
+      <NewProjectModal
+        isOpen={isNewProjectModalOpen}
+        onClose={handleModalClose}
+        onSuccess={() => {
+          // Success handled by mutation hook (cache invalidation)
+        }}
+        editProject={editingProject}
+      />
+
+      <DeleteConfirmModal
+        isOpen={!!deletingProject}
+        onClose={() => setDeletingProject(null)}
+        onConfirm={confirmDelete}
+        projectTitle={deletingProject?.project_title || ''}
+        isDeleting={isDeleting}
+      />
+    </div>
+  );
+}
