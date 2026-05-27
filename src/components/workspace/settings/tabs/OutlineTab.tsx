@@ -1,37 +1,31 @@
 'use client';
-// components/workspace/settings/tabs/ProfileTab.tsx
-// Handles: Company Profile & Address, Contact Information,
-//          Business Billing Details (GST/PAN/Bank/Gateways), Agency sidebar card
-// API: getUserAccount, patchUserAccount, getStatisticsList,
-//      getPaymentGateways, createPaymentGateway, updatePaymentGateway, deletePaymentGateway
-//      — all from accountService
+// components/workspace/settings/tabs/OutlineTab.tsx
+// Handles: Outline fields (work_with_us, execution_process/fleet_inventory)
+// API: Uses TanStack Query hooks for caching
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import {
-  Loader2, Mail, Phone, Plus, ExternalLink,
-  AlertTriangle, CheckCircle2, Edit2, FileBadge,
-  FileText, CreditCard, Trash2
-} from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Loader2, AlertTriangle, Plus, Trash2 } from 'lucide-react';
 
 import {
-  getUserAccount,
-  patchUserAccount,
-  getStatisticsList,
-  getPaymentGateways,
-  createPaymentGateway,
-  updatePaymentGateway,
-  deletePaymentGateway,
   buildUserAccountFormData,
-  type UserAccountData,
-  type BillingDetails,
+  type OutlineReason,
+  type OutlinePhase,
   type StatisticItem,
-  type StatisticOption,
-  type PaymentGateway,
 } from '@/lib/api/services/accountService';
+
+import { useUserAccount, useUpdateUserAccount, useStatisticsList } from '@/lib/api/hooks';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+type AccountType = 'market' | 'rental' | 'producer';
+
+interface OutlineTabProps {
+  registerSave?: (fn: () => Promise<void>) => void;
+  accountType?: AccountType;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function cn(...c: (string | boolean | undefined | null)[]) { return c.filter(Boolean).join(' '); }
-function n(v: string | null | undefined): string { return v ?? ''; }
+
 function parseOutlineField(field: unknown): unknown[] {
   if (!field) return [];
   if (Array.isArray(field)) return field;
@@ -45,619 +39,568 @@ function parseOutlineField(field: unknown): unknown[] {
   return [];
 }
 
-const inputCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:bg-white';
-const selectCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-[#007FFF]';
-const textareaCls = 'w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:bg-white resize-none';
-
-const DEFAULT_BILLING: BillingDetails = {
-  billing_name: '', registered_company: '',
-  gst_number: '', is_gst_verified: false,
-  pan_number: '', is_pan_verified: false,
-  tan_number: '', is_tan_verified: false,
-  tds_type: '', business_type: '',
-  bank_name: '', account_number: '', ifsc_code: '',
-  account_type: '', bank_branch: '',
-  address: '', pincode: '', city: '', state: '',
-  upi_id: '', qr_code: null,
-  is_registered: false, is_digital_invoice: false,
-};
+const inputCls = 'w-full h-10 px-3 text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent';
+const textareaCls = 'w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent resize-none';
 
 // ─── Micro UI ─────────────────────────────────────────────────────────────────
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return <div className={cn('bg-white border border-zinc-200 shadow-sm rounded-xl', className)}>{children}</div>;
 }
+
 function CardHeader({ children }: { children: React.ReactNode }) {
   return <div className="px-6 pt-6 pb-4">{children}</div>;
 }
+
 function CardContent({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return <div className={cn('px-6 pb-6', className)}>{children}</div>;
 }
-function Sep() { return <div className="w-full h-px bg-zinc-100 my-1" />; }
-function Field({ label, required, children, className = '' }: { label: string; required?: boolean; children: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn('space-y-1.5', className)}>
-      <label className="block text-sm font-medium text-zinc-700">{label}{required && <span className="text-red-500"> *</span>}</label>
-      {children}
-    </div>
-  );
-}
-function VerifiedBadge({ verified }: { verified: boolean }) {
-  if (!verified) return null;
-  return <span className="flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full ring-1 ring-emerald-100"><CheckCircle2 className="h-3 w-3" /> VERIFIED</span>;
-}
-function PendingBadge() {
-  return <span className="flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full ring-1 ring-amber-100"><AlertTriangle className="h-3 w-3" /> Verification Pending</span>;
-}
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button onClick={() => onChange(!checked)} className={cn('relative w-10 h-5 rounded-full transition-colors shrink-0', checked ? 'bg-[#007FFF]' : 'bg-zinc-200')}>
-      <div className={cn('absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform', checked ? 'translate-x-5' : 'translate-x-0.5')} />
-    </button>
-  );
-}
-function BadgeToggle({ title, desc, checked, onToggle }: { title: string; desc: string; checked: boolean; onToggle: (v: boolean) => void }) {
-  return (
-    <div className="flex items-start justify-between p-4 rounded-xl border border-zinc-200 bg-zinc-50/50 hover:bg-zinc-50 transition-colors">
-      <div className="space-y-3">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-zinc-900">{title}</p>
-          <p className="text-xs text-zinc-500">{desc}</p>
-        </div>
-        <span className="inline-block bg-white text-zinc-600 border border-zinc-200 rounded px-2.5 py-1 text-xs font-bold tracking-wider uppercase shadow-sm">{title}</span>
-      </div>
-      <Toggle checked={checked} onChange={onToggle} />
-    </div>
-  );
-}
-function CompletionRow({ label, done, pending }: { label: string; done: boolean; pending?: boolean }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <div className="flex items-center gap-3">
-        {done ? <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : (
-          <div className={cn('h-5 w-5 rounded-full border-2 flex items-center justify-center', pending ? 'border-orange-200' : 'border-zinc-200')}>
-            {pending && <div className="h-2 w-2 rounded-full bg-orange-300" />}
-          </div>
-        )}
-        <span className={done ? 'text-zinc-700' : 'text-zinc-600'}>{label}</span>
-      </div>
-      <span className={cn('font-medium text-xs', done ? 'text-emerald-600' : 'text-orange-500')}>{done ? 'Complete' : 'Pending'}</span>
-    </div>
-  );
-}
 
-// ─── ProfileTab ───────────────────────────────────────────────────────────────
-export default function ProfileTab({ onSaved, registerSave }: {
-  onSaved?: () => void;
-  registerSave?: (fn: () => Promise<void>) => void;
-}) {
-  const [isLoading, setIsLoading]     = useState(true);
-  const [isSaving, setIsSaving]       = useState(false);
-  const [loadError, setLoadError]     = useState<string | null>(null);
-  const fileInputRef                  = useRef<HTMLInputElement>(null);
-  const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
+// ─── OutlineTab ───────────────────────────────────────────────────────────────
+export default function OutlineTab({ registerSave, accountType = 'market' }: OutlineTabProps) {
+  // Use TanStack Query hooks for data fetching
+  const { data: userData, isLoading: isLoadingUser, error: userError } = useUserAccount();
+  const { data: statisticOptions = [], isLoading: isLoadingStats } = useStatisticsList();
+  const { mutate: updateAccount, isPending: isSaving } = useUpdateUserAccount();
 
-  const [formData, setFormData] = useState({
-    registered_name: '', brand_name: '', established_year: '',
-    about_company: '', image: null as string | null,
-    location: '', city: '', address: '', pincode: '', state: '',
-    screen_name: '', whatsapp_number: '', about_user: '',
-    availability: '', willing_relocate: '', willing_travel: '',
-    contact_person: '', contact_person_designation: '',
-    contact_person_email: '', contact_person_phone: '',
-    website: '', linkedin_page: '', instagram: '', facebook_page: '',
-    twitter: '', youtube_channel: '', behance_dribbble: '',
-    agency_showreel: '', other_link: '',
+  // Local state for form editing
+  const [reasons, setReasons] = useState<OutlineReason[]>([]);
+  const [phases, setPhases] = useState<OutlinePhase[]>([]);
+
+  const [statistics, setStatistics] = useState<StatisticItem[]>([]);
+
+  const [socialMedia, setSocialMedia] = useState({
+    website: '',
+    linkedin_page: '',
+    instagram: '',
+    facebook_page: '',
+    twitter: '',
+    youtube_channel: '',
+    behance_dribbble: '',
+    agency_showreel: '',
+    other_link: '',
   });
 
-  const [userInfo, setUserInfo]             = useState({ email: '', mobile: '', full_name: '', designation: '' });
-  const [completionPct, setCompletionPct]   = useState(0);
-  const [sameAsRegistered, setSameAsRegistered] = useState(false);
-  const [billing, setBilling]               = useState<BillingDetails>(DEFAULT_BILLING);
-  const [statistics, setStatistics]         = useState<StatisticItem[]>([]);
-  const [statisticOptions, setStatisticOptions] = useState<StatisticOption[]>([]);
-
-  // Gateways
-  const [gateways, setGateways]     = useState<PaymentGateway[]>([]);
-  const [gwLoading, setGwLoading]   = useState(false);
-  const [gwPage, setGwPage]         = useState(1);
-  const [gwTotal, setGwTotal]       = useState(0);
-  const GW_PAGE_SIZE = 10;
-
-  // Outline state (kept local, saved via patchUserAccount)
-  const [reasons, setReasons] = useState([
-    { title: 'Prime Locations', subtitle: 'LOCATION', description: 'Exclusive access to high-traffic spots.' },
-    { title: '24h Turnaround', subtitle: 'SPEED', description: 'Fastest execution in the market.' },
-    { title: 'ROI Transparency', subtitle: 'VALUE', description: 'Detailed reporting on impressions.' },
-  ]);
-  const [phases, setPhases] = useState([
-    { name: 'Planning', description: 'Route & Vehicle Selection' },
-    { name: 'Production', description: 'High-quality Vinyl Printing' },
-    { name: 'Installation', description: 'Professional Mounting' },
-    { name: 'Reporting', description: 'GPS & Photographic Proof' },
-  ]);
-
-  // ── Load ──────────────────────────────────────────────────────────────────
-  const load = useCallback(async () => {
-    setIsLoading(true); setLoadError(null);
-    try {
-      const [data, statsOpts, gwData] = await Promise.all([
-        getUserAccount(),
-        getStatisticsList(),
-        getPaymentGateways(1),
-      ]);
-
-      setStatisticOptions(statsOpts);
-      setGateways(gwData.results);
-      setGwTotal(gwData.total_count);
-
-      setFormData({
-        registered_name: n(data.registered_name), brand_name: n(data.brand_name),
-        established_year: n(data.established_year), about_company: n(data.about_company),
-        image: data.image ?? null,
-        location: n(data.location), city: n(data.city), address: n(data.address),
-        pincode: n(data.pincode), state: n(data.state),
-        screen_name: n(data.screen_name), whatsapp_number: n(data.whatsapp_number),
-        about_user: n(data.about_user), availability: n(data.availability),
-        willing_relocate: n(data.willing_relocate), willing_travel: n(data.willing_travel),
-        contact_person: n(data.contact_person),
-        contact_person_designation: n(data.contact_person_designation),
-        contact_person_email: n(data.contact_person_email),
-        contact_person_phone: n(data.contact_person_phone),
-        website: n(data.website), linkedin_page: n(data.linkedin_page),
-        instagram: n(data.instagram), facebook_page: n(data.facebook_page),
-        twitter: n(data.twitter), youtube_channel: n(data.youtube_channel),
-        behance_dribbble: n(data.behance_dribbble), agency_showreel: n(data.agency_showreel),
-        other_link: n(data.other_link),
-      });
-
-      if (data.user) setUserInfo({ email: n(data.user.email), mobile: n(data.user.mobile), full_name: n(data.user.full_name), designation: n(data.user.designation) });
-      setCompletionPct(data.profile_completion_percentage ?? 0);
-
-      if (data.billing_details) {
-        const bd = data.billing_details;
-        setBilling({
-          billing_name: n(bd.billing_name), registered_company: n(bd.registered_company),
-          gst_number: n(bd.gst_number), is_gst_verified: bd.is_gst_verified ?? false,
-          pan_number: n(bd.pan_number), is_pan_verified: bd.is_pan_verified ?? false,
-          tan_number: n(bd.tan_number), is_tan_verified: bd.is_tan_verified ?? false,
-          tds_type: n(bd.tds_type), business_type: n(bd.business_type),
-          bank_name: n(bd.bank_name), account_number: n(bd.account_number),
-          ifsc_code: n(bd.ifsc_code), account_type: n(bd.account_type),
-          bank_branch: n(bd.bank_branch), address: n(bd.address),
-          pincode: n(bd.pincode), city: n(bd.city), state: n(bd.state),
-          upi_id: n(bd.upi_id), qr_code: bd.qr_code ?? null,
-          is_registered: bd.is_registered ?? false, is_digital_invoice: bd.is_digital_invoice ?? false,
-        });
-      }
-
-      if (data.company_statistics?.length) {
-        setStatistics(data.company_statistics.map((s: { id?: string; label?: string; value: string }) => {
-          const uuid = s.id ?? (s as { label?: string }).label ?? '';
-          const match = statsOpts.find(o => o.id === uuid);
-          return { id: uuid, name: match?.name ?? uuid, value: s.value };
-        }).filter((s: { id: string }) => s.id));
-      }
-
-      if (data.outline) {
-        const ww = parseOutlineField(data.outline.work_with_us);
-        if (ww.length) setReasons(ww as typeof reasons);
-        const ep = parseOutlineField(data.outline.execution_process);
-        if (ep.length) setPhases(ep as typeof phases);
-      }
-    } catch (err: unknown) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load profile');
-    } finally { setIsLoading(false); }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  // Sync server data to form state when data loads
   useEffect(() => {
-    if (sameAsRegistered) setFormData(prev => ({ ...prev, brand_name: prev.registered_name }));
-  }, [sameAsRegistered, formData.registered_name]);
+    if (!userData) return;
 
-  // ── Gateways ──────────────────────────────────────────────────────────────
-  const loadGateways = async (page: number) => {
-    setGwLoading(true);
-    try { const d = await getPaymentGateways(page); setGateways(d.results); setGwTotal(d.total_count); setGwPage(page); }
-    catch { /* silent */ } finally { setGwLoading(false); }
-  };
-  const handleAddGateway = async () => {
-    try { await createPaymentGateway('razorpay', ''); void loadGateways(gwPage); }
-    catch (e: unknown) { alert((e as Error).message); }
-  };
-  const handleUpdateGateway = async (gw: PaymentGateway) => {
-    if (!gw.id) return;
-    try { await updatePaymentGateway(gw.id, gw.name, gw.payment_link); } catch { /* silent */ }
-  };
-  const handleDeleteGateway = async (id: string) => {
-    try { await deletePaymentGateway(id); void loadGateways(gwPage); }
-    catch (e: unknown) { alert((e as Error).message); }
-  };
+    console.log('[OutlineTab] Syncing server data to form state');
+    console.log('[OutlineTab] userData.outline:', userData.outline);
+    console.log('[OutlineTab] userData.profile_out_line:', (userData as any).profile_out_line);
 
-  // ── Save ──────────────────────────────────────────────────────────────────
+    // Load outline data - API returns 'profile_out_line' not 'outline'
+    const outlineData = userData.outline || (userData as any).profile_out_line;
+    
+    if (outlineData) {
+      console.log('[OutlineTab] Found outline data:', outlineData);
+      
+      // Load "Why Work With Us" - same for all account types
+      const ww = parseOutlineField(outlineData.work_with_us);
+      if (ww.length) {
+        console.log('[OutlineTab] Loading work_with_us:', ww);
+        setReasons(ww as OutlineReason[]);
+      }
+      
+      // Load process/inventory based on account type
+      // Market: execution_process
+      // Rental/Producer: fleet_inventory
+      const processField = accountType === 'market' ? 'execution_process' : 'fleet_inventory';
+      const ep = parseOutlineField((outlineData as any)[processField]);
+      if (ep.length) {
+        console.log(`[OutlineTab] Loading ${processField}:`, ep);
+        setPhases(ep as OutlinePhase[]);
+      }
+    } else {
+      console.log('[OutlineTab] No outline data found');
+    }
+
+    // Load company statistics - handle nested label structure
+    if (userData.company_statistics?.length) {
+      console.log('[OutlineTab] Raw statistics from API:', userData.company_statistics);
+      
+      const validStats = userData.company_statistics
+        .map((s: any) => {
+          let labelId: string;
+          let labelName: string;
+          
+          if (typeof s.label === 'object' && s.label !== null) {
+            labelId = s.label.id;
+            labelName = s.label.name;
+          } else if (typeof s.label === 'string') {
+            labelId = s.label;
+            const match = statisticOptions.find(o => o.id === labelId);
+            labelName = match?.name ?? labelId;
+          } else {
+            labelId = s.id ?? '';
+            const match = statisticOptions.find(o => o.id === labelId);
+            labelName = match?.name ?? labelId;
+          }
+          
+          const match = statisticOptions.find(o => o.id === labelId);
+          if (!match) {
+            console.warn('[OutlineTab] Skipping invalid statistic (label not in options):', labelId);
+            return null;
+          }
+          
+          console.log('[OutlineTab] Mapped statistic:', { id: labelId, name: labelName, value: s.value });
+          return { id: labelId, name: labelName, value: s.value };
+        })
+        .filter((s): s is StatisticItem => s !== null && !!s.id && !!s.value);
+      
+      console.log('[OutlineTab] Valid statistics loaded:', validStats);
+      setStatistics(validStats);
+    } else {
+      console.log('[OutlineTab] No existing statistics');
+      setStatistics([]);
+    }
+
+    // Load social media
+    setSocialMedia({
+      website: userData.website ?? '',
+      linkedin_page: userData.linkedin_page ?? '',
+      instagram: userData.instagram ?? '',
+      facebook_page: userData.facebook_page ?? '',
+      twitter: userData.twitter ?? '',
+      youtube_channel: userData.youtube_channel ?? '',
+      behance_dribbble: userData.behance_dribbble ?? '',
+      agency_showreel: userData.agency_showreel ?? '',
+      other_link: userData.other_link ?? '',
+    });
+  }, [userData, statisticOptions, accountType]);
+
+  // ── Save data ──────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    setIsSaving(true);
-    try {
-      const s = (v: string) => v.trim() || null;
-      const flatFields: Record<string, string | null> = {
-        registered_name: s(formData.registered_name), brand_name: s(formData.brand_name),
-        established_year: s(formData.established_year), about_company: s(formData.about_company),
-        location: s(formData.location), city: s(formData.city), address: s(formData.address),
-        pincode: s(formData.pincode), state: s(formData.state),
-        screen_name: s(formData.screen_name), whatsapp_number: s(formData.whatsapp_number),
-        about_user: s(formData.about_user), availability: s(formData.availability),
-        willing_relocate: s(formData.willing_relocate), willing_travel: s(formData.willing_travel),
-        contact_person: s(formData.contact_person),
-        contact_person_designation: s(formData.contact_person_designation),
-        contact_person_email: s(formData.contact_person_email),
-        contact_person_phone: s(formData.contact_person_phone),
-        website: s(formData.website), linkedin_page: s(formData.linkedin_page),
-        instagram: s(formData.instagram), facebook_page: s(formData.facebook_page),
-        twitter: s(formData.twitter), youtube_channel: s(formData.youtube_channel),
-        behance_dribbble: s(formData.behance_dribbble), agency_showreel: s(formData.agency_showreel),
-        other_link: s(formData.other_link),
-      };
-      const fd = buildUserAccountFormData(flatFields, billing, statistics, { work_with_us: reasons, execution_process: phases }, pendingImageFile);
-      const updated = await patchUserAccount(fd);
-      if (updated.image) setFormData(prev => ({ ...prev, image: updated.image ?? prev.image }));
-      if (pendingImageFile) setPendingImageFile(null);
-      if (onSaved) onSaved();
-    } catch (err: unknown) { alert(`Save failed: ${(err as Error).message}`); }
-    finally { setIsSaving(false); }
+    console.log('[OutlineTab] Saving with statistics:', statistics);
+    
+    // Prepare outline data based on account type
+    const outlineData: any = { work_with_us: reasons };
+    
+    if (accountType === 'market') {
+      outlineData.execution_process = phases;
+    } else {
+      outlineData.fleet_inventory = phases;
+    }
+
+    // Prepare social media fields
+    const s = (v: string) => v.trim() || null;
+    const flatFields: Record<string, string | null> = {
+      website: s(socialMedia.website),
+      linkedin_page: s(socialMedia.linkedin_page),
+      instagram: s(socialMedia.instagram),
+      facebook_page: s(socialMedia.facebook_page),
+      twitter: s(socialMedia.twitter),
+      youtube_channel: s(socialMedia.youtube_channel),
+      behance_dribbble: s(socialMedia.behance_dribbble),
+      agency_showreel: s(socialMedia.agency_showreel),
+      other_link: s(socialMedia.other_link),
+    };
+
+    console.log('[OutlineTab] Building FormData with statistics:', statistics);
+    
+    const fd = buildUserAccountFormData(
+      flatFields,
+      {}, // No billing
+      statistics,
+      outlineData,
+      null // No image
+    );
+    
+    // Use mutation hook instead of direct API call
+    return new Promise<void>((resolve, reject) => {
+      updateAccount(fd, {
+        onSuccess: (result) => {
+          console.log('[OutlineTab] Save successful:', result);
+          resolve();
+        },
+        onError: (err) => {
+          console.error('[OutlineTab] Save error:', err);
+          alert(`Save failed: ${(err as Error).message}`);
+          reject(err);
+        },
+      });
+    });
   };
 
-  // Register with parent shell so the header "Save Changes" button triggers this
+  // Register with parent shell
   useEffect(() => { if (registerSave) registerSave(handleSave); });
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { alert('Max 2MB'); return; }
-    setPendingImageFile(file);
-    setFormData(prev => ({ ...prev, image: URL.createObjectURL(file) }));
+  // ── Handlers ───────────────────────────────────────────────────────────────
+  const addReason = () => {
+    setReasons([...reasons, { title: '', subtitle: '', description: '' }]);
   };
 
-  const set = (field: string, value: string) => setFormData(prev => ({ ...prev, [field]: value }));
-  const setBF = (field: keyof BillingDetails, value: unknown) =>
-    setBilling(prev => ({ ...prev, [field]: value ?? (typeof prev[field] === 'boolean' ? false : '') }));
+  const updateReason = (idx: number, field: keyof OutlineReason, value: string) => {
+    const updated = [...reasons];
+    updated[idx] = { ...updated[idx], [field]: value };
+    setReasons(updated);
+  };
 
-  const completionPctLocal = useMemo(() => {
-    const fields = [formData.registered_name, formData.brand_name, formData.established_year, formData.about_company, formData.image, formData.location, formData.city, formData.address, formData.pincode, formData.state, formData.contact_person, formData.contact_person_designation, formData.contact_person_email, formData.contact_person_phone, formData.website];
-    return Math.round((fields.filter(f => f && String(f).trim() !== '').length / fields.length) * 100);
-  }, [formData]);
-  const pct = completionPct || completionPctLocal;
+  const deleteReason = (idx: number) => {
+    setReasons(reasons.filter((_, i) => i !== idx));
+  };
 
-  if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" /></div>;
+  const addPhase = () => {
+    setPhases([...phases, { title: '', description: '' }]);
+  };
+
+  const updatePhase = (idx: number, field: keyof OutlinePhase, value: string) => {
+    const updated = [...phases];
+    updated[idx] = { ...updated[idx], [field]: value };
+    setPhases(updated);
+  };
+
+  const deletePhase = (idx: number) => {
+    setPhases(phases.filter((_, i) => i !== idx));
+  };
+
+  const addStatistic = () => {
+    // Allow adding statistics even without predefined options
+    const defaultId = statisticOptions.length > 0 ? statisticOptions[0].id : '';
+    const defaultName = statisticOptions.length > 0 ? statisticOptions[0].name : '';
+    setStatistics([...statistics, { id: defaultId, name: defaultName, value: '' }]);
+  };
+
+  const updateStatistic = (idx: number, field: 'id' | 'value', value: string) => {
+    const updated = [...statistics];
+    if (field === 'id') {
+      // Check for duplicates (same label already exists)
+      const isDuplicate = statistics.some((stat, i) => i !== idx && stat.id === value);
+      if (isDuplicate) {
+        alert('This statistic label is already added. Please choose a different one.');
+        return;
+      }
+      const option = statisticOptions.find(o => o.id === value);
+      updated[idx] = { id: value, name: option?.name ?? value, value: updated[idx].value };
+    } else {
+      updated[idx] = { ...updated[idx], value };
+    }
+    setStatistics(updated);
+  };
+
+  const deleteStatistic = (idx: number) => {
+    setStatistics(statistics.filter((_, i) => i !== idx));
+  };
+
+  const updateSocialMedia = (field: keyof typeof socialMedia, value: string) => {
+    setSocialMedia(prev => ({ ...prev, [field]: value }));
+  };
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  const isLoading = isLoadingUser || isLoadingStats;
+  const loadError = userError?.message || null;
+
+  if (isLoading) return (
+    <div className="flex items-center justify-center py-20">
+      <Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" />
+    </div>
+  );
+
   if (loadError) return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <AlertTriangle className="h-8 w-8 text-red-400" />
-      <p className="text-sm text-zinc-600 font-medium">Failed to load profile</p>
+      <p className="text-sm text-zinc-600 font-medium">Failed to load outline</p>
       <p className="text-xs text-zinc-400">{loadError}</p>
-      <button onClick={() => void load()} className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC]">Retry</button>
+      <button 
+        onClick={() => window.location.reload()}
+        className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC]"
+      >
+        Retry
+      </button>
     </div>
   );
 
+  const processTitle = accountType === 'market' ? 'Our Execution Process' : 'Our Fleet & Inventory';
+  const processSubtitle = accountType === 'market' 
+    ? 'End-to-end campaign management workflow' 
+    : 'Comprehensive Production support infrastructure.';
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-6">
-
-          {/* Company Profile */}
-          <Card>
-            <CardHeader>
-              <h3 className="text-xl font-bold text-zinc-900">Company Profile & Address</h3>
-              <p className="text-sm text-zinc-500 mt-0.5">Primary details about your agency identity and registered location.</p>
-            </CardHeader>
-            <CardContent>
-              <Sep />
-              <div className="space-y-5 pt-4">
-                <Field label="Register Company Name as per Government" required>
-                  <input value={formData.registered_name} onChange={e => set('registered_name', e.target.value)} className={inputCls} />
-                </Field>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-2">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-sm font-medium text-zinc-700">Brand / Company Name <span className="text-red-500">*</span></label>
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" checked={sameAsRegistered} onChange={e => setSameAsRegistered(e.target.checked)} className="h-3.5 w-3.5 accent-zinc-900" />
-                        <span className="text-xs text-zinc-500">Same as Registered</span>
-                      </label>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Left Column */}
+      <div className="space-y-6">
+        {/* Why Work With Us */}
+        <Card>
+          <CardHeader>
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-zinc-900">Why Work With Us?</h3>
+              <p className="text-sm text-zinc-500">Highlight your agency's unique value propositions</p>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {reasons.map((reason, idx) => (
+              <div key={idx} className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-zinc-600">Category</label>
+                    <input
+                      value={reason.subtitle || ''}
+                      onChange={(e) => updateReason(idx, 'subtitle', e.target.value)}
+                      placeholder="e.g. COST"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-medium text-zinc-600">Title</label>
+                      <button
+                        onClick={() => deleteReason(idx)}
+                        className="text-zinc-400 hover:text-red-600 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-                    <input value={formData.brand_name} disabled={sameAsRegistered} onChange={e => set('brand_name', e.target.value)} className={cn(inputCls, 'disabled:cursor-not-allowed disabled:opacity-50')} />
-                  </div>
-                  <Field label="Established Year">
-                    <input value={formData.established_year} onChange={e => set('established_year', e.target.value)} placeholder="YYYY" maxLength={4} className={inputCls} />
-                  </Field>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-zinc-700 mb-1.5">About Company Bio</label>
-                  <textarea value={formData.about_company} onChange={e => set('about_company', e.target.value)} placeholder="Describe your agency…" rows={3} className={textareaCls} />
-                  <div className="flex justify-between mt-1">
-                    <p className="text-xs text-zinc-400">Brief description of your agency</p>
-                    <span className="text-xs font-medium text-zinc-400">{formData.about_company?.length || 0} characters</span>
+                    <input
+                      value={reason.title}
+                      onChange={(e) => updateReason(idx, 'title', e.target.value)}
+                      placeholder="Prime Locations"
+                      className={inputCls}
+                    />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Location / Branch Name"><input value={formData.location} onChange={e => set('location', e.target.value)} placeholder="e.g. Head Office" className={inputCls} /></Field>
-                  <Field label="City" required><input value={formData.city} onChange={e => set('city', e.target.value)} className={inputCls} /></Field>
-                </div>
-                <Field label="Complete Address" required>
-                  <textarea value={formData.address} onChange={e => set('address', e.target.value)} rows={2} className={textareaCls} />
-                </Field>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Pincode"><input value={formData.pincode} onChange={e => set('pincode', e.target.value)} maxLength={6} className={inputCls} /></Field>
-                  <Field label="State"><input value={formData.state} onChange={e => set('state', e.target.value)} className={inputCls} /></Field>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-zinc-600">Description</label>
+                  <textarea
+                    value={reason.description}
+                    onChange={(e) => updateReason(idx, 'description', e.target.value)}
+                    placeholder="Enter a description..."
+                    rows={2}
+                    className={textareaCls}
+                  />
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            ))}
+            <button
+              onClick={addReason}
+              className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              Add New Reason
+            </button>
+          </CardContent>
+        </Card>
 
-          {/* Contact Info */}
-          <Card>
-            <CardHeader>
-              <h3 className="text-xl font-bold text-zinc-900">Contact Information</h3>
-              <p className="text-sm text-zinc-500 mt-0.5">How clients and partners can reach you.</p>
-            </CardHeader>
-            <CardContent>
-              <Sep />
-              <div className="space-y-4 pt-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Contact Person Name"><input value={formData.contact_person} onChange={e => set('contact_person', e.target.value)} className={inputCls} /></Field>
-                  <Field label="Designation"><input value={formData.contact_person_designation} onChange={e => set('contact_person_designation', e.target.value)} className={inputCls} /></Field>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Email Address" required>
-                    <div className="relative"><Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input type="email" value={formData.contact_person_email} onChange={e => set('contact_person_email', e.target.value)} className={cn(inputCls, 'pl-9')} /></div>
-                  </Field>
-                  <Field label="Phone Number" required>
-                    <div className="relative"><Phone className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input type="tel" value={formData.contact_person_phone} onChange={e => set('contact_person_phone', e.target.value)} className={cn(inputCls, 'pl-9')} /></div>
-                  </Field>
-                </div>
-                {(userInfo.email || userInfo.mobile) && (
-                  <div className="pt-4 border-t border-zinc-100">
-                    <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">Account Credentials (read-only)</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {userInfo.email && <Field label="Registered Email"><input value={userInfo.email} readOnly className={cn(inputCls, 'bg-zinc-100 text-zinc-500 cursor-not-allowed')} /></Field>}
-                      {userInfo.mobile && <Field label="Registered Mobile"><input value={userInfo.mobile} readOnly className={cn(inputCls, 'bg-zinc-100 text-zinc-500 cursor-not-allowed')} /></Field>}
-                    </div>
-                  </div>
-                )}
+        {/* Social Media & Online Presence */}
+        <Card>
+          <CardHeader>
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-zinc-900">Social Media & Online Presence</h3>
+              <p className="text-sm text-zinc-500">Connect your digital footprint to your agency profile.</p>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">Company Website</label>
+                <input
+                  value={socialMedia.website}
+                  onChange={(e) => updateSocialMedia('website', e.target.value)}
+                  placeholder="https://youragency.com"
+                  className={inputCls}
+                />
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Billing Details */}
-          <Card>
-            <CardHeader>
-              <h3 className="text-xl font-bold text-zinc-900">Business Billing Details</h3>
-              <p className="text-sm text-zinc-500 mt-0.5">Financial information (GST, PAN, Bank) for invoicing and tax purposes.</p>
-            </CardHeader>
-            <CardContent>
-              <Sep />
-              <div className="space-y-5 pt-4">
-                {/* Tax IDs */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-sm font-medium text-zinc-700">GST Number <span className="text-red-500">*</span></label>
-                      {billing.is_gst_verified ? <VerifiedBadge verified /> : (billing.gst_number ? <PendingBadge /> : null)}
-                    </div>
-                    <div className="relative"><FileText className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input value={billing.gst_number} onChange={e => setBF('gst_number', e.target.value)} readOnly={billing.is_gst_verified}
-                        className={cn(inputCls, 'pl-9', billing.is_gst_verified && 'text-zinc-500')} /></div>
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-sm font-medium text-zinc-700">PAN Number</label>
-                      {billing.is_pan_verified ? <VerifiedBadge verified /> : <PendingBadge />}
-                    </div>
-                    <div className="relative"><CreditCard className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input value={billing.pan_number} onChange={e => setBF('pan_number', e.target.value)} className={cn(inputCls, 'pl-9 pr-24')} />
-                      {!billing.is_pan_verified && <button className="absolute right-1 top-1 bottom-1 px-3 text-xs font-semibold text-emerald-600 hover:text-emerald-700">Verify Now</button>}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-sm font-medium text-zinc-700">TAN Number</label>
-                      <VerifiedBadge verified={billing.is_tan_verified} />
-                    </div>
-                    <input value={billing.tan_number} onChange={e => setBF('tan_number', e.target.value)} readOnly={billing.is_tan_verified}
-                      className={cn(inputCls, billing.is_tan_verified && 'text-zinc-500')} />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="TDS Deduction Applicable?">
-                    <select value={billing.tds_type} onChange={e => setBF('tds_type', e.target.value)} className={selectCls}>
-                      <option value="">Select…</option>
-                      <option value="yes">Yes – Standard TDS</option>
-                      <option value="no">No</option>
-                    </select>
-                  </Field>
-                  <Field label="Business Type">
-                    <select value={billing.business_type} onChange={e => setBF('business_type', e.target.value)} className={selectCls}>
-                      <option value="">Select…</option>
-                      <option value="individual">Individual / Freelancer</option>
-                      <option value="sole_proprietorship">Sole Proprietorship</option>
-                      <option value="partnership">Partnership</option>
-                      <option value="llp">LLP</option>
-                      <option value="private_limited">Private Limited</option>
-                      <option value="public_limited">Public Limited</option>
-                    </select>
-                  </Field>
-                </div>
-                <Field label="Bank Name"><input value={billing.bank_name} onChange={e => setBF('bank_name', e.target.value)} className={inputCls} /></Field>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Account Number"><input value={billing.account_number} onChange={e => setBF('account_number', e.target.value)} className={inputCls} /></Field>
-                  <Field label="IFSC Code"><input value={billing.ifsc_code} onChange={e => setBF('ifsc_code', e.target.value)} className={inputCls} /></Field>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Account Type">
-                    <select value={billing.account_type} onChange={e => setBF('account_type', e.target.value)} className={selectCls}>
-                      <option value="">Select…</option>
-                      <option value="current_account">Current Account</option>
-                      <option value="savings_account">Savings Account</option>
-                      <option value="overdraft">Overdraft</option>
-                    </select>
-                  </Field>
-                  <Field label="Bank Branch"><input value={billing.bank_branch} onChange={e => setBF('bank_branch', e.target.value)} className={inputCls} /></Field>
-                </div>
-                <Field label="Billing Address">
-                  <textarea value={billing.address} onChange={e => setBF('address', e.target.value)} rows={2} className={textareaCls} />
-                </Field>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Field label="Pincode"><input value={billing.pincode} onChange={e => setBF('pincode', e.target.value)} className={inputCls} /></Field>
-                  <Field label="City"><input value={billing.city} onChange={e => setBF('city', e.target.value)} className={inputCls} /></Field>
-                  <Field label="State"><input value={billing.state} onChange={e => setBF('state', e.target.value)} className={inputCls} /></Field>
-                </div>
-
-                {/* Digital Payments */}
-                <div className="pt-5 mt-2 border-t border-zinc-100">
-                  <p className="text-sm font-medium text-zinc-900 mb-0.5">Digital Payments</p>
-                  <p className="text-xs text-zinc-500 mb-4">Configure UPI, QR code, and Payment Gateways</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <Field label="UPI ID"><input value={billing.upi_id} onChange={e => setBF('upi_id', e.target.value)} placeholder="business@hdfcbank" className={inputCls} /></Field>
-                  </div>
-                  <div className="flex items-center justify-between mb-3">
-                    <label className="block text-sm font-medium text-zinc-700">Payment Gateways</label>
-                    <button onClick={handleAddGateway} disabled={gwLoading} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-1 disabled:opacity-50">
-                      <Plus className="h-3.5 w-3.5" /> Add Gateway
-                    </button>
-                  </div>
-                  {gwLoading && <div className="flex items-center gap-2 text-xs text-zinc-400 py-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</div>}
-                  <div className="space-y-2">
-                    {gateways.map(gw => (
-                      <div key={gw.id || gw.name} className="p-3 bg-zinc-50/50 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-colors">
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                          <div className="md:col-span-4">
-                            <label className="block text-xs text-zinc-500 mb-1">Provider</label>
-                            <select value={gw.name} onChange={e => {
-                              const upd = { ...gw, name: e.target.value };
-                              setGateways(prev => prev.map(g => g.id === gw.id ? upd : g));
-                              void handleUpdateGateway(upd);
-                            }} className={selectCls}>
-                              <option value="razorpay">Razorpay</option>
-                              <option value="payu">PayU</option>
-                              <option value="paypal">Paypal</option>
-                              <option value="gpay">GPay</option>
-                              <option value="stripe">Stripe</option>
-                              <option value="other">Other / Custom Link</option>
-                            </select>
-                          </div>
-                          <div className="md:col-span-7">
-                            <label className="block text-xs text-zinc-500 mb-1">Payment Link / ID</label>
-                            <div className="relative"><ExternalLink className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                              <input value={gw.payment_link}
-                                onChange={e => setGateways(prev => prev.map(g => g.id === gw.id ? { ...g, payment_link: e.target.value } : g))}
-                                onBlur={() => void handleUpdateGateway(gw)}
-                                className={cn(inputCls, 'pl-9')} /></div>
-                          </div>
-                          <div className="md:col-span-1 flex justify-end">
-                            <button onClick={() => gw.id && void handleDeleteGateway(gw.id)} className="h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg">
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {gwTotal > GW_PAGE_SIZE && (
-                    <div className="flex items-center justify-between mt-3 text-xs text-zinc-500">
-                      <span>Showing {gateways.length} of {gwTotal}</span>
-                      <div className="flex gap-2">
-                        <button disabled={gwPage <= 1} onClick={() => void loadGateways(gwPage - 1)} className="px-3 py-1 rounded border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">Prev</button>
-                        <button disabled={gwPage * GW_PAGE_SIZE >= gwTotal} onClick={() => void loadGateways(gwPage + 1)} className="px-3 py-1 rounded border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">Next</button>
-                      </div>
-                    </div>
-                  )}
-                  <div className="pt-5 mt-2 border-t border-zinc-100">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <BadgeToggle title="Registered Entity" desc='Display "REGISTERED ENTITY" badge' checked={billing.is_registered} onToggle={v => setBF('is_registered', v)} />
-                      <BadgeToggle title="Digital Invoice Ready" desc='Display "DIGITAL INVOICE READY" badge' checked={billing.is_digital_invoice} onToggle={v => setBF('is_digital_invoice', v)} />
-                    </div>
-                  </div>
-                </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">LinkedIn Company Page</label>
+                <input
+                  value={socialMedia.linkedin_page}
+                  onChange={(e) => updateSocialMedia('linkedin_page', e.target.value)}
+                  placeholder="LinkedIn profile URL"
+                  className={inputCls}
+                />
               </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Sidebar */}
-        <div className="lg:col-span-1">
-          <div className="sticky top-6 space-y-6">
-            {/* Agency card */}
-            <Card>
-              <CardContent className="flex flex-col items-center py-8 px-6">
-                <div className="relative mb-5">
-                  <div className="w-28 h-28 rounded-full border border-zinc-200 shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center">
-                    {formData.image
-                      ? <img src={formData.image} alt="Logo" className="w-full h-full object-cover" />
-                      : <span className="text-3xl font-bold text-zinc-300">{(formData.brand_name || formData.registered_name || 'AG').slice(0, 2).toUpperCase()}</span>}
-                  </div>
-                  <button onClick={() => fileInputRef.current?.click()}
-                    className="absolute bottom-0 right-0 p-2 bg-white text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors shadow-sm ring-2 ring-white cursor-pointer border border-zinc-200">
-                    <Edit2 className="h-4 w-4" />
-                  </button>
-                </div>
-                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-                <div className="text-center space-y-1.5 mb-5">
-                  <h3 className="text-2xl font-bold text-zinc-900 tracking-tight">{formData.brand_name || formData.registered_name || 'Your Agency'}</h3>
-                  <div className="flex items-center justify-center gap-2 mt-1">
-                    <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-white text-zinc-900 border border-zinc-900">Pro Plan</span>
-                    <span className="flex items-center gap-1.5 text-xs text-zinc-500 font-bold uppercase tracking-wider"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Active</span>
-                  </div>
-                </div>
-                <div className="mb-8">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#007FFF] border border-blue-100">
-                    <FileBadge className="h-3.5 w-3.5" />
-                    <span className="text-xs font-semibold tracking-wide uppercase">Verified Agency</span>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 w-full border-y border-zinc-100 py-6 mb-6">
-                  <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
-                    <span className="text-lg font-bold text-zinc-900">500+</span>
-                    <span className="text-xs text-zinc-400 uppercase font-medium">Inventory</span>
-                  </div>
-                  <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
-                    <span className="text-lg font-bold text-zinc-900">4.9</span>
-                    <span className="text-xs text-zinc-400 uppercase font-medium">Rating</span>
-                  </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-lg font-bold text-zinc-900">{formData.established_year ? `${new Date().getFullYear() - parseInt(formData.established_year)}y` : '—'}</span>
-                    <span className="text-xs text-zinc-400 uppercase font-medium">Experience</span>
-                  </div>
-                </div>
-                <button className="w-full h-10 border border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg text-sm font-medium transition-colors">View Public Storefront</button>
-              </CardContent>
-            </Card>
-
-            {/* Profile completion */}
-            <Card>
-              <CardHeader><h3 className="text-xl font-bold text-zinc-900">Profile Completion</h3></CardHeader>
-              <CardContent>
-                <div className="space-y-2 mb-5">
-                  <div className="flex items-center justify-between text-sm font-medium">
-                    <span className="text-zinc-500">Overall Progress</span>
-                    <span className="text-[#007FFF]">{pct}%</span>
-                  </div>
-                  <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-[#007FFF] rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <CompletionRow label="Basic Info" done={!!(formData.registered_name && formData.city && formData.address)} />
-                  <CompletionRow label="Billing Details" done={!!billing.gst_number} />
-                  <CompletionRow label="Contact Info" done={!!(formData.contact_person_email && formData.contact_person_phone)} />
-                  <CompletionRow label="Agency Portfolio" done={!!(formData.website || formData.behance_dribbble)} pending />
-                  <CompletionRow label="Team Members" done={false} pending />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">Instagram</label>
+                <input
+                  value={socialMedia.instagram}
+                  onChange={(e) => updateSocialMedia('instagram', e.target.value)}
+                  placeholder="@username or profile URL"
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">Facebook Page</label>
+                <input
+                  value={socialMedia.facebook_page}
+                  onChange={(e) => updateSocialMedia('facebook_page', e.target.value)}
+                  placeholder="Page URL"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">Twitter / X</label>
+                <input
+                  value={socialMedia.twitter}
+                  onChange={(e) => updateSocialMedia('twitter', e.target.value)}
+                  placeholder="@username or profile URL"
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">YouTube Channel</label>
+                <input
+                  value={socialMedia.youtube_channel}
+                  onChange={(e) => updateSocialMedia('youtube_channel', e.target.value)}
+                  placeholder="Channel URL"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">Behance / Dribbble</label>
+                <input
+                  value={socialMedia.behance_dribbble}
+                  onChange={(e) => updateSocialMedia('behance_dribbble', e.target.value)}
+                  placeholder="Portfolio URL"
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-600">Agency Showreel</label>
+                <input
+                  value={socialMedia.agency_showreel}
+                  onChange={(e) => updateSocialMedia('agency_showreel', e.target.value)}
+                  placeholder="Vimeo or YouTube URL"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-zinc-600">Other Links (Clutch, Glassdoor, etc.)</label>
+              <input
+                value={socialMedia.other_link}
+                onChange={(e) => updateSocialMedia('other_link', e.target.value)}
+                placeholder="Add other relevant URLs..."
+                className={inputCls}
+              />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Save is handled by the ProfileSettings header button */}
+      {/* Right Column */}
+      <div className="space-y-6">
+        {/* Execution Process / Fleet & Inventory */}
+        <Card>
+          <CardHeader>
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-zinc-900">{processTitle}</h3>
+              <p className="text-sm text-zinc-500">{processSubtitle}</p>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {phases.map((phase, idx) => (
+              <div key={idx} className="flex items-start gap-3">
+                {/* Numbered Badge */}
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 text-sm font-semibold text-zinc-600 shrink-0 mt-6">
+                  {String(idx + 1).padStart(2, '0')}
+                </div>
+                
+                {/* Phase Name and Description */}
+                <div className="flex-1 grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-zinc-600">Phase Name</label>
+                    <input
+                      value={phase.title}
+                      onChange={(e) => updatePhase(idx, 'title', e.target.value)}
+                      placeholder="Planning"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-zinc-600">Description</label>
+                    <input
+                      value={phase.description}
+                      onChange={(e) => updatePhase(idx, 'description', e.target.value)}
+                      placeholder="Route & Vehicle Selection"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                
+                {/* Delete Button */}
+                <button
+                  onClick={() => deletePhase(idx)}
+                  className="text-zinc-400 hover:text-red-600 transition-colors mt-6"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+            <button
+              onClick={addPhase}
+              className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              Add New Phase
+            </button>
+          </CardContent>
+        </Card>
+
+        {/* Company Statistics */}
+        <Card>
+          <CardHeader>
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-zinc-900">Company Statistics</h3>
+              <p className="text-sm text-zinc-500">Key metrics displayed on your portfolio header</p>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {statisticOptions.length === 0 && (
+              <div className="text-sm text-amber-600 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                ⚠️ Loading statistics options... If this persists, check the API response.
+              </div>
+            )}
+            {statistics.map((stat, idx) => (
+              <div key={idx} className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-zinc-600">Label</label>
+                  <select
+                    value={stat.id}
+                    onChange={(e) => updateStatistic(idx, 'id', e.target.value)}
+                    className={inputCls}
+                    disabled={statisticOptions.length === 0}
+                  >
+                    <option value="">
+                      {statisticOptions.length === 0 ? 'Loading options...' : 'Select a label...'}
+                    </option>
+                    {statisticOptions.map(opt => (
+                      <option key={opt.id} value={opt.id}>{opt.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-medium text-zinc-600">Value</label>
+                    <button
+                      onClick={() => deleteStatistic(idx)}
+                      className="text-zinc-400 hover:text-red-600 transition-colors"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <input
+                    value={stat.value}
+                    onChange={(e) => updateStatistic(idx, 'value', e.target.value)}
+                    placeholder="500+"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+            ))}
+            <button
+              onClick={addStatistic}
+              className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              Add New Statistic
+            </button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

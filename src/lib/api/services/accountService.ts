@@ -6,10 +6,16 @@ import apiClient from '@/lib/api-client';
 export interface StatisticOption { id: string; name: string; }
 export interface StatisticItem   { id: string; name: string; value: string; }
 export interface OutlineReason   { title: string; description: string; subtitle?: string; }
-export interface OutlinePhase    { name: string; description: string; }
+export interface OutlinePhase    { title: string; description: string; }
 export interface PaymentGateway  { id?: string; name: string; payment_link: string; }
 
-export interface UserListItem { id: string; email: string | null; full_name: string | null; }
+export interface UserListItem { 
+  id: string; 
+  email: string | null; 
+  full_name: string | null; 
+  name: string | null;
+  image: string | null;
+}
 
 export interface TeamMemberEntry {
   id: string;
@@ -180,27 +186,118 @@ export interface TransactionDetails {
 
 /** GET /api/accounts/user-account/ */
 export async function getUserAccount(): Promise<UserAccountData> {
-  const res = await apiClient.get('/api/accounts/user-account/') as any;
-  const json = res;
-  if (!json.status) throw new Error(json.message ?? 'Failed to get user account   s');
+  // apiClient already unwraps response.data via interceptor
+  const json = await apiClient.get('/api/accounts/user-account/') as any;
+  
+  if (!json.status) throw new Error(json.message ?? 'Failed to get user accounts');
   return json.data as UserAccountData;
 }
 
-/** PATCH /api/accounts/user-account/ (FormData) */
+/** PATCH /api/accounts/user-account/ (FormData or JSON) */
 export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
-  const res = await apiClient.patch('/api/accounts/user-account/', fd) as any;
-  const json = res.data || res;
-  if (!json.status) throw new Error(json.message ?? 'Failed to update user account');
-  return json.data as UserAccountData;
+  // Check if FormData contains any files
+  let hasFiles = false;
+  for (const [_key, value] of fd.entries()) {
+    if (value instanceof File) {
+      hasFiles = true;
+      break;
+    }
+  }
+
+  let json: any;
+
+  if (hasFiles) {
+    // Send as FormData (multipart) if there are files
+    console.log('[patchUserAccount] Sending as FormData (has files)');
+    json = await apiClient.patch('/api/accounts/user-account/', fd, {
+      headers: {
+        'Content-Type': undefined, // Let browser set multipart/form-data with boundary
+      },
+    }) as any;
+  } else {
+    // Convert FormData to JSON if no files
+    console.log('[patchUserAccount] Converting FormData to JSON (no files)');
+    const jsonData: Record<string, any> = {};
+    
+    for (const [key, value] of fd.entries()) {
+      // Handle nested keys like "company_statistics[0][label]"
+      if (key.includes('[')) {
+        // Match patterns like: company_statistics[0][label]
+        const arrayMatch = key.match(/^([^\[]+)\[(\d+)\]\[([^\]]+)\]$/);
+        if (arrayMatch) {
+          const [, arrayKey, index, field] = arrayMatch;
+          if (!jsonData[arrayKey]) jsonData[arrayKey] = [];
+          if (!jsonData[arrayKey][parseInt(index)]) jsonData[arrayKey][parseInt(index)] = {};
+          jsonData[arrayKey][parseInt(index)][field] = value;
+        } else {
+          // Handle single-level nesting like "billing_details[gst_number]"
+          const singleMatch = key.match(/^([^\[]+)\[([^\]]+)\]$/);
+          if (singleMatch) {
+            const [, parentKey, childKey] = singleMatch;
+            if (!jsonData[parentKey]) jsonData[parentKey] = {};
+            jsonData[parentKey][childKey] = value;
+          } else {
+            jsonData[key] = value;
+          }
+        }
+      } else {
+        // Try to parse JSON strings
+        if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('{'))) {
+          try {
+            jsonData[key] = JSON.parse(value);
+          } catch {
+            jsonData[key] = value;
+          }
+        } else {
+          jsonData[key] = value;
+        }
+      }
+    }
+    
+    console.log('[patchUserAccount] JSON payload:', JSON.stringify(jsonData, null, 2));
+    try {
+      json = await apiClient.patch('/api/accounts/user-account/', jsonData) as any;
+    } catch (err: any) {
+      console.error('[patchUserAccount] Error response:', err.response?.data);
+      throw err;
+    }
+  }
+  
+  console.log('[patchUserAccount] Response:', json);
+  
+  // Backend returns status_code instead of status in some cases
+  const isSuccess = json.status === true || json.status_code === 200 || (json.data && !json.status);
+  
+  if (!isSuccess && json.status === false) {
+    throw new Error(json.message ?? 'Failed to update user account');
+  }
+  
+  // Return the data object if it exists, otherwise return the entire response
+  return (json.data || json) as UserAccountData;
 }
 
 /** GET /api/accounts/statistics-list/?paginate=False */
 export async function getStatisticsList(): Promise<StatisticOption[]> {
-  const res = await apiClient.get('/api/accounts/statistics-list/', {
-    params: { paginate: 'False' }
-  }) as any;
-  const json = res.data || res;
-  return (json.data?.results ?? []) as StatisticOption[];
+  try {
+    console.log('[getStatisticsList] Calling API: /api/accounts/statistics-list/?paginate=False');
+    const res = await apiClient.get('/api/accounts/statistics-list/', {
+      params: { paginate: 'False' }
+    }) as any;
+    
+    console.log('[getStatisticsList] Raw response:', JSON.stringify(res, null, 2));
+    
+    // apiClient interceptor already unwraps response.data
+    // So res should be: { status_code, status, message, data: { results: [...] } }
+    const results = res?.data?.results || [];
+    
+    console.log('[getStatisticsList] Extracted results:', results);
+    console.log('[getStatisticsList] Results count:', results.length);
+    
+    return results as StatisticOption[];
+  } catch (err) {
+    console.error('[getStatisticsList] Error:', err);
+    return [];
+  }
 }
 
 // ── Payment Gateways ──────────────────────────────────────────────────────────
@@ -258,9 +355,150 @@ export async function deleteTeamMember(memberId: string): Promise<void> {
 }
 
 export async function getUserList(): Promise<UserListItem[]> {
-  const res = await apiClient.get('/api/accounts/user-list/') as any;
-  const json = res.data || res;
-  return ((json.data ?? []) as UserListItem[]).filter(u => u.full_name || u.email);
+  console.log('[getUserList] Fetching user list...');
+  
+  // apiClient interceptor already unwraps response.data
+  const json = await apiClient.get('/api/accounts/user-list/') as any;
+  
+  console.log('[getUserList] Response:', json);
+  
+  // Backend returns { status_code: 200, status: true, message: "Success", data: [...] }
+  const users = (json.data ?? []) as UserListItem[];
+  
+  console.log('[getUserList] Total users:', users.length);
+  
+  // Return all users, including those without full_name or email
+  // We'll generate placeholders in the UI
+  return users;
+}
+
+// ── Team Management V2 (External Experts) ────────────────────────────────────
+
+export interface TeamMemberV2 {
+  id: string;
+  user: string | { id: string; full_name: string | null; email: string | null } | null;
+  email: string | null;
+  designation: string | null;
+  access_type: 'can_edit' | 'can_view' | null;
+  permission: 'owner' | 'editor' | 'viewer' | null;
+  user_type: 'members' | 'experts';
+  name: string | null;
+  experience: string | null;
+  is_active: boolean;
+  image: string | null;
+}
+
+export async function getTeamMembersV2(userType?: 'members' | 'experts'): Promise<TeamMemberV2[]> {
+  const params = userType ? { user_type: userType } : {};
+  console.log('[getTeamMembersV2] Fetching with params:', params);
+  
+  // apiClient interceptor already unwraps response.data
+  // So res is already the response body: { status_code, message, data: { experts: [...], members: [...] } }
+  const json = await apiClient.get('/api/accounts/team-management-v2/', { params }) as any;
+  
+  console.log('[getTeamMembersV2] Response:', json);
+  console.log('[getTeamMembersV2] json.data:', json.data);
+  
+  // Backend returns { status_code: 200, message: "...", data: { experts: [...], members: [...] } }
+  if (json.data) {
+    // If filtering by experts
+    if (userType === 'experts' && json.data.experts) {
+      console.log('[getTeamMembersV2] ✅ Returning experts:', json.data.experts.length);
+      return json.data.experts as TeamMemberV2[];
+    }
+    
+    // If filtering by members
+    if (userType === 'members' && json.data.members) {
+      console.log('[getTeamMembersV2] ✅ Returning members:', json.data.members.length);
+      return json.data.members as TeamMemberV2[];
+    }
+    
+    // If no filter specified, combine both experts and members
+    if (!userType) {
+      const experts = (json.data.experts || []) as TeamMemberV2[];
+      const members = (json.data.members || []) as TeamMemberV2[];
+      const combined = [...experts, ...members];
+      console.log('[getTeamMembersV2] ✅ Returning combined (no filter):', combined.length, '(experts:', experts.length, 'members:', members.length, ')');
+      return combined;
+    }
+    
+    // Fallback: if data is directly an array
+    if (Array.isArray(json.data)) {
+      console.log('[getTeamMembersV2] ✅ Returning array data:', json.data.length);
+      return json.data as TeamMemberV2[];
+    }
+  }
+  
+  console.log('[getTeamMembersV2] ❌ No data found, returning empty array');
+  console.log('[getTeamMembersV2] Debug - userType:', userType);
+  console.log('[getTeamMembersV2] Debug - json keys:', Object.keys(json));
+  if (json.data) console.log('[getTeamMembersV2] Debug - json.data keys:', Object.keys(json.data));
+  return [];
+}
+
+export async function createTeamMemberV2(data: FormData): Promise<TeamMemberV2> {
+  console.log('[createTeamMemberV2] Sending POST request...');
+  
+  // apiClient interceptor already unwraps response.data
+  const json = await apiClient.post('/api/accounts/team-management-v2/', data, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }) as any;
+  
+  console.log('[createTeamMemberV2] Response:', json);
+  
+  if (json.status === false) throw new Error(json.message ?? 'Failed to add team member');
+  
+  // Backend might return the created member in different structures
+  // Try: json.data.experts[0], json.data, or json directly
+  if (json.data?.experts?.[0]) {
+    console.log('[createTeamMemberV2] ✅ Returning from data.experts[0]');
+    return json.data.experts[0] as TeamMemberV2;
+  }
+  if (json.data?.members?.[0]) {
+    console.log('[createTeamMemberV2] ✅ Returning from data.members[0]');
+    return json.data.members[0] as TeamMemberV2;
+  }
+  if (json.data) {
+    console.log('[createTeamMemberV2] ✅ Returning from data');
+    return json.data as TeamMemberV2;
+  }
+  
+  console.log('[createTeamMemberV2] ✅ Returning json directly');
+  return json as TeamMemberV2;
+}
+
+export async function updateTeamMemberV2(id: string, data: FormData): Promise<TeamMemberV2> {
+  console.log('[updateTeamMemberV2] Sending PATCH request for id:', id);
+  
+  // apiClient interceptor already unwraps response.data
+  const json = await apiClient.patch(`/api/accounts/team-management-v2/${id}/`, data, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }) as any;
+  
+  console.log('[updateTeamMemberV2] Response:', json);
+  
+  if (json.status === false) throw new Error(json.message ?? 'Failed to update team member');
+  
+  // Backend might return the updated member in different structures
+  if (json.data?.experts?.[0]) {
+    console.log('[updateTeamMemberV2] ✅ Returning from data.experts[0]');
+    return json.data.experts[0] as TeamMemberV2;
+  }
+  if (json.data?.members?.[0]) {
+    console.log('[updateTeamMemberV2] ✅ Returning from data.members[0]');
+    return json.data.members[0] as TeamMemberV2;
+  }
+  if (json.data) {
+    console.log('[updateTeamMemberV2] ✅ Returning from data');
+    return json.data as TeamMemberV2;
+  }
+  
+  console.log('[updateTeamMemberV2] ✅ Returning json directly');
+  return json as TeamMemberV2;
+}
+
+export async function deleteTeamMemberV2(id: string): Promise<void> {
+  await apiClient.delete(`/api/accounts/team-management-v2/${id}/`);
 }
 
 // ── Payment Details ───────────────────────────────────────────────────────────
@@ -315,7 +553,11 @@ export function buildUserAccountFormData(
   flatFields: Record<string, string | null>,
   billingDetails: Partial<BillingDetails>,
   companyStatistics: StatisticItem[],
-  outline: { work_with_us: OutlineReason[]; execution_process: OutlinePhase[] },
+  outline: { 
+    work_with_us?: OutlineReason[]; 
+    execution_process?: OutlinePhase[];
+    fleet_inventory?: OutlinePhase[];
+  },
   imageFile?: File | null
 ): FormData {
   const fd = new FormData();
@@ -346,18 +588,46 @@ export function buildUserAccountFormData(
     fd.append(`billing_details[${key}]`, String(val));
   }
 
-  companyStatistics.forEach((stat, i) => {
-    if (!stat.id) return;
+  // Filter out empty statistics and append with correct indices
+  console.log('[buildUserAccountFormData] Input companyStatistics:', companyStatistics);
+  
+  // Only include statistics with valid IDs and values
+  const validStatistics = companyStatistics.filter(stat => 
+    stat.id && 
+    stat.id.trim() !== '' && 
+    stat.value && 
+    stat.value.trim() !== ''
+  );
+  
+  console.log('[buildUserAccountFormData] Valid statistics after filter:', validStatistics);
+  
+  validStatistics.forEach((stat, i) => {
+    console.log(`[buildUserAccountFormData] Appending statistic ${i}:`, { label: stat.id, value: stat.value });
     fd.append(`company_statistics[${i}][label]`, stat.id);
-    fd.append(`company_statistics[${i}][value]`, stat.value);
+    fd.append(`company_statistics[${i}][value]`, stat.value.trim());
   });
+  
+  console.log('[buildUserAccountFormData] Total statistics appended:', validStatistics.length);
 
-  if (outline.work_with_us.length)
+  if (outline.work_with_us && outline.work_with_us.length)
     fd.append('outline[work_with_us]', JSON.stringify(outline.work_with_us));
-  if (outline.execution_process.length)
+  if (outline.execution_process && outline.execution_process.length)
     fd.append('outline[execution_process]', JSON.stringify(outline.execution_process));
+  if (outline.fleet_inventory && outline.fleet_inventory.length)
+    fd.append('outline[fleet_inventory]', JSON.stringify(outline.fleet_inventory));
 
-  if (imageFile) fd.append('image', imageFile);
+  if (imageFile) {
+    console.log('[buildUserAccountFormData] Appending image:', imageFile.name, imageFile.size);
+    fd.append('image', imageFile);
+  }
+
+  // Debug: Log all FormData entries
+  console.log('[buildUserAccountFormData] Final FormData entries:');
+  for (const [key, value] of fd.entries()) {
+    if (key.startsWith('company_statistics')) {
+      console.log(`  ${key}: ${value}`);
+    }
+  }
 
   return fd;
 }

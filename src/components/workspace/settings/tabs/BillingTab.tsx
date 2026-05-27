@@ -2,21 +2,23 @@
 // components/workspace/settings/tabs/BillingTab.tsx
 //
 // Matches mock design in Document 7 exactly — 4 sections:
-//   1. Subscription Status  → GET /api/accounts/subscription-details/
+//   1. Subscription Status  → useSubscriptionDetails hook
 //   2. Payment Methods      → static display (no CRUD API provided)
-//   3. Billing Details form → GET+PATCH /api/accounts/payment-details/ (billing_details fields only)
-//   4. Transaction History  → GET /api/accounts/transaction-details/
+//   3. Billing Details form → usePaymentDetails + useUpdatePaymentDetails hooks
+//   4. Transaction History  → useTransactionDetails hook
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   Loader2, AlertTriangle, CheckCircle2,
   CreditCard, FileText, Download, Plus,
 } from 'lucide-react';
 import {
-  getSubscriptionDetails,
-  getTransactionDetails,
-  getPaymentDetails,
-  patchPaymentDetails,
+  useSubscriptionDetails,
+  useTransactionDetails,
+  usePaymentDetails,
+  useUpdatePaymentDetails,
+} from '@/lib/api/hooks';
+import {
   buildPaymentDetailsFormData,
   type SubscriptionData,
   type TransactionItem,
@@ -95,142 +97,132 @@ function featureLabel(code: string): string {
 
 // ─── BillingTab ───────────────────────────────────────────────────────────────
 export default function BillingTab() {
-  // Loading / error
-  const [isLoading, setIsLoading]   = useState(true);
-  const [loadError, setLoadError]   = useState<string | null>(null);
+  // Use TanStack Query hooks for data fetching
+  const { data: subscriptionData, isLoading: isLoadingSubscription, error: subscriptionError } = useSubscriptionDetails();
+  const { data: transactionData, isLoading: isLoadingTransactions, error: transactionError } = useTransactionDetails();
+  const { data: paymentData, isLoading: isLoadingPayment } = usePaymentDetails();
+  const { mutate: updatePaymentDetails, isPending: isSaving } = useUpdatePaymentDetails();
 
-  // Save
-  const [isSaving, setIsSaving]     = useState(false);
+  // Save state
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError]   = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  // ── Section 1: Subscription ───────────────────────────────────────────────
-  const [subscription, setSubscription] = useState<SubscriptionData | null>(null);
-
-  // ── Section 2: Payment Methods (static) ───────────────────────────────────
-  // No API provided — displayed as-is from mock
+  // Extract data from hooks
+  const subscription = subscriptionData?.subscription ?? null;
+  const transactions = transactionData?.results ?? [];
+  const txTotal = transactionData?.total_count ?? 0;
 
   // ── Section 3: Billing Details ────────────────────────────────────────────
-  // Only the fields shown in the mock Billing Details form
-  const [companyName, setCompanyName]   = useState('');
-  const [gstinTaxId, setGstinTaxId]     = useState('');
+  // Form fields for billing details
+  const [companyName, setCompanyName] = useState('');
+  const [gstinTaxId, setGstinTaxId] = useState('');
   const [billingEmail, setBillingEmail] = useState('');
   const [streetAddress, setStreetAddress] = useState('');
-  const [city, setCity]                 = useState('');
-  const [postalCode, setPostalCode]     = useState('');
-  const [stateName, setStateName]       = useState('');
-  const [country, setCountry]           = useState('India');
+  const [city, setCity] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [stateName, setStateName] = useState('');
+  const [country, setCountry] = useState('India');
 
   // Keep these from API so we can send them back unchanged on PATCH
-  const [_panNumber, _setPanNumber]           = useState('');
-  const [_isPanVerified, _setIsPanVerified]   = useState(false);
-  const [_tanNumber, _setTanNumber]           = useState('');
-  const [_isTanVerified, _setIsTanVerified]   = useState(false);
-  const [_isGstVerified, _setIsGstVerified]   = useState(false);
-  const [_tdsType, _setTdsType]               = useState('');
-  const [_businessType, _setBusinessType]     = useState('');
-  const [_bankName, _setBankName]             = useState('');
-  const [_accountNumber, _setAccountNumber]   = useState('');
-  const [_ifscCode, _setIfscCode]             = useState('');
-  const [_isRegistered, _setIsRegistered]     = useState(false);
+  const [_panNumber, _setPanNumber] = useState('');
+  const [_isPanVerified, _setIsPanVerified] = useState(false);
+  const [_tanNumber, _setTanNumber] = useState('');
+  const [_isTanVerified, _setIsTanVerified] = useState(false);
+  const [_isGstVerified, _setIsGstVerified] = useState(false);
+  const [_tdsType, _setTdsType] = useState('');
+  const [_businessType, _setBusinessType] = useState('');
+  const [_bankName, _setBankName] = useState('');
+  const [_accountNumber, _setAccountNumber] = useState('');
+  const [_ifscCode, _setIfscCode] = useState('');
+  const [_isRegistered, _setIsRegistered] = useState(false);
   const [_isDigitalInvoice, _setIsDigitalInvoice] = useState(false);
-  const [_invoiceFormat, _setInvoiceFormat]   = useState('standard_invoice');
+  const [_invoiceFormat, _setInvoiceFormat] = useState('standard_invoice');
 
   // Tax ID / Email toggle for billing details form
   const [showTaxId, setShowTaxId] = useState(true);
 
-  // ── Section 4: Transaction History ────────────────────────────────────────
-  const [transactions, setTransactions] = useState<TransactionItem[]>([]);
-  const [txTotal, setTxTotal]           = useState(0);
-
-  // ── Load ──────────────────────────────────────────────────────────────────
-  const load = useCallback(async () => {
-    setIsLoading(true); setLoadError(null);
-    try {
-      // Subscription and transactions are always available.
-      // Payment details may not exist yet for trial users — fetch separately and fail-open.
-      const [subData, txData] = await Promise.all([
-        getSubscriptionDetails(),
-        getTransactionDetails(),
-      ]);
-
-      setSubscription(subData.subscription);
-      setTransactions(txData.results);
-      setTxTotal(txData.total_count);
-
-      // Payment details — fail-open for trial users who haven't set up billing yet
-      try {
-        const payData = await getPaymentDetails();
-        const bd = payData.billing_details ?? {};
-        setCompanyName((bd as any).billing_name ?? '');
-        setGstinTaxId((bd as any).gst_number ?? '');
-        setBillingEmail((bd as any).billing_email ?? '');
-        setStreetAddress((bd as any).address ?? '');
-        setCity((bd as any).city ?? '');
-        setPostalCode((bd as any).pincode ?? '');
-        setStateName((bd as any).state ?? '');
-        _setPanNumber((bd as any).pan_number ?? '');
-        _setIsPanVerified((bd as any).is_pan_verified ?? false);
-        _setTanNumber((bd as any).tan_number ?? '');
-        _setIsTanVerified((bd as any).is_tan_verified ?? false);
-        _setIsGstVerified((bd as any).is_gst_verified ?? false);
-        _setTdsType((bd as any).tds_type ?? '');
-        _setBusinessType((bd as any).business_type ?? '');
-        _setBankName((bd as any).bank_name ?? '');
-        _setAccountNumber((bd as any).account_number ?? '');
-        _setIfscCode((bd as any).ifsc_code ?? '');
-        _setIsRegistered((bd as any).is_registered ?? false);
-        _setIsDigitalInvoice((bd as any).is_digital_invoice ?? false);
-        _setInvoiceFormat((bd as any).invoice_format ?? 'standard_invoice');
-      } catch {
-        // Trial user with no payment details yet — form starts empty, that's fine
-        console.info('[BillingTab] No payment details yet (likely trial user)');
-      }
-    } catch (err: unknown) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load billing');
-    } finally { setIsLoading(false); }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  // Initialize form fields from payment data
+  React.useEffect(() => {
+    if (paymentData) {
+      const bd = paymentData.billing_details ?? {};
+      setCompanyName((bd as any).billing_name ?? '');
+      setGstinTaxId((bd as any).gst_number ?? '');
+      setBillingEmail((bd as any).billing_email ?? '');
+      setStreetAddress((bd as any).address ?? '');
+      setCity((bd as any).city ?? '');
+      setPostalCode((bd as any).pincode ?? '');
+      setStateName((bd as any).state ?? '');
+      _setPanNumber((bd as any).pan_number ?? '');
+      _setIsPanVerified((bd as any).is_pan_verified ?? false);
+      _setTanNumber((bd as any).tan_number ?? '');
+      _setIsTanVerified((bd as any).is_tan_verified ?? false);
+      _setIsGstVerified((bd as any).is_gst_verified ?? false);
+      _setTdsType((bd as any).tds_type ?? '');
+      _setBusinessType((bd as any).business_type ?? '');
+      _setBankName((bd as any).bank_name ?? '');
+      _setAccountNumber((bd as any).account_number ?? '');
+      _setIfscCode((bd as any).ifsc_code ?? '');
+      _setIsRegistered((bd as any).is_registered ?? false);
+      _setIsDigitalInvoice((bd as any).is_digital_invoice ?? false);
+      _setInvoiceFormat((bd as any).invoice_format ?? 'standard_invoice');
+    }
+  }, [paymentData]);
 
   // ── Save billing details ───────────────────────────────────────────────────
   const handleSave = async () => {
-    setIsSaving(true); setSaveError(null); setSaveSuccess(false);
-    try {
-      const fd = buildPaymentDetailsFormData({
-        billRates: [],
-        logistics: [],
-        openToUnpaidInternship: false,
-        preferredCurrency: 'INR',
-        cancellationTerms: '',
-        additionalNote: '',
-        paymentCycleId: '',
-        crewOtPolicyId: '',
-        crewTaxationId: '',
-        billingDetails: {
-          billingName:      companyName,
-          gstNumber:        gstinTaxId,     isGstVerified: _isGstVerified,
-          panNumber:        _panNumber,      isPanVerified: _isPanVerified,
-          tanNumber:        _tanNumber,      isTanVerified: _isTanVerified,
-          tdsType:          _tdsType,        businessType:  _businessType,
-          bankName:         _bankName,       accountNumber: _accountNumber,
-          ifscCode:         _ifscCode,
-          address:          streetAddress,   city,
-          pincode:          postalCode,      state: stateName,
-          isRegistered:     _isRegistered,   isDigitalInvoice: _isDigitalInvoice,
-          billingEmail,                      invoiceFormat: _invoiceFormat,
-        },
-        isPreferredBankTransfer: false,
-      });
-      await patchPaymentDetails(fd);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (err: unknown) {
-      setSaveError(err instanceof Error ? err.message : 'Save failed');
-    } finally { setIsSaving(false); }
+    setSaveError(null);
+    setSaveSuccess(false);
+
+    const fd = buildPaymentDetailsFormData({
+      billRates: [],
+      logistics: [],
+      openToUnpaidInternship: false,
+      preferredCurrency: 'INR',
+      cancellationTerms: '',
+      additionalNote: '',
+      paymentCycleId: '',
+      crewOtPolicyId: '',
+      crewTaxationId: '',
+      billingDetails: {
+        billingName: companyName,
+        gstNumber: gstinTaxId,
+        isGstVerified: _isGstVerified,
+        panNumber: _panNumber,
+        isPanVerified: _isPanVerified,
+        tanNumber: _tanNumber,
+        isTanVerified: _isTanVerified,
+        tdsType: _tdsType,
+        businessType: _businessType,
+        bankName: _bankName,
+        accountNumber: _accountNumber,
+        ifscCode: _ifscCode,
+        address: streetAddress,
+        city,
+        pincode: postalCode,
+        state: stateName,
+        isRegistered: _isRegistered,
+        isDigitalInvoice: _isDigitalInvoice,
+        billingEmail,
+        invoiceFormat: _invoiceFormat,
+      },
+      isPreferredBankTransfer: false,
+    });
+
+    updatePaymentDetails(fd, {
+      onSuccess: () => {
+        setSaveSuccess(true);
+        setTimeout(() => setSaveSuccess(false), 3000);
+      },
+      onError: (error: any) => {
+        setSaveError(error.message || 'Save failed');
+      },
+    });
   };
 
-  // ── Guards ─────────────────────────────────────────────────────────────────
+  // ── Loading & Error Guards ────────────────────────────────────────────────
+  const isLoading = isLoadingSubscription || isLoadingTransactions || isLoadingPayment;
+  const loadError = subscriptionError || transactionError;
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -238,13 +230,19 @@ export default function BillingTab() {
       </div>
     );
   }
+
   if (loadError) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <AlertTriangle className="h-8 w-8 text-red-400" />
         <p className="text-sm text-zinc-600 font-medium">Failed to load billing details</p>
-        <p className="text-xs text-zinc-400">{loadError}</p>
-        <button onClick={() => void load()} className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC]">Retry</button>
+        <p className="text-xs text-zinc-400">{loadError.message || 'Unknown error'}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC]"
+        >
+          Retry
+        </button>
       </div>
     );
   }
