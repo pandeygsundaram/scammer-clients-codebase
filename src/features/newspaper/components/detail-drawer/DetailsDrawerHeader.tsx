@@ -1,0 +1,81 @@
+'use client';
+
+import { Bookmark, Calendar, Clock, GitCompare, Globe, Languages, Newspaper as NewspaperIcon, Share2, Users, X } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import type { NewsAgency, NewspaperDetails } from '@/types/newspaper';
+
+export function DetailsDrawerHeader({
+  newspaper,
+  newspaperDetails,
+  onClose,
+  onCompare,
+  onSave,
+}: {
+  newspaper: NewsAgency;
+  newspaperDetails: NewspaperDetails | null;
+  onClose: () => void;
+  onCompare: () => void;
+  onSave: () => void;
+}) {
+  const lang = newspaperDetails?.language || (newspaper as any).language;
+  const format = newspaperDetails?.format || (newspaper as any).format;
+  const readership = newspaperDetails?.readership || (newspaper as any).readership;
+  const circulation = newspaperDetails?.circulation || (newspaper as any).circulation;
+  const establishedYear = (newspaperDetails as any)?.established_year || (newspaper as any).established_year;
+  const editions = (newspaperDetails as any)?.editions || (newspaper as any).editions;
+
+  const badge = 'flex items-center gap-2 group';
+  const icon = 'p-1 rounded-full bg-slate-100 group-hover:bg-[#4880FF]/10 transition-colors flex items-center justify-center';
+  const iconClass = 'w-3.5 h-3.5 text-slate-500 group-hover:text-[#4880FF]';
+  const label = 'text-[12px] font-semibold text-slate-700';
+
+  return (
+    <div className="px-4 pt-3 pb-3 border-b border-border bg-white flex-shrink-0">
+      <SheetTitle className="sr-only">{newspaperDetails?.name || newspaper.name}</SheetTitle>
+      <SheetDescription className="sr-only">
+        View detailed advertising package information, customize ad formats, select page positions, and add to cart
+      </SheetDescription>
+
+      <div className="flex justify-between items-start gap-4">
+        <div className="flex-1 space-y-1.5 min-w-0">
+          <h2 className="text-xl font-bold text-slate-900 leading-tight">{newspaperDetails?.name || newspaper.name}</h2>
+
+          {(newspaperDetails?.description || (newspaper as any).description) && (
+            <div className="pl-3 border-l-2 border-slate-300">
+              <p className="text-[12px] text-slate-600 leading-relaxed line-clamp-2">
+                {newspaperDetails?.description || (newspaper as any).description}
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-0.5">
+            {lang && <div className={badge}><div className={icon}><Languages className={iconClass} /></div><span className={label}>{lang}</span></div>}
+            {format && <div className={badge}><div className={icon}><Clock className={iconClass} /></div><span className={label}>{format}</span></div>}
+            {readership && <div className={badge}><div className={icon}><Users className={iconClass} /></div><span className={label}>{readership} Readership</span></div>}
+            {circulation && <div className={badge}><div className={icon}><NewspaperIcon className={iconClass} /></div><span className={label}>{circulation} Circulation</span></div>}
+            {editions && <div className={badge}><div className={icon}><Globe className={iconClass} /></div><span className={label}>{editions} Edition{Number(editions) !== 1 ? 's' : ''}</span></div>}
+            {establishedYear && <div className={badge}><div className={icon}><Calendar className={iconClass} /></div><span className={label}>{establishedYear}</span></div>}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 pt-0.5 flex-shrink-0">
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" onClick={onCompare} title="Compare">
+            <GitCompare className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" onClick={onSave} title="Save">
+            <Bookmark className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-[#4880FF] hover:bg-[#4880FF]/10" title="Share">
+            <Share2 className="w-4 h-4" />
+          </Button>
+          <div className="w-px h-5 bg-slate-200 mx-1.5" />
+          <button onClick={onClose} title="Close" className="h-9 w-9 rounded-md flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
