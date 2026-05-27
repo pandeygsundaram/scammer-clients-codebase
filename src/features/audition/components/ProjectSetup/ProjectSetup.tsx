@@ -15,6 +15,7 @@ import { FilmStatusSection } from "./sections/FilmStatusSection";
 import { unknown } from "zod";
 import { api } from "@/lib/api/client";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { resolveMovieId } from "@/hooks/useSelectedMovieId";
 import ContactDetails from "./sections/ContactDetails";
 import toast from "react-hot-toast";
 
@@ -370,7 +371,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
   function buildProjectSetupForm(data: ProjectData, movieId: string) {
     const formData = new FormData();
 
-    const validMovieId = movieId || selectedMovie?.id || selectedMovie?.movie_id;
+    const validMovieId = movieId || resolveMovieId(selectedMovie);
     if (!selectedMovie?.is_completed && validMovieId && validMovieId !== "undefined") {
       formData.append("movie", validMovieId);
     }
@@ -430,9 +431,11 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       // }
       // console.log("Saving project for movie ID:", selectedMovie);
 
+      // buildProjectSetupForm expects the MOVIE id, not the setup record id.
+      // (When selectedMovie is nested post-completion, `.id` is the setup id.)
       const payload: any = buildProjectSetupForm(
-        projectData, // Use the main state
-        selectedMovie.id,
+        projectData,
+        resolveMovieId(selectedMovie),
       );
       let response = null;
       if (selectedMovie.is_completed) {

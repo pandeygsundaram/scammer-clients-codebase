@@ -23,6 +23,7 @@ import type {
   StripboardMaster,
 } from "@/store/useStripBoardStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import CallTimePopup from "./CallTimePopup";
 import SyncScriptDialog from "./SyncScriptDialog";
 import CallSheetOverlay from "./CallSheetOverlay";
@@ -124,8 +125,7 @@ function LocationTagIcon({ className, leftAccentClassName = "border-l-gray-400" 
 
 export default function StripBoardDashboard() {
   const { selectedMovie } = useAuditionStore();
-  const movieId =
-    (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+  const movieId = useSelectedMovieId();
   const projectName =
     (selectedMovie as any)?.movie?.title ||
     (selectedMovie as any)?.title ||

@@ -110,7 +110,7 @@ export default function WelcomeScreen({
                 )}
               </div>
               <h4 className="font-semibold lg:text-lg text-base text-[#202224]">{feature.title}</h4>
-              <p className={`text-xs lg:text-sm text-[#202224]/70 font-light mt-0.5 max-w-[180px] leading-snug line-clamp-2 ${featuresAlign === "left" ? "text-left" : "px-2 text-center"}`}>{feature.desc}</p>
+              <p className={`text-xs lg:text-sm text-[#202224]/70 font-light mt-0.5 max-w-[180px] sm:max-w-[200px] lg:max-w-[240px] leading-snug line-clamp-3 ${featuresAlign === "left" ? "text-left" : "px-2 text-center"}`}>{feature.desc}</p>
             </div>
           ))}
         </div>

@@ -9,7 +9,7 @@ import {
   ChevronDown, ChevronRight, Plus, Search, ChevronLeft, LayoutGrid, Check, MoreHorizontal, Pencil, Trash2,
 } from "lucide-react";
 import { useScheduleStore } from "@/store/useScheduleStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import {
   PHASES, ROW_HEIGHT, HEADER_HEIGHT, VIEW_DAY_WIDTH, VIEW_TOTAL_DAYS,
@@ -80,8 +80,7 @@ export default function ScheduleDashboard() {
     saveEvent, updateEventApi, deleteEventApi, fetchTimelineDetail,
   } = useScheduleStore();
   const router = useRouter();
-  const { selectedMovie } = useAuditionStore();
-  const movieId = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+  const movieId = useSelectedMovieId();
 
   // On mount: fetch timelines (skips if already loaded for same movie thanks to currentMovieId guard).
   // Then always re-fetch events for the active timeline — events are never persisted.
