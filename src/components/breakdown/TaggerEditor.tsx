@@ -240,13 +240,12 @@ export const TaggerEditor = ({
     const { text, start, end } = selectionDropdown;
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await getOrCreateElementMutation.mutateAsync({
         categoryId: selectedCategoryId,
         name: text,
         color,
         qty: tagQty,
-      }) as any;
+      });
 
       closeSelectionDropdown();
       window.getSelection()?.removeAllRanges();

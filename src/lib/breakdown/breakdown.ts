@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
 import { DJANGO_BREAKDOWN } from '../apiRoutes';
 import serverApiClient from '../server-api-client';
+import type { TagItem } from '@/types/breakdown';
 
 /**
  * Helper to ensure authentication and get session
@@ -52,6 +53,8 @@ export async function getBreakdownLocations(breakdownIds: string[]) {
 /**
  * Create a new location row and return its id and name
  */
+export type CreatedLocation = { id: string; name: string; city?: string | null; state?: string | null };
+
 export async function createLocation(
   name: string,
   googleMapUrl?: string,
@@ -61,7 +64,7 @@ export async function createLocation(
   pincode?: string,
   setName?: string,
   icon?: string,
-) {
+): Promise<CreatedLocation> {
   await ensureAuth();
 
   try {
@@ -74,7 +77,7 @@ export async function createLocation(
       pincode,
       set_name: setName,
       icon,
-    });
+    }) as unknown as CreatedLocation;
   } catch (error) {
     throw new Error(`Failed to create location: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -114,6 +117,34 @@ export async function getCast(): Promise<Array<{ id: string; name: string }>> {
   }
 }
 
+export type ElementCastMember = {
+  id: string;
+  screen_name: string;
+  image: string | null;
+  user: {
+    id: string;
+    email: string | null;
+    department: string | null;
+    sub_department: string | null;
+  };
+};
+
+export async function getElementCastList(screenplayId: string): Promise<ElementCastMember[]> {
+  const session = await auth();
+  if (!session?.user || !screenplayId) return [];
+
+  try {
+    const data = await serverApiClient.get(DJANGO_BREAKDOWN.elementCastList(screenplayId));
+    const results = (data as { data?: { results?: unknown }; results?: unknown })?.data?.results
+      ?? (data as { results?: unknown })?.results
+      ?? data;
+    return Array.isArray(results) ? results : [];
+  } catch (error) {
+    console.error('Error fetching element cast list:', error instanceof Error ? error.message : String(error));
+    return [];
+  }
+}
+
 /**
  * Fetch cast names for a set of breakdown row ids
  */
@@ -134,13 +165,15 @@ export async function getBreakdownCasts(breakdownIds: string[]) {
 /**
  * Create a new cast member and return its id and name
  */
-export async function createCast(name: string, age?: number, gender?: string, contactInfo?: string) {
+export type CreatedCast = { id: string; name: string };
+
+export async function createCast(name: string, age?: number, gender?: string, contactInfo?: string): Promise<CreatedCast> {
   await ensureAuth();
 
   try {
-    return await serverApiClient.post(DJANGO_BREAKDOWN.createCast(), { 
-      name, age, gender, contact_info: contactInfo 
-    });
+    return await serverApiClient.post(DJANGO_BREAKDOWN.createCast(), {
+      name, age, gender, contact_info: contactInfo
+    }) as unknown as CreatedCast;
   } catch (error) {
     throw new Error(`Failed to create cast: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -360,7 +393,7 @@ export async function getScenePreview(breakdownId: string) {
 
   try {
     const res = await serverApiClient.get(DJANGO_BREAKDOWN.preview(breakdownId));
-    return res.data;
+    return res;
   } catch (error) {
     console.error('Error fetching scene preview:', error);
     return null;
@@ -534,13 +567,13 @@ export async function createElement(categoryId: string, name: string, icon?: str
 /**
  * Get existing element or create a new one
  */
-export async function getOrCreateElement(categoryId: string, name: string, screenplayId?: string, icon?: string, defaultColor?: string, defaultQty?: number) {
+export async function getOrCreateElement(categoryId: string, name: string, screenplayId?: string, icon?: string, defaultColor?: string, defaultQty?: number): Promise<TagItem> {
   await ensureAuth();
 
   try {
-    return await serverApiClient.post(DJANGO_BREAKDOWN.getOrCreateElement(), { 
-      category_id: categoryId, name, screenplay_id: screenplayId, icon, default_color: defaultColor, default_qty: defaultQty 
-    });
+    return await serverApiClient.post(DJANGO_BREAKDOWN.getOrCreateElement(), {
+      category_id: categoryId, name, screenplay_id: screenplayId, icon, default_color: defaultColor, default_qty: defaultQty
+    }) as unknown as TagItem;
   } catch (error) {
     throw new Error(`Failed to get or create element: ${error instanceof Error ? error.message : String(error)}`);
   }
