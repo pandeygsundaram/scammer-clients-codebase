@@ -228,7 +228,7 @@ export function CartList() {
   }
 
   return (
-    <div className="flex-1 max-w-[1320px] mx-auto w-full px-4 md:px-2 lg:px-0 py-6 md:pyp-8">
+    <div className="flex-1 max-w-[1320px] mx-auto w-full px-4 md:px-8 lg:px-12 py-6 md:py-8">
       {/* HEADER SECTION */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-6 bg-white p-5 md:p-6 rounded-[24px] border border-zinc-100 shadow-sm">
         <div className="space-y-1">

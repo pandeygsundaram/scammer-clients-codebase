@@ -11,6 +11,12 @@ interface OnboardingSelectionItemProps {
   isSelected: boolean;
   onClick: () => void;
   variants?: any;
+  /**
+   * "arrow" (default) — Step 1 categories: arrow on hover, blue circle with check when selected.
+   * "circle" — Step 2 sub-options: empty round circle on hover, blue circle with check when selected.
+   *   Used uniformly for both single- and multi-select Step 2 screens (parent owns the behavior).
+   */
+  variant?: "arrow" | "circle";
 }
 
 /**
@@ -23,7 +29,9 @@ export const OnboardingSelectionItem = ({
   isSelected,
   onClick,
   variants,
+  variant = "arrow",
 }: OnboardingSelectionItemProps) => {
+  const isCircle = variant === "circle";
   return (
     <motion.div variants={variants} className="w-full">
       <button
@@ -62,9 +70,11 @@ export const OnboardingSelectionItem = ({
             : "opacity-0 -translate-x-4 sm:group-hover:opacity-100 sm:group-hover:translate-x-0"
         )}>
           {isSelected ? (
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-zinc-900 flex items-center justify-center">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-600 flex items-center justify-center">
               <Check className="w-4 h-4 sm:w-5 sm:h-5 text-white" strokeWidth={3} />
             </div>
+          ) : isCircle ? (
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-zinc-300" />
           ) : (
             <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 text-zinc-400 sm:text-zinc-900" />
           )}

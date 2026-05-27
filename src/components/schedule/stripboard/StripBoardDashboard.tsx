@@ -2,114 +2,270 @@
 
 import { useState, useRef, useEffect } from "react";
 import { format, addDays, parseISO } from "date-fns";
-import { RefreshCw, Plus, ChevronDown, Check, GripVertical, X } from "lucide-react";
+import {
+  RefreshCw,
+  Plus,
+  GripVertical,
+  X,
+  Clock,
+  Calendar,
+  FileText,
+  PanelLeftOpen,
+  Maximize2,
+  Minimize2,
+  CircleCheck,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
-import type { BreakdownScene, StripboardDay, StripboardMaster } from "@/store/useStripBoardStore";
+import type {
+  BreakdownScene,
+  StripboardDay,
+  StripboardMaster,
+} from "@/store/useStripBoardStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import CallTimePopup from "./CallTimePopup";
 import SyncScriptDialog from "./SyncScriptDialog";
 import CallSheetOverlay from "./CallSheetOverlay";
-import ImportBreakdownDialog from "./ImportBreakdownDialog";
 
-// Derive INT/EXT and DAY/NIGHT tags from scene label
-function parseTags(label: string): string[] {
-  const tags: string[] = [];
-  if (/\bINT\b/i.test(label)) tags.push("INT");
-  else if (/\bEXT\b/i.test(label)) tags.push("EXT");
-  if (/\bNIGHT\b/i.test(label)) tags.push("NIGHT");
-  else if (/\bDAY\b/i.test(label)) tags.push("DAY");
-  return tags;
-}
-
-const TAG_COLORS: Record<string, string> = {
-  EXT: "bg-orange-100 text-orange-600",
-  INT: "bg-blue-100 text-blue-600",
-  DAY: "bg-yellow-100 text-yellow-700",
-  NIGHT: "bg-indigo-100 text-indigo-600",
+/* ── Exact combo badge colors from reference ── */
+const COMBO_TAG_COLORS: Record<string, string> = {
+  "EXT / DAY": "bg-[#FEF3C7] text-[#92400E]",
+  "INT / DAY": "bg-[#F3F4F6] text-[#4B5563]",
+  "EXT / NIGHT": "bg-[#DBEAFE] text-[#1E40AF]",
+  "INT / NIGHT": "bg-[#D1FAE5] text-[#065F46]",
 };
+const COMBO_ACCENT_COLORS: Record<string, string> = {
+  "EXT / DAY": "#EAB308",
+  "INT / DAY": "#9CA3AF",
+  "EXT / NIGHT": "#3B82F6",
+  "INT / NIGHT": "#10B981",
+};
+
+function getComboTag(label: string): string | null {
+  const isInt = /\bINT\b/i.test(label);
+  const isExt = /\bEXT\b/i.test(label);
+  const isNight = /\bNIGHT\b/i.test(label);
+  const isDay = /\bDAY\b/i.test(label);
+  const loc = isInt ? "INT" : isExt ? "EXT" : null;
+  const time = isNight ? "NIGHT" : isDay ? "DAY" : null;
+  if (loc && time) return `${loc} / ${time}`;
+  return null;
+}
 
 const TAB_FILTERS = ["ALL", "PENDING", "SHOT"] as const;
 type TabFilter = (typeof TAB_FILTERS)[number];
 
+/* ── Film Strip Icon (image 7) ── */
+function FilmStripIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <rect
+        x="2"
+        y="3"
+        width="20"
+        height="18"
+        rx="3"
+        fill="#6366F1"
+        stroke="#6366F1"
+        strokeWidth="1.5"
+      />
+      {/* Vertical dividers */}
+      <path
+        d="M8 3v18M16 3v18"
+        stroke="white"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      {/* Sprocket holes left */}
+      <circle cx="5" cy="7" r="1.2" fill="white" />
+      <circle cx="5" cy="12" r="1.2" fill="white" />
+      <circle cx="5" cy="17" r="1.2" fill="white" />
+      {/* Sprocket holes right */}
+      <circle cx="19" cy="7" r="1.2" fill="white" />
+      <circle cx="19" cy="12" r="1.2" fill="white" />
+      <circle cx="19" cy="17" r="1.2" fill="white" />
+    </svg>
+  );
+}
+
+/* ── Document / Page Icon for Script Breakdown header (image 8) ── */
+function DocumentIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+      <polyline points="14 2 14 8 20 8" />
+    </svg>
+  );
+}
+
+
+function LocationTagIcon({ className, leftAccentClassName = "border-l-gray-400" }: { className?: string; leftAccentClassName?: string }) {
+  return (
+    <div className={`w-2.5 h-2.5 bg-white border border-gray-200 border-l-[3px] ${leftAccentClassName} ${className ?? ""}`} aria-hidden="true" />
+  );
+}
+
 export default function StripBoardDashboard() {
   const { selectedMovie } = useAuditionStore();
-  const movieId = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+  const movieId = useSelectedMovieId();
+  const projectName =
+    (selectedMovie as any)?.movie?.title ||
+    (selectedMovie as any)?.title ||
+    "Untitled Project";
 
   const {
-    stripboardMasters, activeStripboardId, breakdownScenes, screenplays, callSheets,
-    scenesLoading, loading,
-    fetchStripboards, fetchBreakdownScenes, fetchCallSheets, fetchScreenplays,
-    dragScene, removeScene, addDay, setActiveStripboard,
+    stripboardMasters,
+    activeStripboardId,
+    breakdownScenes,
+    screenplays,
+    callSheets,
+    scenesLoading,
+    loading,
+    fetchStripboards,
+    fetchBreakdownScenes,
+    fetchCallSheets,
+    fetchScreenplays,
+    dragScene,
+    removeScene,
+    addDay,
+    publishDay,
   } = useStripBoardStore();
 
-  const activeBoard: StripboardMaster | undefined = stripboardMasters.find((m) => m.id === activeStripboardId);
+  const activeBoard: StripboardMaster | undefined = stripboardMasters.find(
+    (m) => m.id === activeStripboardId
+  );
   const shootingDays: StripboardDay[] = activeBoard?.stripboard ?? [];
 
   const [tab, setTab] = useState<TabFilter>("ALL");
+  const [showBreakdownPanel, setShowBreakdownPanel] = useState(true);
+  const [breakdownExpanded, setBreakdownExpanded] = useState(false);
+  const [breakdownPreviewExpanded, setBreakdownPreviewExpanded] = useState(false);
   const [leftFilter, setLeftFilter] = useState("");
-  const [showEventDropdown, setShowEventDropdown] = useState(false);
-  const [showCreateBoard, setShowCreateBoard] = useState(false);
   const [showSync, setShowSync] = useState(false);
   const [addingDay, setAddingDay] = useState(false);
   const [callTimeForDay, setCallTimeForDay] = useState<string | null>(null);
-  const [callTimeAnchor, setCallTimeAnchor] = useState<{ top: number; left: number } | null>(null);
+  const [callTimeAnchor, setCallTimeAnchor] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
   const [callSheetDayIdx, setCallSheetDayIdx] = useState<number | null>(null);
 
-  const draggingScene = useRef<BreakdownScene | null>(null);
+  const draggingScene = useRef<{
+    scene: BreakdownScene;
+    sourceDayId?: string;
+    sourcePlacementId?: string;
+  } | null>(null);
   const [draggingOverDay, setDraggingOverDay] = useState<string | null>(null);
 
-  // Fetch stripboards + scenes + timelines on mount
+  /* ── Fetch data ── */
   useEffect(() => {
     if (!movieId) return;
     fetchStripboards(movieId).then(() => {
       fetchCallSheets();
       fetchScreenplays(movieId);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
 
-  // When activeBoard changes, load its breakdown scenes
   useEffect(() => {
     if (!activeBoard) return;
     const screenplay = screenplays[0];
     if (screenplay) {
       fetchBreakdownScenes(screenplay.id, activeBoard.id);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeBoard?.id, screenplays.length]);
 
   const filteredScenes = breakdownScenes.filter((s) => {
     if (tab === "PENDING" && s.is_present) return false;
     if (tab === "SHOT" && !s.is_present) return false;
-    if (leftFilter.trim() && !s.scene_label.toLowerCase().includes(leftFilter.toLowerCase())) return false;
+    if (
+      leftFilter.trim() &&
+      !s.scene_label.toLowerCase().includes(leftFilter.toLowerCase())
+    )
+      return false;
     return true;
   });
 
   const placedCount = breakdownScenes.filter((s) => s.is_present).length;
   const availableCount = breakdownScenes.filter((s) => !s.is_present).length;
 
-  function handleDragStart(scene: BreakdownScene) {
-    draggingScene.current = scene;
+  function handleDragStart(scene: BreakdownScene, sourceDayId?: string, sourcePlacementId?: string) {
+    draggingScene.current = { scene, sourceDayId, sourcePlacementId };
   }
 
   async function handleDrop(dayId: string) {
     if (!draggingScene.current) return;
-    const scene = draggingScene.current;
+    const { scene, sourceDayId, sourcePlacementId } = draggingScene.current;
     draggingScene.current = null;
     setDraggingOverDay(null);
 
-    const day = shootingDays.find((d) => d.id === dayId);
-    if (!day) return;
+    const targetDay = shootingDays.find((d) => d.id === dayId);
+    if (!targetDay) return;
 
-    // Scene already placed in this day
-    if (day.scenes.some((sc) => sc.breakdown?.id === scene.id)) {
+    if (targetDay.scenes.some((sc) => sc.breakdown?.id === scene.id)) {
       toast.error("Scene already scheduled in this day.");
       return;
     }
 
-    const order = day.scenes.length + 1;
-    await dragScene(scene.id, dayId, order);
+    const sourceDay = sourceDayId
+      ? shootingDays.find((d) => d.id === sourceDayId)
+      : shootingDays.find((d) => d.scenes.some((sc) => sc.breakdown?.id === scene.id));
+
+    try {
+      if (sourceDay && sourceDay.id === dayId) return;
+
+      if (sourceDay && sourceDay.id !== dayId) {
+        const sourcePlacementIdResolved =
+          sourcePlacementId ??
+          sourceDay.scenes.find((sc) => sc.breakdown?.id === scene.id)?.id;
+
+        if (sourcePlacementIdResolved && activeStripboardId) {
+          useStripBoardStore.setState((s) => ({
+            stripboardMasters: s.stripboardMasters.map((m) =>
+              m.id === activeStripboardId
+                ? {
+                    ...m,
+                    stripboard: m.stripboard.map((d) =>
+                      d.id === sourceDay.id
+                        ? {
+                            ...d,
+                            scenes: d.scenes.filter((sc) => sc.id !== sourcePlacementIdResolved),
+                          }
+                        : d
+                    ),
+                  }
+                : m
+            ),
+          }));
+        }
+      }
+
+      const order = targetDay.scenes.length + 1;
+      // Pass the scene object directly so the optimistic add works even when
+      // breakdownScenes isn't populated (cross-day drags don't need the lookup)
+      await dragScene(scene.id, dayId, order, scene);
+    } catch {
+      toast.error("Failed to move scene to this day.");
+    }
   }
 
   async function handleAddDay() {
@@ -128,7 +284,9 @@ export default function StripBoardDashboard() {
         {
           day: newDayNumber,
           date: nextDate,
-          call_sheets: defaultCallSheet ? [{ call_sheet: defaultCallSheet }] : [],
+          call_sheets: defaultCallSheet
+            ? [{ call_sheet: defaultCallSheet }]
+            : [],
         },
       ]);
       toast.success(`Day ${newDayNumber} added`);
@@ -139,80 +297,78 @@ export default function StripBoardDashboard() {
     }
   }
 
-  const callSheetDayObj = callSheetDayIdx !== null ? shootingDays[callSheetDayIdx] : null;
+  const callSheetDayObj =
+    callSheetDayIdx !== null ? shootingDays[callSheetDayIdx] : null;
+
+  if (loading)
+    return (
+      <div className="flex flex-1 items-center justify-center bg-[#F3F4F6] h-full">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+          <p className="text-sm text-gray-400 font-medium">
+            Loading stripboard...
+          </p>
+        </div>
+      </div>
+    );
 
   return (
-    <div className="flex flex-col bg-[#F5F6FA] h-full">
-      {/* ── Sub-header ── */}
-      <div className="bg-white border-b border-gray-100 px-4 py-2.5 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded bg-gray-900 flex items-center justify-center flex-shrink-0">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <rect x="1" y="1" width="5" height="5" rx="1" fill="white"/>
-                <rect x="8" y="1" width="5" height="5" rx="1" fill="white"/>
-                <rect x="1" y="8" width="5" height="5" rx="1" fill="white"/>
-                <rect x="8" y="8" width="5" height="5" rx="1" fill="white"/>
-              </svg>
-            </div>
-            {/* Stripboard selector */}
-            <div className="relative">
-              <button
-                onClick={() => setShowEventDropdown((v) => !v)}
-                className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
-              >
-                <span className="w-2 h-2 rounded-full bg-green-500 flex-shrink-0" />
-                <span className="text-sm font-bold text-gray-900 uppercase tracking-wide">
-                  {activeBoard ? (activeBoard.name ?? `Board ${activeBoard.id.slice(0, 6)}`) : "No Board"}
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
-              </button>
-              {showEventDropdown && (
-                <>
-                  <div className="fixed inset-0 z-30" onClick={() => setShowEventDropdown(false)} />
-                  <div className="absolute left-0 mt-1 w-52 bg-white border border-gray-100 rounded-xl shadow-lg z-40 py-1 overflow-hidden">
-                    {stripboardMasters.map((m) => (
-                      <button
-                        key={m.id}
-                        onClick={() => { setActiveStripboard(m.id); setShowEventDropdown(false); }}
-                        className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-sm text-gray-700 cursor-pointer"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-green-500" />
-                        <span className="flex-1 text-left">{m.name ?? `Board ${m.id.slice(0, 6)}`}</span>
-                        {m.id === activeStripboardId && <Check className="w-3.5 h-3.5 text-blue-500" />}
-                      </button>
-                    ))}
-                    <div className="border-t border-gray-100 mt-1 pt-1">
-                      <button
-                        onClick={() => { setShowEventDropdown(false); setShowCreateBoard(true); }}
-                        className="w-full flex items-center gap-2 px-3 py-2 hover:bg-indigo-50 text-sm text-indigo-600 font-semibold cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        New Stripboard
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
+    <div className="flex flex-col bg-[#F3F4F6] h-full">
+      {/* ═══════════════════════════════════════════
+          TOP HEADER BAR
+         ═══════════════════════════════════════════ */}
+      <div className="bg-white border-b border-gray-200 px-5 py-3 flex items-center justify-between flex-shrink-0">
+        {/* Left: Project + Status */}
+        <div className="flex items-center gap-5">
+          {/* Film strip icon */}
+          <FilmStripIcon className="flex-shrink-0" />
 
+          {/* Project title */}
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold text-gray-900 uppercase tracking-wide">
+              PROJECT: {projectName}
+            </span>
           </div>
-          <div className="flex items-center gap-3 text-xs text-gray-500">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-            <span>Shot: <span className="font-semibold text-gray-800">{placedCount}</span></span>
-            <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-            <span>Scheduled: <span className="font-semibold text-gray-800">{shootingDays.reduce((s, d) => s + d.scenes.length, 0)}</span></span>
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-400" />
-            <span>Pending: <span className="font-semibold text-gray-800">{availableCount}</span></span>
+
+          {/* Status chips */}
+          <div className="flex items-center gap-4 text-xs text-gray-500">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span>
+                Shot:{" "}
+                <span className="font-semibold text-gray-800">
+                  {placedCount}
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-violet-500" />
+              <span>
+                Scheduled:{" "}
+                <span className="font-semibold text-gray-800">
+                  {shootingDays.reduce((s, d) => s + d.scenes.length, 0)}
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-500" />
+              <span>
+                Pending:{" "}
+                <span className="font-semibold text-gray-800">
+                  {availableCount}
+                </span>
+              </span>
+            </div>
           </div>
         </div>
 
+        {/* Right: Action buttons */}
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowSync(true)}
-            className="flex items-center gap-1.5 border border-blue-300 text-blue-500 hover:bg-blue-50 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer"
+            className="flex items-center gap-1.5 border border-gray-300 text-gray-600 hover:bg-gray-50 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <FileText className="w-3.5 h-3.5" />
             Re-Sync Script
           </button>
           <button
@@ -221,31 +377,69 @@ export default function StripBoardDashboard() {
               setCallSheetDayIdx(0);
             }}
             disabled={shootingDays.length === 0}
-            className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 disabled:opacity-60 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer"
+            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-4 py-1.5 rounded-lg text-sm font-bold uppercase tracking-wide transition cursor-pointer"
           >
             Publish Shooting Call Sheet
           </button>
         </div>
       </div>
 
-      {/* ── Main layout ── */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* ── Left — Script Breakdown ── */}
-        <div className="w-[280px] flex-shrink-0 bg-white border-r border-gray-100 flex flex-col">
-          <div className="px-4 py-3 border-b border-gray-100">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Script Breakdown</span>
-              <span className="text-[10px] font-bold text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">{breakdownScenes.length}</span>
+      {/* ═══════════════════════════════════════════
+          MAIN LAYOUT
+         ═══════════════════════════════════════════ */}
+      <div className="flex flex-1 overflow-hidden divide-x divide-gray-200 h-full rounded-2xl">
+        {/* ── LEFT: Script Breakdown ── */}
+        {showBreakdownPanel && (
+        <div
+          className={`min-w-0 bg-white flex flex-col z-10 shadow-lg shadow-black/5 transition-[flex-basis,width] duration-300 ease-in-out border-r border-gray-200 rounded-l-2xl overflow-hidden ${
+            breakdownExpanded ? "basis-[70%]" : "basis-[300px]"
+          }`}
+        >
+          {/* Header */}
+          <div className="border-b border-gray-200 bg-gray-50 flex flex-col gap-2 p-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+              <DocumentIcon className="text-gray-500" />
+              <span className="text-[11px] font-bold text-gray-600 uppercase tracking-widest">
+                Script Breakdown
+              </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-[10px] font-bold text-gray-400 bg-gray-200 px-1.5 rounded mr-2">
+                  {breakdownScenes.length}
+                </span>
+                {breakdownExpanded ? (
+                  <button
+                    onClick={() => setBreakdownExpanded(false)}
+                    className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer text-indigo-600 bg-white shadow-sm"
+                    title="Restore View"
+                    type="button"
+                  >
+                    <Minimize2 className="w-[14px] h-[14px]" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setBreakdownExpanded(true)}
+                    className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer"
+                    title="Maximize Breakdown"
+                    type="button"
+                  >
+                    <Maximize2 className="w-[14px] h-[14px]" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Tabs */}
-            <div className="flex gap-0.5 bg-gray-100 rounded-lg p-0.5 mb-2">
+            {/* Tabs - segmented control style (image 8) */}
+            <div className="flex bg-gray-200 rounded-lg p-0.5">
               {TAB_FILTERS.map((t) => (
                 <button
                   key={t}
                   onClick={() => setTab(t)}
-                  className={`flex-1 py-1 text-xs font-semibold rounded-md transition cursor-pointer ${
-                    tab === t ? "bg-white shadow-sm text-gray-800" : "text-gray-500 hover:text-gray-700"
+                  className={`flex-1 py-1 text-[10px] font-bold uppercase tracking-wide rounded-md transition cursor-pointer ${
+                    tab === t
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-500 hover:text-gray-700"
                   }`}
                 >
                   {t}
@@ -254,9 +448,15 @@ export default function StripBoardDashboard() {
             </div>
 
             {/* Search */}
-            <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-2.5 py-1.5">
-              <svg className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            <div className="flex items-center gap-2 border border-gray-200 bg-white rounded-lg px-2.5 py-1.5">
+              <svg
+                className="w-3.5 h-3.5 text-gray-400 flex-shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" />
               </svg>
               <input
                 type="text"
@@ -266,99 +466,250 @@ export default function StripBoardDashboard() {
                 className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 w-full"
               />
             </div>
+
+            {/* Column headers: # / SLUGLINE / PGS (image 8) */}
+            {breakdownPreviewExpanded ? (
+              <div className="flex items-center px-3 py-2 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase grid grid-cols-[60px_2fr_1fr_1fr_60px] gap-4">
+                <span className="text-center">Scene #</span>
+                <span>Scene Name</span>
+                <span className="text-center">Setting</span>
+                <span>Location</span>
+                <div className="flex items-center justify-end gap-1.5">
+                  <span>Pages</span>
+                  <button
+                    onClick={() => setBreakdownPreviewExpanded(false)}
+                    className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                    title="Collapse Preview"
+                    type="button"
+                  >
+                    <Minimize2 className="w-[10px] h-[10px]" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center px-1 pt-1">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider w-8 flex-shrink-0">
+                  #
+                </span>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-1">
+                  Slugline
+                </span>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    PGS
+                  </span>
+                  <button
+                    onClick={() => setBreakdownPreviewExpanded(true)}
+                    className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                    title="Expand Preview"
+                    type="button"
+                  >
+                    <Maximize2 className="w-[10px] h-[10px]" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Scene list */}
-          <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: "thin" }}>
+          <div
+            className="flex-1 overflow-y-auto bg-white"
+            style={{ scrollbarWidth: "thin" }}
+          >
             {scenesLoading && (
               <div className="flex items-center justify-center h-16 text-xs text-gray-400">
                 Loading scenes...
               </div>
             )}
-            {!scenesLoading && filteredScenes.map((scene) => {
-              const tags = parseTags(scene.scene_label);
-              return (
-                <div
-                  key={scene.id}
-                  draggable={!scene.is_present}
-                  onDragStart={() => handleDragStart(scene)}
-                  className={`border-b border-gray-50 px-3 py-2.5 group ${
-                    scene.is_present
-                      ? "opacity-40 cursor-default"
-                      : "hover:bg-gray-50 cursor-grab active:cursor-grabbing"
-                  }`}
-                >
-                  <div className="flex items-start gap-2">
-                    <GripVertical className={`w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 transition ${scene.is_present ? "hidden" : "opacity-0 group-hover:opacity-100"}`} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className="text-[10px] font-bold text-gray-400">{scene.scene_number}</span>
-                        <span className="text-xs font-semibold text-gray-800 truncate">{scene.scene_label}</span>
+            {!scenesLoading &&
+              filteredScenes.map((scene) => {
+                const comboTag = getComboTag(scene.scene_label);
+                const comboColor = comboTag
+                  ? COMBO_TAG_COLORS[comboTag] ?? "bg-gray-100 text-gray-500"
+                  : "";
+                return breakdownPreviewExpanded ? (
+                  <div
+                    key={scene.id}
+                    draggable={!scene.is_present}
+                    onDragStart={() => handleDragStart(scene)}
+                    className={`grid grid-cols-[60px_2fr_1fr_1fr_60px] gap-4 items-center p-3 border-b border-gray-100 cursor-pointer group transition-colors ${
+                      scene.is_present ? "bg-gray-50 opacity-60" : "bg-white hover:bg-gray-50"
+                    }`}
+                  >
+                    <div className="font-black text-xl text-gray-900 text-center border-r border-gray-200">
+                      {scene.scene_number}
+                    </div>
+                    <div className="flex flex-col justify-center h-full min-w-0 pr-2">
+                      <div className="font-medium text-sm text-gray-800 line-clamp-1 truncate">
+                        {scene.description || "Action sequence awaiting schedule"}
                       </div>
-                      {scene.description && (
-                        <p className="text-[11px] text-gray-400 truncate mb-1">{scene.description}</p>
+                      {scene.is_present && (
+                        <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 uppercase bg-emerald-100 px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0 w-fit mt-1">
+                          <CircleCheck className="w-2 h-2" />
+                          Shot Day 1/45
+                        </span>
                       )}
-                      <div className="flex items-center gap-1 flex-wrap">
-                        {tags.map((tag) => (
-                          <span key={tag} className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${TAG_COLORS[tag] ?? "bg-gray-100 text-gray-500"}`}>
-                            {tag}
-                          </span>
-                        ))}
+                    </div>
+                    <div className="text-xs font-bold uppercase text-gray-500 text-center">
+                      {comboTag && (
+                        <span className={`px-2 py-1 rounded border ${comboColor}`}>
+                          {comboTag.replace(" / ", " - ")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-bold text-sm text-gray-700 truncate">{scene.scene_label}</div>
+                    <div className="font-bold text-sm text-gray-500 text-right pr-6">{scene.pages || ""}</div>
+                  </div>
+                ) : (
+                  <div
+                    key={scene.id}
+                    draggable={!scene.is_present}
+                    onDragStart={() => handleDragStart(scene)}
+                    className={`border-b border-gray-100 px-3 py-2.5 group transition-all duration-200 relative ${
+                      scene.is_present
+                        ? "opacity-40 cursor-default bg-gray-100"
+                        : "hover:bg-gray-100 cursor-grab active:cursor-grabbing bg-gray-100"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      {/* Scene number column - large bold (image 8) */}
+                      <span className="text-xl font-bold text-gray-900 w-8 flex-shrink-0 leading-tight pt-0.5">
+                        {scene.scene_number}
+                      </span>
+
+                      {/* Vertical divider line */}
+                      <div className="w-px bg-gray-300 self-stretch my-0.5" />
+
+                      {/* Content column */}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[15px] font-bold text-gray-900 leading-snug truncate">
+                          {scene.description || "Action sequence awaiting schedt"}
+                        </p>
+                        <p className="text-[13px] text-gray-500 mt-0.5 truncate">
+                          {scene.scene_label}
+                        </p>
+                        <div className="flex items-center gap-1 mt-1.5">
+                          {comboTag && (
+                            <span
+                              className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase px-2 py-0.5 rounded-[4px] ${comboColor}`}
+                            >
+                              <LocationTagIcon className="min-w-[10px] flex-shrink-0" leftAccentClassName="border-l-gray-400" />
+                              {comboTag}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Page count column - right aligned */}
+                      <div className="flex-shrink-0 self-center">
                         {scene.pages && (
-                          <span className="text-[10px] text-gray-400 ml-auto">{scene.pages}</span>
+                          <span className="text-sm text-gray-400 font-medium">
+                            {scene.pages}
+                          </span>
                         )}
                       </div>
+
+                      {/* Drag handle */}
+                      {!scene.is_present && (
+                        <GripVertical className="w-3.5 h-3.5 text-gray-300 opacity-0 group-hover:opacity-100 transition flex-shrink-0 self-center" />
+                      )}
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
             {!scenesLoading && filteredScenes.length === 0 && (
-              <div className="flex items-center justify-center h-20 text-xs text-gray-400">
+              <div className="flex items-center justify-center min-h-[280px] w-full text-xs text-gray-400 text-center px-4">
                 {breakdownScenes.length === 0
                   ? "No scenes loaded. Select a screenplay to import scenes."
                   : "No scenes found"}
               </div>
             )}
           </div>
-        </div>
 
-        {/* ── Right — Shooting Schedule ── */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Footer */}
+          <div className="p-2 border-t border-gray-100 bg-gray-50 text-center">
+            <span className="text-[11px] text-gray-400">
+              {breakdownScenes.length} total scenes
+            </span>
+          </div>
+        </div>
+        )}
+
+        {/* ── RIGHT: Shooting Schedule ── */}
+        <div className="flex-1 min-w-0 flex flex-col bg-[#d1d5db] overflow-hidden relative transition-all duration-300 rounded-r-2xl">
           {/* Right sub-header */}
-          <div className="bg-white border-b border-gray-100 px-4 py-2.5 flex items-center justify-between flex-shrink-0">
+          <div className="h-10 border-b border-gray-300 bg-gray-100 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
             <div className="flex items-center gap-2">
-              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
-              </svg>
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Shooting Schedule</span>
-              <span className="text-xs text-gray-400 ml-1">({shootingDays.length} days)</span>
+              <Calendar className="w-4 h-4 text-gray-500" />
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">
+                Shooting Schedule
+              </span>
             </div>
-            <div className="flex items-center gap-1.5">
-              {["INT/DAY", "INT/NIGHT", "EXT/DAY", "EXT/NIGHT"].map((f) => (
-                <span key={f} className="text-[10px] font-semibold px-2 py-1 border border-gray-200 rounded-full text-gray-500 hover:bg-gray-50 cursor-pointer">
-                  {f}
-                </span>
-              ))}
+            <div className="flex items-center gap-5">
+              {/* Legend squares with colored borders (image 6) */}
+              <div className="flex items-center gap-3">
+                {[
+                  { label: "INT/DAY", accent: "border-l-gray-400" },
+                  { label: "INT/NIGHT", accent: "border-l-emerald-500" },
+                  { label: "EXT/DAY", accent: "border-l-amber-400" },
+                  { label: "EXT/NIGHT", accent: "border-l-blue-500" },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-1.5">
+                    <LocationTagIcon leftAccentClassName={item.accent} />
+                <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wide">
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() => setShowBreakdownPanel((v) => !v)}
+                className="p-1.5 rounded hover:bg-white hover:shadow-sm text-gray-500 hover:text-indigo-600 transition-all text-indigo-600 bg-white shadow-sm"
+                title={showBreakdownPanel ? "Hide Script Breakdown" : "Show Script Breakdown"}
+                type="button"
+              >
+                <PanelLeftOpen className="w-[14px] h-[14px]" />
+              </button>
             </div>
           </div>
 
           {/* Day columns */}
-          <div className="flex-1 overflow-x-auto overflow-y-auto">
-            <div className="flex h-full gap-3 p-3" style={{ minWidth: shootingDays.length * 296 + 120 }}>
+          <div className="flex-1 overflow-x-auto overflow-y-hidden p-6 bg-[radial-gradient(#9ca3af_1px,transparent_1px)] [background-size:20px_20px] font-['Inter']">
+            <div
+              className="flex gap-4 h-full pb-4 min-w-max"
+              style={{
+                minWidth: shootingDays.length * 316 + 120,
+              }}
+            >
               {shootingDays.map((day, idx) => (
                 <ShootingDayColumn
                   key={day.id}
                   day={day}
+                  totalDays={shootingDays.length}
                   isDraggingOver={draggingOverDay === day.id}
-                  onDragOver={(e) => { e.preventDefault(); setDraggingOverDay(day.id); }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDraggingOverDay(day.id);
+                  }}
                   onDragLeave={() => setDraggingOverDay(null)}
                   onDrop={() => handleDrop(day.id)}
-                  onRemoveScene={(placementId, sceneId) => removeScene(placementId, sceneId, day.id)}
+                  onRemoveScene={(placementId, sceneId) =>
+                    removeScene(placementId, sceneId, day.id)
+                  }
+                  onSceneDragStart={handleDragStart}
                   onCallTime={(e) => {
-                    if (callTimeForDay === day.id) { setCallTimeForDay(null); setCallTimeAnchor(null); return; }
-                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    setCallTimeAnchor({ top: rect.bottom + 6, left: rect.left });
+                    if (callTimeForDay === day.id) {
+                      setCallTimeForDay(null);
+                      setCallTimeAnchor(null);
+                      return;
+                    }
+                    const rect = (
+                      e.currentTarget as HTMLElement
+                    ).getBoundingClientRect();
+                    setCallTimeAnchor({
+                      top: rect.bottom + 6,
+                      left: rect.left,
+                    });
                     setCallTimeForDay(day.id);
                   }}
                   onViewCallSheet={() => setCallSheetDayIdx(idx)}
@@ -367,19 +718,17 @@ export default function StripBoardDashboard() {
               ))}
 
               {/* Add Day button */}
-              <div className="w-[120px] flex-shrink-0 flex items-start justify-center pt-3 px-3">
+              <div className="w-[100px] flex-shrink-0 flex items-center justify-center opacity-50 hover:opacity-100 transition-opacity">
                 <button
                   onClick={handleAddDay}
                   disabled={addingDay || loading}
-                  className="flex flex-col items-center gap-2 text-gray-400 hover:text-blue-500 transition cursor-pointer group disabled:opacity-50"
+                  className="w-16 h-16 rounded-full border-2 border-dashed border-gray-400 text-gray-500 hover:border-gray-600 hover:text-gray-700 hover:bg-white/50 transition-all flex items-center justify-center shadow-sm disabled:opacity-50"
                 >
-                  <div className="w-10 h-10 rounded-full border-2 border-dashed border-gray-300 group-hover:border-blue-400 flex items-center justify-center transition">
-                    {addingDay
-                      ? <RefreshCw className="w-4 h-4 animate-spin" />
-                      : <Plus className="w-5 h-5" />
-                    }
-                  </div>
-                  <span className="text-xs font-medium">{addingDay ? "Adding…" : "Add Day"}</span>
+                  {addingDay ? (
+                    <RefreshCw className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Plus className="w-6 h-6" />
+                  )}
                 </button>
               </div>
             </div>
@@ -388,28 +737,48 @@ export default function StripBoardDashboard() {
       </div>
 
       {/* ── Call Time Popup ── */}
-      {callTimeForDay && (() => {
-        const popupDay = shootingDays.find((d) => d.id === callTimeForDay);
-        return popupDay && callTimeAnchor ? (
-          <div className="fixed inset-0 z-40" onClick={() => { setCallTimeForDay(null); setCallTimeAnchor(null); }}>
+      {callTimeForDay &&
+        (() => {
+          const popupDay = shootingDays.find((d) => d.id === callTimeForDay);
+          return popupDay && callTimeAnchor ? (
             <div
-              className="absolute"
-              style={{ top: callTimeAnchor.top, left: Math.min(callTimeAnchor.left, window.innerWidth - 528) }}
-              onClick={(e) => e.stopPropagation()}
+              className="fixed inset-0 z-40"
+              onClick={() => {
+                setCallTimeForDay(null);
+                setCallTimeAnchor(null);
+              }}
             >
-              <CallTimePopup
-                day={popupDay as any}
-                onToggleBlock={() => {}}
-                onClose={() => { setCallTimeForDay(null); setCallTimeAnchor(null); }}
-              />
+              <div
+                className="absolute"
+                style={{
+                  top: callTimeAnchor.top,
+                  left: Math.min(
+                    callTimeAnchor.left,
+                    window.innerWidth - 528
+                  ),
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <CallTimePopup
+                  day={popupDay as any}
+                  onToggleBlock={() => {}}
+                  onClose={() => {
+                    setCallTimeForDay(null);
+                    setCallTimeAnchor(null);
+                  }}
+                />
+              </div>
             </div>
-          </div>
-        ) : null;
-      })()}
+          ) : null;
+        })()}
 
       {/* ── Dialogs ── */}
       {showSync && (
-        <SyncScriptDialog open onClose={() => setShowSync(false)} onSync={() => {}} />
+        <SyncScriptDialog
+          open
+          onClose={() => setShowSync(false)}
+          onSync={() => {}}
+        />
       )}
 
       {callSheetDayObj && (
@@ -418,148 +787,218 @@ export default function StripBoardDashboard() {
           dayIndex={callSheetDayIdx! + 1}
           totalDays={shootingDays.length}
           onClose={() => setCallSheetDayIdx(null)}
-          onPublish={() => {}}
-          onPrev={() => setCallSheetDayIdx((i) => Math.max(0, (i ?? 0) - 1))}
-          onNext={() => setCallSheetDayIdx((i) => Math.min(shootingDays.length - 1, (i ?? 0) + 1))}
+          onPublish={async () => {
+            if (callSheetDayObj) {
+              await publishDay(callSheetDayObj.id);
+              setCallSheetDayIdx(null);
+            }
+          }}
+          onPrev={() =>
+            setCallSheetDayIdx((i) => Math.max(0, (i ?? 0) - 1))
+          }
+          onNext={() =>
+            setCallSheetDayIdx((i) =>
+              Math.min(shootingDays.length - 1, (i ?? 0) + 1)
+            )
+          }
         />
       )}
 
-      {showCreateBoard && (
-        <ImportBreakdownDialog
-          open={showCreateBoard}
-          mode="blank"
-          movieId={movieId}
-          onClose={() => setShowCreateBoard(false)}
-          onCreated={() => setShowCreateBoard(false)}
-        />
-      )}
     </div>
   );
 }
 
-/* ── Single shooting day column ── */
+/* ═══════════════════════════════════════════
+   SINGLE SHOOTING DAY COLUMN
+   ═══════════════════════════════════════════ */
 interface ColProps {
   day: StripboardDay;
+  totalDays: number;
   isDraggingOver: boolean;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
   onDrop: () => void;
   onRemoveScene: (placementId: string, sceneId: string) => void;
+  onSceneDragStart: (scene: BreakdownScene, sourceDayId?: string, sourcePlacementId?: string) => void;
   onCallTime: (e: React.MouseEvent) => void;
   onViewCallSheet: () => void;
   isPublished: boolean;
 }
 
 function ShootingDayColumn({
-  day, isDraggingOver, onDragOver, onDragLeave, onDrop,
-  onRemoveScene, onCallTime, onViewCallSheet, isPublished,
+  day,
+  totalDays,
+  isDraggingOver,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onRemoveScene,
+  onSceneDragStart,
+  onCallTime,
+  onViewCallSheet,
+  isPublished,
 }: ColProps) {
-  const dateLabel = day.date ? format(parseISO(day.date), "EEE, MMM d") : `Day ${day.day}`;
+  const dateLabel = day.date
+    ? format(parseISO(day.date), "EEE, MMM d")
+    : `Day ${day.day}`;
 
   return (
     <div
-      className={`w-[280px] flex-shrink-0 rounded-xl border flex flex-col transition ${isDraggingOver ? "bg-blue-50 border-blue-200" : "bg-white border-gray-200"}`}
+      className={`w-[300px] flex-shrink-0 rounded-[18px] overflow-hidden border flex flex-col transition shadow-sm ${
+        isDraggingOver
+          ? "bg-blue-50 border-blue-200"
+          : "bg-white border-gray-200"
+      }`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
       {/* Day header */}
-      <div className="px-3 py-2.5 border-b border-gray-100">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-7 h-7 rounded-lg bg-gray-900 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
-            {day.day}
-          </div>
-          <span className="text-sm font-semibold text-gray-800">{dateLabel}</span>
-          <span className="ml-auto text-[10px] text-gray-400">{day.day_progress}</span>
-        </div>
-
-        {/* Call sheet blocks */}
-        <div className="space-y-1">
-          {day.call_sheets.map((cs) => (
-            <div key={cs.id} className="flex items-center gap-1.5 text-[11px]">
-              <span className={`px-2 py-0.5 rounded font-semibold uppercase ${
-                cs.name === "Regular" ? "bg-blue-100 text-blue-600" :
-                cs.name === "Night" ? "bg-indigo-100 text-indigo-600" :
-                cs.name === "Afternoon" ? "bg-orange-100 text-orange-600" :
-                cs.name === "Early Morning" ? "bg-yellow-100 text-yellow-600" :
-                "bg-gray-100 text-gray-600"
-              }`}>
-                {cs.name}
+      <div className="bg-white p-3 border-b border-gray-100 shrink-0 rounded-t-[18px]">
+        <div className="flex items-center justify-between">
+          {/* Left: Badge + Date */}
+          <div className="flex items-center gap-3">
+            <div className="relative bg-gray-900 text-white w-10 h-10 rounded-lg flex flex-col items-center justify-center font-bold shadow-sm flex-shrink-0">
+              <span className="text-[8px] uppercase font-medium text-gray-400 leading-none mb-0.5">
+                Day
               </span>
-              <span className="text-gray-400">
-                {cs.from_time?.slice(0, 5)} – {cs.to_time?.slice(0, 5)}
-              </span>
+              <span className="leading-none text-[20px]">{day.day}</span>
             </div>
-          ))}
-        </div>
+            <div className="group/date flex flex-col gap-1 cursor-pointer select-none" onClick={onCallTime}>
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-gray-900 text-base leading-tight">
+                  {dateLabel}
+                </span>
+                <Calendar className="w-[13px] h-[13px] text-gray-300 group-hover/date:text-indigo-500 transition-colors" />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Clock className="w-[9px] h-[9px] shrink-0 text-[#4880FF]" />
+                <span className="text-[10px] font-semibold uppercase tracking-wide leading-none text-[#4880FF]">Regular</span>
+                <span className="text-[9px] font-medium leading-none bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">6am – 6pm</span>
+              </div>
+            </div>
+          </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2 mt-2">
-          <button
-            onClick={onCallTime}
-            className="text-[11px] font-semibold text-blue-500 hover:text-blue-600 cursor-pointer transition px-2 py-0.5 border border-blue-200 rounded-lg hover:bg-blue-50"
-          >
-            Set Call Time
-          </button>
-          <button
-            onClick={onViewCallSheet}
-            className={`ml-auto text-[11px] font-semibold cursor-pointer transition px-2 py-0.5 border rounded-lg ${
-              isPublished
-                ? "border-green-300 text-green-600 bg-green-50"
-                : "border-gray-200 text-gray-500 hover:border-blue-300 hover:text-blue-500"
-            }`}
-          >
-            {isPublished ? "✓ Published" : "View ▾"}
-          </button>
+          <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-col items-end gap-0.5 bg-gray-50 border border-gray-200 rounded-md px-2 py-1">
+              <span className="text-[8px] uppercase tracking-wider text-gray-400 font-medium leading-none">Tot. Shoot</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[9px] uppercase tracking-wider text-gray-600 font-semibold leading-none">Days</span>
+                <span className="text-[13px] font-bold text-gray-900 leading-none">{totalDays}</span>
+              </div>
+            </div>
+            <button
+              onClick={onViewCallSheet}
+              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer ${
+                isPublished ? "text-green-600" : "text-[#4880FF] hover:text-indigo-800 hover:bg-indigo-50"
+              }`}
+              title="View Call Sheet Details"
+            >
+              {isPublished ? "✓ Published" : "View"}
+              <FileText className="w-[11px] h-[11px]" />
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Scene cards */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-2" style={{ scrollbarWidth: "thin" }}>
-        {day.scenes.map((placement) => {
-          const sc = placement.breakdown;
-          if (!sc) return null;
-          const tags = parseTags(sc.scene_label);
-          return (
-            <div key={placement.id} className="bg-white border border-gray-200 rounded-xl p-2.5 group hover:border-blue-300 transition">
-              <div className="flex items-start justify-between gap-1">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-[10px] font-bold text-blue-500">{sc.scene_number}</span>
-                    <span className="text-xs font-semibold text-gray-800 truncate">{sc.scene_label}</span>
+      {/* Body */}
+      <div
+        className="flex-1 overflow-y-auto p-3 flex flex-col bg-gray-50/40"
+        style={{ scrollbarWidth: "thin" }}
+      >
+        {day.scenes.length > 0 && (
+          <div className="space-y-2">
+            {day.scenes.map((placement) => {
+              const sc = placement.breakdown;
+              if (!sc) return null;
+              const tags = getComboTag(sc.scene_label);
+              return (
+                <div
+                  key={placement.id}
+                  draggable
+                  onDragStart={() => onSceneDragStart(sc, day.id, placement.id)}
+                  className="relative flex flex-col bg-white border border-gray-300 rounded-[14px] px-3 py-2.5 group transition-transform duration-200 hover:scale-[1.01]"
+                  style={{
+                    boxShadow: "0 1px 3px rgba(15,23,42,0.10)",
+                    borderLeftWidth: "8px",
+                    borderLeftColor: tags ? (COMBO_ACCENT_COLORS[tags] ?? "#9CA3AF") : "#9CA3AF",
+                  }}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5 min-w-0">
+                        <GripVertical className="w-3.5 h-3.5 text-gray-400 -ml-0.5 transition flex-shrink-0 cursor-grab active:cursor-grabbing" />
+                        <span className="text-lg leading-none font-bold text-gray-900">
+                          {sc.scene_number}
+                        </span>
+                        <div className="flex flex-col min-w-0 ml-0.5">
+                          <span className="text-xs font-bold text-[#111827] truncate uppercase leading-tight tracking-tight">
+                            {sc.scene_label}
+                          </span>
+                          {tags && (
+                            <span className="text-[10px] leading-none mt-0.5 font-medium text-[#374151] opacity-90">
+                              {tags.replace(" / ", " • ")}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end shrink-0 ml-2 relative">
+                      <button
+                        onClick={() => onRemoveScene(placement.id, sc.id)}
+                        className="absolute -top-1 -right-1 p-1 bg-white/80 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-all z-20 cursor-pointer"
+                        title="Remove from schedule"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                      {sc.pages && (
+                        <span className="text-xs font-bold bg-white/70 px-1.5 py-0.5 rounded border border-black/10 text-[#111827]">
+                          {sc.pages}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  {sc.description && (
-                    <p className="text-[11px] text-gray-400 truncate">{sc.description}</p>
-                  )}
-                  <div className="flex items-center gap-1 mt-1 flex-wrap">
-                    {tags.map((tag) => (
-                      <span key={tag} className={`text-[10px] font-semibold px-1 py-0.5 rounded ${TAG_COLORS[tag] ?? "bg-gray-100 text-gray-500"}`}>
-                        {tag}
-                      </span>
-                    ))}
-                    {sc.pages && <span className="text-[10px] text-gray-400 ml-auto">{sc.pages}</span>}
+                  <p className="text-[10px] leading-tight font-medium text-[#374151] opacity-90 line-clamp-2 mb-2">
+                    {sc.description || `Action sequence awaiting schedule #${sc.scene_number}`}
+                  </p>
+                  <div className="flex items-center justify-between border-t border-black/10 pt-1.5 mt-auto min-h-[24px]">
+                    <div className="flex -space-x-1.5">
+                      <div className="w-5 h-5 rounded-full bg-white border border-gray-300 flex items-center justify-center text-[9px] font-bold text-gray-700 shadow-sm">1</div>
+                      <div className="w-5 h-5 rounded-full bg-white border border-gray-300 flex items-center justify-center text-[9px] font-bold text-gray-700 shadow-sm">2</div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {tags && (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border border-black/10 ${COMBO_TAG_COLORS[tags] ?? "bg-gray-100 text-gray-500"}`}
+                        >
+                          <LocationTagIcon className="min-w-[10px] flex-shrink-0" leftAccentClassName="border-l-gray-400" />
+                          {tags}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <button
-                  onClick={() => onRemoveScene(placement.id, sc.id)}
-                  className="opacity-0 group-hover:opacity-100 cursor-pointer text-gray-300 hover:text-red-500 transition flex-shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
 
-        {isDraggingOver && (
-          <div className="border-2 border-dashed border-blue-300 rounded-xl h-16 flex items-center justify-center text-xs text-blue-400 font-medium">
-            Drop scene here
+        {isDraggingOver && day.scenes.length === 0 && (
+          <div className="flex-1 m-2 border-2 border-dashed border-blue-300 rounded-xl flex items-center justify-center min-h-[200px]">
+            <span className="text-xs text-blue-400 font-medium">
+              Drop scene here
+            </span>
           </div>
         )}
 
         {day.scenes.length === 0 && !isDraggingOver && (
-          <div className="h-16 flex items-center justify-center text-xs text-gray-300 border-2 border-dashed border-gray-200 rounded-xl">
-            Drag scenes here
+          <div className="flex-1 m-2 border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center min-h-[200px]">
+            <p className="text-sm font-medium text-gray-400">
+              Day {day.day} - Empty
+            </p>
+            <p className="text-xs text-gray-300 mt-1">
+              Drag scenes from Pending
+            </p>
           </div>
         )}
       </div>

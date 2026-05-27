@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth/authConfig";
 import { redirect } from "next/navigation";
-import BudgetTopbar from "@/components/budget/BudgetTopbar";
 import BudgetDashboard from "@/components/budget/BudgetDashboard";
+import { BudgetTopbarSlot } from "../BudgetTopbarSlot";
 
 export default async function BudgetDashboardPage() {
   const session = await auth();
@@ -10,16 +10,9 @@ export default async function BudgetDashboardPage() {
     redirect("/auth/login");
   }
 
-  const user = session.user;
-
   return (
     <>
-      <BudgetTopbar
-        name={user.name ?? "Sam"}
-        projectName="Project Name"
-        version="V2"
-        notificationCount={6}
-      />
+      <BudgetTopbarSlot projectName="Project Name" version="V2" />
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
         <BudgetDashboard />
       </main>

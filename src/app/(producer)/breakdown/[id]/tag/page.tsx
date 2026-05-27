@@ -9,8 +9,8 @@ import {
   getBreakdownCasts,
   getScenePreview,
 } from "@/lib/breakdown/breakdown";
-import { notFound } from "next/navigation";
-import BreakdownTopbar from "@/components/breakdown/breakdown_topbar";
+import { notFound, redirect } from "next/navigation";
+import { BreakdownTopbarSlot } from "../BreakdownTopbarSlot";
 
 type CastMember = {
   castId: string;
@@ -24,7 +24,7 @@ export default async function ScriptTagPage({
   params: Promise<{ id: string }>;
 }) {
   const session = await auth();
-  const user = session!.user;
+  if (!session) redirect("/auth/login");
 
   const { id } = await params;
 
@@ -58,7 +58,7 @@ export default async function ScriptTagPage({
   let breakdownCasts: CastMember[] = castMap[id] || [];
 
   const scenePreview = await getScenePreview(id);
-  const characterOrder: string[] = scenePreview.characters || [];
+  const characterOrder: string[] = scenePreview?.characters || [];
 
   if (characterOrder.length > 0 && breakdownCasts.length > 0) {
     breakdownCasts = breakdownCasts.sort((a: CastMember, b: CastMember) => {
@@ -78,8 +78,7 @@ export default async function ScriptTagPage({
 
   return (
     <>
-      <BreakdownTopbar
-        name={user.name!}
+      <BreakdownTopbarSlot
         projectName={movie.projectName}
         pageName="Breakdown"
         movieId={movie.id}

@@ -2,16 +2,15 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, CalendarDays, BarChart2 } from "lucide-react";
+import { LayoutGrid, CalendarDays, BarChart2, PlayCircle, Send } from "lucide-react";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import ImportBreakdownDialog from "./ImportBreakdownDialog";
 
 export default function StripBoardWelcome() {
   const router = useRouter();
-  const { selectedMovie } = useAuditionStore();
-  const movieId = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+  const movieId = useSelectedMovieId();
 
   const { fetchStripboards, stripboardMasters, loading, hasBoard } = useStripBoardStore();
   const [showCreate, setShowCreate] = useState(false);
@@ -41,7 +40,16 @@ export default function StripBoardWelcome() {
     router.push("/schedule/strip-board/dashboard");
   }
 
-  if (!checked) return null;
+  if (!checked || loading) return (
+    <div className="flex flex-1 items-center justify-center h-full">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+        <p className="text-sm text-gray-400 font-medium">Loading stripboard...</p>
+      </div>
+    </div>
+  );
+
+  if (stripboardMasters.length > 0) return null;
 
   return (
     <>
@@ -49,9 +57,10 @@ export default function StripBoardWelcome() {
         mainIcon={<LayoutGrid className="w-8 h-8 text-indigo-500" />}
         badgeText="Strip Board"
         title="Schedule Your Shoot"
-        description="Sync your Script Breakdown to build a smart shooting schedule—or start fresh with a blank board and plan your shoot day by day."
+        description="Organize scenes, shooting days, and production timelines while keeping every department aligned. Sync your Script Breakdown."
+        featuresAlign="left"
         primaryButton={{
-          label: "From Breakdown",
+          label: "Sync from Breakdown",
           onClick: () => openCreate("breakdown"),
           icon: (
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -60,28 +69,34 @@ export default function StripBoardWelcome() {
           ),
         }}
         secondaryButton={{
-          label: "Blank Schedule",
-          onClick: () => openCreate("blank"),
-          icon: <CalendarDays className="w-5 h-5" />,
+          label: "Tutorial",
+          onClick: () => {},
+          icon: <PlayCircle className="w-5 h-5" />,
         }}
-        illustrationSrc="/stripboard-illustration.svg"
+        illustrationSrc="/welcome-stripboard.svg"
         features={[
           {
             id: "drag-drop",
             title: "Drag & Drop Scenes",
-            desc: "Rearrange scenes across shooting days with intuitive drag-and-drop controls.",
+            desc: "Rearrange scenes across shooting days with simple drag-and-drop scheduling.",
             icon: <LayoutGrid className="w-6 h-6" />,
           },
           {
             id: "day-planning",
-            title: "Day-by-Day Planning",
-            desc: "Assign dates, shifts, and scenes to each shoot day effortlessly.",
+            title: "Day by Day Planning",
+            desc: "Assign shoot dates, shifts, locations, and scenes for each production day.",
             icon: <CalendarDays className="w-6 h-6" />,
+          },
+          {
+            id: "share-callsheets",
+            title: "Share Call Sheets",
+            desc: "Instantly notify cast and crew with call sheets, reminders, and attendance status updates.",
+            icon: <Send className="w-6 h-6" />,
           },
           {
             id: "track-progress",
             title: "Track Progress",
-            desc: "Monitor shot vs. pending scenes and keep production on schedule.",
+            desc: "Monitor completed, pending, and delayed scenes to keep production on schedule.",
             icon: <BarChart2 className="w-6 h-6" />,
           },
         ]}

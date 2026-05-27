@@ -67,8 +67,6 @@ export const ServicesAndPayment = ({
     }));
   };
 
-  console.log(services, expandedService, "ser");
-
   const updateFullSuiteConfig = (
     serviceKey: string,
     section: keyof FullSuiteConfig,

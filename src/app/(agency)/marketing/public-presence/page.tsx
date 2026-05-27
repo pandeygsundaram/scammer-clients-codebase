@@ -2,7 +2,6 @@
 import { motion } from "framer-motion";
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
-import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { Search, Filter, LayoutGrid, List, Plus, Settings, Tag, DollarSign, Globe, Loader2 } from "lucide-react";
 import { ServiceCard } from "./components/ServiceCard";
 import { ServiceDrawer } from "./components/ServiceDrawer";
@@ -26,13 +25,8 @@ import {
 import { Service, TabType, ViewMode } from "./types/service";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { Inter } from "next/font/google";
-
 type SetupStep   = "profile_setup" | "complete";
 type MainTabType = "List of Ads" | "Profile Setting";
-
-const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
 
 // Map API list item → frontend Service shape
 function mapAPIToService(item: SEOServiceListItem, categories: SEOCategory[]): Service {
@@ -58,7 +52,6 @@ function mapAPIToService(item: SEOServiceListItem, categories: SEOCategory[]): S
 
 export default function ServicesPage() {
   const { data: session, status } = useSession();
-  const { name, email, role } = useResolvedUser();
 
   // Sync token
   useEffect(() => {
@@ -224,8 +217,7 @@ export default function ServicesPage() {
   if (isLoadingSetup) {
     return (
       <>
-        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className={`flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950 ${inter.className}`}>
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-[#4880FF] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -240,9 +232,8 @@ export default function ServicesPage() {
   // ── Profile setup state ────────────────────────────────────────────────
   if (currentStep === "profile_setup") {
     return (
-      <div className={`flex flex-col min-h-screen ${inter.className}`}>
-        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+      <div className="flex flex-col min-h-screen">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-12">
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
               className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
@@ -292,10 +283,8 @@ export default function ServicesPage() {
 
   // ── Main workspace ─────────────────────────────────────────────────────
   return (
-    <div className={`flex flex-col min-h-screen ${inter.className}`}>
-      <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-
-      <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+    <div className="flex flex-col min-h-screen">
+      <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
 
           {/* Profile header card */}

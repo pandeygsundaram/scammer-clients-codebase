@@ -113,7 +113,7 @@ interface ScheduleStore {
 
   // Event API
   fetchEvents: (timelineId: string, phaseIds?: Set<string>) => Promise<void>;
-  saveEvent: (event: Omit<ScheduleEvent, "id">, timelineId: string) => Promise<void>;
+  saveEvent: (event: Omit<ScheduleEvent, "id">, timelineId: string) => Promise<string>;
   updateEventApi: (id: string, event: Omit<ScheduleEvent, "id">) => Promise<void>;
   deleteEventApi: (id: string) => Promise<void>;
 
@@ -162,9 +162,14 @@ export const useScheduleStore = create<ScheduleStore>()(
         color: TIMELINE_COLORS[i % TIMELINE_COLORS.length],
       }));
       const firstId = timelines[0]?.id ?? null;
-      set({ timelines, activeTimelineId: firstId, events: [], loading: false });
-      if (firstId) {
-        get().fetchTimelineDetail(firstId);
+      const existingId = get().activeTimelineId;
+      // Keep the previously selected timeline if it still exists, otherwise use the first
+      const activeTimelineId = (existingId && timelines.some((t) => t.id === existingId))
+        ? existingId
+        : firstId;
+      set({ timelines, activeTimelineId, events: [], loading: false });
+      if (activeTimelineId) {
+        get().fetchTimelineDetail(activeTimelineId);
       }
     } catch (e: any) {
       set({ loading: false, error: e?.message ?? "Failed to fetch timelines" });
@@ -317,9 +322,10 @@ export const useScheduleStore = create<ScheduleStore>()(
           e.id === tempId ? { ...e, id: realId } : e
         ),
       }));
+      return realId;
     } catch (e: any) {
       console.error("saveEvent API error:", e?.message);
-      // Keep the optimistic entry so the UI doesn't regress
+      return tempId;
     }
   },
 

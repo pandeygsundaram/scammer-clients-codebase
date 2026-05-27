@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Inter } from "next/font/google";
 import { Search, Edit2, Trash2, Ruler, Library, AlertCircle, Newspaper } from "lucide-react";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -14,8 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import toast from "react-hot-toast";
 
-
-const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
 
 type MediaType = "newsagency" | "magazine";
 
@@ -194,7 +191,7 @@ export default function ListOfAdsSection({
 
   if (loading) {
     return (
-      <div className={`bg-white rounded-2xl border border-slate-200 shadow-sm p-8 ${inter.className}`}>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
         <div className="text-center py-12 text-slate-500">
           <div className="w-10 h-10 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm">Loading formats...</p>
@@ -205,7 +202,7 @@ export default function ListOfAdsSection({
 
   return (
     <>
-      <div className={`bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 shadow-sm overflow-hidden [&_th]:font-semibold ${inter.className}`}>
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 shadow-sm overflow-hidden [&_th]:font-semibold">
 
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 py-4">
@@ -409,7 +406,7 @@ export default function ListOfAdsSection({
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden ${inter.className}`}
+            className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden"
           >
             <div className="p-6 border-b border-gray-100 dark:border-gray-800">
               <div className="flex items-start gap-4">

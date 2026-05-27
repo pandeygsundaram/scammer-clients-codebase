@@ -4,18 +4,12 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Inter } from "next/font/google";
 import { Save, X, Loader2 } from "lucide-react";
 import { agencyProfileAPI, LocationItem } from "@/lib/api/PublicationProfiles/agencyProfile";
 import { hoardingAPI } from "@/lib/api/hoarding";
 import toast from "react-hot-toast";
+import { PUBLICATION_SCHEDULE_OPTIONS } from "../pricing-rules/pricing.constants";
 
-
-const inter = Inter({ 
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-inter",
-});
 
 export interface PublicationDetailsData {
   newspaperName: string;
@@ -29,6 +23,7 @@ export interface PublicationDetailsData {
   logo: string;
   stateIds: string[];
   cityIds: string[];
+  
 }
 type MediaType = "newsagency" | "magazine";
 
@@ -289,7 +284,7 @@ const handleDiscard = () => {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden shadow-sm ${inter.className}`}
+      className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden shadow-sm"
     >
       {/* Form Header */}
       <div className="bg-gradient-to-r from-slate-50 to-white dark:from-gray-800 dark:to-gray-900 px-8 py-6 border-b border-slate-200 dark:border-gray-800">
@@ -382,7 +377,7 @@ const handleDiscard = () => {
               <label className="block text-sm font-semibold text-slate-900 dark:text-white">
                 Schedule
               </label>
-              <div className="relative">
+              {/* <div className="relative">
                 <select
                   value={formData.schedule}
                   onChange={(e) => handleInputChange("schedule", e.target.value)}
@@ -401,7 +396,32 @@ const handleDiscard = () => {
                     <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                   </svg>
                 </div>
-              </div>
+              </div> */}
+              <div className="relative">
+  <select
+    value={formData.schedule}
+    onChange={(e) => handleInputChange("schedule", e.target.value)}
+    className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal"
+  >
+    <option value="">Select Schedule</option>
+
+    {PUBLICATION_SCHEDULE_OPTIONS.map((schedule) => (
+      <option key={schedule.value} value={schedule.value}>
+        {schedule.label}
+      </option>
+    ))}
+  </select>
+
+  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+    <svg
+      className="h-4 w-4 fill-current"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 20 20"
+    >
+      <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+    </svg>
+  </div>
+</div>
             </div>
           </div>
               {/* ✅ Row 3: States & Cities */}

@@ -22,6 +22,35 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Fail-fast guard: this project uses pnpm. Any other lockfile (committed
+      # by someone running `npm install` / `yarn` / `bun install` by mistake)
+      # would otherwise silently win inside the Docker build and produce a
+      # confusing "Missing X from lock file" error. Catching it here keeps the
+      # failure self-explanatory.
+      - name: Enforce pnpm — only pnpm-lock.yaml may be committed
+        run: |
+          fail=0
+          if [ -f yarn.lock ]; then
+            echo "::error file=yarn.lock::yarn.lock is committed. This project uses pnpm — delete yarn.lock and run 'pnpm install'."
+            fail=1
+          fi
+          if [ -f package-lock.json ]; then
+            echo "::error file=package-lock.json::package-lock.json is committed. This project uses pnpm — delete package-lock.json and run 'pnpm install'."
+            fail=1
+          fi
+          if [ -f bun.lockb ] || [ -f bun.lock ]; then
+            echo "::error::A bun lockfile is committed. This project uses pnpm — delete it and run 'pnpm install'."
+            fail=1
+          fi
+          if [ ! -f pnpm-lock.yaml ]; then
+            echo "::error file=pnpm-lock.yaml::pnpm-lock.yaml is missing. Run 'pnpm install' to generate it, then commit."
+            fail=1
+          fi
+          if [ "$fail" -eq 0 ]; then
+            echo "✓ pnpm-lock.yaml present; no foreign lockfiles."
+          fi
+          exit $fail
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:

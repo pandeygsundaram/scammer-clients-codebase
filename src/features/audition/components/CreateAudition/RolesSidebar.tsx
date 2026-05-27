@@ -62,7 +62,7 @@ export default function RolesSidebar({
                         <div className="flex-1">
                           {/* ROLE HEADER */}
                           <div className="flex items-center gap-2 mb-2">
-                            <span className="font-['Poppins',sans-serif] font-semibold text-black text-[13px] tabular-nums leading-none mt-[2px]">
+                            <span className="font-semibold text-black text-[13px] tabular-nums leading-none mt-[2px]">
                               {index + 1}.
                             </span>
 

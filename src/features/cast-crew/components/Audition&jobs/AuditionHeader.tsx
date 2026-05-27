@@ -20,13 +20,11 @@ export const AuditionHeader: React.FC<AuditionHeaderProps> = ({
       <div>
         <h1
           className="text-3xl font-bold text-zinc-900 tracking-tight mb-1"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           {title}
         </h1>
         <div
           className="flex items-center gap-3 mt-2"
-          style={{ fontFamily: "Poppins, sans-serif" }}
         >
           {isLive && (
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">

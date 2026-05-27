@@ -5,7 +5,7 @@ export const getAssetsListingProducer = async () => {
   const token = await getAuthToken();
 
   const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/producer/rental-listing/?page=6`,
+    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/producer/rental-listing/?page=7`,
     {
       headers: {
         "Content-Type": "application/json",

@@ -303,7 +303,7 @@ export function PreviewIndividualAds() {
   // Every "OLD → NEW" swap is noted inline.
   // ─────────────────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-4 lg:space-y-6 font-[Poppins,sans-serif]">
+    <div className="space-y-4 lg:space-y-6">
 
       {/* Info Note */}
       <Alert className="border-l-4 border-[#4880FF] bg-[#4880FF]/5 dark:bg-[#4880FF]/10">
