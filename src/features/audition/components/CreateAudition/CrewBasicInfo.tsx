@@ -51,10 +51,14 @@ import {
   Star,
   Award,
   Heart,
-  Zap,
+  IndianRupee,
+  Cpu,
+  Terminal,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
+import { cn } from "@/lib/utils";
 
 // Component: Crew Basic Info
 export default function CrewBasicInfo({
@@ -74,12 +78,22 @@ export default function CrewBasicInfo({
   const { data: softwareMap = {} } = useQuery({
     queryKey: ["software-requirements"],
     queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/software-requirements/?paginate=False");
+      const { data } = await apiClient.get(
+        "/audition-projects/software-requirements/?paginate=False",
+      );
       const map: Record<string, any[]> = {};
       data.results.forEach((item: any) => {
-        map[item.code] = item.software_list;
+        map[item.code.toLowerCase()] = item.software_list;
       });
       return map;
+    },
+  });
+
+  const { data: equipmentCategories = [] } = useQuery({
+    queryKey: ["equipment-list"],
+    queryFn: async () => {
+      const { data } = await apiClient.get("/audition-projects/equipment-list/");
+      return data || [];
     },
   });
 
@@ -100,32 +114,69 @@ export default function CrewBasicInfo({
   } as const;
 
   const SOFTWARE_TABS = [
-    { key: "Video", label: "Video Editing Software" },
-    { key: "Vfx", label: "VFX & Motion Graphics Software" },
-    { key: "Color", label: "Color Grading Software" },
-    { key: "Audio", label: "Audio / Sound Software" },
-    { key: "Design", label: "Graphic Design Software" },
-    { key: "Production", label: "Production & Management Software" },
-    { key: "Camera", label: "Camera & Technical Software" },
+    { key: "video", label: "Video" },
+    { key: "vfx", label: "VFX" },
+    { key: "color", label: "Color" },
+    { key: "audio", label: "Audio" },
+    { key: "design", label: "Design" },
+    { key: "production", label: "Production" },
   ];
 
-  const [activeTab, setActiveTab] = useState("video");
+  const [activeSoftTab, setActiveSoftTab] = useState("video");
+  const [activeEquipTabId, setActiveEquipTabId] = useState("");
+  const [otherSoftInput, setOtherSoftInput] = useState("");
+  const [otherEquipInput, setOtherEquipInput] = useState("");
+
+  useEffect(() => {
+    if (equipmentCategories.length > 0 && !activeEquipTabId) {
+      setActiveEquipTabId(equipmentCategories[0].id);
+    }
+  }, [equipmentCategories]);
   const selectedDepartment = useMemo(() => {
     return departments.find((d: any) => d.id === formData.department);
   }, [departments, formData.department]);
 
   // Create ID -> Name lookup map
+  // Create lookup maps
   const softwareLookup = useMemo(() => {
     const map: Record<string, string> = {};
-
     Object.values(softwareMap).forEach((category: any) => {
       category.forEach((tool: any) => {
         map[tool.id] = tool.name;
       });
     });
-
     return map;
   }, [softwareMap]);
+
+  const equipmentLookup = useMemo(() => {
+    const map: Record<string, string> = {};
+    equipmentCategories.forEach((cat: any) => {
+      cat.crew_equipment.forEach((eq: any) => {
+        map[eq.id] = eq.name;
+      });
+    });
+    return map;
+  }, [equipmentCategories]);
+
+  const activeEquipCategory = useMemo(() => {
+    return equipmentCategories.find((c: any) => c.id === activeEquipTabId);
+  }, [equipmentCategories, activeEquipTabId]);
+
+  const handleAddOtherSoftware = () => {
+    if (!otherSoftInput.trim()) return;
+    if (!formData.otherSoftwares?.includes(otherSoftInput.trim())) {
+      toggleArrayField("otherSoftwares", otherSoftInput.trim());
+    }
+    setOtherSoftInput("");
+  };
+
+  const handleAddOtherEquipment = () => {
+    if (!otherEquipInput.trim()) return;
+    if (!formData.otherEquipments?.includes(otherEquipInput.trim())) {
+      toggleArrayField("otherEquipments", otherEquipInput.trim());
+    }
+    setOtherEquipInput("");
+  };
 
   return (
     <div className="space-y-6">
@@ -303,178 +354,331 @@ export default function CrewBasicInfo({
         />
       </div>
 
-      <div className="border rounded-lg p-4 space-y-6">
-        <Label className="font-semibold block">
-          Software / Tools Required (Optional)
-        </Label>
-
-        {/* SELECTED TOOLS DISPLAY */}
+      {/* SOFTWARE SECTION */}
+      <Card className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white">
+        <CardHeader className="bg-zinc-50/50 border-b border-zinc-200 py-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center">
+              <Cpu className="w-5 h-5 text-blue-600" />
+            </div>
+            <div className="text-left">
+              <span className="text-base font-bold text-slate-900 block">
+                Technical Skills & Software Proficiency
+              </span>
+              <p className="text-[11px] text-zinc-500 font-normal">
+                Select software tools you are proficient in
+              </p>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-6 space-y-6">
         {((formData.softwareTools && formData.softwareTools.length > 0) ||
           (formData.otherSoftwares && formData.otherSoftwares.length > 0)) && (
-          <div className="border-b pb-4 rounded">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-zinc-700">
-                Selected Tools (
-                {(formData.softwareTools?.length || 0) +
-                  (formData.otherSoftwares?.length || 0)}
-                )
-              </p>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 text-xs text-red-600"
-                onClick={() => {
-                  updateField("softwareTools", []);
-                  updateField("otherSoftwares", []);
-                }}
+          <div className="flex flex-wrap gap-2 mb-4">
+            {formData.softwareTools?.map((id: string) => (
+              <Badge
+                key={id}
+                variant="outline"
+                className="pl-3 pr-1 py-1 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
               >
-                Clear All
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {formData.softwareTools?.map((id: string) => (
-                <div
-                  key={id}
-                  className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-sm text-sm shadow-sm hover:border-zinc-300 transition"
+                {softwareLookup[id] || id}
+                <button
+                  onClick={() => toggleArrayField("softwareTools", id)}
+                  className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
-                  <span className="font-medium text-zinc-900">
-                    {softwareLookup[id] || id}
-                  </span>
-
-                  <button
-                    onClick={() => toggleArrayField("softwareTools", id)}
-                    className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-
-              {formData.otherSoftwares?.map((software: string) => (
-                <div
-                  key={software}
-                  className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-sm text-sm shadow-sm hover:border-zinc-300 transition"
+                  <Trash2 className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+              </Badge>
+            ))}
+            {formData.otherSoftwares?.map((software: string) => (
+              <Badge
+                key={software}
+                variant="outline"
+                className="pl-3 pr-1 py-1 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
+              >
+                {software}
+                <button
+                  onClick={() => toggleArrayField("otherSoftwares", software)}
+                  className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
-                  <span className="font-medium text-zinc-900">{software}</span>
-
-                  <button
-                    onClick={() => toggleArrayField("otherSoftwares", software)}
-                    className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
+                  <Trash2 className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+              </Badge>
+            ))}
           </div>
         )}
 
         {/* CATEGORY TABS */}
-        <div className="flex items-center w-[645px] overflow-x-scroll border-b border-zinc-200 mb-4">
-          {SOFTWARE_TABS.map((tab, index) => (
-            <div key={tab.key} className="flex items-center shrink-0">
-              <button
-                onClick={() => setActiveTab(tab.key)}
-                className={`relative px-8 pb-2.5 text-sm font-semibold transition whitespace-nowrap ${
-                  activeTab === tab.key
-                    ? "text-[#007FFF]"
-                    : "text-zinc-500 hover:text-zinc-900"
-                }`}
-              >
-                {tab.key}
-
-                {activeTab === tab.key && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#007FFF] rounded-t-full" />
-                )}
-              </button>
-
-              {index < SOFTWARE_TABS.length - 1 && (
-                <div className="h-4 w-px bg-zinc-300" />
+        <div className="flex items-center gap-6 border-b border-zinc-100 overflow-x-auto no-scrollbar">
+          {SOFTWARE_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveSoftTab(tab.key)}
+              className={cn(
+                "relative pb-3 text-sm font-bold transition-all whitespace-nowrap",
+                activeSoftTab === tab.key
+                  ? "text-[#4880FF]"
+                  : "text-zinc-400 hover:text-zinc-600"
               )}
-            </div>
+            >
+              {tab.label}
+              {activeSoftTab === tab.key && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#4880FF] rounded-full" />
+              )}
+            </button>
           ))}
         </div>
 
-        {/* SOFTWARE LIST */}
-        <div>
-          <h4 className="text-zinc-900 font-medium text-sm mb-3">
-            {
-              SOFTWARE_TABS.find((t) => t.key === activeTab.toLowerCase())
-                ?.label
-            }
-          </h4>
+        {/* SOFTWARE GRID */}
+        <div className="space-y-4 pt-2">
+          <div className="flex items-center justify-between">
+            <h4 className="text-[13px] font-bold text-[#111827]">
+              {SOFTWARE_TABS.find((t) => t.key === activeSoftTab)?.label} Editing Software
+            </h4>
+            <Badge className="bg-zinc-100 text-zinc-500 font-medium text-[10px] rounded-sm px-2 py-0.5">
+              Select all that apply
+            </Badge>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {(softwareMap[activeTab.toLowerCase()] || []).map((tool: any) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {(softwareMap[activeSoftTab] || []).map((tool: any) => {
               const selected = formData.softwareTools?.includes(tool.id);
-
               return (
                 <label
                   key={tool.id}
-                  className={`relative flex items-center justify-between px-3 py-2 rounded-lg border transition cursor-pointer ${
+                  className={cn(
+                    "flex items-center justify-between px-4 py-3 rounded-xl border transition-all cursor-pointer select-none",
                     selected
-                      ? "border-gray-100 bg-zinc-50/50 shadow-sm"
-                      : "border-zinc-200 bg-white hover:shadow-sm"
-                  }`}
+                      ? "border-[#4880FF]/30 bg-blue-50/20 shadow-sm"
+                      : "border-zinc-100 bg-white hover:border-zinc-200"
+                  )}
                 >
-                  <span className="text-sm font-medium text-zinc-900">
+                  <span className={cn(
+                    "text-[13px] font-bold",
+                    selected ? "text-[#4880FF]" : "text-zinc-700"
+                  )}>
                     {tool.name}
                   </span>
-
-                  <Checkbox
-                    checked={selected}
-                    onCheckedChange={() =>
-                      toggleArrayField("softwareTools", tool.id)
-                    }
-                    className={`w-4 h-4 ${
-                      selected
-                        ? "data-[state=checked]:bg-[#007FFF] data-[state=checked]:border-[#007FFF]"
-                        : ""
-                    }`}
-                  />
+                  <div className="flex items-center gap-3">
+                    <div className="w-px h-4 bg-zinc-100" />
+                    <Checkbox
+                      checked={selected}
+                      onCheckedChange={() => toggleArrayField("softwareTools", tool.id)}
+                      className="w-4.5 h-4.5 rounded-md border-zinc-400 data-[state=checked]:bg-[#4880FF]"
+                    />
+                  </div>
                 </label>
               );
             })}
           </div>
         </div>
 
-        {/* CUSTOM SOFTWARE */}
-        <div className="mt-5 pt-4 border-t">
-          <Label className="text-sm font-medium">
-            Other Software (comma separated)
+        {/* ADD OTHER SOFTWARE */}
+        <div className="space-y-2 pt-4">
+          <Label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+            Add Other Software
           </Label>
-
-          <Input
-            placeholder="Unreal Engine, Unity, AutoCAD..."
-            className="mt-2"
-            onBlur={(e) => {
-              if (!e.target.value.trim()) return;
-
-              const tools = e.target.value
-                .split(",")
-                .map((t) => t.trim())
-                .filter((t) => t);
-
-              tools.forEach((tool) => {
-                if (!formData.otherSoftwares?.includes(tool)) {
-                  toggleArrayField("otherSoftwares", tool);
-                }
-              });
-
-              e.target.value = "";
-            }}
-          />
-
-          <p className="text-xs text-muted-foreground mt-1">
-            Press Enter or Tab to add
-          </p>
+          <div className="flex gap-2">
+            <Input
+              placeholder="Type software name and press Enter..."
+              value={otherSoftInput}
+              onChange={(e) => setOtherSoftInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAddOtherSoftware()}
+              className="rounded-xl border-zinc-200 bg-white"
+            />
+            <Button
+              onClick={handleAddOtherSoftware}
+              className="shrink-0 w-11 h-11 rounded-xl bg-[#4880FF] hover:bg-[#3b6ae0]"
+            >
+              <Plus className="w-5 h-5 text-white" />
+            </Button>
+          </div>
         </div>
-      </div>
+
+        {/* INFO BOX */}
+        <div className="p-4 bg-[#F0F7FF] border border-blue-100 rounded-2xl flex gap-3 items-start">
+          <div className="w-8 h-8 rounded-lg bg-white border border-blue-100 flex items-center justify-center shrink-0">
+            <Terminal className="w-4 h-4 text-[#4880FF]" />
+          </div>
+          <div className="space-y-0.5">
+            <h5 className="text-[11px] font-bold text-[#4880FF] uppercase tracking-wider">
+              Software Proficiency
+            </h5>
+            <p className="text-[12px] text-blue-700 font-medium leading-relaxed">
+              Select the software tools you are comfortable using in a professional environment. You can list your physical equipment inventory in the next section.
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
+      <Separator />
+
+      {/* EQUIPMENT SECTION */}
+      <Card className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white">
+        <CardHeader className="bg-zinc-50/50 border-b border-zinc-200 py-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#F0F7FF] flex items-center justify-center">
+              <SettingsIcon className="w-5 h-5 text-[#4880FF]" />
+            </div>
+            <div className="text-left">
+              <span className="text-base font-bold text-slate-900 block">
+                Equipment & Gear Operation
+              </span>
+              <p className="text-[11px] text-zinc-500 font-normal">
+                Tools and hardware you can operate
+              </p>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-6 space-y-6">
+
+        {/* SELECTED EQUIPMENT TAGS */}
+        {((formData.equipmentTools && formData.equipmentTools.length > 0) ||
+          (formData.otherEquipments && formData.otherEquipments.length > 0)) && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {formData.equipmentTools?.map((id: string) => (
+              <Badge
+                key={id}
+                variant="outline"
+                className="pl-3 pr-1 py-1 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
+              >
+                {equipmentLookup[id] || id}
+                <button
+                  onClick={() => toggleArrayField("equipmentTools", id)}
+                  className="hover:bg-zinc-100 rounded-full p-0.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+              </Badge>
+            ))}
+            {formData.otherEquipments?.map((equip: string) => (
+              <Badge
+                key={equip}
+                variant="outline"
+                className="pl-3 pr-1 py-1 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
+              >
+                {equip}
+                <button
+                  onClick={() => toggleArrayField("otherEquipments", equip)}
+                  className="hover:bg-zinc-100 rounded-full p-0.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        {/* CATEGORY TABS */}
+        <div className="flex items-center gap-8 border-b border-zinc-100 overflow-x-auto no-scrollbar">
+          {equipmentCategories.map((cat: any) => (
+            <button
+              key={cat.id}
+              onClick={() => setActiveEquipTabId(cat.id)}
+              className={cn(
+                "relative pb-3 text-sm font-bold transition-all whitespace-nowrap",
+                activeEquipTabId === cat.id
+                  ? "text-[#4880FF]"
+                  : "text-zinc-400 hover:text-zinc-600"
+              )}
+            >
+              {cat.name}
+              {activeEquipTabId === cat.id && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#4880FF] rounded-full" />
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* EQUIPMENT GRID */}
+        <div className="space-y-4 pt-2">
+          <div className="flex items-center justify-between">
+            <h4 className="text-[13px] font-bold text-[#111827]">
+              Professional {activeEquipCategory?.name || "Equipment"}
+            </h4>
+            <Badge className="bg-zinc-100 text-zinc-500 font-medium text-[10px] rounded-sm px-2 py-0.5">
+              Select all that apply
+            </Badge>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {(activeEquipCategory?.crew_equipment || []).map((eq: any) => {
+              const selected = formData.equipmentTools?.includes(eq.id);
+              return (
+                <label
+                  key={eq.id}
+                  className={cn(
+                    "flex items-center justify-between px-4 py-3 rounded-xl border transition-all cursor-pointer select-none",
+                    selected
+                      ? "border-[#4880FF]/30 bg-blue-50/20 shadow-sm"
+                      : "border-zinc-100 bg-white hover:border-zinc-200"
+                  )}
+                >
+                  <span className={cn(
+                    "text-[13px] font-bold",
+                    selected ? "text-[#4880FF]" : "text-zinc-700"
+                  )}>
+                    {eq.name}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <div className="w-px h-4 bg-zinc-100" />
+                    <Checkbox
+                      checked={selected}
+                      onCheckedChange={() => toggleArrayField("equipmentTools", eq.id)}
+                      className="w-4.5 h-4.5 rounded-md border-zinc-400 data-[state=checked]:bg-[#4880FF]"
+                    />
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ADD OTHER EQUIPMENT */}
+        <div className="space-y-2 pt-4">
+          <Label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+            Add Other Equipment Proficiency
+          </Label>
+          <div className="flex gap-2">
+            <Input
+              placeholder="Type equipment name and press Enter..."
+              value={otherEquipInput}
+              onChange={(e) => setOtherEquipInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAddOtherEquipment()}
+              className="rounded-xl border-zinc-200 bg-white"
+            />
+            <Button
+              onClick={handleAddOtherEquipment}
+              className="shrink-0 w-11 h-11 rounded-xl bg-[#4880FF] hover:bg-[#3b6ae0]"
+            >
+              <Plus className="w-5 h-5 text-white" />
+            </Button>
+          </div>
+        </div>
+
+        {/* INFO BOX */}
+        <div className="p-4 bg-[#F0F7FF] border border-blue-100 rounded-2xl flex gap-3 items-start">
+          <div className="w-8 h-8 rounded-lg bg-white border border-blue-100 flex items-center justify-center shrink-0">
+            <SettingsIcon className="w-4 h-4 text-[#4880FF]" />
+          </div>
+          <div className="space-y-0.5">
+            <h5 className="text-[11px] font-bold text-[#4880FF] uppercase tracking-wider">
+              Equipment Proficiency
+            </h5>
+            <p className="text-[12px] text-blue-700 font-medium leading-relaxed">
+              Select the professional gear you are certified to operate. This helps productions match you with the right technical requirements.
+            </p>
+          </div>
+        </div>
+    
+      </CardContent>
+    </Card>
+
+      <Separator />
 
       <div>
-        <Label htmlFor="equipmentAccess" className="font-semibold">
+        <Label htmlFor="equipmentAccess" className="text-[13px] font-bold text-[#111827]">
           Equipment / Gear Requirements
         </Label>
         <Textarea
@@ -483,10 +687,11 @@ export default function CrewBasicInfo({
           rows={3}
           value={formData.equipmentAccess}
           onChange={(e) => updateField("equipmentAccess", e.target.value)}
-          className="mt-2"
+          className="mt-2 rounded-xl border-zinc-200"
         />
       </div>
-    </div>
+    
+</div>
   );
 }
 
