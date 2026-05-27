@@ -14,13 +14,6 @@ import {
 } from 'lucide-react';
 
 import {
-  getUserAccount,
-  patchUserAccount,
-  getStatisticsList,
-  getPaymentGateways,
-  createPaymentGateway,
-  updatePaymentGateway,
-  deletePaymentGateway,
   buildUserAccountFormData,
   type UserAccountData,
   type BillingDetails,
@@ -28,6 +21,16 @@ import {
   type StatisticOption,
   type PaymentGateway,
 } from '@/lib/api/services/accountService';
+
+import {
+  useUserAccount,
+  useUpdateUserAccount,
+  useStatisticsList,
+  usePaymentGateways,
+  useCreatePaymentGateway,
+  useUpdatePaymentGateway,
+  useDeletePaymentGateway,
+} from '@/lib/api/hooks';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function cn(...c: (string | boolean | undefined | null)[]) { return c.filter(Boolean).join(' '); }
@@ -130,10 +133,20 @@ export default function ProfileTab({ onSaved, registerSave }: {
   onSaved?: () => void;
   registerSave?: (fn: () => Promise<void>) => void;
 }) {
-  const [isLoading, setIsLoading]     = useState(true);
-  const [isSaving, setIsSaving]       = useState(false);
-  const [loadError, setLoadError]     = useState<string | null>(null);
-  const fileInputRef                  = useRef<HTMLInputElement>(null);
+  // Use TanStack Query hooks for data fetching
+  const { data: userData, isLoading: isLoadingUser, error: userError } = useUserAccount();
+  const { data: statisticOptions = [], isLoading: isLoadingStats } = useStatisticsList();
+  
+  // Gateways state
+  const [gwPage, setGwPage] = useState(1);
+  const { data: gwData, isLoading: isLoadingGateways } = usePaymentGateways(gwPage);
+  
+  const { mutate: updateAccount, isPending: isSaving } = useUpdateUserAccount();
+  const { mutate: createGateway } = useCreatePaymentGateway();
+  const { mutate: updateGateway } = useUpdatePaymentGateway();
+  const { mutate: deleteGateway } = useDeletePaymentGateway();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
 
   const [formData, setFormData] = useState({
@@ -154,13 +167,10 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const [sameAsRegistered, setSameAsRegistered] = useState(false);
   const [billing, setBilling]               = useState<BillingDetails>(DEFAULT_BILLING);
   const [statistics, setStatistics]         = useState<StatisticItem[]>([]);
-  const [statisticOptions, setStatisticOptions] = useState<StatisticOption[]>([]);
 
-  // Gateways
-  const [gateways, setGateways]     = useState<PaymentGateway[]>([]);
-  const [gwLoading, setGwLoading]   = useState(false);
-  const [gwPage, setGwPage]         = useState(1);
-  const [gwTotal, setGwTotal]       = useState(0);
+  // Gateways state (page is managed above with hooks)
+  const [gateways, setGateways] = useState<PaymentGateway[]>([]);
+  const [gwTotal, setGwTotal] = useState(0);
   const GW_PAGE_SIZE = 10;
 
   // Outline state (kept local, saved via patchUserAccount)
@@ -170,139 +180,216 @@ export default function ProfileTab({ onSaved, registerSave }: {
     { title: 'ROI Transparency', subtitle: 'VALUE', description: 'Detailed reporting on impressions.' },
   ]);
   const [phases, setPhases] = useState([
-    { name: 'Planning', description: 'Route & Vehicle Selection' },
-    { name: 'Production', description: 'High-quality Vinyl Printing' },
-    { name: 'Installation', description: 'Professional Mounting' },
-    { name: 'Reporting', description: 'GPS & Photographic Proof' },
+    { title: 'Planning', description: 'Route & Vehicle Selection' },
+    { title: 'Production', description: 'High-quality Vinyl Printing' },
+    { title: 'Installation', description: 'Professional Mounting' },
+    { title: 'Reporting', description: 'GPS & Photographic Proof' },
   ]);
 
-  // ── Load ──────────────────────────────────────────────────────────────────
-  const load = useCallback(async () => {
-    setIsLoading(true); setLoadError(null);
-    try {
-      const [data, statsOpts, gwData] = await Promise.all([
-        getUserAccount(),
-        getStatisticsList(),
-        getPaymentGateways(1),
-      ]);
+  // Sync server data to form state when data loads
+  useEffect(() => {
+    if (!userData) return;
 
-      setStatisticOptions(statsOpts);
+    console.log('[ProfileTab] Syncing server data to form state');
+
+    setFormData({
+      registered_name: n(userData.registered_name), brand_name: n(userData.brand_name),
+      established_year: n(userData.established_year), about_company: n(userData.about_company),
+      image: userData.image ?? null,
+      location: n(userData.location), city: n(userData.city), address: n(userData.address),
+      pincode: n(userData.pincode), state: n(userData.state),
+      screen_name: n(userData.screen_name), whatsapp_number: n(userData.whatsapp_number),
+      about_user: n(userData.about_user), availability: n(userData.availability),
+      willing_relocate: n(userData.willing_relocate), willing_travel: n(userData.willing_travel),
+      contact_person: n(userData.contact_person),
+      contact_person_designation: n(userData.contact_person_designation),
+      contact_person_email: n(userData.contact_person_email),
+      contact_person_phone: n(userData.contact_person_phone),
+      website: n(userData.website), linkedin_page: n(userData.linkedin_page),
+      instagram: n(userData.instagram), facebook_page: n(userData.facebook_page),
+      twitter: n(userData.twitter), youtube_channel: n(userData.youtube_channel),
+      behance_dribbble: n(userData.behance_dribbble), agency_showreel: n(userData.agency_showreel),
+      other_link: n(userData.other_link),
+    });
+
+    if (userData.user) {
+      setUserInfo({
+        email: n(userData.user.email),
+        mobile: n(userData.user.mobile),
+        full_name: n(userData.user.full_name),
+        designation: n(userData.user.designation)
+      });
+    }
+
+    setCompletionPct(userData.profile_completion_percentage ?? 0);
+
+    if (userData.billing_details) {
+      const bd = userData.billing_details;
+      setBilling({
+        billing_name: n(bd.billing_name), registered_company: n(bd.registered_company),
+        gst_number: n(bd.gst_number), is_gst_verified: bd.is_gst_verified ?? false,
+        pan_number: n(bd.pan_number), is_pan_verified: bd.is_pan_verified ?? false,
+        tan_number: n(bd.tan_number), is_tan_verified: bd.is_tan_verified ?? false,
+        tds_type: n(bd.tds_type), business_type: n(bd.business_type),
+        bank_name: n(bd.bank_name), account_number: n(bd.account_number),
+        ifsc_code: n(bd.ifsc_code), account_type: n(bd.account_type),
+        bank_branch: n(bd.bank_branch), address: n(bd.address),
+        pincode: n(bd.pincode), city: n(bd.city), state: n(bd.state),
+        upi_id: n(bd.upi_id), qr_code: bd.qr_code ?? null,
+        is_registered: bd.is_registered ?? false, is_digital_invoice: bd.is_digital_invoice ?? false,
+      });
+    }
+
+    if (userData.company_statistics?.length) {
+      const validStats = userData.company_statistics
+        .map((s: any) => {
+          let labelId: string;
+          let labelName: string;
+          
+          if (typeof s.label === 'object' && s.label !== null) {
+            labelId = s.label.id;
+            labelName = s.label.name;
+          } else if (typeof s.label === 'string') {
+            labelId = s.label;
+            const match = statisticOptions.find(o => o.id === labelId);
+            labelName = match?.name ?? labelId;
+          } else {
+            labelId = s.id ?? '';
+            const match = statisticOptions.find(o => o.id === labelId);
+            labelName = match?.name ?? labelId;
+          }
+          
+          const match = statisticOptions.find(o => o.id === labelId);
+          if (!match) {
+            console.warn('[ProfileTab] Skipping invalid statistic (label not in options):', labelId);
+            return null;
+          }
+          
+          return { id: labelId, name: labelName, value: s.value };
+        })
+        .filter((s): s is StatisticItem => s !== null && !!s.id && !!s.value);
+      
+      setStatistics(validStats);
+    }
+
+    // Load outline data if present
+    if (userData.outline) {
+      const ww = parseOutlineField(userData.outline.work_with_us);
+      if (ww.length) setReasons(ww as any);
+      
+      const ep = parseOutlineField((userData.outline as any).execution_process);
+      if (ep.length) setPhases(ep as any);
+    }
+  }, [userData, statisticOptions]);
+
+  // Sync gateway data when it loads
+  useEffect(() => {
+    if (gwData) {
       setGateways(gwData.results);
       setGwTotal(gwData.total_count);
+    }
+  }, [gwData]);
 
-      setFormData({
-        registered_name: n(data.registered_name), brand_name: n(data.brand_name),
-        established_year: n(data.established_year), about_company: n(data.about_company),
-        image: data.image ?? null,
-        location: n(data.location), city: n(data.city), address: n(data.address),
-        pincode: n(data.pincode), state: n(data.state),
-        screen_name: n(data.screen_name), whatsapp_number: n(data.whatsapp_number),
-        about_user: n(data.about_user), availability: n(data.availability),
-        willing_relocate: n(data.willing_relocate), willing_travel: n(data.willing_travel),
-        contact_person: n(data.contact_person),
-        contact_person_designation: n(data.contact_person_designation),
-        contact_person_email: n(data.contact_person_email),
-        contact_person_phone: n(data.contact_person_phone),
-        website: n(data.website), linkedin_page: n(data.linkedin_page),
-        instagram: n(data.instagram), facebook_page: n(data.facebook_page),
-        twitter: n(data.twitter), youtube_channel: n(data.youtube_channel),
-        behance_dribbble: n(data.behance_dribbble), agency_showreel: n(data.agency_showreel),
-        other_link: n(data.other_link),
-      });
-
-      if (data.user) setUserInfo({ email: n(data.user.email), mobile: n(data.user.mobile), full_name: n(data.user.full_name), designation: n(data.user.designation) });
-      setCompletionPct(data.profile_completion_percentage ?? 0);
-
-      if (data.billing_details) {
-        const bd = data.billing_details;
-        setBilling({
-          billing_name: n(bd.billing_name), registered_company: n(bd.registered_company),
-          gst_number: n(bd.gst_number), is_gst_verified: bd.is_gst_verified ?? false,
-          pan_number: n(bd.pan_number), is_pan_verified: bd.is_pan_verified ?? false,
-          tan_number: n(bd.tan_number), is_tan_verified: bd.is_tan_verified ?? false,
-          tds_type: n(bd.tds_type), business_type: n(bd.business_type),
-          bank_name: n(bd.bank_name), account_number: n(bd.account_number),
-          ifsc_code: n(bd.ifsc_code), account_type: n(bd.account_type),
-          bank_branch: n(bd.bank_branch), address: n(bd.address),
-          pincode: n(bd.pincode), city: n(bd.city), state: n(bd.state),
-          upi_id: n(bd.upi_id), qr_code: bd.qr_code ?? null,
-          is_registered: bd.is_registered ?? false, is_digital_invoice: bd.is_digital_invoice ?? false,
-        });
-      }
-
-      if (data.company_statistics?.length) {
-        setStatistics(data.company_statistics.map((s: { id?: string; label?: string; value: string }) => {
-          const uuid = s.id ?? (s as { label?: string }).label ?? '';
-          const match = statsOpts.find(o => o.id === uuid);
-          return { id: uuid, name: match?.name ?? uuid, value: s.value };
-        }).filter((s: { id: string }) => s.id));
-      }
-
-      if (data.outline) {
-        const ww = parseOutlineField(data.outline.work_with_us);
-        if (ww.length) setReasons(ww as typeof reasons);
-        const ep = parseOutlineField(data.outline.execution_process);
-        if (ep.length) setPhases(ep as typeof phases);
-      }
-    } catch (err: unknown) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load profile');
-    } finally { setIsLoading(false); }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     if (sameAsRegistered) setFormData(prev => ({ ...prev, brand_name: prev.registered_name }));
   }, [sameAsRegistered, formData.registered_name]);
 
-  // ── Gateways ──────────────────────────────────────────────────────────────
-  const loadGateways = async (page: number) => {
-    setGwLoading(true);
-    try { const d = await getPaymentGateways(page); setGateways(d.results); setGwTotal(d.total_count); setGwPage(page); }
-    catch { /* silent */ } finally { setGwLoading(false); }
+  // ── Gateway Handlers ──────────────────────────────────────────────────────
+  const handleAddGateway = () => {
+    createGateway(
+      { name: 'razorpay', payment_link: '' },
+      {
+        onSuccess: () => {
+          console.log('[ProfileTab] Gateway created successfully');
+        },
+        onError: (err) => {
+          alert((err as Error).message);
+        },
+      }
+    );
   };
-  const handleAddGateway = async () => {
-    try { await createPaymentGateway('razorpay', ''); void loadGateways(gwPage); }
-    catch (e: unknown) { alert((e as Error).message); }
-  };
-  const handleUpdateGateway = async (gw: PaymentGateway) => {
+
+  const handleUpdateGateway = (gw: PaymentGateway) => {
     if (!gw.id) return;
-    try { await updatePaymentGateway(gw.id, gw.name, gw.payment_link); } catch { /* silent */ }
+    updateGateway(
+      { id: gw.id, name: gw.name, payment_link: gw.payment_link },
+      {
+        onSuccess: () => {
+          console.log('[ProfileTab] Gateway updated successfully');
+        },
+        onError: (err) => {
+          alert((err as Error).message);
+        },
+      }
+    );
   };
-  const handleDeleteGateway = async (id: string) => {
-    try { await deletePaymentGateway(id); void loadGateways(gwPage); }
-    catch (e: unknown) { alert((e as Error).message); }
+
+  const handleDeleteGateway = (id: string) => {
+    if (!confirm('Delete this gateway?')) return;
+    deleteGateway(id, {
+      onSuccess: () => {
+        console.log('[ProfileTab] Gateway deleted successfully');
+      },
+      onError: (err) => {
+        alert((err as Error).message);
+      },
+    });
   };
 
   // ── Save ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    setIsSaving(true);
-    try {
-      const s = (v: string) => v.trim() || null;
-      const flatFields: Record<string, string | null> = {
-        registered_name: s(formData.registered_name), brand_name: s(formData.brand_name),
-        established_year: s(formData.established_year), about_company: s(formData.about_company),
-        location: s(formData.location), city: s(formData.city), address: s(formData.address),
-        pincode: s(formData.pincode), state: s(formData.state),
-        screen_name: s(formData.screen_name), whatsapp_number: s(formData.whatsapp_number),
-        about_user: s(formData.about_user), availability: s(formData.availability),
-        willing_relocate: s(formData.willing_relocate), willing_travel: s(formData.willing_travel),
-        contact_person: s(formData.contact_person),
-        contact_person_designation: s(formData.contact_person_designation),
-        contact_person_email: s(formData.contact_person_email),
-        contact_person_phone: s(formData.contact_person_phone),
-        website: s(formData.website), linkedin_page: s(formData.linkedin_page),
-        instagram: s(formData.instagram), facebook_page: s(formData.facebook_page),
-        twitter: s(formData.twitter), youtube_channel: s(formData.youtube_channel),
-        behance_dribbble: s(formData.behance_dribbble), agency_showreel: s(formData.agency_showreel),
-        other_link: s(formData.other_link),
-      };
-      const fd = buildUserAccountFormData(flatFields, billing, statistics, { work_with_us: reasons, execution_process: phases }, pendingImageFile);
-      const updated = await patchUserAccount(fd);
-      if (updated.image) setFormData(prev => ({ ...prev, image: updated.image ?? prev.image }));
-      if (pendingImageFile) setPendingImageFile(null);
-      if (onSaved) onSaved();
-    } catch (err: unknown) { alert(`Save failed: ${(err as Error).message}`); }
-    finally { setIsSaving(false); }
+    console.log('[ProfileTab] Saving with statistics:', statistics);
+    
+    const s = (v: string) => v.trim() || null;
+    const flatFields: Record<string, string | null> = {
+      registered_name: s(formData.registered_name), brand_name: s(formData.brand_name),
+      established_year: s(formData.established_year), about_company: s(formData.about_company),
+      location: s(formData.location), city: s(formData.city), address: s(formData.address),
+      pincode: s(formData.pincode), state: s(formData.state),
+      screen_name: s(formData.screen_name), whatsapp_number: s(formData.whatsapp_number),
+      about_user: s(formData.about_user), availability: s(formData.availability),
+      willing_relocate: s(formData.willing_relocate), willing_travel: s(formData.willing_travel),
+      contact_person: s(formData.contact_person),
+      contact_person_designation: s(formData.contact_person_designation),
+      contact_person_email: s(formData.contact_person_email),
+      contact_person_phone: s(formData.contact_person_phone),
+      website: s(formData.website), linkedin_page: s(formData.linkedin_page),
+      instagram: s(formData.instagram), facebook_page: s(formData.facebook_page),
+      twitter: s(formData.twitter), youtube_channel: s(formData.youtube_channel),
+      behance_dribbble: s(formData.behance_dribbble), agency_showreel: s(formData.agency_showreel),
+      other_link: s(formData.other_link),
+    };
+    
+    const fd = buildUserAccountFormData(
+      flatFields,
+      billing,
+      statistics,
+      { work_with_us: reasons, execution_process: phases },
+      pendingImageFile
+    );
+    
+    // Use mutation hook instead of direct API call
+    return new Promise<void>((resolve, reject) => {
+      updateAccount(fd, {
+        onSuccess: (updated) => {
+          console.log('[ProfileTab] Save successful:', updated);
+          
+          // Update image if present in response
+          if (updated && updated.image) {
+            setFormData(prev => ({ ...prev, image: updated.image ?? prev.image }));
+          }
+          
+          if (pendingImageFile) setPendingImageFile(null);
+          
+          resolve();
+        },
+        onError: (err) => {
+          console.error('[ProfileTab] Save error:', err);
+          alert(`Save failed: ${(err as Error).message}`);
+          reject(err);
+        },
+      });
+    });
   };
 
   // Register with parent shell so the header "Save Changes" button triggers this
@@ -326,13 +413,17 @@ export default function ProfileTab({ onSaved, registerSave }: {
   }, [formData]);
   const pct = completionPct || completionPctLocal;
 
+  // Combine loading states from all hooks
+  const isLoading = isLoadingUser || isLoadingStats || isLoadingGateways;
+  const loadError = userError?.message || null;
+
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" /></div>;
   if (loadError) return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <AlertTriangle className="h-8 w-8 text-red-400" />
       <p className="text-sm text-zinc-600 font-medium">Failed to load profile</p>
       <p className="text-xs text-zinc-400">{loadError}</p>
-      <button onClick={() => void load()} className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC]">Retry</button>
+      <button onClick={() => window.location.reload()} className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC]">Retry</button>
     </div>
   );
 
@@ -520,11 +611,11 @@ export default function ProfileTab({ onSaved, registerSave }: {
                   </div>
                   <div className="flex items-center justify-between mb-3">
                     <label className="block text-sm font-medium text-zinc-700">Payment Gateways</label>
-                    <button onClick={handleAddGateway} disabled={gwLoading} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-1 disabled:opacity-50">
+                    <button onClick={handleAddGateway} disabled={isLoadingGateways} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-1 disabled:opacity-50">
                       <Plus className="h-3.5 w-3.5" /> Add Gateway
                     </button>
                   </div>
-                  {gwLoading && <div className="flex items-center gap-2 text-xs text-zinc-400 py-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</div>}
+                  {isLoadingGateways && <div className="flex items-center gap-2 text-xs text-zinc-400 py-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</div>}
                   <div className="space-y-2">
                     {gateways.map(gw => (
                       <div key={gw.id || gw.name} className="p-3 bg-zinc-50/50 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-colors">
@@ -565,8 +656,8 @@ export default function ProfileTab({ onSaved, registerSave }: {
                     <div className="flex items-center justify-between mt-3 text-xs text-zinc-500">
                       <span>Showing {gateways.length} of {gwTotal}</span>
                       <div className="flex gap-2">
-                        <button disabled={gwPage <= 1} onClick={() => void loadGateways(gwPage - 1)} className="px-3 py-1 rounded border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">Prev</button>
-                        <button disabled={gwPage * GW_PAGE_SIZE >= gwTotal} onClick={() => void loadGateways(gwPage + 1)} className="px-3 py-1 rounded border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">Next</button>
+                        <button disabled={gwPage <= 1} onClick={() => setGwPage(gwPage - 1)} className="px-3 py-1 rounded border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">Prev</button>
+                        <button disabled={gwPage * GW_PAGE_SIZE >= gwTotal} onClick={() => setGwPage(gwPage + 1)} className="px-3 py-1 rounded border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">Next</button>
                       </div>
                     </div>
                   )}
