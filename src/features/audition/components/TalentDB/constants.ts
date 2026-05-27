@@ -7,6 +7,7 @@ import {
   Linkedin,
   Facebook,
   Youtube,
+  Twitter,
 } from "lucide-react";
 
 export const SOCIAL_LINKS = [
@@ -90,6 +91,24 @@ export const SOCIAL_LINKS = [
     accentBg: "bg-red-50",
     accentHoverBg: "group-hover:bg-red-100",
     accentColor: "text-red-600",
+  },
+  {
+    key: "twitter",
+    label: "Twitter / X",
+    subLabel: (u: any) =>
+      u?.twitter ? `@${u.twitter.replace("@", "")}` : null,
+    getUrl: (u: any) =>
+      u?.twitter
+        ? u.twitter.startsWith("http")
+          ? u.twitter
+          : `https://twitter.com/${u.twitter.replace("@", "")}`
+        : null,
+    icon: Twitter,
+    hoverBg: "hover:bg-sky-50",
+    hoverBorder: "hover:border-sky-200",
+    accentBg: "bg-sky-50",
+    accentHoverBg: "group-hover:bg-sky-100",
+    accentColor: "text-sky-600",
   },
   {
     key: "behance_dribbble",
