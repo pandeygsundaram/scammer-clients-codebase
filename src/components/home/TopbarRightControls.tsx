@@ -61,13 +61,15 @@ export function TopbarRightControls({ fallbackName }: Props) {
         <HelpCircle className="w-5 h-5 text-gray-600" />
       </button>
 
-      {/* Messages */}
-      <button
-        className="p-2 rounded-lg hover:bg-gray-100 transition"
-        aria-label="Messages"
-      >
-        <MessageCircle className="w-5 h-5 text-gray-600" />
-      </button>
+      {/* Comment — project only (UI placeholder, no click yet) */}
+      {inProject && (
+        <button
+          className="p-2 rounded-lg hover:bg-gray-100 transition"
+          aria-label="Comments"
+        >
+          <MessageSquare className="w-5 h-5 text-gray-600" />
+        </button>
+      )}
 
       {/* Cart — project only (UI placeholder, no click yet) */}
       {inProject && (
@@ -88,15 +90,13 @@ export function TopbarRightControls({ fallbackName }: Props) {
         <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full border border-white" />
       </button>
 
-      {/* Comment — project only (UI placeholder, no click yet) */}
-      {inProject && (
-        <button
-          className="p-2 rounded-lg hover:bg-gray-100 transition"
-          aria-label="Comments"
-        >
-          <MessageSquare className="w-5 h-5 text-gray-600" />
-        </button>
-      )}
+      {/* Messages */}
+      <button
+        className="p-2 rounded-lg hover:bg-gray-100 transition"
+        aria-label="Messages"
+      >
+        <MessageCircle className="w-5 h-5 text-gray-600" />
+      </button>
 
       {/* Share — project only (UI placeholder, no click yet) */}
       {inProject && (
