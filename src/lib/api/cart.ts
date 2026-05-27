@@ -22,6 +22,7 @@ export interface CartItem {
   position_display?: string;
   ad_position?: string | number;
   selected_days?: string[];
+  booking_dates?: string[];
   ad_days?: string[];
   date?: string;
   insertions?: number;
@@ -81,6 +82,7 @@ export interface CartItemCreate {
   item_type?: 'print' | 'broadcast' | 'billboard' | 'socialmedia' | 'seo';
   selected_days?: string[];
   insertions?: number;
+  booking_dates?: string[];
 
   // Print fields
   newspaper_id?: string | number;
@@ -120,6 +122,7 @@ export interface CartItemUpdate {
   insertions?: number;
   quantity?: number;
   ad_time_slot?: string | number;
+  booking_dates?: string[];
   duration?: number;
   [key: string]: any;
 }
@@ -509,6 +512,7 @@ export const cartAPI = {
         if (item.position_id) updatePayload.ad_position = String(item.position_id).trim();
       }
       if (item.selected_days?.length)             updatePayload.ad_days    = item.selected_days;
+      if (item.booking_dates?.length) updatePayload.booking_dates = item.booking_dates;
       if (item.insertions && item.insertions > 0) updatePayload.insertions = item.insertions;
 
       if (Object.keys(updatePayload).length > 0) {
@@ -533,6 +537,7 @@ export const cartAPI = {
         item_type:        itemType,
         media:            mediaId,
         selected_days:    item.selected_days,
+        booking_dates:    item.booking_dates,
         ad_days:          item.selected_days,
         insertions:       item.insertions || 1,
         base_price:       item.base_price,
@@ -581,6 +586,7 @@ export const cartAPI = {
       if (updates.ad_time_slot !== undefined) payload.ad_time_slot = String(updates.ad_time_slot).trim();
       if (updates.duration     !== undefined) payload.duration     = updates.duration;
       if (updates.ad_days      !== undefined) payload.ad_days      = updates.ad_days;
+      if (updates.booking_dates !== undefined) payload.booking_dates = updates.booking_dates;
       if (updates.insertions   !== undefined) payload.insertions   = updates.insertions;
 
       const res: any = await apiClient.patch(`/api/cart/producer/cart/${id}/`, payload);
