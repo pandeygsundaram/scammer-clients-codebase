@@ -42,10 +42,11 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
 
   const activeTab: AuditionTab = useMemo(() => {
     try {
-      if (!searchParams) return "dashboard";
-      return (searchParams.get("tab") as AuditionTab) ?? "dashboard";
+      if (!searchParams) return "projectsetup";
+      const tab = searchParams.get("tab");
+      return (tab as AuditionTab) || "projectsetup";
     } catch (e) {
-      return "dashboard";
+      return "projectsetup";
     }
   }, [searchParams]);
 
@@ -57,24 +58,26 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
     <div
       className={`min-h-screen ${poppins.className} font-semibold bg-indigo-50/10`}
     >
-      <div className="p-6">
+      <div className="">
         {showWelcome && (
-          <div className="w-full mx-auto">
+          <div className="w-full mx-auto p-6">
             <AuditionWelcomeScreen
               onPostJob={() => router?.push?.("?tab=projectsetup")}
               onFindTalent={() => router?.push?.("?tab=talent")}
             />
           </div>
         )}
-        {activeTab === "dashboard" && !showWelcome && <AuditionDashboard />}
-        {activeTab === "create" && <CreateAudition />}
-        {activeTab === "all" && <AllAudition />}
-        {activeTab === "projectsetup" && <ProjectSetup />}
+        {activeTab === "dashboard" && !showWelcome && <div className="p-6"><AuditionDashboard /></div>}
+        {activeTab === "create" && <div className="p-6"><CreateAudition /></div>}
+        {activeTab === "all" && <div className="p-6"><AllAudition /></div>}
+        {activeTab === "projectsetup" && <div className="p-6"><ProjectSetup /></div>}
         {activeTab === "pipeline" && (
-          <AuditionPipeline selectedAuditionId={selectedAuditionId} />
+          <div className="p-6">
+            <AuditionPipeline selectedAuditionId={selectedAuditionId} />
+          </div>
         )}
         {activeTab === "talent" && <TalentDatabase />}
-        {activeTab === "collaboration" && <Collaboration />}
+        {activeTab === "collaboration" && <div className="p-6"><Collaboration /></div>}
       </div>
     </div>
   );

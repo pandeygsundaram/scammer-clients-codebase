@@ -13,7 +13,7 @@ export default async function ScriptPage() {
   const user = session.user;
 
   return (
-    <>
+    <div className="h-screen flex flex-col overflow-hidden">
       <ScriptTopbar
         name={user.name!}
         user={user}
@@ -21,9 +21,9 @@ export default async function ScriptPage() {
         mode="audition"
         auditionTab="pipeline"
       />
-      <main className="flex-1">
+      <main className="flex-1 overflow-y-auto bg-indigo-50/10">
         <AuditionsPage user={user} />
       </main>
-    </>
+    </div>
   );
 }

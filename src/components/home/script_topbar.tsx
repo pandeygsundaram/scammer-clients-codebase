@@ -8,6 +8,8 @@ import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useRouter } from "next/navigation";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { useCartStore } from "@/store/useCartStore";
+import { ShoppingCart } from "lucide-react";
 
 interface TopbarProps {
   name?: string;
@@ -20,6 +22,7 @@ interface TopbarProps {
   // ✅ NEW (optional, non-breaking)
   mode?: "script" | "audition";
   auditionTab?: "create" | "all" | "pipeline" | "talent" | "collaboration";
+  hideTabs?: boolean;
 }
 
 type AuditionTopbarTab =
@@ -40,12 +43,19 @@ export default function ScriptTopbar({
   scriptId,
   mode = "script",
   auditionTab,
+  hideTabs = false,
 }: TopbarProps) {
   const [open, setOpen] = useState(false);
   const { name: displayName } = useResolvedUser(name);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
   const { selectedMovie } = useAuditionStore();
+
+  const { cartCount, refreshCart } = useCartStore();
+
+  useEffect(() => {
+    refreshCart();
+  }, [refreshCart]);
 
   const searchParams = useSearchParams();
 
@@ -98,7 +108,7 @@ export default function ScriptTopbar({
 
         <div className="flex items-center gap-2">
           {/* ================= SCRIPT MODE (DEFAULT) ================= */}
-          {mode === "script" && (
+          {mode === "script" && !hideTabs && (
             <>
               <Tab
                 label="Screenwrite"
@@ -123,14 +133,8 @@ export default function ScriptTopbar({
               />
             </>
           )}
-          {mode === "audition" && (
+          {mode === "audition" && !hideTabs && (
             <>
-              <Tab
-                label="Overview"
-                active={activeAuditionTab === "dashboard"}
-                onClick={() => router.push("/audition")}
-              />
-
               <Tab
                 label="Create"
                 active={activeAuditionTab === "create"}
@@ -171,7 +175,7 @@ export default function ScriptTopbar({
       </div>
 
       {/* RIGHT */}
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4">
         <button className="cursor-pointer bg-blue-100 p-3 rounded-full hover:bg-gray-100 transition">
           <img src="/chat.svg" alt="chat" className="h-4 w-4" />
         </button>
@@ -179,6 +183,20 @@ export default function ScriptTopbar({
         <button className="relative p-2 rounded-full bg-gray-100 hover:bg-gray-200">
           <IoNotificationsOutline className="text-2xl text-gray-600" />
           <span className="absolute top-0 right-0 h-2 w-2 bg-red-500 rounded-full" />
+        </button>
+
+        {/* Cart Button */}
+        <button
+          onClick={() => router.push("/cart")}
+          className="relative flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 cursor-pointer group"
+        >
+          <ShoppingCart className="w-4 h-4 transition-transform group-hover:scale-110" />
+          <span className="hidden sm:inline">Cart</span>
+          {cartCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-white shadow-sm animate-in zoom-in duration-300">
+              {cartCount}
+            </span>
+          )}
         </button>
 
         <div className="relative" ref={wrapperRef}>

@@ -1,15 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import {
+  ArrowLeft,
   Award,
   Briefcase,
   CheckCircle2,
@@ -63,7 +57,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { cn } from "@/components/ui/utils";
 import {
   ABOUT_FIELDS,
   EXPERIENCE_FIELDS,
@@ -75,7 +68,11 @@ import Overview from "./TalentProfile/Overview";
 import ExpFilm from "./TalentProfile/ExpFilm";
 import Business from "./TalentProfile/Business";
 import Review from "./TalentProfile/Review";
+import BookingModal from "./TalentProfile/BookingModal";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { cartAPI } from "@/lib/api/cart";
+import { useCartStore } from "@/store/useCartStore";
+import { format, addDays } from "date-fns";
 
 interface TalentProps {
   selectedTalent: any;
@@ -92,6 +89,73 @@ export default function TalentProfile({
     { image: string; orientation: "portrait" | "landscape"; index: number }[]
   >([]);
   const { selectedMovie } = useAuditionStore((state) => state);
+  
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [selectedBookingType, setSelectedBookingType] = useState<"daily" | "monthly" | "project">("daily");
+  const [selectedRateData, setSelectedRateData] = useState<any>(null);
+
+  const normalizedRates = React.useMemo(() => {
+    if (!userData?.payment_details?.bill_rates) return {};
+    return (userData.payment_details.bill_rates || []).reduce(
+      (acc: any, rate: any) => {
+        if (rate.billing_type === "per_day") {
+          acc.daily = {
+            id: rate.id,
+            rate: Number(rate.daily_rate || 0),
+            negotiable: rate.rate_is_negotiable,
+          };
+        }
+        if (rate.billing_type === "per_month") {
+          acc.monthly = {
+            id: rate.id,
+            total: Number(rate.monthly_retainer || 0),
+            days: rate.duration_days || 30,
+            negotiable: rate.retainer_is_negotiable,
+          };
+        }
+        if (rate.billing_type === "per_project") {
+          acc.project = {
+            id: rate.id,
+            total: Number(rate.total_project_fee || 0),
+            days: rate.duration_days || 45,
+            negotiable: rate.rate_is_negotiable,
+          };
+        }
+        return acc;
+      },
+      {}
+    );
+  }, [userData]);
+
+  const { addCastCrewToCart } = useCartStore();
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+
+  const handleAddToCartDirect = async () => {
+    const firstAvailable = normalizedRates.daily || normalizedRates.monthly || normalizedRates.project;
+    if (!firstAvailable) {
+      toast.error("No billing rates available for this talent");
+      return;
+    }
+
+    setIsAddingToCart(true);
+    try {
+      const today = new Date();
+      const tomorrow = addDays(today, 1);
+      
+      await addCastCrewToCart({
+        item_type: "cast_crew",
+        user_account: userData?.user_account_id || userData?.id,
+        billing_rate: firstAvailable.id,
+        from_date: format(today, "yyyy-MM-dd"),
+        to_date: format(tomorrow, "yyyy-MM-dd"),
+        talent_name: userData?.user?.full_name || userData?.screen_name
+      });
+    } catch (error: any) {
+      // Error handled in store
+    } finally {
+      setIsAddingToCart(false);
+    }
+  };
 
   console.log("USER DATAAAAA", userData);
 
@@ -143,7 +207,7 @@ export default function TalentProfile({
   );
 
   useEffect(() => {
-    setUserData(data);
+    setUserData(data?.data || data);
   }, [data]);
 
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -196,24 +260,69 @@ export default function TalentProfile({
 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isLightboxOpen, lightboxImages.length]);
+  if (isLoading) {
+    return (
+      <div className="flex flex-col h-full bg-white">
+        <div className="flex items-center gap-4 px-8 py-4 border-b border-zinc-200 sticky top-0 bg-white z-30">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSelectedTalent(null)}
+            className="rounded-full hover:bg-zinc-100"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="animate-pulse flex flex-col gap-1">
+            <div className="h-6 bg-zinc-200 rounded w-48" />
+            <div className="h-4 bg-zinc-100 rounded w-32" />
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-8 space-y-8 animate-pulse">
+          <div className="grid grid-cols-12 gap-6">
+            <div className="col-span-8 space-y-6">
+              <div className="h-64 bg-zinc-200 rounded-xl" />
+              <div className="h-40 bg-zinc-100 rounded-xl" />
+            </div>
+            <div className="col-span-4 space-y-6">
+              <div className="h-80 bg-zinc-200 rounded-xl" />
+              <div className="h-32 bg-zinc-100 rounded-xl" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <Sheet
-      open={!!userData}
-      onOpenChange={(open) => {
-        if (!open) setSelectedTalent(null);
-      }}
-    >
-      <SheetContent
-        side="right"
-        className="w-[90vw] sm:max-w-3xl flex flex-col p-0 h-full bg-white"
-      >
+    <div className="flex flex-col h-full bg-white">
+      <div className="flex items-center gap-4 px-8 py-4 border-b border-zinc-200 sticky top-0 bg-white z-30">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setSelectedTalent(null)}
+          className="rounded-full hover:bg-zinc-100"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+        <div>
+          <h2 className="text-xl font-bold text-zinc-900">
+            {userData?.user?.full_name || userData?.screen_name || "Talent Profile"}
+          </h2>
+          <p className="text-xs text-zinc-500">
+            {userData?.user?.department?.name || "Artist"} • {userData?.city || "Location N/A"}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
         <Dialog open={isLightboxOpen} onOpenChange={setIsLightboxOpen}>
           <DialogContent className="!max-w-[50vw] w-[50vw] p-0 bg-black/95 border-none text-white overflow-hidden">
             <DialogHeader className="sr-only">
               <DialogTitle>Photo View</DialogTitle>
               <DialogDescription>
                 Viewing photo {currentPhotoIndex + 1} of{" "}
-                {userData?.gallery.length}
+                {lightboxImages.length}
               </DialogDescription>
             </DialogHeader>
 
@@ -277,16 +386,9 @@ export default function TalentProfile({
           </DialogContent>
         </Dialog>
 
-        <SheetHeader className="sr-only">
-          <SheetTitle>{userData?.user?.full_name} - Talent Profile</SheetTitle>
-          <SheetDescription>
-            View complete profile information including experience, skills, and
-            availability
-          </SheetDescription>
-        </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-0 pb-20">
+
+        <div className="p-0 pb-20">
             {/* Photo Gallery Section */}
             <div id="photo-gallery" className="px-8 pt-6 pb-4 bg-white">
               <div className="flex gap-2">
@@ -388,11 +490,11 @@ export default function TalentProfile({
                       {userData?.user?.department &&
                         userData?.user?.department.name}
                     </span>
-                    <span className="text-zinc-400">·</span>
+                    {/* <span className="text-zinc-400">·</span>
                     <div className="flex items-center gap-1.5">
                       <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                      {/* <span className="font-semibold">{userData?.rating}</span> */}
-                    </div>
+                      <span className="font-semibold">{userData?.user?.rating}</span>
+                    </div> */}
                   </div>
 
                   {/* Location */}
@@ -400,7 +502,7 @@ export default function TalentProfile({
                     <div className="flex items-center gap-1.5">
                       <MapPin className="w-4 h-4 text-zinc-500" />
                       <span>
-                        {[userData?.city, userData?.pincode]
+                        {[(data?.data || data)?.city, (data?.data || data)?.pincode]
                           .filter(Boolean)
                           .join(", ") || "Location N/A"}
                       </span>
@@ -513,7 +615,12 @@ export default function TalentProfile({
 
                 {/* BUSINESS TAB */}
                 <TabsContent value="business" className="m-0">
-                  <Business userData={userData} />
+                  <Business 
+                    userData={userData} 
+                    setIsBookingModalOpen={setIsBookingModalOpen}
+                    setSelectedBookingType={setSelectedBookingType}
+                    setSelectedRateData={setSelectedRateData}
+                  />
                 </TabsContent>
 
                 {/* REVIEW TAB */}
@@ -525,47 +632,48 @@ export default function TalentProfile({
           </div>
         </div>
 
-        {/* Fixed Footer */}
-        <div className="flex gap-3 p-3 border-t border-zinc-200 bg-white shrink-0 z-20 overflow-x-auto">
-          {/* <Button
-            className="flex-1 h-10 text-base font-semibold bg-[#007FFF] hover:bg-[#0066CC] text-white min-w-[140px] text-[14px]"
-            onClick={() => {
-              toast.success(
-                `${userData?.user?.full_name || userData?.screen_name || "Unnamed Talent"} added to Budget list`,
-              );
-            }}
-          >
-            Budget List
-          </Button> */}
-          <Button
-            variant="outline"
-            className="flex-1 h-10 text-base font-semibold border-zinc-300 hover:bg-zinc-50 whitespace-nowrap text-[14px]"
-            onClick={() => {
-              if (selectedMovie.project_type.id) setIsContactOpen(true);
-              else toast.error("Complete the project setup");
-            }}
-          >
-            Contact/Send Offer
-          </Button>
-          <Button
-            variant="outline"
-            className="flex-1 h-10 text-base font-semibold border-zinc-300 hover:bg-zinc-50 whitespace-nowrap text-[14px]"
-            onClick={() => {
-              toast.success(
-                `${userData?.user?.full_name || userData?.screen_name || "Unnamed Talent"} added to cart`,
-              );
-            }}
-          >
-            Add to cart
-          </Button>
-          <Button
-            variant="outline"
-            className="flex-1 h-10 text-base font-semibold border-zinc-300 hover:bg-zinc-50 text-[14px]"
-            onClick={() => setSelectedTalent(null)}
-          >
-            Close
-          </Button>
+      {/* Fixed Full-Width Footer with Equal Width Buttons */}
+      <div className="sticky bottom-0 w-full border-t border-zinc-200 bg-white z-50">
+        <div className="px-8 py-4">
+          <div className="flex items-center gap-4 w-full">
+            <Button
+              className="flex-1 h-12 text-sm font-bold bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-xl shadow-sm transition-all whitespace-nowrap"
+              onClick={() => {
+                toast.success(
+                  `${userData?.user?.full_name || userData?.screen_name || "Unnamed Talent"} added to Budget list`,
+                );
+              }}
+            >
+              Budget List
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1 h-12 text-sm font-bold border-zinc-300 text-zinc-900 hover:bg-zinc-50 rounded-xl shadow-sm transition-all whitespace-nowrap"
+              onClick={() => {
+                if (selectedMovie?.project_type?.id) setIsContactOpen(true);
+                else toast.error("Complete the project setup");
+              }}
+            >
+              Contact/Send Offer
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1 h-12 text-sm font-bold border-zinc-300 text-zinc-900 hover:bg-zinc-50 rounded-xl shadow-sm transition-all whitespace-nowrap"
+              onClick={handleAddToCartDirect}
+              disabled={isAddingToCart}
+            >
+              {isAddingToCart ? "Adding..." : "Add to cart"}
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1 h-12 text-sm font-bold border-zinc-300 text-zinc-900 hover:bg-zinc-50 rounded-xl shadow-sm transition-all whitespace-nowrap"
+              onClick={() => setSelectedTalent(null)}
+            >
+              Close
+            </Button>
+          </div>
         </div>
+      </div>
 
         {OfferLeeter && (
           <OfferLeeter
@@ -574,8 +682,15 @@ export default function TalentProfile({
             selectedTalent={userData}
           />
         )}
-      </SheetContent>
-    </Sheet>
+
+        <BookingModal
+          isOpen={isBookingModalOpen}
+          onClose={() => setIsBookingModalOpen(false)}
+          userData={userData}
+          bookingType={selectedBookingType}
+          rateData={selectedRateData}
+        />
+    </div>
   );
 }
 

@@ -367,7 +367,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     }
   };
 
-  function buildProjectSetupForm(data: ProjectData, movieId: string) {
+  function buildProjectSetupForm(data: ProjectData, movieId: string | undefined) {
     const formData = new FormData();
 
     const validMovieId = movieId || selectedMovie?.id || selectedMovie?.movie_id;
@@ -432,14 +432,14 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
 
       const payload: any = buildProjectSetupForm(
         projectData, // Use the main state
-        selectedMovie.id,
+        selectedMovie?.id,
       );
       let response = null;
-      if (selectedMovie.is_completed) {
+      if (selectedMovie?.is_completed) {
         console.log("UPDATING...");
         response = await projectSetupService.saveProjectAgain(
           payload,
-          selectedMovie.id,
+          selectedMovie?.id,
         );
         toast.success("Project saved");
       } else {

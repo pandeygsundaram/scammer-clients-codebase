@@ -36,6 +36,7 @@ import {
 import { handleForm } from "@/hooks/audition";
 import { Separator } from "@/components/ui/separator";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import toast from "react-hot-toast";
 
 interface SendOfferPayload {
   receiver: string;
@@ -158,9 +159,10 @@ export default function OfferLeeter({
     const fetchDepartments = async () => {
       try {
         const res: any = await api.get("/subdepartment");
+        const departmentsData = Array.isArray(res) ? res : res?.results || [];
 
         const map = new Map<string, string>();
-        res.forEach((item: any) => {
+        departmentsData.forEach((item: any) => {
           if (!map.has(item.id)) {
             map.set(item.id, item.name || item.id);
           }
@@ -195,7 +197,7 @@ export default function OfferLeeter({
   const { selectedMovie } = useAuditionStore();
 
   async function sendOffer() {
-    const id = selectedTalent.user.id;
+    const id = selectedTalent?.user?.id || selectedTalent?.id;
     const res = await handleForm(contactForm, id, selectedMovie);
     if (res.status_code === 200) toast.success(res.message);
     else toast.error(res.message);
@@ -208,9 +210,9 @@ export default function OfferLeeter({
         <DialogHeader className="relative pb-0">
           <DialogTitle>
             Contact{" "}
-            {selectedTalent?.user.full_name && (
+            {(selectedTalent?.user?.full_name || selectedTalent?.screen_name) && (
               <span className="text-blue-400 uppercase">
-                - {selectedTalent?.user.full_name}
+                - {selectedTalent?.user?.full_name || selectedTalent?.screen_name}
               </span>
             )}
           </DialogTitle>
@@ -269,7 +271,7 @@ export default function OfferLeeter({
                     <SelectValue placeholder="Select role category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {characterTypes.map((cat: any) => (
+                    {characterTypes?.map((cat: any) => (
                       <SelectItem key={cat.id} value={cat.id}>
                         {cat.name}
                       </SelectItem>
@@ -509,7 +511,7 @@ export default function OfferLeeter({
                     <SelectValue placeholder="Select Department" />
                   </SelectTrigger>
                   <SelectContent>
-                    {departments.map((dept) => (
+                    {departments?.map((dept) => (
                       <SelectItem key={dept.id} value={dept.id}>
                         {dept.name}
                       </SelectItem>
@@ -614,7 +616,7 @@ export default function OfferLeeter({
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
-                  {paymentOptions.length > 0 &&
+                  {paymentOptions?.length > 0 &&
                     paymentOptions.map((item) => (
                       <SelectItem key={item.id} value={item.id}>
                         {item.name}
@@ -736,7 +738,7 @@ export default function OfferLeeter({
                   </SelectTrigger>
 
                   <SelectContent>
-                    {stateList.map((state) => (
+                    {stateList?.map((state) => (
                       <SelectItem key={state.name} value={state.name}>
                         {state.name}
                       </SelectItem>
