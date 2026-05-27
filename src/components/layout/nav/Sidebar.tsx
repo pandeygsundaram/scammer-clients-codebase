@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import {
   getNav,
   ALL_CAPABILITIES,
@@ -35,8 +35,7 @@ function useCapabilities(): Capability[] {
 export function Sidebar() {
   const pathname = usePathname();
   const capabilities = useCapabilities();
-  const { selectedMovie } = useAuditionStore();
-  const movieId = selectedMovie?.movie?.id ?? (selectedMovie as any)?.id;
+  const movieId = useSelectedMovieId();
 
   const { menu, pages } = getNav(capabilities, { pathname, movieId });
 
