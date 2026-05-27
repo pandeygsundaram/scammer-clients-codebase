@@ -34,7 +34,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
               <th
                 className="px-6 py-4 text-left text-zinc-900 text-[13px]"
                 style={{
-                  fontFamily: "Poppins, sans-serif",
                   fontWeight: 600,
                 }}
               >
@@ -43,7 +42,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
               <th
                 className="px-6 py-4 text-left text-zinc-900 text-[13px]"
                 style={{
-                  fontFamily: "Poppins, sans-serif",
                   fontWeight: 600,
                 }}
               >
@@ -52,7 +50,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
               <th
                 className="px-6 py-4 text-left text-zinc-900 text-[13px]"
                 style={{
-                  fontFamily: "Poppins, sans-serif",
                   fontWeight: 600,
                 }}
               >
@@ -61,7 +58,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
               <th
                 className="px-6 py-4 text-left text-zinc-900 text-[13px]"
                 style={{
-                  fontFamily: "Poppins, sans-serif",
                   fontWeight: 600,
                 }}
               >
@@ -70,7 +66,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
               <th
                 className="px-6 py-4 text-left text-zinc-900 text-[13px]"
                 style={{
-                  fontFamily: "Poppins, sans-serif",
                   fontWeight: 600,
                 }}
               >
@@ -79,7 +74,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
               <th
                 className="px-6 py-4 text-left text-zinc-900 text-[13px]"
                 style={{
-                  fontFamily: "Poppins, sans-serif",
                   fontWeight: 600,
                 }}
               >
@@ -88,7 +82,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
               <th
                 className="px-6 py-4 text-right text-zinc-900 text-[13px]"
                 style={{
-                  fontFamily: "Poppins, sans-serif",
                   fontWeight: 600,
                 }}
               >
@@ -110,7 +103,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
                     <span
                       className="text-zinc-900 text-[14px]"
                       style={{
-                        fontFamily: "Poppins, sans-serif",
                         fontWeight: 500,
                       }}
                     >
@@ -120,7 +112,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
                 </td>
                 <td
                   className="px-6 py-4 text-zinc-500 text-[13px]"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   {script.project}
                 </td>
@@ -128,21 +119,18 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
                   <Badge
                     variant="outline"
                     className="border-zinc-200 text-zinc-500 bg-white"
-                    style={{ fontFamily: "Poppins, sans-serif" }}
                   >
                     {script.version}
                   </Badge>
                 </td>
                 <td
                   className="px-6 py-4 text-zinc-500 text-[13px]"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   {script.pages}
                 </td>
                 <td className="px-6 py-4">
                   <Badge
                     className={getScriptStatusColor(script.status)}
-                    style={{ fontFamily: "Poppins, sans-serif" }}
                   >
                     {script.status.charAt(0).toUpperCase() +
                       script.status.slice(1)}
@@ -150,7 +138,6 @@ export const ScriptsTable: React.FC<ScriptsTableProps> = ({
                 </td>
                 <td
                   className="px-6 py-4 text-zinc-500 text-[13px]"
-                  style={{ fontFamily: "Poppins, sans-serif" }}
                 >
                   {script.lastModified}
                 </td>

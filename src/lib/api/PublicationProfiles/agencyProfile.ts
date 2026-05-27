@@ -27,6 +27,7 @@ export interface AgencyProfile {
   estd_year: string | null;
   state?: LocationItem[];
   city?: LocationItem[];
+  booking_deadline:number;
 }
 
 export interface AgencyProfileResponse {
@@ -49,6 +50,7 @@ export interface UpdateProfilePayload {
   media_type?: string; // ✅ required so backend saves to the correct profile
   state?: string[];
   city?: string[];
+  booking_deadline?:number;
 }
 
 export const agencyProfileAPI = {
@@ -76,10 +78,10 @@ export const agencyProfileAPI = {
     mediaType: MediaType = "newsagency"
   ): Promise<AgencyProfile | null> {
     try {
-      const res = await apiClient.get('/api/publication/producer/agency-profile/', {
+      const res = await apiClient.get('/api/newspaper/agency-profile/', {
         params: { media_type: mediaType }
       }) as any;
-      const json = res.data || res;
+      const json =  res;
 
       // ✅ Return data whenever it has an id — don't block on name being empty
       if (json.data && json.data.id) {
@@ -124,18 +126,35 @@ export const agencyProfileAPI = {
       const formData = new FormData();
       Object.entries(bodyPayload).forEach(([key, value]) => {
         if (Array.isArray(value)) {
-          value.forEach((v, index) => {
-            formData.append(`${key}[${index}]`, v);
-          });
-        } else if (value !== undefined && value !== null) {
-          formData.append(key, String(value));
-        }
-      });
+          value.forEach((v) => {
+          if (v !== undefined && v !== null && String(v).trim() !== "") {
+            formData.append(key, String(v));
+          }
+        });
+      } else if (
+        value !== undefined &&
+        value !== null &&
+        String(value).trim() !== ""
+      ) {
+        formData.append(key, String(value));
+      }
+    });
 
-      const res = await apiClient.post('/api/publication/producer/agency-profile/', formData, {
-        params: { media_type: mediaType }
-      }) as any;
-      const json = res.data || res;
+    // Debug FormData values
+    for (const [key, value] of formData.entries()) {
+      console.log("FormData:", key, value);
+    }
+
+    const res = (await apiClient.post(
+      "/api/newspaper/agency-profile/",
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    )) as any;
+const json =  res;
 
       if (json.data) return json.data;
       throw new Error("Failed to update profile - no data returned");

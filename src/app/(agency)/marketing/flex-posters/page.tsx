@@ -5,7 +5,6 @@
 
 import { useState, useEffect, useCallback, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Search, Filter, MoreVertical, Edit, Trash2,
@@ -13,8 +12,6 @@ import {
   FileImage, Layers, Shirt, AlertTriangle, X, Loader2, Presentation,
   Settings, Save, Building2, MapPin, Percent,
 } from "lucide-react";
-import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
-import { Inter } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { getPosterList, deletePosterDetails, type PrintMasterRecord } from "@/lib/api/printMaster";
@@ -23,8 +20,6 @@ import {
   type PrintMasterProfile,
   type PrintMasterProfilePayload,
 } from "@/lib/api/printMasterProfile";
-
-const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
 
 /* ─── Types & constants ──────────────────────────────────────────────────── */
 
@@ -389,7 +384,6 @@ function ProfileForm({ initialData, cities, isInitialSetup = false, onSave }: Pr
 function PrintMediaInner() {
   const router       = useRouter();
   const searchParams = useSearchParams();
-  const { name, email, role } = useResolvedUser();
 
   const [profile,        setProfile]        = useState<PrintMasterProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
@@ -525,9 +519,8 @@ function PrintMediaInner() {
   /* ── Global loading ──────────────────────────────────────────────────── */
   if (profileLoading) {
     return (
-      <div className={`flex flex-col min-h-screen bg-gray-50 ${inter.className}`}>
-        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className="flex-1 flex items-center justify-center pt-16">
+      <div className="flex flex-col min-h-screen bg-gray-50">
+        <main className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-gray-500 text-sm font-medium">Loading workspace…</p>
@@ -540,9 +533,8 @@ function PrintMediaInner() {
   /* ── Profile setup gate ──────────────────────────────────────────────── */
   if (!profile) {
     return (
-      <div className={`flex flex-col min-h-screen bg-gray-50 ${inter.className}`}>
-        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className="flex-1 overflow-y-auto pt-16">
+      <div className="flex flex-col min-h-screen bg-gray-50">
+        <main className="flex-1 overflow-y-auto">
           <div className="max-w-4xl mx-auto p-6 space-y-6">
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
               className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
@@ -588,9 +580,7 @@ function PrintMediaInner() {
 
   /* ── Main workspace ──────────────────────────────────────────────────── */
   return (
-    <div className={`flex flex-col min-h-screen bg-gray-50 ${inter.className}`}>
-      <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-
+    <div className="flex flex-col min-h-screen bg-gray-50">
       {deleteTarget && (
         <DeleteConfirm
           title={deleteTarget.title}
@@ -600,7 +590,7 @@ function PrintMediaInner() {
         />
       )}
 
-      <main className="flex-1 overflow-y-auto pt-16">
+      <main className="flex-1 overflow-y-auto">
         <div className="max-w-7xl mx-auto p-6 space-y-5">
 
           {/* Profile header */}

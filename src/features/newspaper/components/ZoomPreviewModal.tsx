@@ -78,8 +78,7 @@ export function ZoomPreviewModal({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontFamily: 'Poppins, sans-serif',
-      }}
+        }}
     >
       {/* Backdrop */}
       <div

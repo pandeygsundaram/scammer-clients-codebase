@@ -201,7 +201,7 @@ export const SimplifiedBookingBudget = ({
               </Label>
               <div className="grid grid-cols-4 gap-2">
                 {[
-                  { id: "dubbing", label: "Voice & Dialogue", icon: Mic },
+                  { id: "dubbing", label: "Voice & Dialog", icon: Mic },
                   { id: "sfx", label: "Sound Design", icon: Volume2 },
                   { id: "mixing", label: "Mix Rooms", icon: Speaker },
                   { id: "full_suite", label: "Full Suite", icon: Layers },

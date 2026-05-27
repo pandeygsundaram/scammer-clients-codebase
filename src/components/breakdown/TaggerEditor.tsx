@@ -10,12 +10,13 @@ import {
   useGetOrCreateElement,
   useCreateBreakdownTag,
   useCreateBreakdownTagBulk,
+  useDeleteBreakdownTag,
 } from '@/hooks/breakdown/useBreakdownScene';
 import { BlockRenderer } from './tagger/BlockRenderer';
 import { TaggerSidebar } from './tagger/TaggerSidebar';
 import { SelectionDropdown } from './tagger/SelectionDropdown';
 import { SceneNotes } from './tagger/SceneNotes';
-import type { TagItem, ElementItem, BreakdownTag } from '@/types/breakdown';
+import type { TagItem, ElementItem, BreakdownTag, CustomElement } from '@/types/breakdown';
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -30,10 +31,10 @@ export const TaggerEditor = ({
 }: {
   screenplayId: string;
   breakdownId: string;
-  initialSceneContent?: any;
+  initialSceneContent?: { nodes?: CustomElement[]; characters?: string[] };
   initialSceneNote?: string;
-  initialElementCategories?: any[];
-  initialBreakdownTags?: any[];
+  initialElementCategories?: ElementItem[];
+  initialBreakdownTags?: BreakdownTag[];
   onMountToggle?: (toggleFn: () => void) => void;
 }) => {
   // --- Data from TanStack Query ---
@@ -71,7 +72,12 @@ export const TaggerEditor = ({
     left: 0,
   });
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-  const [tagAllMentions, setTagAllMentions] = useState(false);
+  const [tagAllScene, setTagAllScene] = useState(false);
+  const [tagAllScript, setTagAllScript] = useState(false);
+  const [tagQty, setTagQty] = useState(1);
+  const [tagError, setTagError] = useState<string | null>(null);
+  const [isEditTag, setIsEditTag] = useState(false);
+  const [editingBreakdownTagIds, setEditingBreakdownTagIds] = useState<string[]>([]);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const autoTaggedRef = useRef<Set<string>>(new Set());
@@ -80,7 +86,7 @@ export const TaggerEditor = ({
   useEffect(() => {
     const state: Record<string, boolean> = {};
     for (const el of elements) {
-      state[el.id] = (el.elements || []).length > 0;
+      state[el.id] = false;
     }
     setExpandedElements(state);
   }, [breakdownId]);
@@ -96,6 +102,7 @@ export const TaggerEditor = ({
   const getOrCreateElementMutation = useGetOrCreateElement(screenplayId);
   const createBreakdownTagMutation = useCreateBreakdownTag(breakdownId, screenplayId);
   const { mutateAsync: bulkTagOccurrences } = useCreateBreakdownTagBulk(breakdownId, screenplayId);
+  const deleteBreakdownTagMutation = useDeleteBreakdownTag(breakdownId, screenplayId);
 
   // --- Close dropdown when clicking outside ---
   useEffect(() => {
@@ -125,7 +132,7 @@ export const TaggerEditor = ({
       if (!sceneContent) return;
 
       const fullText = sceneContent.nodes
-        .map((n: any) => n.children.map((c: any) => c.text).join('\n'))
+        .map((n: CustomElement) => n.children.map((c: { text: string }) => c.text).join('\n'))
         .join('\n');
 
       const escaped = escapeRegex(searchTerm);
@@ -152,15 +159,15 @@ export const TaggerEditor = ({
 
       try {
         await bulkTagOccurrences(tags);
-      } catch (error) {
-        console.error('Failed to tag occurrences:', error);
+      } catch {
+        // silently skip — partial tagging is acceptable
       }
     },
     [sceneContent, breakdownTags, bulkTagOccurrences]
   );
 
   const autoTagCharacters = async (
-    content: any,
+    content: { characters?: string[] },
     elementItems: ElementItem[],
     existingTags: BreakdownTag[]
   ) => {
@@ -183,13 +190,44 @@ export const TaggerEditor = ({
     const containerRect = container.getBoundingClientRect();
     const top = rect.bottom - containerRect.top + container.scrollTop + 8;
     const left = rect.left - containerRect.left + container.scrollLeft;
+
+    const overlapping = breakdownTags.filter(
+      t => t.anchorStart !== null && t.anchorEnd !== null && start < t.anchorEnd && end > t.anchorStart
+    );
+
+    if (overlapping.length > 0) {
+      setIsEditTag(true);
+      setEditingBreakdownTagIds(overlapping.map(t => t.id));
+      setSelectedCategoryId(overlapping[0].elementId);
+    } else {
+      setIsEditTag(false);
+      setEditingBreakdownTagIds([]);
+      setSelectedCategoryId(null);
+    }
+
     setSelectionDropdown({ visible: true, start, end, text, top, left });
   };
 
   const closeSelectionDropdown = () => {
     setSelectionDropdown({ visible: false, start: 0, end: 0, text: '', top: 0, left: 0 });
     setSelectedCategoryId(null);
-    setTagAllMentions(false);
+    setTagAllScene(false);
+    setTagAllScript(false);
+    setTagQty(1);
+    setIsEditTag(false);
+    setEditingBreakdownTagIds([]);
+  };
+
+  // --- Dropdown remove handler (edit mode) ---
+  const handleDropdownRemove = async () => {
+    try {
+      await Promise.all(editingBreakdownTagIds.map(id => deleteBreakdownTagMutation.mutateAsync(id)));
+      closeSelectionDropdown();
+      window.getSelection()?.removeAllRanges();
+    } catch {
+      setTagError('Failed to remove tag. Please try again.');
+      setTimeout(() => setTagError(null), 3000);
+    }
   };
 
   // --- Dropdown submit handler ---
@@ -202,24 +240,27 @@ export const TaggerEditor = ({
     const { text, start, end } = selectionDropdown;
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await getOrCreateElementMutation.mutateAsync({
         categoryId: selectedCategoryId,
         name: text,
         color,
-      }) as any;
+        qty: tagQty,
+      });
 
       closeSelectionDropdown();
       window.getSelection()?.removeAllRanges();
 
-      if (tagAllMentions) {
+      if (tagAllScript) {
+        tagAllOccurrencesAsync(text, selectedCategoryId, result.id);
+      } else if (tagAllScene) {
+        // tag all in current scene only — handled by tagging all occurrences within the current scene
         tagAllOccurrencesAsync(text, selectedCategoryId, result.id);
       } else {
         createBreakdownTagMutation.mutate({ elementId: selectedCategoryId, tagId: result.id, start, end, text });
       }
-    } catch (error) {
-      console.error('Failed to create tag:', error);
-      alert('Failed to create tag');
+    } catch {
+      setTagError('Failed to create tag. Please try again.');
+      setTimeout(() => setTagError(null), 3000);
     }
   };
 
@@ -232,7 +273,7 @@ export const TaggerEditor = ({
   }
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full relative">
       <TaggerSidebar
         screenplayId={screenplayId}
         breakdownId={breakdownId}
@@ -242,24 +283,16 @@ export const TaggerEditor = ({
         expandedElements={expandedElements}
         collapsed={sidebarCollapsed}
         onToggleSidebar={handleToggleSidebar}
-        onExpandToggle={id => setExpandedElements(prev => ({ ...prev, [id]: !prev[id] }))}
+        onExpandToggle={id => setExpandedElements(prev => {
+          const isOpen = prev[id];
+          const next: Record<string, boolean> = {};
+          for (const key of Object.keys(prev)) next[key] = false;
+          next[id] = !isOpen;
+          return next;
+        })}
         onTagClick={(tag, element) => tagAllOccurrencesAsync(tag.name, element.id, tag.id)}
         onTagAll={tagAllOccurrencesAsync}
       />
-
-      {/* Expand button when sidebar is collapsed */}
-      {sidebarCollapsed && (
-        <button
-          onClick={handleToggleSidebar}
-          className="absolute left-0 top-4 z-10 bg-gray-50 border border-gray-300 rounded-r-lg px-3 py-2 hover:bg-gray-100 shadow-md flex items-center gap-2"
-          title="Show sidebar"
-        >
-          <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-          <span className="text-sm font-medium text-gray-700">Scene Elements</span>
-        </button>
-      )}
 
       {/* Main content */}
       <div ref={scrollContainerRef} className="flex-1 flex flex-col overflow-y-auto relative">
@@ -268,8 +301,8 @@ export const TaggerEditor = ({
             {sceneContent &&
               (() => {
                 let cumulativeIndex = 0;
-                return sceneContent.nodes.map((node: any, idx: number) => {
-                  const nodeText = node.children.map((c: any) => c.text).join('\n');
+                return sceneContent.nodes.map((node: CustomElement, idx: number) => {
+                  const nodeText = node.children.map((c: { text: string }) => c.text).join('\n');
                   const blockStart = cumulativeIndex;
                   cumulativeIndex += nodeText.length + 1;
                   return (
@@ -293,11 +326,17 @@ export const TaggerEditor = ({
           text={selectionDropdown.text}
           elements={elements}
           selectedCategoryId={selectedCategoryId}
-          tagAllMentions={tagAllMentions}
+          qty={tagQty}
+          tagAllScene={tagAllScene}
+          tagAllScript={tagAllScript}
           submitting={getOrCreateElementMutation.isPending}
+          isEdit={isEditTag}
           onClose={closeSelectionDropdown}
           onSelectCategory={setSelectedCategoryId}
-          onTagAllChange={setTagAllMentions}
+          onRemove={handleDropdownRemove}
+          onQtyChange={setTagQty}
+          onTagAllSceneChange={setTagAllScene}
+          onTagAllScriptChange={setTagAllScript}
           onSubmit={handleDropdownSubmit}
         />
 
@@ -305,9 +344,18 @@ export const TaggerEditor = ({
           value={noteValue}
           saving={saveNoteMutation.isPending}
           onChange={setNoteValue}
-          onBlur={() => saveNoteMutation.mutate(noteValue)}
+          onBlur={() => { if (noteValue.trim()) saveNoteMutation.mutate(noteValue); }}
         />
       </div>
+
+      {tagError && (
+        <div className="fixed bottom-6 right-6 z-[300] animate-in slide-in-from-bottom-4">
+          <div className="rounded-lg px-5 py-3 shadow-lg border bg-red-50 border-red-200 text-red-800 flex items-center gap-3">
+            <span className="text-base">✕</span>
+            <span className="text-sm font-medium">{tagError}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

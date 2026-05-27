@@ -14,7 +14,6 @@ import { AuthCarousel } from "@/components/auth/AuthCarousel";
 import { OTPInput, OTPInputHandle } from "@/components/auth/OTPInput";
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
 import logoImage from "../../../../../public/logo.png";
-import { useRouter } from "next/navigation";
 import { signIn, useSession, getSession } from "next-auth/react";
 import { apiClient } from "@/lib/api-client";
 import axios from "axios";
@@ -155,17 +154,27 @@ function getDashboardRouteForRole(role: string): string {
 
   if (normalized === "new_user") return "/onboarding";
 
-  if (
-    normalized.includes("marketing") ||
-    normalized.includes("rental") ||
-    normalized.includes("content acquisition") ||
-    normalized.includes("production") ||
-    normalized.includes("movie network") ||
-    normalized.includes("movie distribution")
-  ) {
-    return "/marketing/settings?initial=true";
-  }
+  // if (
+  //   normalized.includes("marketing") ||
+  //   normalized.includes("rental") ||
+  //   normalized.includes("content acquisition") ||
+  //   normalized.includes("production") ||
+  //   normalized.includes("movie network") ||
+  //   normalized.includes("movie distribution")
+  // ) {
+  //   return "/marketing/settings?initial=true";
+  // }
+  if (normalized.includes("marketing")) {
+  return "/marketing/settings?initial=true";
+}
 
+if (normalized.includes("rental")) {
+  return "/rental";
+}
+
+if (normalized.includes("production")) {
+  return "/production/settings?initial=true";
+}
   if (normalized.includes("cast") || normalized.includes("crew")) {
     return "/cast-crew/settings?initial=true";
   }
@@ -174,8 +183,6 @@ function getDashboardRouteForRole(role: string): string {
 }
 
 function LoginPageContent() {
-  const router = useRouter();
-
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"phone" | "otp" | "success">("phone");
@@ -297,16 +304,19 @@ function LoginPageContent() {
             user.role === "NEW_USER"
           ) {
             console.log("🆕 New user detected → /onboarding");
-            router.push("/onboarding");
+            // Hard navigation: clears the client-side Router Cache so the
+            // freshly logged-in user never sees the previous user's cached
+            // server-rendered content (e.g. another account's projects).
+            window.location.assign("/onboarding");
             return;
           }
 
-          router.push(getDashboardRouteForRole(user.role));
+          window.location.assign(getDashboardRouteForRole(user.role));
           return;
         }
         await new Promise((r) => setTimeout(r, 200));
       }
-      router.push("/");
+      window.location.assign("/");
     } else {
       setLoading(false);
       const newAttempts = otpAttempts + 1;
@@ -369,7 +379,6 @@ function LoginPageContent() {
             <div
               className="relative bg-white rounded-3xl border border-zinc-200/60 shadow-[0_2px_20px_rgba(0,0,0,0.03),0_8px_40px_rgba(0,0,0,0.04)] p-8 overflow-hidden"
               style={{
-                fontFamily: "Inter, sans-serif",
                 animation:
                   "ca-fade-in-up 0.5s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both",
               }}
@@ -603,7 +612,6 @@ function LoginPageContent() {
             <div
               className="mt-6 flex flex-col items-center gap-3"
               style={{
-                fontFamily: "Inter, sans-serif",
                 animation:
                   "ca-fade-in-up 0.5s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
               }}

@@ -1,11 +1,11 @@
 'use client';
 // components/workspace/settings/tabs/SecurityTab.tsx
 // Handles: Email/Phone/WhatsApp verification, Change Password
-// User info loaded from accountService (getUserAccount)
+// User info loaded from useUserAccount hook (TanStack Query)
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { getUserAccount } from '@/lib/api/services/accountService';
+import { useUserAccount } from '@/lib/api/hooks';
 
 function cn(...c: (string | boolean | undefined | null)[]) { return c.filter(Boolean).join(' '); }
 
@@ -16,28 +16,49 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 export default function SecurityTab() {
-  const [email, setEmail]   = useState('');
+  // Use TanStack Query hook for user account data
+  const { data: accountData, isLoading, error } = useUserAccount();
+  
+  const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [passwords, setPasswords] = useState({ current: '', new: '', confirm: '' });
-  const [showOtp, setShowOtp]               = useState<string | null>(null);
+  const [showOtp, setShowOtp] = useState<string | null>(null);
   const [showPasswordSuccess, setShowPasswordSuccess] = useState(false);
-  const [isLoading, setIsLoading]           = useState(true);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await getUserAccount();
-      setEmail(data.user?.email ?? '');
-      setMobile(data.user?.mobile ?? '');
-      setWhatsapp(data.whatsapp_number ?? '');
-    } catch { /* non-fatal — show empty fields */ }
-    finally { setIsLoading(false); }
-  }, []);
+  // Initialize form fields from account data
+  React.useEffect(() => {
+    if (accountData) {
+      setEmail(accountData.user?.email ?? '');
+      setMobile(accountData.user?.mobile ?? '');
+      setWhatsapp(accountData.whatsapp_number ?? '');
+    }
+  }, [accountData]);
 
-  useEffect(() => { void load(); }, [load]);
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" />
+      </div>
+    );
+  }
 
-  if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" /></div>;
+  // Error state
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-20">
+        <AlertTriangle className="h-8 w-8 text-red-400" />
+        <p className="text-sm text-zinc-600">Failed to load account data</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC]"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

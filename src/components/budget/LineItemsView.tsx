@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { Search, Download, ArrowUpDown, Plus, Filter } from "lucide-react";
+import React, { useState } from "react";
+import { Search, Download, ArrowUpDown, ArrowUp, Plus, Filter, LayoutGrid, Users, Camera, Megaphone, Film, ChevronDown, Briefcase, MoreHorizontal } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
-import BudgetVersionDropdown from "./BudgetVersionDropdown";
+import BudgetViewSwitcher from "./BudgetViewSwitcher";
 import BudgetReportOverlay from "./BudgetReportOverlay";
 import type { LineItemCategory } from "./budgetTypes";
 
-const CATEGORIES: { key: LineItemCategory; label: string; icon: string }[] = [
-  { key: "all", label: "All", icon: "🗂️" },
-  { key: "cast-crew", label: "Cast & Crew", icon: "👤" },
-  { key: "rental", label: "Rental", icon: "📷" },
-  { key: "marketing", label: "Marketing", icon: "📢" },
-  { key: "release", label: "Release", icon: "🎬" },
+const CATEGORIES: { key: LineItemCategory; label: string; icon: React.ReactNode }[] = [
+  { key: "all", label: "All", icon: <LayoutGrid className="w-4 h-4" /> },
+  { key: "cast-crew", label: "Cast & Crew", icon: <Users className="w-4 h-4" /> },
+  { key: "rental", label: "Rental", icon: <Camera className="w-4 h-4" /> },
+  { key: "marketing", label: "Marketing", icon: <Megaphone className="w-4 h-4" /> },
+  { key: "release", label: "Release", icon: <Film className="w-4 h-4" /> },
 ];
 
 export default function LineItemsView() {
@@ -20,6 +20,10 @@ export default function LineItemsView() {
   const [activeCategory, setActiveCategory] = useState<LineItemCategory>("all");
   const [search, setSearch] = useState("");
   const [showReport, setShowReport] = useState(false);
+  const [filterCode, setFilterCode] = useState("all");
+  const [filterSub, setFilterSub] = useState("all");
+  const [filterRole, setFilterRole] = useState("all");
+  const [showAddMenu, setShowAddMenu] = useState(false);
 
   async function handleSelectList(id: string) {
     setActiveList(id);
@@ -28,14 +32,28 @@ export default function LineItemsView() {
 
   const activeList = lists.find((l) => l.id === activeListId);
 
+  const q = search.toLowerCase().trim();
   const filteredItems = lineItems.filter((item) => {
     const matchCat = activeCategory === "all" || item.department === activeCategory;
+    const matchCode = filterCode === "all" || item.categoryCode === filterCode;
+    const matchSub = filterSub === "all" || item.subCategory === filterSub;
+    const matchRole = filterRole === "all" || item.role === filterRole;
     const matchSearch =
-      !search ||
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.role.toLowerCase().includes(search.toLowerCase());
-    return matchCat && matchSearch;
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.role.toLowerCase().includes(q) ||
+      (item.agency ?? "").toLowerCase().includes(q) ||
+      (item.subCategory ?? "").toLowerCase().includes(q) ||
+      (item.categoryCode ?? "").toLowerCase().includes(q) ||
+      (item.tags ?? []).some((t) => t.toLowerCase().includes(q));
+    return matchCat && matchCode && matchSub && matchRole && matchSearch;
   });
+
+  // Derive pill options from current department-filtered items
+  const deptItems = lineItems.filter((i) => activeCategory === "all" || i.department === activeCategory);
+  const uniqueCodes = ["all", ...Array.from(new Set(deptItems.map((i) => i.categoryCode).filter(Boolean)))];
+  const uniqueSubs = ["all", ...Array.from(new Set(deptItems.filter((i) => filterCode === "all" || i.categoryCode === filterCode).map((i) => i.subCategory).filter(Boolean)))];
+  const uniqueRoles = ["all", ...Array.from(new Set(deptItems.map((i) => i.role).filter(Boolean)))];
 
   const totals = {
     all: lineItems.reduce((s, i) => s + i.subtotal, 0),
@@ -49,207 +67,337 @@ export default function LineItemsView() {
     return "₹" + n.toLocaleString("en-IN");
   }
 
+  if (lineItems.length === 0) {
+    return (
+      <div className="flex flex-col flex-1 min-h-0 bg-[#F5F6FA] items-center justify-center gap-6">
+        <img src="/budget-empty-state.svg" alt="empty list" className="w-72 h-72 object-contain" />
+        <p className="text-gray-500 text-sm text-center max-w-xs leading-relaxed">
+          Your list is waiting! Start adding your favourite cast and crew<br />to bring your project to life.
+        </p>
+        <button
+          onClick={() => setView("cast-crew")}
+          className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-10 py-3.5 rounded-full transition cursor-pointer"
+        >
+          Start adding to your item in list
+        </button>
+      </div>
+    );
+  }
+
   return (
     <>
     <div className="flex flex-col flex-1 min-h-0 bg-[#F5F6FA]">
-      {/* Active budget version header */}
-      <div className="bg-white rounded-xl border border-gray-100 mx-4 mt-4 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div>
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-0.5">
-              Active Budget Version
-            </p>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-500" />
-              <span className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                THE LAST HORIZON
-              </span>
-            </div>
-          </div>
-          <BudgetVersionDropdown
-            lists={lists}
-            activeListId={activeListId}
-            onSelect={handleSelectList}
-          />
-        </div>
+      <BudgetViewSwitcher activeTab="line-items" onSelectList={handleSelectList} />
 
-        <div className="flex items-center gap-2">
-          <button className="px-4 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer bg-blue-50 text-blue-600">
-            Line Items
-          </button>
-          <button
-            onClick={() => setView("day-wise")}
-            className="px-4 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer text-gray-500 hover:bg-gray-100"
-          >
-            Day Wise
-          </button>
-          <div className="w-px h-5 bg-gray-200 mx-1" />
-          <button
-            onClick={() => setView("compare", "line-items")}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer"
-          >
-            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-            Compare Versions
-          </button>
-        </div>
-      </div>
-
-      {/* Main content card */}
-      <div className="bg-white rounded-xl border border-gray-100 mx-4 my-4 flex flex-col flex-1 min-h-0 overflow-hidden">
+      {/* Card 2 — List name + search */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mx-4 mt-4">
         {/* Sub-header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <div>
-            <p className="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-0.5">
-              {lists.find((l) => l.id === activeListId)?.name ?? "Budget List"}
-            </p>
-            <h3 className="text-lg font-bold text-gray-900">Line Items</h3>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 w-56">
-              <Search className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+        <div className="flex items-center justify-between px-8 py-5 border-b border-slate-100">
+          <div className="flex items-center gap-8">
+            <div className="flex flex-col">
+              <p className="text-[11px] uppercase font-bold tracking-wide text-blue-600">
+                {lists.find((l) => l.id === activeListId)?.name ?? "Budget List"}
+              </p>
+              <h2 className="text-3xl font-bold tracking-tight text-slate-900">Line Items</h2>
+            </div>
+            <div className="h-10 w-px bg-slate-200" />
+            <div className="flex items-center gap-3 px-5 h-14 w-[520px] bg-slate-100 rounded-xl">
+              <Search className="w-5 h-5 text-slate-400 shrink-0" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 type="text"
                 placeholder="Search line items..."
-                className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 w-full"
+                className="bg-transparent outline-none text-slate-500 placeholder:text-slate-400 w-full text-base"
               />
             </div>
-            <button
-              onClick={() => setShowReport(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              View Full Report
-            </button>
           </div>
+          <button
+            onClick={() => setShowReport(true)}
+            className="flex items-center gap-2 px-5 h-14 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-700 font-semibold hover:bg-slate-50 transition cursor-pointer"
+          >
+            <Download className="w-4 h-4 text-slate-400" />
+            View Full Report
+          </button>
         </div>
+      </div>
 
-        {/* Category tabs */}
-        <div className="flex gap-3 px-6 py-3 border-b border-gray-100 overflow-x-auto">
-          {CATEGORIES.map(({ key, label }) => {
-            const count = key === "all"
-              ? lineItems.length
-              : lineItems.filter((i) => i.department === key).length;
-            const total = totals[key] ?? 0;
-            const active = activeCategory === key;
+      {/* Category cards — no wrapper card, sit directly on gray bg */}
+      <div className="mx-4 mt-4 pl-4 flex items-stretch gap-5">
+        {CATEGORIES.map(({ key, label, icon }) => {
+          const count = key === "all"
+            ? lineItems.length
+            : lineItems.filter((i) => i.department === key).length;
+          const total = totals[key] ?? 0;
+          const active = activeCategory === key;
 
-            return (
+          return (
+            <button
+              key={key}
+              onClick={() => { setActiveCategory(key); setFilterCode("all"); setFilterSub("all"); setFilterRole("all"); }}
+              className={`flex flex-col gap-2 p-3.5 rounded-2xl border text-left transition cursor-pointer w-52 shrink-0 bg-white ${
+                active
+                  ? "border-blue-400 shadow-md"
+                  : "border-slate-200 shadow-sm hover:border-blue-300 hover:bg-slate-50"
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-base font-bold tracking-tight text-slate-800">{label}</h3>
+                  <p className="text-xs text-slate-400">{count} Items</p>
+                </div>
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shadow-sm ${
+                  active ? "bg-blue-500 text-white" : "bg-slate-100 text-slate-400"
+                }`}>
+                  {icon}
+                </div>
+              </div>
+              <p className="text-base font-bold text-slate-700">{fmt(total)}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Filter bar 1 — category code + sub-category */}
+      {uniqueCodes.length > 1 && (
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mx-4 mt-4 px-4 py-3 flex flex-col gap-4">
+          <div className="flex items-center gap-3 flex-wrap">
+            <button className="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center shadow-sm cursor-pointer">
+              <Filter className="w-5 h-5 text-slate-500" />
+            </button>
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Filter:</span>
+              <div className="h-4 w-px bg-slate-200" />
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {uniqueCodes.map((code) => (
+                <button
+                  key={code}
+                  onClick={() => { setFilterCode(code); setFilterSub("all"); }}
+                  className={`h-10 px-5 rounded-xl text-sm font-medium transition cursor-pointer ${
+                    filterCode === code
+                      ? "bg-blue-600 text-white font-semibold shadow-sm"
+                      : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {code === "all" ? "All" : code}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {uniqueSubs.length > 1 && (
+            <>
+              <div className="h-px bg-slate-200" />
+              <div className="flex items-start gap-3">
+                <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold pt-2.5">Sub:</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {uniqueSubs.map((sub) => (
+                    <button
+                      key={sub}
+                      onClick={() => setFilterSub(sub)}
+                      className={`h-9 px-5 rounded-xl text-sm font-medium transition cursor-pointer ${
+                        filterSub === sub
+                          ? "bg-blue-500 text-white shadow-sm"
+                          : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {sub === "all" ? "All" : sub}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Filter bar 2 — role filter */}
+      {uniqueRoles.length > 1 && (
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mx-4 mt-4 px-4 py-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center shadow-sm cursor-pointer">
+              <Filter className="w-4 h-4 text-slate-500" />
+            </button>
+            {uniqueRoles.map((role) => (
               <button
-                key={key}
-                onClick={() => setActiveCategory(key)}
-                className={`flex flex-col gap-0.5 min-w-[120px] px-4 py-3 rounded-xl border transition cursor-pointer text-left ${
-                  active
-                    ? "bg-blue-500 border-blue-500 text-white"
-                    : "bg-white border-gray-200 text-gray-700 hover:border-blue-200 hover:bg-blue-50"
+                key={role}
+                onClick={() => setFilterRole(role)}
+                className={`h-10 px-5 rounded-xl text-sm transition cursor-pointer ${
+                  filterRole === role
+                    ? "bg-white border border-slate-300 shadow-sm text-slate-900 font-semibold"
+                    : "border border-slate-200 bg-slate-50 text-slate-600 font-medium hover:bg-slate-100"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">{label}</span>
-                  <span className={`text-xs ${active ? "text-blue-100" : "text-gray-400"}`}>
-                    {count} Items
-                  </span>
-                </div>
-                <span className={`text-sm font-bold ${active ? "text-white" : "text-gray-900"}`}>
-                  {fmt(total)}
-                </span>
+                {role === "all" ? "All" : role}
               </button>
-            );
-          })}
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Card 4 — Table */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mx-4 mt-4 mb-4 flex flex-col flex-1 min-h-0 overflow-hidden">
+
+        {/* Table header */}
+        <div className="grid grid-cols-[40px_2.2fr_1.8fr_1fr_0.8fr_1fr_40px] items-center h-14 px-5 border-b border-slate-200 text-sm font-semibold text-slate-500 shrink-0">
+          <input type="checkbox" className="w-4 h-4 rounded border-slate-300 cursor-pointer" />
+          <div className="flex items-center gap-2 cursor-pointer">Name / Agency <ArrowUp className="w-4 h-4 text-blue-500" /></div>
+          <div className="flex items-center gap-2 cursor-pointer">Role / Service <ArrowUpDown className="w-4 h-4 text-slate-400" /></div>
+          <div className="flex items-center gap-2 cursor-pointer">Rate <ArrowUpDown className="w-4 h-4 text-slate-400" /></div>
+          <div className="flex items-center gap-2 cursor-pointer">Unit <ArrowUpDown className="w-4 h-4 text-slate-400" /></div>
+          <div className="flex items-center gap-2 cursor-pointer">Subtotal <ArrowUpDown className="w-4 h-4 text-slate-400" /></div>
+          <div />
         </div>
 
-        {/* Table */}
+        {/* Rows */}
         <div className="flex-1 overflow-y-auto">
-          {/* Table header */}
-          <div className="grid grid-cols-[32px_1fr_1fr_120px_80px_120px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-100">
-            <input type="checkbox" className="mt-0.5 cursor-pointer" />
-            <button className="flex items-center gap-1 text-xs font-semibold text-gray-500 text-left cursor-pointer hover:text-gray-700">
-              Name / Agency <ArrowUpDown className="w-3 h-3" />
-            </button>
-            <button className="flex items-center gap-1 text-xs font-semibold text-gray-500 cursor-pointer hover:text-gray-700">
-              Role / Service <ArrowUpDown className="w-3 h-3" />
-            </button>
-            <button className="flex items-center gap-1 text-xs font-semibold text-gray-500 cursor-pointer hover:text-gray-700">
-              Rate <ArrowUpDown className="w-3 h-3" />
-            </button>
-            <button className="flex items-center gap-1 text-xs font-semibold text-gray-500 cursor-pointer hover:text-gray-700">
-              Days <ArrowUpDown className="w-3 h-3" />
-            </button>
-            <button className="flex items-center gap-1 text-xs font-semibold text-gray-500 cursor-pointer hover:text-gray-700">
-              Subtotal <ArrowUpDown className="w-3 h-3" />
-            </button>
-          </div>
-
           {filteredItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 gap-3">
-              <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center">
-                <Search className="w-5 h-5 text-gray-300" />
+            <div className="flex flex-col items-center justify-center h-64 gap-4">
+              <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
+                <Search className="w-7 h-7 text-slate-300" />
               </div>
-              <p className="text-gray-500 text-sm">No items found in this category.</p>
-              <button className="text-blue-500 text-sm font-medium hover:underline cursor-pointer">
+              <p className="text-xl text-slate-400 font-medium">No items found in this category.</p>
+              <button className="text-blue-600 font-semibold hover:text-blue-700 transition cursor-pointer">
                 Create your first item
               </button>
             </div>
           ) : (
             <div>
-              {filteredItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="grid grid-cols-[32px_1fr_1fr_120px_80px_120px] gap-4 px-6 py-3.5 border-b border-gray-50 hover:bg-gray-50 transition items-center"
-                >
-                  <input type="checkbox" className="cursor-pointer" />
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-gray-200 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                      <span className="text-xs text-gray-500 font-bold">
-                        {item.name.charAt(0)}
-                      </span>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
-                      {item.agency && (
-                        <p className="text-xs text-gray-400 truncate">{item.agency}</p>
-                      )}
-                      {(item.tags?.length ?? 0) > 0 && (
-                        <div className="flex gap-1 mt-0.5">
-                          {item.tags!.map((t) => (
-                            <span
-                              key={t}
-                              className="text-[10px] bg-orange-100 text-orange-600 rounded px-1.5 py-0.5 font-medium"
-                            >
-                              {t}
-                            </span>
-                          ))}
+              {/* Group by categoryCode */}
+              {Object.entries(
+                filteredItems.reduce<Record<string, typeof filteredItems>>((acc, item) => {
+                  const key = item.categoryCode || "Other";
+                  if (!acc[key]) acc[key] = [];
+                  acc[key].push(item);
+                  return acc;
+                }, {})
+              ).map(([category, items]) => {
+                const groupTotal = items.reduce((s, i) => s + i.subtotal, 0);
+                return (
+                  <div key={category}>
+                    {/* Category header row */}
+                    <div className="grid grid-cols-[40px_2.2fr_1.8fr_1fr_0.8fr_1fr_40px] items-center h-16 px-5 border-t border-slate-100 bg-slate-50/50">
+                      <div className="col-span-2 flex items-center gap-4">
+                        <ChevronDown className="w-5 h-5 text-slate-400" />
+                        <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">
+                          <Briefcase className="w-4 h-4 text-blue-600" />
                         </div>
-                      )}
+                        <div className="flex items-center gap-3">
+                          <h3 className="text-2xl font-bold tracking-tight text-slate-900">{category}</h3>
+                          <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-sm font-medium text-slate-500 shadow-sm">
+                            {items.length} items
+                          </span>
+                        </div>
+                      </div>
+                      <div className="col-start-6 flex items-center justify-end gap-3 border-l border-slate-200 pl-6">
+                        <span className="text-[11px] uppercase tracking-widest text-slate-400 font-bold">Total</span>
+                        <span className="text-3xl font-bold tracking-tight text-slate-900">
+                          {groupTotal >= 100000
+                            ? `₹${(groupTotal / 100000).toFixed(2)}L`
+                            : `₹${groupTotal.toLocaleString("en-IN")}`}
+                        </span>
+                      </div>
                     </div>
+
+                    {/* Item rows */}
+                    {items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="grid grid-cols-[40px_2.2fr_1.8fr_1fr_0.8fr_1fr_40px] items-center px-5 h-20 border-t border-slate-100 hover:bg-slate-50/60 transition"
+                      >
+                        <input type="checkbox" className="w-4 h-4 rounded border-slate-300 cursor-pointer" />
+
+                        {/* Name column */}
+                        <div className="flex items-center gap-4 min-w-0">
+                          <div className="w-11 h-11 rounded-xl border border-slate-200 overflow-hidden shrink-0 bg-slate-100">
+                            {item.imageUrl
+                              ? <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                              : <span className="w-full h-full flex items-center justify-center text-sm font-bold text-slate-400">{item.name.charAt(0)}</span>
+                            }
+                          </div>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <h4 className="text-lg font-semibold text-slate-900 truncate">{item.name}</h4>
+                            {(item.tags?.length ?? 0) > 0 && (
+                              <div className="flex items-center gap-2 shrink-0">
+                                {item.tags!.slice(0, 2).map((t) => (
+                                  <span key={t} className="px-2 py-1 rounded-full bg-orange-50 text-orange-600 text-xs font-medium border border-orange-100">{t}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Role / Service column */}
+                        <div className="flex flex-col gap-1.5">
+                          <p className="text-base font-medium text-slate-600">{item.role}</p>
+                          {item.subCategory && (
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-xs">{item.subCategory}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Rate */}
+                        <div className="text-base font-medium text-slate-600">
+                          ₹{item.rate.toLocaleString("en-IN")}
+                          <span className="text-sm text-slate-400">/day</span>
+                        </div>
+
+                        {/* Unit */}
+                        <div className="text-base font-medium text-slate-500">{item.days ?? "—"}</div>
+
+                        {/* Subtotal */}
+                        <div className="text-xl font-bold tracking-tight text-slate-900">
+                          {item.subtotal >= 100000
+                            ? `₹${(item.subtotal / 100000).toFixed(2)}L`
+                            : `₹${item.subtotal.toLocaleString("en-IN")}`}
+                        </div>
+
+                        {/* Menu */}
+                        <button className="flex items-center justify-center cursor-pointer">
+                          <MoreHorizontal className="w-5 h-5 text-slate-400" />
+                        </button>
+                      </div>
+                    ))}
                   </div>
-                  <div>
-                    <p className="text-sm text-gray-700">{item.role}</p>
-                    {item.subCategory && (
-                      <p className="text-xs text-gray-400">{item.subCategory}</p>
-                    )}
-                  </div>
-                  <p className="text-sm text-gray-700">₹{item.rate.toLocaleString("en-IN")}</p>
-                  <p className="text-sm text-gray-700">{item.days}</p>
-                  <p className="text-sm font-semibold text-gray-900">
-                    {item.subtotal >= 100000
-                      ? `₹${(item.subtotal / 100000).toFixed(2)}L`
-                      : `₹${item.subtotal.toLocaleString("en-IN")}`}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Add line item footer */}
-        <div className="border-t border-dashed border-gray-200 px-6 py-3">
-          <button className="flex items-center gap-2 text-sm text-gray-500 hover:text-blue-500 transition cursor-pointer w-full justify-center py-1">
+        {/* Bottom action bar */}
+        <div className="border-t border-slate-200 px-8 py-5 shrink-0 relative">
+          <button
+            onClick={() => setShowAddMenu((v) => !v)}
+            className="w-full h-11 border border-dashed border-blue-300 rounded-xl flex items-center justify-center gap-3 text-slate-500 font-medium hover:bg-slate-50 transition cursor-pointer"
+          >
             <Plus className="w-4 h-4" />
-            Add New Line Item form Department
+            Add New Line Item from Department
           </button>
+
+          {showAddMenu && (
+            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-20">
+              {[
+                { label: "Cast & Crew", desc: "Add actors, directors, crew members", view: "cast-crew" as const, icon: <Users className="w-4 h-4 text-blue-500" /> },
+                { label: "Rental", desc: "Add equipment, studio, vehicle rentals", view: "rental" as const, icon: <Camera className="w-4 h-4 text-orange-500" /> },
+                { label: "Marketing", desc: "Add marketing & distribution expenses", view: "marketing" as const, icon: <Megaphone className="w-4 h-4 text-purple-500" /> },
+              ].map(({ label, desc, view, icon }) => (
+                <button
+                  key={view}
+                  onClick={() => { setShowAddMenu(false); setView(view); }}
+                  className="w-full flex items-center gap-4 px-5 py-4 hover:bg-slate-50 transition cursor-pointer text-left border-b border-slate-100 last:border-0"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">{icon}</div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{label}</p>
+                    <p className="text-xs text-slate-400">{desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

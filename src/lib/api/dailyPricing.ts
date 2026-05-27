@@ -1,4 +1,6 @@
+import { BulkDayPayload } from "@/components/workspace/pricing-rules/pricing.types";
 import apiClient from "../api-client";
+import { DAYS_OF_WEEK } from "@/components/workspace/pricing-rules/pricing.constants";
 
 type MediaType = "newsagency" | "magazine";
 
@@ -41,7 +43,7 @@ export interface DailyPricingResponse {
 export const dailyPricingAPI = {
   async getAll(mediaType: MediaType = "newsagency"): Promise<DailyPricing[]> {
     try {
-      const res = await apiClient.get('/api/hoarding/ad-day/', {
+      const res = await apiClient.get('/api/newspaper/ad-day/', {
         params: { media_type: mediaType }
       }) as any;
       const data = res.data || res;
@@ -106,4 +108,43 @@ export const dailyPricingAPI = {
       throw error;
     }
   },
+    async createBulk(payload: BulkDayPayload) {
+    const res = (await apiClient.post(
+      "/api/newspaper/bulk-day/",
+      payload,
+    )) as any;
+
+    return res.data || res;
+  },
+
+  async bulkUpdate(payload: BulkDayPayload) {
+    const res = (await apiClient.patch(
+      "/api/newspaper/bulk-day/bulk-update/",
+      payload,
+    )) as any;
+
+    return res.data || res;
+  },
+
+  async ensureDefaults(mediaType: MediaType = "newsagency") {
+    const existing = await this.getAll(mediaType);
+
+    if (existing.length) return existing;
+
+    await this.createBulk({
+      media_type: mediaType,
+      days: DAYS_OF_WEEK.map((day) => ({
+        day: day.backendKey,
+        price_multiplier: "1",
+      })),
+    });
+
+    return this.getAll(mediaType);
+  },
 };
+
+
+
+
+
+

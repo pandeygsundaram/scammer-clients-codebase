@@ -185,7 +185,7 @@ export default function MyApplications() {
   };
 
   return (
-    <div className="w-full space-y-6 font-['Inter']">
+    <div className="w-full space-y-6">
       <Card className="border border-zinc-200 shadow-sm bg-white rounded-[24px]">
         <div className="p-6">
           <h1 className="text-3xl font-bold text-zinc-900 tracking-tight mb-1">My Applications</h1>

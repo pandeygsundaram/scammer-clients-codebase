@@ -10,12 +10,9 @@ import CreateAudition from "./components/CreateAudition/CreateAudition";
 import AuditionDashboard from "./components/Dashboard/AuditionDashboard";
 import AllAudition from "./components/AllAudition/AllAudition";
 import { ProjectSetup } from "./components/ProjectSetup/ProjectSetup";
-import { Poppins } from "next/font/google";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import AuditionWelcomeScreen from "./components/Dashboard/AuditionWelcomeScreen";
 import { useRouter } from "next/navigation";
-
-const poppins = Poppins({ subsets: ["latin"], weight: ["600"] });
 
 type AuditionTab =
   | "dashboard"
@@ -56,7 +53,7 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
 
   return (
     <div
-      className={`min-h-screen ${poppins.className} font-semibold bg-indigo-50/10`}
+      className="min-h-screen font-semibold bg-indigo-50/10"
     >
       <div className="">
         {showWelcome && (

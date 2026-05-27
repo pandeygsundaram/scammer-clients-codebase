@@ -1,0 +1,460 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { X, ChevronDown, Search, CheckCircle2, Circle, Link, Trash2, MapPin, Map, Plus, Film, Building2, Home, Wrench, Waves, Mountain, TreePine, Sun, Car, Building, Store, LayoutGrid, ShoppingBag, Factory, DoorOpen, Tent, Landmark, Hotel, Warehouse, Clapperboard } from 'lucide-react';
+// Scene #, I/E, D/N are display-only — derived from screenplay content
+import { Button } from '@/components/ui/button';
+import { getLocations, createLocation, getElementCastList, type ElementCastMember } from '@/lib/breakdown/breakdown';
+
+const SCENE_HEADINGS = ['INT.', 'EXT.', 'INT/EXT.', 'EXT.INT'];
+const TIMES_OF_DAY = ['DAY', 'NIGHT', 'DAY/NIGHT', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER'];
+
+interface EditSceneModalProps {
+  breakdownId: string;
+  screenplayId?: string;
+  sceneNumber: number;
+  sceneLabel: string | null;
+  sceneHeading?: string | null;
+  timeOfDay?: string | null;
+  sceneDescription?: string | null;
+  notes?: string | null;
+  shootLocationId?: string | null;
+  initialCastIds?: string[];
+  onClose: () => void;
+  onSave: (data: {
+    scene_number: number;
+    scene_heading: string;
+    time_of_day: string;
+    casts: string[];
+    shoot_location: string;
+    scene_description: string;
+    notes: string;
+  }) => Promise<void>;
+}
+
+export default function EditSceneModal({
+  screenplayId,
+  sceneNumber,
+  sceneLabel,
+  sceneHeading,
+  timeOfDay,
+  sceneDescription,
+  notes,
+  shootLocationId,
+  initialCastIds = [],
+  onClose,
+  onSave,
+}: EditSceneModalProps) {
+  const [sceneNum, setSceneNum] = useState(String(sceneNumber));
+  const [heading, setHeading] = useState(sceneHeading ?? '');
+  const [tod, setTod] = useState(timeOfDay ?? '');
+  const [sceneDesc, setSceneDesc] = useState(sceneDescription ?? '');
+  const [note, setNote] = useState(notes ?? '');
+  const [locationId, setLocationId] = useState(shootLocationId ?? '');
+  const [selectedCastIds, setSelectedCastIds] = useState<string[]>(initialCastIds);
+  const [saving, setSaving] = useState(false);
+
+  const [locations, setLocations] = useState<Array<{ id: string; name: string; city?: string | null; state?: string | null; address?: string | null; google_map_url?: string | null }>>([]);
+  const [castList, setCastList] = useState<ElementCastMember[]>([]);
+  const [castDropOpen, setCastDropOpen] = useState(false);
+  const [castSearch, setCastSearch] = useState('');
+  const [locDropOpen, setLocDropOpen] = useState(false);
+  const [locSearch, setLocSearch] = useState('');
+  const [showAddLocation, setShowAddLocation] = useState(false);
+  const [newLocName, setNewLocName] = useState('');
+  const [newLocAddress, setNewLocAddress] = useState('');
+  const [newLocCity, setNewLocCity] = useState('');
+  const [newLocState, setNewLocState] = useState('');
+  const [newLocPincode, setNewLocPincode] = useState('');
+  const [newLocMapUrl, setNewLocMapUrl] = useState('');
+  const [newLocIcon, setNewLocIcon] = useState('');
+
+  const LOCATION_ICONS: Array<{ key: string; icon: React.ReactNode }> = [
+    { key: 'film',      icon: <Film /> },
+    { key: 'building2', icon: <Building2 /> },
+    { key: 'home',      icon: <Home /> },
+    { key: 'wrench',    icon: <Wrench /> },
+    { key: 'waves',     icon: <Waves /> },
+    { key: 'mountain',  icon: <Mountain /> },
+    { key: 'tree',      icon: <TreePine /> },
+    { key: 'sun',       icon: <Sun /> },
+    { key: 'car',       icon: <Car /> },
+    { key: 'building',  icon: <Building /> },
+    { key: 'store',     icon: <Store /> },
+    { key: 'grid',      icon: <LayoutGrid /> },
+    { key: 'shopping',  icon: <ShoppingBag /> },
+    { key: 'factory',   icon: <Factory /> },
+    { key: 'door',      icon: <DoorOpen /> },
+    { key: 'tent',      icon: <Tent /> },
+    { key: 'landmark',  icon: <Landmark /> },
+    { key: 'hotel',     icon: <Hotel /> },
+    { key: 'warehouse', icon: <Warehouse /> },
+    { key: 'clapper',   icon: <Clapperboard /> },
+  ];
+
+  useEffect(() => {
+    getLocations().then((list: unknown) => setLocations(Array.isArray(list) ? list : [])).catch(() => {});
+    if (screenplayId) {
+      getElementCastList(screenplayId).then(list => setCastList(list)).catch(() => {});
+    }
+  }, [screenplayId]);
+
+  const toggleCast = (id: string) =>
+    setSelectedCastIds(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onSave({
+        scene_number: Number(sceneNum),
+        scene_heading: heading,
+        time_of_day: tod,
+        casts: selectedCastIds,
+        shoot_location: locationId,
+        scene_description: sceneDesc,
+        notes: note,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onMouseDown={onClose}>
+      <div
+        className="bg-white rounded-2xl shadow-2xl w-[520px] mx-4 relative max-h-[92vh] flex flex-col"
+        onMouseDown={e => e.stopPropagation()}
+      >
+        {/* ── Sticky fixed header ── */}
+        <div className="sticky top-0 z-10 bg-white rounded-t-2xl px-6 pt-5 pb-4 border-b border-gray-100 shrink-0">
+          <button onClick={onClose} className="absolute top-4 right-4 p-1 rounded hover:bg-gray-100 text-gray-400">
+            <X className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center gap-2 mb-1">
+            <img src="/icons/breakdownic.svg" alt="" className="w-5 h-5" />
+            <h2 className="text-lg font-bold text-gray-900">Edit Details</h2>
+          </div>
+
+          {sceneLabel && (
+            <div className="mt-1 mb-3">
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Scene Description</p>
+              <p className="text-base font-bold text-gray-900 uppercase">{sceneLabel}</p>
+            </div>
+          )}
+
+          {/* Scene #, I/E, D/N — read-only, always visible */}
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Scene #</label>
+              <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700 select-none">{sceneNum || '—'}</div>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">I/E</label>
+              <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700 select-none">{heading || '—'}</div>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">D/N</label>
+              <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700 select-none">{tod || '—'}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Scrollable body ── */}
+        <div className="overflow-y-auto scroll-smooth px-6 py-5 flex-1">
+        <div className="space-y-5">
+          {/* Cast ID */}
+          <div className="relative">
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Cast ID</label>
+            {/* Trigger */}
+            <button
+              type="button"
+              onClick={() => { setCastDropOpen(o => !o); setLocDropOpen(false); setShowAddLocation(false); }}
+              className="w-full flex items-center justify-between border border-gray-200 rounded-lg px-3 py-2 text-sm text-left min-h-[38px]"
+            >
+              <div className="flex flex-wrap gap-1">
+                {selectedCastIds.length === 0 ? (
+                  <span className="text-gray-400">Select cast...</span>
+                ) : (
+                  selectedCastIds.map((id, idx) => (
+                    <span key={id} className="bg-gray-100 text-gray-700 rounded px-1.5 py-0.5 text-xs font-medium">{idx + 1}</span>
+                  ))
+                )}
+              </div>
+              <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 ml-2" />
+            </button>
+            {/* Dropdown */}
+            {castDropOpen && (
+              <div className="absolute left-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-xl shadow-lg w-full py-2">
+                {/* Search */}
+                <div className="relative px-3 mb-2">
+                  <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search cast..."
+                    value={castSearch}
+                    onChange={e => setCastSearch(e.target.value)}
+                    className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
+                    onClick={e => e.stopPropagation()}
+                  />
+                </div>
+                {/* Cast list */}
+                <div className="space-y-1 max-h-52 overflow-y-auto px-2">
+              {castList.length === 0 ? (
+                <p className="text-sm text-gray-400 px-1 py-2">No cast found</p>
+              ) : (
+                castList
+                  .filter(c => c.screen_name?.toLowerCase().includes(castSearch.toLowerCase()))
+                  .map((c, idx) => {
+                    const isSelected = selectedCastIds.includes(c.id);
+                    const initials = (c.screen_name ?? '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
+                    const role = c.user?.sub_department ?? c.user?.department ?? '';
+                    return (
+                      <div
+                        key={c.id}
+                        onClick={() => toggleCast(c.id)}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${isSelected ? 'border border-gray-200 bg-white shadow-sm' : 'hover:bg-gray-50'}`}
+                      >
+                        {/* Number badge */}
+                        <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isSelected ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                          {idx + 1}
+                        </span>
+                        {/* Link icon */}
+                        <Link className="w-3.5 h-3.5 text-gray-300 shrink-0" />
+                        {/* Avatar */}
+                        <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
+                          {initials}
+                        </div>
+                        {/* Name + role */}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{c.screen_name}</p>
+                          {role && <p className="text-[10px] text-gray-400 uppercase tracking-wide truncate">{role}</p>}
+                        </div>
+                        {/* Selected badge */}
+                        {isSelected && (
+                          <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded shrink-0">SELECTED</span>
+                        )}
+                        {/* Check / circle */}
+                        {isSelected
+                          ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
+                          : <Circle className="w-5 h-5 text-gray-300 shrink-0" />
+                        }
+                        {/* Delete */}
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); toggleCast(c.id); }}
+                          className="p-1 rounded hover:bg-red-50 text-gray-300 hover:text-red-400 transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })
+              )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Shoot Location */}
+          <div className="relative">
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Shoot Location</label>
+            {/* Trigger */}
+            <button
+              type="button"
+              onClick={() => { setLocDropOpen(o => !o); setCastDropOpen(false); setShowAddLocation(false); }}
+              className="w-full flex items-center justify-between border-b border-gray-200 px-0 py-2 text-sm text-left hover:border-gray-300 transition-colors"
+            >
+              <span className={locationId ? 'text-gray-800' : 'text-gray-400'}>
+                {locationId ? (locations.find(l => l.id === locationId)?.name ?? 'Assign Location...') : 'Assign Location...'}
+              </span>
+              <MapPin className="w-4 h-4 text-blue-400 shrink-0" />
+            </button>
+
+            {/* Dropdown */}
+            {locDropOpen && !showAddLocation && (
+              <div className="absolute left-0 top-full mt-2 z-20 bg-white border border-gray-100 rounded-2xl shadow-xl w-full overflow-hidden">
+                {/* Search */}
+                <div className="relative px-3 pt-3 pb-2">
+                  <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 mt-1.5" />
+                  <input
+                    type="text"
+                    placeholder="Search locations..."
+                    value={locSearch}
+                    onChange={e => setLocSearch(e.target.value)}
+                    className="w-full bg-gray-50 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none border border-gray-100 focus:border-blue-300"
+                    onClick={e => e.stopPropagation()}
+                    autoFocus
+                  />
+                </div>
+                {/* Location list */}
+                <div className="max-h-52 overflow-y-auto px-3 pb-1 space-y-0.5">
+                  {locations.filter(l => l.name?.toLowerCase().includes(locSearch.toLowerCase())).map(l => {
+                    const isSelected = locationId === l.id;
+                    const subtitle = [l.city, l.state].filter(Boolean).join(', ');
+                    return (
+                      <div
+                        key={l.id}
+                        onClick={() => { setLocationId(l.id); setLocDropOpen(false); }}
+                        className={`flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer transition-colors ${isSelected ? 'bg-gray-50 border border-gray-200' : 'hover:bg-gray-50'}`}
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                          <Building2 className="w-4 h-4 text-gray-500" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 uppercase truncate leading-tight">{l.name}</p>
+                          {subtitle && <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">{subtitle}</p>}
+                        </div>
+                        {isSelected && <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full shrink-0">SELECTED</span>}
+                        {isSelected
+                          ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
+                          : <Circle className="w-5 h-5 text-gray-300 shrink-0" />
+                        }
+                        <button type="button" onClick={e => { e.stopPropagation(); if (isSelected) setLocationId(''); }} className={`p-1 rounded-lg transition-colors shrink-0 ${isSelected ? 'text-red-400 hover:bg-red-50' : 'text-gray-300 hover:bg-red-50 hover:text-red-400'}`}>
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                {/* Add new location */}
+                <button
+                  type="button"
+                  onClick={() => setShowAddLocation(true)}
+                  className="w-full flex items-center gap-2 text-sm text-blue-500 font-semibold hover:bg-blue-50 border-t border-gray-100 transition-colors"
+                  style={{ height: 41, padding: 12 }}
+                >
+                  <div className="w-5 h-5 rounded-full border-2 border-blue-400 flex items-center justify-center shrink-0">
+                    <Plus className="w-3 h-3" />
+                  </div>
+                  ADD NEW LOCATION
+                </button>
+              </div>
+            )}
+
+            {/* Add New Location form — inline so it scrolls with the modal */}
+            {showAddLocation && (
+              <div className="mt-2 bg-gray-50 border border-gray-200 rounded-2xl w-full p-4">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-xs font-bold text-gray-900 uppercase tracking-wide">Add New Location</p>
+                  <button type="button" onClick={() => setShowAddLocation(false)} className="p-1 rounded hover:bg-gray-100 text-gray-400"><X className="w-4 h-4" /></button>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Location Name</label>
+                    <div className="relative">
+                      <input value={newLocName} onChange={e => setNewLocName(e.target.value)} placeholder="e.g., Studio B" className="w-full border-b border-gray-200 py-2 text-sm outline-none pr-6 placeholder:text-gray-300" />
+                      <MapPin className="absolute right-0 top-2 w-4 h-4 text-gray-300" />
+                    </div>
+                  </div>
+                  {/* Location Type Icon */}
+                  <div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Location Type Icon</label>
+                    <div className="grid grid-cols-10 gap-1">
+                      {LOCATION_ICONS.map(({ key, icon }) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setNewLocIcon(key)}
+                          className={`w-8 h-8 flex items-center justify-center rounded-lg text-base transition-colors ${
+                            newLocIcon === key
+                              ? 'bg-blue-100 text-blue-600 ring-2 ring-blue-400'
+                              : 'text-gray-500 hover:bg-gray-100'
+                          }`}
+                        >
+                          {icon}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Address Line</label>
+                    <div className="relative">
+                      <input value={newLocAddress} onChange={e => setNewLocAddress(e.target.value)} placeholder="Building name, Street..." className="w-full border-b border-gray-200 py-2 text-sm outline-none pr-6 placeholder:text-gray-300" />
+                      <Map className="absolute right-0 top-2 w-4 h-4 text-gray-300" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">City</label>
+                      <input value={newLocCity} onChange={e => setNewLocCity(e.target.value)} placeholder="City" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">State</label>
+                      <input value={newLocState} onChange={e => setNewLocState(e.target.value)} placeholder="State" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Pincode</label>
+                      <input value={newLocPincode} onChange={e => setNewLocPincode(e.target.value)} placeholder="123456" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Map Link</label>
+                    <input value={newLocMapUrl} onChange={e => setNewLocMapUrl(e.target.value)} placeholder="https://maps.google.com/..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300" />
+                  </div>
+                </div>
+                <div className="flex gap-2 mt-4">
+                  <button type="button" onClick={() => setShowAddLocation(false)} className="flex-1 py-2 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!newLocName.trim()) return;
+                      try {
+                        const created = await createLocation(newLocName, newLocMapUrl || undefined, newLocAddress || undefined, newLocCity || undefined, newLocState || undefined, newLocPincode || undefined, undefined, newLocIcon || undefined);
+                        const newLoc = created;
+                        setLocations(prev => [...prev, newLoc]);
+                        setLocationId(newLoc.id);
+                        setShowAddLocation(false);
+                        setLocDropOpen(false);
+                        setNewLocName(''); setNewLocAddress(''); setNewLocCity(''); setNewLocState(''); setNewLocPincode(''); setNewLocMapUrl(''); setNewLocIcon('');
+                      } catch {}
+                    }}
+                    className="flex-1 py-2 bg-blue-500 text-white rounded-lg text-sm font-semibold hover:bg-blue-600"
+                  >Save Location</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Set Name */}
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Set Name <span className="normal-case font-normal text-gray-400">(optional)</span></label>
+            <div className="relative">
+              <input
+                type="text"
+                value={sceneDesc}
+                onChange={e => setSceneDesc(e.target.value)}
+                placeholder="Assign Set name..."
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300"
+              />
+            </div>
+          </div>
+
+          {/* Note */}
+          <div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Note</label>
+            <textarea
+              value={note}
+              onChange={e => setNote(e.target.value)}
+              placeholder="Enter scene notes..."
+              rows={3}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 resize-none"
+            />
+          </div>
+        </div>
+        </div>{/* end scrollable body */}
+
+        {/* Sticky footer */}
+        <div className="sticky bottom-0 bg-white rounded-b-2xl px-6 py-4 border-t border-gray-100 shrink-0">
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1 uppercase tracking-wide" onClick={onClose}>Cancel</Button>
+            <Button variant="brand" className="flex-1 uppercase tracking-wide" onClick={handleSave} disabled={saving}>
+              {saving ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

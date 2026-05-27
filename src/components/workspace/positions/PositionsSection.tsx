@@ -4,16 +4,10 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Inter } from "next/font/google";
 import { Plus, Edit2, Trash2, MapPin, X, Save, Info } from "lucide-react";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import toast from "react-hot-toast";
 
-const inter = Inter({ 
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-inter",
-});
 type MediaType = "newsagency" | "magazine";
 
 
@@ -165,7 +159,7 @@ export default function PositionsSection({
   const editIncrease = ((editMultiplier - 1) * 100).toFixed(0);
 
   return (
-    <div className={`grid grid-cols-1 lg:grid-cols-2 gap-8 items-start ${inter.className}`}>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       {/* Add New Position OR Edit Position */}
       <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
         <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">

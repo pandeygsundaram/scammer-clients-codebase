@@ -1,9 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Plus, Settings } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  Settings,
+  Newspaper,
+  BookOpen,
+  Radio,
+  Tv,
+  Video,
+  Search,
+  Instagram,
+  Package,
+  Star,
+  TrendingUp,
+  Ticket,
+} from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import type { BudgetView } from "./budgetTypes";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -15,10 +34,65 @@ const FILTER_ITEMS: { label: string; view: BudgetView }[] = [
   { label: "Marketing", view: "marketing" },
 ];
 
+/**
+ * Media sub-nav shown under the project Budget → Marketing filter.
+ *
+ * Grouped per the team's spec (Print / Broadcast / OTT / Paid / Public
+ * Presence & SEO). Each leaf with a real route links to the existing
+ * `/script/[movieId]/<suffix>` page; leaves with `suffix: null` are
+ * placeholders (not wired yet) and render as disabled.
+ */
+type MediaLeaf = { icon: LucideIcon; label: string; suffix: string | null };
+type MediaGroup = { heading: string; items: MediaLeaf[] };
+
+const MARKETING_MEDIA: MediaGroup[] = [
+  {
+    heading: "Print Media",
+    items: [
+      { icon: Newspaper, label: "Newspaper", suffix: "print-media/newspaper" },
+      { icon: BookOpen, label: "Magazines", suffix: "print-media/magazines" },
+    ],
+  },
+  {
+    heading: "Broadcast Media",
+    items: [
+      { icon: Radio, label: "Radio", suffix: "broadcast-media/radio-ad" },
+      { icon: Tv, label: "TV", suffix: "broadcast-media/tv-ad" },
+    ],
+  },
+  {
+    heading: "OTT Streaming Advertisements",
+    items: [
+      // TODO: wire route once it exists.
+      { icon: Video, label: "OTT Streaming Ads", suffix: null },
+    ],
+  },
+  {
+    heading: "Paid Advertisement",
+    items: [
+      // TODO: wire Search Ads / Streaming Ads / Misc Ads once routes exist.
+      { icon: Search, label: "Search Ads", suffix: null },
+      { icon: Instagram, label: "Social Media Ads", suffix: "social-media" },
+      { icon: Video, label: "Streaming Ads", suffix: null },
+      { icon: Package, label: "Misc Ads", suffix: null },
+    ],
+  },
+  {
+    heading: "Public Presence & SEO",
+    items: [
+      // TODO: wire routes once they exist.
+      { icon: Star, label: "Public Reputation", suffix: null },
+      { icon: TrendingUp, label: "SEO", suffix: null },
+      { icon: Ticket, label: "Ticketing Platforms", suffix: null },
+    ],
+  },
+];
+
 export default function BudgetSidebar() {
   const { lists, activeListId, currentView, setActiveList, setView, addList } =
     useBudgetStore();
-  const { selectedMovie } = useAuditionStore();
+  const movieId = useSelectedMovieId();
+  const pathname = usePathname();
   const [listsOpen, setListsOpen] = useState(true);
   const [castOpen, setCastOpen] = useState(true);
   const [rentalOpen, setRentalOpen] = useState(true);
@@ -29,7 +103,7 @@ export default function BudgetSidebar() {
 
   async function handleCreate() {
     if (!newName.trim()) return;
-    const id = await addList(newName.trim(), selectedMovie?.id);
+    const id = await addList(newName.trim(), movieId);
     setActiveList(id);
     setView("line-items");
     setNewName("");
@@ -157,6 +231,45 @@ export default function BudgetSidebar() {
                   <ChevronDown className="w-3.5 h-3.5" />
                 )}
               </button>
+
+              {/* Media sub-nav, grouped per the design. Only when Marketing
+                  is open AND a movie is selected (links are project-scoped). */}
+              {view === "marketing" && isOpen && movieId && (
+                <div className="mt-1 ml-2 pl-2 border-l border-gray-200 flex flex-col">
+                  {MARKETING_MEDIA.map((group) => (
+                    <div key={group.heading} className="mt-2 first:mt-1">
+                      <p className="px-2.5 pb-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">
+                        {group.heading}
+                      </p>
+                      <div className="flex flex-col gap-0.5">
+                        {group.items.map(({ icon: Icon, label: childLabel, suffix }) => {
+                          const href = suffix ? `/script/${movieId}/${suffix}` : "#";
+                          const active = !!suffix && pathname === href;
+                          const disabled = !suffix;
+                          return (
+                            <Link
+                              key={childLabel}
+                              href={href}
+                              aria-disabled={disabled || undefined}
+                              onClick={disabled ? (e) => e.preventDefault() : undefined}
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition ${
+                                active
+                                  ? "bg-blue-50 text-blue-600 font-medium"
+                                  : disabled
+                                  ? "text-gray-400 cursor-not-allowed"
+                                  : "text-gray-600 hover:bg-gray-100"
+                              }`}
+                            >
+                              <Icon className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{childLabel}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}

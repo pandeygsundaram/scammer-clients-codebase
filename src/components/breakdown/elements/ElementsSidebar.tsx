@@ -8,6 +8,7 @@ type CategoryItem = {
   id: string;
   name: string;
   default_color: string | null;
+  icon?: string | null;
 };
 
 interface ElementsSidebarProps {
@@ -20,7 +21,7 @@ interface ElementsSidebarProps {
   onOpenMenu: (id: string | null) => void;
   getCategoryCount: (id: string) => number;
   totalCount: number;
-  onEditCategory: (id: string, name: string) => void;
+  onEditCategory: (id: string, name: string, color?: string | null, icon?: string | null) => void;
   onDeleteCategory: (id: string, name: string) => void;
 }
 
@@ -107,7 +108,7 @@ export function ElementsSidebar({
                   }`}
                 >
                   <button
-                    onClick={() => { onEditCategory(category.id, category.name); onOpenMenu(null); }}
+                    onClick={() => { onEditCategory(category.id, category.name, category.default_color, category.icon); onOpenMenu(null); }}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 first:rounded-t-lg"
                   >
                     Edit Name

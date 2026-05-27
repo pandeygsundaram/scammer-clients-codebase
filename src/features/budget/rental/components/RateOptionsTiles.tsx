@@ -203,7 +203,7 @@ export const RateOptionsTiles = ({
                       id="multi-day-dub"
                       checked={isMultiDay}
                       onCheckedChange={setIsMultiDay}
-                      className="scale-75 origin-center"
+                      className="scale-75 origin-center border-zinc-200x"
                     />
                     <Label
                       htmlFor="multi-day-dub"
@@ -229,7 +229,7 @@ export const RateOptionsTiles = ({
                           <CalendarDays className="absolute left-2 top-2 h-3.5 w-3.5 text-zinc-400" />
                           <Input
                             type="date"
-                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200"
+                            className="pl-7 h-8 text-xs bg-zinc-50 border-zinc-200 dark:data-[state=unchecked]:bg-card-foreground "
                             value={
                               dateRange?.from
                                 ? format(dateRange.from, "yyyy-MM-dd")

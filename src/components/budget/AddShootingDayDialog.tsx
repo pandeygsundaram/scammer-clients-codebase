@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MapPin, Plus, X } from "lucide-react";
+import { MapPin, Plus, X, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import type { LocationInput } from "./budgetTypes";
+import SyncScriptDialog from "@/components/schedule/stripboard/SyncScriptDialog";
 
 interface AddShootingDayDialogProps {
   open: boolean;
@@ -40,6 +41,7 @@ export default function AddShootingDayDialog({
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [noBreakdown, setNoBreakdown] = useState(false);
+  const [showSync, setShowSync] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -120,6 +122,7 @@ export default function AddShootingDayDialog({
   });
 
   return (
+    <>
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="w-[90vw] max-w-6xl p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0 sm:max-w-6xl">
         {/* Header */}
@@ -136,13 +139,23 @@ export default function AddShootingDayDialog({
               <p className="text-xs text-gray-400">Schedule scenes and resources for a new production day</p>
             </div>
           </div>
-          <Button
-            onClick={handleCreate}
-            disabled={creating || !activeListId || !dayNo}
-            className="bg-gray-900 hover:bg-gray-800 px-5"
-          >
-            {creating ? "Creating…" : "Create Day Schedule"}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => setShowSync(true)}
+              variant="outline"
+              className="flex items-center gap-1.5 px-4"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Re-Sync Script
+            </Button>
+            <Button
+              onClick={handleCreate}
+              disabled={creating || !activeListId || !dayNo}
+              className="bg-gray-900 hover:bg-gray-800 px-5"
+            >
+              {creating ? "Creating…" : "Create Day Schedule"}
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -337,5 +350,12 @@ export default function AddShootingDayDialog({
         </div>
       </DialogContent>
     </Dialog>
+
+    <SyncScriptDialog
+      open={showSync}
+      onClose={() => setShowSync(false)}
+      onSync={() => fetchBreakdownScenes(movieId)}
+    />
+    </>
   );
 }
