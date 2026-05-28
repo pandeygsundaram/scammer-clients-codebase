@@ -79,10 +79,13 @@ export default function AuditionDashboard() {
     { name: "Selected", value: selectedApplications, color: "#22c55e" },
   ];
 
-  const roleData = audits?.map((audition: any) => ({
-    name: audition.title.substring(0, 20) + (audition.title.length > 20 ? "..." : ""),
-    applications: audition.no_of_application || 0,
-  })) || [];
+  const roleData = audits?.map((audition: any) => {
+    const title = audition.title || "Untitled";
+    return {
+      name: title.substring(0, 20) + (title.length > 20 ? "..." : ""),
+      applications: audition.no_of_application || 0,
+    };
+  }) || [];
 
   const weeklyData = [
     { week: "Week 1", applications: Math.floor(totalApplications * 0.2) },

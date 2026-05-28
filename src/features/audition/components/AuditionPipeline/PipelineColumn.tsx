@@ -47,6 +47,7 @@ import {
   APPLICATION_CARD_ITEM_TYPE,
 } from "./ApplicationCard";
 import { ListViewApplicationRow } from "./ListViewApplicationRow";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 const PAGE_SIZE = 10;
 
@@ -97,12 +98,19 @@ export function PipelineColumn({
   const [accumulated, setAccumulated] = useState<PipelineApplication[]>([]);
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  
+  const { selectedRoleType } = useAuditionStore();
 
   const { data, isFetching } = useQuery({
-    queryKey: ["application-listing", { status: stageValue, page, role: selectedRole }],
+    queryKey: ["application-listing", { status: stageValue, page, role: selectedRole, roleType: selectedRoleType }],
     queryFn: async () => {
       const params: any = { status: stageValue, page };
-      if (selectedRole !== "all") params.role = selectedRole;
+      if (selectedRole !== "all") {
+        params.role = selectedRole;
+      }
+      if (selectedRoleType) {
+        params.role_type = selectedRoleType; 
+      }
       
       const response = await apiClient.get("/audition-projects/application-listing/", { params });
       return response;
@@ -308,7 +316,7 @@ export function PipelineColumn({
             STAGE_ACCENTS[stageLabel] ?? "border-slate-300",
           )}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center w-full justify-between">
             <div className="flex items-center gap-2">
               <CardTitle className="text-sm font-bold uppercase tracking-wide text-slate-700">
                 {stageLabel}

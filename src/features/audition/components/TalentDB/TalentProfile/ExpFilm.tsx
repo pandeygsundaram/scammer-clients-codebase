@@ -2,7 +2,7 @@ import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Award, Briefcase, ExternalLink, Star } from "lucide-react";
+import { Award, Briefcase, ExternalLink, Star, Film, Brain, Bookmark } from "lucide-react";
 import {
   EXPERIENCE_FIELDS,
   getLanguages,
@@ -40,10 +40,11 @@ export default function ExpFilm({ userData }: any) {
         return ["bg-emerald-500", "bg-emerald-500", "bg-emerald-500"];
       case "Mid":
       case "Intermediate":
-        return ["bg-blue-500", "bg-blue-500", "bg-zinc-200"];
+        return ["bg-blue-400", "bg-blue-400", "bg-zinc-200"];
       case "Basic":
-      default:
         return ["bg-zinc-300", "bg-zinc-200", "bg-zinc-200"];
+      default:
+        return ["bg-zinc-200", "bg-zinc-200", "bg-zinc-200"];
     }
   };
 
@@ -63,8 +64,8 @@ export default function ExpFilm({ userData }: any) {
     const dots = levelToDots(level);
 
     return (
-      <div className="inline-flex items-center gap-2 px-2.5 py-1 border-2 border-black border-zinc-200 rounded-full bg-white">
-        <span className="text-[12px] text-zinc-900 font-semibold">{name}</span>
+      <div className="inline-flex items-center gap-2.5 px-3.5 py-2 border border-zinc-300 rounded-[14px] bg-white shadow-sm">
+        <span className="text-[13px] text-zinc-900 font-bold">{name}</span>
         <div className="flex items-center gap-0.5">
           {dots.map((cls, i) => (
             <div key={i} className={`w-1.5 h-1.5 rounded-full ${cls}`} />
@@ -84,21 +85,22 @@ export default function ExpFilm({ userData }: any) {
   return (
     <div className="space-y-10">
       {/* Filmography */}
-      {userData?.filmography.length > 0 && (
+      {userData?.filmography?.length > 0 && (
         <section id="filmography">
-          <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
+          <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+            <Film className="w-5 h-5 text-zinc-700" />
             Filmography
           </h3>
 
-          <Card className="border-slate-200 shadow-sm overflow-hidden mt-3">
+          <Card className="border-zinc-300 shadow-sm overflow-hidden mt-4 rounded-xl">
             <Tabs defaultValue={defaultTab} className="w-full">
-              <div className="bg-slate-50/50 border-b px-4">
-                <TabsList className="h-12 bg-transparent w-full justify-start gap-6 p-0">
+              <div className="bg-zinc-50 border-b border-zinc-200 px-6">
+                <TabsList className="h-14 bg-transparent w-full justify-start gap-8 p-0">
                   {filmographyTabs.map((tab: any) => (
                     <TabsTrigger
                       key={tab.value}
                       value={tab.value}
-                      className="h-12 rounded-none border-b-2 border-transparent data-[state=active]:border-slate-900 data-[state=active]:bg-transparent px-0 font-medium text-slate-500 data-[state=active]:text-slate-900 shadow-none"
+                      className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-[#007FFF] data-[state=active]:bg-transparent px-0 font-bold text-zinc-400 data-[state=active]:text-[#007FFF] shadow-none text-sm transition-all"
                     >
                       {tab.label}
                     </TabsTrigger>
@@ -106,90 +108,86 @@ export default function ExpFilm({ userData }: any) {
                 </TabsList>
               </div>
 
-              <CardContent className="p-0 pb-0">
+              <CardContent className="p-4">
                 {filmographyTabs.map((tab: any) => (
                   <TabsContent
                     key={tab.value}
                     value={tab.value}
-                    className="m-0"
+                    className="m-0 space-y-3"
                   >
-                    <div className="max-h-[280px] overflow-y-auto">
-                      <div className="space-y-3 pt-0 p-2">
-                        {normalizedFilmography?.[tab.value]?.length ? (
-                          normalizedFilmography[tab.value].map((p: any) => (
-                            <div
-                              key={p.id}
-                              className="group flex items-center p-2.5 bg-white border border-zinc-200 rounded-lg shadow-sm hover:shadow-md transition-all"
-                            >
-                              {/* DATE */}
-                              <div className="flex flex-col items-center min-w-20 pr-5 pl-3 border-r border-zinc-100">
-                                <span className="text-[10px] text-center font-bold text-zinc-400 uppercase tracking-wider">
-                                  {p.month}
-                                </span>
-                                <span className="text-xl font-semibold text-zinc-900 leading-none">
-                                  {p.year}
-                                </span>
-                              </div>
-
-                              {/* INFO */}
-                              <div className="flex-1 px-6">
-                                <h3 className="text-lg font-semibold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
-                                  {p.title}
-                                </h3>
-                                <div className="flex flex-wrap font-medium text-sm items-center gap-x-1">
-                                  <p className="text-zinc-500">
-                                    {p.projectType}
-                                  </p>
-                                  <span className="text-gray-500 text-sm">
-                                    •
-                                  </span>
-                                  <p className="text-zinc-500">{p.role}</p>
-                                </div>
-                              </div>
-
-                              {/* META */}
-                              <div className="flex items-center mr-6">
-                                <div className="text-right flex flex-col items-end">
-                                  <span className="block text-xs font-semibold text-zinc-900 leading-tight">
-                                    {p.productionHouse}
-                                  </span>
-                                  <span className="block text-[10px] text-zinc-400 font-medium uppercase tracking-wide mt-1">
-                                    {p.status}
-                                  </span>
-
-                                  {p.link ? (
-                                    <a
-                                      href={p.link}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="flex items-center gap-1.5 mt-1.5 text-xs font-medium text-[#007FFF] hover:text-[#0066CC] transition-colors group/link"
-                                    >
-                                      <span>Watch</span>
-                                      <ExternalLink className="h-3 w-3 transition-transform group-hover/link:translate-x-0.5" />
-                                    </a>
-                                  ) : null}
-                                </div>
-                              </div>
-
-                              {/* IMAGE */}
-                              <div className="h-16 w-24 rounded-lg overflow-hidden border border-zinc-100">
-                                <Image
-                                  src={p.image || "/avatar-placeholder.png"}
-                                  alt={p.title}
-                                  width={112}
-                                  height={112}
-                                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                />
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="p-6 text-center text-sm text-slate-500">
-                            No {tab.label.toLowerCase()} added yet
+                    {normalizedFilmography?.[tab.value]?.length ? (
+                      normalizedFilmography[tab.value].map((p: any) => (
+                        <div
+                          key={p.id}
+                          className="group flex items-center p-4 bg-white border border-zinc-300 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300"
+                        >
+                          {/* DATE */}
+                          <div className="flex flex-col items-start min-w-28 border-r border-zinc-100 mr-6">
+                            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest mb-1">
+                              {p.month}
+                            </span>
+                            <span className="text-3xl font-bold text-zinc-900 leading-none">
+                              {p.year}
+                            </span>
                           </div>
-                        )}
+
+                          {/* INFO */}
+                          <div className="flex-1 min-w-0 mr-6">
+                            <h3 className="text-xl font-bold text-zinc-900 mb-1 truncate">
+                              {p.title}
+                            </h3>
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="text-sm font-medium text-zinc-500">
+                                {p.role}
+                              </span>
+                              <span className="text-zinc-300">•</span>
+                              <span className="text-sm font-medium text-zinc-500">
+                                {p.projectType}
+                              </span>
+                              <Badge variant="secondary" className="bg-zinc-100 text-zinc-600 font-semibold text-[10px] gap-1 px-2 py-0.5 border-none ml-2">
+                                <Award className="w-3 h-3" />
+                                National Film Award
+                              </Badge>
+                            </div>
+                          </div>
+
+                          {/* PRODUCTION & STATUS */}
+                          <div className="flex flex-col items-end min-w-40 mr-8 text-right">
+                            <span className="text-[15px] font-bold text-zinc-900 mb-0.5">
+                              {p.productionHouse}
+                            </span>
+                            <span className="text-[11px] text-zinc-400 font-bold uppercase tracking-wide mb-2">
+                              {p.status || "Completed"}
+                            </span>
+                            {p.link && (
+                              <a
+                                href={p.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1.5 text-[13px] font-bold text-[#007FFF] hover:underline"
+                              >
+                                Watch <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                          </div>
+
+                          {/* IMAGE */}
+                          <div className="h-20 w-32 rounded-[14px] overflow-hidden border border-zinc-100 flex-shrink-0">
+                            <Image
+                              src={p.image || "/avatar-placeholder.png"}
+                              alt={p.title}
+                              width={128}
+                              height={80}
+                              className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
+                            />
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="p-12 text-center text-sm text-zinc-500 bg-zinc-50 rounded-xl border border-dashed border-zinc-200">
+                        No {tab.label.toLowerCase()} records found.
                       </div>
-                    </div>
+                    )}
                   </TabsContent>
                 ))}
               </CardContent>
@@ -201,143 +199,114 @@ export default function ExpFilm({ userData }: any) {
       {/* Combined Experience, Education & Skills */}
       {showSection && (
         <section id="experience">
-          <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
+          <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+            <Bookmark className="w-5 h-5 text-zinc-700" />
             Knowledge, Skills & Educational
           </h3>
 
-          <div className="mt-3 grid grid-cols-2 gap-6">
+          <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Special Skills & Talents */}
-            {hasSpecialSkills && (
-              <div className="border border-slate-200 rounded-lg bg-white shadow-sm">
-                {userData?.skills?.special_skills &&
-                  Object.keys(userData.skills.special_skills).length > 0 && (
-                    <div className="border border-slate-200 rounded-lg bg-white shadow-sm">
-                      {/* Header */}
-                      <div className="px-5 pt-4 pb-2 border-b border-slate-200">
-                        <div className="flex items-center gap-2">
-                          <Star className="w-5 h-5 text-purple-500" />
-                          <h4 className="text-base font-semibold text-slate-900">
-                            Special Skills & Talents
-                          </h4>
+            <div className="lg:col-span-8">
+              <div className="border border-zinc-300 rounded-2xl bg-white shadow-sm overflow-hidden">
+                <div className="px-8 py-6 border-b border-zinc-100">
+                  <h4 className="text-[19px] font-bold text-zinc-900">
+                    Special Skills & Talents
+                  </h4>
+                </div>
+
+                <div className="p-8 space-y-8">
+                  {SKILL_SECTIONS.map(({ key, label }) =>
+                    userData?.skills?.special_skills?.[key]?.length ? (
+                      <div key={key}>
+                        <h5 className="text-[14px] font-bold text-zinc-400 mb-4 tracking-wide">
+                          {label}
+                        </h5>
+                        <div className="flex flex-wrap gap-3">
+                          {userData.skills.special_skills[key].map(
+                            (skill: any, i: number) => (
+                              <SkillChip
+                                key={i}
+                                name={skill.name}
+                                level={skill.experience}
+                              />
+                            ),
+                          )}
                         </div>
                       </div>
-
-                      <div className="p-5 space-y-4 items-center">
-                        {/* Skill Sections */}
-                        {SKILL_SECTIONS.map(({ key, label }) =>
-                          userData?.skills?.special_skills?.[key]?.length ? (
-                            <div key={key}>
-                              {/* Section Title */}
-                              <h5 className="text-[12px] font-semibold text-[rgb(144,161,185)] mb-2">
-                                {label}
-                              </h5>
-
-                              {/* Skills */}
-                              <div className="flex flex-wrap gap-1.5">
-                                {userData.skills.special_skills[key].map(
-                                  (skill: any, i: number) => (
-                                    <SkillChip
-                                      key={i}
-                                      name={skill.name}
-                                      level={skill.experience}
-                                    />
-                                  ),
-                                )}
-                              </div>
-                            </div>
-                          ) : null,
-                        )}
-
-                        {/* Skill Legend */}
-                        <div className="flex items-center justify-center gap-3 text-xs text-slate-600 pt-4 border-t border-slate-200">
-                          <span className="font-medium text-slate-700">
-                            Level:
-                          </span>
-
-                          {/* Expert */}
-                          <div className="flex items-center gap-1">
-                            <div className="flex gap-0.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            </div>
-                            <span className="ml-1">Expert</span>
-                          </div>
-
-                          {/* Mid */}
-                          <div className="flex items-center gap-1">
-                            <div className="flex gap-0.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                              <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                              <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                            </div>
-                            <span className="ml-1">Mid</span>
-                          </div>
-
-                          {/* Basic */}
-                          <div className="flex items-center gap-1">
-                            <div className="flex gap-0.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                              <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                              <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                            </div>
-                            <span className="ml-1">Basic</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                    ) : null,
                   )}
-              </div>
-            )}
 
-            {/* Education Details Card */}
-            {hasEducation && (
-              <div className="border border-zinc-200 rounded-lg p-5 bg-white">
-                {userData?.qualification.length > 0 && (
-                  <div className="border border-zinc-200 rounded-lg p-5 bg-white">
-                    <div className="flex items-center gap-2 mb-4">
-                      <Award className="w-5 h-5 text-[#007FFF]" />
-                      <h4 className="text-base font-bold text-zinc-900">
-                        Education Details
-                      </h4>
+                  {/* Skill Legend */}
+                  <div className="flex items-center justify-center gap-6 text-[13px] text-zinc-500 pt-6 border-t border-zinc-100 font-bold">
+                    <span>Level:</span>
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex gap-0.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      </div>
+                      Expert
                     </div>
-
-                    <div className="space-y-5">
-                      {userData?.qualification
-                        ?.filter(
-                          (edu: any) =>
-                            edu?.qualification || edu?.college || edu?.year,
-                        )
-                        .map((edu: any, index: any) => (
-                          <div key={edu.id || index} className="flex gap-3">
-                            <div className="flex-shrink-0 mt-1.5">
-                              <div
-                                className={`w-2 h-2 rounded-full ${
-                                  index === 0 ? "bg-[#007FFF]" : "bg-zinc-400"
-                                }`}
-                              ></div>
-                            </div>
-
-                            <div className="flex-1">
-                              <div className="font-bold text-[15px] text-zinc-900 mb-1">
-                                {edu.qualification || "—"}
-                              </div>
-
-                              <div className="text-sm text-zinc-600 mb-1">
-                                {edu.college || "—"}
-                              </div>
-
-                              <div className="text-xs text-zinc-500">
-                                {edu.year || "—"}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex gap-0.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
+                      </div>
+                      Mid
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex gap-0.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-300" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
+                      </div>
+                      Basic
                     </div>
                   </div>
-                )}
+                </div>
               </div>
-            )}
+            </div>
+
+            {/* Education Details */}
+            <div className="lg:col-span-4">
+              <div className="border border-zinc-300 rounded-2xl bg-white shadow-sm p-8 h-full">
+                <h4 className="text-[19px] font-bold text-zinc-900 mb-8">
+                  Education Details
+                </h4>
+
+                <div className="space-y-8 relative before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-[1px] before:bg-zinc-100">
+                  {userData?.qualification
+                    ?.filter((edu: any) => edu?.qualification || edu?.college || edu?.year)
+                    .map((edu: any, index: number) => (
+                      <div key={edu.id || index} className="flex gap-6 relative">
+                        <div className="flex-shrink-0 z-10">
+                          <div
+                            className={`w-2.5 h-2.5 rounded-full mt-1.5 ${
+                              index === 0 ? "bg-[#007FFF]" : "bg-zinc-300"
+                            }`}
+                          />
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="font-bold text-[16px] text-zinc-900 leading-tight mb-1.5">
+                            {edu.qualification || "Qualification N/A"}
+                          </div>
+                          <div className="text-[14px] text-zinc-500 font-medium mb-1.5">
+                            {edu.college || "Institution N/A"}
+                          </div>
+                          <div className="text-[13px] text-zinc-400 font-bold">
+                            {edu.year || "Year N/A"}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  {(!userData?.qualification || userData.qualification.length === 0) && (
+                    <div className="text-zinc-400 text-sm italic">No education details provided.</div>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       )}

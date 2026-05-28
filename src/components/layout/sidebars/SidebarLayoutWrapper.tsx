@@ -6,13 +6,17 @@ import { motion } from "framer-motion";
 
 export default function SidebarLayoutWrapper({
   children,
+  className = "",
+  style = {},
 }: {
   children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
 }) {
   const { sidebarExpanded } = useLayoutStore();
 
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-800">
+    <div className={`flex min-h-screen ${className || "bg-gray-50 text-gray-800"}`} style={style}>
       <motion.div
         className="flex w-full"
         initial={false}

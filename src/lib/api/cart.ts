@@ -73,6 +73,19 @@ export interface CartItem {
   seo_agency_image?: string | null;
   seo_addons?: Array<{ id: string; name: string; quantity: number }>;
 
+  // Cast & Crew fields
+  talent_id?: string;
+  talent_name?: string;
+  talent_image?: string | null;
+  talent_location?: string;
+  talent_type?: string;
+  billing_rate_id?: string;
+  billing_rate_type?: string;
+  billing_rate_display?: string;
+  from_date?: string;
+  to_date?: string;
+  category_name?: string;
+
   [key: string]: any;
 }
 
@@ -130,6 +143,18 @@ export interface CartSummary {
   subtotal: number;
   gst: number;
   total: number;
+  cart_values?: {
+    location?: string;
+    from_date?: string;
+    to_date?: string;
+    latitude?: number;
+    longitude?: number;
+    call_sheet?: {
+      name?: string;
+      from_time?: string;
+      to_time?: string;
+    }
+  }
 }
 
 // ─── Price Calculators ────────────────────────────────────────────────────────
@@ -225,7 +250,22 @@ function resolveGst(rawTax: any, subtotal: number): number {
 
 function normalizeAllCartItems(data: any): CartSummary {
   let rawItems: any[] = [];
-  if (data?.data?.items && Array.isArray(data.data.items)) {
+  
+  // 1. Handle Categorized Response
+  if (data?.data?.categories && Array.isArray(data.data.categories)) {
+    data.data.categories.forEach((cat: any) => {
+      if (Array.isArray(cat.items)) {
+        // Tag items with category for detection if needed
+        const itemsWithCat = cat.items.map((item: any) => ({
+          ...item,
+          categoryName: cat.category?.name
+        }));
+        rawItems = [...rawItems, ...itemsWithCat];
+      }
+    });
+  } 
+  // 2. Handle Flat Response
+  else if (data?.data?.items && Array.isArray(data.data.items)) {
     rawItems = data.data.items;
   } else if (Array.isArray(data?.items)) {
     rawItems = data.items;
@@ -233,27 +273,60 @@ function normalizeAllCartItems(data: any): CartSummary {
 
   const items: CartItem[] = rawItems
     .map((raw: any): CartItem | null => {
-      const cartObj  = raw.cart || raw;
-      const id       = cartObj.id;
+      // The backend structure can vary:
+      // Case A: { id, item_details: { item: { ... } }, sub_total, total }
+      // Case B: { cart: { id, item: { ... } }, sub_total, total }
+      // Case C: { id, item: { ... } }
+      
+      const id = raw.id || raw.cart?.id;
       if (!id) return null;
 
-      const itemData = cartObj.item || {};
+      const itemDetails = raw.item_details || raw.cart || {};
+      const itemData = itemDetails.item || raw.item || {};
+      
+      // Detection logic
+      const categoryName = raw.categoryName || '';
+      const isCastCrew = categoryName === 'Cast and Crew' || itemData.user_account || raw.item_type === 'cast_crew';
+      const isSEO = (typeof itemData.service === 'object' && itemData.service !== null) || raw.item_type === 'seo';
+      const isSocialMedia = !!itemData.ad_format_cart || raw.item_type === 'socialmedia';
+      const isBillboard = !!itemData.billboard || raw.item_type === 'billboard';
+      const isBroadcast = itemData.ad_time_slot || raw.item_type === 'broadcast';
+
+      const subtotal = raw.sub_total ?? raw.subtotal ?? 0;
+      const gst      = raw.tax_amount ?? resolveGst(raw.tax || raw.tax_percentage, subtotal);
+      const total    = raw.total ?? subtotal + gst;
+
+      // ── Cast & Crew ───────────────────────────────────────────────────
+      if (isCastCrew) {
+        const talent = itemData.user_account || {};
+        const rate   = itemData.billing_rate || {};
+        
+        return {
+          id,
+          item_type: 'cast_crew',
+          talent_id: talent.id || '',
+          talent_name: talent.user?.full_name || talent.screen_name || 'Talent',
+          talent_image: talent.image || talent.user?.image || null,
+          talent_location: talent.city || talent.location || '',
+          talent_type: talent.user_type_display || talent.user_type || '',
+          billing_rate_id: rate.id || '',
+          billing_rate_type: rate.billing_type || rate.type || '',
+          billing_rate_display: rate.billing_type_display || '',
+          from_date: itemData.from_date || '',
+          to_date: itemData.to_date || '',
+          category_name: categoryName,
+          subtotal,
+          gst,
+          total,
+        };
+      }
 
       // ── SEO / Public Presence ───────────────────────────────────────────
-      // Detection: item has a "service" object with nested category/platform
-      const isSEO =
-        (typeof itemData.service === 'object' && itemData.service !== null && itemData.service.id)
-        || cartObj.item_type === 'seo';
-
       if (isSEO) {
         const svc    = itemData.service || {};
         const media  = itemData.media   || {};
         const addons: Array<{ id: string; name: string; quantity: number }> =
           Array.isArray(itemData.addons) ? itemData.addons : [];
-
-        const subtotal = raw.sub_total ?? parseFloat(svc.base_package_price || '0');
-        const gst      = resolveGst(raw.tax, subtotal);
-        const total    = raw.total ?? subtotal + gst;
 
         return {
           id,
@@ -273,9 +346,6 @@ function normalizeAllCartItems(data: any): CartSummary {
       }
 
       // ── Social Media ────────────────────────────────────────────────────
-      const isSocialMedia =
-        !!itemData.ad_format_cart || cartObj.item_type === 'socialmedia';
-
       if (isSocialMedia) {
         const adFormat  = itemData.ad_format_cart || {};
         const media     = itemData.media          || {};
@@ -284,10 +354,6 @@ function normalizeAllCartItems(data: any): CartSummary {
               (p: any) => p.platform_name || p.platform_code || '',
             )
           : [];
-
-        const subtotal = raw.sub_total ?? parseFloat(adFormat.total_price || '0');
-        const gst      = resolveGst(raw.tax, subtotal);
-        const total    = raw.total ?? subtotal + gst;
 
         return {
           id,
@@ -306,19 +372,9 @@ function normalizeAllCartItems(data: any): CartSummary {
       }
 
       // ── Billboard ───────────────────────────────────────────────────────
-      const isBillboard =
-        !!itemData.billboard || cartObj.item_type === 'billboard';
-
       if (isBillboard) {
         const loc          = itemData.location_details;
         const priceDetails = itemData.price_details;
-
-        const subtotal = raw.sub_total ?? priceDetails?.sub_total ?? 0;
-        const gst      =
-          typeof raw.tax === 'number' && raw.tax <= 100
-            ? priceDetails?.tax_amount ?? resolveGst(raw.tax, subtotal)
-            : raw.tax ?? 0;
-        const total = raw.total ?? priceDetails?.grand_total ?? 0;
 
         return {
           id,
@@ -341,55 +397,69 @@ function normalizeAllCartItems(data: any): CartSummary {
         };
       }
 
-      // ── Print / Broadcast ───────────────────────────────────────────────
-      const item_type    = cartObj.item_type ?? 'print';
-      const mediaData    = itemData.media    ?? {};
-      const media_id     = typeof mediaData === 'object' ? mediaData.id          : mediaData;
-      const media_name   = typeof mediaData === 'object' ? (mediaData.name ?? '')    : '';
-      const media_desc   = typeof mediaData === 'object' ? (mediaData.description ?? '') : '';
-      const selected_days: string[] = itemData.ad_day    ?? [];
-      const insertions: number      = itemData.insertions ?? 1;
-      const itemSubtotal = raw.sub_total ?? 0;
-      const itemGst      = resolveGst(raw.tax, itemSubtotal);
-      const itemTotal    = raw.total ?? itemSubtotal + itemGst;
-
-      if (item_type === 'broadcast') {
-        const ts = itemData.ad_time_slot ?? {};
+      // ── Broadcast ───────────────────────────────────────────────────────
+      if (isBroadcast) {
+        const ts = itemData.ad_time_slot || {};
+        const mediaData = itemData.media || {};
         return {
           id,
           item_type:        'broadcast',
-          radio_id:         media_id,    media:             media_id,
-          radio_name:       media_name,  radio_description: media_desc,
-          time_slot_id:     ts.id,       time_slot_display: ts.name ?? 'Morning',
-          ad_time_slot:     ts.id,       duration:          itemData.duration ?? 30,
-          selected_days,    ad_days:     selected_days,     insertions,
-          base_price:       ts.price     ?? 0,
-          subtotal: itemSubtotal, gst: itemGst, total: itemTotal,
+          radio_id:         mediaData.id || '',
+          radio_name:       mediaData.name || '',
+          radio_description: mediaData.description || '',
+          time_slot_id:     ts.id || '',
+          time_slot_display: ts.name || 'Morning',
+          ad_time_slot:     ts.id || '',
+          duration:          itemData.duration || 30,
+          selected_days:     itemData.ad_day || [],
+          ad_days:           itemData.ad_day || [],
+          insertions:        itemData.insertions || 1,
+          base_price:       ts.price || 0,
+          subtotal,
+          gst,
+          total,
         };
       }
 
       // default → print
-      const fmt = itemData.ad_format   ?? {};
-      const pos = itemData.ad_position ?? {};
+      const mediaData = itemData.media || {};
+      const fmt = itemData.ad_format || {};
+      const pos = itemData.ad_position || {};
       return {
         id,
         item_type:        'print',
-        newspaper_id:     media_id,      media:             media_id,
-        newspaper_name:   media_name,    newspaper_description: media_desc,
-        format_id:        fmt.id,        format_display:    fmt.name ?? 'Half Page',
-        ad_format:        fmt.id,
-        position_id:      pos.id,        position_display:  pos.name ?? 'Main',
-        ad_position:      pos.id,
-        selected_days,    ad_days:       selected_days,     insertions,
-        base_price:       fmt.price      ?? 0,
-        subtotal: itemSubtotal, gst: itemGst, total: itemTotal,
+        newspaper_id:     mediaData.id || '',
+        newspaper_name:   mediaData.name || '',
+        newspaper_description: mediaData.description || '',
+        format_id:        fmt.id || '',
+        format_display:    fmt.name || 'Half Page',
+        ad_format:        fmt.id || '',
+        position_id:      pos.id || '',
+        position_display:  pos.name || 'Main',
+        ad_position:      pos.id || '',
+        selected_days:     itemData.ad_day || [],
+        ad_days:           itemData.ad_day || [],
+        insertions:        itemData.insertions || 1,
+        base_price:       fmt.price || 0,
+        subtotal,
+        gst,
+        total,
       };
     })
     .filter((item): item is CartItem => item !== null);
 
-  const subtotal = data?.data?.sub_total   ?? items.reduce((s, i) => s + (i.subtotal || 0), 0);
+  const subtotal = data?.data?.sub_total   ?? data?.data?.grand_total ?? items.reduce((s, i) => s + (i.subtotal || 0), 0);
   const gst      = data?.data?.total_tax   ?? items.reduce((s, i) => s + (i.gst     || 0), 0);
   const total    = data?.data?.grand_total ?? items.reduce((s, i) => s + (i.total   || 0), 0);
+
+  const cart_values = data?.data?.cart_values ? {
+    location: data.data.cart_values.location,
+    from_date: data.data.cart_values.from_date,
+    to_date: data.data.cart_values.to_date,
+    latitude: data.data.cart_values.latitude,
+    longitude: data.data.cart_values.longitude,
+    call_sheet: data.data.cart_values.call_sheet
+  } : undefined;
 
   return {
     items,
@@ -397,6 +467,7 @@ function normalizeAllCartItems(data: any): CartSummary {
     subtotal:    Math.round(subtotal),
     gst:         Math.round(gst),
     total:       Math.round(total),
+    cart_values
   };
 }
 
@@ -437,6 +508,31 @@ export const cartAPI = {
     } catch (error: any) {
       const errorData = error.response?.data;
       throw new Error(errorData?.message || errorData?.detail || `Failed to add to cart: ${error.response?.status}`);
+    }
+  },
+
+  /**
+   * Add Cast/Crew to cart
+   */
+  async addCastCrew(payload: {
+    user_account: string;
+    billing_rate: string;
+    from_date: string;
+    to_date: string;
+    item_type?: string;
+  }): Promise<{ cart_item_id: string }> {
+    try {
+      const res: any = await apiClient.post('/api/cart/producer/cart/', {
+        item_type: payload.item_type || 'cast_crew',
+        user_account: payload.user_account,
+        billing_rate: payload.billing_rate,
+        from_date: payload.from_date,
+        to_date: payload.to_date
+      });
+      return { cart_item_id: res?.data?.cart_item_id || res?.cart_item_id || res?.data?.id };
+    } catch (error: any) {
+      const errorData = error.response?.data;
+      throw new Error(errorData?.message || errorData?.detail || `Failed to add Cast/Crew to cart: ${error.response?.status}`);
     }
   },
 
@@ -611,4 +707,14 @@ export const cartAPI = {
       return false;
     }
   },
+
+  async updateCartValues(values: Partial<CartSummary['cart_values']>): Promise<boolean> {
+    try {
+      await apiClient.patch('/api/cart/producer/cart/update-cart-values/', values);
+      return true;
+    } catch (error) {
+      console.error('❌ Error updating cart values:', error);
+      return false;
+    }
+  }
 };
