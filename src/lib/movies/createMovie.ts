@@ -10,11 +10,12 @@ import { createMovie } from './moviesServer';
  * Server action invoked from the "Create Project" modal.
  *
  * Accepts a FormData with:
- *   - title           (string, required)
- *   - display_picture (File, optional — PNG/JPG poster, ≤10MB)
+ *   - title         (string, required)
+ *   - display_image (File, optional — PNG/JPG poster, ≤10MB)
  *
- * If no `display_picture` is provided, the backend keeps the legacy placeholder
- * behaviour (treats it as "default").
+ * The backend derives production_house from the user token; we do not send it.
+ * If no poster is provided, the field is omitted and the backend applies its
+ * own placeholder behaviour.
  */
 export async function createMovieProject(formData: FormData) {
   const session = await auth();
@@ -32,11 +33,9 @@ export async function createMovieProject(formData: FormData) {
   // Build the multipart payload forwarded to the backend.
   const outbound = new FormData();
   outbound.append('title', title);
-  const poster = formData.get('display_picture');
+  const poster = formData.get('display_image');
   if (poster instanceof File && poster.size > 0) {
-    outbound.append('display_picture', poster, poster.name);
-  } else {
-    outbound.append('display_picture', 'default');
+    outbound.append('display_image', poster, poster.name);
   }
 
   const result = (await createMovie({ formData: outbound, token })) as any;
