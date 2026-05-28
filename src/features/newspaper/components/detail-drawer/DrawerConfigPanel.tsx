@@ -106,10 +106,10 @@ export function DrawerConfigPanel({
   selectedIssueIds?: string[];
   onToggleIssue?: (issueId: string) => void;
   getIssuePrice?: (issueId: string) => { price: number; multiplier: number };
-
 }) {
-  const selectedMagazineIssueNames = issuePricing?.filter((issue) => selectedIssueIds?.includes(issue.id))
-  .map((issue) => issue.name);
+  const selectedMagazineIssueNames = issuePricing
+    ?.filter((issue) => selectedIssueIds?.includes(issue.id))
+    .map((issue) => issue.name);
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="p-5 space-y-5 bg-slate-50 min-h-full">
@@ -166,20 +166,24 @@ export function DrawerConfigPanel({
               />
             )}
 
-{(mediaType == "magazine" ? selectedIssueIds?.length > 0 : selectedBookingDates.length > 0) &&
-  selectedFormatData &&
-  (!isCustomSelected || selectedCustomDim) && (
-    <PriceSummaryCard
-      selectedFormatData={selectedFormatData}
-      selectedCustomDim={selectedCustomDim}
-      isCustomSelected={isCustomSelected}
-      selectedPositionData={selectedPositionData}
-      selectedDays={
-        mediaType == "magazine" ? selectedMagazineIssueNames : selectedBookingDates
-      }
-      priceSummary={priceSummary}
-    />
-  )}
+            {(mediaType == "magazine"
+              ? selectedIssueIds?.length > 0
+              : selectedBookingDates.length > 0) &&
+              selectedFormatData &&
+              (!isCustomSelected || selectedCustomDim) && (
+                <PriceSummaryCard
+                  selectedFormatData={selectedFormatData}
+                  selectedCustomDim={selectedCustomDim}
+                  isCustomSelected={isCustomSelected}
+                  selectedPositionData={selectedPositionData}
+                  selectedDays={
+                    mediaType == "magazine"
+                      ? selectedMagazineIssueNames
+                      : selectedBookingDates
+                  }
+                  priceSummary={priceSummary}
+                />
+              )}
 
             <ActionBar
               totalWithGst={priceSummary.totalWithGst}
@@ -515,18 +519,16 @@ function DaysSection({
                           )}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                           <span className="font-medium text-[12px] text-[#0F172B]">
+                          <span className="font-medium text-[12px] text-[#0F172B]">
                             {dateItem.dayLabel}
                           </span>
                           <span className="text-[9px] font-medium text-[#90A1B9] bg-[#F1F5F9]  px-1.5 py-0.5 rounded">
                             {dateItem.dateLabel}
                           </span>
-                         
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                     
                         <span className="text-[9px] font-medium text-[#E17100] bg-[#FFFBEB] border border-[#FEF3C6] px-1.5 py-0.5 rounded">
                           {multiplierPercent > 0
                             ? `+${multiplierPercent}%`
