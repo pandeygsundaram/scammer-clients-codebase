@@ -14,6 +14,7 @@ import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { useIsInProject } from "@/hooks/useIsInProject";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
+import { useCartStore } from "@/store/useCartStore";
 
 interface Props {
   /** Optional fallback display name, forwarded to useResolvedUser */
@@ -37,6 +38,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
   const { name: displayName, role, image, isLoading } = useResolvedUser(fallbackName);
   const router = useRouter();
   const { setProfile } = useCastCrewStore();
+  const { cartCount } = useCartStore();
   const inProject = useIsInProject();
   const displayRole = role || "User";
 
@@ -71,15 +73,20 @@ export function TopbarRightControls({ fallbackName }: Props) {
         </button>
       )}
 
-      {/* Cart — project only (UI placeholder, no click yet) */}
-      {inProject && (
-        <button
-          className="p-2 rounded-lg hover:bg-gray-100 transition"
-          aria-label="Cart"
-        >
-          <ShoppingCart className="w-5 h-5 text-gray-600" />
-        </button>
-      )}
+      {/* Cart Button */}
+      <button
+        onClick={() => router.push("/cart")}
+        className="relative flex items-center gap-2 px-4 py-1.5 mx-1 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 cursor-pointer group"
+        aria-label="Cart"
+      >
+        <ShoppingCart className="w-4 h-4 transition-transform group-hover:scale-110" />
+        <span className="hidden sm:inline">Cart</span>
+        {cartCount > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-white shadow-sm animate-in zoom-in duration-300">
+            {cartCount}
+          </span>
+        )}
+      </button>
 
       {/* Notifications */}
       <button

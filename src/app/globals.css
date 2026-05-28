@@ -1072,3 +1072,9 @@ select:disabled {
 .read-the-docs {
   color: #888;
 }
+
+/* Fix for Razorpay modal being unclickable when a Radix UI Dialog/Sheet is open */
+.razorpay-container {
+  z-index: 2147483647 !important;
+  pointer-events: auto !important;
+}

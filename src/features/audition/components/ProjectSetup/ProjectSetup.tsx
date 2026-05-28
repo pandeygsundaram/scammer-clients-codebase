@@ -368,7 +368,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     }
   };
 
-  function buildProjectSetupForm(data: ProjectData, movieId: string) {
+  function buildProjectSetupForm(data: ProjectData, movieId: string | undefined) {
     const formData = new FormData();
 
     const validMovieId = movieId || resolveMovieId(selectedMovie);
@@ -382,7 +382,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     if (data.projectDescription)
       formData.append("description", data.projectDescription);
     if (data.filmStatus && typeof data.filmStatus === "string" && data.filmStatus !== "true" && data.filmStatus !== "false") {
-       formData.append("status", data.filmStatus); 
+      formData.append("status", data.filmStatus);
     }
 
     // Multi-value fields - extract IDs
@@ -434,15 +434,15 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       // buildProjectSetupForm expects the MOVIE id, not the setup record id.
       // (When selectedMovie is nested post-completion, `.id` is the setup id.)
       const payload: any = buildProjectSetupForm(
-        projectData,
-        resolveMovieId(selectedMovie),
+        projectData, // Use the main state
+        selectedMovie?.id,
       );
       let response = null;
-      if (selectedMovie.is_completed) {
+      if (selectedMovie?.is_completed) {
         console.log("UPDATING...");
         response = await projectSetupService.saveProjectAgain(
           payload,
-          selectedMovie.id,
+          selectedMovie?.id,
         );
         toast.success("Project saved");
       } else {
@@ -624,11 +624,10 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
         <Button
           onClick={handleSaveProject}
           disabled={loadingState.saving || !hasChanges()}
-          className={`h-12 px-8 text-[15px] font-medium shadow-lg transition-all ${
-            isSaved && !hasChanges()
+          className={`h-12 px-8 text-[15px] font-medium shadow-lg transition-all ${isSaved && !hasChanges()
               ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25"
               : "bg-linear-to-r from-[#4880FF] to-[#4880FF] hover:from-[#3a66cc] hover:to-[#3a66cc] shadow-[#4880FF]/25"
-          }`}
+            }`}
         >
           {isSaved && !hasChanges() ? (
             <>
