@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBudgetStore } from "@/store/useBudgetStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import BudgetSidebar from "./BudgetSidebar";
 import BudgetListTopbar from "./BudgetListTopbar";
 import BudgetHomeCards from "./BudgetHomeCards";
@@ -18,7 +18,7 @@ import RentalProducer from "@/app/(producer)/budget/rental/page";
 
 export default function BudgetDashboard() {
   const { lists, activeListId, currentView, lineItems, fetchLists, fetchLineItems } = useBudgetStore();
-  const { selectedMovie } = useAuditionStore();
+  const movieId = useSelectedMovieId();
   const router = useRouter();
   const [fetchDone, setFetchDone] = useState(false);
   const [movieChecked, setMovieChecked] = useState(false);
@@ -33,16 +33,16 @@ export default function BudgetDashboard() {
 
   useEffect(() => {
     if (!movieChecked) return;
-    if (selectedMovie?.id) {
+    if (movieId) {
       if (lists.length > 0) {
         setFetchDone(true);
       } else {
-        fetchLists(selectedMovie.id).finally(() => setFetchDone(true));
+        fetchLists(movieId).finally(() => setFetchDone(true));
       }
     } else {
       setFetchDone(true);
     }
-  }, [movieChecked, selectedMovie?.id]);
+  }, [movieChecked, movieId]);
 
   useEffect(() => {
     if (fetchDone && lists.length === 0) router.replace("/budget");

@@ -11,6 +11,7 @@ import {
 interface AuditionState {
   selectedMovie: Project | null;
   selectedAuditionId: string;
+  selectedRoleType: string | null;
   auditionTab: string | null;
   auditionMode: { id: string; status: boolean };
   auditions: AuditionRole[];
@@ -30,6 +31,7 @@ interface AuditionState {
   setAuditionTab: (tab: string | null) => void;
   setAuditionMode: (mode: { id: string; status: boolean }) => void;
   setSelectedAuditionId: (id: string) => void;
+  setSelectedRoleType: (roleType: string | null) => void;
 }
 
 export const useAuditionStore = create<AuditionState>()(
@@ -37,6 +39,7 @@ export const useAuditionStore = create<AuditionState>()(
     (set) => ({
       selectedMovie: null,
       selectedAuditionId: "",
+      selectedRoleType: null,
       auditionTab: null,
       auditionMode: { id: "", status: false },
       auditions: [],
@@ -57,6 +60,8 @@ export const useAuditionStore = create<AuditionState>()(
       setAuditionMode: (auditionMode: { id: string; status: boolean }) => set({ auditionMode }),
       setSelectedAuditionId: (selectedAuditionId: string) =>
         set({ selectedAuditionId }),
+      setSelectedRoleType: (selectedRoleType: string | null) =>
+        set({ selectedRoleType }),
     }),
     {
       name: "audition-storage",

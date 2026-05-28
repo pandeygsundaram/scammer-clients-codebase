@@ -8,27 +8,12 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Clock } from "lucide-react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { producerPlansAPI } from "@/lib/api/produderPlan";
 import { useSession } from "next-auth/react";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { useIsInProject } from "@/hooks/useIsInProject";
 import { TopbarRightControls } from "./TopbarRightControls";
-
-/**
- * Producer movie/project routes. The project header (V2 badge + movie name)
- * is rendered persistently for these so it stays consistent across every movie
- * menu and never re-mounts (no flicker) when switching between them.
- */
-function isMovieContext(pathname: string): boolean {
-  return (
-    pathname.startsWith("/script/") ||
-    pathname.startsWith("/breakdown/") ||
-    pathname.startsWith("/audition") ||
-    pathname.startsWith("/budget") ||
-    pathname.startsWith("/schedule") ||
-    pathname.startsWith("/censor/")
-  );
-}
 
 function CountdownTimer({ daysLeft }: { daysLeft: number }) {
   const [timeLeft, setTimeLeft] = useState(() => {
@@ -105,13 +90,13 @@ export default function Topbar({
 }: TopbarProps) {
   const { data: session } = useSession();
   const router = useRouter();
-  const pathname = usePathname();
   const { selectedMovie } = useAuditionStore();
   // Movie can be stored either flat ({ title }) or nested ({ movie: { title } })
   // depending on which payload set it — match the resolution used elsewhere.
   const projectName =
     (selectedMovie as any)?.movie?.title || (selectedMovie as any)?.title;
-  const showProject = isMovieContext(pathname) && !!projectName;
+  const inProject = useIsInProject();
+  const showProject = inProject && !!projectName;
   const [trialInfo, setTrialInfo] = useState<{
     inTrial: boolean;
     daysLeft: number;

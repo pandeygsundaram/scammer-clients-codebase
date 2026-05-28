@@ -1,15 +1,13 @@
 import apiClient from "@/lib/api-client";
-import { DJANGO_MOVIES } from "@/lib/apiRoutes";
+import { DJANGO_MOVIES, type MoviesListParams } from "@/lib/apiRoutes";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 /**
  * Movie API Service
  */
 export const movieApi = {
-  getMovies: async (productionHouseId: string) => {
-    return apiClient.get('/api/movies/list/', {
-      params: { production_house_id: productionHouseId }
-    });
+  getMovies: async (opts?: MoviesListParams) => {
+    return apiClient.get(DJANGO_MOVIES.list(opts));
   },
 
   getById: async (id: string) => {
@@ -17,7 +15,7 @@ export const movieApi = {
   },
 
   create: async ({ title, image }: { title: string; image: string }) => {
-    return apiClient.post(DJANGO_MOVIES.create(), { title, display_picture: image });
+    return apiClient.post(DJANGO_MOVIES.create(), { title, display_image: image });
   },
 
   update: async ({ id, updates }: { id: string; updates: any }) => {
@@ -32,11 +30,16 @@ export const movieApi = {
 /**
  * React Query hooks for Movie API
  */
-export const useMovies = (productionHouseId: string) => {
+export const useMovies = (opts?: MoviesListParams) => {
   return useQuery({
-    queryKey: ["movies", productionHouseId],
-    queryFn: () => movieApi.getMovies(productionHouseId),
-    enabled: !!productionHouseId,
+    queryKey: [
+      "movies",
+      opts?.page ?? 1,
+      opts?.search ?? "",
+      opts?.sort ?? "",
+      opts?.status ?? "",
+    ],
+    queryFn: () => movieApi.getMovies(opts),
   });
 };
 

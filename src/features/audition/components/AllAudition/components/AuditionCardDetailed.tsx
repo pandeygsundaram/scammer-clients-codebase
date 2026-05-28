@@ -18,7 +18,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import QuickActions from "./QuickActions";
 import RoleDetailsDrawer from "@/features/cast-crew/components/Audition&jobs/RoleDetailsDrawer";
 import { useEffect, useState } from "react";
@@ -37,7 +37,7 @@ export default function AuditionCardDetailed({
   const [deadline, setDeadline] = useState(false);
   const [role, setRole] = useState(null);
 
-  const { selectedMovie } = useAuditionStore();
+  const movieId = useSelectedMovieId();
 
   const fetchRoleDetails = async (roleId: string) => {
     return apiClient.get("/audition-projects/audition-role-listing/", {
@@ -54,9 +54,9 @@ export default function AuditionCardDetailed({
   }, [viewMode, audition.id]);
 
   async function shareLink() {
-    if (!selectedMovie?.id || !audition) return;
+    if (!movieId || !audition) return;
 
-    const url = `${window.location.origin}/cast-crew/audition-jobs/${selectedMovie.id}?role=${audition.id}`;
+    const url = `${window.location.origin}/cast-crew/audition-jobs/${movieId}?role=${audition.id}`;
 
     if (navigator.share) {
       await navigator.share({
@@ -101,7 +101,7 @@ export default function AuditionCardDetailed({
 
                   <h3 className="font-bold text-xl mb-1">{audition.title}</h3>
                   <p className="text-muted-foreground">
-                    {audition.project_setup.project_name}
+                    {audition.project_setup?.project_name}
                   </p>
                 </div>
               </div>
@@ -228,7 +228,12 @@ export default function AuditionCardDetailed({
               <Button
                 className="bg-blue-600 hover:bg-blue-700"
                 size="sm"
-                onClick={() => {}}
+                onClick={() => {
+                  setAuditionTab("pipeline");
+                  const { setSelectedAuditionId, setSelectedRoleType } = useAuditionStore.getState();
+                  setSelectedAuditionId(audition.id);
+                  setSelectedRoleType(audition.type?.toLowerCase().includes("crew") ? "crew" : "cast");
+                }}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Go to Pipeline

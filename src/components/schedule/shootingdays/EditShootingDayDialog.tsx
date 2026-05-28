@@ -5,7 +5,7 @@ import { MapPin, Plus, X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useStripBoardStore, type ShootingDayPageData } from "@/store/useStripBoardStore";
-import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
 interface Props {
   day: ShootingDayPageData;
@@ -17,8 +17,7 @@ const EMPTY_LOC = { location_name: "", full_addres: "", maplink: "" };
 
 export default function EditShootingDayDialog({ day, onClose }: Props) {
   const { callSheets, breakdownScenes, screenplays, fetchCallSheets, fetchBreakdownScenes, fetchScreenplays, updateShootingDay } = useStripBoardStore();
-  const { selectedMovie } = useAuditionStore();
-  const movieId: string = (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+  const movieId: string = useSelectedMovieId();
 
   const [shootDate, setShootDate] = useState(day.date);
   const [status, setStatus] = useState<typeof STATUS_OPTIONS[number]>(day.status);
