@@ -51,13 +51,7 @@ export function CompareDrawer({ open, onClose }: CompareDrawerProps) {
 
   const loadComparisonData = async () => {
     setIsLoading(true);
-    try {
-      console.log('📊 Loading comparison data with filters:', {
-        newspapers: compareList.map(n => n.id),
-        format: selectedFormat,
-        position: selectedPosition,
-        day: DAY_MAP[selectedDay],
-      });
+    try {;
 
       const response = await compareMedia({
         print_media: compareList.map(n => String(n.id)),
@@ -67,7 +61,7 @@ export function CompareDrawer({ open, onClose }: CompareDrawerProps) {
       });
 
       setComparisonData(response);
-      console.log('✅ Comparison data loaded:', response);
+     
       
     } catch (error) {
       console.error('❌ Error loading comparison data:', error);
