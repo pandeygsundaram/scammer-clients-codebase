@@ -82,7 +82,7 @@ export default function ProjectsIntro() {
       setCreating(true);
       const fd = new FormData();
       fd.append("title", projectName.trim());
-      if (posterFile) fd.append("display_picture", posterFile);
+      if (posterFile) fd.append("display_image", posterFile);
       await createMovieProject(fd);
       resetCreateModal();
       setModalOpen(false);
@@ -181,7 +181,7 @@ export default function ProjectsIntro() {
             onClick={closeCreateModal}
           />
 
-          <div className="relative bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
+          <div className="relative bg-white rounded-2xl p-8 w-full max-w-[540px] shadow-2xl">
             {/* Close (top-right) */}
             <button
               type="button"

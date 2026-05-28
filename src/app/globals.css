@@ -1020,12 +1020,13 @@ a {
 
 /* =========================
    FOCUS STATES
+   `select` is intentionally NOT in this selector group: the inline
+   filter/sort dropdowns must stay ring-free per design. Components that
+   need focus rings on selects should opt in via Tailwind utilities.
 ========================= */
 button:focus-visible,
-select:focus-visible,
 textarea:focus-visible {
-  @apply outline-none ring-2 ring-offset-2;
-  ring-color: var(--ring);
+  @apply outline-none ring-2 ring-offset-2 ring-[var(--ring)];
 }
 
 /* =========================

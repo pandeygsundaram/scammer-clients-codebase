@@ -2,10 +2,12 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import type { MoviesListSort, MoviesListStatus } from "@/lib/apiRoutes";
+import type { MoviesPagination } from "@/lib/movies/getMovies";
 import { IoAdd, IoGrid, IoList } from "react-icons/io5";
-import { Lock, LockOpen, Pencil, ArrowRight, Search, Clapperboard, X as XIcon, ImagePlus } from "lucide-react";
+import { Lock, LockOpen, Pencil, ArrowRight, Search, Clapperboard, X as XIcon, ImagePlus, Clock, ChevronDown } from "lucide-react";
 
 const MAX_POSTER_BYTES = 10 * 1024 * 1024; // 10 MB
 const ACCEPTED_POSTER_TYPES = ["image/png", "image/jpeg"];
@@ -34,9 +36,100 @@ const MOCK: Movie[] = Array.from({ length: 6 }).map((_, i) => ({
   created_at: "2026-03-25T11:41:00Z",
 }));
 
-export default function ViewMovies({ movies }: { movies?: Movie[] }) {
+/**
+ * Sort dropdown options. Values are the backend's accepted `sort=` enum.
+ * "Newest First" sends no `sort` param — the backend default is creation-
+ * date descending, which is what users expect when no choice is made.
+ */
+const SORT_OPTIONS: { value: MoviesListSort | ""; label: string }[] = [
+  { value: "recent_view", label: "Recent View" },
+  { value: "", label: "Newest First" },
+  { value: "oldest", label: "Oldest First" },
+  { value: "alphabetical", label: "Alphabetical" },
+];
+
+/**
+ * Project-completion status filter (the only filter on this screen, per the
+ * design). Drives the `?status=` URL param; server filters the list.
+ */
+const STATUS_OPTIONS: { value: MoviesListStatus | ""; label: string }[] = [
+  { value: "", label: "All Projects" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "completed", label: "Completed" },
+];
+
+export default function ViewMovies({
+  movies,
+  initialView = "grid",
+  initialSort = "",
+  initialStatus = "",
+  pagination,
+}: {
+  movies?: Movie[];
+  /**
+   * SSR-friendly default for the grid/list toggle. The server reads the
+   * `movies_view` cookie and passes it here so the first paint matches the
+   * user's last choice — no flash of the other view on hydration.
+   */
+  initialView?: "grid" | "list";
+  /**
+   * SSR-friendly defaults for sort/status — populated from the
+   * `movies_sort` / `movies_status` cookies on the server. URL params
+   * (when present) override these on the client side.
+   */
+  initialSort?: MoviesListSort | "";
+  initialStatus?: MoviesListStatus | "";
+  /**
+   * Pagination metadata from the backend. Drives the Prev/Next footer.
+   * Omitted on data-fetch failure → footer hidden.
+   */
+  pagination?: MoviesPagination;
+}) {
   const router = useRouter();
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // URL-driven controls. Reads go through `searchParams`; writes push a
+  // new URL which re-runs the server component with fresh data. Sort and
+  // Status fall back to the SSR-supplied `initialSort` / `initialStatus`
+  // (sourced from cookies) so a bare /movies URL still shows the user's
+  // last filter choice.
+  const urlSearch = searchParams.get("search") ?? "";
+  const urlSort = (searchParams.get("sort") ??
+    initialSort ??
+    "") as MoviesListSort | "";
+  const urlStatus = (searchParams.get("status") ??
+    initialStatus ??
+    "") as MoviesListStatus | "";
+
+  function setUrlParam(name: string, value: string | undefined) {
+    const sp = new URLSearchParams(searchParams.toString());
+    if (value) sp.set(name, value);
+    else sp.delete(name);
+    // Drop page when filters change — otherwise you can land on a page
+    // that no longer exists after narrowing the result set.
+    if (name !== "page") sp.delete("page");
+    const qs = sp.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+
+    // Persist sort/status to cookies so the next visit to /movies (bare
+    // URL) still applies them. View has its own cookie via `setView`.
+    if (name === "sort" || name === "status") {
+      if (value) {
+        document.cookie = `movies_${name}=${value}; path=/; max-age=31536000; SameSite=Lax`;
+      } else {
+        document.cookie = `movies_${name}=; path=/; max-age=0; SameSite=Lax`;
+      }
+    }
+  }
+
+  const [view, setViewState] = useState<"grid" | "list">(initialView);
+  // Persist the choice in a cookie so the server can render the right view
+  // on the next visit (no client-side flicker). 1 year max-age.
+  const setView = (next: "grid" | "list") => {
+    setViewState(next);
+    document.cookie = `movies_view=${next}; path=/; max-age=31536000; SameSite=Lax`;
+  };
   const [selectedMovies, setSelectedMovies] = useState<Set<string>>(new Set());
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -55,23 +148,25 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
   const data = movies ?? MOCK;
   const [inTrial, setInTrial] = useState(false);
   const [trialChecked, setTrialChecked] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState<"newest" | "oldest">("newest");
-  const [filterBy, setFilterBy] = useState<"all" | "active" | "locked">("all");
 
-  const processedData = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    let list = data.filter((m) => !term || (m.title ?? "").toLowerCase().includes(term));
-    if (filterBy === "active")
-      list = list.filter((m) => m.active_movie_plans || inTrial);
-    else if (filterBy === "locked")
-      list = list.filter((m) => !m.active_movie_plans && !inTrial);
-    return [...list].sort((a, b) => {
-      const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
-      const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
-      return sortBy === "newest" ? tb - ta : ta - tb;
-    });
-  }, [data, searchTerm, filterBy, sortBy, inTrial]);
+  // Local input state mirrors `?search=` and debounces URL pushes so we
+  // don't fire a network request per keystroke.
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  useEffect(() => {
+    setSearchInput(urlSearch);
+  }, [urlSearch]);
+  useEffect(() => {
+    if (searchInput === urlSearch) return;
+    const t = setTimeout(() => {
+      setUrlParam("search", searchInput || undefined);
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
+
+  // Server already filters/sorts/searches via URL params; no client-side
+  // derivation. `inTrial` is still used per-card for lock icons.
+  const processedData = data;
 
   /**
    * Resolve whether the user is in an active trial. Returns `null` when the
@@ -152,10 +247,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
       fd.append("id", id);
       fd.append("title", editData.title.trim());
       if (editPosterFile) {
-        fd.append("poster_url", editPosterFile, editPosterFile.name);
-      }
-      if (editData.productionHouseId) {
-        fd.append("production_house_id", editData.productionHouseId);
+        fd.append("display_image", editPosterFile, editPosterFile.name);
       }
       await editMovieProject(fd);
       resetEditPosterState();
@@ -213,31 +305,21 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
     return "/movieplaceholder.jpg";
   };
 
-  const formatTimeAgo = (iso?: string) => {
-    if (!iso) return "unknown";
-    const then = new Date(iso).getTime();
-    if (Number.isNaN(then)) return iso;
-    const now = Date.now();
-    const s = Math.floor((now - then) / 1000);
-    if (s < 60) return "just now";
-    if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-    if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-    if (s < 2592000) return `${Math.floor(s / 86400)}d ago`;
-    if (s < 31536000) return `${Math.floor(s / 2592000)}mo ago`;
-    return `${Math.floor(s / 31536000)}y ago`;
-  };
-
-  const formatDateTime = (iso?: string) => {
-    if (!iso) return "unknown";
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString("en-IN", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+  /**
+   * Seed edit-modal state from a movie row and open the modal. Used by
+   * the pencil button in both grid and list views so the two stay in sync.
+   */
+  const openEdit = (m: Movie) => {
+    setEditData({
+      title: m.title,
+      image: m.display_picture || "",
+      productionHouseId: m.production_house || "",
     });
+    setEditPosterFile(null);
+    setEditPosterPreview(m.display_picture || null);
+    setEditPosterError(null);
+    setSelectedMovies(new Set([m.id]));
+    setEditModalOpen(true);
   };
 
   const formatEdited = (iso?: string) => {
@@ -252,6 +334,25 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
         minute: "2-digit",
       })
       .toUpperCase();
+  };
+
+  /**
+   * List-row timestamp: shows "TODAY 11:30 AM" when the date is today,
+   * otherwise "MAY 27 11:30 AM" (same pattern but with the date prefix).
+   */
+  const formatListTime = (iso?: string) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const now = new Date();
+    const time = d
+      .toLocaleString("en-US", { hour: "numeric", minute: "2-digit" })
+      .toUpperCase();
+    if (d.toDateString() === now.toDateString()) return `TODAY ${time}`;
+    const date = d
+      .toLocaleString("en-US", { month: "short", day: "numeric" })
+      .toUpperCase();
+    return `${date} ${time}`;
   };
 
   const { selectMovie, clearSelectedMovie } = useAuditionStore();
@@ -330,134 +431,91 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
             type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search workspace..."
             className="rounded-lg border border-gray-200 pl-9 pr-3 py-2 w-72 max-w-full bg-gray-50 placeholder-gray-400 outline-none text-sm focus:border-blue-300"
           />
         </div>
 
         <div className="flex items-center gap-4">
-          {/* Filter */}
+          {/* Filter — project-completion status (server-side). The select is
+              styled `appearance-none` so the native chevron AND the browser's
+              focus ring are removed; a Lucide ChevronDown is shown next to
+              the value to match the design. */}
           <label className="flex items-center gap-2 text-xs">
             <span className="text-gray-400 font-semibold uppercase tracking-wide">
               Filter
             </span>
-            <select
-              value={filterBy}
-              onChange={(e) =>
-                setFilterBy(e.target.value as "all" | "active" | "locked")
-              }
-              className="text-sm font-medium text-blue-600 bg-transparent outline-none cursor-pointer"
-            >
-              <option value="all">All Projects</option>
-              <option value="active">Active</option>
-              <option value="locked">Locked</option>
-            </select>
+            <div className="relative inline-flex items-center">
+              <select
+                value={urlStatus}
+                onChange={(e) =>
+                  setUrlParam("status", e.target.value || undefined)
+                }
+                className="text-sm font-medium text-blue-600 bg-transparent pr-5 outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 cursor-pointer appearance-none"
+              >
+                {STATUS_OPTIONS.map((o) => (
+                  <option key={o.value || "all"} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-blue-500 pointer-events-none" />
+            </div>
           </label>
 
-          {/* Sort */}
+          {/* Sort (server-side) — same custom-chevron treatment. */}
           <label className="flex items-center gap-2 text-xs">
             <span className="text-gray-400 font-semibold uppercase tracking-wide">
               Sort by
             </span>
-            <select
-              value={sortBy}
-              onChange={(e) =>
-                setSortBy(e.target.value as "newest" | "oldest")
-              }
-              className="text-sm font-medium text-blue-600 bg-transparent outline-none cursor-pointer"
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-            </select>
+            <div className="relative inline-flex items-center">
+              <select
+                value={urlSort}
+                onChange={(e) =>
+                  setUrlParam("sort", e.target.value || undefined)
+                }
+                className="text-sm font-medium text-blue-600 bg-transparent pr-5 outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 cursor-pointer appearance-none"
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value || "default"} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-blue-500 pointer-events-none" />
+            </div>
           </label>
 
-          {/* combined grid/list toggle pill */}
-          <div className="inline-flex items-center rounded-xl bg-blue-100  shadow-sm overflow-hidden min-w-[96px]">
+          {/* Grid / List segmented toggle — both options visible, active one
+              gets a white pill with subtle shadow. */}
+          <div className="inline-flex items-center bg-gray-100 rounded-xl p-1">
             <button
-              onClick={() => setView(view === "grid" ? "list" : "grid")}
-              className="flex items-center justify-center gap-2 cursor-pointer px-3 py-2 sm:px-4 sm:py-2 text-sm font-semibold text-blue-500 transition"
-              title={`Switch to ${view === "grid" ? "List" : "Grid"} view`}
+              onClick={() => setView("grid")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
+                view === "grid"
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+              aria-pressed={view === "grid"}
             >
-              {view === "grid" ? (
-                <>
-                  <IoList className="w-5 h-5 text-blue-500" />
-                  <span>List</span>
-                </>
-              ) : (
-                <>
-                  <IoGrid className="w-5 h-5 text-blue-500" />
-                  <span>Grid</span>
-                </>
-              )}
+              <IoGrid className="w-4 h-4" />
+              <span>Grid</span>
+            </button>
+            <button
+              onClick={() => setView("list")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
+                view === "list"
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+              aria-pressed={view === "list"}
+            >
+              <IoList className="w-4 h-4" />
+              <span>List</span>
             </button>
           </div>
-
-          {view === "list" && selectedMovies.size > 0 ? (
-            <div className="flex flex-row bg-white rounded-lg shadow-sm overflow-hidden">
-              <button
-                title="Edit Selected"
-                onClick={() => {
-                  const selectedId = Array.from(selectedMovies)[0];
-                  const movie = data.find((m) => m.id === selectedId);
-                  if (movie) {
-                    setEditData({
-                      title: movie.title,
-                      image: movie.display_picture || "",
-                      productionHouseId: movie.production_house || "",
-                    });
-                    // Seed preview with existing poster (no File yet).
-                    setEditPosterFile(null);
-                    setEditPosterPreview(movie.display_picture || null);
-                    setEditPosterError(null);
-                    setEditModalOpen(true);
-                  }
-                }}
-                className="p-2 m-1 rounded-full bg-white hover:bg-gray-50 cursor-pointer flex items-center justify-center"
-                disabled={selectedMovies.size !== 1}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className={`w-4 h-4 ${selectedMovies.size === 1 ? "text-gray-600" : "text-gray-300"}`}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15.232 5.232l3.536 3.536M16.5 3.5l4 4L8 20H4v-4L16.5 3.5z"
-                  />
-                </svg>
-              </button>
-
-              {/* Separator */}
-              <div className="w-px bg-gray-300 self-stretch" />
-
-              <button
-                title="Delete Selected"
-                onClick={() => setDeleteModalOpen(true)}
-                className="p-2 m-1 rounded-full bg-white hover:bg-gray-50 text-red-500 cursor-pointer flex items-center justify-center"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"
-                  />
-                </svg>
-              </button>
-            </div>
-          ) : null}
         </div>
       </div>
 
@@ -496,18 +554,9 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                         title="Edit project"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setEditData({
-                            title: m.title,
-                            image: m.display_picture || "",
-                            productionHouseId: m.production_house || "",
-                          });
-                          setEditPosterFile(null);
-                          setEditPosterPreview(m.display_picture || null);
-                          setEditPosterError(null);
-                          setSelectedMovies(new Set([m.id]));
-                          setEditModalOpen(true);
+                          openEdit(m);
                         }}
-                        className="shrink-0 p-1 rounded-md text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-colors"
+                        className="shrink-0 p-1 rounded-md text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-colors cursor-pointer"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -566,50 +615,147 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl shadow">
-          <table className="w-full table-fixed">
-            <thead>
-              <tr className="text-left border-b">
-                <th className="px-4 py-3">Image</th>
-                <th className="px-4 py-3">Project Name</th>
-                <th className="px-4 py-3">Creator</th>
-                <th className="px-4 py-3">Designation</th>
-                <th className="px-4 py-3">Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {processedData.map((m) => (
-                <tr key={m.id} className="border-b hover:bg-gray-50">
-                  <td className="px-4 py-4 w-32 flex flex-row items-center gap-4">
-                    <input
-                      type="checkbox"
-                      checked={selectedMovies.has(m.id)}
-                      onChange={() => handleSelect(m.id)}
-                      className="cursor-pointer"
-                    />
-                    <div className="h-20 w-28 rounded overflow-hidden bg-gray-100">
+        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          {processedData.length === 0 ? (
+            <div className="py-16 text-center text-sm text-gray-400">
+              No projects found.
+            </div>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {processedData.map((m) => {
+                const hasAccess = m.active_movie_plans || inTrial;
+                return (
+                  <li
+                    key={m.id}
+                    onClick={() => handleProjectClick(m)}
+                    className="group flex items-center gap-4 px-5 py-4 cursor-pointer hover:bg-gray-50/70 transition-colors"
+                  >
+                    {/* Thumbnail */}
+                    <div className="relative w-24 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0">
                       <Image
                         src={resolveImage(m.display_picture)}
                         alt={m.title}
-                        width={112}
-                        height={80}
-                        className="object-cover w-full h-full"
+                        fill
+                        className="object-cover"
                       />
                     </div>
-                  </td>
-                  <td className="px-4 py-4">{m.title}</td>
-                  <td className="px-4 py-4">{m.productionHouseName}</td>
-                  <td className="px-4 py-4">Production House</td>
-                  <td className="px-4 py-4">
-                    {/* {formatTimeAgo(m.created_at)}{' '} */}
-                    <span className="text-xs" suppressHydrationWarning>
-                      {formatDateTime(m.created_at)}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+                    {/* Title (with inline edit pencil) + capability strip */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-gray-900 text-base leading-tight truncate">
+                          {m.title}
+                        </h3>
+                        <button
+                          title="Edit project"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEdit(m);
+                          }}
+                          className="shrink-0 p-1 rounded-md text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-1.5 text-[12px] text-gray-500">
+                        {hasAccess ? (
+                          <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        ) : (
+                          <LockOpen className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        )}
+                        <span className="truncate">
+                          Script · Breakdown · Budget · Schedule · Audition
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Right cluster: collabs/time + arrow. Wrapped in its
+                        own flex so the gap between the text block and the
+                        arrow is wider than the row's outer gap — keeps the
+                        collabs from looking pinned to the arrow. */}
+                    <div className="flex items-center gap-8 shrink-0">
+                      <div className="flex flex-col items-end gap-1">
+                        <div className="flex items-center gap-2">
+                          <div className="flex -space-x-2">
+                            {[0, 1, 2].map((i) => (
+                              <span
+                                key={i}
+                                className="w-5 h-5 rounded-full bg-gray-200 border-2 border-white"
+                              />
+                            ))}
+                          </div>
+                          <span className="text-[11px] font-semibold text-gray-400">
+                            +12 COLLABS
+                          </span>
+                        </div>
+                        <div
+                          className="flex items-center gap-1 text-[11px] font-medium text-gray-400 uppercase tracking-wide"
+                          suppressHydrationWarning
+                        >
+                          <Clock className="w-3 h-3 shrink-0" />
+                          <span>{formatListTime(m.created_at)}</span>
+                        </div>
+                      </div>
+
+                      <button
+                        title="Open project"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleProjectClick(m);
+                        }}
+                        className="shrink-0 w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:border-blue-300 hover:text-blue-500 transition-colors cursor-pointer"
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {/* Pagination footer — preserves all other URL params (search, sort,
+          status, etc.) since `setUrlParam` writes onto a copy of the
+          current searchParams. */}
+      {pagination && pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between px-5 py-3 bg-white rounded-2xl shadow-sm">
+          <span className="text-xs text-gray-500">
+            Showing {pagination.count} of {pagination.totalCount} projects
+          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                pagination.prevPage !== null &&
+                setUrlParam(
+                  "page",
+                  pagination.prevPage === 1
+                    ? undefined
+                    : String(pagination.prevPage),
+                )
+              }
+              disabled={pagination.prevPage === null}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+            >
+              ← Prev
+            </button>
+            <span className="text-sm font-medium text-gray-600">
+              Page {pagination.page} of {pagination.totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                pagination.nextPage !== null &&
+                setUrlParam("page", String(pagination.nextPage))
+              }
+              disabled={pagination.nextPage === null}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+            >
+              Next →
+            </button>
+          </div>
         </div>
       )}
 
@@ -673,7 +819,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
             onClick={closeEditModal}
           />
 
-          <div className="relative bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
+          <div className="relative bg-white rounded-2xl p-8 w-full max-w-[540px] shadow-2xl">
             <button
               type="button"
               onClick={closeEditModal}
@@ -684,7 +830,7 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
             </button>
 
             <div className="flex items-center gap-2.5 mb-7">
-              <Clapperboard className="w-5 h-5 text-gray-900" />
+              <Clapperboard className="w-6 h-6 text-blue-500" />
               <h2 className="text-[28px] font-semibold text-gray-900 tracking-tight">Edit project</h2>
             </div>
 
@@ -707,70 +853,60 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
               />
             </div>
 
-            {/* Movie Poster */}
+            {/* Movie Poster — portrait card centered, with a dark "CHANGE"
+                pill at the bottom-right. The whole card is clickable
+                (htmlFor on the label) so the user can also tap empty space
+                to open the picker; drag-and-drop still works. */}
             <div className="mb-7">
               <span className="block text-[13px] font-bold text-gray-700 uppercase tracking-[0.08em] mb-2">
                 Movie Poster
               </span>
-              <label
-                htmlFor="edit-poster-input"
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsEditDraggingPoster(true);
-                }}
-                onDragLeave={() => setIsEditDraggingPoster(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsEditDraggingPoster(false);
-                  acceptEditPosterFile(e.dataTransfer.files?.[0]);
-                }}
-                className={`block border-2 border-dashed rounded-xl py-10 px-4 cursor-pointer transition-colors ${
-                  isEditDraggingPoster
-                    ? "border-blue-400 bg-blue-50"
-                    : "border-gray-200 bg-gray-50/60 hover:border-blue-300"
-                }`}
-              >
-                {editPosterPreview ? (
-                  <div className="flex flex-col items-center gap-2">
+              <div className="flex justify-center">
+                <label
+                  htmlFor="edit-poster-input"
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsEditDraggingPoster(true);
+                  }}
+                  onDragLeave={() => setIsEditDraggingPoster(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsEditDraggingPoster(false);
+                    acceptEditPosterFile(e.dataTransfer.files?.[0]);
+                  }}
+                  className={`relative block w-[240px] h-[320px] rounded-2xl overflow-hidden cursor-pointer transition-colors ${
+                    isEditDraggingPoster
+                      ? "bg-blue-100 ring-2 ring-blue-400"
+                      : "bg-indigo-50 hover:bg-indigo-100"
+                  }`}
+                >
+                  {editPosterPreview ? (
                     <img
                       src={editPosterPreview}
                       alt="Poster preview"
-                      className="max-h-32 rounded-md object-contain"
+                      className="absolute inset-0 w-full h-full object-cover"
                     />
-                    <p className="text-xs text-gray-500 truncate max-w-full">
-                      {editPosterFile?.name ?? "Current poster"}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setEditPosterFile(null);
-                        setEditPosterPreview(editData.image || null);
-                        if (editPosterInputRef.current)
-                          editPosterInputRef.current.value = "";
-                      }}
-                      className="text-xs text-blue-600 hover:underline"
-                    >
-                      {editPosterFile ? "Remove" : "Replace"}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center text-center">
-                    <div className="mb-2 text-gray-400">
-                      <ImagePlus className="w-8 h-8" strokeWidth={1.5} />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <ImagePlus
+                        className="w-12 h-12 text-indigo-400"
+                        strokeWidth={1.5}
+                      />
                     </div>
-                    <p className="text-sm text-gray-500">
-                      <span className="font-semibold text-gray-900">
-                        Click to upload
-                      </span>{" "}
-                      or drag and drop
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1">
-                      PNG, JPG up to 10MB
-                    </p>
-                  </div>
-                )}
-              </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      editPosterInputRef.current?.click();
+                    }}
+                    className="absolute bottom-3 right-3 bg-gray-800/90 hover:bg-gray-900 text-white text-[11px] font-bold tracking-wider px-3 py-1.5 rounded-md transition cursor-pointer"
+                  >
+                    CHANGE
+                  </button>
+                </label>
+              </div>
               <input
                 id="edit-poster-input"
                 ref={editPosterInputRef}
@@ -780,7 +916,9 @@ export default function ViewMovies({ movies }: { movies?: Movie[] }) {
                 onChange={(e) => acceptEditPosterFile(e.target.files?.[0])}
               />
               {editPosterError && (
-                <p className="text-xs text-red-500 mt-2">{editPosterError}</p>
+                <p className="text-xs text-red-500 mt-2 text-center">
+                  {editPosterError}
+                </p>
               )}
             </div>
 
