@@ -148,7 +148,7 @@ function FormatButton({
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left px-3 py-3 rounded-md transition-all border ${
+      className={`w-full text-left px-3 py-3 rounded-[10px] transition-all border ${
         isSelected
           ? 'bg-[#4880FF]/5 text-[#4880FF] border-[#4880FF]/50 ring-1 ring-[#4880FF]/30 shadow-sm'
           : 'bg-white text-slate-600 border-slate-200 hover:border-[#4880FF]/30 hover:bg-slate-50 hover:text-slate-900'
@@ -158,22 +158,22 @@ function FormatButton({
         <div className="flex-1 min-w-0">
           <div className="flex justify-between items-start gap-2">
             <div className="flex-1 min-w-0">
-              <div className={`text-[14px] font-medium mb-0.5 truncate ${isSelected ? 'text-[#4880FF]' : 'text-slate-900'}`}>
+              <div className={`text-[12px] font-medium  truncate ${isSelected ? 'text-[#4880FF]' : 'text-[#45556C]'}`}>
                 {getFormatDisplayName(format)}
               </div>
               {format.dimensions && (
-                <div className={`text-[12px] font-medium ${isSelected ? 'text-[#4880FF]/70' : 'text-slate-800'}`}>
+                <div className={`text-[12px] font-[400] ${isSelected ? 'text-[#4880FF]' : 'text-[#45556C]'}`}>
                   {formatDimStr(format.dimensions)}
                 </div>
               )}
             </div>
 
             <div className="text-right shrink-0">
-              <div className={`text-[12px] font-semibold ${isSelected ? 'text-[#4880FF]' : 'text-slate-800'}`}>
+              <div className={`text-[12px] font-medium ${isSelected ? 'text-[#4880FF]' : 'text-[#45556C]'}`}>
                 ₹{Math.round(parseFloat(String(format.price)) || 0).toLocaleString('en-IN')}
               </div>
               {format.area_sq_cm && (
-                <div className={`text-[12px] font-medium mt-0.5 ${isSelected ? 'text-[#4880FF]/60' : 'text-slate-800'}`}>
+                <div className={`text-[12px] font-[400]  ${isSelected ? 'text-[#4880FF]' : 'text-[#45556C]'}`}>
                   {format.area_sq_cm} sq cm
                 </div>
               )}
@@ -181,7 +181,7 @@ function FormatButton({
           </div>
 
           {format.tagline && (
-            <div className={`flex items-center gap-1 text-[12px] mb-0.5 ${isSelected ? 'text-[#4880FF]/70' : 'text-slate-800'}`}>
+            <div className={`flex items-center font-[400] gap-1 text-[12px] ${isSelected ? 'text-[#4880FF]' : 'text-[#45556C]'}`}>
               <span className="truncate">{format.tagline}</span>
             </div>
           )}

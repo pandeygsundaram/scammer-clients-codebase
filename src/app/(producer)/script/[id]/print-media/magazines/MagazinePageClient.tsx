@@ -681,6 +681,7 @@ import { NewsCard } from "@/features/newspaper/components/NewsCard";
 import { MagazineDetailsDrawer } from "@/components/magazines/MagazineDetailsDrawer";
 import { PublicationListingPage } from "@/features/newspaper/components/PublicationListingPage";
 import { PublicationPageClientProps } from "@/features/newspaper/config/types";
+import { DetailsDrawer } from "@/features/newspaper/components/DetailsDrawer";
 
 export default function MagazinePageClient(props: PublicationPageClientProps) {
   return (
@@ -694,7 +695,7 @@ export default function MagazinePageClient(props: PublicationPageClientProps) {
         emptyLabel: "magazines",
       
         CardComponent: NewsCard,
-        DetailsDrawerComponent: MagazineDetailsDrawer,
+        DetailsDrawerComponent: DetailsDrawer,
         detailsPropName: "magazine",
       }}
     />
