@@ -1,16 +1,32 @@
-'use client';
+"use client";
 
-import { Calendar, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Calendar, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
 
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import type { AddSpecialDay, AdDay, AdPosition } from '@/types/newspaper';
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { AddSpecialDay, AdDay, AdPosition } from "@/types/newspaper";
 
-import { CUSTOM_SENTINEL, CustomDimension, EnrichedAdFormat, PriceSummary,  PublicationDeadline, } from '../../config/types';
+import {
+  CUSTOM_SENTINEL,
+  CustomDimension,
+  EnrichedAdFormat,
+  MediaType,
+  PriceSummary,
+  PublicationDeadline,
+} from "../../config/types";
 import {
   formatBookingDate,
   formatCompactPrice,
@@ -23,8 +39,14 @@ import {
   isSameDate,
   normalizeDayName,
   parseLocalDate,
-} from '../../config/detailsDrawer.helpers';
-import { LoadingSpinner } from './LoadingState';
+} from "../../config/detailsDrawer.helpers";
+import { LoadingSpinner } from "./LoadingState";
+import {
+  MagazineIssuesSection,
+  MagazinePublicationSection,
+} from "./MagazinePublicationSection";
+import { MagazineIssuePricing } from "../../useDetailsDrawer";
+//import { AvailabilityCalendar } from './AvailabilityCalendar';
 
 export function DrawerConfigPanel({
   isLoading,
@@ -49,6 +71,12 @@ export function DrawerConfigPanel({
   getDayPrice,
   onAddToCart,
   onRequestQuote,
+
+  mediaType = "newsagency",
+  issuePricing,
+  selectedIssueIds,
+  onToggleIssue,
+  getIssuePrice,
 }: {
   isLoading: boolean;
   isCustomSelected: boolean;
@@ -59,7 +87,7 @@ export function DrawerConfigPanel({
   positions: AdPosition[];
   selectedPosition: string;
   selectedPositionData?: AdPosition;
-  deadlines:PublicationDeadline[];
+  deadlines: PublicationDeadline[];
   dailyPricing: AdDay[];
   selectedDays: string[];
   selectedBookingDates: string[];
@@ -68,13 +96,20 @@ export function DrawerConfigPanel({
   isBookDisabled: boolean;
   onSelectCustomDim: (index: number) => void;
   onSelectPosition: (positionId: string) => void;
- onToggleBookingDate: (date: Date) => void;
+  onToggleBookingDate: (date: Date) => void;
   getDayPrice: (dayName: string) => { price: number; multiplier: number };
   onAddToCart: () => void;
   onRequestQuote: () => void;
-}) {
+  mediaType: MediaType;
 
- 
+  issuePricing?: MagazineIssuePricing[];
+  selectedIssueIds?: string[];
+  onToggleIssue?: (issueId: string) => void;
+  getIssuePrice?: (issueId: string) => { price: number; multiplier: number };
+
+}) {
+  const selectedMagazineIssueNames = issuePricing?.filter((issue) => selectedIssueIds?.includes(issue.id))
+  .map((issue) => issue.name);
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="p-5 space-y-5 bg-slate-50 min-h-full">
@@ -94,41 +129,57 @@ export function DrawerConfigPanel({
             <SpecialDaysNote specialDays={specialDays} />
 
             <div className="grid grid-cols-2 gap-3 items-start">
-             <PositionSection
-  positions={positions}
-  selectedPosition={selectedPosition}
-  selectedFormatData={selectedFormatData}
-  selectedCustomDim={selectedCustomDim}
-  isCustomSelected={isCustomSelected}
-  onSelectPosition={onSelectPosition}
-/>
-<DaysSection
-  dailyPricing={dailyPricing}
-  deadlines={deadlines}
-  selectedBookingDates={selectedBookingDates}
-  getDayPrice={getDayPrice}
-  onToggleBookingDate={onToggleBookingDate}
-/>
-            </div>
-
-<AvailabilityCalendar
-  dailyPricing={dailyPricing}
-  deadlines={deadlines}
-  getDayPrice={getDayPrice}
-  selectedBookingDates={selectedBookingDates}
-  onToggleBookingDate={onToggleBookingDate}
-/>
-
-            {selectedBookingDates.length > 0 && selectedFormatData && (!isCustomSelected || selectedCustomDim) && (
-              <PriceSummaryCard
+              <PositionSection
+                positions={positions}
+                selectedPosition={selectedPosition}
                 selectedFormatData={selectedFormatData}
                 selectedCustomDim={selectedCustomDim}
                 isCustomSelected={isCustomSelected}
-                selectedPositionData={selectedPositionData}
-                selectedDays={selectedBookingDates}
-                priceSummary={priceSummary}
+                onSelectPosition={onSelectPosition}
+              />
+
+              {mediaType == "magazine" ? (
+                <MagazineIssuesSection
+                  issues={issuePricing ?? []}
+                  selectedIssueIds={selectedIssueIds ?? []}
+                  getIssuePrice={getIssuePrice}
+                  onToggleIssue={onToggleIssue}
+                />
+              ) : (
+                <DaysSection
+                  dailyPricing={dailyPricing}
+                  deadlines={deadlines}
+                  selectedBookingDates={selectedBookingDates}
+                  getDayPrice={getDayPrice}
+                  onToggleBookingDate={onToggleBookingDate}
+                />
+              )}
+            </div>
+
+            {mediaType == "newsagency" && (
+              <AvailabilityCalendar
+                dailyPricing={dailyPricing}
+                deadlines={deadlines}
+                getDayPrice={getDayPrice}
+                selectedBookingDates={selectedBookingDates}
+                onToggleBookingDate={onToggleBookingDate}
               />
             )}
+
+{(mediaType == "magazine" ? selectedIssueIds?.length > 0 : selectedBookingDates.length > 0) &&
+  selectedFormatData &&
+  (!isCustomSelected || selectedCustomDim) && (
+    <PriceSummaryCard
+      selectedFormatData={selectedFormatData}
+      selectedCustomDim={selectedCustomDim}
+      isCustomSelected={isCustomSelected}
+      selectedPositionData={selectedPositionData}
+      selectedDays={
+        mediaType == "magazine" ? selectedMagazineIssueNames : selectedBookingDates
+      }
+      priceSummary={priceSummary}
+    />
+  )}
 
             <ActionBar
               totalWithGst={priceSummary.totalWithGst}
@@ -143,7 +194,7 @@ export function DrawerConfigPanel({
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <label className="text-[14px] font-bold text-slate-900 mb-2 flex items-center gap-1.5">
       <div className="w-1 h-3 bg-[#4880FF]" />
@@ -172,7 +223,10 @@ function CustomDimensionsSection({
           const length = parseFloat(String(dimension.length)) || 0;
           const width = parseFloat(String(dimension.width)) || 0;
           const area = length && width ? length * width : 0;
-          const dimensionPrice = typeof dimension.price === 'string' ? parseFloat(dimension.price) : dimension.price || 0;
+          const dimensionPrice =
+            typeof dimension.price === "string"
+              ? parseFloat(dimension.price)
+              : dimension.price || 0;
           const isSelected = selectedCustomDimIdx === index;
 
           return (
@@ -180,39 +234,68 @@ function CustomDimensionsSection({
               key={`${length}-${width}-${index}`}
               onClick={() => onSelectCustomDim(isSelected ? -1 : index)}
               className={`px-3 py-2.5 rounded-md text-xs transition-all border flex items-center justify-between shadow-sm ${
-                isSelected ? 'bg-[#4880FF]/5 border-[#4880FF]/50 ring-1 ring-[#4880FF]/30' : 'bg-white border-slate-200 hover:border-[#4880FF]/30 hover:bg-slate-50'
+                isSelected
+                  ? "bg-[#4880FF]/5 border-[#4880FF]/50 ring-1 ring-[#4880FF]/30"
+                  : "bg-white border-slate-200 hover:border-[#4880FF]/30 hover:bg-slate-50"
               }`}
             >
               <div>
-                <div className={`font-medium text-[12px] leading-tight ${isSelected ? 'text-[#4880FF]' : 'text-slate-800'}`}>{length} × {width} cm</div>
-                {area > 0 && <div className={`text-[10px] mt-0.5 ${isSelected ? 'text-[#4880FF]/70' : 'text-slate-400'}`}>{area} cm²</div>}
+                <div
+                  className={`font-medium text-[12px] leading-tight ${isSelected ? "text-[#4880FF]" : "text-slate-800"}`}
+                >
+                  {length} × {width} cm
+                </div>
+                {area > 0 && (
+                  <div
+                    className={`text-[10px] mt-0.5 ${isSelected ? "text-[#4880FF]/70" : "text-slate-400"}`}
+                  >
+                    {area} cm²
+                  </div>
+                )}
               </div>
-              <div className={`text-[11px] font-semibold ${isSelected ? 'text-[#4880FF]' : 'text-slate-500'}`}>
-                {dimensionPrice > 0 ? `₹${Math.round(dimensionPrice).toLocaleString('en-IN')}` : '—'}
+              <div
+                className={`text-[11px] font-semibold ${isSelected ? "text-[#4880FF]" : "text-slate-500"}`}
+              >
+                {dimensionPrice > 0
+                  ? `₹${Math.round(dimensionPrice).toLocaleString("en-IN")}`
+                  : "—"}
               </div>
             </button>
           );
         })}
       </div>
 
-      {selectedCustomDim && <SelectedCustomDimension selectedCustomDim={selectedCustomDim} />}
+      {selectedCustomDim && (
+        <SelectedCustomDimension selectedCustomDim={selectedCustomDim} />
+      )}
     </div>
   );
 }
 
-function SelectedCustomDimension({ selectedCustomDim }: { selectedCustomDim: CustomDimension }) {
+function SelectedCustomDimension({
+  selectedCustomDim,
+}: {
+  selectedCustomDim: CustomDimension;
+}) {
   const length = parseFloat(String(selectedCustomDim.length)) || 0;
   const width = parseFloat(String(selectedCustomDim.width)) || 0;
   const area = length * width;
   const rate = selectedCustomDim._sourcePricePerSqCm || 0;
-  const dimensionPrice = typeof selectedCustomDim.price === 'string' ? parseFloat(selectedCustomDim.price) || 0 : selectedCustomDim.price || 0;
+  const dimensionPrice =
+    typeof selectedCustomDim.price === "string"
+      ? parseFloat(selectedCustomDim.price) || 0
+      : selectedCustomDim.price || 0;
 
   return (
     <div className="bg-white border border-[#4880FF]/20 rounded-md px-3 py-2 text-[11px] flex items-center justify-between shadow-sm">
       <span className="text-[#4880FF]/70">
-        {rate > 0 ? `Rate: ₹${rate.toLocaleString('en-IN')}/cm² × ${area} cm²` : `${length} × ${width} cm = ${area} cm²`}
+        {rate > 0
+          ? `Rate: ₹${rate.toLocaleString("en-IN")}/cm² × ${area} cm²`
+          : `${length} × ${width} cm = ${area} cm²`}
       </span>
-      <span className="font-semibold text-[#4880FF]">₹{Math.round(dimensionPrice).toLocaleString('en-IN')}</span>
+      <span className="font-semibold text-[#4880FF]">
+        ₹{Math.round(dimensionPrice).toLocaleString("en-IN")}
+      </span>
     </div>
   );
 }
@@ -223,9 +306,24 @@ function SpecialDaysNote({ specialDays }: { specialDays: AddSpecialDay[] }) {
   return (
     <div className="bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-2 text-xs text-amber-800 shadow-sm">
       <span className="font-semibold mr-1 text-[12px]">Note:</span>
-      Prices may increase by <span className="font-normal text-[12px]">up to {Math.max(...specialDays.map((day) => Math.round((parseFloat(day.price_multiplier) - 1) * 100)))}%</span>{' '}
+      Prices may increase by{" "}
+      <span className="font-normal text-[12px]">
+        up to{" "}
+        {Math.max(
+          ...specialDays.map((day) =>
+            Math.round((parseFloat(day.price_multiplier) - 1) * 100),
+          ),
+        )}
+        %
+      </span>{" "}
       during festival &amp; peak seasons (
-      {specialDays.map((day, index) => <span key={day.id}>{day.name}{index !== specialDays.length - 1 && ', '}</span>)}).
+      {specialDays.map((day, index) => (
+        <span key={day.id}>
+          {day.name}
+          {index !== specialDays.length - 1 && ", "}
+        </span>
+      ))}
+      ).
     </div>
   );
 }
@@ -266,8 +364,8 @@ function PositionSection({
               onClick={() => onSelectPosition(position.id)}
               className={`w-full text-left px-3 py-2 border flex items-center justify-between gap-2 shadow-sm transition-all ${
                 isSelected
-                  ? "bg-[#4880FF]/10 border-[#4880FF]/50"
-                  : "bg-white border-slate-200 hover:bg-slate-50"
+                  ? "bg-[#4880FF]/5 border-[#4880FF]/40"
+                  : "bg-white border-[#E2E8F0] hover:bg-slate-50"
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -278,20 +376,22 @@ function PositionSection({
                       : "border-slate-300 bg-white"
                   }`}
                 >
-                  {isSelected && <div className="w-1 h-1 rounded-full bg-white" />}
+                  {isSelected && (
+                    <div className="w-1 h-1 rounded-full bg-white" />
+                  )}
                 </div>
 
-                <span className="font-semibold text-[13px] text-slate-900 truncate">
+                <span className="font-medium text-[12px] text-[#0F172B] truncate">
                   {position.name}
                 </span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[10px] font-semibold text-orange-500 bg-orange-50 border border-orange-200 px-1.5 py-0.5 rounded">
+                <span className="text-[9px] font-medium text-[#E17100] bg-[#FFFBEB] border border-[#FEF3C6] px-1.5 py-0.5 rounded">
                   {multiplierPercent > 0 ? `+${multiplierPercent}%` : "Std"}
                 </span>
 
-                <span className="text-[12px] font-bold text-[#4880FF]">
+                <span className="text-[11px] font-semibold text-[#4880FF]">
                   ₹{calculatedPrice.toLocaleString("en-IN")}
                 </span>
               </div>
@@ -316,15 +416,15 @@ function DaysSection({
   getDayPrice: (dayName: string) => { price: number; multiplier: number };
   onToggleBookingDate: (date: Date) => void;
 }) {
-const groupedDays = useMemo(() => {
-  const nextSevenDays = getNextSevenPublicationDays();
-  return groupPublicationDaysByRollingWeek(nextSevenDays);
-}, []);
+  const groupedDays = useMemo(() => {
+    const nextSevenDays = getNextSevenPublicationDays();
+    return groupPublicationDaysByRollingWeek(nextSevenDays);
+  }, []);
 
   return (
     <div>
       <SectionLabel>
-        Publication Days &amp; Date{' '}
+        Publication Days &amp; Date{" "}
         <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold">
           ({selectedBookingDates.length})
         </span>
@@ -344,16 +444,13 @@ const groupedDays = useMemo(() => {
 
             <div className="space-y-1">
               {group.days.map((dateItem) => {
-                
-
-               const dayData =
-  dailyPricing.find(
-    (item) => normalizeDayName(item.day) === dateItem.dayKey,
-  ) ?? {
-    id: dateItem.isoDate,
-    day: dateItem.dayLabel,
-    price_multiplier: '1.00',
-  };
+                const dayData = dailyPricing.find(
+                  (item) => normalizeDayName(item.day) === dateItem.dayKey,
+                ) ?? {
+                  id: dateItem.isoDate,
+                  day: dateItem.dayLabel,
+                  price_multiplier: "1.00",
+                };
 
                 const deadline = getDeadlineForPublicationDay(
                   deadlines,
@@ -366,8 +463,8 @@ const groupedDays = useMemo(() => {
                 );
 
                 const { price, multiplier } = getDayPrice(dayData.day);
-               const bookingDate = formatBookingDate(dateItem.date);
-const isSelected = selectedBookingDates.includes(bookingDate);
+                const bookingDate = formatBookingDate(dateItem.date);
+                const isSelected = selectedBookingDates.includes(bookingDate);
 
                 const multiplierPercent = Math.round((multiplier - 1) * 100);
 
@@ -376,32 +473,37 @@ const isSelected = selectedBookingDates.includes(bookingDate);
                     key={dateItem.isoDate}
                     className={`border shadow-sm ${
                       isSelected
-                        ? 'border-[#4880FF]/40 bg-[#4880FF]/5'
+                        ? "border-[#4880FF]/40 bg-[#4880FF]/5"
                         : deadlineStatus.isPassed
-                          ? 'border-red-200 bg-red-50/30'
-                          : 'border-slate-200 bg-white'
+                          ? "border-red-200 bg-red-50/30"
+                          : "border-[#E2E8F0] bg-white"
                     }`}
                   >
                     <button
                       type="button"
                       disabled={deadlineStatus.isPassed}
-                   onClick={() => onToggleBookingDate(dateItem.date)}
+                      onClick={() => onToggleBookingDate(dateItem.date)}
                       className={`w-full text-left px-3 py-2 text-xs transition-all flex items-center justify-between gap-2 group ${
                         deadlineStatus.isPassed
-                          ? 'cursor-not-allowed opacity-70'
-                          : 'hover:bg-slate-50'
+                          ? "cursor-not-allowed opacity-70"
+                          : "hover:bg-slate-50"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
                           className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
                             isSelected
-                              ? 'bg-[#4880FF] border-[#4880FF]'
-                              : 'bg-white border-slate-300 group-hover:border-slate-400'
+                              ? "bg-[#4880FF] border-[#4880FF]"
+                              : "bg-white border-[#CAD5E2] group-hover:border-slate-400"
                           }`}
                         >
                           {isSelected && (
-                            <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
+                            <svg
+                              width="8"
+                              height="6"
+                              viewBox="0 0 8 6"
+                              fill="none"
+                            >
                               <path
                                 d="M1 3L3 5L7 1"
                                 stroke="white"
@@ -412,55 +514,59 @@ const isSelected = selectedBookingDates.includes(bookingDate);
                             </svg>
                           )}
                         </div>
-
-                        <span className="font-semibold text-[14px] text-slate-900">
-                          {dateItem.dayLabel}
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                           <span className="font-medium text-[12px] text-[#0F172B]">
+                            {dateItem.dayLabel}
+                          </span>
+                          <span className="text-[9px] font-medium text-[#90A1B9] bg-[#F1F5F9]  px-1.5 py-0.5 rounded">
+                            {dateItem.dateLabel}
+                          </span>
+                         
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] font-semibold text-red-500 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded">
-                          {dateItem.dateLabel}
-                        </span>
-
-                        <span className="text-[10px] font-semibold text-[#ef7d00] bg-yellow-50 border border-yellow-200 px-1.5 py-0.5 rounded">
-                          {multiplierPercent > 0 ? `+${multiplierPercent}%` : 'Std'}
+                     
+                        <span className="text-[9px] font-medium text-[#E17100] bg-[#FFFBEB] border border-[#FEF3C6] px-1.5 py-0.5 rounded">
+                          {multiplierPercent > 0
+                            ? `+${multiplierPercent}%`
+                            : "Std"}
                         </span>
 
                         <span
-                          className={`text-[12px] font-bold ${
-                            isSelected ? 'text-[#4880FF]' : 'text-slate-600'
+                          className={`text-[11px] font-semibold ${
+                            isSelected ? "text-[#4880FF]" : "text-[#62748E]"
                           }`}
                         >
-                          ₹{Math.round(price).toLocaleString('en-IN')}
+                          ₹{Math.round(price).toLocaleString("en-IN")}
                         </span>
                       </div>
                     </button>
 
-                  {isSelected && (
-  deadlineStatus.isPassed ? (
-    <div className="mx-3 mb-2 px-2 py-1 border border-red-200 bg-white text-[9px] text-red-500">
-      <span className="font-semibold">Deadline passed</span>
-      <span className="ml-2 text-slate-400">
-        Booking window for {dateItem.dateLabel} has closed
-      </span>
-    </div>
-  ) : (
-    <div className="mx-3 mb-2 text-[9px] text-slate-400">
-      <span>
-        Order by:{' '}
-        <span className="font-bold text-emerald-600">
-          {deadlineStatus.submitByLabel}
-        </span>
-      </span>
-      <span className="mx-1">|</span>
-      <span>Publishes {dateItem.dateLabel}</span>
-      <div className="mt-0.5">
-        Booking must be confirmed before {deadlineStatus.cutoffLabel}
-      </div>
-    </div>
-  )
-)}
+                    {isSelected &&
+                      (deadlineStatus.isPassed ? (
+                        <div className="mx-3 mb-2 px-2 py-1 border border-red-200 bg-white text-[9px] text-red-500">
+                          <span className="font-semibold">Deadline passed</span>
+                          <span className="ml-2 text-slate-400">
+                            Booking window for {dateItem.dateLabel} has closed
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="mx-3 mb-2 text-[9px] text-slate-400">
+                          <span>
+                            Order by:{" "}
+                            <span className="font-bold text-emerald-600">
+                              {deadlineStatus.submitByLabel}
+                            </span>
+                          </span>
+                          <span className="mx-1">|</span>
+                          <span>Publishes {dateItem.dateLabel}</span>
+                          <div className="mt-0.5">
+                            Booking must be confirmed before{" "}
+                            {deadlineStatus.cutoffLabel}
+                          </div>
+                        </div>
+                      ))}
                   </div>
                 );
               })}
@@ -471,7 +577,6 @@ const isSelected = selectedBookingDates.includes(bookingDate);
     </div>
   );
 }
-
 
 function AvailabilityCalendar({
   dailyPricing,
@@ -494,28 +599,28 @@ function AvailabilityCalendar({
     [calendarMonth],
   );
 
-  const monthLabel = calendarMonth.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
+  const monthLabel = calendarMonth.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
   });
 
-const selectedAmount = useMemo(() => {
-  return selectedBookingDates.reduce((total, dateString) => {
-    const date = parseLocalDate(dateString);
+  const selectedAmount = useMemo(() => {
+    return selectedBookingDates.reduce((total, dateString) => {
+      const date = parseLocalDate(dateString);
 
-    const dayName = date.toLocaleDateString('en-US', {
-      weekday: 'long',
-    });
+      const dayName = date.toLocaleDateString("en-US", {
+        weekday: "long",
+      });
 
-    const { price } = getDayPrice(dayName);
+      const { price } = getDayPrice(dayName);
 
-    return total + Number(price || 0);
-  }, 0);
-}, [selectedBookingDates, getDayPrice]);
+      return total + Number(price || 0);
+    }, 0);
+  }, [selectedBookingDates, getDayPrice]);
 
   const getDayDataByDate = (date: Date) => {
     const dayKey = normalizeDayName(
-      date.toLocaleDateString('en-US', { weekday: 'long' }),
+      date.toLocaleDateString("en-US", { weekday: "long" }),
     );
 
     return dailyPricing.find((item) => normalizeDayName(item.day) === dayKey);
@@ -538,181 +643,203 @@ const selectedAmount = useMemo(() => {
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full justify-between text-xs h-10 border bg-white border-[#4880FF]/20 text-slate-700 shadow-sm"
-        >
-          <span className="flex items-center gap-2">
-            <div className="p-1 rounded-md bg-[#4880FF]/10 text-[#4880FF]">
-              <Calendar className="w-3.5 h-3.5" />
-            </div>
-            <span className="font-medium tracking-wide">
-              Book for Another Date
-            </span>
-          </span>
-
-          <span className="text-[10px] text-[#4880FF] bg-[#4880FF]/10 px-2 py-1 rounded font-semibold">
-            View Calendar
-          </span>
-        </Button>
-      </PopoverTrigger>
-
-      <PopoverContent
-        align="center"
-        side="top"
-        className="w-[420px] p-0 rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden"
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setOpen(true)}
+        className="w-full justify-between text-xs h-10 border bg-white border-[#4880FF]/20 text-slate-700 shadow-sm"
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-[#4880FF]/10 text-[#4880FF] flex items-center justify-center">
-              <Calendar className="h-4 w-4" />
-            </div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Advance Booking Calendar
-            </h3>
+        <span className="flex items-center gap-2">
+          <div className="p-1 rounded-md bg-[#4880FF]/10 text-[#4880FF]">
+            <Calendar className="w-3.5 h-3.5" />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="text-slate-400 hover:text-slate-700"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="p-4">
-          <div className="flex items-center justify-between mb-4">
-            <button
-              type="button"
-              onClick={goToPreviousMonth}
-              className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-slate-100 text-slate-600"
-            >
-              ‹
-            </button>
-
-            <p className="text-sm font-bold text-slate-900">{monthLabel}</p>
-
-            <button
-              type="button"
-              onClick={goToNextMonth}
-              className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-slate-100 text-slate-600"
-            >
-              ›
-            </button>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5 mb-2">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-              <div
-                key={day}
-                className="h-7 flex items-center justify-center text-[11px] font-bold text-slate-600"
-              >
-                {day}
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5">
-           {calendarDays.map((item) => {
-  const actualDayName = item.date.toLocaleDateString('en-US', {
-    weekday: 'long',
-  });
-
-  const dayData =
-    getDayDataByDate(item.date) ?? {
-      id: formatBookingDate(item.date),
-      day: actualDayName,
-      price_multiplier: '1.00',
-    };
-
-  const deadline = getDeadlineForPublicationDay(
-    deadlines,
-    actualDayName,
-  );
-
-  const deadlineStatus = getDeadlineStatusForDate(item.date, deadline);
-
-  const price = getDayPrice(dayData.day).price;
-  const bookingDate = formatBookingDate(item.date);
-  const isSelected = selectedBookingDates.includes(bookingDate);
-
-  return (
-    <button
-      key={item.key}
-      type="button"
-      disabled={!item.isCurrentMonth || deadlineStatus.isPassed}
-      onClick={() => {
-        if (!item.isCurrentMonth || deadlineStatus.isPassed) return;
-        onToggleBookingDate(item.date);
-      }}
-      className={[
-        'h-[54px] rounded-lg flex flex-col items-center justify-center transition-all border',
-        item.isCurrentMonth
-          ? 'bg-slate-50 border-transparent hover:border-[#4880FF]/30 hover:bg-[#4880FF]/5'
-          : 'bg-transparent border-transparent opacity-30',
-        isSelected
-          ? 'bg-[#4880FF] text-white shadow-lg shadow-[#4880FF]/25 hover:bg-[#4880FF]'
-          : 'text-slate-700',
-        deadlineStatus.isPassed
-          ? 'opacity-40 cursor-not-allowed bg-red-50'
-          : 'cursor-pointer',
-      ].join(' ')}
-    >
-      <span
-        className={[
-          'text-[13px] font-semibold leading-none',
-          isSelected ? 'text-white' : 'text-slate-700',
-        ].join(' ')}
-      >
-        {item.date.getDate()}
-      </span>
-
-      {item.isCurrentMonth && price > 0 && (
-        <span
-          className={[
-            'mt-1 text-[8px] font-bold leading-none',
-            isSelected ? 'text-white' : 'text-slate-500',
-          ].join(' ')}
-        >
-          ₹{formatCompactPrice(price)}
+          <span className="font-medium tracking-wide">
+            Book for Another Date
+          </span>
         </span>
-      )}
-    </button>
-  );
-})}
-          </div>
 
-          <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full border border-[#4880FF]" />
-                <span className="text-[10px] font-medium text-slate-500">
-                  Today
-                </span>
+        <span className="text-[10px] text-[#4880FF] bg-[#4880FF]/10 px-2 py-1 rounded font-semibold">
+          View Calendar
+        </span>
+      </Button>
+
+      {open && (
+        <div className="fixed inset-0 z-[9999] bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-10 ">
+          <div className="w-full max-w-[520px] h-[90%]   rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
+              <div className="flex items-center gap-1">
+                <div className="h-5 w-5 rounded-lg bg-[#4880FF]/10 text-[#4880FF] flex items-center justify-center">
+                  <Calendar className="h-4 w-4" />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Advance Booking Calendar
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Select one or more booking dates
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#4880FF]" />
-                <span className="text-[10px] font-medium text-slate-500">
-                  Selected
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="h-8 w-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                ×
+              </button>
             </div>
 
-            <p className="text-xs font-medium text-slate-500">
-              Amt:{' '}
-              <span className="font-bold text-[#4880FF]">
-                ₹{Math.round(selectedAmount).toLocaleString('en-IN')}
-              </span>
-            </p>
+            <div className="p-2">
+              <div className="flex items-center justify-between mb-1">
+                <button
+                  type="button"
+                  onClick={goToPreviousMonth}
+                  className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600"
+                >
+                  ‹
+                </button>
+
+                <p className="text-sm font-bold text-slate-900">{monthLabel}</p>
+
+                <button
+                  type="button"
+                  onClick={goToNextMonth}
+                  className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600"
+                >
+                  ›
+                </button>
+              </div>
+
+              <div className="grid grid-cols-7 gap-1.5 mb-1">
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+                  (day) => (
+                    <div
+                      key={day}
+                      className="h-7 flex items-center justify-center text-[11px] font-bold text-slate-600"
+                    >
+                      {day}
+                    </div>
+                  ),
+                )}
+              </div>
+
+              <div className="grid grid-cols-7 gap-1.5">
+                {calendarDays.map((item) => {
+                  const actualDayName = item.date.toLocaleDateString("en-US", {
+                    weekday: "long",
+                  });
+
+                  const dayData = getDayDataByDate(item.date) ?? {
+                    id: formatBookingDate(item.date),
+                    day: actualDayName,
+                    price_multiplier: "1.00",
+                  };
+
+                  const deadline = getDeadlineForPublicationDay(
+                    deadlines,
+                    actualDayName,
+                  );
+
+                  const deadlineStatus = getDeadlineStatusForDate(
+                    item.date,
+                    deadline,
+                  );
+
+                  const price = getDayPrice(dayData.day).price;
+                  const bookingDate = formatBookingDate(item.date);
+                  const isSelected = selectedBookingDates.includes(bookingDate);
+
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      disabled={!item.isCurrentMonth || deadlineStatus.isPassed}
+                      onClick={() => {
+                        if (!item.isCurrentMonth || deadlineStatus.isPassed)
+                          return;
+                        onToggleBookingDate(item.date);
+                      }}
+                      className={[
+                        "h-[30px] rounded-xl flex flex-col items-center justify-center transition-all border",
+                        item.isCurrentMonth
+                          ? "bg-slate-50 border-transparent hover:border-[#4880FF]/30 hover:bg-[#4880FF]/5"
+                          : "bg-transparent border-transparent opacity-30",
+                        isSelected
+                          ? "bg-[#4880FF] text-blue-800 shadow-lg shadow-[#4880FF]/25 hover:bg-[#4880FF]"
+                          : "text-slate-700",
+                        deadlineStatus.isPassed
+                          ? "opacity-40 cursor-not-allowed bg-red-50"
+                          : "cursor-pointer",
+                      ].join(" ")}
+                    >
+                      <span
+                        className={[
+                          "text-[12px] font-semibold leading-none",
+                          isSelected ? "text-blue-800" : "text-slate-700",
+                        ].join(" ")}
+                      >
+                        {item.date.getDate()}
+                      </span>
+
+                      {item.isCurrentMonth && price > 0 && (
+                        <span
+                          className={[
+                            "mt-1 text-[8px] font-bold leading-none",
+                            isSelected ? "text-blue-600" : "text-slate-500",
+                          ].join(" ")}
+                        >
+                          ₹{formatCompactPrice(price)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full border border-[#4880FF]" />
+                    <span className="text-[10px] font-medium text-slate-500">
+                      Today
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#4880FF]" />
+                    <span className="text-[10px] font-medium text-slate-500">
+                      Selected
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-xs font-medium text-slate-500">
+                  Amt:{" "}
+                  <span className="font-bold text-[#4880FF]">
+                    ₹{Math.round(selectedAmount).toLocaleString("en-IN")}
+                  </span>
+                </p>
+              </div>
+
+              <div className="mt-2 flex justify-end">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setOpen(false)}
+                  className="h-9 px-5 text-xs bg-[#4880FF] hover:bg-[#3f73e6] text-white"
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
-      </PopoverContent>
-    </Popover>
+      )}
+    </>
   );
 }
 function PriceSummaryCard({
@@ -741,21 +868,25 @@ function PriceSummaryCard({
               : getFormatDisplayName(selectedFormatData)}
           </div>
           <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
-            {selectedPositionData?.name || 'Main'}
+            {selectedPositionData?.name || "Main"}
           </div>
           <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
-            {selectedDays.length} {selectedDays.length === 1 ? 'day' : 'days'}
+            {selectedDays.length} {selectedDays.length === 1 ? "day" : "days"}
           </div>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Base Amount</span>
-            <span className="font-medium text-slate-700">₹{priceSummary.baseAmount.toLocaleString('en-IN')}</span>
+            <span className="font-medium text-slate-700">
+              ₹{priceSummary.baseAmount.toLocaleString("en-IN")}
+            </span>
           </div>
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>GST (18%)</span>
-            <span className="font-medium text-slate-700">₹{priceSummary.gstAmount.toLocaleString('en-IN')}</span>
+            <span className="font-medium text-slate-700">
+              ₹{priceSummary.gstAmount.toLocaleString("en-IN")}
+            </span>
           </div>
         </div>
 
@@ -763,10 +894,14 @@ function PriceSummaryCard({
 
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
-            <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Total Pay</p>
+            <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Total Pay
+            </p>
             <p className="text-[10px] text-slate-400">Inc. of all taxes</p>
           </div>
-          <div className="text-xl font-bold text-black tracking-tight">₹{priceSummary.totalWithGst.toLocaleString('en-IN')}</div>
+          <div className="text-xl font-bold text-black tracking-tight">
+            ₹{priceSummary.totalWithGst.toLocaleString("en-IN")}
+          </div>
         </div>
       </div>
     </div>
@@ -789,26 +924,48 @@ function ActionBar({
       <div className="grid grid-cols-2 gap-2 w-full">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="border-slate-200 text-slate-700 hover:bg-slate-50 bg-white h-9">
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-slate-200 text-slate-700 hover:bg-slate-50 bg-white h-9"
+            >
               <Plus className="w-4 h-4 mr-1.5" />
               <span className="text-sm font-medium">Add to Budget List</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">Budget List 1</DropdownMenuItem>
-            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">Budget List 2</DropdownMenuItem>
-            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">Budget List 3</DropdownMenuItem>
+            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">
+              Budget List 1
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">
+              Budget List 2
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">
+              Budget List 3
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Button size="sm" onClick={onAddToCart} disabled={isBookDisabled} className="bg-[#4880FF] hover:bg-[#3870EF] text-white h-9">
-          <span className="text-sm font-medium">Book Now • ₹{totalWithGst.toLocaleString('en-IN')}</span>
+        <Button
+          size="sm"
+          onClick={onAddToCart}
+          disabled={isBookDisabled}
+          className="bg-[#4880FF] hover:bg-[#3870EF] text-white h-9"
+        >
+          <span className="text-sm font-medium">
+            Book Now • ₹{totalWithGst.toLocaleString("en-IN")}
+          </span>
         </Button>
       </div>
 
       <div className="text-center">
-        <span className="text-xs text-slate-500 mr-1.5">Need a custom Ads?</span>
-        <button onClick={onRequestQuote} className="text-xs font-semibold text-[#4880FF] hover:underline hover:text-[#3870EF] transition-colors">
+        <span className="text-xs text-slate-500 mr-1.5">
+          Need a custom Ads?
+        </span>
+        <button
+          onClick={onRequestQuote}
+          className="text-xs font-semibold text-[#4880FF] hover:underline hover:text-[#3870EF] transition-colors"
+        >
           Request Quote
         </button>
       </div>

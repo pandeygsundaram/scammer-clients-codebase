@@ -1300,26 +1300,31 @@ import { AdFormatSidebar } from './detail-drawer/AdFormatSidebar';
 import { PreviewPanel } from './detail-drawer/PreviewPanel';
 import { DrawerConfigPanel } from './detail-drawer/DrawerConfigPanel';
 import { QuoteModal } from './detail-drawer/QuoteModal';
+import { MediaType } from '../config/types';
 
 
 
 interface DetailsDrawerProps {
   open: boolean;
   onClose: () => void;
-  newspaper: NewsAgency | null;
+  details: NewsAgency | null;
+  mediaType: MediaType;
+// Add this prop for magazine-specific data
 }
 
-export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) {
-  const { state, actions } = useDetailsDrawer({ open, onClose, newspaper });
+export function DetailsDrawer({ open, onClose, details, mediaType }: DetailsDrawerProps) {
 
-  if (!open || !newspaper) return null;
+  
+  const { state, actions } = useDetailsDrawer({ open, onClose, details });
+ 
+  if (!open || !details) return null;
 
   return (
     <>
       <Sheet open={open} onOpenChange={onClose}>
         <SheetContent className="w-full sm:max-w-[960px] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
           <DetailsDrawerHeader
-            newspaper={newspaper}
+            newspaper={details}
             newspaperDetails={state.newspaperDetails}
             onClose={onClose}
             onCompare={actions.handleCompareClick}
@@ -1345,31 +1350,36 @@ export function DetailsDrawer({ open, onClose, newspaper }: DetailsDrawerProps) 
                 selectedFormatImages={state.selectedFormatImages}
               />
 
-              <DrawerConfigPanel
-              deadlines={state.deadlines}
-                isLoading={state.isLoading}
-                isCustomSelected={state.isCustomSelected}
-                allCustomDimensions={state.allCustomDimensions}
-                selectedCustomDim={state.selectedCustomDim}
-                selectedCustomDimIdx={state.selectedCustomDimIdx}
-                selectedFormatData={state.selectedFormatData}
-                positions={state.positions}
-                selectedPosition={state.selectedPosition}
-                selectedPositionData={state.selectedPositionData}
-                dailyPricing={state.dailyPricing}
-                selectedDays={state.selectedDayLabels}
-                specialDays={state.specialDays}
-                priceSummary={state.priceSummary}
-                isBookDisabled={state.isBookDisabled}
-                onSelectCustomDim={actions.setSelectedCustomDimIdx}
-                onSelectPosition={actions.setSelectedPosition}
-                selectedBookingDates={state.selectedBookingDates}
-onToggleBookingDate={actions.handleBookingDateToggle}
-                getDayPrice={actions.getDayPrice}
-                onAddToCart={actions.handleAddToCart}
-                onRequestQuote={() => actions.setShowQuoteModal(true)}
-                
-              />
+           <DrawerConfigPanel
+  mediaType={state.mediaType}
+  issuePricing={state.issuePricing}
+  selectedIssueIds={state.selectedIssueIds}
+  onToggleIssue={actions.handleIssueToggle}
+  getIssuePrice={actions.getIssuePrice}
+
+  deadlines={state.deadlines}
+  isLoading={state.isLoading}
+  isCustomSelected={state.isCustomSelected}
+  allCustomDimensions={state.allCustomDimensions}
+  selectedCustomDim={state.selectedCustomDim}
+  selectedCustomDimIdx={state.selectedCustomDimIdx}
+  selectedFormatData={state.selectedFormatData}
+  positions={state.positions}
+  selectedPosition={state.selectedPosition}
+  selectedPositionData={state.selectedPositionData}
+  dailyPricing={state.dailyPricing}
+  selectedDays={state.selectedDayLabels}
+  specialDays={state.specialDays}
+  priceSummary={state.priceSummary}
+  isBookDisabled={state.isBookDisabled}
+  onSelectCustomDim={actions.setSelectedCustomDimIdx}
+  onSelectPosition={actions.setSelectedPosition}
+  selectedBookingDates={state.selectedBookingDates}
+  onToggleBookingDate={actions.handleBookingDateToggle}
+  getDayPrice={actions.getDayPrice}
+  onAddToCart={actions.handleAddToCart}
+  onRequestQuote={() => actions.setShowQuoteModal(true)}
+/>
             </div>
           </div>
         </SheetContent>

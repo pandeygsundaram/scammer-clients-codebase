@@ -46,6 +46,7 @@ export function PublicationListingPage({
   const DetailsDrawerComponent = config.DetailsDrawerComponent;
 
   const handleViewDetails = useCallback((newspaper: NewsAgency) => {
+    console.log("Viewing details for:", newspaper);
     setSelectedNewspaper(newspaper);
     setDetailsOpen(true);
   }, []);
@@ -123,9 +124,10 @@ export function PublicationListingPage({
 
         <DetailsDrawerComponent
           open={detailsOpen}
+          mediaType={config.mediaType}
           onClose={() => setDetailsOpen(false)}
           {...{
-            [config.detailsPropName]: selectedNewspaper,
+            details: selectedNewspaper,
           }}
           onAddToCart={(data: any) => console.log("Add to cart:", data)}
           onCompare={(id: any) => console.log("Compare:", id)}

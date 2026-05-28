@@ -26,14 +26,14 @@ export function DetailsDrawerHeader({
   const establishedYear = (newspaperDetails as any)?.established_year || (newspaper as any).established_year;
   const editions = (newspaperDetails as any)?.editions || (newspaper as any).editions;
 
-  const badge = 'flex items-center gap-2 group';
+  const badge = 'flex items-center gap-2 group bg-[#F1F5F9] rounded-[8px] border border-[#E2E8F0] px-2 py-1 ';
   const icon = 'p-1 rounded-full bg-slate-100 group-hover:bg-[#4880FF]/10 transition-colors flex items-center justify-center';
   const iconClass = 'w-3.5 h-3.5 text-slate-500 group-hover:text-[#4880FF]';
-  const label = 'text-[12px] font-semibold text-slate-700';
+  const label = 'text-[12px] font-medium text-[#314158]';
 
   return (
-    <div className="px-4 pt-3 pb-3 border-b border-border bg-white flex-shrink-0">
-      <SheetTitle className="sr-only">{newspaperDetails?.name || newspaper.name}</SheetTitle>
+    <div className="p-4  border-b border-border bg-white flex-shrink-0">
+      <SheetTitle className="sr-only ">{newspaperDetails?.name || newspaper.name}</SheetTitle>
       <SheetDescription className="sr-only">
         View detailed advertising package information, customize ad formats, select page positions, and add to cart
       </SheetDescription>

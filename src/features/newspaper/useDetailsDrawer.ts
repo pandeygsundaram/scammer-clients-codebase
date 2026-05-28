@@ -23,6 +23,7 @@ import {
   CUSTOM_SENTINEL,
   CustomDimension,
   EnrichedAdFormat,
+  MediaType,
   PriceSummary,
   PublicationDeadline,
 } from "./config/types";
@@ -38,14 +39,24 @@ import {
   getFirstUpcomingBookingDateForDay,
 } from "./config/detailsDrawer.helpers";
 
+export type MagazineIssuePricing = {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string | null;
+  status: string;
+  price_multiplier: string;
+  is_active: boolean;
+};
+
 export function useDetailsDrawer({
   open,
   onClose,
-  newspaper,
+  details,
 }: {
   open: boolean;
   onClose: () => void;
-  newspaper: NewsAgency | null;
+  details: NewsAgency | null;
 }) {
   const [selectedFormat, setSelectedFormat] = useState("");
   const [selectedPosition, setSelectedPosition] = useState("");
@@ -63,12 +74,18 @@ export function useDetailsDrawer({
   const [dailyPricing, setDailyPricing] = useState<AdDay[]>([]);
   const [specialDays, setSpecialDays] = useState<AddSpecialDay[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [issuePricing, setIssuePricing] = useState<MagazineIssuePricing[]>([]);
+  const [selectedIssueIds, setSelectedIssueIds] = useState<string[]>([]);
   const [selectedBookingDates, setSelectedBookingDates] = useState<string[]>(
     [],
   );
   const { addToSaved } = useSavedStore();
   const { addToCart } = useCartStore();
   const { addToCompare } = useNewspaperStore();
+  const mediaType: MediaType =
+    (details as any)?.media_type === "magazine" ? "magazine" : "newsagency";
+
+  const isMagazine = mediaType === "magazine";
 
   const allCustomDimensions = useMemo<CustomDimension[]>(
     () =>
@@ -142,8 +159,9 @@ export function useDetailsDrawer({
     setSelectedPosition("");
     setSelectedDays([]);
     setSelectedBookingDates([]);
+    setSelectedIssueIds([]);
     setSelectedCustomDimIdx(-1);
-  }, [newspaper?.id, open]);
+  }, [details?.id, open]);
 
   useEffect(() => {
     if (selectedFormat !== CUSTOM_SENTINEL) setSelectedCustomDimIdx(-1);
@@ -167,22 +185,23 @@ export function useDetailsDrawer({
 
   useEffect(() => {
     const loadNewspaperDetails = async () => {
-      if (!newspaper || !open) return;
+      if (!details || !open) return;
 
       try {
         setIsLoading(true);
 
-        const response = await newsAgencyAPI.getDetails(newspaper.id);
+        const response = await newsAgencyAPI.getDetails(details.id);
         if (!response?.data) {
           toast.error("Failed to load details");
           return;
         }
 
-        const details = response.data;
-        setNewspaperDetails(details);
+        const detail = response.data;
+        console.log("Fetched newspaper details:", detail);
+        setNewspaperDetails(detail);
 
         let parsedFormats: AdFormat[] = [];
-        const rawFormats = parseBackendJSON<any>(details.ad_formats, null);
+        const rawFormats = parseBackendJSON<any>(detail.ad_formats, null);
 
         if (rawFormats) {
           parsedFormats = Array.isArray(rawFormats)
@@ -256,7 +275,7 @@ export function useDetailsDrawer({
         }
 
         const parsedPositions = parseBackendJSON<AdPosition[]>(
-          details.ad_position,
+          detail.ad_position,
           [],
         );
         if (Array.isArray(parsedPositions)) {
@@ -267,7 +286,7 @@ export function useDetailsDrawer({
         }
 
         const parsedSpecialDays = parseBackendJSON<AddSpecialDay[]>(
-          (details as any).ad_special_day_pricing,
+          (detail as any).ad_special_day_pricing,
           [],
         );
         if (Array.isArray(parsedSpecialDays)) {
@@ -277,13 +296,13 @@ export function useDetailsDrawer({
         }
 
         const parsedDays = parseBackendJSON<AdDay[]>(
-          details.ad_day_pricing,
+          detail.ad_day_pricing,
           [],
         );
         if (Array.isArray(parsedDays)) {
           setDailyPricing(parsedDays);
 
-          if (parsedDays.length > 0) {
+          if (!isMagazine && parsedDays.length > 0) {
             const monday = parsedDays.find((day) => day.day === "Monday");
             const defaultDay = monday ? "Monday" : parsedDays[0].day;
 
@@ -317,8 +336,29 @@ export function useDetailsDrawer({
             );
           }
         }
+        const parsedIssues = parseBackendJSON<MagazineIssuePricing[]>(
+          (detail as any).ad_issue_pricing,
+          [],
+        );
+        console.log("Parsed magazine issues:", parsedIssues);
+        if (Array.isArray(parsedIssues)) {
+          const activeIssues = parsedIssues
+            .filter((issue) => issue.is_active)
+            .map((issue) => ({
+              ...issue,
+              id: String(issue.id),
+            }));
+
+          setIssuePricing(activeIssues);
+
+          if (isMagazine && activeIssues.length > 0) {
+            setSelectedIssueIds((previous) =>
+              previous.length > 0 ? previous : [activeIssues[0].id],
+            );
+          }
+        }
         const parsedDeadlines = parseBackendJSON<PublicationDeadline[]>(
-          (details as any).deadline,
+          (detail as any).deadline,
           [],
         );
 
@@ -334,7 +374,7 @@ export function useDetailsDrawer({
     };
 
     loadNewspaperDetails();
-  }, [newspaper?.id, open]);
+  }, [details?.id, open]);
 
   const getEffectiveBasePrice = (): number => {
     if (isCustomSelected) {
@@ -355,6 +395,19 @@ export function useDetailsDrawer({
 
     const positionMultiplier =
       parseFloat(String(selectedPositionData?.price_multiplier)) || 1;
+
+    if (isMagazine) {
+      const total = selectedIssueIds.reduce((sum, issueId) => {
+        const issue = issuePricing.find((item) => item.id === issueId);
+
+        const issueMultiplier =
+          parseFloat(String(issue?.price_multiplier)) || 1;
+
+        return sum + base * positionMultiplier * issueMultiplier;
+      }, 0);
+
+      return Math.round(total);
+    }
 
     const total = selectedBookingDates.reduce((sum, bookingDate) => {
       const date = parseLocalDate(bookingDate);
@@ -396,7 +449,22 @@ export function useDetailsDrawer({
       multiplier: dayMultiplier,
     };
   };
+  const getIssuePrice = (issueId: string) => {
+    const base = getEffectiveBasePrice();
+    if (!base) return { price: 0, multiplier: 1 };
 
+    const positionMultiplier =
+      parseFloat(String(selectedPositionData?.price_multiplier)) || 1;
+
+    const issue = issuePricing.find((item) => item.id === issueId);
+
+    const issueMultiplier = parseFloat(String(issue?.price_multiplier)) || 1;
+
+    return {
+      price: Math.round(base * positionMultiplier * issueMultiplier),
+      multiplier: issueMultiplier,
+    };
+  };
   const baseAmount = calculateTotalPrice();
   const gstAmount = Math.round(baseAmount * 0.18);
 
@@ -406,6 +474,13 @@ export function useDetailsDrawer({
     totalWithGst: baseAmount + gstAmount,
   };
 
+  const handleIssueToggle = (issueId: string) => {
+    setSelectedIssueIds((previous) =>
+      previous.includes(issueId)
+        ? previous.filter((id) => id !== issueId)
+        : [...previous, issueId],
+    );
+  };
   const handleBookingDateToggle = (date: Date) => {
     const bookingDate = formatBookingDate(date);
 
@@ -431,22 +506,26 @@ export function useDetailsDrawer({
       return nextDates.sort();
     });
   };
-
   const handleCompareClick = () => {
-    if (!newspaper) return;
-    addToCompare(newspaper as APINewsAgency);
-    toast.success(`${newspaper.name} added to comparison`);
+    if (!details) return;
+    addToCompare(details as APINewsAgency);
+    toast.success(`${details.name} added to comparison`);
   };
 
   const handleSaveClick = () => {
-    if (!newspaper) return;
-    addToSaved(newsAgencyToSavedMedia(newspaper));
-    toast.success(`${newspaper.name} saved`);
+    if (!details) return;
+    addToSaved(newsAgencyToSavedMedia(details));
+    toast.success(`${details.name} saved`);
   };
 
   const handleAddToCart = async () => {
-    if (!newspaper) return;
-    if (selectedBookingDates.length === 0) {
+    if (!details) return;
+    if (isMagazine && selectedIssueIds.length === 0) {
+      toast.error("Please select at least one publication issue");
+      return;
+    }
+
+    if (!isMagazine && selectedBookingDates.length === 0) {
       toast.error("Please select at least one booking date");
       return;
     }
@@ -460,9 +539,9 @@ export function useDetailsDrawer({
     }
 
     await addToCart({
-      newspaper_id: newspaper.id,
-      newspaper_name: newspaper.name,
-      newspaper_description: newspaper.description,
+      newspaper_id: details.id,
+      newspaper_name: details.name,
+      newspaper_description: details.description,
       format: selectedFormat,
       format_id: selectedCustomDim?._sourceFormatId ?? selectedFormat,
       format_display: getFormatDisplayName(selectedFormatData),
@@ -470,10 +549,20 @@ export function useDetailsDrawer({
       position_id: selectedPosition,
       position_display: selectedPositionData?.name || "Standard",
 
-      selected_days: selectedDayLabels.map(getShortDayName),
-      booking_dates: selectedBookingDates,
+      selected_days: isMagazine
+        ? (selectedIssueIds
+            .map(
+              (issueId) =>
+                issuePricing.find((issue) => issue.id === issueId)?.name,
+            )
+            .filter(Boolean) as string[])
+        : selectedDayLabels.map(getShortDayName),
 
-      insertions: selectedBookingDates.length,
+    booking_dates: isMagazine ? [] : selectedBookingDates,
+ad_issue_price: isMagazine ? selectedIssueIds : [],
+      insertions: isMagazine
+        ? selectedIssueIds.length
+        : selectedBookingDates.length,
       base_price: getEffectiveBasePrice(),
     });
 
@@ -494,7 +583,9 @@ export function useDetailsDrawer({
 
   const isBookDisabled =
     !selectedFormatData ||
-    selectedBookingDates.length === 0 ||
+    (isMagazine
+      ? selectedIssueIds.length === 0
+      : selectedBookingDates.length === 0) ||
     (isCustomSelected && selectedCustomDimIdx < 0);
 
   return {
@@ -525,6 +616,9 @@ export function useDetailsDrawer({
       selectedFormatImages,
       priceSummary,
       isBookDisabled,
+      mediaType,
+      issuePricing,
+      selectedIssueIds,
     },
     actions: {
       setSelectedFormat,
@@ -534,6 +628,8 @@ export function useDetailsDrawer({
       setProjectName,
       setAdRequirements,
       handleBookingDateToggle,
+      handleIssueToggle,
+      getIssuePrice,
       handleCompareClick,
       handleSaveClick,
       handleAddToCart,
