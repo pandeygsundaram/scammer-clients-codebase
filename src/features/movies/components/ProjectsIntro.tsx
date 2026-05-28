@@ -1,10 +1,13 @@
 "use client";
 import { createMovieProject } from "@/lib/movies/createMovie";
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
-import { Plus, PlayCircle } from "lucide-react";
+import { Plus, PlayCircle, Clapperboard, X, ImagePlus } from "lucide-react";
+
+const MAX_POSTER_BYTES = 10 * 1024 * 1024; // 10 MB
+const ACCEPTED_POSTER_TYPES = ["image/png", "image/jpeg"];
 
 export default function ProjectsIntro() {
   const router = useRouter();
@@ -28,50 +31,93 @@ export default function ProjectsIntro() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [projectName, setProjectName] = useState("");
+  const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [posterPreview, setPosterPreview] = useState<string | null>(null);
+  const [posterError, setPosterError] = useState<string | null>(null);
+  const [isDraggingPoster, setIsDraggingPoster] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const posterInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Revoke the object URL when the preview changes / modal closes to avoid leaks.
+  useEffect(() => {
+    return () => {
+      if (posterPreview) URL.revokeObjectURL(posterPreview);
+    };
+  }, [posterPreview]);
+
+  const resetCreateModal = () => {
+    setProjectName("");
+    setPosterFile(null);
+    setPosterPreview(null);
+    setPosterError(null);
+    setIsDraggingPoster(false);
+    if (posterInputRef.current) posterInputRef.current.value = "";
+  };
+
+  const closeCreateModal = () => {
+    if (creating) return;
+    resetCreateModal();
+    setModalOpen(false);
+  };
+
+  const acceptPosterFile = (file: File | null | undefined) => {
+    setPosterError(null);
+    if (!file) return;
+    if (!ACCEPTED_POSTER_TYPES.includes(file.type)) {
+      setPosterError("Please choose a PNG or JPG image.");
+      return;
+    }
+    if (file.size > MAX_POSTER_BYTES) {
+      setPosterError("File must be 10MB or smaller.");
+      return;
+    }
+    setPosterFile(file);
+    setPosterPreview(URL.createObjectURL(file));
+  };
 
   const handleCreateProject = async (e?: React.FormEvent) => {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
-    if (!projectName.trim()) return;
+    if (!projectName.trim() || creating) return;
     try {
-      console.log("Creating project", projectName);
-      await createMovieProject({ title: projectName, image: "default" });
-      setProjectName("");
+      setCreating(true);
+      const fd = new FormData();
+      fd.append("title", projectName.trim());
+      if (posterFile) fd.append("display_image", posterFile);
+      await createMovieProject(fd);
+      resetCreateModal();
       setModalOpen(false);
       router.push("/movies");
     } catch (error) {
       console.error("Failed to create project:", error);
+      setPosterError("Could not create project. Please try again.");
+    } finally {
+      setCreating(false);
     }
   };
 
   const features = [
     {
       id: "m1",
-      title: "Create a project",
-      desc: "All your work remains organised within the project.",
+      title: "Create Projects",
+      desc: "Start and organize productions with structured workspaces.",
       icon: "/m1.svg",
     },
     {
       id: "m2",
-      title: "Script Writing",
-      desc: "Crafting stories with structure.",
+      title: "Script & Breakdown",
+      desc: "Develop screenplays and tag scene elements for pre-production planning.",
       icon: "/m2.svg",
     },
     {
       id: "m3",
-      title: "Breakdown",
-      desc: "Dissect scripts for planning.",
-      icon: "/m3.svg",
-    },
-    {
-      id: "m4",
-      title: "Budget",
-      desc: "Crew budgeting made simple.",
+      title: "Budget & Schedule",
+      desc: "Plan budgets and production timelines efficiently. Find Cast & Crew Talent Database & Auditions.",
       icon: "/m4.svg",
     },
     {
-      id: "m5",
-      title: "Schedule",
-      desc: "Organize Scenes and Timelines.",
+      id: "m4",
+      title: "Manage Operations",
+      desc: "Handle bookings, Call Sheets, invoices, approvals, and production transactions in one workflow.",
       icon: "/m5.svg",
     },
   ];
@@ -113,7 +159,7 @@ export default function ProjectsIntro() {
         mainIcon={<Image src="/m1.svg" alt="m1" width={28} height={28} />}
         badgeText="Movies"
         title="Create a project"
-        description="All your work remains organised within the project. Start by naming your new production."
+        description="Set up and manage film projects with all production tools connected in one workflow."
         primaryButton={{
           label: "New Project",
           onClick: () => setModalOpen(true),
@@ -126,36 +172,145 @@ export default function ProjectsIntro() {
         }}
         illustrationSrc="/mbg.svg"
         features={features}
+        featuresAlign="left"
       />
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/40"
-            onClick={() => setModalOpen(false)}
+            onClick={closeCreateModal}
           />
 
-          <div className="relative bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
-            <h2 className="text-lg font-semibold flex items-center gap-3">
-              <span className="inline-block w-1 h-6 bg-blue-500 rounded" />
-              Name your project
-            </h2>
+          <div className="relative bg-white rounded-2xl p-8 w-full max-w-[540px] shadow-2xl">
+            {/* Close (top-right) */}
+            <button
+              type="button"
+              onClick={closeCreateModal}
+              aria-label="Close"
+              className="absolute top-5 right-5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
 
-            <label className="block text-sm text-gray-700 mt-4">
-              Project name
-            </label>
-            <input
-              value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Give a nice name to your project"
-              className="mt-2 w-full px-4 py-3 rounded-xl border border-orange-300 placeholder:text-gray-300 outline-none"
-            />
+            {/* Title */}
+            <div className="flex items-center gap-2.5 mb-7">
+              <Clapperboard className="w-5 h-5 text-gray-900" />
+              <h2 className="text-[28px] font-semibold text-gray-900 tracking-tight">
+                Name your project
+              </h2>
+            </div>
 
-            <div className="mt-6">
-              <button
-                onClick={(e) => handleCreateProject(e)}
-                className="w-full bg-blue-500 text-white py-3 rounded-full hover:bg-blue-600 cursor-pointer"
+            {/* Project Name */}
+            <div className="mb-6">
+              <label
+                htmlFor="project-name"
+                className="block text-[13px] font-bold text-gray-700 uppercase tracking-[0.08em] mb-2"
               >
-                Create Project
+                Project Name
+              </label>
+              <input
+                id="project-name"
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                placeholder="e.g., Feature Film Name, Production No. 1"
+                className="w-full border-b border-gray-200 pb-2 outline-none text-sm text-gray-900 placeholder:text-gray-300 focus:border-blue-500 transition-colors"
+              />
+            </div>
+
+            {/* Movie Poster */}
+            <div className="mb-7">
+              <span className="block text-[13px] font-bold text-gray-700 uppercase tracking-[0.08em] mb-2">
+                Movie Poster
+              </span>
+              <label
+                htmlFor="poster-input"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingPoster(true);
+                }}
+                onDragLeave={() => setIsDraggingPoster(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingPoster(false);
+                  acceptPosterFile(e.dataTransfer.files?.[0]);
+                }}
+                className={`block border-2 border-dashed rounded-xl py-10 px-4 cursor-pointer transition-colors ${
+                  isDraggingPoster
+                    ? "border-blue-400 bg-blue-50"
+                    : "border-gray-200 bg-gray-50/60 hover:border-blue-300"
+                }`}
+              >
+                {posterPreview ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <img
+                      src={posterPreview}
+                      alt="Poster preview"
+                      className="max-h-32 rounded-md object-contain"
+                    />
+                    <p className="text-xs text-gray-500 truncate max-w-full">
+                      {posterFile?.name}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setPosterFile(null);
+                        setPosterPreview(null);
+                        if (posterInputRef.current)
+                          posterInputRef.current.value = "";
+                      }}
+                      className="text-xs text-blue-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center text-center">
+                    <div className="mb-2 text-gray-400">
+                      <ImagePlus className="w-8 h-8" strokeWidth={1.5} />
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      <span className="font-semibold text-gray-900">
+                        Click to upload
+                      </span>{" "}
+                      or drag and drop
+                    </p>
+                    <p className="text-xs text-gray-400 mt-1">
+                      PNG, JPG up to 10MB
+                    </p>
+                  </div>
+                )}
+              </label>
+              <input
+                id="poster-input"
+                ref={posterInputRef}
+                type="file"
+                accept="image/png,image/jpeg"
+                className="hidden"
+                onChange={(e) => acceptPosterFile(e.target.files?.[0])}
+              />
+              {posterError && (
+                <p className="text-xs text-red-500 mt-2">{posterError}</p>
+              )}
+            </div>
+
+            {/* Footer actions — Cancel : Create = 4 : 6 (matches the reference). */}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={closeCreateModal}
+                disabled={creating}
+                className="basis-2/5 border border-gray-200 text-gray-900 text-sm font-semibold py-3 rounded-xl hover:bg-gray-50 transition cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={(e) => handleCreateProject(e)}
+                disabled={!projectName.trim() || creating}
+                className="basis-3/5 bg-blue-600 text-white text-sm font-semibold py-3 rounded-xl hover:bg-blue-700 transition cursor-pointer disabled:bg-blue-300 disabled:cursor-not-allowed"
+              >
+                {creating ? "Creating..." : "Create Project"}
               </button>
             </div>
           </div>

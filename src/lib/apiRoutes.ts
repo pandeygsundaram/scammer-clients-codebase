@@ -6,16 +6,98 @@ export const DJANGO_BASE = (
   ""
 ).replace(/\/+$/, "");
 
+/**
+ * Sort values accepted by the movies-list endpoint. Drives the `?sort=` param.
+ */
+export type MoviesListSort =
+  | "recent_view"
+  | "oldest"
+  | "recently_edited"
+  | "alphabetical"
+  | "reverse_alphabetical";
+
+/**
+ * Status filter values accepted by the movies-list endpoint. Drives the
+ * `?status=` param. This is the project's completion state — NOT the same
+ * thing as subscription/plan state.
+ */
+export type MoviesListStatus = "in_progress" | "completed";
+
+export interface MoviesListParams {
+  page?: number;
+  search?: string;
+  sort?: MoviesListSort;
+  status?: MoviesListStatus;
+}
+
 export const DJANGO = {
-  moviesList: (productionHouseId?: string) =>
-    `${DJANGO_BASE}/api/movies/list/${productionHouseId ? `?production_house_id=${encodeURIComponent(productionHouseId)}` : ''}`,
+  /**
+   * Movies list. Backend infers production house from the user token; no
+   * production_house_id is sent. Supports server-side `search`, `sort`,
+   * `status` filter, and pagination via `?page=<n>`.
+   */
+  moviesList: (params?: MoviesListParams) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.search) qs.set("search", params.search);
+    if (params?.sort) qs.set("sort", params.sort);
+    if (params?.status) qs.set("status", params.status);
+    const query = qs.toString();
+    return `${DJANGO_BASE}/api/movies/movies-list/${query ? `?${query}` : ""}`;
+  },
 };
 
 export const DJANGO_MOVIES = {
+  list: (params?: MoviesListParams) => DJANGO.moviesList(params),
   create: () => `${DJANGO_BASE}/api/movies/create/`,
   getById: (id: string) => `${DJANGO_BASE}/api/movies/${id}/`,
   edit: (id: string) => `${DJANGO_BASE}/api/movies/${id}/edit/`,
   delete: (id: string) => `${DJANGO_BASE}/api/movies/${id}/delete/`,
+};
+
+/**
+ * Collaboration endpoints (list + delete). The list / delete shapes are
+ * the same on the backend — they take `content`, `object` (the target id),
+ * `scope` (`module` vs `instance`), and (for delete) `collaborator_id`.
+ *
+ * `content` accepts: "screenplay" | "breakdown" | "budget" | "movietimeline"
+ *                  | "audition"  (matches the backend's content-type registry)
+ */
+export type CollaborationContent =
+  | "screenplay"
+  | "breakdown"
+  | "budget"
+  | "movietimeline"
+  | "audition";
+export type CollaborationScope = "module" | "instance";
+
+export interface CollaboratorListParams {
+  content: CollaborationContent;
+  object: string;
+  scope: CollaborationScope;
+}
+export interface CollaboratorDeleteParams extends CollaboratorListParams {
+  collaborator_id: string;
+}
+
+export const DJANGO_COLLABORATIONS = {
+  list: (p: CollaboratorListParams) => {
+    const qs = new URLSearchParams({
+      content: p.content,
+      object: p.object,
+      scope: p.scope,
+    });
+    return `${DJANGO_BASE}/api/collaborations/collaborators/?${qs.toString()}`;
+  },
+  delete: (p: CollaboratorDeleteParams) => {
+    const qs = new URLSearchParams({
+      content: p.content,
+      object: p.object,
+      collaborator_id: p.collaborator_id,
+      scope: p.scope,
+    });
+    return `${DJANGO_BASE}/api/collaborations/collaborators/delete/?${qs.toString()}`;
+  },
 };
 
 export const DJANGO_SCREENPLAY = {
@@ -58,6 +140,7 @@ export const DJANGO_BREAKDOWN = {
   castsByBreakdowns: () => `${DJANGO_BASE}/api/breakdown/cast/by-breakdowns/`,
   assignCasts: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/cast/assign/`,
   tagAllMentions: () => `${DJANGO_BASE}/api/breakdown/tag-all-mentions/`,
+  elementCastList: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/element-cast-list/?screenplay=${screenplayId}`,
 
   // Breakdown operations
   createFromScreenplay: () => `${DJANGO_BASE}/api/breakdown/create-from-screenplay/`,
@@ -240,6 +323,7 @@ export const NEXT = {
 const apiRoutes = {
   DJANGO,
   DJANGO_MOVIES,
+  DJANGO_COLLABORATIONS,
   DJANGO_SCREENPLAY,
   DJANGO_BREAKDOWN,
   NEXT,

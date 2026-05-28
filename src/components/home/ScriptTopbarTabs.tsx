@@ -87,11 +87,6 @@ export function ScriptTopbarTabs({
         {mode === "audition" && (
           <>
             <Tab
-              label="Overview"
-              active={activeAuditionTab === "dashboard"}
-              onClick={() => router.push("/audition")}
-            />
-            <Tab
               label="Create"
               active={activeAuditionTab === "create"}
               onClick={() => setAuditionTab("create")}

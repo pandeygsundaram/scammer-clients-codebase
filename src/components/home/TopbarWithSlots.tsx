@@ -32,6 +32,7 @@ const MIGRATED_PREFIXES = [
   "/subscription-success",
   "/order-summary",
   "/pricing",
+  "/cart",
 ];
 
 // Script sub-routes migrated to the shared chrome.

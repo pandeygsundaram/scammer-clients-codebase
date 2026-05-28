@@ -123,9 +123,9 @@ export default function TalentDatabase({
     return [];
   }
 
-  // Search
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState("All");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterType, setFilterType] = useState("all");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   const [departments, setDepartments] = useState<Department[]>(initialDepartments || []);
   const [isDeptLoading, setIsDeptLoading] = useState(false);
@@ -133,10 +133,6 @@ export default function TalentDatabase({
   const [filterDepartment, setFilterDepartment] = useState<string>("all");
   const [filterSubcategory, setFilterSubcategory] = useState<string>("");
   const [page, setPage] = useState(1);
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterType, setFilterType] = useState("all");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
     if (initialDepartments) return;
@@ -237,6 +233,16 @@ export default function TalentDatabase({
     localStorage.setItem("filmcast_contactedIds", value);
     sessionStorage.setItem("filmcast_contactedIds", value);
   }, [contactedIds]);
+
+  // Scroll to top when switching to Talent Profile or back to list
+  useEffect(() => {
+    const mainContent = document.querySelector("main");
+    if (mainContent) {
+      mainContent.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [selectedTalent]);
 
   // Contact Dialog State
   const [isContactOpen, setIsContactOpen] = useState(false);
@@ -401,18 +407,7 @@ export default function TalentDatabase({
     }
   }, []);
 
-  const filteredTalents = useMemo(() => {
-    return talents.filter((talent) => {
-      const query = searchQuery.toLowerCase();
-
-      return (
-        (!query ||
-          talent.screen_name?.toLowerCase().includes(query) ||
-          talent.city?.toLowerCase().includes(query)) &&
-        (selectedType === "All" || talent.user_type === selectedType)
-      );
-    });
-  }, [talents, searchQuery, selectedType]);
+  const filteredTalents = talents; // Use API results directly since we filter via query params
 
   const handleAddTalent = () => {
     if (!newTalentForm.name || !newTalentForm.location) {
@@ -640,14 +635,15 @@ export default function TalentDatabase({
 
   useEffect(() => {
     const rawData = data as any;
-    if (!rawData?.results) return;
+    const results = rawData?.data?.results || rawData?.results;
+    if (!results) return;
 
     setTalents((prev) => {
-      if (page === 1) return rawData.results;
+      if (page === 1) return results;
 
       const existingIds = new Set(prev.map((t) => t.id));
 
-      const newItems = rawData.results.filter(
+      const newItems = results.filter(
         (item: any) => !existingIds.has(item.id),
       );
 
@@ -663,9 +659,10 @@ export default function TalentDatabase({
 
   const loadMore = useCallback(() => {
     const rawData = data as any;
-    if (isFetching || !rawData?.links?.next) return;
+    const next = rawData?.data?.links?.next || rawData?.links?.next || rawData?.page?.next;
+    if (isFetching || !next) return;
     setPage((prev) => prev + 1);
-  }, [isFetching, (data as any)?.links?.next]);
+  }, [isFetching, data]);
 
   const loadMoreRef = useIntersection(loadMore);
 
@@ -673,167 +670,181 @@ export default function TalentDatabase({
 
   return (
     <div className="space-y-6 w-full min-w-0 overflow-x-hidden">
-      {/* Header */}
-      <TalentHeader onAddTalent={() => setIsAddTalentOpen(true)} />
+      <Sheet open={!!selectedTalent} onOpenChange={(open) => !open && setSelectedTalent(null)}>
+        <SheetContent className="w-full sm:max-w-2xl lg:max-w-[1000px] p-0 h-full overflow-hidden flex flex-col border-none shadow-2xl sm:w-[90vw] md:w-[80vw] xl:w-[1000px]">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Talent Profile</SheetTitle>
+            <SheetDescription>Details of the selected talent</SheetDescription>
+          </SheetHeader>
+          {selectedTalent && (
+            <TalentProfile
+              setSelectedTalent={setSelectedTalent}
+              selectedTalent={selectedTalent}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
 
-      {/* Search and Filters */}
-      <TalentFilters
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        filterType={filterType}
-        setFilterType={setFilterType}
-        showContactedOnly={showContactedOnly}
-        setShowContactedOnly={setShowContactedOnly}
-        contactedIdsCount={contactedIds.length}
-        viewMode={viewMode}
-        setViewMode={(v) => setViewMode(v as "grid" | "list")}
-        filterDepartment={filterDepartment}
-        setFilterDepartment={setFilterDepartment}
-        departments={departments}
-        isDeptLoading={isDeptLoading}
-        totalCounts={filteredTalents.length}
-        filterSubcategory={filterSubcategory}
-        setFilterSubcategory={setFilterSubcategory}
-      />
+      <div className="flex flex-col flex-1">
+          {/* Sticky Header and Filters Container */}
+          <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm pt-4 pb-4 px-6 space-y-4 border-b border-zinc-200">
+            <TalentHeader onAddTalent={() => setIsAddTalentOpen(true)} />
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* Stat 1: Filtered Results - Shows current view */}
-        <Card className="relative overflow-hidden border-l-4 border-l-[#007FFF] hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-[#007FFF]/10 to-transparent rounded-bl-full"></div>
-          <CardHeader className="pb-2 pt-4">
-            <div className="flex items-center justify-between mb-1">
-              <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
-                Current Results
-              </CardDescription>
-              <Filter className="w-3.5 h-3.5 text-[#007FFF]" />
-            </div>
-            <CardTitle className="text-3xl font-bold text-zinc-900">
-              {filteredTalents.length}
-            </CardTitle>
-            <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
-              <span className="font-medium">
-                {Math.round((filteredTalents.length / talents.length) * 100)}%
-              </span>
-              <span>of {talents.length} total</span>
-            </div>
-          </CardHeader>
-        </Card>
+            <TalentFilters
+              searchQuery={searchTerm}
+              setSearchQuery={setSearchTerm}
+              filterType={filterType}
+              setFilterType={setFilterType}
+              showContactedOnly={showContactedOnly}
+              setShowContactedOnly={setShowContactedOnly}
+              contactedIdsCount={contactedIds.length}
+              viewMode={viewMode}
+              setViewMode={(v) => setViewMode(v as "grid" | "list")}
+              filterDepartment={filterDepartment}
+              setFilterDepartment={setFilterDepartment}
+              departments={departments}
+              isDeptLoading={isDeptLoading}
+              totalCounts={filteredTalents.length}
+              filterSubcategory={filterSubcategory}
+              setFilterSubcategory={setFilterSubcategory}
+            />
+          </div>
 
-        {/* Stat 2: Premium Talent - High rated (4+ stars) */}
-        <Card className="relative overflow-hidden border-l-4 border-l-amber-500 hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-amber-500/10 to-transparent rounded-bl-full"></div>
-          <CardHeader className="pb-2 pt-4">
-            <div className="flex items-center justify-between mb-1">
-              <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
-                Premium Talent
-              </CardDescription>
-              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-            </div>
-            <CardTitle className="text-3xl font-bold text-zinc-900">
-              {filteredTalents.filter((t) => t.rating >= 4).length}
-            </CardTitle>
-            <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
-              <span className="font-medium">4+ Star</span>
-              <span>• Highly Rated</span>
-            </div>
-          </CardHeader>
-        </Card>
+          <div className="p-6 pt-2 space-y-6">
+            {/* Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* Stat 1: Filtered Results - Shows current view */}
+            <Card className="relative overflow-hidden border-l-4 border-l-[#007FFF] hover:shadow-lg transition-all">
+              <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-[#007FFF]/10 to-transparent rounded-bl-full"></div>
+              <CardHeader className="pb-2 pt-4">
+                <div className="flex items-center justify-between mb-1">
+                  <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+                    Current Results
+                  </CardDescription>
+                  <Filter className="w-3.5 h-3.5 text-[#007FFF]" />
+                </div>
+                <CardTitle className="text-3xl font-bold text-zinc-900">
+                  {(data as any)?.data?.total_count ||
+                    (data as any)?.total_count ||
+                    talents.length}
+                </CardTitle>
+                <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
+                  <span className="font-medium">
+                    {Math.round((filteredTalents.length / talents.length) * 100)}%
+                  </span>
+                  <span>of {talents.length} total</span>
+                </div>
+              </CardHeader>
+            </Card>
 
-        {/* Stat 3: Active Conversations - Clickable filter */}
-        <Card
-          className={`relative overflow-hidden border-l-4 cursor-pointer transition-all ${
-            showContactedOnly
-              ? "border-l-emerald-600 ring-2 ring-emerald-500 bg-emerald-50/30 shadow-lg"
-              : "border-l-emerald-500 hover:shadow-lg hover:bg-emerald-50/20"
-          }`}
-          onClick={() => setShowContactedOnly(!showContactedOnly)}
-        >
-          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-emerald-500/10 to-transparent rounded-bl-full"></div>
-          <CardHeader className="pb-2 pt-4">
-            <div className="flex items-center justify-between mb-1">
-              <CardDescription
-                className={`text-[10px] font-semibold uppercase tracking-wide ${showContactedOnly ? "text-emerald-700" : "text-zinc-600"}`}
-              >
-                Active Chats
-              </CardDescription>
-              <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
-            </div>
-            <CardTitle className="text-3xl font-bold text-emerald-600">
-              {contactedIds.length}
-            </CardTitle>
-            <div className="text-[10px] mt-0.5 flex items-center gap-1">
-              <span
-                className={
-                  showContactedOnly
-                    ? "text-emerald-700 font-medium"
-                    : "text-zinc-500"
-                }
-              >
-                {showContactedOnly
-                  ? "Filtered • Click to show all"
-                  : "Click to filter view"}
-              </span>
-            </div>
-          </CardHeader>
-        </Card>
+            {/* Stat 2: Premium Talent - High rated (4+ stars) */}
+            <Card className="relative overflow-hidden border-l-4 border-l-amber-500 hover:shadow-lg transition-all">
+              <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-amber-500/10 to-transparent rounded-bl-full"></div>
+              <CardHeader className="pb-2 pt-4">
+                <div className="flex items-center justify-between mb-1">
+                  <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+                    Premium Talent
+                  </CardDescription>
+                  <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                </div>
+                <CardTitle className="text-3xl font-bold text-zinc-900">
+                  {filteredTalents.filter((t) => t.rating >= 4).length}
+                </CardTitle>
+                <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
+                  <span className="font-medium">4+ Star</span>
+                  <span>• Highly Rated</span>
+                </div>
+              </CardHeader>
+            </Card>
 
-        {/* Stat 4: Available Talent - Not yet contacted */}
-        <Card className="relative overflow-hidden border-l-4 border-l-blue-500 hover:shadow-lg transition-all">
-          <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-blue-500/10 to-transparent rounded-bl-full"></div>
-          <CardHeader className="pb-2 pt-4">
-            <div className="flex items-center justify-between mb-1">
-              <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
-                Available
-              </CardDescription>
-              <Users className="w-3.5 h-3.5 text-blue-600" />
-            </div>
-            <CardTitle className="text-3xl font-bold text-zinc-900">
-              {
-                filteredTalents.filter((t) => !contactedIds.includes(t.id))
-                  .length
-              }
-            </CardTitle>
-            <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
-              <span className="font-medium">Not Contacted</span>
-              <span>• Ready to reach</span>
-            </div>
-          </CardHeader>
-        </Card>
+            {/* Stat 3: Active Conversations - Clickable filter */}
+            <Card
+              className={`relative overflow-hidden border-l-4 cursor-pointer transition-all ${
+                showContactedOnly
+                  ? "border-l-emerald-600 ring-2 ring-emerald-500 bg-emerald-50/30 shadow-lg"
+                  : "border-l-emerald-500 hover:shadow-lg hover:bg-emerald-50/20"
+              }`}
+              onClick={() => setShowContactedOnly(!showContactedOnly)}
+            >
+              <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-emerald-500/10 to-transparent rounded-bl-full"></div>
+              <CardHeader className="pb-2 pt-4">
+                <div className="flex items-center justify-between mb-1">
+                  <CardDescription
+                    className={`text-[10px] font-semibold uppercase tracking-wide ${showContactedOnly ? "text-emerald-700" : "text-zinc-600"}`}
+                  >
+                    Active Chats
+                  </CardDescription>
+                  <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+                </div>
+                <CardTitle className="text-3xl font-bold text-emerald-600">
+                  {contactedIds.length}
+                </CardTitle>
+                <div className="text-[10px] mt-0.5 flex items-center gap-1">
+                  <span
+                    className={
+                      showContactedOnly
+                        ? "text-emerald-700 font-medium"
+                        : "text-zinc-500"
+                    }
+                  >
+                    {showContactedOnly
+                      ? "Filtered • Click to show all"
+                      : "Click to filter view"}
+                  </span>
+                </div>
+              </CardHeader>
+            </Card>
+
+            {/* Stat 4: Available Talent - Not yet contacted */}
+            <Card className="relative overflow-hidden border-l-4 border-l-blue-500 hover:shadow-lg transition-all">
+              <div className="absolute top-0 right-0 w-14 h-14 bg-linear-to-br from-blue-500/10 to-transparent rounded-bl-full"></div>
+              <CardHeader className="pb-2 pt-4">
+                <div className="flex items-center justify-between mb-1">
+                  <CardDescription className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+                    Available
+                  </CardDescription>
+                  <Users className="w-3.5 h-3.5 text-blue-600" />
+                </div>
+                <CardTitle className="text-3xl font-bold text-zinc-900">
+                  {
+                    filteredTalents.filter((t) => !contactedIds.includes(t.id))
+                      .length
+                  }
+                </CardTitle>
+                <div className="text-[10px] text-zinc-500 mt-0.5 flex items-center gap-1">
+                  <span className="font-medium">Not Contacted</span>
+                  <span>• Ready to reach</span>
+                </div>
+              </CardHeader>
+            </Card>
+          </div>
+
+          {/* Talent Grid/List */}
+          {viewMode === "grid" ? (
+            <GridCard
+              talents={filteredTalents}
+              setSelectedTalent={setSelectedTalent}
+              isLoading={isLoading}
+            />
+          ) : (
+            <ListCard
+              talents={filteredTalents}
+              setSelectedTalent={setSelectedTalent}
+              isLoading={isLoading}
+            />
+          )}
+
+          {/* Intersection Trigger */}
+          <div ref={loadMoreRef} className="h-10" />
+
+          {isFetching && (
+            <p className="text-center py-4 text-sm text-muted-foreground">
+              Loading more talents...
+            </p>
+          )}
+          </div>
+          </div>
       </div>
-
-      {/* Talent Grid/List */}
-      {viewMode === "grid" ? (
-        <GridCard
-          talents={filteredTalents}
-          setSelectedTalent={setSelectedTalent}
-          isLoading={isLoading}
-        />
-      ) : (
-        <ListCard
-          talents={filteredTalents}
-          setSelectedTalent={setSelectedTalent}
-          isLoading={isLoading}
-        />
-      )}
-
-      {/* Intersection Trigger */}
-      <div ref={loadMoreRef} className="h-10" />
-
-      {isFetching && (
-        <p className="text-center py-4 text-sm text-muted-foreground">
-          Loading more talents...
-        </p>
-      )}
-
-      {/* Talent Detail Sheet */}
-      {selectedTalent && (
-        <TalentProfile
-          setSelectedTalent={setSelectedTalent}
-          selectedTalent={selectedTalent}
-        />
-      )}
-    </div>
   );
 }
 

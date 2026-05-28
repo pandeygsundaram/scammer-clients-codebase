@@ -10,7 +10,6 @@ export async function deleteMovieProject(id: string) {
   const user = session?.user;
 
   if (!user) redirect('/auth/login');
-  if (user.role !== 'ADMIN') throw new Error('Unauthorized');
 
   if (!id) throw new Error('Missing movie ID');
 

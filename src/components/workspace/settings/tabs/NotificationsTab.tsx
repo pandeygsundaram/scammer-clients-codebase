@@ -1,11 +1,11 @@
 'use client';
 // components/workspace/settings/tabs/NotificationsTab.tsx
 // Handles: Delivery channels (Email, WhatsApp, In-App) and granular alert settings
-// User email/mobile loaded from getUserAccount for display in channel cards
+// User email/mobile loaded from useUserAccount hook (TanStack Query)
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Loader2, Mail, Smartphone, Bell } from 'lucide-react';
-import { getUserAccount } from '@/lib/api/services/accountService';
+import React, { useState } from 'react';
+import { Loader2, Mail, Smartphone, Bell, AlertTriangle } from 'lucide-react';
+import { useUserAccount } from '@/lib/api/hooks';
 
 function cn(...c: (string | boolean | undefined | null)[]) { return c.filter(Boolean).join(' '); }
 
@@ -20,29 +20,43 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 }
 
 export default function NotificationsTab() {
-  const [email, setEmail]   = useState('');
-  const [mobile, setMobile] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-
+  // Use TanStack Query hook for user account data
+  const { data: accountData, isLoading, error } = useUserAccount();
+  
   const [channels, setChannels] = useState({ email: true, whatsapp: true, inapp: true });
   const [alerts, setAlerts] = useState<Record<NotificationKey, boolean>>({
     payment: true, renewals: true, gst: true, newDevice: true, roleChanges: true,
     campaignStatus: true, creativeApprovals: true, accessRequests: true, weeklyReports: false,
   });
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await getUserAccount();
-      setEmail(data.user?.email ?? '');
-      setMobile(data.user?.mobile ?? '');
-    } catch { /* non-fatal */ }
-    finally { setIsLoading(false); }
-  }, []);
+  // Get email and mobile from account data
+  const email = accountData?.user?.email ?? '';
+  const mobile = accountData?.user?.mobile ?? '';
 
-  useEffect(() => { void load(); }, [load]);
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" />
+      </div>
+    );
+  }
 
-  if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" /></div>;
+  // Error state
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-20">
+        <AlertTriangle className="h-8 w-8 text-red-400" />
+        <p className="text-sm text-zinc-600">Failed to load account data</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="h-9 px-5 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC]"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white border border-zinc-200 shadow-sm rounded-xl">

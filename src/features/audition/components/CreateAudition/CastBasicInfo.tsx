@@ -230,18 +230,19 @@ export default function CastBasicInfo({
         <Accordion type="single" collapsible className="w-full mt-6 mb-1">
           <AccordionItem
             value="indepth"
-            className="border rounded-lg px-0 shadow-sm border-b-4 border-b-teal-500 overflow-hidden bg-white"
+            className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white transition-all"
           >
-            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-teal-600" />
+            <AccordionTrigger className="hover:no-underline px-5 py-4 bg-zinc-50/50 border-b border-zinc-200">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-teal-600" />
+                </div>
                 <div className="text-left">
-                  <span className="text-base font-semibold text-slate-800">
+                  <span className="text-base font-bold text-slate-900 block">
                     In-depth Role (Character) Info
                   </span>
-                  <p className="text-xs text-muted-foreground font-normal">
-                    Optional details about character arc, relationships, and
-                    type
+                  <p className="text-[11px] text-zinc-500 font-normal">
+                    Optional details about character arc, relationships, and type
                   </p>
                 </div>
               </div>

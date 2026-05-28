@@ -22,6 +22,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
 interface QuickActionsProps {
   IMdetail?: boolean;
@@ -41,7 +42,8 @@ export default function QuickActions({
   trigger,
 }: QuickActionsProps) {
   const queryClient = useQueryClient();
-  const { selectedMovie, setAuditionMode } = useAuditionStore();
+  const { setAuditionMode } = useAuditionStore();
+  const movieId = useSelectedMovieId();
 
   const deleteMutation = useMutation({
     mutationFn: async (auditionId: string) => {
@@ -70,9 +72,9 @@ export default function QuickActions({
   }
 
   async function shareLink() {
-    if (!selectedMovie?.id || !audition) return;
+    if (!movieId || !audition) return;
 
-    const url = `${window.location.origin}/cast-crew/audition-jobs/${selectedMovie.id}?role=${audition}`;
+    const url = `${window.location.origin}/cast-crew/audition-jobs/${movieId}?role=${audition}`;
 
     if (navigator.share) {
       await navigator.share({
