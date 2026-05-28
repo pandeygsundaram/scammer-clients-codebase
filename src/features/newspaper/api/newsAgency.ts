@@ -1,4 +1,5 @@
 import apiClient from "@/lib/api-client";
+import { FilterOption } from "../config/types";
 
 export interface NewsAgency {
   id: string | number;
@@ -112,7 +113,7 @@ export const newsAgencyAPI = {
   /**
    * Get list of all newspapers with pagination and search
    */
-  async getListingDetails(params: any): Promise<any> {
+  async getListingDetails(params: URLSearchParams): Promise<any> {
     try {
       return await apiClient.get('/api/newspaper/newsagency-listing/', { params });
     } catch (error) {
@@ -133,5 +134,34 @@ export const newsAgencyAPI = {
       console.error('❌ Error fetching news agency details:', error);
       throw error;
     }
+  },
+};
+
+// publicationFilter.api.
+type ApiListItem = {
+  id: string;
+  name: string;
+};
+
+async function fetchFilterOptions(url: string): Promise<FilterOption[]> {
+  const res = (await apiClient.get(url)) as any;
+  const data = res
+  console.log(`📡 API Response for ${url}:`, data);
+  const results: ApiListItem[] = data?.data?.results || [];
+
+  return results.map((item) => ({
+    label: item.name,
+    value: item.id, // sending name in API param
+    id: item.id,
+  }));
+}
+
+export const publicationFilterAPI = {
+  getCities() {
+    return fetchFilterOptions("/api/hoarding/city-list/");
+  },
+
+  getLanguages() {
+    return fetchFilterOptions("/api/hoarding/language-list/");
   },
 };
