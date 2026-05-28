@@ -4,12 +4,6 @@ export type ViewMode = "grid" | "list";
 
 export type MediaType = "newsagency" | "magazine";
 
-export interface PublicationPageClientProps {
-  movieId?: string;
-  movieName?: string;
-  userName?: string;
-  userEmail?: string;
-}
 
 export interface FilterOption {
   label: string;
@@ -31,7 +25,6 @@ export interface PublicationListingConfig {
   }>;
 
   DetailsDrawerComponent: React.ComponentType<any>;
-  detailsPropName: "newspaper" | "magazine";
 }
 
 

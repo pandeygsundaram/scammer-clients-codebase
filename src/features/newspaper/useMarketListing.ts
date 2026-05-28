@@ -146,7 +146,7 @@ selectedLocations.forEach((id) => {
         }
 
         const batch = api.data.results.slice(0, ITEMS_PER_PAGE);
-        console.log(`📡 API Response for listing (page ${page}):`, api.data);
+       
 
         setNewspapers((prev) => (isReset ? batch : [...prev, ...batch]));
         setTotalCount(api.data.total_count);

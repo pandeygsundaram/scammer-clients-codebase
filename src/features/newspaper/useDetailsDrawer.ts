@@ -197,7 +197,7 @@ export function useDetailsDrawer({
         }
 
         const detail = response.data;
-        console.log("Fetched newspaper details:", detail);
+      
         setNewspaperDetails(detail);
 
         let parsedFormats: AdFormat[] = [];
@@ -340,7 +340,7 @@ export function useDetailsDrawer({
           (detail as any).ad_issue_pricing,
           [],
         );
-        console.log("Parsed magazine issues:", parsedIssues);
+      
         if (Array.isArray(parsedIssues)) {
           const activeIssues = parsedIssues
             .filter((issue) => issue.is_active)

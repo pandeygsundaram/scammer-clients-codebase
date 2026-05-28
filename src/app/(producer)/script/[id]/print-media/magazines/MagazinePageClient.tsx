@@ -696,7 +696,7 @@ export default function MagazinePageClient(props: PublicationPageClientProps) {
       
         CardComponent: NewsCard,
         DetailsDrawerComponent: DetailsDrawer,
-        detailsPropName: "magazine",
+        
       }}
     />
   );

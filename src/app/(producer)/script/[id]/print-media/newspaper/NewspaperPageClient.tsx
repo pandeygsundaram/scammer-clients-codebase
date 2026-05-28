@@ -19,7 +19,7 @@ export default function NewspaperPageClient(props: PublicationPageClientProps) {
         emptyLabel: "newspapers",
         CardComponent: NewsCard,
         DetailsDrawerComponent: DetailsDrawer,
-        detailsPropName: "newspaper",
+    
       }}
     />
   );
