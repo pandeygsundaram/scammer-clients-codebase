@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
-  ChevronDown,
-  ChevronUp,
   Plus,
+  MoreHorizontal,
   Settings,
   Newspaper,
   BookOpen,
@@ -20,16 +19,17 @@ import {
   Star,
   TrendingUp,
   Ticket,
+  ChevronDown,
 } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import type { BudgetView } from "./budgetTypes";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { BudgetListActionsMenu } from "./BudgetListActionsMenu";
+import { BudgetListNameDialog } from "./BudgetListNameDialog";
+import { BudgetListDeleteDialog } from "./BudgetListDeleteDialog";
 
 const FILTER_ITEMS: { label: string; view: BudgetView }[] = [
-  { label: "Cast & Crew", view: "cast-crew" },
+  { label: "Production Articles", view: "cast-crew" },
   { label: "Rental", view: "rental" },
   { label: "Marketing", view: "marketing" },
 ];
@@ -39,7 +39,7 @@ const FILTER_ITEMS: { label: string; view: BudgetView }[] = [
  *
  * Grouped per the team's spec (Print / Broadcast / OTT / Paid / Public
  * Presence & SEO). Each leaf with a real route links to the existing
- * `/script/[movieId]/<suffix>` page; leaves with `suffix: null` are
+ * `/budget/marketing/<suffix>` page; leaves with `suffix: null` are
  * placeholders (not wired yet) and render as disabled.
  */
 type MediaLeaf = { icon: LucideIcon; label: string; suffix: string | null };
@@ -89,26 +89,41 @@ const MARKETING_MEDIA: MediaGroup[] = [
 ];
 
 export default function BudgetSidebar() {
-  const { lists, activeListId, currentView, setActiveList, setView, addList } =
-    useBudgetStore();
+  const {
+    lists,
+    activeListId,
+    currentView,
+    setActiveList,
+    setView,
+    addList,
+    updateList,
+    deleteList,
+  } = useBudgetStore();
   const movieId = useSelectedMovieId();
   const pathname = usePathname();
-  const [listsOpen, setListsOpen] = useState(true);
-  const [castOpen, setCastOpen] = useState(true);
-  const [rentalOpen, setRentalOpen] = useState(true);
+  const router = useRouter();
   const [marketingOpen, setMarketingOpen] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [newName, setNewName] = useState("");
+  // Tracks which list is being renamed; null means the edit dialog is
+  // closed. Shared between every list row's 3-dots Edit Name action.
+  const [editingListId, setEditingListId] = useState<string | null>(null);
+  // Same pattern for the destructive delete confirmation.
+  const [deletingListId, setDeletingListId] = useState<string | null>(null);
 
-  async function handleCreate() {
-    if (!newName.trim()) return;
-    const id = await addList(newName.trim(), movieId);
+  async function handleCreate(name: string) {
+    const id = await addList(name, movieId);
     setActiveList(id);
     setView("line-items");
-    setNewName("");
-    setCreateOpen(false);
+    return !!id;
   }
+
+  const editingList = editingListId
+    ? lists.find((l) => l.id === editingListId)
+    : undefined;
+  const deletingList = deletingListId
+    ? lists.find((l) => l.id === deletingListId)
+    : undefined;
 
   if (collapsed) {
     return (
@@ -127,17 +142,24 @@ export default function BudgetSidebar() {
 
   return (
     <aside className="w-[200px] flex-shrink-0 bg-white border-r border-gray-100 flex flex-col">
-      {/* All Department button */}
+      {/* Budget Planning button - resets to the dashboard cards view (the
+          "all budgets" overview), not the line-items detail of whichever
+          list happens to be active. */}
       <div className="p-3 border-b border-gray-100 flex items-center justify-between">
         <button
-          onClick={() => setView("line-items")}
+          onClick={() => {
+            setView("home");
+            if (pathname !== "/budget/dashboard") {
+              router.push("/budget/dashboard");
+            }
+          }}
           className="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold py-2 px-3 rounded-lg transition cursor-pointer text-left"
         >
-          All Department (50)
+          Budget Planning
         </button>
         <button
           onClick={() => setCollapsed(true)}
-          className="ml-2 p-1 rounded hover:bg-gray-100 transition cursor-pointer flex-shrink-0"
+          className="ml-2 p-1 rounded hover:bg-gray-100 transition cursor-pointer shrink-0"
         >
           <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -145,51 +167,93 @@ export default function BudgetSidebar() {
         </button>
       </div>
 
-      {/* Budget Lists */}
+      {/* Budget Lists - section header with inline "+ Add" button.
+          The section is always expanded; per the latest design we no
+          longer collapse the list. */}
       <div className="p-3 border-b border-gray-100">
-        <button
-          onClick={() => setListsOpen((v) => !v)}
-          className="flex items-center justify-between w-full mb-2 cursor-pointer"
-        >
+        <div className="flex items-center justify-between mb-2 px-1">
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            Budget Lists
+            Budget Lists ({lists.length})
           </span>
-          {listsOpen ? (
-            <ChevronUp className="w-3 h-3 text-gray-400" />
-          ) : (
-            <ChevronDown className="w-3 h-3 text-gray-400" />
-          )}
-        </button>
+          <button
+            onClick={() => setCreateOpen(true)}
+            className="flex items-center gap-0.5 text-[11px] font-semibold text-blue-500 hover:text-blue-600 transition cursor-pointer"
+          >
+            <Plus className="w-3 h-3" />
+            Add
+          </button>
+        </div>
 
-        {listsOpen && (
-          <div className="flex flex-col gap-1.5">
-            {lists.map((list) => (
-              <button
+        {/* Rows are capped at five visible (≈ 5 × 36px row + 4 × 6px gap
+            = 204px). Anything above that scrolls inside this container,
+            leaving the Filter By section below at its natural size. */}
+        <div className="flex flex-col gap-1.5 max-h-[220px] overflow-y-auto pr-1">
+          {lists.map((list) => {
+            // A list row is highlighted only when the user is actively
+            // viewing that list — on the dashboard route, and the current
+            // view is one of the list-scoped views (line-items / day-wise
+            // / compare). On filter panels (cast-crew, marketing, rental)
+            // the active list stays in the store but no row should show
+            // as selected.
+            const isListView =
+              currentView === "line-items" ||
+              currentView === "day-wise" ||
+              currentView === "compare";
+            const isOnDashboardRoute = pathname === "/budget/dashboard";
+            const rowActive =
+              activeListId === list.id && isOnDashboardRoute && isListView;
+            // Opening a list always switches to the dashboard's line-items
+            // view, even if the user is currently on a marketing media page.
+            // Without the navigation, the store change has no visible effect
+            // outside the dashboard route.
+            const openList = () => {
+              setActiveList(list.id);
+              setView("line-items");
+              if (pathname !== "/budget/dashboard") {
+                router.push("/budget/dashboard");
+              }
+            };
+
+            return (
+              <div
                 key={list.id}
-                onClick={() => {
-                  setActiveList(list.id);
-                  setView("line-items");
+                role="button"
+                tabIndex={0}
+                onClick={openList}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openList();
+                  }
                 }}
-                className={`flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
-                  activeListId === list.id && currentView !== "home"
+                className={`flex items-center justify-between w-full rounded-lg text-sm font-medium transition cursor-pointer ${
+                  rowActive
                     ? "bg-blue-50 text-blue-600"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >
-                <span className="truncate">{list.name}</span>
-                <ChevronDown className="w-3 h-3 flex-shrink-0 ml-1" />
-              </button>
-            ))}
-
-            <button
-              onClick={() => setCreateOpen(true)}
-              className="flex items-center gap-1.5 text-xs text-blue-500 hover:text-blue-600 font-medium mt-1 cursor-pointer px-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Budget List
-            </button>
-          </div>
-        )}
+                <span className="flex-1 min-w-0 truncate pl-3 py-2">
+                  {list.name}
+                </span>
+                <BudgetListActionsMenu
+                  listId={list.id}
+                  onEditName={(id) => setEditingListId(id)}
+                  onDelete={(id) => setDeletingListId(id)}
+                  trigger={
+                    <button
+                      type="button"
+                      aria-label="List actions"
+                      onClick={(e) => e.stopPropagation()}
+                      className="px-2 py-2 text-gray-400 hover:text-gray-700 transition cursor-pointer"
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                    </button>
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Filter by */}
@@ -198,37 +262,61 @@ export default function BudgetSidebar() {
           Filter by
         </p>
         {FILTER_ITEMS.map(({ label, view }) => {
-          const isOpen =
-            view === "cast-crew"
-              ? castOpen
-              : view === "rental"
-              ? rentalOpen
-              : marketingOpen;
-          const toggle =
-            view === "cast-crew"
-              ? setCastOpen
-              : view === "rental"
-              ? setRentalOpen
-              : setMarketingOpen;
+          // Only Marketing tracks an `open` state (it expands to a sub-nav).
+          // Cast & Crew / Rental are simple view-switches with no children,
+          // so their chevron disclosure was removed per the design.
+          const isMarketing = view === "marketing";
+          const isOpen = isMarketing ? marketingOpen : false;
+          // Marketing itself has no page — clicking it only toggles the
+          // sub-nav, never navigates. Its "active" highlight is therefore
+          // tied to actually being on one of its sub-routes; merely
+          // expanding the section does not count as "active", because
+          // no marketing content is on screen yet.
+          const isOnMarketingRoute = pathname.startsWith("/budget/marketing/");
+          const isOnDashboard = pathname === "/budget/dashboard";
+          // For Production Articles / Rental: `currentView` is a store
+          // value that only drives the dashboard's main panel. So we must
+          // only honor it as the highlight when the user is actually on
+          // the dashboard route — otherwise a stale `currentView` left
+          // over from a previous panel selection keeps showing as active
+          // while the user is browsing marketing sub-pages.
+          const isActive = isMarketing
+            ? isOnMarketingRoute
+            : isOnDashboard && currentView === view;
 
           return (
             <div key={view} className="mb-1.5">
               <button
                 onClick={() => {
-                  toggle((v) => !v);
+                  if (isMarketing) {
+                    // Toggle only — clicking Marketing must never load a
+                    // page; only the sub-items navigate.
+                    setMarketingOpen((v) => !v);
+                    return;
+                  }
+                  // Production Articles / Rental drive the dashboard's
+                  // main panel via `currentView`. Setting the view alone
+                  // does nothing visible from a marketing sub-route, so
+                  // we also push back to the dashboard when needed
+                  // (mirrors `openList` for the Budget List rows).
                   setView(view);
+                  if (!isOnDashboard) {
+                    router.push("/budget/dashboard");
+                  }
                 }}
                 className={`flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
-                  currentView === view
+                  isActive
                     ? "bg-blue-50 text-blue-600"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >
                 <span>{label}</span>
-                {isOpen ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
+                {isMarketing && (
+                  <ChevronDown
+                    className={`w-4 h-4 shrink-0 transition-transform ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
                 )}
               </button>
 
@@ -243,7 +331,7 @@ export default function BudgetSidebar() {
                       </p>
                       <div className="flex flex-col gap-0.5">
                         {group.items.map(({ icon: Icon, label: childLabel, suffix }) => {
-                          const href = suffix ? `/script/${movieId}/${suffix}` : "#";
+                          const href = suffix ? `/budget/marketing/${suffix}` : "#";
                           const active = !!suffix && pathname === href;
                           const disabled = !suffix;
                           return (
@@ -283,29 +371,34 @@ export default function BudgetSidebar() {
         </button>
       </div>
 
-      {/* Create list dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-md p-8 rounded-2xl">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1 h-6 bg-blue-500 rounded-full" />
-            <DialogTitle className="text-lg font-semibold text-gray-900">
-              Name your budget list
-            </DialogTitle>
-          </div>
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">List name</label>
-            <Input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-              placeholder="Give a nice name to your list"
-            />
-          </div>
-          <Button onClick={handleCreate} className="w-full bg-blue-500 hover:bg-blue-600 h-11">
-            Create Budget List
-          </Button>
-        </DialogContent>
-      </Dialog>
+      {/* Create + Edit list dialogs — both share the same component
+          (identical UI per the design); mode differs. */}
+      <BudgetListNameDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        mode="create"
+        onSubmit={handleCreate}
+      />
+      <BudgetListNameDialog
+        open={!!editingList}
+        onOpenChange={(open) => !open && setEditingListId(null)}
+        mode="edit"
+        initialName={editingList?.name ?? ""}
+        onSubmit={(name) =>
+          editingList ? updateList(editingList.id, name) : false
+        }
+      />
+
+      {/* Delete confirmation — destructive, so the user has to confirm
+          before the row disappears. */}
+      <BudgetListDeleteDialog
+        open={!!deletingList}
+        onOpenChange={(open) => !open && setDeletingListId(null)}
+        listName={deletingList?.name ?? ""}
+        onConfirm={() =>
+          deletingList ? deleteList(deletingList.id) : false
+        }
+      />
     </aside>
   );
 }

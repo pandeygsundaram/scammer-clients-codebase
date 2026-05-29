@@ -108,11 +108,18 @@ export default function Topbar({
       try {
         const response = await producerPlansAPI.getUserProfile();
         const profile = response?.data;
+        // This badge is "you're in a trial" — show only for TRIAL_ACTIVE,
+        // not for paid ACTIVE users. Legacy `in_trial_period` kept as a
+        // fallback. The badge stays off for NEW/EXPIRED/CANCELLED.
+        const sub = profile?.subscription;
+        const status: string | undefined = profile?.status ?? sub?.status;
         const inTrial =
+          status === "TRIAL_ACTIVE" ||
+          status === "TRIAL ACTIVE" ||
           profile?.in_trial_period ||
           profile?.in_trail_period ||
-          profile?.subscription?.in_trial_period ||
-          profile?.subscription?.in_trail_period ||
+          sub?.in_trial_period ||
+          sub?.in_trail_period ||
           false;
 
         const daysLeft =

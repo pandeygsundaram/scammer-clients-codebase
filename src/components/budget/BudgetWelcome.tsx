@@ -25,6 +25,11 @@ export default function BudgetWelcome() {
 
   useEffect(() => {
     if (checked && lists.length > 0) {
+      // Reset to the cards overview so the dashboard doesn't open onto the
+      // line-items detail of whichever list was active last session.
+      // List clicks in BudgetSidebar set view to "line-items" right before
+      // their own navigation, so this doesn't interfere with that flow.
+      setView("home");
       router.replace("/budget/dashboard");
     }
   }, [checked, lists.length]);

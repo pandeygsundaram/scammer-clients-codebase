@@ -31,12 +31,24 @@ export interface BudgetList {
   name: string;
   status: "planning" | "in-progress" | "completed";
   createdAt: string;
+  /** Last modification timestamp from the backend (if provided). */
+  updatedAt?: string;
   agency?: string;
   designation?: string;
   collaboratorCount?: number;
   imageUrl?: string;
   totalBudget?: string;
   memberPhotos?: string[];
+  /** Whether the list is locked from editing. */
+  locked?: boolean;
+  /** Total line-items count (aggregated by the backend, if provided). */
+  itemsCount?: number;
+  /** Total shooting-days count (aggregated by the backend, if provided). */
+  shootingDaysCount?: number;
+  /** Per-department sub-totals (backend-aggregated, if provided). */
+  castCrewAmount?: string | number;
+  rentalAmount?: string | number;
+  marketingAmount?: string | number;
 }
 
 export interface LineItem {
