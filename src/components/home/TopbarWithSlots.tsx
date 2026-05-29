@@ -35,33 +35,23 @@ const MIGRATED_PREFIXES = [
   "/cart",
 ];
 
-// Script sub-routes migrated to the shared chrome.
-const MIGRATED_SCRIPT_SUBROUTES = [
-  "write",
-  "paid-ads",
-  "social-media",
-  "posters",
-  "transit-media",
-  "hoarding",
-  "web-portals",
-  "public-presence",
-  "print-media/newspaper",
-  "print-media/magazines",
-  "broadcast-media/radio-ad",
-  "broadcast-media/tv-ad",
-];
+// Script sub-routes migrated to the shared chrome. The media sub-routes
+// (paid-ads, social-media, print-media/*, broadcast-media/*, etc.) used
+// to live here too — they've since moved under /budget/marketing/* (see
+// MIGRATED_PREFIXES) so only the script editor remains.
+const MIGRATED_SCRIPT_SUBROUTES = ["write"];
 
 function isMigratedPath(pathname: string): boolean {
   // Dashboard
   if (pathname === "/") return true;
 
-  // /script is special: /script/[id] is migrated (Phase 3). Its media sub-routes
-  // migrate one at a time (Phase 7); list the migrated ones here. Unmigrated
-  // sub-routes still render their own inline TopBar.
+  // /script is special: /script/[id] is migrated (the project root) and
+  // /script/[id]/write is migrated (the editor). Other sub-routes either
+  // don't exist anymore or render their own inline TopBar.
   if (pathname.startsWith("/script")) {
     const segments = pathname.split("/").filter(Boolean); // ["script","<id>","<sub>",...]
     if (segments.length <= 2) return true; // /script/[id]
-    const sub = segments.slice(2).join("/"); // e.g. "paid-ads" or "print-media/newspaper"
+    const sub = segments.slice(2).join("/");
     return MIGRATED_SCRIPT_SUBROUTES.includes(sub);
   }
 

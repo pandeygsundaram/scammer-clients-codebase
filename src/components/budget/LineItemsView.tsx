@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, Download, ArrowUpDown, ArrowUp, Plus, Filter, LayoutGrid, Users, Camera, Megaphone, Film, ChevronDown, Briefcase, MoreHorizontal } from "lucide-react";
+import { Search, Download, ArrowUpDown, ArrowUp, Plus, Filter, LayoutGrid, Users, Camera, Megaphone, Film, ChevronDown, Briefcase, MoreHorizontal, Layers } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import BudgetViewSwitcher from "./BudgetViewSwitcher";
 import BudgetReportOverlay from "./BudgetReportOverlay";
@@ -21,7 +21,6 @@ export default function LineItemsView() {
   const [search, setSearch] = useState("");
   const [showReport, setShowReport] = useState(false);
   const [filterCode, setFilterCode] = useState("all");
-  const [filterSub, setFilterSub] = useState("all");
   const [filterRole, setFilterRole] = useState("all");
   const [showAddMenu, setShowAddMenu] = useState(false);
 
@@ -36,7 +35,6 @@ export default function LineItemsView() {
   const filteredItems = lineItems.filter((item) => {
     const matchCat = activeCategory === "all" || item.department === activeCategory;
     const matchCode = filterCode === "all" || item.categoryCode === filterCode;
-    const matchSub = filterSub === "all" || item.subCategory === filterSub;
     const matchRole = filterRole === "all" || item.role === filterRole;
     const matchSearch =
       !q ||
@@ -46,14 +44,23 @@ export default function LineItemsView() {
       (item.subCategory ?? "").toLowerCase().includes(q) ||
       (item.categoryCode ?? "").toLowerCase().includes(q) ||
       (item.tags ?? []).some((t) => t.toLowerCase().includes(q));
-    return matchCat && matchCode && matchSub && matchRole && matchSearch;
+    return matchCat && matchCode && matchRole && matchSearch;
   });
 
-  // Derive pill options from current department-filtered items
+  // Derive pill options from current department-filtered items. Roles
+  // additionally narrow down to whichever category code is selected, so
+  // the bottom row only surfaces relevant choices.
   const deptItems = lineItems.filter((i) => activeCategory === "all" || i.department === activeCategory);
-  const uniqueCodes = ["all", ...Array.from(new Set(deptItems.map((i) => i.categoryCode).filter(Boolean)))];
-  const uniqueSubs = ["all", ...Array.from(new Set(deptItems.filter((i) => filterCode === "all" || i.categoryCode === filterCode).map((i) => i.subCategory).filter(Boolean)))];
-  const uniqueRoles = ["all", ...Array.from(new Set(deptItems.map((i) => i.role).filter(Boolean)))];
+  const uniqueCodes = Array.from(new Set(deptItems.map((i) => i.categoryCode).filter(Boolean))) as string[];
+  const codeFilteredItems = deptItems.filter((i) => filterCode === "all" || i.categoryCode === filterCode);
+  const uniqueRoles = Array.from(new Set(codeFilteredItems.map((i) => i.role).filter(Boolean))) as string[];
+  // Department context label shown between the "All" pill and the code
+  // pills (per design: "CAST & CREW" etc.). Empty when "All" is selected
+  // at the category-card level since the label would be ambiguous.
+  const activeCategoryLabel =
+    activeCategory === "all"
+      ? null
+      : CATEGORIES.find((c) => c.key === activeCategory)?.label?.toUpperCase() ?? null;
 
   const totals = {
     all: lineItems.reduce((s, i) => s + i.subtotal, 0),
@@ -134,7 +141,7 @@ export default function LineItemsView() {
           return (
             <button
               key={key}
-              onClick={() => { setActiveCategory(key); setFilterCode("all"); setFilterSub("all"); setFilterRole("all"); }}
+              onClick={() => { setActiveCategory(key); setFilterCode("all"); setFilterRole("all"); }}
               className={`flex flex-col gap-2 p-3.5 rounded-2xl border text-left transition cursor-pointer w-52 shrink-0 bg-white ${
                 active
                   ? "border-blue-400 shadow-md"
@@ -158,81 +165,97 @@ export default function LineItemsView() {
         })}
       </div>
 
-      {/* Filter bar 1 — category code + sub-category */}
-      {uniqueCodes.length > 1 && (
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mx-4 mt-4 px-4 py-3 flex flex-col gap-4">
-          <div className="flex items-center gap-3 flex-wrap">
-            <button className="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center shadow-sm cursor-pointer">
-              <Filter className="w-5 h-5 text-slate-500" />
-            </button>
-            <div className="flex items-center gap-3">
-              <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Filter:</span>
-              <div className="h-4 w-px bg-slate-200" />
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
+      {/* Filter card — single card with two stacked rows: category codes
+          on top (with department context label), roles on the bottom.
+          Pills are rounded-full, blue-filled when active, white otherwise. */}
+      {(uniqueCodes.length > 0 || uniqueRoles.length > 0) && (
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mx-4 mt-4 px-5 py-4 flex flex-col gap-3">
+          {/* FILTER row — only render when there's at least one code to pick. */}
+          {uniqueCodes.length > 0 && (
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Blue-tinted filter icon. Purely decorative — clicking does
+                  not open a filter drawer; the pills are the filter UI. */}
+              <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+                <Filter className="w-4 h-4 text-blue-500" />
+              </div>
+              <span className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                Filter:
+              </span>
+
+              {/* The "All" pill resets the code filter to "all". Always
+                  rendered first regardless of what codes are available. */}
+              <button
+                onClick={() => setFilterCode("all")}
+                className={`inline-flex items-center gap-2 h-9 px-4 rounded-full text-sm whitespace-nowrap transition cursor-pointer ${
+                  filterCode === "all"
+                    ? "bg-blue-600 text-white font-semibold shadow-sm"
+                    : "bg-white border border-slate-200 text-slate-600 font-medium hover:bg-slate-50"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                All
+              </button>
+
+              {/* Department context label sits between the All pill and
+                  the code pills, mirroring the design's "CAST & CREW"
+                  divider. Hidden when no specific department is active. */}
+              {activeCategoryLabel && (
+                <>
+                  <div className="h-5 w-px bg-slate-200 mx-1" />
+                  <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                    {activeCategoryLabel}
+                  </span>
+                </>
+              )}
+
               {uniqueCodes.map((code) => (
                 <button
                   key={code}
-                  onClick={() => { setFilterCode(code); setFilterSub("all"); }}
-                  className={`h-10 px-5 rounded-xl text-sm font-medium transition cursor-pointer ${
+                  onClick={() => setFilterCode(code)}
+                  className={`inline-flex items-center h-9 px-4 rounded-full text-sm whitespace-nowrap transition cursor-pointer ${
                     filterCode === code
                       ? "bg-blue-600 text-white font-semibold shadow-sm"
-                      : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                      : "bg-white border border-slate-200 text-slate-600 font-medium hover:bg-slate-50"
                   }`}
                 >
-                  {code === "all" ? "All" : code}
+                  {code}
                 </button>
               ))}
             </div>
-          </div>
-
-          {uniqueSubs.length > 1 && (
-            <>
-              <div className="h-px bg-slate-200" />
-              <div className="flex items-start gap-3">
-                <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold pt-2.5">Sub:</span>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {uniqueSubs.map((sub) => (
-                    <button
-                      key={sub}
-                      onClick={() => setFilterSub(sub)}
-                      className={`h-9 px-5 rounded-xl text-sm font-medium transition cursor-pointer ${
-                        filterSub === sub
-                          ? "bg-blue-500 text-white shadow-sm"
-                          : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                      }`}
-                    >
-                      {sub === "all" ? "All" : sub}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
           )}
-        </div>
-      )}
 
-      {/* Filter bar 2 — role filter */}
-      {uniqueRoles.length > 1 && (
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mx-4 mt-4 px-4 py-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center shadow-sm cursor-pointer">
-              <Filter className="w-4 h-4 text-slate-500" />
-            </button>
-            {uniqueRoles.map((role) => (
+          {/* ROLES row — left-indented to align "ROLES:" with "FILTER:"
+              above (icon column width 40px + gap 12px = 52px). */}
+          {uniqueRoles.length > 0 && (
+            <div className="flex items-center gap-3 flex-wrap pl-[52px]">
+              <span className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                Roles:
+              </span>
               <button
-                key={role}
-                onClick={() => setFilterRole(role)}
-                className={`h-10 px-5 rounded-xl text-sm transition cursor-pointer ${
-                  filterRole === role
-                    ? "bg-white border border-slate-300 shadow-sm text-slate-900 font-semibold"
-                    : "border border-slate-200 bg-slate-50 text-slate-600 font-medium hover:bg-slate-100"
+                onClick={() => setFilterRole("all")}
+                className={`inline-flex items-center h-9 px-4 rounded-full text-sm whitespace-nowrap transition cursor-pointer ${
+                  filterRole === "all"
+                    ? "bg-blue-600 text-white font-semibold shadow-sm"
+                    : "bg-white border border-slate-200 text-slate-600 font-medium hover:bg-slate-50"
                 }`}
               >
-                {role === "all" ? "All" : role}
+                All
               </button>
-            ))}
-          </div>
+              {uniqueRoles.map((role) => (
+                <button
+                  key={role}
+                  onClick={() => setFilterRole(role)}
+                  className={`inline-flex items-center h-9 px-4 rounded-full text-sm whitespace-nowrap transition cursor-pointer ${
+                    filterRole === role
+                      ? "bg-blue-600 text-white font-semibold shadow-sm"
+                      : "bg-white border border-slate-200 text-slate-600 font-medium hover:bg-slate-50"
+                  }`}
+                >
+                  {role}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

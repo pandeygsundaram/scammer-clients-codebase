@@ -73,20 +73,23 @@ export function TopbarRightControls({ fallbackName }: Props) {
         </button>
       )}
 
-      {/* Cart Button */}
-      <button
-        onClick={() => router.push("/cart")}
-        className="relative flex items-center gap-2 px-4 py-1.5 mx-1 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 cursor-pointer group"
-        aria-label="Cart"
-      >
-        <ShoppingCart className="w-4 h-4 transition-transform group-hover:scale-110" />
-        <span className="hidden sm:inline">Cart</span>
-        {cartCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-white shadow-sm animate-in zoom-in duration-300">
-            {cartCount}
-          </span>
-        )}
-      </button>
+      {/* Cart — project only. Hidden on welcome / movie-list screens
+          where there is no project context to add items into. */}
+      {inProject && (
+        <button
+          onClick={() => router.push("/cart")}
+          className="relative flex items-center gap-2 px-4 py-1.5 mx-1 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 cursor-pointer group"
+          aria-label="Cart"
+        >
+          <ShoppingCart className="w-4 h-4 transition-transform group-hover:scale-110" />
+          <span className="hidden sm:inline">Cart</span>
+          {cartCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-white shadow-sm animate-in zoom-in duration-300">
+              {cartCount}
+            </span>
+          )}
+        </button>
+      )}
 
       {/* Notifications */}
       <button

@@ -177,11 +177,25 @@ export default function ViewMovies({
     try {
       const response = await producerPlansAPI.getUserProfile();
       const profile = response?.data;
+      // Backend's new subscription schema is `{ status, is_active, ... }`
+      // (`status` ∈ NEW|TRIAL_ACTIVE|TRIAL_EXPIRED|ACTIVE|CANCELLED|EXPIRED).
+      // Any state with `is_active: true` (TRIAL_ACTIVE or ACTIVE) means the
+      // user can open projects. Legacy `in_trial_period` fields are kept as
+      // a fallback in case some endpoint still returns the old shape.
+      const sub = profile?.subscription;
+      const isActive = profile?.is_active === true || sub?.is_active === true;
+      const status: string | undefined = profile?.status ?? sub?.status;
+      const statusActive =
+        status === "TRIAL_ACTIVE" ||
+        status === "TRIAL ACTIVE" ||
+        status === "ACTIVE";
       const active = !!(
+        isActive ||
+        statusActive ||
         profile?.in_trial_period ||
         profile?.in_trail_period ||
-        profile?.subscription?.in_trial_period ||
-        profile?.subscription?.in_trail_period
+        sub?.in_trial_period ||
+        sub?.in_trail_period
       );
       setInTrial(active);
       setTrialChecked(true);

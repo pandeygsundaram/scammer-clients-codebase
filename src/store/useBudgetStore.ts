@@ -17,6 +17,19 @@ import type {
 import apiClient from "@/lib/api-client";
 import { DJANGO_BUDGET_V2, DJANGO_STRIPBOARD, DJANGO_BREAKDOWN } from "@/lib/apiRoutes";
 
+/**
+ * Coerce whatever the backend returns for status (e.g. "in_progress",
+ * "IN-PROGRESS", "completed") into the discriminated-union value the UI
+ * uses. Unknown / missing → "planning" so the card has something to render.
+ */
+function normaliseStatus(raw: unknown): BudgetList["status"] {
+  if (typeof raw !== "string") return "planning";
+  const v = raw.toLowerCase().replace(/_/g, "-");
+  if (v === "in-progress" || v === "completed" || v === "planning") return v;
+  if (v === "finished" || v === "done") return "completed";
+  return "planning";
+}
+
 interface BudgetStore {
   lists: BudgetList[];
   activeListId: string | null;
@@ -35,6 +48,8 @@ interface BudgetStore {
 
   fetchLists: (movieId: string) => Promise<void>;
   addList: (name: string, movieId?: string) => Promise<string>;
+  updateList: (id: string, title: string) => Promise<boolean>;
+  deleteList: (id: string) => Promise<boolean>;
   setActiveList: (id: string) => void;
   setView: (view: BudgetView, compareSource?: "line-items" | "day-wise") => void;
 
@@ -100,14 +115,47 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
       const lists: BudgetList[] = data.map((b: any) => ({
         id: String(b.id),
         name: b.title ?? b.name ?? "Untitled",
-        status: "planning",
+        // Backend split: `stage` carries the planning/finished workflow
+        // (UI's `status`), while `status` carries the lock state — see
+        // `locked` below. Fall back to legacy `status` for older payloads.
+        status: normaliseStatus(b.stage ?? b.status),
         createdAt: b.created_at ?? new Date().toLocaleString(),
+        updatedAt: b.updated_at ?? b.last_modified,
         agency: b.agency ?? "",
         designation: b.designation ?? "",
         collaboratorCount: b.collaborator_count ?? 0,
         imageUrl: b.image ?? b.thumbnail ?? "",
         totalBudget: b.total_budget ?? b.budget_amount ?? "",
         memberPhotos: Array.isArray(b.members) ? b.members.map((m: any) => m.image ?? m.avatar ?? "").filter(Boolean) : [],
+        // Lock state comes from the backend's `status` field ("Lock" /
+        // "Unlock"). Boolean `locked` is honored first if present, so a
+        // future contract change can ship without breaking the UI.
+        locked:
+          typeof b.locked === "boolean"
+            ? b.locked
+            : typeof b.status === "string"
+              ? b.status.toLowerCase() === "lock"
+              : undefined,
+        itemsCount:
+          typeof b.total_items === "number"
+            ? b.total_items
+            : typeof b.items_count === "number"
+              ? b.items_count
+              : typeof b.line_items_count === "number"
+                ? b.line_items_count
+                : undefined,
+        shootingDaysCount:
+          typeof b.total_days === "number"
+            ? b.total_days
+            : typeof b.shooting_days_count === "number"
+              ? b.shooting_days_count
+              : typeof b.days_count === "number"
+                ? b.days_count
+                : undefined,
+        castCrewAmount: b.crew_budget ?? b.cast_crew_amount ?? b.cast_crew_total,
+        rentalAmount: b.rental_budget ?? b.rental_amount ?? b.rental_total,
+        marketingAmount:
+          b.marketing_budget ?? b.marketing_amount ?? b.marketing_total,
       }));
       set((s) => ({
         lists,
@@ -153,6 +201,47 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
         activeListId: s.activeListId ?? id,
       }));
       return id;
+    }
+  },
+
+  async updateList(id, title) {
+    const trimmed = title.trim();
+    if (!trimmed) return false;
+    // Optimistic rename so the sidebar/cards reflect the change instantly.
+    const prev = get().lists;
+    set((s) => ({
+      lists: s.lists.map((l) => (l.id === id ? { ...l, name: trimmed } : l)),
+    }));
+    try {
+      await apiClient.patch(DJANGO_BUDGET_V2.budgetUpdate(id), { title: trimmed });
+      return true;
+    } catch {
+      // Roll back if the server rejected the rename.
+      set({ lists: prev });
+      return false;
+    }
+  },
+
+  async deleteList(id) {
+    // Snapshot so we can restore on failure. If the deleted list was the
+    // active one, pick the next available list as the new active (or null
+    // when the user has no lists left).
+    const prev = get().lists;
+    const prevActive = get().activeListId;
+    const nextActive =
+      prevActive === id
+        ? prev.find((l) => l.id !== id)?.id ?? null
+        : prevActive;
+    set({
+      lists: prev.filter((l) => l.id !== id),
+      activeListId: nextActive,
+    });
+    try {
+      await apiClient.delete(DJANGO_BUDGET_V2.budgetDelete(id));
+      return true;
+    } catch {
+      set({ lists: prev, activeListId: prevActive });
+      return false;
     }
   },
 
