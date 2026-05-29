@@ -1,183 +1,373 @@
 "use client";
 
+import { useState } from "react";
 import { useBudgetStore } from "@/store/useBudgetStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import type { BudgetList } from "./budgetTypes";
-import { Pencil, Trash2, Share2, Download, CheckSquare } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  MoreVertical,
+  Lock,
+  LockOpen,
+  List,
+  CalendarDays,
+  Plus,
+} from "lucide-react";
+import { BudgetListActionsMenu } from "./BudgetListActionsMenu";
+import { BudgetListNameDialog } from "./BudgetListNameDialog";
+import { BudgetListDeleteDialog } from "./BudgetListDeleteDialog";
 
-const STATUS_BADGE: Record<BudgetList["status"], { label: string; color: string }> = {
-  planning: { label: "Planning", color: "bg-[#E41D1D]" },
-  "in-progress": { label: "In progress", color: "bg-blue-600" },
-  completed: { label: "Completed", color: "bg-green-500" },
+/**
+ * Status → corner-ribbon styling. Labels and colours track the reference
+ * cards: PLANNING uses amber with dark text; FINISHED (completed) uses
+ * green with dark text. Each entry also drives the lock-state icon below.
+ */
+const STATUS_BADGE: Record<
+  BudgetList["status"],
+  {
+    label: string;
+    color: string;
+    foldColor: string;
+    textColor: string;
+    locked: boolean;
+  }
+> = {
+  planning: {
+    label: "Planning",
+    color: "bg-[#FACC15]",
+    foldColor: "bg-[#CA8A04]", // amber-700, darker shade for the ribbon fold
+    textColor: "text-gray-900",
+    locked: true,
+  },
+  "in-progress": {
+    label: "In Progress",
+    color: "bg-blue-600",
+    foldColor: "bg-blue-900",
+    textColor: "text-white",
+    locked: false,
+  },
+  completed: {
+    label: "Finished",
+    color: "bg-[#34D399]",
+    foldColor: "bg-emerald-700",
+    textColor: "text-gray-900",
+    locked: false,
+  },
 };
 
-const AVATAR_COLORS = [
-  "bg-purple-400",
-  "bg-blue-400",
-  "bg-green-400",
-  "bg-orange-400",
-  "bg-pink-400",
-];
+function formatRelative(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return iso;
+  const seconds = Math.floor((Date.now() - then) / 1000);
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  return new Date(iso).toLocaleDateString([], {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
 
-function formatDate(dateStr: string) {
-  try {
-    const d = new Date(dateStr);
-    const now = new Date();
-    const isToday =
-      d.getDate() === now.getDate() &&
-      d.getMonth() === now.getMonth() &&
-      d.getFullYear() === now.getFullYear();
-    const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    return isToday ? `Today ${time}` : d.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" });
-  } catch {
-    return dateStr;
-  }
+/**
+ * Format a numeric/string budget total as an Indian-locale grouped
+ * number with no trailing decimals (so "10000.00" → "10,000"). Returns
+ * "-" when the value is missing, NaN, or zero - the design uses the
+ * dash as the empty-slot indicator for category subtotals that haven't
+ * been allocated yet.
+ */
+function formatAmount(value?: string | number): string {
+  if (value === undefined || value === null || value === "") return "-";
+  const num = typeof value === "number" ? value : Number(value);
+  if (Number.isNaN(num) || num === 0) return "-";
+  return num.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 }
 
 interface BudgetCardProps {
   list: BudgetList;
   onClick: () => void;
+  onEditName: (listId: string) => void;
+  onDelete: (listId: string) => void;
 }
 
-function BudgetCard({ list, onClick }: BudgetCardProps) {
+function BudgetCard({ list, onClick, onEditName, onDelete }: BudgetCardProps) {
   const badge = STATUS_BADGE[list.status];
-  const photos = list.memberPhotos ?? [];
-  const totalMembers = list.collaboratorCount ?? 0;
-  const displayPhotos = photos.slice(0, 3);
-  const overflow = totalMembers > 3 ? totalMembers - 3 : photos.length > 3 ? photos.length - 3 : 0;
+
+  // All five aggregate fields come straight off `list` now - the store
+  // captures them from the backend response when present. Lists that
+  // haven't been edited yet (no items / no shooting days) gracefully
+  // fall back to "-" / 0 in the UI.
+  const castCrewAmount = list.castCrewAmount;
+  const rentalAmount = list.rentalAmount;
+  const marketingAmount = list.marketingAmount;
+  const itemsCount = list.itemsCount ?? 0;
+  const shootingDaysCount = list.shootingDaysCount ?? 0;
+  // Explicit `locked` from data wins over the status-derived default.
+  const isLocked = list.locked ?? badge.locked;
+
+  // Bottom row toggles between "Last edited <relative>" (when the list
+  // has an updatedAt or has any activity) and "Created <DD Mon YYYY>"
+  // (for fresh / empty lists), mirroring the reference cards.
+  const hasActivity =
+    !!list.updatedAt || itemsCount > 0 || shootingDaysCount > 0;
+  const createdDate = new Date(list.createdAt);
+  const createdLabel = Number.isNaN(createdDate.getTime())
+    ? list.createdAt
+    : createdDate.toLocaleDateString([], {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+  const bottomLabel = hasActivity
+    ? `Last edited ${formatRelative(list.updatedAt ?? list.createdAt)}`
+    : `Created ${createdLabel}`;
 
   return (
-    <div
-      onClick={onClick}
-      className="relative cursor-pointer"
-    >
-      {/* Corner status ribbon — z-0, sits behind the card body */}
-      <div className="absolute top-0 left-0 right-0 flex z-0 ">
-        <div className="flex-1" />
-        <span
-          className={`text-white text-[11px] font-semibold px-5 py-2  ${badge.color} `}
-          style={{ clipPath: "polygon(20px 0, 100% 0, 100% 100%, 0 100%)" }}
-        >
-            <span className="-translate-y-1.5 inline-block">
-              {badge.label}
-            </span>
-        </span>
-      </div>
-
-      {/* Card body — z-10 so it sits in front, rounded corners fully visible */}
-      <div className="relative z-10 bg-white rounded-2xl shadow-md p-4 pt-6 mt-5">
-        {/* Avatar + name + amount */}
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-14 h-14 rounded-full border-[3px] border-blue-500 overflow-hidden shrink-0">
-            {list.imageUrl ? (
-              <img src={list.imageUrl} alt={list.name} className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                <span className="text-xl font-bold text-gray-500">{list.name.charAt(0)}</span>
-              </div>
-            )}
-          </div>
-          <span className="font-bold text-base text-gray-900 flex-1 leading-tight">{list.name}</span>
-          <span className="bg-blue-600 text-white text-sm font-bold px-4 py-2 rounded-full whitespace-nowrap shrink-0">
-            {list.totalBudget ?? "15 Crore"}
+    <div onClick={onClick} className="relative cursor-pointer max-w-[320px]">
+      {/* Card body. `overflow-hidden` + `rounded-2xl` together clip the
+          ribbon's top-right corner to match the card's curve — that's
+          where the ribbon gets its rounded top-right "for free". */}
+      <div className="relative bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+        {/* Corner status ribbon. Shape:
+              - Top edge: straight (rounded top-right corner comes from
+                the parent's overflow-hidden + rounded-2xl).
+              - Right edge: full height.
+              - Bottom edge: slanted from upper-LEFT to lower-RIGHT.
+              - Left edge: short.
+            clipPath polygon (clockwise from top-left): top-left at (0,0),
+            top-right at (100%,0), bottom-right at (100%,100%), and
+            bottom-left lifted to ~65% so the bottom edge slopes down-right. */}
+        <div className="absolute top-0 right-0 z-20">
+          <span
+            className={`block ${badge.textColor} text-[11px] font-bold tracking-wider px-6 pt-1.5 pb-2 ${badge.color}`}
+            style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 65%)" }}
+          >
+            <span className="uppercase">{badge.label}</span>
           </span>
         </div>
 
-        {/* Meta */}
-        <p className="text-sm text-gray-500 mb-1">{list.agency || "—"}</p>
-        <p className="text-sm text-gray-400 mb-1">{formatDate(list.createdAt)}</p>
-        <p className="text-sm text-gray-400 mb-4">{list.designation || "—"}</p>
-
-        {/* Divider */}
-        <div className="border-t border-gray-100 mb-4" />
-
-        {/* Cast/crew avatars */}
-        <div className="flex items-center gap-1">
-          <div className="flex -space-x-3">
-            {displayPhotos.length > 0
-              ? displayPhotos.map((photo, i) => (
-                  <div key={i} className="w-9 h-9 rounded-full border-2 border-white overflow-hidden">
-                    <img src={photo} alt="" className="w-full h-full object-cover" />
-                  </div>
-                ))
-              : Array.from({ length: Math.min(3, totalMembers || 3) }).map((_, i) => (
-                  <div
-                    key={i}
-                    className={`w-9 h-9 rounded-full border-2 border-white ${AVATAR_COLORS[i % AVATAR_COLORS.length]} flex items-center justify-center`}
-                  >
-                    <span className="text-[10px] text-white font-bold">U</span>
-                  </div>
-                ))}
-          </div>
-          {overflow > 0 && (
-            <div className="w-9 h-9 rounded-full border-2 border-blue-500 flex items-center justify-center ml-1">
-              <span className="text-xs text-blue-600 font-bold">{overflow}+</span>
+        <div className="pt-8 p-5">
+        {/* Header: Allocated total + 3-dots menu */}
+        <div className="flex items-start justify-between mb-5">
+          <div>
+            <div className="text-3xl font-bold text-gray-900 leading-none tracking-tight">
+              ₹ {formatAmount(list.totalBudget)}
             </div>
+            <div className="text-xs text-gray-500 mt-1.5">Allocated Total</div>
+          </div>
+          <BudgetListActionsMenu
+            listId={list.id}
+            onEditName={onEditName}
+            onDelete={onDelete}
+            trigger={
+              <button
+                type="button"
+                aria-label="Card actions"
+                onClick={(e) => e.stopPropagation()}
+                className="p-1 -mt-1 -mr-1 text-gray-400 hover:text-gray-700 transition cursor-pointer"
+              >
+                <MoreVertical className="w-5 h-5" />
+              </button>
+            }
+          />
+        </div>
+
+        {/* List name + lock state. Uses the explicit `list.locked` from
+            the backend when present, else the status-derived default
+            (Planning ⇒ locked, Finished ⇒ unlocked). */}
+        <div className="flex items-center justify-between mb-2.5">
+          <h3 className="text-lg font-bold text-gray-900 truncate pr-2">
+            {list.name}
+          </h3>
+          {isLocked ? (
+            <Lock className="w-4 h-4 text-red-500 shrink-0" />
+          ) : (
+            <LockOpen className="w-4 h-4 text-emerald-500 shrink-0" />
           )}
+        </div>
+
+        <div className="border-t border-gray-100 mb-3" />
+
+        {/* Category breakdown */}
+        <div className="flex flex-col gap-1.5 mb-3.5 text-sm">
+          <div className="flex justify-between">
+            <span className="text-gray-700">Cast & Crew</span>
+            <span className="font-semibold text-gray-900">
+              ₹ {formatAmount(castCrewAmount)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-700">Rental</span>
+            <span className="font-semibold text-gray-900">
+              ₹ {formatAmount(rentalAmount)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-700">Marketing</span>
+            <span className="font-semibold text-gray-900">
+              ₹ {formatAmount(marketingAmount)}
+            </span>
+          </div>
+        </div>
+
+        {/* Items + Shooting Days summary */}
+        <div className="flex items-center gap-5 mb-3 text-sm">
+          <div className="flex items-center gap-1.5">
+            <List className="w-4 h-4 text-blue-500" />
+            <span>
+              <strong className="text-gray-900 font-bold">{itemsCount}</strong>{" "}
+              <span className="text-gray-500">Items</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <CalendarDays className="w-4 h-4 text-blue-500" />
+            <span>
+              <strong className="text-gray-900 font-bold">
+                {shootingDaysCount}
+              </strong>{" "}
+              <span className="text-gray-500">Shooting Days</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="border-t border-gray-100 mb-2.5" />
+
+        {/* Last edited (active list) OR Created (fresh list) */}
+        <div className="flex items-center gap-1.5 text-xs text-gray-400">
+          <CalendarDays className="w-3.5 h-3.5" />
+          <span>{bottomLabel}</span>
+        </div>
         </div>
       </div>
     </div>
   );
 }
 
-export default function BudgetHomeCards({ searchQuery = "" }: { searchQuery?: string }) {
-  const { lists, setActiveList, setView } = useBudgetStore();
+export default function BudgetHomeCards({
+  searchQuery = "",
+}: {
+  searchQuery?: string;
+}) {
+  const { lists, setActiveList, setView, addList, updateList, deleteList } =
+    useBudgetStore();
+  const movieId = useSelectedMovieId();
+  const [createOpen, setCreateOpen] = useState(false);
+  // Tracks which list is being renamed; `null` means the edit dialog is
+  // closed. We render a single shared dialog instance for both modes.
+  const [editingListId, setEditingListId] = useState<string | null>(null);
+  // Same pattern for the delete confirmation — single shared dialog,
+  // driven by whichever list's kebab opened it.
+  const [deletingListId, setDeletingListId] = useState<string | null>(null);
+
   const filtered = searchQuery.trim()
-    ? lists.filter((l) => l.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    ? lists.filter((l) =>
+        l.name.toLowerCase().includes(searchQuery.toLowerCase()),
+      )
     : lists;
 
+  async function handleCreate(name: string) {
+    const id = await addList(name, movieId);
+    setActiveList(id);
+    setView("line-items");
+    return !!id;
+  }
+
+  const editingList = editingListId
+    ? lists.find((l) => l.id === editingListId)
+    : undefined;
+  const deletingList = deletingListId
+    ? lists.find((l) => l.id === deletingListId)
+    : undefined;
+
   return (
-    <div className="flex flex-col flex-1 bg-[#F5F6FA] min-h-0">
-      {/* Top action bar */}
-      {/* <div className="p-4" > */}
+      <div className="flex flex-col flex-1 bg-[#F5F6FA] min-h-0 overflow-y-auto">
+          <div className="mx-auto w-full flex flex-col flex-1 min-h-full">
+              {/* Page header */}
+              <div className="flex items-center justify-between mb-8 bg-white px-6 py-4">
+                  <h1 className="text-3xl font-bold text-gray-900">
+                      Budget Overviews
+                  </h1>
+                  <div className="flex items-center gap-3">
+                      <button
+                          type="button"
+                          onClick={() => setCreateOpen(true)}
+                          className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg px-5 py-2 text-sm font-semibold transition cursor-pointer"
+                      >
+                          New Budget
+                          <Plus className="w-4 h-4" />
+                      </button>
+                  </div>
+              </div>
+              {/* Body wrapper grows to fill the remaining viewport so the
+                  white surface below reaches the bottom of the screen
+                  even when there are only a few cards. */}
+              <div className="px-6 pb-6 flex-1 flex flex-col">
+              {/* Cards grid — wrapped in a white container that sits on
+                  the gray dashboard background (matches the previous
+                  list view). The cards themselves keep their own
+                  shadow + rounded edges on top of this white surface. */}
+              {filtered.length > 0 && (
+                  <div className="bg-white rounded-2xl p-6 shadow-sm flex-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+                          {filtered.map((list) => (
+                              <BudgetCard
+                                  key={list.id}
+                                  list={list}
+                                  onClick={() => {
+                                      setActiveList(list.id);
+                                      setView("line-items");
+                                  }}
+                                  onEditName={(id) => setEditingListId(id)}
+                                  onDelete={(id) => setDeletingListId(id)}
+                              />
+                          ))}
+                      </div>
+                  </div>
+              )}
 
-      
-      {/* <div className="flex items-center  justify-end gap-2 px-6 py-3 bg-white border-b border-gray-100">
-        {[
-          { icon: <Pencil className="w-4 h-4" />, title: "Edit" },
-          { icon: <Download className="w-4 h-4" />, title: "Download" },
-          { icon: <Trash2 className="w-4 h-4" />, title: "Delete" },
-          { icon: <CheckSquare className="w-4 h-4" />, title: "Approve" },
-          { icon: <Share2 className="w-4 h-4" />, title: "Share" },
-        ].map(({ icon, title }) => (
-          <Button key={title} variant="outline" size="icon" title={title}>
-            {icon}
-          </Button>
-        ))}
-        <Button className="bg-blue-500 hover:bg-blue-600 ml-2">
-          <Share2 className="w-4 h-4" />
-          Share
-        </Button>
-      </div> */}
-      {/* </div> */}
-        <div className="p-10">
-
-        
-
-      {/* Cards grid */}
-      <div className="flex-1 bg-white p-10 rounded-xl  overflow-y-auto px-16 py-10">
-        {filtered.length === 0 ? (
-          <div className="flex items-center justify-center h-64 text-gray-400 text-sm">
-            {searchQuery.trim() ? `No results for "${searchQuery}"` : "No budget lists yet."}
+              {/* Empty-state message when a search query returns nothing. */}
+              {searchQuery.trim() && filtered.length === 0 ? (
+                  <div className="bg-white rounded-2xl flex items-center justify-center text-gray-400 text-sm shadow-sm flex-1">
+                      No results for &ldquo;{searchQuery}&rdquo;
+                  </div>
+              ) : null}
+            </div>
           </div>
-        ) : (
-          <div className="grid grid-cols-3 gap-30 max-w-7xl mx-auto w-full">
-            {filtered.map((list) => (
-              <BudgetCard
-                key={list.id}
-                list={list}
-                onClick={() => {
-                  setActiveList(list.id);
-                  setView("line-items");
-                }}
-              />
-            ))}
-          </div>
-        )}
+
+          {/* Create-list dialog — shared component, identical UX as the
+              sidebar's "+ Add" button. */}
+          <BudgetListNameDialog
+              open={createOpen}
+              onOpenChange={setCreateOpen}
+              mode="create"
+              onSubmit={handleCreate}
+          />
+
+          {/* Edit-list dialog — opens from each card's 3-dots Edit Name
+              action. Uses the same shared component, just in edit mode. */}
+          <BudgetListNameDialog
+              open={!!editingList}
+              onOpenChange={(open) => !open && setEditingListId(null)}
+              mode="edit"
+              initialName={editingList?.name ?? ""}
+              onSubmit={(name) =>
+                  editingList ? updateList(editingList.id, name) : false
+              }
+          />
+
+          {/* Delete-list confirmation — opens from each card's 3-dots
+              Delete action. */}
+          <BudgetListDeleteDialog
+              open={!!deletingList}
+              onOpenChange={(open) => !open && setDeletingListId(null)}
+              listName={deletingList?.name ?? ""}
+              onConfirm={() =>
+                  deletingList ? deleteList(deletingList.id) : false
+              }
+          />
       </div>
-
-        </div>
-
-    </div>
   );
 }

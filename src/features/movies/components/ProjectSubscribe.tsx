@@ -418,13 +418,22 @@ export default function ProjectSubscribe({ movieId }: any) {
       
       // The profile data is nested inside 'data' field
       const profile = response?.data;
-      
-      // Robust check for both spellings (trial/trail) at root and subscription level
-      const active = 
-        profile?.in_trial_period || 
-        profile?.in_trail_period || 
-        profile?.subscription?.in_trial_period || 
-        profile?.subscription?.in_trail_period || 
+
+      // New schema: `is_active: true` (TRIAL_ACTIVE | ACTIVE) means the user
+      // can proceed. Legacy `in_trial_period` kept as a fallback for any
+      // endpoint still returning the old shape.
+      const sub = profile?.subscription;
+      const status: string | undefined = profile?.status ?? sub?.status;
+      const active =
+        profile?.is_active === true ||
+        sub?.is_active === true ||
+        status === "TRIAL_ACTIVE" ||
+        status === "TRIAL ACTIVE" ||
+        status === "ACTIVE" ||
+        profile?.in_trial_period ||
+        profile?.in_trail_period ||
+        sub?.in_trial_period ||
+        sub?.in_trail_period ||
         false;
       
       const daysLeft = 
