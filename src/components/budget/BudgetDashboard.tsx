@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
-import BudgetSidebar from "./BudgetSidebar";
-import BudgetListTopbar from "./BudgetListTopbar";
 import BudgetHomeCards from "./BudgetHomeCards";
 import LineItemsView from "./LineItemsView";
 import DayWiseView from "./DayWiseView";
@@ -22,7 +20,7 @@ export default function BudgetDashboard() {
   const router = useRouter();
   const [fetchDone, setFetchDone] = useState(false);
   const [movieChecked, setMovieChecked] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery] = useState("");
   const [lineItemsLoading, setLineItemsLoading] = useState(false);
 
   // wait one tick for the movie store to hydrate before acting on null
@@ -55,8 +53,6 @@ export default function BudgetDashboard() {
       fetchLineItems(activeListId).finally(() => setLineItemsLoading(false));
     }
   }, [activeListId, currentView]);
-
-  const activeList = lists.find((l) => l.id === activeListId);
 
   function renderMainContent() {
     switch (currentView) {
@@ -100,23 +96,15 @@ export default function BudgetDashboard() {
     );
   }
 
-  // redirect effect hasn't fired yet — render nothing to avoid "No budget lists" flash
+  // redirect effect hasn't fired yet - render nothing to avoid "No budget lists" flash
   if (lists.length === 0) return null;
 
+  // The (workspace) layout provides the persistent `<BudgetSidebar />`
+  // and the main slot. The list-name/search topbar was removed per the
+  // latest design - the sidebar is now the source of list context.
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-      <BudgetListTopbar
-        listName={activeList?.name ?? "List Name"}
-        listCount={lists.length}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        <BudgetSidebar />
-        <main className="flex-1 min-h-0 overflow-hidden flex flex-col">
-          {renderMainContent()}
-        </main>
-      </div>
+      {renderMainContent()}
     </div>
   );
 }

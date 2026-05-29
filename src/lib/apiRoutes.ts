@@ -271,6 +271,8 @@ export const DJANGO_BUDGET_V2 = {
   budgets: () => `${DJANGO_BASE}/api/budget/`,
   budget: (id: string) => `${DJANGO_BASE}/api/budget/${id}/`,
   budgetCreate: () => `${DJANGO_BASE}/api/budget-v2/`,
+  budgetUpdate: (id: string) => `${DJANGO_BASE}/api/budget-v2/${id}/`,
+  budgetDelete: (id: string) => `${DJANGO_BASE}/api/budget-v2/${id}/`,
   budgetItems: (id: string) => `${DJANGO_BASE}/api/budget-v2/${id}/fetch/items/`,
 
   // Day-wise scheduling

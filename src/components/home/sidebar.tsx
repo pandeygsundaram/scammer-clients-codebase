@@ -29,11 +29,17 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
       try {
         const response = await producerPlansAPI.getUserProfile();
         const profile = response?.data;
+        // Sidebar trial widget — same TRIAL_ACTIVE-only semantics as the
+        // topbar badge. Legacy `in_trial_period` fields are a fallback.
+        const sub = profile?.subscription;
+        const status: string | undefined = profile?.status ?? sub?.status;
         const inTrial =
+          status === "TRIAL_ACTIVE" ||
+          status === "TRIAL ACTIVE" ||
           profile?.in_trial_period ||
           profile?.in_trail_period ||
-          profile?.subscription?.in_trial_period ||
-          profile?.subscription?.in_trail_period ||
+          sub?.in_trial_period ||
+          sub?.in_trail_period ||
           false;
 
         const daysLeft =
