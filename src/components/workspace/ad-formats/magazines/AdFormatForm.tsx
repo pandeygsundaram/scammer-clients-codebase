@@ -273,20 +273,19 @@ format_type: "standard" as const,
             const width = parseFloat(formData.width_cm);
             const price = parseFloat(formData.base_price);
             
-            const fd = new FormData();
-            fd.append("name", formData.name);
-            if (formData.description) fd.append("description", formData.description);
-            fd.append("category", formData.category);
-            fd.append("dimensions", `${length}*${width}`);
-            fd.append("area_sq_cm", (length * width).toString());
-            fd.append("price", price.toString());
-            fd.append("format_type", "standard");
-            fd.append("media_type", mediaType);
-            formData.images.forEach((img, i) => {
-              if (img) fd.append(`image_${i + 1}`, img);
-            });
-            
-            await adFormatsAPI.create(fd); 
+await adFormatsAPI.create(
+  {
+    name: formData.name,
+    description: formData.description,
+    category: formData.category,
+    dimensions: `${length}*${width}`,
+    area_sq_cm: length * width,
+    price: price,
+    format_type: "standard",
+    images: formData.images,
+  },
+  mediaType
+);
           } else {
             await adFormatsAPI.create({
               format_type: "standard",
@@ -294,7 +293,7 @@ format_type: "standard" as const,
               category: formData.category,
               dimensions: `${formData.length_cm}*${formData.width_cm}`,
               area_sq_cm: parseFloat(formData.length_cm) * parseFloat(formData.width_cm),
-              price: parseFloat(formData.base_price),
+              price: (formData.base_price),
               images: formData.image ? [formData.image] : undefined,
             });
           }

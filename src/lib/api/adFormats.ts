@@ -37,7 +37,7 @@ export interface AdFormatCreateNormal {
   category: string;
   dimensions: string;
   area_sq_cm: number;
-  price: number;
+  price: string;
   format_type: "standard";
   images?: File[];
 }
@@ -124,7 +124,7 @@ export const adFormatsAPI = {
   },
 
   async getById(id: string | number): Promise<AdFormat | null> {
-    const res = await apiClient.get(`/api/hoarding/ad-format/${id}/`) as any;
+    const res = await apiClient.get(`/api/newspaper/ad-format/${id}/`) as any;
     return res.data || res;
   },
 
@@ -148,6 +148,7 @@ export const adFormatsAPI = {
       }
     } else {
       formData.append("category", format.category);
+      //console.log("Creating custom format with price:", format.price);
       formData.append("price", format.price.toString());
       formData.append("format_type", format.format_type);
 
@@ -166,14 +167,14 @@ export const adFormatsAPI = {
       });
     }
 
-    const res = await apiClient.post('/api/hoarding/ad-format/', formData, {
+    const res = await apiClient.post('/api/newspaper/ad-format/', formData, {
       headers: { "Content-Type": "multipart/form-data" }
     }) as any;
     return res.data || res;
   },
 
   async update(id: string | number, formData: FormData): Promise<AdFormat> {
-    const res = await apiClient.patch(`/api/hoarding/ad-format/${id}/`, formData, {
+    const res = await apiClient.patch(`/api/newspaper/ad-format/${id}/`, formData, {
       headers: { "Content-Type": "multipart/form-data" }
     }) as any;
     return res.data || res;
@@ -182,13 +183,13 @@ export const adFormatsAPI = {
   async updateStatus(id: string | number, isActive: boolean): Promise<AdFormat> {
     const formData = new FormData();
     formData.append("is_active", isActive.toString());
-    const res = await apiClient.patch(`/api/hoarding/ad-format/${id}/`, formData) as any;
+    const res = await apiClient.patch(`/api/newspaper/ad-format/${id}/`, formData) as any;
     return res.data || res;
   },
 
 
   async delete(id: string | number): Promise<void> {
-    await apiClient.delete(`/api/hoarding/ad-format/${id}/`);
+    await apiClient.delete(`/api/newspaper/ad-format/${id}/`);
   },
 
   async getRecent(limit: number = 10): Promise<AdFormat[]> {
