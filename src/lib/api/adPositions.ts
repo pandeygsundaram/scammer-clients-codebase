@@ -57,7 +57,7 @@ const FALLBACK_POSITIONS: AdPosition[] = [
 export const adPositionsAPI = {
   async getAll(mediaType: MediaType = "newsagency"): Promise<AdPosition[]> {
     try {
-      const res = await apiClient.get('/api/hoarding/ad-position/', {
+      const res = await apiClient.get('/api/newspaper/ad-position/', {
         params: { media_type: mediaType, page_size: 100 }
       }) as any;
       
@@ -83,7 +83,7 @@ export const adPositionsAPI = {
 
   async getById(id: string): Promise<AdPosition | null> {
     try {
-      const res = await apiClient.get(`/api/hoarding/ad-position/${id}/`) as any;
+      const res = await apiClient.get(`/api/newspaper/ad-position/${id}/`) as any;
       return (res.data || res) as AdPosition;
     } catch (error) {
       console.error(`❌ Error fetching position ${id}:`, error);
@@ -92,7 +92,7 @@ export const adPositionsAPI = {
   },
 
   async create(position: AdPositionCreate, mediaType: MediaType = "newsagency"): Promise<AdPosition> {
-    const res = await apiClient.post('/api/hoarding/ad-position/', {
+    const res = await apiClient.post('/api/newspaper/ad-position/', {
       ...position,
       media_type: mediaType,
     }) as any;
@@ -100,11 +100,11 @@ export const adPositionsAPI = {
   },
 
   async update(id: string, position: AdPositionUpdate): Promise<AdPosition> {
-    const res = await apiClient.patch(`/api/hoarding/ad-position/${id}/`, position) as any;
+    const res = await apiClient.patch(`/api/newspaper/ad-position/${id}/`, position) as any;
     return (res.data || res) as AdPosition;
   },
 
   async delete(id: string): Promise<void> {
-    await apiClient.delete(`/api/hoarding/ad-position/${id}/`);
+    await apiClient.delete(`/api/newspaper/ad-position/${id}/`);
   },
 };
