@@ -56,7 +56,7 @@ export interface UpdateProfilePayload {
 export const agencyProfileAPI = {
   getStates: async function (): Promise<LocationItem[]> {
     try {
-      const res = await apiClient.get('/api/locations/states/') as any;
+      const res = await apiClient.get('/api/hoarding/state-list/') as any;
       const json = res.data || res;
       return json?.data?.results || [];
     } catch (error) {
@@ -66,7 +66,7 @@ export const agencyProfileAPI = {
   },
   getCities: async function (): Promise<LocationItem[]> {
     try {
-      const res = await apiClient.get('/api/locations/cities/') as any;
+      const res = await apiClient.get('/api/hoarding/city-list/') as any;
       const json = res.data || res;
       return json?.data?.results || json?.results || json?.data || [];
     } catch (error) {
@@ -124,21 +124,21 @@ export const agencyProfileAPI = {
       };
 
       const formData = new FormData();
-      Object.entries(bodyPayload).forEach(([key, value]) => {
-        if (Array.isArray(value)) {
-          value.forEach((v) => {
-          if (v !== undefined && v !== null && String(v).trim() !== "") {
-            formData.append(key, String(v));
-          }
-        });
-      } else if (
-        value !== undefined &&
-        value !== null &&
-        String(value).trim() !== ""
-      ) {
-        formData.append(key, String(value));
+Object.entries(bodyPayload).forEach(([key, value]) => {
+  if (Array.isArray(value)) {
+    value.forEach((v, index) => {
+      if (v !== undefined && v !== null && String(v).trim() !== "") {
+        formData.append(`${key}[${index}]`, String(v));
       }
     });
+  } else if (
+    value !== undefined &&
+    value !== null &&
+    String(value).trim() !== ""
+  ) {
+    formData.append(key, String(value));
+  }
+});
 
     // Debug FormData values
     for (const [key, value] of formData.entries()) {

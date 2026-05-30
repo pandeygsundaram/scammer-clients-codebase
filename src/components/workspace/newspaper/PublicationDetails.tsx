@@ -113,7 +113,7 @@ const stripCommas = (value: string) => {
     try {
       setLanguagesLoading(true);
       const langs = await hoardingAPI.getLanguages();
-      console.log(`✅ Loaded ${langs.length} languages:`, langs);
+      //console.log(`✅ Loaded ${langs.length} languages:`, langs);
       setLanguages(langs as Language[]);
 
       // If initialData has a languageId, find and set the language name
@@ -128,7 +128,7 @@ const stripCommas = (value: string) => {
         }
       }
     } catch (error: any) {
-      console.error("Failed to load languages:", error);
+      //console.error("Failed to load languages:", error);
       toast.error(`Failed to load languages: ${error.message}`);
       setLanguages([]);
     } finally {
@@ -222,12 +222,12 @@ const handleInputChange = (field: keyof PublicationDetailsData, value: string) =
   cityIds: formData.cityIds,
       };
 
-      console.log("📤 Submitting publication details:", apiPayload);
+      //console.log("📤 Submitting publication details:", apiPayload);
 
       const updatedProfile =
         await agencyProfileAPI.updatePublicationDetails(apiPayload, mediaType);
 
-      console.log("✅ Profile updated successfully:", updatedProfile);
+      //console.log("✅ Profile updated successfully:", updatedProfile);
       // Extract language name and ID from response
       const languageName =
         updatedProfile.languages && updatedProfile.languages.length > 0
@@ -253,7 +253,7 @@ const handleInputChange = (field: keyof PublicationDetailsData, value: string) =
   cityIds: updatedProfile.city?.map((c) => c.id) || [],
       };
 
-      console.log("📤 Sending updated data to parent:", updatedFormData);
+      //console.log("📤 Sending updated data to parent:", updatedFormData);
       setFormData(updatedFormData);
 
       onSave(updatedFormData);
