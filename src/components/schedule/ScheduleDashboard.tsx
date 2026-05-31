@@ -525,8 +525,8 @@ export default function ScheduleDashboard() {
     setSelectedEvent(null);
   }
 
-  async function handleNewTimeline(name: string, type: "scripted" | "blank") {
-    await createTimeline(name, type === "scripted", movieId);
+  async function handleNewTimeline(name: string, type: "scripted" | "blank", color: string) {
+    await createTimeline(name, type === "scripted", movieId, color);
   }
 
   if (!mounted) {
