@@ -183,6 +183,7 @@ interface StripBoardStore {
 
   // ── Actions ──
   saveCallSheetForm: (dayId: string, data: CallSheetFormData) => void;
+  addCustomCallSheetToDay: (dayId: string, sheet: Omit<ApiCallSheet, "id">) => void;
   fetchScheduledDays: (movieId: string, timelineId?: string) => Promise<void>;
   fetchShootingDaysByTimeline: (timelineId: string) => Promise<void>;
   fetchCallSheets: () => Promise<void>;
@@ -273,6 +274,29 @@ export const useStripBoardStore = create<StripBoardStore>()(
 
       saveCallSheetForm(dayId, data) {
         set((s) => ({ callSheetForms: { ...s.callSheetForms, [dayId]: data } }));
+      },
+
+      addCustomCallSheetToDay(dayId, sheet) {
+        const customSheet: ApiCallSheet = {
+          id: `custom-${dayId}-${Date.now()}`,
+          ...sheet,
+        };
+
+        set((s) => {
+          const addToDay = (day: StripboardDay): StripboardDay =>
+            day.id === dayId
+              ? { ...day, call_sheets: [...(day.call_sheets ?? []), customSheet] }
+              : day;
+
+          return {
+            stripboardMasters: s.stripboardMasters.map((m) =>
+              m.id === s.activeStripboardId
+                ? { ...m, stripboard: m.stripboard.map(addToDay) }
+                : m
+            ),
+            timelineShootingDays: s.timelineShootingDays.map(addToDay),
+          };
+        });
       },
 
       async fetchScheduledDays(movieId, timelineId) {

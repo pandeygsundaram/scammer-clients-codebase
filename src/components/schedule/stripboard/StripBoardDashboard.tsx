@@ -147,12 +147,27 @@ export default function StripBoardDashboard() {
     removeScene,
     addDay,
     publishDay,
+    addCustomCallSheetToDay,
   } = useStripBoardStore();
 
   const activeBoard: StripboardMaster | undefined = stripboardMasters.find(
     (m) => m.id === activeStripboardId
   );
   const shootingDays: StripboardDay[] = activeBoard?.stripboard ?? [];
+  const displayDays: StripboardDay[] =
+    shootingDays.length > 0
+      ? shootingDays
+      : [
+          {
+            id: "placeholder-day-1",
+            day: 1,
+            day_progress: "",
+            date: "",
+            status: "pending",
+            call_sheets: [],
+            scenes: [],
+          },
+        ];
 
   const [tab, setTab] = useState<TabFilter>("ALL");
   const [showBreakdownPanel, setShowBreakdownPanel] = useState(true);
@@ -217,6 +232,36 @@ export default function StripBoardDashboard() {
     const { scene, sourceDayId, sourcePlacementId } = draggingScene.current;
     draggingScene.current = null;
     setDraggingOverDay(null);
+
+    // First-time placeholder: create Day 1 on drop, then place scene into it.
+    if (dayId === "placeholder-day-1") {
+      if (!activeBoard || !movieId) return;
+      try {
+        const defaultCallSheet = callSheets[0]?.id;
+        const baseDate = new Date();
+        const nextDate = format(baseDate, "yyyy-MM-dd");
+
+        await addDay(activeBoard.id, [
+          {
+            day: 1,
+            date: nextDate,
+            call_sheets: defaultCallSheet ? [{ call_sheet: defaultCallSheet }] : [],
+          },
+        ]);
+
+        // Resolve newly created first day and place scene.
+        const latestBoard = useStripBoardStore
+          .getState()
+          .stripboardMasters.find((m) => m.id === activeBoard.id);
+        const createdDay = latestBoard?.stripboard?.[0];
+        if (!createdDay) return;
+
+        await dragScene(scene.id, createdDay.id, createdDay.scenes.length + 1, scene);
+      } catch (e: any) {
+        toast.error(e?.message || "Failed to create first shooting day.");
+      }
+      return;
+    }
 
     const targetDay = shootingDays.find((d) => d.id === dayId);
     if (!targetDay) return;
@@ -682,18 +727,26 @@ export default function StripBoardDashboard() {
           </div>
 
           {/* Day columns */}
-          <div className="flex-1 overflow-x-auto overflow-y-hidden p-6 bg-[radial-gradient(#9ca3af_1px,transparent_1px)] [background-size:20px_20px] font-['Inter']">
+          <div
+            className="relative flex-1 overflow-x-auto overflow-y-hidden p-6 font-['Inter']"
+            style={{
+              backgroundColor: "#d7dce3",
+              backgroundImage: "radial-gradient(rgba(15, 23, 42, 0.55) 1px, transparent 1px)",
+              backgroundSize: "20px 20px",
+            }}
+          >
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#cbd5df]/45 via-[#d7dce3]/25 to-transparent" />
             <div
-              className="flex gap-4 h-full pb-4 min-w-max"
+              className="relative z-[1] flex gap-4 h-full pb-4 min-w-max"
               style={{
-                minWidth: shootingDays.length * 316 + 120,
+                minWidth: displayDays.length * 316 + 120,
               }}
             >
-              {shootingDays.map((day, idx) => (
+              {displayDays.map((day, idx) => (
                 <ShootingDayColumn
                   key={day.id}
                   day={day}
-                  totalDays={shootingDays.length}
+                  totalDays={Math.max(1, shootingDays.length)}
                   isDraggingOver={draggingOverDay === day.id}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -702,7 +755,9 @@ export default function StripBoardDashboard() {
                   onDragLeave={() => setDraggingOverDay(null)}
                   onDrop={() => handleDrop(day.id)}
                   onRemoveScene={(placementId, sceneId) =>
-                    removeScene(placementId, sceneId, day.id)
+                    day.id === "placeholder-day-1"
+                      ? undefined
+                      : removeScene(placementId, sceneId, day.id)
                   }
                   onSceneDragStart={handleDragStart}
                   onCallTime={(e) => {
@@ -769,7 +824,10 @@ export default function StripBoardDashboard() {
               >
                 <CallTimePopup
                   day={popupDay as any}
-                  onToggleBlock={() => {}}
+                  onAddCustomCallSheet={(sheet) => {
+                    addCustomCallSheetToDay(popupDay.id, sheet);
+                    toast.success("Custom call sheet added");
+                  }}
                   onClose={() => {
                     setCallTimeForDay(null);
                     setCallTimeAnchor(null);
@@ -852,17 +910,18 @@ function ShootingDayColumn({
 
   return (
     <div
-      className={`w-[300px] flex-shrink-0 rounded-[18px] overflow-hidden border flex flex-col transition shadow-sm ${
+      className={`w-[300px] flex-shrink-0 flex flex-col h-full rounded-lg backdrop-blur-sm border shadow-sm transition ${
         isDraggingOver
-          ? "bg-blue-50 border-blue-200"
-          : "bg-white border-gray-200"
+          ? "bg-blue-50/80 border-blue-200"
+          : "bg-gray-100/50 border-gray-300/50"
       }`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
+      <div className="mb-8 border rounded-xl overflow-hidden transition-all flex flex-col h-full bg-white shadow-sm border-gray-200 hover:border-gray-300">
       {/* Day header */}
-      <div className="bg-white p-3 border-b border-gray-100 shrink-0 rounded-t-[18px]">
+      <div className="bg-white p-3 border-b border-gray-100 shrink-0">
         <div className="flex items-center justify-between">
           {/* Left: Badge + Date */}
           <div className="flex items-center gap-3">
@@ -1009,6 +1068,7 @@ function ShootingDayColumn({
             </p>
           </div>
         )}
+      </div>
       </div>
     </div>
   );
