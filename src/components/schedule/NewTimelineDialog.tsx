@@ -7,7 +7,7 @@ import { Check, Circle, FileText, Shapes, X } from "lucide-react";
 interface Props {
   open: boolean;
   onClose: () => void;
-  onCreate: (name: string, type: "scripted" | "blank") => void;
+  onCreate: (name: string, type: "scripted" | "blank", color: string) => void;
 }
 
 interface TimelineFormProps {
@@ -159,7 +159,7 @@ export default function NewTimelineDialog({ open, onClose, onCreate }: Props) {
 
   function handleCreate() {
     if (!name.trim()) return;
-    onCreate(name.trim(), type);
+    onCreate(name.trim(), type, selectedColor);
     setName("");
     setType("scripted");
     setSelectedColor(colorOptions[5]);

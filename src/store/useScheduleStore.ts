@@ -107,7 +107,7 @@ interface ScheduleStore {
 
   // Timeline API
   fetchTimelines: (movieId: string) => Promise<void>;
-  createTimeline: (name: string, isScripted: boolean, movieId: string) => Promise<string>;
+  createTimeline: (name: string, isScripted: boolean, movieId: string, color?: string) => Promise<string>;
   fetchTimelineDetail: (id: string) => Promise<void>;
   setActiveTimeline: (id: string) => void;
 
@@ -176,7 +176,7 @@ export const useScheduleStore = create<ScheduleStore>()(
     }
   },
 
-  async createTimeline(name, isScripted, movieId) {
+  async createTimeline(name, isScripted, movieId, color) {
     try {
       const res: any = await apiClient.post(DJANGO_SCHEDULE.timelines(), {
         movie: movieId,
@@ -184,8 +184,8 @@ export const useScheduleStore = create<ScheduleStore>()(
         is_scripted: isScripted,
       });
       const id = String(res?.id ?? res?.data?.id ?? uuid());
-      const color = TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
-      const timeline: ScheduleTimeline = { id, name, type: isScripted ? "scripted" : "blank", color };
+      const resolvedColor = color ?? TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
+      const timeline: ScheduleTimeline = { id, name, type: isScripted ? "scripted" : "blank", color: resolvedColor };
       // Make the new timeline active and clear events — a brand-new timeline has none
       set((s) => ({
         timelines: [...s.timelines, timeline],
@@ -196,9 +196,9 @@ export const useScheduleStore = create<ScheduleStore>()(
       return id;
     } catch (e: any) {
       const id = uuid();
-      const color = TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
+      const resolvedColor = color ?? TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
       set((s) => ({
-        timelines: [...s.timelines, { id, name, type: isScripted ? "scripted" : "blank", color }],
+        timelines: [...s.timelines, { id, name, type: isScripted ? "scripted" : "blank", color: resolvedColor }],
         activeTimelineId: id,
         events: [],
       }));
