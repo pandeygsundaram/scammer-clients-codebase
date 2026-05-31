@@ -70,8 +70,8 @@ export const STATUS_STYLES: Record<string, { bg: string; text: string; dot: stri
 export const TIMELINE_COLORS = ["#4f46e5", "#8b5cf6", "#f97316", "#6b7280", "#10b981", "#3b82f6"];
 
 export const VIEW_DAY_WIDTH: Record<string, number> = {
-  Day: 80,
-  Week: 40,
+  Day: 56,
+  Week: 28,
   Month: 20,
   Year: 8,
 };
@@ -83,5 +83,5 @@ export const VIEW_TOTAL_DAYS: Record<string, number> = {
   Year: 365,
 };
 
-export const ROW_HEIGHT = 44;
+export const ROW_HEIGHT = 32;
 export const HEADER_HEIGHT = 80;
