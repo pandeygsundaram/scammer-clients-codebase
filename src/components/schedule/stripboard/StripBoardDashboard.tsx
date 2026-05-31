@@ -26,7 +26,7 @@ import { useAuditionStore } from "@/store/useAuditionStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import CallTimePopup from "./CallTimePopup";
 import SyncScriptDialog from "./SyncScriptDialog";
-import CallSheetOverlay from "./CallSheetOverlay";
+import StripboardCallSheetPanel from "./StripboardCallSheetPanel";
 
 /* ── Exact combo badge colors from reference ── */
 const COMBO_TAG_COLORS: Record<string, string> = {
@@ -146,7 +146,6 @@ export default function StripBoardDashboard() {
     dragScene,
     removeScene,
     addDay,
-    publishDay,
     addCustomCallSheetToDay,
   } = useStripBoardStore();
 
@@ -848,25 +847,9 @@ export default function StripBoardDashboard() {
       )}
 
       {callSheetDayObj && (
-        <CallSheetOverlay
+        <StripboardCallSheetPanel
           day={callSheetDayObj as any}
-          dayIndex={callSheetDayIdx! + 1}
-          totalDays={shootingDays.length}
           onClose={() => setCallSheetDayIdx(null)}
-          onPublish={async () => {
-            if (callSheetDayObj) {
-              await publishDay(callSheetDayObj.id);
-              setCallSheetDayIdx(null);
-            }
-          }}
-          onPrev={() =>
-            setCallSheetDayIdx((i) => Math.max(0, (i ?? 0) - 1))
-          }
-          onNext={() =>
-            setCallSheetDayIdx((i) =>
-              Math.min(shootingDays.length - 1, (i ?? 0) + 1)
-            )
-          }
         />
       )}
 
