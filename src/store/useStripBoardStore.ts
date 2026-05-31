@@ -107,7 +107,9 @@ export function stripboardDayToPageData(d: StripboardDay): ShootingDayPageData {
         num: String(s.breakdown?.scene_number ?? ""),
         dn: isNight ? "Night" : "Day",
         ie: isExt ? "EXT" : "INT",
-        desc: s.breakdown?.scene_label ?? "",
+        // Use saved scene description for schedule/gantt consumers.
+        // scene_label is the heading/slug (INT/EXT + location context), not the body description.
+        desc: s.breakdown?.description ?? "",
         pages: s.breakdown?.pages ?? "",
       };
     }),

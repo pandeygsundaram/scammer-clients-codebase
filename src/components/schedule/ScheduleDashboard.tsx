@@ -47,7 +47,7 @@ function normalizePhaseKey(name: string): PhaseKey {
   return (found ?? "Development") as PhaseKey;
 }
 
-const LEFT_COL_WIDTH = 260;
+const LEFT_COL_WIDTH = 220;
 
 function ganttStartDefault() {
   const d = startOfDay(new Date());
@@ -204,7 +204,7 @@ export default function ScheduleDashboard() {
   const totalDays = VIEW_TOTAL_DAYS[viewMode];
   const days = Array.from({ length: totalDays }, (_, i) => addDays(ganttStart, i));
   const totalWidth = totalDays * dayWidth;
-  const timelineHeaderHeight = (viewMode === "Week" || viewMode === "Month") ? "auto" : HEADER_HEIGHT;
+  const timelineHeaderHeight = "auto";
 
   const activeTimeline = timelines.find((t) => t.id === activeTimelineId);
 
@@ -551,7 +551,7 @@ export default function ScheduleDashboard() {
 
   if (!mounted) {
     return (
-      <div className="flex h-full flex-col bg-[#F8FAFC] text-[#111827]">
+      <div className="flex h-full min-h-0 flex-1 min-w-0 flex-col bg-[#F8FAFC] text-[#111827] overflow-hidden">
         <div className="flex flex-shrink-0 items-center justify-between gap-4 border-b border-[#E5E7EB] bg-[#FFFFFF] px-4 py-3 shadow-[0_1px_0_rgba(17,24,39,0.03)]">
           <div className="h-6 w-56 animate-pulse rounded-md bg-[#EEF2FF]" />
           <div className="h-6 w-64 animate-pulse rounded-md bg-[#F3F4F6]" />
@@ -565,7 +565,7 @@ export default function ScheduleDashboard() {
   }
 
   return (
-    <div className="flex flex-col bg-[#F5F6FA] h-full">
+    <div className="flex h-full min-h-0 flex-1 min-w-0 flex-col bg-[#F5F6FA] overflow-hidden">
       {/* ── Sub-header toolbar ── */}
       <div className="bg-white border-b border-gray-100 px-4 py-2.5 min-h-[64px] max-[1280px]:min-h-[54px] max-[1280px]:py-1.5 flex items-center justify-between gap-4 flex-shrink-0">
         {/* Left: Timeline Manager + action buttons */}
@@ -683,6 +683,7 @@ export default function ScheduleDashboard() {
               <ChevronRight className="w-4 h-4 text-gray-600" />
             </button>
           </div>
+
         </div>
       </div>
 
@@ -694,15 +695,14 @@ export default function ScheduleDashboard() {
           style={{ width: LEFT_COL_WIDTH }}
         >
           {/* Left header */}
-          <div
-            className="border-b border-gray-200 bg-[#FAFBFC] flex flex-col justify-center px-3 gap-2 flex-shrink-0"
-            style={{ height: HEADER_HEIGHT }}
-          >
-            <div className="flex items-center gap-2">
+          <div className="h-[28px] flex items-center px-3 border-b border-gray-200/60 bg-[#FAFBFC] flex-shrink-0">
+            <div className="flex items-center gap-1.5">
               <LayoutGrid className="w-4 h-4 text-gray-400" />
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">Phase / Category</span>
+              <span className="text-[12px] font-semibold text-gray-400 uppercase tracking-wider">Phase / Category</span>
             </div>
-            <div className="h-[38px] flex items-center bg-white rounded-lg px-2 py-[4px] border border-gray-200 focus-within:border-gray-300 transition-all w-full shadow-sm">
+          </div>
+          <div className="h-[38px] flex items-center px-3 border-b border-gray-200/80 bg-[#FAFBFC] flex-shrink-0">
+            <div className="h-[28px] flex items-center bg-white rounded-lg px-2 py-[4px] border border-gray-200 focus-within:border-gray-300 transition-all w-full shadow-sm">
               <Search className="w-3 h-3 text-gray-300 mr-1.5 flex-shrink-0" />
               <input
                 type="text"
@@ -741,7 +741,7 @@ export default function ScheduleDashboard() {
                     style={{ height: ROW_HEIGHT }}
                     onClick={() => togglePhase(p.key)}
                   >
-                    <button className="flex-1 flex items-center gap-1.5 px-2.5 h-full hover:brightness-95 transition-colors text-left cursor-pointer">
+                    <button className="flex-1 flex items-center gap-1.5 px-2.5 h-full hover:brightness-95 transition-colors text-left">
                     {isCollapsed
                       ? <ChevronRight className="w-3 h-3 shrink-0" style={{ color: p.color }} />
                       : <ChevronDown className="w-3 h-3 shrink-0" style={{ color: p.color }} />
@@ -879,7 +879,7 @@ export default function ScheduleDashboard() {
           >
             <div style={{ width: totalWidth, minWidth: totalWidth }}>
               {/* Top row */}
-              <div className={`flex border-b border-[#E5E7EB] ${viewMode === "Year" ? "h-8" : viewMode === "Month" ? "h-10" : "h-10"}`}>
+              <div className={`flex border-b border-gray-200/60 ${viewMode === "Year" ? "h-7" : "h-7"}`}>
                 {(viewMode === "Week" || viewMode === "Month"
                   ? monthGroups.map((g) => ({ label: g.label, width: g.count * dayWidth, start: g.start }))
                   : (viewMode === "Year"
@@ -899,14 +899,13 @@ export default function ScheduleDashboard() {
               </div>
               {/* Bottom row */}
               <div
-                className={`flex ${viewMode === "Year" ? "border-b border-[#E5E7EB]" : viewMode === "Month" ? "h-10" : "h-10"}`}
-                style={viewMode === "Year" ? { height: HEADER_HEIGHT - 20 } : undefined}
+                className={`flex border-b border-gray-200/80 ${viewMode === "Year" ? "h-[38px]" : "h-[38px]"}`}
               >
                 {viewMode === "Day" && days.map((d, i) => {
                   const todayDay = isToday(d);
                   const weekend = d.getDay() === 0 || d.getDay() === 6;
                   return (
-                    <div key={i} className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-[#E5E7EB] ${todayDay ? "bg-blue-50" : weekend ? "bg-[#F8FAFC]" : "bg-[#FFFFFF]"}`} style={{ width: dayWidth }}>
+                    <div key={i} className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 ${todayDay ? "bg-blue-50" : weekend ? "bg-gray-50/60" : "bg-white"}`} style={{ width: dayWidth }}>
                       <span className={`text-[10px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
                       <span className={`mt-0.5 text-[18px] leading-none font-semibold ${todayDay ? "text-[#2563EB]" : weekend ? "text-[#CBD5E1]" : "text-[#334155]"}`}>{format(d, "d")}</span>
                     </div>
@@ -918,7 +917,7 @@ export default function ScheduleDashboard() {
                   return (
                     <div
                       key={i}
-                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-[#E5E7EB] ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-[#F8FAFC]" : ""}`}
+                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-gray-50/60" : ""}`}
                       style={{ width: dayWidth }}
                     >
                       <span className={`text-[10px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
@@ -932,7 +931,7 @@ export default function ScheduleDashboard() {
                   return (
                     <div
                       key={i}
-                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-[#E5E7EB] ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-[#F8FAFC]" : ""}`}
+                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-gray-50/60" : ""}`}
                       style={{ width: dayWidth }}
                     >
                       <span className={`text-[9px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
@@ -968,16 +967,16 @@ export default function ScheduleDashboard() {
               </div>
             )}
             <div style={{ width: totalWidth, minWidth: totalWidth, position: "relative", background: "#FBFBFC" }}>
-              <div className="absolute top-0 bottom-0 border-r pointer-events-none z-[3]" style={{ left: 56, width: 56, borderColor: "rgba(0,0,0,0.05)", backgroundColor: "#FFFFFF" }} />
-              {/* Vertical primary separators - ultra-subtle */}
+              {/* Day grid columns */}
               {days.map((d, i) => (
                 <div
                   key={`vline-${i}`}
                   className="absolute top-0 bottom-0 pointer-events-none"
                   style={{
                     left: i * dayWidth,
-                    width: "1px",
-                    background: "#E5E7EB",
+                    width: dayWidth,
+                    borderRight: "1px solid rgba(0,0,0,0.05)",
+                    backgroundColor: "#FFFFFF",
                     zIndex: 2,
                   }}
                 />
@@ -1139,30 +1138,31 @@ export default function ScheduleDashboard() {
               })}
             </div>
           </div>
-        </div>
-      </div>
-
-      <div className="px-4 pt-2 pb-6 bg-white border-t border-gray-200">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Advanced Features</span>
-          <div className="flex-1 h-px bg-gray-200" />
-        </div>
-        <div className="grid grid-cols-5 gap-1.5">
-          {[
-            { title: "Scene Scheduling", sub: "Organize scenes" },
-            { title: "Call Sheet", sub: "Generate call sheets" },
-            { title: "Cast Availability", sub: "Track availability" },
-            { title: "Location Mgmt", sub: "Manage locations" },
-            { title: "Dept. Tasks", sub: "Assign dept tasks" },
-          ].map((item) => (
-            <div
-              key={item.title}
-              className="flex flex-col items-center gap-0.5 py-2 px-2 rounded-lg border border-dashed border-gray-200 hover:border-gray-300 hover:bg-gray-50/50 cursor-pointer transition-all"
-            >
-              <span className="text-gray-700 text-center text-[12px] font-medium leading-[16px]">{item.title}</span>
-              <span className="text-gray-500 text-center text-[10px] font-medium leading-[14px]">{item.sub}</span>
+          <div className="border-t border-gray-200 bg-white">
+            <div className="px-4 pt-2 pb-6">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Advanced Features</span>
+                <div className="flex-1 h-px bg-gray-200" />
+              </div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {[
+                  { title: "Scene Scheduling", sub: "Organize scenes" },
+                  { title: "Call Sheet", sub: "Generate call sheets" },
+                  { title: "Cast Availability", sub: "Track availability" },
+                  { title: "Location Mgmt", sub: "Manage locations" },
+                  { title: "Dept. Tasks", sub: "Assign dept tasks" },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="flex flex-col items-center gap-0.5 py-2 px-2 rounded-lg border border-dashed border-gray-200 hover:border-gray-300 hover:bg-gray-50/50 cursor-pointer transition-all"
+                  >
+                    <span className="text-gray-700 text-center text-[12px] font-medium leading-[16px]">{item.title}</span>
+                    <span className="text-gray-500 text-center text-[10px] font-medium leading-[14px]">{item.sub}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          </div>
         </div>
       </div>
 

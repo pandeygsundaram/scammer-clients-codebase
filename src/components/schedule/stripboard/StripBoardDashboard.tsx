@@ -527,6 +527,16 @@ export default function StripBoardDashboard() {
                 const comboColor = comboTag
                   ? COMBO_TAG_COLORS[comboTag] ?? "bg-gray-100 text-gray-500"
                   : "";
+                const setting = [
+                  (scene as any).int_ext,
+                  (scene as any).day_night,
+                ]
+                  .filter(Boolean)
+                  .join(" - ") || (comboTag ? comboTag.replace(" / ", " - ") : "—");
+                const location =
+                  typeof scene.shoot_location === "object" && scene.shoot_location !== null
+                    ? (scene.shoot_location as any).name ?? "—"
+                    : scene.shoot_location ?? "—";
                 return breakdownPreviewExpanded ? (
                   <div
                     key={scene.id}
@@ -551,13 +561,11 @@ export default function StripBoardDashboard() {
                       )}
                     </div>
                     <div className="text-xs font-bold uppercase text-gray-500 text-center">
-                      {comboTag && (
-                        <span className={`px-2 py-1 rounded border ${comboColor}`}>
-                          {comboTag.replace(" / ", " - ")}
-                        </span>
-                      )}
+                      <span className={`px-2 py-1 rounded border ${comboTag ? comboColor : "bg-white border-gray-300 text-gray-600"}`}>
+                        {setting}
+                      </span>
                     </div>
-                    <div className="font-bold text-sm text-gray-700 truncate">{scene.scene_label}</div>
+                    <div className="font-bold text-sm text-gray-700 truncate">{location}</div>
                     <div className="font-bold text-sm text-gray-500 text-right pr-6">{scene.pages || ""}</div>
                   </div>
                 ) : (
