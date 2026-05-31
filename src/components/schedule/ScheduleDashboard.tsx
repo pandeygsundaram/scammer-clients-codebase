@@ -174,31 +174,6 @@ export default function ScheduleDashboard() {
   const dateHeaderRef = useRef<HTMLDivElement>(null);
   const isSyncingLeft = useRef(false);
   const isSyncingRight = useRef(false);
-  const phaseSpanRef = useRef<Record<string, { start: string; end: string }>>({});
-
-  useEffect(() => {
-    phaseSpanRef.current = {};
-  }, [activeTimelineId]);
-
-  useEffect(() => {
-    for (const phase of PHASES) {
-      const phaseEvents = events.filter((e) => e.phase === phase);
-      if (!phaseEvents.length) continue;
-      const starts = phaseEvents.map((e) => e.startDate).sort();
-      const ends = phaseEvents.map((e) => e.endDate).sort();
-      const currentMinStart = starts[0];
-      const currentMaxEnd = ends[ends.length - 1];
-      const prev = phaseSpanRef.current[phase];
-      if (!prev) {
-        phaseSpanRef.current[phase] = { start: currentMinStart, end: currentMaxEnd };
-      } else {
-        phaseSpanRef.current[phase] = {
-          start: prev.start < currentMinStart ? prev.start : currentMinStart,
-          end: prev.end > currentMaxEnd ? prev.end : currentMaxEnd,
-        };
-      }
-    }
-  }, [events]);
 
   const dayWidth = viewMode === "Day" ? 70 : VIEW_DAY_WIDTH[viewMode];
   const totalDays = VIEW_TOTAL_DAYS[viewMode];
@@ -445,10 +420,14 @@ export default function ScheduleDashboard() {
   }
 
   function getPhaseBar(phase: PhaseKey) {
-    const span = phaseSpanRef.current[phase];
-    if (!span) return null;
-    const minStart = parseISO(span.start);
-    const maxEnd = parseISO(span.end);
+    const phaseEvents = events.filter((e) => e.phase === phase);
+    if (!phaseEvents.length) return null;
+
+    const starts = phaseEvents.map((e) => e.startDate).sort();
+    const ends = phaseEvents.map((e) => e.endDate).sort();
+    const minStart = parseISO(starts[0]);
+    const maxEnd = parseISO(ends[ends.length - 1]);
+
     const left = differenceInDays(startOfDay(minStart), startOfDay(ganttStart)) * dayWidth;
     const width = (differenceInDays(startOfDay(maxEnd), startOfDay(minStart)) + 1) * dayWidth;
     const dayCount = differenceInDays(startOfDay(maxEnd), startOfDay(minStart)) + 1;
@@ -501,7 +480,8 @@ export default function ScheduleDashboard() {
       else laneEndDates[lane] = evEnd;
     });
     const laneCount = Math.max(1, laneEndDates.length);
-    const EVENT_HEIGHT = 20;
+    // Keep row height calculation in sync with actual rendered event height.
+    const EVENT_HEIGHT = Math.round(ROW_HEIGHT * 0.8);
     const EVENT_GAP = 4;
     const ROW_VERTICAL_PADDING = 4;
     return Math.max(
@@ -864,8 +844,8 @@ export default function ScheduleDashboard() {
             </div> */}
           </div>
 
-          <div className="h-12 border-t border-gray-200 bg-white px-4 flex items-center flex-shrink-0">
-            <span className="text-sm font-medium text-[#64748B]">{events.length} events</span>
+          <div className="px-3 py-1.5 border-t border-gray-100 bg-white shrink-0">
+            <span className="text-[12px] text-gray-400 font-medium">{events.length} events</span>
           </div>
         </div>
 
