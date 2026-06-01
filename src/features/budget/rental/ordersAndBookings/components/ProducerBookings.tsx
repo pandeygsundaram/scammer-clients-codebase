@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useCallback, useMemo } from "react";
 import {
   Search,
@@ -73,6 +75,7 @@ import {
   STATUS_CFG,
   SUB_STATUS_CFG,
 } from "../config";
+import { useProducerOrder } from "../api/queries";
 
 const PAYMODE_CFG: Record<
   string,
@@ -2643,6 +2646,10 @@ export function ProducerBookings() {
   const [sortBy, setSortBy] = useState<
     "newest" | "oldest" | "amount-high" | "amount-low"
   >("newest");
+
+  const { data, isLoading, error, refetch } = useProducerOrder();
+
+  console.log(data, "d");
 
   const handleUpdate = useCallback(
     (id: string, changes: Partial<ProducerBooking>) => {

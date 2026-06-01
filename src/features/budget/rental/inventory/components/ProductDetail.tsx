@@ -57,7 +57,7 @@ import {
   useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
-} from "../inventory/api/queries";
+} from "../api/queries";
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
@@ -79,11 +79,11 @@ interface ProductDetailProps {
 // Mock Detail Data Generator - India Context
 
 export function ProductDetail({ product, onBack }: ProductDetailProps) {
+  const { data: productDetails } = useAssetDetails(product?.id);
   const details: PricingData = useMemo(
-    () => getDetails(product.type, product.subType),
+    () => getDetails(product.type, product.subType, productDetails),
     [product],
   );
-  const { data: productDetails } = useAssetDetails(product?.id);
   const { data: budgetData, isLoading } = useBudgetDetails();
 
   // View State

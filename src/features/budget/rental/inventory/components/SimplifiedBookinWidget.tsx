@@ -49,7 +49,7 @@ import {
   useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
-} from "../inventory/api/queries";
+} from "../api/queries";
 import { ImageWithFallback } from "./ImageWithFallback";
 
 interface SimplifiedBookingBudgetProps {
