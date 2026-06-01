@@ -71,8 +71,8 @@ export const TIMELINE_COLORS = ["#4f46e5", "#8b5cf6", "#f97316", "#6b7280", "#10
 
 export const VIEW_DAY_WIDTH: Record<string, number> = {
   Day: 56,
-  Week: 28,
-  Month: 20,
+  Week: 34,
+  Month: 22,
   Year: 8,
 };
 

@@ -78,6 +78,7 @@ export default function ScheduleDashboard() {
     timelines, events, activeTimelineId, eventsLoading,
     updateEvent, createTimeline, setActiveTimeline, fetchTimelines,
     saveEvent, updateEventApi, deleteEventApi, fetchTimelineDetail,
+    createPhase, createCategory,
   } = useScheduleStore();
   const router = useRouter();
   const movieId = useSelectedMovieId();
@@ -178,7 +179,7 @@ export default function ScheduleDashboard() {
   const isSyncingLeft = useRef(false);
   const isSyncingRight = useRef(false);
 
-  const dayWidth = viewMode === "Day" ? 70 : VIEW_DAY_WIDTH[viewMode];
+  const dayWidth = viewMode === "Day" ? 58 : VIEW_DAY_WIDTH[viewMode];
   const totalDays = VIEW_TOTAL_DAYS[viewMode];
   const days = Array.from({ length: totalDays }, (_, i) => addDays(ganttStart, i));
   const totalWidth = totalDays * dayWidth;
@@ -270,21 +271,30 @@ export default function ScheduleDashboard() {
     setNewPhaseName("");
   }
 
-  function submitNewPhase() {
+  async function submitNewPhase() {
     const name = newPhaseName.trim();
     if (!name) {
       setIsAddingPhase(false);
       return;
     }
-    const id = `local-phase-${Date.now()}`;
-    setLocalPhases((prev) => [...prev, { id, name, categories: [] }]);
+    // Optimistic local placeholder while the API call is in flight
+    const tempId = `local-phase-${Date.now()}`;
+    setLocalPhases((prev) => [...prev, { id: tempId, name, categories: [] }]);
     setCollapsedPhases((prev) => {
       const next = new Set(prev);
-      next.delete(id);
+      next.delete(tempId);
       return next;
     });
     setIsAddingPhase(false);
     setNewPhaseName("");
+
+    if (activeTimelineId) {
+      const result = await createPhase(activeTimelineId, name);
+      // Remove the local placeholder — fetchTimelineDetail (called inside createPhase) will surface the real phase
+      if (result) {
+        setLocalPhases((prev) => prev.filter((p) => p.id !== tempId));
+      }
+    }
   }
 
   function handleAddCategory(phaseKey: string) {
@@ -297,20 +307,30 @@ export default function ScheduleDashboard() {
     });
   }
 
-  function submitNewCategory(phaseKey: string) {
+  async function submitNewCategory(phaseKey: string) {
     const name = newCategoryName.trim();
     if (!name) {
       setAddingCategoryPhase(null);
       return;
     }
 
-    setLocalPhases((prev) =>
-      prev.map((phase) =>
-        phase.id === phaseKey && !phase.categories.some((cat) => cat.toLowerCase() === name.toLowerCase())
-          ? { ...phase, categories: [...phase.categories, name] }
-          : phase
-      )
-    );
+    const isLocalPhase = phaseKey.startsWith("local-phase-");
+
+    // For local (unsaved) phases keep it purely local
+    if (isLocalPhase) {
+      setLocalPhases((prev) =>
+        prev.map((phase) =>
+          phase.id === phaseKey && !phase.categories.some((cat) => cat.toLowerCase() === name.toLowerCase())
+            ? { ...phase, categories: [...phase.categories, name] }
+            : phase
+        )
+      );
+      setAddingCategoryPhase(null);
+      setNewCategoryName("");
+      return;
+    }
+
+    // Optimistic: show it immediately under the API phase
     setLocalApiCategories((prev) => {
       const existing = prev[phaseKey] ?? [];
       if (existing.some((cat) => cat.toLowerCase() === name.toLowerCase())) return prev;
@@ -318,6 +338,16 @@ export default function ScheduleDashboard() {
     });
     setAddingCategoryPhase(null);
     setNewCategoryName("");
+
+    // Persist to API — phaseKey IS the real UUID for API phases
+    const result = await createCategory(phaseKey, name);
+    // On success, remove from localApiCategories — fetchTimelineDetail surfaces the real one
+    if (result) {
+      setLocalApiCategories((prev) => {
+        const updated = (prev[phaseKey] ?? []).filter((c) => c.toLowerCase() !== name.toLowerCase());
+        return { ...prev, [phaseKey]: updated };
+      });
+    }
   }
 
   function handleCategoryAction(action: "rename" | "addEvent" | "delete", phaseName: string, category: string) {
@@ -720,7 +750,7 @@ export default function ScheduleDashboard() {
               <span className="text-[12px] font-semibold text-gray-400 uppercase tracking-wider">Phase / Category</span>
             </div>
           </div>
-          <div className="h-[38px] flex items-center px-3 border-b border-gray-200/80 bg-[#FAFBFC] flex-shrink-0">
+          <div className="h-[40px] flex items-center px-3 border-b border-gray-200/80 bg-[#FAFBFC] flex-shrink-0">
             <div className="h-[28px] flex items-center bg-white rounded-lg px-2 py-[4px] border border-gray-200 focus-within:border-gray-300 transition-all w-full shadow-sm">
               <Search className="w-3 h-3 text-gray-300 mr-1.5 flex-shrink-0" />
               <input
@@ -916,7 +946,9 @@ export default function ScheduleDashboard() {
           </div>
 
           <div className="px-3 py-1.5 border-t border-gray-100 bg-white shrink-0">
-            <span className="text-[12px] text-gray-400 font-medium">{events.length} events</span>
+            <span className="text-[12px] text-gray-400 font-medium">
+              {events.filter((ev) => phasesToRender.some((p) => p.phaseKey === ev.phase)).length} events
+            </span>
           </div>
         </div>
 
@@ -950,15 +982,15 @@ export default function ScheduleDashboard() {
               </div>
               {/* Bottom row */}
               <div
-                className={`flex border-b border-gray-200/80 ${viewMode === "Year" ? "h-[38px]" : "h-[38px]"}`}
+                className={`flex border-b border-gray-200/80 h-[40px]`}
               >
                 {viewMode === "Day" && days.map((d, i) => {
                   const todayDay = isToday(d);
                   const weekend = d.getDay() === 0 || d.getDay() === 6;
                   return (
-                    <div key={i} className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 ${todayDay ? "bg-blue-50" : weekend ? "bg-gray-50/60" : "bg-white"}`} style={{ width: dayWidth }}>
+                    <div key={i} className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 h-[40px] w-[58px] ${todayDay ? "bg-blue-50" : weekend ? "bg-gray-50/60" : "bg-white"}`} style={{ width: dayWidth }}>
                       <span className={`text-[10px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
-                      <span className={`mt-0.5 text-[18px] leading-none font-semibold ${todayDay ? "text-[#2563EB]" : weekend ? "text-[#CBD5E1]" : "text-[#334155]"}`}>{format(d, "d")}</span>
+                      <span className={`mt-0.5 leading-none font-medium ${todayDay ? "flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-[14px] text-white" : weekend ? "text-[14px] text-[#CBD5E1]" : "text-[14px] text-[#334155]"}`}>{format(d, "d")}</span>
                     </div>
                   );
                 })}
@@ -968,11 +1000,11 @@ export default function ScheduleDashboard() {
                   return (
                     <div
                       key={i}
-                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-gray-50/60" : ""}`}
+                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 h-[40px] w-[34px] ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-gray-50/60" : ""}`}
                       style={{ width: dayWidth }}
                     >
                       <span className={`text-[10px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
-                      <span className={`text-xs font-medium leading-none ${todayDay ? "text-[#2563EB]" : weekend ? "text-[#CBD5E1]" : "text-[#475569]"}`}>{format(d, "d")}</span>
+                      <span className={`leading-none ${todayDay ? "flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white" : weekend ? "text-xs font-medium text-[#CBD5E1]" : "text-xs font-medium text-[#475569]"}`}>{format(d, "d")}</span>
                     </div>
                   );
                 })}
@@ -982,18 +1014,18 @@ export default function ScheduleDashboard() {
                   return (
                     <div
                       key={i}
-                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-gray-50/60" : ""}`}
+                      className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-gray-100/60 h-[40px] w-[22px] ${todayDay ? "bg-[#EEF2FF]" : weekend ? "bg-gray-50/60" : ""}`}
                       style={{ width: dayWidth }}
                     >
                       <span className={`text-[9px] font-medium ${todayDay ? "text-[#3B82F6]" : weekend ? "text-[#CBD5E1]" : "text-[#94A3B8]"}`}>{format(d, "EEE")}</span>
-                      <span className={`text-[11px] leading-none font-medium ${todayDay ? "text-[#2563EB]" : weekend ? "text-[#CBD5E1]" : "text-[#475569]"}`}>{format(d, "d")}</span>
+                      <span className={`leading-none ${todayDay ? "flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white" : weekend ? "text-[12px] font-medium text-[#CBD5E1]" : "text-[12px] font-medium text-[#475569]"}`}>{format(d, "d")}</span>
                     </div>
                   );
                 })}
                 {viewMode === "Year" && days.map((_, i) => (
                   <div
                     key={i}
-                    className="flex-shrink-0 border-r border-[#E5E7EB] bg-[#FFFFFF]"
+                    className="flex-shrink-0 border-r border-[#E5E7EB] bg-[#FFFFFF] h-[40px] w-[8px]"
                     style={{ width: dayWidth }}
                   />
                 ))}

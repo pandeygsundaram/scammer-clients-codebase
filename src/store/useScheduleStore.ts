@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { ScheduleEvent, ScheduleTimeline, ApiPhase, PhaseKey, EventStatus } from "@/components/schedule/scheduleTypes";
+import type { ScheduleEvent, ScheduleTimeline, ApiPhase, ApiCategory, PhaseKey, EventStatus } from "@/components/schedule/scheduleTypes";
 import { TIMELINE_COLORS, PHASES } from "@/components/schedule/scheduleConstants";
 import { DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 import apiClient from "@/lib/api-client";
@@ -110,6 +110,10 @@ interface ScheduleStore {
   createTimeline: (name: string, isScripted: boolean, movieId: string, color?: string) => Promise<string>;
   fetchTimelineDetail: (id: string) => Promise<void>;
   setActiveTimeline: (id: string) => void;
+
+  // Phase / Category API
+  createPhase: (timelineId: string, name: string, categories?: string[]) => Promise<ApiPhase | null>;
+  createCategory: (phaseId: string, name: string) => Promise<ApiCategory | null>;
 
   // Event API
   fetchEvents: (timelineId: string, phaseIds?: Set<string>) => Promise<void>;
@@ -252,6 +256,75 @@ export const useScheduleStore = create<ScheduleStore>()(
     get().fetchTimelineDetail(id);
   },
 
+  async createPhase(timelineId, name, categories = []) {
+    try {
+      const body: Record<string, any> = { timeline: timelineId, name };
+      if (categories.length > 0) {
+        body.categories = categories.map((n) => ({ name: n }));
+      }
+      const res: any = await apiClient.post(DJANGO_SCHEDULE.phases(), body);
+      const raw = res?.data?.data ?? res?.data ?? res;
+      const newPhase: ApiPhase = {
+        id: String(raw.id),
+        name: raw.name ?? name,
+        order_index: raw.order_index ?? 0,
+        categories: (raw.categories ?? []).map((c: any) => ({
+          id: String(c.id),
+          name: c.name ?? "",
+          order_index: c.order_index ?? 0,
+        })),
+      };
+      // Optimistic: append phase to the matching timeline
+      set((s) => ({
+        timelines: s.timelines.map((t) =>
+          t.id === timelineId
+            ? { ...t, phases: [...(t.phases ?? []), newPhase] }
+            : t
+        ),
+      }));
+      // Sync authoritative data from server
+      get().fetchTimelineDetail(timelineId);
+      return newPhase;
+    } catch (e: any) {
+      console.error("createPhase error:", e?.message);
+      return null;
+    }
+  },
+
+  async createCategory(phaseId, name) {
+    try {
+      const res: any = await apiClient.post(DJANGO_SCHEDULE.categories(), { phase: phaseId, name });
+      const raw = res?.data?.data ?? res?.data ?? res;
+      const newCat: ApiCategory = {
+        id: String(raw.id),
+        name: raw.name ?? name,
+        order_index: raw.order_index ?? 0,
+      };
+      // Optimistic: append category to the matching phase in every timeline
+      set((s) => ({
+        timelines: s.timelines.map((t) => ({
+          ...t,
+          phases: (t.phases ?? []).map((p) =>
+            p.id === phaseId
+              ? { ...p, categories: [...p.categories, newCat] }
+              : p
+          ),
+        })),
+      }));
+      // Sync: refetch the timeline that owns this phase
+      const { timelines, activeTimelineId } = get();
+      const ownerTimeline = timelines.find((t) =>
+        (t.phases ?? []).some((p) => p.id === phaseId)
+      );
+      if (ownerTimeline) get().fetchTimelineDetail(ownerTimeline.id);
+      else if (activeTimelineId) get().fetchTimelineDetail(activeTimelineId);
+      return newCat;
+    } catch (e: any) {
+      console.error("createCategory error:", e?.message);
+      return null;
+    }
+  },
+
   // ── Events ────────────────────────────────────────────────────────────────
 
   async fetchEvents(timelineId, phaseIds?: Set<string>) {
@@ -315,7 +388,7 @@ export const useScheduleStore = create<ScheduleStore>()(
         headers: { "Content-Type": "multipart/form-data" },
       });
       // API wraps: { status_code, status, message, data: { id, ... } }
-      const realId = String(res?.data?.id ?? res?.id ?? tempId);
+      const realId = String(res?.data?.data?.id ?? res?.data?.id ?? res?.id ?? tempId);
       // Replace temp ID with the real server ID
       set((s) => ({
         events: s.events.map((e) =>

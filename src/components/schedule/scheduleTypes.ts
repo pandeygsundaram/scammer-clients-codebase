@@ -52,6 +52,7 @@ export interface ScheduleEvent {
   tasks: ScheduleTask[];
   assignedMembers: string[];
   notes: string;
+  attachments?: Array<{ name: string; fileType: string }>;
 }
 
 export interface ScheduleTimeline {
