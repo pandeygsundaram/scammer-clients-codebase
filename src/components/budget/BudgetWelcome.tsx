@@ -3,16 +3,13 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, PlayCircle, ClipboardList, BarChart3, TrendingUp, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
+import { BudgetListNameDialog } from "./BudgetListNameDialog";
 
 export default function BudgetWelcome() {
   const [open, setOpen] = useState(false);
-  const [listName, setListName] = useState("");
   const [checked, setChecked] = useState(false);
   const router = useRouter();
   const { lists, loading, fetchLists, addList, setActiveList, setView } = useBudgetStore();
@@ -45,18 +42,20 @@ export default function BudgetWelcome() {
 
   if (lists.length > 0) return null;
 
-  async function handleCreate() {
-    if (!listName.trim()) return;
+  // Wired into the shared BudgetListNameDialog. Returns true on success
+  // so the dialog closes itself; on failure the input stays open with the
+  // user's typed name intact.
+  async function handleCreate(name: string): Promise<boolean> {
     if (!movieId) {
       alert("Please select a project from the Movies page first.");
-      return;
+      return false;
     }
-    const id = await addList(listName.trim(), movieId);
+    const id = await addList(name, movieId);
+    if (!id) return false;
     setActiveList(id);
     setView("line-items");
-    setListName("");
-    setOpen(false);
     router.push("/budget/dashboard");
+    return true;
   }
 
   return (
@@ -107,28 +106,12 @@ export default function BudgetWelcome() {
         ]}
       />
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md p-8 rounded-2xl">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-1 h-6 bg-blue-500 rounded-full" />
-            <DialogTitle className="text-lg font-semibold text-gray-900">
-              Name your budget list
-            </DialogTitle>
-          </div>
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">List name</label>
-            <Input
-              value={listName}
-              onChange={(e) => setListName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-              placeholder="Give a nice name to your list"
-            />
-          </div>
-          <Button onClick={handleCreate} className="w-full bg-blue-500 hover:bg-blue-600 h-11">
-            Create Budget List
-          </Button>
-        </DialogContent>
-      </Dialog>
+      <BudgetListNameDialog
+        open={open}
+        onOpenChange={setOpen}
+        mode="create"
+        onSubmit={handleCreate}
+      />
     </>
   );
 }
