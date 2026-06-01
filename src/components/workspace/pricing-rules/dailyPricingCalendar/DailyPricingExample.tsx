@@ -1,4 +1,4 @@
-import { dailyPricingAPI } from "@/lib/api/dailyPricing"
+
 import { DAYS_OF_WEEK } from "../pricing.constants";
 import { BASE_AMOUNT, formatINR, getAmount } from "../dailyPricing.helpers";
 import { DayKey } from "../pricing.types";
