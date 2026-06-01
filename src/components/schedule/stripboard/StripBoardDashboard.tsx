@@ -27,6 +27,7 @@ import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import CallTimePopup from "./CallTimePopup";
 import SyncScriptDialog from "./SyncScriptDialog";
 import StripboardCallSheetPanel from "./StripboardCallSheetPanel";
+import CallSheetOverlay from "./CallSheetOverlay";
 
 /* ── Exact combo badge colors from reference ── */
 const COMBO_TAG_COLORS: Record<string, string> = {
@@ -146,6 +147,7 @@ export default function StripBoardDashboard() {
     dragScene,
     removeScene,
     addDay,
+    publishDay,
     addCustomCallSheetToDay,
   } = useStripBoardStore();
 
@@ -181,6 +183,7 @@ export default function StripBoardDashboard() {
     left: number;
   } | null>(null);
   const [callSheetDayIdx, setCallSheetDayIdx] = useState<number | null>(null);
+  const [callSheetMode, setCallSheetMode] = useState<"publish" | "preview">("preview");
 
   const draggingScene = useRef<{
     scene: BreakdownScene;
@@ -418,6 +421,7 @@ export default function StripBoardDashboard() {
           <button
             onClick={() => {
               if (shootingDays.length === 0) return;
+              setCallSheetMode("publish");
               setCallSheetDayIdx(0);
             }}
             disabled={shootingDays.length === 0}
@@ -774,7 +778,10 @@ export default function StripBoardDashboard() {
                     });
                     setCallTimeForDay(day.id);
                   }}
-                  onViewCallSheet={() => setCallSheetDayIdx(idx)}
+                  onViewCallSheet={() => {
+                    setCallSheetMode("preview");
+                    setCallSheetDayIdx(idx);
+                  }}
                   isPublished={day.status === "completed"}
                 />
               ))}
@@ -846,7 +853,30 @@ export default function StripBoardDashboard() {
         />
       )}
 
-      {callSheetDayObj && (
+      {callSheetDayObj && callSheetMode === "publish" && (
+        <CallSheetOverlay
+          day={callSheetDayObj as any}
+          dayIndex={callSheetDayIdx! + 1}
+          totalDays={shootingDays.length}
+          onClose={() => setCallSheetDayIdx(null)}
+          onPublish={async () => {
+            if (callSheetDayObj) {
+              await publishDay(callSheetDayObj.id);
+              setCallSheetDayIdx(null);
+            }
+          }}
+          onPrev={() =>
+            setCallSheetDayIdx((i) => Math.max(0, (i ?? 0) - 1))
+          }
+          onNext={() =>
+            setCallSheetDayIdx((i) =>
+              Math.min(shootingDays.length - 1, (i ?? 0) + 1)
+            )
+          }
+        />
+      )}
+
+      {callSheetDayObj && callSheetMode === "preview" && (
         <StripboardCallSheetPanel
           day={callSheetDayObj as any}
           onClose={() => setCallSheetDayIdx(null)}

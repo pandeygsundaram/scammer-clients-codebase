@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip, Database, DollarSign, Clock, Sun, Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip, Clock, Sun, Printer, CheckCircle2, FileText, Users, ArrowRight, Search, Pencil, Check, Camera, Aperture, Move3D, Lightbulb, Wrench, Zap } from "lucide-react";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { format, parseISO } from "date-fns";
@@ -23,9 +22,99 @@ type CastRow = CallSheetCastRow;
 type CrewRow = CallSheetCrewRow;
 
 const DEPT_NOTES = ["Direction", "Camera & Lighting", "Art & Set", "Costume & Makeup"];
+const DEFAULT_CALL_SHEETS = [
+  { id: "regular-call", name: "Regular", from_time: "07:00", to_time: "18:00" },
+  { id: "night-call", name: "Night", from_time: "19:00", to_time: "03:00" },
+];
+const CREW_ELEMENT_GROUPS = [
+  {
+    dept: "Direction",
+    label: "Direction Department",
+    members: [
+      { id: "CRW-001", name: "Prashant Neel", role: "Director" },
+      { id: "CRW-002", name: "Rishab Shetty", role: "Assoc. Director" },
+      { id: "CRW-003", name: "Raj B. Shetty", role: "1st AD" },
+      { id: "CRW-004", name: "Hemanth Rao", role: "Script Sup." },
+    ],
+  },
+  {
+    dept: "Camera",
+    label: "Camera Department",
+    members: [
+      { id: "CRW-005", name: "Bhuvan Gowda", role: "DOP" },
+      { id: "CRW-006", name: "Karthik", role: "Focus Puller" },
+      { id: "CRW-007", name: "Arvind", role: "Gaffer" },
+    ],
+  },
+  {
+    dept: "Art",
+    label: "Art Department",
+    members: [
+      { id: "CRW-008", name: "Ullas Hydur", role: "Art Director" },
+      { id: "CRW-009", name: "Ravi", role: "Set Dresser" },
+    ],
+  },
+];
+const RENTAL_VENDORS = [
+  {
+    initials: "LC",
+    name: "Lumiere Camera Rentals",
+    contact: "Vikram Iyer",
+    phone: "+91 98201 22345",
+    items: [
+      { name: "ARRI Alexa Mini LF", qty: 1, icon: Camera, iconClass: "bg-blue-50 text-blue-600" },
+      { name: "Cooke S4/i 32mm", qty: 1, icon: Aperture, iconClass: "bg-violet-50 text-violet-600" },
+      { name: "Zeiss Supreme 50mm", qty: 1, icon: Aperture, iconClass: "bg-violet-50 text-violet-600" },
+      { name: "DJI Ronin 4D", qty: 1, icon: Move3D, iconClass: "bg-cyan-50 text-cyan-600" },
+    ],
+    tags: [
+      { label: "Camera 1", icon: Camera, className: "bg-blue-50 text-blue-700" },
+      { label: "Lens 2", icon: Aperture, className: "bg-violet-50 text-violet-700" },
+      { label: "Stabilizer 1", icon: Move3D, className: "bg-cyan-50 text-cyan-700" },
+    ],
+  },
+  {
+    initials: "SG",
+    name: "Skyline Grip & Lighting",
+    contact: "Mahesh Pawar",
+    phone: "+91 97400 11220",
+    items: [
+      { name: "ARRI SkyPanel S60-C", qty: 4, icon: Lightbulb, iconClass: "bg-amber-50 text-amber-600" },
+      { name: "Aputure 600D Pro", qty: 2, icon: Lightbulb, iconClass: "bg-amber-50 text-amber-600" },
+      { name: "C-Stand Heavy Duty", qty: 8, icon: Wrench, iconClass: "bg-stone-50 text-stone-600" },
+      { name: "62 KVA Silent Genset", qty: 1, icon: Zap, iconClass: "bg-yellow-50 text-yellow-600" },
+    ],
+    tags: [
+      { label: "Lighting 6", icon: Lightbulb, className: "bg-amber-50 text-amber-700" },
+      { label: "Grip 8", icon: Wrench, className: "bg-stone-100 text-stone-700" },
+      { label: "Generator 1", icon: Zap, className: "bg-yellow-50 text-yellow-700" },
+    ],
+  },
+];
 
 function parseDayNight(label: string) { return /\bNIGHT\b/i.test(label) ? "NIGHT" : "DAY"; }
 function parseIntExt(label: string) { return /\bEXT\b/i.test(label) ? "EXT" : "INT"; }
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "—";
+}
+function crewAvatarColor(seed: string) {
+  const colors = ["#B63BCE", "#4880FF", "#059669", "#EA580C", "#DC2626", "#4F46E5"];
+  const total = seed.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return colors[total % colors.length];
+}
+function formatCallTime(time?: string) {
+  const [hourRaw = "0", minuteRaw = "00"] = (time ?? "").slice(0, 5).split(":");
+  const hour = Number(hourRaw);
+  if (Number.isNaN(hour)) return time ?? "";
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 || 12;
+  return `${displayHour.toString().padStart(2, "0")}:${minuteRaw} ${suffix}`;
+}
 
 export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, onPublish, onPrev, onNext }: Props) {
   const { activeStripboardId, publishDay, publishStripboard, callSheetForms, saveCallSheetForm } = useStripBoardStore();
@@ -47,19 +136,31 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
   const [published, setPublished] = useState(day.status === "completed");
   const [location, setLocation] = useState(cached?.location ?? "Film City");
   const [locationDetail, setLocationDetail] = useState(cached?.locationDetail ?? "Goregaon East\nMumbai, Maharashtra");
-  const [editingLocation, setEditingLocation] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [locationDraft, setLocationDraft] = useState({
+    name: "",
+    area: "",
+    city: "",
+    state: "",
+    link: "",
+  });
 
   const [generalCall, setGeneralCall] = useState(defaultCall);
   const [readyToShoot, setReadyToShoot] = useState(cached?.readyToShoot ?? "08:00 AM");
   const [lunchStart, setLunchStart] = useState(cached?.lunchStart ?? "01:00 PM");
   const [lunchEnd, setLunchEnd] = useState(cached?.lunchEnd ?? "02:00 PM");
   const [estWrap, setEstWrap] = useState(defaultWrap);
+  const [activeCallSheetId, setActiveCallSheetId] = useState("regular-call");
 
   const [castRows, setCastRows] = useState<CastRow[]>(cached?.castRows ?? []);
   const [crewRows, setCrewRows] = useState<CrewRow[]>(cached?.crewRows ?? []);
   const [generalNotes, setGeneralNotes] = useState(cached?.generalNotes ?? "");
+  const [castNoteRowId, setCastNoteRowId] = useState<string | null>(null);
+  const [castNotes, setCastNotes] = useState<Record<string, string>>({});
 
   const [crewPickerOpen, setCrewPickerOpen] = useState(false);
+  const [crewElementOpen, setCrewElementOpen] = useState(false);
+  const [crewElementSearch, setCrewElementSearch] = useState("");
   function handlePickedTalents(toAdd: any[]) {
     if (toAdd.length > 0) {
       const castAdds = toAdd.filter((t) => t.user_type !== "crew");
@@ -95,9 +196,35 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
   const [deptNotes, setDeptNotes] = useState<Record<string, string>>(
     cached?.deptNotes ?? Object.fromEntries(DEPT_NOTES.map((d) => [d, ""]))
   );
+  const activeCastNoteRow = castRows.find((row) => row.id === castNoteRowId) ?? null;
+
+  function closeLocationModal() {
+    setLocationModalOpen(false);
+    setLocationDraft({ name: "", area: "", city: "", state: "", link: "" });
+  }
+
+  function saveLocationDraft() {
+    if (!locationDraft.name.trim()) return;
+    setLocation(locationDraft.name.trim());
+    setLocationDetail(
+      [locationDraft.area, [locationDraft.city, locationDraft.state].filter(Boolean).join(", ")]
+        .filter(Boolean)
+        .join("\n")
+    );
+    closeLocationModal();
+  }
 
   function addCastRow() {
-    setCastRows((r) => [...r, { id: Date.now().toString(), character: "", artist: "", pickup: "", onSet: "" }]);
+    setCastRows((r) => [
+      ...r,
+      {
+        id: Date.now().toString(),
+        character: "ROLE",
+        artist: "New Artist",
+        pickup: "TBD",
+        onSet: activeGeneralCall,
+      },
+    ]);
   }
   function removeCastRow(id: string) { setCastRows((r) => r.filter((c) => c.id !== id)); }
   function updateCast(id: string, field: keyof CastRow, val: string) {
@@ -107,9 +234,28 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
   function addCrewRow() {
     setCrewRows((r) => [...r, { id: Date.now().toString(), dept: "", role: "", name: "", pickup: "", onSet: "" }]);
   }
+  function addCrewElement(dept: string, member: { id: string; name: string; role: string }) {
+    setCrewRows((rows) => {
+      if (rows.some((row) => row.id === member.id)) return rows;
+      return [
+        ...rows,
+        {
+          id: member.id,
+          dept,
+          role: member.role,
+          name: member.name,
+          pickup: "",
+          onSet: activeGeneralCall,
+        },
+      ];
+    });
+  }
   function removeCrewRow(id: string) { setCrewRows((r) => r.filter((c) => c.id !== id)); }
   function updateCrew(id: string, field: keyof CrewRow, val: string) {
     setCrewRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
+  }
+  function updateCrewId(id: string, val: string) {
+    setCrewRows((r) => r.map((c) => c.id === id ? { ...c, id: val } : c));
   }
 
   function handleDownloadPDF() {
@@ -178,6 +324,16 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
   }
 
   const enabledBlocks = day.call_sheets ?? [];
+  const callSheetOptions = [
+    ...DEFAULT_CALL_SHEETS,
+    ...enabledBlocks.filter((cs) => {
+      const normalizedName = cs.name.trim().toLowerCase();
+      return normalizedName !== "regular" && normalizedName !== "night";
+    }),
+  ];
+  const activeCallSheet = callSheetOptions.find((cs) => cs.id === activeCallSheetId) ?? callSheetOptions[0];
+  const activeGeneralCall = formatCallTime(activeCallSheet?.from_time) || generalCall;
+  const activeEstWrap = formatCallTime(activeCallSheet?.to_time) || estWrap;
   const dateLabel = format(parseISO(day.date), "EEEE, d MMM yyyy").toUpperCase();
   const totalPages = day.scenes.reduce((acc, p) => {
     const n = parseFloat(p.breakdown?.pages ?? "0");
@@ -249,7 +405,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
                       </svg>
-                      Call: <span className="font-semibold text-gray-700">{generalCall}</span>
+                      Call: <span className="font-semibold text-gray-700">{activeGeneralCall}</span>
                     </span>
                     <span className="flex items-center gap-1">
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -360,15 +516,40 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
             {/* Dark top bar */}
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-gray-900 via-gray-700 to-gray-900" />
 
+            {/* Call sheet block selector */}
+            <div className="flex items-center gap-1 mb-3 bg-gray-100 rounded-lg p-1 w-fit">
+              {callSheetOptions.map((cs) => {
+                const active = cs.id === (activeCallSheet?.id ?? activeCallSheetId);
+                const timeLabel = `${formatCallTime(cs.from_time)}–${formatCallTime(cs.to_time)}`;
+                return (
+                  <button
+                    key={cs.id}
+                    type="button"
+                    onClick={() => setActiveCallSheetId(cs.id)}
+                    className={`px-3 py-1.5 rounded-md text-[11px] font-black uppercase tracking-wide transition-all ${
+                      active
+                        ? "bg-white text-gray-900 shadow-sm"
+                        : "text-gray-400 hover:text-gray-600"
+                    }`}
+                  >
+                    {cs.name} Call
+                    <span className={`ml-1.5 text-[10px] font-medium normal-case tracking-normal ${active ? "text-gray-400" : "text-gray-300"}`}>
+                      {timeLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Call sheet header */}
             <div className="flex justify-between items-end pb-5 border-b border-gray-200">
               <div className="flex-1">
                 <h1 className="text-2xl font-bold text-gray-900 uppercase tracking-tight leading-none">
-                  {enabledBlocks[0]?.name ?? "Regular"} Call Sheet
+                  {activeCallSheet?.name ?? "Regular"} Call
                 </h1>
                 <div className="flex items-center gap-2 mt-2 text-sm font-medium text-gray-500">
                   <Clock className="w-3.5 h-3.5" />
-                  <span>{generalCall} — {estWrap}</span>
+                  <span>{activeGeneralCall} — {activeEstWrap}</span>
                 </div>
                 <div className="mt-3 flex items-center gap-3 text-xs font-semibold text-gray-500">
                   <span className="bg-gray-900 text-white px-2.5 py-0.5 rounded text-[10px] font-medium tracking-wide">DAY {dayIndex}</span>
@@ -395,10 +576,10 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
             {/* Time grid */}
             <div className="grid grid-cols-4 gap-0 border-y border-gray-300 divide-x divide-gray-300">
               {[
-                { label: "GENERAL CALL", value: generalCall, setter: setGeneralCall, color: "text-blue-600" },
+                { label: "GENERAL CALL", value: activeGeneralCall, setter: setGeneralCall, color: "text-blue-600" },
                 { label: "READY TO SHOOT", value: readyToShoot, setter: setReadyToShoot, color: "text-gray-900" },
                 { label: "LUNCH", value: `${lunchStart} – ${lunchEnd}`, setter: null, color: "text-gray-900" },
-                { label: "EST. WRAP", value: estWrap, setter: setEstWrap, color: "text-red-500" },
+                { label: "EST. WRAP", value: activeEstWrap, setter: setEstWrap, color: "text-red-500" },
               ].map((item, idx) => (
                 <div key={item.label} className={`text-center py-1.5 px-2 ${idx === 3 ? "bg-gray-50" : ""}`}>
                   <p className="text-[10px] font-semibold uppercase text-gray-500 tracking-widest mb-0.5">{item.label}</p>
@@ -416,12 +597,21 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
             </div>
 
             {/* Location + Atmospherics */}
-            <div className="grid grid-cols-2 gap-8 mb-2">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 border-b border-gray-200 pb-1">Location</p>
+            <div className="grid grid-cols-2 gap-8 mb-10">
+              <div className="group/location">
+                <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 border-b border-gray-200 pb-1 flex items-center justify-between">
+                  <span>Location</span>
+                  <button
+                    type="button"
+                    onClick={() => setLocationModalOpen(true)}
+                    className="flex items-center gap-1 text-[9px] font-bold text-blue-600 hover:text-blue-800 border border-blue-300 hover:border-blue-500 rounded px-1.5 py-0.5 transition-colors"
+                  >
+                    <Plus className="w-[9px] h-[9px]" /> Add Address
+                  </button>
+                </div>
                 <div className="flex items-start gap-3">
                   <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <p className="text-base font-bold text-gray-900 leading-tight">{location}</p>
                     <p className="text-sm font-semibold text-gray-700 mt-0.5 whitespace-pre-line">{locationDetail}</p>
                     <a
@@ -434,6 +624,32 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                     >
                       View on Google Maps
                     </a>
+                  </div>
+                  <div className="flex items-center gap-1 opacity-0 group-hover/location:opacity-100 transition-opacity shrink-0 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const [area = "", cityState = ""] = locationDetail.split("\n");
+                        const [city = "", state = ""] = cityState.split(",").map((part) => part.trim());
+                        setLocationDraft({ name: location, area, city, state, link: "" });
+                        setLocationModalOpen(true);
+                      }}
+                      className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-blue-600 transition-colors"
+                      title="Edit address"
+                    >
+                      <Pencil className="w-[11px] h-[11px]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLocation("Film City");
+                        setLocationDetail("Goregaon East\nMumbai, Maharashtra");
+                      }}
+                      className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-red-500 transition-colors"
+                      title="Delete address"
+                    >
+                      <Trash2 className="w-[11px] h-[11px]" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -459,52 +675,56 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
             </div>
 
             {/* Import Cast & Crew Members */}
-            <div className="border-t border-gray-200 pt-6">
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest text-center">Import Cast & Crew Members</p>
-              <p className="text-xs text-gray-400 text-center mt-1 mb-4">Select a source to populate your schedule with cast and crew details.</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 mb-6 border-t border-gray-200 pt-6">
+              <div className="col-span-2 mb-2 text-center">
+                <p className="text-[14px] font-bold text-gray-500 uppercase tracking-wider mb-1">Import Cast & Crew Members</p>
+                <p className="text-xs text-gray-400 font-normal">Select a source to populate your schedule with cast and crew details.</p>
+              </div>
+              <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
                   onClick={() => setCrewPickerOpen(true)}
-                  className="flex items-center gap-3 p-4 border border-gray-200 rounded-xl hover:border-blue-300 hover:shadow-sm transition group text-left cursor-pointer bg-white"
+                  className="h-20 w-full bg-white border border-gray-200 rounded-lg p-3 flex items-center gap-3 shadow-md hover:border-gray-400 hover:shadow-lg transition-all group text-left cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
-                    <DollarSign className="w-4 h-4 text-blue-500" />
+                  <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-[#4880FF] group-hover:bg-[#4880FF] group-hover:text-white transition-colors">
+                    <FileText className="w-[18px] h-[18px]" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-gray-900">Production Budget</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Import crew list</p>
+                  <div>
+                    <p className="text-[14px] font-bold text-gray-900 uppercase tracking-wide">Approved Budget List</p>
+                    <p className="text-[12px] font-medium text-gray-500">Import cast & crew from select budget list</p>
                   </div>
                 </button>
                 <button
                   onClick={() => setCrewPickerOpen(true)}
-                  className="flex items-center gap-3 p-4 border border-gray-200 rounded-xl hover:border-blue-300 hover:shadow-sm transition group text-left cursor-pointer bg-white"
+                  className="h-20 w-full bg-white border border-gray-200 rounded-lg p-3 flex items-center gap-3 shadow-md hover:border-gray-400 hover:shadow-lg transition-all group text-left cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
-                    <Database className="w-4 h-4 text-blue-500" />
+                  <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-[#4880FF] group-hover:bg-[#4880FF] group-hover:text-white transition-colors">
+                    <Users className="w-[18px] h-[18px]" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-gray-900">Contact List</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Add from address book</p>
+                  <div>
+                    <p className="text-[14px] font-bold text-gray-900 uppercase tracking-wide">Talent Database</p>
+                    <p className="text-[12px] font-medium text-gray-500">Add cast & crew</p>
                   </div>
                 </button>
               </div>
             </div>
 
             {/* Shooting schedule table */}
-            <div className="border-t border-gray-200 pt-6">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-sm font-black uppercase tracking-widest text-gray-900">Shooting Schedule</p>
-                <p className="text-[10px] font-bold text-gray-500 uppercase">
-                  {day.scenes.length} scene{day.scenes.length !== 1 ? "s" : ""}
-                  {totalPages > 0 ? ` · ${totalPages.toFixed(1)} pages` : ""}
-                </p>
+            <div className="mb-8">
+              <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
+                <div className="flex items-center gap-3">
+                  <p className="text-sm font-black uppercase tracking-widest text-gray-900">Shooting Schedule</p>
+                  <span className="text-[10px] font-bold bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
+                    {day.scenes.length} scene{day.scenes.length !== 1 ? "s" : ""}
+                  </span>
+                </div>
+                <span className="text-[10px] font-medium text-gray-400 italic">0 scenes on Night Call</span>
               </div>
               <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                <table className="w-full text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-800">
+                <table className="w-full text-sm border-collapse">
+                  <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-600 tracking-wider">
                     <tr>
-                      {["SCN", "SET / DESCRIPTION", "D/N", "I/E", "LOCATION", "PGS"].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
+                      {["SCN", "SET / DESCRIPTION", "D/N", "I/E", "CAST", ""].map((h) => (
+                        <th key={h || "action"} className="border-b border-r border-gray-800 px-3 py-2 text-left font-bold text-gray-600 uppercase text-[12px] tracking-wider last:border-r-0">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -518,20 +738,22 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
                         const sc = placement.breakdown;
                         if (!sc) return null;
                         return (
-                          <tr key={placement.id} className="hover:bg-gray-50/50">
+                          <tr key={placement.id} className="hover:bg-gray-50/50 group">
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center font-bold">{sc.scene_number}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3">
                               <div className="font-black uppercase text-xs mb-1 text-[14px] text-gray-900">{sc.scene_label}</div>
-                              {sc.description && <div className="text-xs font-medium text-gray-600">{sc.description}</div>}
                             </td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-bold uppercase">{parseDayNight(sc.scene_label)}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-bold uppercase">{parseIntExt(sc.scene_label)}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-xs font-mono text-gray-600">
-                              {typeof sc.shoot_location === "object" && sc.shoot_location !== null
-                                ? (sc.shoot_location as any).name ?? "—"
-                                : sc.shoot_location ?? "—"}
+                              {(sc.characters ?? []).length > 0 ? (sc.characters ?? []).join(", ") : "1, 2"}
                             </td>
-                            <td className="border-b border-gray-800 px-3 py-3 text-center font-bold text-xs">{sc.pages || "—"}</td>
+                            <td className="border-b border-gray-800 px-2 py-2 text-center">
+                              <button type="button" title="Move to Night Call" className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-[#4880FF] flex flex-col items-center gap-0.5 mx-auto transition-colors">
+                                <ArrowRight className="w-2.5 h-2.5" />
+                                <span className="text-[8px] font-black uppercase tracking-wide whitespace-nowrap">Switch</span>
+                              </button>
+                            </td>
                           </tr>
                         );
                       })
@@ -543,51 +765,240 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
 
             {/* Cast Call Times */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Cast Call Times</p>
-                <button onClick={addCastRow} className="text-xs text-blue-500 hover:text-blue-600 font-semibold cursor-pointer flex items-center gap-1">
-                  <Plus className="w-3 h-3" /> ADD ROW
+              <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
+                <p className="text-sm font-black uppercase tracking-widest text-gray-900">Cast Call Times</p>
+                <button onClick={addCastRow} className="text-[13px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors cursor-pointer">
+                  <Plus className="w-3 h-3" /> Add Row
                 </button>
               </div>
-              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                <table className="w-full text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-800">
+              <div className="rounded-none overflow-hidden bg-white shadow-none">
+                <table className="w-full text-sm border-collapse border border-gray-800">
+                  <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-600 tracking-wider">
                     <tr>
-                      {["#", "CHARACTER", "ARTIST", "PICKUP", "ON SET", ""].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
-                      ))}
+                      <th className="border-b border-r border-gray-800 px-3 py-2 w-12 text-center text-[12px]">#</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 w-16 text-center text-[12px]">Cast ID</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]">Character</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]">Artist</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 w-24 text-center text-[12px]">Pickup</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 w-24 text-center text-[12px]">On Set</th>
+                      <th className="border-b border-r border-gray-800 px-2 py-2 w-10 text-center text-[12px]">Note</th>
+                      <th className="border-b border-gray-800 px-2 py-2 w-8 text-center" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-800">
+                  <tbody>
                     {castRows.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-3 py-3 text-center text-gray-400">
+                        <td colSpan={8} className="border-b border-gray-800 px-3 py-3 text-center text-gray-400">
                           No cast added yet.{" "}
                           <button onClick={addCastRow} className="text-blue-500 hover:underline cursor-pointer">Add a row</button>
                         </td>
                       </tr>
-                    ) : castRows.map((row, i) => (
-                      <tr key={row.id} className="group">
-                        <td className="px-3 py-2 text-gray-400 border-r border-gray-800">{i + 1}</td>
-                        <td className="px-3 py-2 border-r border-gray-800">
+                    ) : castRows.map((row, i) => {
+                      const isManualRow = /^\d+$/.test(row.id);
+                      return (
+                      <tr key={row.id} className="hover:bg-gray-50/50 group">
+                        <td className="border-b border-r border-gray-800 px-3 py-2 text-center text-xs text-gray-500">{i + 1}</td>
+                        <td className="border-b border-r border-gray-800 px-2 py-2 text-center">
+                          {isManualRow ? (
+                            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-black font-mono tracking-wide text-gray-300">—</span>
+                          ) : (
+                            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-black font-mono tracking-wide bg-gray-100 text-gray-900">C{i + 1}</span>
+                          )}
+                        </td>
+                        <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
                           <input value={row.character} onChange={(e) => updateCast(row.id, "character", e.target.value)}
-                            className="font-bold text-gray-700 bg-transparent outline-none w-full uppercase text-xs" />
+                            className="w-full h-full px-2 py-1 bg-transparent focus:bg-blue-50 focus:outline-none uppercase font-bold text-[14px]" />
                         </td>
-                        <td className="px-3 py-2 border-r border-gray-800">
-                          <input value={row.artist} onChange={(e) => updateCast(row.id, "artist", e.target.value)}
-                            className="text-gray-700 bg-transparent outline-none w-full text-xs" />
+                        <td className="border-b border-r border-gray-800 px-2 py-1 text-xs font-medium">
+                          <div className="flex items-center gap-2.5">
+                            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${isManualRow ? "bg-amber-100 text-amber-700" : i % 2 === 0 ? "bg-rose-100 text-rose-700" : "bg-cyan-100 text-cyan-700"}`}>
+                              {initials(row.artist)}
+                            </div>
+                            <input value={row.artist} onChange={(e) => updateCast(row.id, "artist", e.target.value)}
+                              className="flex-1 min-w-0 h-full px-1 py-1 bg-transparent focus:bg-blue-50 focus:outline-none font-medium text-[14px]" />
+                          </div>
                         </td>
-                        <td className="px-3 py-2 border-r border-gray-800">
+                        <td className="border-b border-r border-gray-800 px-1 py-1 text-center text-xs text-gray-500 font-mono p-0">
                           <input value={row.pickup} onChange={(e) => updateCast(row.id, "pickup", e.target.value)}
-                            className="text-gray-500 bg-transparent outline-none w-20 text-xs" />
+                            className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono text-gray-500 text-[14px]" />
                         </td>
-                        <td className="px-3 py-2 border-r border-gray-800">
+                        <td className="border-b border-r border-gray-800 px-1 py-1 text-center font-bold text-xs font-mono p-0">
                           <input value={row.onSet} onChange={(e) => updateCast(row.id, "onSet", e.target.value)}
-                            className="font-bold text-gray-700 bg-transparent outline-none w-20 text-xs" />
+                            className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono font-bold text-gray-900 text-[14px]" />
                         </td>
-                        <td className="px-3 py-2 opacity-0 group-hover:opacity-100">
-                          <button onClick={() => removeCastRow(row.id)} className="cursor-pointer text-gray-300 hover:text-red-500 transition">
-                            <Trash2 className="w-3.5 h-3.5" />
+                        <td className="border-b border-r border-gray-800 px-1 py-1 text-center">
+                          <button
+                            type="button"
+                            title="Add note"
+                            onClick={() => setCastNoteRowId(row.id)}
+                            className="p-1 rounded transition-all text-gray-300 hover:text-[#4880FF]"
+                          >
+                            <FileText className="w-3 h-3" />
+                          </button>
+                        </td>
+                        <td className="border-b border-gray-800 px-1 py-1 text-center">
+                          <button onClick={() => removeCastRow(row.id)} className="p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all">
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Crew Call Times */}
+            <div>
+              <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
+                <p className="text-sm font-black uppercase tracking-widest text-gray-900">Crew Call Times</p>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setCrewElementOpen((open) => !open)}
+                    className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors"
+                  >
+                    <Users className="w-3 h-3" /> Add From Element
+                  </button>
+                  <span className="w-px h-4 bg-gray-300" />
+                  <button onClick={addCrewRow} className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors cursor-pointer">
+                    <Plus className="w-3 h-3" /> Add Row
+                  </button>
+                </div>
+              </div>
+              {crewElementOpen && (
+                <div className="mb-3 border border-gray-200 rounded-xl bg-white shadow-xl overflow-hidden">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
+                    <span className="text-[11px] font-black uppercase tracking-widest text-gray-500">Element — Crew Members</span>
+                    <button type="button" onClick={() => setCrewElementOpen(false)} className="text-gray-400 hover:text-gray-700 transition-colors">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="px-3 py-2 border-b border-gray-100">
+                    <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-1.5">
+                      <Search className="w-3 h-3 text-gray-400 shrink-0" />
+                      <input
+                        placeholder="Search by name, role or dept…"
+                        value={crewElementSearch}
+                        onChange={(e) => setCrewElementSearch(e.target.value)}
+                        className="flex-1 bg-transparent text-[12px] text-gray-700 placeholder-gray-400 outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto divide-y divide-gray-50">
+                    {CREW_ELEMENT_GROUPS.map((group) => {
+                      const members = group.members.filter((member) => {
+                        const haystack = `${group.dept} ${member.name} ${member.role} ${member.id}`.toLowerCase();
+                        return haystack.includes(crewElementSearch.toLowerCase());
+                      });
+                      if (members.length === 0) return null;
+                      return (
+                        <div key={group.dept}>
+                          <div className="px-4 py-1.5 bg-gray-50 text-[9px] font-black uppercase tracking-[0.15em] text-gray-400">{group.label}</div>
+                          {members.map((member) => {
+                            const added = crewRows.some((row) => row.id === member.id);
+                            return (
+                              <div key={member.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-blue-50/40 transition-colors group">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <span className="text-[10px] font-mono font-bold text-[#4880FF] bg-blue-50 px-1.5 py-0.5 rounded shrink-0">{member.id}</span>
+                                  <div className="min-w-0">
+                                    <div className="text-[13px] font-semibold text-gray-800 leading-tight truncate">{member.name}</div>
+                                    <div className="text-[11px] text-gray-400 uppercase tracking-wide">{member.role}</div>
+                                  </div>
+                                </div>
+                                {added ? (
+                                  <span className="text-[10px] font-bold text-green-600 flex items-center gap-1 shrink-0">
+                                    <Check className="w-2.5 h-2.5" strokeWidth={3} /> Added
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => addCrewElement(group.dept, member)}
+                                    className="text-[11px] font-bold text-[#4880FF] hover:text-white hover:bg-[#4880FF] px-2.5 py-1 rounded-full border border-[#4880FF]/30 hover:border-[#4880FF] transition-all shrink-0 opacity-0 group-hover:opacity-100"
+                                  >
+                                    + Add
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
+                <table className="w-full text-sm border-collapse border border-gray-800">
+                  <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-600 tracking-wider">
+                    <tr>
+                      <th className="border-b border-r border-gray-800 px-1 py-2 w-7 text-center text-[10px]">#</th>
+                      <th className="border-b border-r border-gray-800 px-2 py-2 w-16 text-left text-[10px]">ID</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]">Dept</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]">Role</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]">Name</th>
+                      <th className="border-b border-r border-gray-800 px-3 py-2 w-24 text-center text-[12px]">On Set</th>
+                      <th className="border-b border-gray-800 px-2 py-2 w-8 text-center" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {crewRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="border-b border-gray-800 py-4 text-center text-gray-400 italic text-xs">
+                          No crew required
+                        </td>
+                      </tr>
+                    ) : crewRows.map((row, i) => (
+                      <tr key={`${row.id}-${i}`} className="hover:bg-gray-50/50 group">
+                        <td className="border-b border-r border-gray-800 px-1 py-2 text-center text-[10px] text-gray-500">{i + 1}</td>
+                        <td className="border-b border-r border-gray-800 px-1 py-1 p-0">
+                          <input
+                            placeholder="CRW-000"
+                            value={row.id.startsWith("CRW-") ? row.id : `CRW-${String(i + 1).padStart(3, "0")}`}
+                            onChange={(e) => updateCrewId(row.id, e.target.value)}
+                            className="w-full h-full px-2 py-1 bg-gray-100 focus:bg-blue-50 focus:outline-none font-mono text-gray-900 font-black text-[11px] rounded placeholder-gray-300"
+                          />
+                        </td>
+                        <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
+                          <input
+                            value={row.dept || "DEPT"}
+                            onChange={(e) => updateCrew(row.id, "dept", e.target.value)}
+                            className="w-full h-full px-2 py-1 bg-transparent focus:bg-blue-50 focus:outline-none uppercase font-bold text-[14px]"
+                          />
+                        </td>
+                        <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
+                          <input
+                            value={row.role || "ROLE"}
+                            onChange={(e) => updateCrew(row.id, "role", e.target.value)}
+                            className="w-full h-full px-2 py-1 bg-transparent focus:bg-blue-50 focus:outline-none uppercase font-bold text-[14px]"
+                          />
+                        </td>
+                        <td className="border-b border-r border-gray-800 px-2 py-1 text-xs font-medium">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-black shrink-0 select-none"
+                              style={{ background: crewAvatarColor(row.name || row.id) }}
+                            >
+                              {initials(row.name || "New Crew")}
+                            </div>
+                            <input
+                              value={row.name || "New Crew Member"}
+                              onChange={(e) => updateCrew(row.id, "name", e.target.value)}
+                              className="flex-1 min-w-0 py-1 bg-transparent focus:bg-blue-50 focus:outline-none font-medium text-[14px]"
+                            />
+                          </div>
+                        </td>
+                        <td className="border-b border-r border-gray-800 px-1 py-1 text-center font-bold text-xs font-mono p-0">
+                          <input
+                            value={row.onSet}
+                            onChange={(e) => updateCrew(row.id, "onSet", e.target.value)}
+                            className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono font-bold text-gray-900 text-[14px]"
+                          />
+                        </td>
+                        <td className="border-b border-gray-800 px-1 py-1 text-center">
+                          <button onClick={() => removeCrewRow(row.id)} className="p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all">
+                            <Trash2 className="w-3 h-3" />
                           </button>
                         </td>
                       </tr>
@@ -597,46 +1008,63 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
               </div>
             </div>
 
-            {/* Crew Call Times */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Crew Call Times</p>
-                <button onClick={addCrewRow} className="text-xs text-blue-500 hover:text-blue-600 font-semibold cursor-pointer flex items-center gap-1">
-                  <Plus className="w-3 h-3" /> ADD ROW
-                </button>
+            {/* Rental & Equipment */}
+            <div className="mb-8">
+              <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
+                <h3 className="text-sm font-black uppercase tracking-widest text-gray-900">Rental & Equipment</h3>
+                <div className="flex items-center gap-3">
+                  <button type="button" className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors">
+                    <Search className="w-3 h-3" /> Add From Element
+                  </button>
+                  <button type="button" className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors">
+                    <Plus className="w-3 h-3" /> Add Agency
+                  </button>
+                </div>
               </div>
-              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                <table className="w-full text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-800">
-                    <tr>
-                      {["#", "DEPT", "ROLE", "NAME", "PICKUP", "ON SET", ""].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-800">
-                    {crewRows.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="px-3 py-3 text-center text-gray-400">
-                          No crew added yet.{" "}
-                          <button onClick={addCrewRow} className="text-blue-500 hover:underline cursor-pointer">Add a row</button>
-                        </td>
-                      </tr>
-                    ) : crewRows.map((row, i) => (
-                      <tr key={row.id} className="group">
-                        <td className="px-3 py-2 text-gray-400 border-r border-gray-800">{i + 1}</td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.dept} onChange={(e) => updateCrew(row.id, "dept", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.role} onChange={(e) => updateCrew(row.id, "role", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.name} onChange={(e) => updateCrew(row.id, "name", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.pickup} onChange={(e) => updateCrew(row.id, "pickup", e.target.value)} className="text-gray-500 bg-transparent outline-none w-20 text-xs" /></td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.onSet} onChange={(e) => updateCrew(row.id, "onSet", e.target.value)} className="font-bold text-gray-700 bg-transparent outline-none w-20 text-xs" /></td>
-                        <td className="px-3 py-2 opacity-0 group-hover:opacity-100">
-                          <button onClick={() => removeCrewRow(row.id)} className="cursor-pointer text-gray-300 hover:text-red-500 transition"><Trash2 className="w-3.5 h-3.5" /></button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="grid grid-cols-2 gap-3">
+                {RENTAL_VENDORS.map((vendor) => (
+                  <div key={vendor.name} className="border border-gray-200 rounded-lg p-3.5 bg-white hover:border-gray-400 transition-colors flex flex-col">
+                    <div className="flex items-start gap-3 pb-3 border-b border-gray-100">
+                      <div className="w-10 h-10 rounded-lg bg-gray-900 text-white flex items-center justify-center text-[12px] font-black shrink-0">
+                        {vendor.initials}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[13px] font-black text-gray-900 leading-tight truncate">{vendor.name}</div>
+                        <div className="text-[10px] font-medium text-gray-500 mt-0.5 truncate flex items-center gap-1.5">
+                          <span>{vendor.contact}</span>
+                          <span className="text-gray-300">·</span>
+                          <span className="tabular-nums">{vendor.phone}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="pt-2.5 flex-1">
+                      <div className="space-y-1.5">
+                        {vendor.items.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <div key={item.name} className="flex items-center gap-2.5">
+                              <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${item.iconClass}`}>
+                                <Icon className="w-[11px] h-[11px]" strokeWidth={2.5} />
+                              </div>
+                              <div className="flex-1 min-w-0 text-[12px] font-semibold text-gray-800 truncate">{item.name}</div>
+                              <div className="text-[11px] font-black text-gray-900 tabular-nums">×{item.qty}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1 pt-2.5 mt-2 border-t border-gray-100">
+                      {vendor.tags.map((tag) => {
+                        const Icon = tag.icon;
+                        return (
+                          <span key={tag.label} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${tag.className}`}>
+                            <Icon className="w-[9px] h-[9px]" strokeWidth={3} /> {tag.label}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -692,6 +1120,143 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
           onConfirm={handlePickedTalents}
         />
 
+        {locationModalOpen && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-4">
+            <div className="relative bg-white rounded-[24px] shadow-2xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-200">
+              <div className="px-8 py-6 border-b border-gray-100 flex items-center justify-between bg-white">
+                <h3 className="text-lg font-black uppercase tracking-[0.1em] text-gray-900">Add New Location</h3>
+                <button
+                  type="button"
+                  onClick={closeLocationModal}
+                  className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 p-2 rounded-full transition-all"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="p-8">
+                <div className="mt-1 bg-white space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="col-span-2">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-1.5">Location Name *</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Film City"
+                        value={locationDraft.name}
+                        onChange={(e) => setLocationDraft((draft) => ({ ...draft, name: e.target.value }))}
+                        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 bg-gray-50/50 transition-all"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-1.5">Area / Locality</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Goregaon East"
+                        value={locationDraft.area}
+                        onChange={(e) => setLocationDraft((draft) => ({ ...draft, area: e.target.value }))}
+                        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 bg-gray-50/50 transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-1.5">City</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Mumbai"
+                        value={locationDraft.city}
+                        onChange={(e) => setLocationDraft((draft) => ({ ...draft, city: e.target.value }))}
+                        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 bg-gray-50/50 transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-1.5">State</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Maharashtra"
+                        value={locationDraft.state}
+                        onChange={(e) => setLocationDraft((draft) => ({ ...draft, state: e.target.value }))}
+                        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 bg-gray-50/50 transition-all"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-1.5">Address Link</label>
+                      <input
+                        type="text"
+                        placeholder="Paste Google Maps link here..."
+                        value={locationDraft.link}
+                        onChange={(e) => setLocationDraft((draft) => ({ ...draft, link: e.target.value }))}
+                        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 bg-gray-50/50 transition-all font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={closeLocationModal}
+                      className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-gray-700 border border-gray-200 hover:border-gray-300 rounded-lg px-4 py-2.5 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" /> Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!locationDraft.name.trim()}
+                      onClick={saveLocationDraft}
+                      className="flex items-center gap-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg px-6 py-2.5 shadow-md shadow-blue-100 transition-colors"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Save Location
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeCastNoteRow && (
+          <div className="fixed inset-0 z-[75] bg-black/35">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cast-note-title"
+              aria-describedby="cast-note-description"
+              className="fixed top-[50%] left-[50%] grid w-full translate-x-[-50%] translate-y-[-50%] border border-gray-200 bg-white sm:max-w-lg max-w-sm p-0 gap-0 overflow-hidden rounded-2xl shadow-2xl animate-in zoom-in-95 duration-200"
+            >
+              <div className="flex flex-col gap-2 text-left px-6 pt-6 pb-0 space-y-0">
+                <h2 id="cast-note-title" className="text-base font-black text-gray-900">
+                  Note — {activeCastNoteRow.artist || "New Artist"}
+                </h2>
+                <p id="cast-note-description" className="text-xs text-gray-500 mt-0.5 font-medium uppercase tracking-wide">
+                  {activeCastNoteRow.character || "Role"}
+                </p>
+              </div>
+              <div className="px-6 py-4">
+                <textarea
+                  placeholder="Add a personal note for this cast member..."
+                  rows={4}
+                  value={castNotes[activeCastNoteRow.id] ?? ""}
+                  onChange={(e) => setCastNotes((notes) => ({ ...notes, [activeCastNoteRow.id]: e.target.value }))}
+                  className="w-full p-3 text-sm text-gray-800 border border-gray-200 rounded-xl resize-none outline-none focus:border-[#4880FF] transition-colors placeholder:text-gray-400 leading-relaxed"
+                />
+              </div>
+              <div className="px-6 pb-5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setCastNoteRowId(null)}
+                  className="px-5 py-2 bg-gray-900 text-white text-xs font-bold rounded-full hover:bg-gray-700 transition-colors"
+                >
+                  Done
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCastNoteRowId(null)}
+                className="absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden"
+              >
+                <X className="h-4 w-4" />
+                <span className="sr-only">Close</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Footer */}
         <div className="mt-auto gap-2 p-4 px-6 py-4 border-t border-gray-200 bg-white shrink-0 flex flex-row justify-between items-center w-full">
           <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 cursor-pointer transition">Cancel</button>
@@ -712,10 +1277,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
               </span>
             ) : (
               <span className="flex items-center gap-2">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9" strokeWidth={2} />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8.5 12.5l2.5 2.5 4.5-5" />
-                </svg>
+                <CheckCircle2 className="w-4 h-4" />
                 Publish Call Sheet
               </span>
             )}
