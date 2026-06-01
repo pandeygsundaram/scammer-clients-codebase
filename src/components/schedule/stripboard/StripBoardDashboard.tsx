@@ -346,6 +346,9 @@ export default function StripBoardDashboard() {
 
   const callSheetDayObj =
     callSheetDayIdx !== null ? shootingDays[callSheetDayIdx] : null;
+  const previewPanelOpen = Boolean(
+    callSheetDayObj && callSheetMode === "preview"
+  );
 
   if (loading)
     return (
@@ -360,7 +363,7 @@ export default function StripBoardDashboard() {
     );
 
   return (
-    <div className="flex flex-col bg-[#F3F4F6] h-full">
+    <div className="flex flex-col bg-[#F3F4F6] h-full relative">
       {/* ═══════════════════════════════════════════
           TOP HEADER BAR
          ═══════════════════════════════════════════ */}
@@ -435,7 +438,11 @@ export default function StripBoardDashboard() {
       {/* ═══════════════════════════════════════════
           MAIN LAYOUT
          ═══════════════════════════════════════════ */}
-      <div className="flex flex-1 overflow-hidden divide-x divide-gray-200 h-full rounded-2xl">
+      <div
+        className={`flex flex-1 overflow-hidden divide-x divide-gray-200 h-full rounded-2xl transition-all duration-300 ${
+          previewPanelOpen ? "pr-[520px]" : "pr-0"
+        }`}
+      >
         {/* ── LEFT: Script Breakdown ── */}
         {showBreakdownPanel && (
         <div
@@ -783,6 +790,9 @@ export default function StripBoardDashboard() {
                     setCallSheetDayIdx(idx);
                   }}
                   isPublished={day.status === "completed"}
+                  isPreviewSelected={
+                    callSheetMode === "preview" && callSheetDayIdx === idx
+                  }
                 />
               ))}
 
@@ -902,6 +912,7 @@ interface ColProps {
   onCallTime: (e: React.MouseEvent) => void;
   onViewCallSheet: () => void;
   isPublished: boolean;
+  isPreviewSelected: boolean;
 }
 
 function ShootingDayColumn({
@@ -916,6 +927,7 @@ function ShootingDayColumn({
   onCallTime,
   onViewCallSheet,
   isPublished,
+  isPreviewSelected,
 }: ColProps) {
   const dateLabel = day.date
     ? format(parseISO(day.date), "EEE, MMM d")
@@ -932,7 +944,13 @@ function ShootingDayColumn({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      <div className="mb-8 border rounded-xl overflow-hidden transition-all flex flex-col h-full bg-white shadow-sm border-gray-200 hover:border-gray-300">
+      <div
+        className={`mb-8 border rounded-xl overflow-hidden transition-all flex flex-col h-full bg-white shadow-sm ${
+          isPreviewSelected
+            ? "ring-2 ring-indigo-500 border-gray-200"
+            : "border-gray-200 hover:border-gray-300"
+        }`}
+      >
       {/* Day header */}
       <div className="bg-white p-3 border-b border-gray-100 shrink-0">
         <div className="flex items-center justify-between">
@@ -969,13 +987,16 @@ function ShootingDayColumn({
             </div>
             <button
               onClick={onViewCallSheet}
-              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer ${
-                isPublished ? "text-green-600" : "text-[#4880FF] hover:text-indigo-800 hover:bg-indigo-50"
+              className={`text-[8px] font-bold uppercase tracking-widest px-1.5 py-3 rounded-lg transition-all flex flex-col items-center justify-center gap-1 group/btn cursor-pointer ${
+                isPublished
+                  ? "text-green-600 bg-green-50 hover:bg-green-100"
+                  : "text-indigo-600 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-700"
               }`}
               title="View Call Sheet Details"
+              type="button"
             >
-              {isPublished ? "✓ Published" : "View"}
-              <FileText className="w-[11px] h-[11px]" />
+              <span className="vertical-rl rotate-180 hidden">VIEW</span>
+              <FileText className={`w-3 h-3 ${isPublished ? "text-green-600" : "text-indigo-500 group-hover/btn:text-indigo-700"}`} />
             </button>
           </div>
         </div>
