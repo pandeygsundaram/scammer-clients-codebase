@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, CheckCircle, Plus, ChevronDown, Check, Square } from "lucide-react";
+import { X, Plus, ChevronDown, Check, Square, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
-import { Button } from "@/components/ui/button";
 import { PHASES, PHASE_CATEGORIES } from "./scheduleConstants"; // PHASE_CATEGORIES kept as fallback for empty phases
 import type { ScheduleEvent, EventStatus, PhaseKey, ScheduleTask, ApiPhase } from "./scheduleTypes";
 import { v4 as uuid } from "uuid";
@@ -64,7 +63,7 @@ function CustomSelect({ label, value, options, onChange }: CustomSelectProps) {
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        className="w-full h-11 rounded-xl border border-[#D9E0EA] bg-white px-3.5 text-sm text-[#1F2937] flex items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#C5D0E0] hover:bg-[#FCFDFE] transition"
+        className="w-full h-11 rounded-[6px] border border-[#D9E0EA] bg-white px-3.5 text-sm text-[#1F2937] flex items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#C5D0E0] hover:bg-[#FCFDFE] transition"
       >
         <span className="truncate text-left">{selectedLabel}</span>
         <ChevronDown className={`h-4 w-4 text-[#64748B] transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -101,6 +100,24 @@ function CustomSelect({ label, value, options, onChange }: CustomSelectProps) {
   );
 }
 
+const BADGE_PALETTE: Array<{ bg: string; text: string }> = [
+  { bg: "#C3EBFD", text: "#4880FF" },
+  { bg: "#DEBBFF", text: "#8200DB" },
+  { bg: "#BBF7D0", text: "#16A34A" },
+  { bg: "#FED7AA", text: "#EA580C" },
+  { bg: "#FECACA", text: "#DC2626" },
+  { bg: "#FEF08A", text: "#CA8A04" },
+];
+
+function getBadgeColors(role: string): { bg: string; text: string } {
+  let hash = 0;
+  for (let i = 0; i < role.length; i++) {
+    hash = ((hash << 5) - hash) + role.charCodeAt(i);
+    hash |= 0;
+  }
+  return BADGE_PALETTE[Math.abs(hash) % BADGE_PALETTE.length];
+}
+
 const STATUSES: EventStatus[] = ["In Progress", "On Hold", "Needs Review", "Completed"];
 
 const STATUS_ACTIVE = "bg-blue-500 text-white border-blue-500";
@@ -108,7 +125,7 @@ const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-30
 
 const today = format(new Date(), "yyyy-MM-dd");
 
-export default function CreateEventDialog({ open, onClose, onSave, initial, timelineName, phases = [], onOpenStripboard, onSaveAndOpenStripboard }: Props) {
+export default function CreateEventDialog({ open, onClose, onSave, initial, phases = [], onOpenStripboard, onSaveAndOpenStripboard }: Props) {
   const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
   const defaultCategory = initial?.category ?? phases[0]?.categories[0]?.name ?? PHASE_CATEGORIES["Development"]?.[0] ?? "";
 
@@ -120,6 +137,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, time
   const [endDate, setEndDate] = useState(initial?.endDate ?? today);
   const [tasks, setTasks] = useState<ScheduleTask[]>(initial?.tasks ?? []);
   const [members, setMembers] = useState(initial?.assignedMembers ?? []);
+  const [memberDetails, setMemberDetails] = useState<Record<string, { avatar: string; role: string }>>({});
   const [memberSearch, setMemberSearch] = useState("");
   const [showMemberDropdown, setShowMemberDropdown] = useState(false);
   const [memberRoleFilter, setMemberRoleFilter] = useState("All");
@@ -224,7 +242,10 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, time
 
   function addMember(m: any) {
     const label = m?.screen_name ?? m?.name ?? "Unnamed";
+    const avatar = getMemberAvatar(m);
+    const role = (m?.user?.department ?? m?.user_type ?? "").toString().trim();
     setMembers((prev) => (prev.includes(label) ? prev : [...prev, label]));
+    setMemberDetails((prev) => ({ ...prev, [label]: { avatar, role } }));
     setShowMemberDropdown(false);
     setMemberSearch("");
     setMemberRoleFilter("All");
@@ -232,6 +253,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, time
 
   function removeMember(name: string) {
     setMembers((prev) => prev.filter((m) => m !== name));
+    setMemberDetails((prev) => { const next = { ...prev }; delete next[name]; return next; });
   }
 
   useEffect(() => {
@@ -259,7 +281,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, time
       tasks,
       assignedMembers: members,
       notes,
-      attachments,
+      attachments: attachments.map((f) => ({ name: f.name, fileType: f.name.split(".").pop()?.toUpperCase() ?? "FILE" })),
     };
   }
 
@@ -281,31 +303,47 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, time
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="w-[100vw] max-w-[1360px] p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0">
+      <DialogContent className="w-[100vw] max-w-[580px] p-0 rounded-2xl overflow-hidden max-h-[90vh] flex flex-col gap-0 [&>button:last-of-type]:hidden">
         <VisuallyHidden>
           <DialogTitle>{isEdit ? "Edit Event" : "Create New Event"}</DialogTitle>
         </VisuallyHidden>
-        <div className="px-6 pt-6 pb-4 border-b border-gray-100">
+        <div className="px-8 py-6 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-start justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">{isEdit ? "Edit Event" : "Create New Event"}</h2>
-              {timelineName && (
-                <p className="text-xs text-gray-400 mt-0.5">{phase} · {timelineName}</p>
-              )}
+            <div className="flex flex-col gap-1">
+              <h2 className="text-[24px] font-semibold leading-8 tracking-[-0.6px] text-[#2A3439]">
+                {isEdit ? "Edit Event" : "Create New Event"}
+              </h2>
+              <p className="text-[14px] font-medium leading-5 text-[rgba(86,97,102,0.6)]">
+                Schedule a new production sequence for Studio Alpha.
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 transition flex-shrink-0 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5 text-[#A9B4B9]" />
+            </button>
           </div>
         </div>
 
-        <div className="overflow-y-auto flex-1 px-6 py-4 space-y-5">
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Event Name</label>
+        <div className="overflow-y-auto flex-1 px-8 py-6 space-y-5">
+          <div className="flex flex-col gap-2">
+            <label
+              className="text-[11px] font-bold uppercase text-[rgba(86,97,102,0.5)] tracking-[1.1px] leading-4"
+              style={{ fontFamily: "Manrope, sans-serif" }}
+            >
+              Event Name
+            </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Act 1 Chase Sequence Prep"
-              className="w-full border-b border-gray-200 pb-2 text-base text-gray-800 placeholder:text-gray-300 outline-none focus:border-blue-400 transition bg-transparent"
+              className="w-full text-[30px] font-bold leading-9 text-[#2A3439] placeholder:text-[rgba(86,97,102,0.25)] outline-none bg-transparent"
+              style={{ fontFamily: "Inter, sans-serif" }}
             />
+            <div className="w-full h-[2px] rounded-full bg-[#E1E9EE]" />
           </div>
 
           <div>
@@ -315,7 +353,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, time
                 <button
                   key={s}
                   onClick={() => setStatus(s)}
-                  className={`px-3 py-1 rounded-lg border text-sm font-medium transition cursor-pointer ${status === s ? STATUS_ACTIVE : STATUS_IDLE}`}
+                  className={`px-3 py-1 rounded-[6px] border text-[12px] font-semibold transition cursor-pointer ${status === s ? STATUS_ACTIVE : STATUS_IDLE}`}
                 >
                   {s}
                 </button>
@@ -426,109 +464,231 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, time
 
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Assigned Members</label>
-            <div ref={memberRef} className="relative">
-              <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-2">
-                <svg className="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                <input
-                  type="text"
-                  value={memberSearch}
-                  onFocus={() => setShowMemberDropdown(true)}
-                  onChange={(e) => {
-                    setMemberSearch(e.target.value);
-                    setShowMemberDropdown(true);
-                  }}
-                  placeholder="Search cast or crew by name or role..."
-                  className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 flex-1"
-                />
-              </div>
+            <div ref={memberRef} className="relative flex flex-col gap-2">
 
-              {showMemberDropdown && (
-                <div className="absolute z-40 mt-2 w-full rounded-3xl border border-gray-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.16)] overflow-hidden">
-                  <div className="p-4 border-b border-gray-100">
-                    <div className="flex items-center justify-between">
-                      <p className="text-base font-semibold text-gray-900">Add Crew Member</p>
-                      <button type="button" onClick={() => setShowMemberDropdown(false)} className="text-gray-500 hover:text-gray-700">
-                        <X className="w-5 h-5" />
+              {/* Selected member chips — above the search bar */}
+              {members.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {members.map((m) => {
+                    const details = memberDetails[m];
+                    const avatar = details?.avatar ?? "";
+                    const role = details?.role ?? "";
+                    return (
+                      <div
+                        key={m}
+                        className="inline-flex items-center rounded-[6px] bg-white border border-[rgba(169,180,185,0.1)] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] flex-shrink-0"
+                        style={{ padding: "4px 12px 4px 4px", gap: 8 }}
+                      >
+                        {/* Avatar — 24×24, border-radius 12 */}
+                        <div className="flex-shrink-0 overflow-hidden bg-gray-100 flex items-center justify-center" style={{ width: 24, height: 24, borderRadius: 12 }}>
+                          {avatar
+                            ? <img src={avatar} alt={m} className="w-full h-full object-cover" />
+                            : <span className="text-[10px] font-semibold text-gray-500" style={{ lineHeight: 1 }}>{m[0]}</span>
+                          }
+                        </div>
+                        {/* Name — auto width, 16px tall, Inter 600 12px */}
+                        <span
+                          className="flex-shrink-0 flex items-center whitespace-nowrap text-[#2A3439]"
+                          style={{ fontFamily: "Inter, sans-serif", fontWeight: 600, fontSize: 12, lineHeight: "16px", height: 16 }}
+                        >
+                          {m}
+                        </span>
+                        {/* Role badge — auto width, 10px tall, dynamic colors */}
+                        {role && (() => {
+                          const colors = getBadgeColors(role);
+                          return (
+                            <div
+                              className="flex-shrink-0 overflow-hidden flex items-center"
+                              style={{ height: 10, minWidth: 24, borderRadius: 2, background: colors.bg, paddingLeft: 3, paddingRight: 3 }}
+                            >
+                              <span
+                                className="whitespace-nowrap block"
+                                style={{ fontFamily: "Inter, sans-serif", fontWeight: 600, fontSize: 8, lineHeight: "8px", letterSpacing: "0.117188px", color: colors.text }}
+                              >
+                                {role}
+                              </span>
+                            </div>
+                          );
+                        })()}
+                        {/* Remove — 5.83×5.83, #A9B4B9 */}
+                        <button
+                          type="button"
+                          onClick={() => removeMember(m)}
+                          className="flex-shrink-0 flex items-center justify-center cursor-pointer hover:opacity-60 transition"
+                          style={{ width: 5.83, height: 5.83 }}
+                        >
+                          <X style={{ width: 5.83, height: 5.83, color: "#A9B4B9" }} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Search bar */}
+              <div className="relative">
+                <div className="flex items-center gap-2 border border-[#E4E4E7] rounded-lg px-3 py-2 bg-[#FAFAFA]">
+                  <svg className="w-[14px] h-[14px] flex-shrink-0" style={{ color: "#9F9FA9" }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                  <input
+                    type="text"
+                    value={memberSearch}
+                    onFocus={() => setShowMemberDropdown(true)}
+                    onChange={(e) => {
+                      setMemberSearch(e.target.value);
+                      setShowMemberDropdown(true);
+                    }}
+                    placeholder="Search cast or crew by name or role..."
+                    className="text-sm bg-transparent outline-none flex-1"
+                    style={{ color: "#717182", fontFamily: "Inter, sans-serif" }}
+                  />
+                </div>
+
+                {showMemberDropdown && (
+                  <div
+                    className="absolute z-40 top-full mt-1 w-full bg-white overflow-hidden"
+                    style={{ borderRadius: 14, border: "1px solid #E4E4E7", boxShadow: "0px 20px 25px -5px rgba(0,0,0,0.1), 0px 8px 10px -6px rgba(0,0,0,0.1)" }}
+                  >
+                    {/* Header */}
+                    <div className="flex items-start justify-between" style={{ padding: "13px 13px 0 13px" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                        <p style={{ fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: 16, lineHeight: "14px", color: "#18181B" }}>Add Cast &amp; Crew Member</p>
+                        <p style={{ fontFamily: "Inter, sans-serif", fontWeight: 400, fontSize: 12, lineHeight: "15px", color: "#1A1A1C", marginTop: 4 }}>Search by name or role</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowMemberDropdown(false)}
+                        className="flex items-center justify-center rounded-full hover:bg-gray-100 transition flex-shrink-0"
+                        style={{ width: 28, height: 28 }}
+                      >
+                        <X className="w-4 h-4" style={{ color: "#0A0A0A" }} />
                       </button>
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">Search by name or role</p>
-                    <div className="mt-3 flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2">
-                      <svg className="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                      <input
-                        type="text"
-                        value={memberSearch}
-                        onChange={(e) => setMemberSearch(e.target.value)}
-                        placeholder="Search..."
-                        className="text-sm bg-transparent outline-none text-gray-700 placeholder:text-gray-400 flex-1"
-                      />
+
+                    {/* Inner search */}
+                    <div style={{ padding: "12px 13px 0 13px" }}>
+                      <div className="relative flex items-center" style={{ height: 32, borderRadius: 8, border: "1px solid #E4E4E7", background: "#FAFAFA", paddingLeft: 32, paddingRight: 12 }}>
+                        <svg className="absolute" style={{ left: 10, top: "50%", transform: "translateY(-50%)", width: 14, height: 14, color: "#9F9FA9" }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        <input
+                          type="text"
+                          value={memberSearch}
+                          onChange={(e) => setMemberSearch(e.target.value)}
+                          placeholder="Search..."
+                          className="w-full bg-transparent outline-none"
+                          style={{ fontFamily: "Inter, sans-serif", fontSize: 14, color: "#717182" }}
+                        />
+                      </div>
                     </div>
-                    <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
-                      {roleOptions.map((role) => (
-                        <button
-                          key={role}
-                          type="button"
-                          onClick={() => setMemberRoleFilter(role)}
-                          className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap border transition ${
-                            memberRoleFilter === role
-                              ? "bg-[#0F172A] text-white border-[#0F172A]"
-                              : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
-                          }`}
-                        >
-                          {role}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="max-h-72 overflow-y-auto p-3 space-y-2">
-                    {membersLoading ? (
-                      <div className="px-3 py-2 text-xs text-gray-400">Loading...</div>
-                    ) : filteredMemberResults.length === 0 ? (
-                      <div className="px-3 py-2 text-xs text-gray-400">No members found</div>
-                    ) : (
-                      filteredMemberResults.map((m) => {
-                        const label = m?.screen_name ?? m?.name ?? "Unnamed";
-                        const role = m?.user?.department ?? m?.user_type ?? "";
-                        const avatar = getMemberAvatar(m);
-                        const isSelected = members.includes(label);
+
+                    {/* Filter badges */}
+                    <div className="flex items-center overflow-x-auto" style={{ padding: "12px 13px 0 13px", gap: "6px" }}>
+                      {roleOptions.map((role) => {
+                        const isActive = memberRoleFilter === role;
                         return (
-                          <div key={String(m?.id ?? label)} className="w-full px-3 py-2 text-left rounded-2xl border border-gray-200 bg-white flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-full bg-gray-100 overflow-hidden flex items-center justify-center flex-shrink-0">
-                                {avatar ? <img src={avatar} alt={label} className="w-full h-full object-cover" /> : <span className="text-sm font-semibold text-gray-500">{label[0]}</span>}
+                          <button
+                            key={role}
+                            type="button"
+                            onClick={() => setMemberRoleFilter(role)}
+                            className="flex-shrink-0 flex items-center justify-center transition cursor-pointer"
+                            style={{
+                              padding: "4px 10px",
+                              height: 27,
+                              borderRadius: 10,
+                              border: isActive ? "1px solid #030213" : "1px solid #E4E4E7",
+                              background: isActive ? "#030213" : "#FFFFFF",
+                              fontFamily: "Inter, sans-serif",
+                              fontWeight: 500,
+                              fontSize: 11,
+                              lineHeight: "16px",
+                              color: isActive ? "#FFFFFF" : "#52525C",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {role}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Member list */}
+                    <div className="flex flex-col overflow-y-auto" style={{ padding: "12px 13px 13px 13px", gap: "5.75px", maxHeight: 324 }}>
+                      {membersLoading ? (
+                        <div className="py-3 text-xs" style={{ color: "#9F9FA9" }}>Loading...</div>
+                      ) : filteredMemberResults.length === 0 ? (
+                        <div className="py-3 text-xs" style={{ color: "#9F9FA9" }}>No members found</div>
+                      ) : (
+                        filteredMemberResults.map((m) => {
+                          const label = m?.screen_name ?? m?.name ?? "Unnamed";
+                          const role = m?.user?.department ?? m?.user_type ?? "";
+                          const avatar = getMemberAvatar(m);
+                          const isSelected = members.includes(label);
+                          return (
+                            <div
+                              key={String(m?.id ?? label)}
+                              className="flex items-center justify-between flex-shrink-0"
+                              style={{ padding: "6px 12px", minHeight: 47, background: "#FFFFFF", border: "1px solid #F4F4F5", borderRadius: 10, boxShadow: "0px 1px 2px rgba(0,0,0,0.02)" }}
+                            >
+                              {/* Left: avatar + name + role */}
+                              <div className="flex items-center min-w-0" style={{ gap: 10 }}>
+                                <div
+                                  className="flex-shrink-0 overflow-hidden flex items-center justify-center"
+                                  style={{ width: 28, height: 28, borderRadius: "50%", background: "#FAFAFA", boxShadow: "0px 0px 0px 1px #F4F4F5" }}
+                                >
+                                  {avatar
+                                    ? <img src={avatar} alt={label} className="w-full h-full object-cover" />
+                                    : <span style={{ fontSize: 10, fontWeight: 600, color: "#6B7280" }}>{label[0]}</span>
+                                  }
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="truncate" style={{ fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: 13, lineHeight: "16px", color: "#18181B" }}>{label}</div>
+                                  {role ? <div className="truncate" style={{ fontFamily: "Inter, sans-serif", fontWeight: 500, fontSize: 11, lineHeight: "16px", color: "#52525C", marginTop: 1 }}>{role}</div> : null}
+                                </div>
                               </div>
-                              <div className="min-w-0">
-                                <div className="text-sm font-semibold text-gray-900 truncate">{label}</div>
-                                {role ? <div className="text-sm text-gray-500 truncate mt-0.5">{role}</div> : null}
+
+                              {/* Right: action icons */}
+                              <div className="flex items-center flex-shrink-0" style={{ gap: 4 }}>
+                                {/* AVAILABLE badge — only when selected */}
+                                {isSelected && (
+                                  <div style={{ paddingRight: 8 }}>
+                                    <div style={{ background: "#F0FDF4", borderRadius: 4, padding: "2px 8px", display: "flex", alignItems: "center" }}>
+                                      <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 900, fontSize: 10, lineHeight: "15px", letterSpacing: "0.5px", textTransform: "uppercase", color: "#16A34A" }}>
+                                        AVAILABLE
+                                      </span>
+                                    </div>
+                                  </div>
+                                )}
+                                {/* Circle add/check button */}
+                                <div style={{ paddingLeft: 12 }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => !isSelected && addMember(m)}
+                                    style={{ width: 16.67, height: 16.67, borderRadius: "50%", background: isSelected ? "#2E72D2" : "#D1D5DB", border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: isSelected ? "default" : "pointer", flexShrink: 0 }}
+                                  >
+                                    {isSelected
+                                      ? <Check style={{ width: 9, height: 9, color: "#FFFFFF" }} strokeWidth={3} />
+                                      : <Plus style={{ width: 9, height: 9, color: "#FFFFFF" }} strokeWidth={3} />
+                                    }
+                                  </button>
+                                </div>
+                                {/* Trash remove button */}
+                                <div style={{ paddingLeft: 12 }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => isSelected ? removeMember(label) : undefined}
+                                    style={{ cursor: isSelected ? "pointer" : "default", padding: 0, border: "none", background: "none", display: "flex", alignItems: "center", width: 13.33, height: 15 }}
+                                  >
+                                    <Trash2 style={{ width: 13.33, height: 15, color: isSelected ? "#EF4444" : "#D1D5DB" }} strokeWidth={1.5} />
+                                  </button>
+                                </div>
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => addMember(m)}
-                              disabled={isSelected}
-                              className="w-9 h-9 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
-                            >
-                              <Plus className="w-4 h-4" />
-                            </button>
-                          </div>
-                        );
-                      })
-                    )}
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
-              {members.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {members.map((m) => (
-                    <span key={m} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700">
-                      {m}
-                      <button type="button" onClick={() => removeMember(m)} className="text-gray-400 hover:text-red-500">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
 
@@ -573,14 +733,24 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, time
           </div>
         </div>
 
-        <div className="flex items-center justify-end px-6 py-4 border-t border-[#E5E7EB] bg-white">
-          <div className="flex items-center gap-2.5">
-            <Button onClick={onClose} variant="outline" className="h-10 rounded-2xl border border-[#D8DEE8] bg-white px-7 text-[#475569] hover:bg-[#F8FAFC]">Cancel</Button>
-            <Button onClick={handleSave} disabled={!name.trim()} className="h-10 rounded-2xl bg-[#0B1437] px-7 text-white hover:bg-[#0A1331]">
-              <CheckCircle className="w-4 h-4" />
-              Save Event
-            </Button>
-          </div>
+        <div className="flex items-center justify-end px-8 py-6 border-t border-[rgba(169,180,185,0.1)] bg-white gap-6 flex-shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer text-[14px] font-extrabold leading-[18px] tracking-[1.2px] uppercase text-[rgba(86,97,102,0.6)] hover:text-[rgba(86,97,102,0.9)] transition"
+            style={{ fontFamily: "Manrope, sans-serif" }}
+          >
+            CANCEL
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={!name.trim()}
+            className="flex items-center justify-center h-[46px] px-10 bg-[#005BC4] shadow-[0px_8px_16px_rgba(0,91,196,0.3)] rounded-xl text-white text-[14px] font-extrabold leading-[18px] tracking-[1.8px] uppercase disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition hover:bg-[#004FA8]"
+            style={{ fontFamily: "Manrope, sans-serif" }}
+          >
+            CREATE EVENT
+          </button>
         </div>
       </DialogContent>
     </Dialog>
