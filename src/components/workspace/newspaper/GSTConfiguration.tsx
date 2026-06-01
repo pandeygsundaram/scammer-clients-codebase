@@ -46,7 +46,7 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
       if (!profile) {
         setProfileId(null);
         setGstRate(5);
-        console.log("No profile found yet. Using default GST rate (5%).");
+       
         return;
       }
 
@@ -67,7 +67,7 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
     try {
       setSaving(true);
       await agencyProfileAPI.updateGST(gstRate, mediaType);
-      toast.success("GST rate updated successfully");
+
       onSave?.(gstRate);
     } catch (error) {
       console.error("Error saving GST rate:", error);

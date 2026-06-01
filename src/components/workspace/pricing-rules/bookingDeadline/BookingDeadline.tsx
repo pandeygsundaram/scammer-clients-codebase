@@ -70,7 +70,7 @@ export function BookingDeadline() {
           />
         )}
 
-        <BookingDeadlineSummary deadlineMap={deadlineMap} />
+     { sameForAll &&  <BookingDeadlineSummary deadlineMap={deadlineMap} />}
 
         <div className="mt-5 flex justify-end">
           <button

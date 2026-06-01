@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Search, Edit2, Trash2, Ruler, Library, AlertCircle, Newspaper } from "lucide-react";
+import { Search, Edit2,  Ruler, Library, AlertCircle, Newspaper } from "lucide-react";
+import { X, Trash2 } from "lucide-react";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -402,40 +403,77 @@ export default function ListOfAdsSection({
 
       {/* Delete Dialog */}
       {deleteDialog.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden"
-          >
-            <div className="p-6 border-b border-gray-100 dark:border-gray-800">
-              <div className="flex items-start gap-4">
-                <div className="w-11 h-11 bg-red-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <AlertCircle className="w-5 h-5 text-red-600" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-gray-900 dark:text-white">Delete Format</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">This action cannot be undone</p>
-                </div>
-              </div>
-            </div>
-            <div className="p-6">
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                Are you sure you want to delete{" "}
-                <span className="font-semibold text-gray-900 dark:text-white">{deleteDialog.formatName}</span>?
-                All associated data will be permanently removed.
-              </p>
-            </div>
-            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-3">
-              <Button variant="outline" size="sm" onClick={closeDeleteDialog} disabled={isDeleting}>Cancel</Button>
-              <Button variant="destructive" size="sm" onClick={handleDelete} disabled={isDeleting} className="flex items-center gap-2">
-                {isDeleting
-                  ? <><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />Deleting...</>
-                  : "Yes, delete"}
-              </Button>
-            </div>
-          </motion.div>
+       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+  <motion.div
+    initial={{ opacity: 0, scale: 0.95 }}
+    animate={{ opacity: 1, scale: 1 }}
+    className="relative w-full max-w-[465px] rounded-[10px] bg-white shadow-2xl border border-gray-200 overflow-hidden"
+  >
+    {/* Close */}
+    <button
+      type="button"
+      onClick={closeDeleteDialog}
+      disabled={isDeleting}
+      className="absolute right-6 top-7 text-gray-500 hover:text-gray-800 transition disabled:opacity-50"
+    >
+      <X className="w-7 h-7" />
+    </button>
+
+    <div className="px-6 py-6">
+      <div className="flex items-start gap-4">
+        {/* Icon */}
+        <div className="w-[44px] h-[44px] rounded-full bg-red-50 border border-red-100 flex items-center justify-center flex-shrink-0">
+          <Trash2 className="w-5 h-5 text-red-600" />
         </div>
+
+        <div className="flex-1 ">
+          <h3 className="text-[24px] leading-tight font-semibold text-[#0A0A0A]">
+            Delete Ad Format
+          </h3>
+
+          <p className="mt-4 text-[14px] leading-[22.75px] text-[#717182]">
+            Are you sure you want to delete this{" "}
+            <span className="font-semibold text-gray-950">
+              {deleteDialog.formatName || "Ad format"}
+            </span>{" "}
+            ?
+            <br />
+            All associated data will be permanently removed.
+          </p>
+
+          <div className="mt-6 flex items-center justify-end mr-6 gap-6">
+            <Button
+              variant="outline"
+              onClick={closeDeleteDialog}
+              disabled={isDeleting}
+              className="h-[36px]  rounded-[14px] border-gray-200 bg-white px-4 py-[8px] text-[14px] font-medium text-gray-950 shadow-md hover:bg-gray-50"
+            >
+              Cancel
+            </Button>
+
+            <Button
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="h-[36px]  rounded-[14px] bg-[#ff8a92] px-4 py-[8px] text-[14px] font-medium text-white shadow-none hover:bg-[#ff7b84] disabled:opacity-70"
+            >
+              {isDeleting ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-5 h-5 mr-1" />
+                  Delete Item
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </motion.div>
+</div>
       )}
     </>
   );

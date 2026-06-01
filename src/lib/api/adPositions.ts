@@ -74,7 +74,7 @@ export const adPositionsAPI = {
         return positions;
       }
       
-      return FALLBACK_POSITIONS;
+      return [];
     } catch (error) {
       console.error("❌ Error fetching positions:", error);
       return FALLBACK_POSITIONS;
