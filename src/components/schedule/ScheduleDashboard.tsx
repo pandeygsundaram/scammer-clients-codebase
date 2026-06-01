@@ -118,7 +118,10 @@ export default function ScheduleDashboard() {
   const [deleteConfirm, setDeleteConfirm] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
   const [isAddingPhase, setIsAddingPhase] = useState(false);
   const [newPhaseName, setNewPhaseName] = useState("");
+  const [addingCategoryPhase, setAddingCategoryPhase] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [localPhases, setLocalPhases] = useState<Array<{ id: string; name: string; categories: string[] }>>([]);
+  const [localApiCategories, setLocalApiCategories] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     setMounted(true);
@@ -206,6 +209,7 @@ export default function ScheduleDashboard() {
 
   // Today offset
   const todayOffset = differenceInDays(startOfDay(new Date()), ganttStart) * dayWidth;
+  const todayLineOffset = todayOffset + dayWidth / 2;
 
   // Scroll sync
   const onRightScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
@@ -245,7 +249,10 @@ export default function ScheduleDashboard() {
     setPhaseMenu(null);
     // UI hooks only for now; wire to API actions when phase mutation endpoints are available.
     if (action === "rename") window.alert(`Rename Phase: ${phaseName}`);
-    if (action === "addCategory") window.alert(`Add Category in: ${phaseName}`);
+    if (action === "addCategory") {
+      const phase = phasesToRender.find((p) => p.name === phaseName);
+      if (phase) handleAddCategory(phase.key);
+    }
     if (action === "delete") {
       setDeleteConfirm({
         title: "Delete Phase",
@@ -280,8 +287,37 @@ export default function ScheduleDashboard() {
     setNewPhaseName("");
   }
 
-  function handleAddCategory(phaseName: string) {
-    window.alert(`Add Category in: ${phaseName}`);
+  function handleAddCategory(phaseKey: string) {
+    setAddingCategoryPhase(phaseKey);
+    setNewCategoryName("");
+    setCollapsedPhases((prev) => {
+      const next = new Set(prev);
+      next.delete(phaseKey);
+      return next;
+    });
+  }
+
+  function submitNewCategory(phaseKey: string) {
+    const name = newCategoryName.trim();
+    if (!name) {
+      setAddingCategoryPhase(null);
+      return;
+    }
+
+    setLocalPhases((prev) =>
+      prev.map((phase) =>
+        phase.id === phaseKey && !phase.categories.some((cat) => cat.toLowerCase() === name.toLowerCase())
+          ? { ...phase, categories: [...phase.categories, name] }
+          : phase
+      )
+    );
+    setLocalApiCategories((prev) => {
+      const existing = prev[phaseKey] ?? [];
+      if (existing.some((cat) => cat.toLowerCase() === name.toLowerCase())) return prev;
+      return { ...prev, [phaseKey]: [...existing, name] };
+    });
+    setAddingCategoryPhase(null);
+    setNewCategoryName("");
   }
 
   function handleCategoryAction(action: "rename" | "addEvent" | "delete", phaseName: string, category: string) {
@@ -444,9 +480,12 @@ export default function ScheduleDashboard() {
       phaseKey: normalizePhaseKey(p.name),
       color: PHASE_PALETTE[i % PHASE_PALETTE.length].color,
       bg: PHASE_PALETTE[i % PHASE_PALETTE.length].bg,
-      categories: [...p.categories]
-        .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
-        .map((c) => c.name)
+      categories: [
+        ...p.categories
+          .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+          .map((c) => c.name),
+        ...(localApiCategories[p.id] ?? []),
+      ]
         .filter((c) => !filterText.trim() || c.toLowerCase().includes(filterText.toLowerCase())),
     }));
 
@@ -797,24 +836,54 @@ export default function ScheduleDashboard() {
                       </div>
                     );
                   })}
-                  {/* {!isCollapsed && (
+                  {!isCollapsed && (
                     <div
-                      className="group relative flex items-center gap-2 pl-8 pr-3 border-b border-gray-50 cursor-pointer transition-all duration-200 text-[#94A3B8] hover:text-[#64748B]"
-                      style={{ height: ROW_HEIGHT }}
-                      onClick={() => handleAddCategory(p.name)}
+                      className="flex items-center bg-gray-50/80"
+                      style={{ height: 28, borderBottom: "2px dashed rgb(209, 213, 219)" }}
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span className="text-xs font-medium">Add Category</span>
+                      <div
+                        className="w-[3px] h-full shrink-0"
+                        style={{ backgroundColor: p.color, opacity: 0.25 }}
+                      />
+                      {addingCategoryPhase === p.key ? (
+                        <div className="flex min-w-0 flex-1 items-center pl-1 pr-1">
+                          <input
+                            autoFocus
+                            value={newCategoryName}
+                            onChange={(e) => setNewCategoryName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") submitNewCategory(p.key);
+                              if (e.key === "Escape") {
+                                setAddingCategoryPhase(null);
+                                setNewCategoryName("");
+                              }
+                            }}
+                            onBlur={() => submitNewCategory(p.key)}
+                            placeholder="Category name..."
+                            className="h-[24px] min-w-0 flex-1 rounded border border-blue-300 bg-white px-1.5 text-[12px] font-medium text-gray-600 placeholder:text-gray-400 outline-none ring-1 ring-blue-200 focus:border-blue-400 focus:ring-blue-300"
+                          />
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="flex h-full flex-1 items-center gap-1 pl-3 text-[12px] text-gray-400 hover:text-gray-600 transition-colors"
+                          style={{ fontWeight: 500 }}
+                          onClick={() => handleAddCategory(p.key)}
+                        >
+                          <Plus className="w-2.5 h-2.5" />
+                          Add Category
+                        </button>
+                      )}
                     </div>
-                  )} */}
+                  )}
                 </div>
               );
             })}
 
-            {/* <div className="px-3 py-2">
+            <div className="px-0 py-0">
               {isAddingPhase ? (
-                <div className="w-full h-9 rounded-xl border border-dashed border-gray-300 flex items-center gap-2 px-3">
-                  <Plus className="w-4 h-4 text-[#9CA3AF]" />
+                <div className="mx-2 my-1.5 flex h-9 w-[calc(100%-16px)] items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-2.5">
+                  <Plus className="w-2.5 h-2.5 text-[#9CA3AF]" />
                   <input
                     autoFocus
                     type="text"
@@ -829,19 +898,21 @@ export default function ScheduleDashboard() {
                     }}
                     onBlur={submitNewPhase}
                     placeholder="Add Phase"
-                    className="flex-1 text-sm text-[#64748B] placeholder:text-[#9CA3AF] bg-transparent outline-none"
+                    className="flex-1 bg-transparent text-[12px] font-medium text-[#64748B] placeholder:text-[#9CA3AF] outline-none"
                   />
                 </div>
               ) : (
                 <button
+                  type="button"
                   onClick={handleAddPhase}
-                  className="w-full h-9 rounded-xl border border-dashed border-gray-200 text-[#9CA3AF] hover:text-[#6B7280] hover:border-gray-300 text-sm font-medium flex items-center gap-2 px-3 transition cursor-pointer"
+                  className="mx-2 my-1.5 flex w-[calc(100%-16px)] items-center gap-1.5 rounded-lg border border-dashed border-gray-200 px-2.5 py-[5px] text-[12px] text-gray-400 hover:text-gray-600 hover:border-gray-300 hover:bg-gray-50/50 transition-all cursor-pointer"
+                  style={{ fontWeight: 500 }}
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-2.5 h-2.5" />
                   Add Phase
                 </button>
               )}
-            </div> */}
+            </div>
           </div>
 
           <div className="px-3 py-1.5 border-t border-gray-100 bg-white shrink-0">
@@ -962,10 +1033,10 @@ export default function ScheduleDashboard() {
                 />
               ))}
               {/* Today vertical line - subtle accent */}
-              {todayOffset >= 0 && todayOffset <= totalWidth && (
+              {todayLineOffset >= 0 && todayLineOffset <= totalWidth && (
                 <div
                   className="absolute top-0 bottom-0 pointer-events-none z-10"
-                  style={{ left: todayOffset, width: 2, background: "#f59e0b", opacity: 0.9 }}
+                  style={{ left: todayLineOffset, width: 2, background: "#f59e0b", opacity: 0.9 }}
                 />
               )}
 

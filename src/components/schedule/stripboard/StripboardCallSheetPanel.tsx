@@ -246,14 +246,14 @@ export default function StripboardCallSheetPanel({ day, onClose }: Props) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 pt-2">
-            <div className="border border-gray-900 p-2">
-              <h4 className="text-[10px] font-bold uppercase underline mb-1">Advance Schedule</h4>
-              <p className="text-[10px] text-gray-600 leading-tight">Tomorrow we move to Location B for EXT sequences. Please check transport schedule with Transport Captain.</p>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="min-w-0 border border-gray-900 p-1.5">
+              <h4 className="text-[9px] font-bold uppercase underline mb-0.5 leading-tight">Advance Schedule</h4>
+              <p className="text-[9px] text-gray-600 leading-[1.15] break-words">Tomorrow we move to Location B for EXT sequences. Please check transport schedule with Transport Captain.</p>
             </div>
-            <div className="border border-gray-900 p-2 bg-gray-50">
-              <h4 className="text-[10px] font-bold uppercase underline mb-1">Production Notes</h4>
-              <div className="text-[10px] font-medium text-gray-800 leading-tight space-y-1">
+            <div className="min-w-0 border border-gray-900 p-1.5 bg-gray-50">
+              <h4 className="text-[9px] font-bold uppercase underline mb-0.5 leading-tight">Production Notes</h4>
+              <div className="text-[9px] font-medium text-gray-800 leading-[1.15] space-y-0.5 break-words">
                 <p>&bull; STRICTLY NO MOBILE PHONES ON SET</p>
                 <p>&bull; SAFETY MEETING AT 07:00 AM SHARP</p>
                 <p className="text-red-600 font-bold">&bull; REPORT ALL ACCIDENTS IMMEDIATELY</p>
