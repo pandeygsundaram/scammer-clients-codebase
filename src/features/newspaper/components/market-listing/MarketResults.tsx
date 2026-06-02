@@ -33,7 +33,7 @@ interface Props {
   onViewDetails: (item: NewsAgency) => void;
   onRetry: () => void;
   onClearFilters: () => void;
-
+  filteredNewspapers: NewsAgency[];
   isFetchingMore: boolean;
   hasMore: boolean;
   totalCount: number;
@@ -43,6 +43,7 @@ export function PublicationResults({
   isLoading,
   error,
   newspapersLength,
+  filteredNewspapers,
   filteredNewspapersLength,
   emptyLabel,
   hasActiveFilters,
@@ -61,21 +62,21 @@ export function PublicationResults({
   hasMore,
   totalCount,
 }: Props) {
-const [isBelowLg, setIsBelowLg] = useState(false);
-    const isMobileGrid = isBelowLg; // however you're detecting below lg
-const effectiveView = isMobileGrid ? "grid" : viewMode;
+  const [isBelowLg, setIsBelowLg] = useState(false);
+  const isMobileGrid = isBelowLg; // however you're detecting below lg
+  const effectiveView = isMobileGrid ? "grid" : viewMode;
 
-useEffect(() => {
-  const checkScreen = () => {
-    setIsBelowLg(window.innerWidth < 1024);
-  };
+  useEffect(() => {
+    const checkScreen = () => {
+      setIsBelowLg(window.innerWidth < 1024);
+    };
 
-  checkScreen();
+    checkScreen();
 
-  window.addEventListener("resize", checkScreen);
+    window.addEventListener("resize", checkScreen);
 
-  return () => window.removeEventListener("resize", checkScreen);
-}, []);
+    return () => window.removeEventListener("resize", checkScreen);
+  }, []);
 
   return (
     <div className="bg-[#F5F6FA] dark:bg-[#030213] relative z-0">
@@ -90,89 +91,58 @@ useEffect(() => {
           onClearFilters={onClearFilters}
         />
       ) : (
-        <div
-          ref={scrollParentRef}
-          className="h-full"
-        
-        >
-          <div
-            style={{
-              height: virtualizer.getTotalSize(),
-              position: "relative",
-            }}
-            className="px-6 py-6"
-          >
-            {virtualRows.map((virtualRow) => {
-              const rowCards = rows[virtualRow.index];
+<div className="w-full px-4 sm:px-5 lg:px-6 py-6 mx-auto">
+  <div
+    className={cn(
+      effectiveView === "list"
+        ? "flex flex-col gap-4"
+        : [
+            "grid gap-5 justify-center",
+            "[grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))]",
+            "justify-items-center",
+          ],
+    )}
+  >
+    {filteredNewspapers.map((newspaper) => (
+      <div
+        key={newspaper.id}
+        className={cn(
+          "h-full",
+          effectiveView === "list"
+            ? "w-full"
+            : "w-full "
+        )}
+      >
+        <CardComponent
+          newspaper={newspaper}
+          onViewDetails={onViewDetails}
+          viewMode={effectiveView}
+        />
+      </div>
+    ))}
+  </div>
 
-              if (!rowCards) return null;
+          {isFetchingMore && (
+            <div className="flex items-center justify-center py-8 gap-3">
+              <Loader2 className="w-5 h-5 animate-spin text-[#030213] dark:text-white" />
 
-              return (
-                <div
-                  key={virtualRow.key}
-                  data-index={virtualRow.index}
-                  ref={virtualizer.measureElement}
-                  style={{
-                    position: "absolute",
-                    top: 24,
-                    left: 24,
-                    right: 24,
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
-                >
-                  <div className={cn(rowGridClass, "pb-5")}>
-                    {rowCards.map((newspaper) => (
-                      <div key={newspaper.id}>
-                        <CardComponent
-                          newspaper={newspaper}
-                          onViewDetails={onViewDetails}
-                          viewMode={effectiveView}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+              <span className="text-[14px] text-[#717182] font-medium">
+                Loading more placements...
+              </span>
+            </div>
+          )}
 
-            {isFetchingMore && (
-              <div
-                style={{
-                  position: "absolute",
-                  top: virtualizer.getTotalSize() + 8,
-                  left: 0,
-                  right: 0,
-                }}
-                className="flex items-center justify-center py-8 gap-3"
-              >
-                <Loader2 className="w-5 h-5 animate-spin text-[#030213] dark:text-white" />
+          {!hasMore && !isFetchingMore && (
+            <div className="flex items-center justify-center py-8 gap-4">
+              <div className="h-px flex-1 bg-[#E8E8EF] dark:bg-border max-w-[140px]" />
 
-                <span className="text-[14px] text-[#717182] font-medium">
-                  Loading more placements...
-                </span>
-              </div>
-            )}
+              <span className="text-[12px] text-[#B0B0C0] font-medium tracking-wide uppercase">
+                All {totalCount} placements shown
+              </span>
 
-            {!hasMore && !isFetchingMore && (
-              <div
-                style={{
-                  position: "absolute",
-                  top: virtualizer.getTotalSize() + 8,
-                  left: 0,
-                  right: 0,
-                }}
-                className="flex items-center justify-center py-8 gap-4"
-              >
-                <div className="h-px flex-1 bg-[#E8E8EF] dark:bg-border max-w-[140px]" />
-
-                <span className="text-[12px] text-[#B0B0C0] font-medium tracking-wide uppercase">
-                  All {totalCount} placements shown
-                </span>
-
-                <div className="h-px flex-1 bg-[#E8E8EF] dark:bg-border max-w-[140px]" />
-              </div>
-            )}
-          </div>
+              <div className="h-px flex-1 bg-[#E8E8EF] dark:bg-border max-w-[140px]" />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -254,7 +224,9 @@ function EmptyState({
       </h3>
 
       <p className="text-[#717182]">
-        {hasActiveFilters ? "Try removing some filters" : "Try adjusting your search"}
+        {hasActiveFilters
+          ? "Try removing some filters"
+          : "Try adjusting your search"}
       </p>
 
       <button

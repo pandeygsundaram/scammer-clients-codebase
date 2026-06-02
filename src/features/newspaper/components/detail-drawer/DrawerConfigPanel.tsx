@@ -669,7 +669,7 @@ function AvailabilityCalendar({
 
       {open && (
         <div className="fixed inset-0 z-[9999] bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-10 ">
-          <div className="w-full max-w-[520px] h-[90%]   rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+          <div className="w-full max-w-[520px] h-auto   rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
               <div className="flex items-center gap-1">
                 <div className="h-5 w-5 rounded-lg bg-[#4880FF]/10 text-[#4880FF] flex items-center justify-center">
