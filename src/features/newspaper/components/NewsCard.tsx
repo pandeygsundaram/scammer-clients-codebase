@@ -263,7 +263,7 @@ w-full h-full min-w-0 cursor-pointer"
               Schedule
             </span>
             <span className="text-[#0A0A0A] font-inter text-[12px] leading-[15px] font-semibold tracking-[0px] line-clamp-1">
-              {formatDisplay}
+              {formatDisplay.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}
             </span>
           </div>
         </div>
