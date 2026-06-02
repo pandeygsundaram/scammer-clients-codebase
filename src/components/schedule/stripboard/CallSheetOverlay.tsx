@@ -8,7 +8,7 @@ import { format, parseISO } from "date-fns";
 import toast from "react-hot-toast";
 import TalentBudgetPicker from "@/components/schedule/stripboard/TalentBudgetPicker";
 import CallSheetRentalEquipment from "@/components/schedule/stripboard/CallSheetRentalEquipment";
-import CastCallNoteDialog from "@/components/schedule/stripboard/CastCallNoteDialog";
+import CallSheetNoteDialog from "@/components/schedule/stripboard/CallSheetNoteDialog";
 import CallSheetHeader from "@/components/schedule/stripboard/CallSheetHeader";
 import CallSheetFooter from "@/components/schedule/stripboard/CallSheetFooter";
 import CallSheetSuccessView from "@/components/schedule/stripboard/CallSheetSuccessView";
@@ -17,6 +17,7 @@ import AddLocationDialog from "@/components/schedule/stripboard/AddLocationDialo
 import type { LocationDraft } from "@/components/schedule/stripboard/AddLocationDialog";
 import CastCallTimesTable from "@/components/schedule/stripboard/CastCallTimesTable";
 import CrewCallTimesTable from "@/components/schedule/stripboard/CrewCallTimesTable";
+import type { CastElement } from "@/components/schedule/stripboard/CastElementPicker";
 import { formatCallTime, parseDayNight, parseIntExt } from "@/components/schedule/stripboard/callSheetUtils";
 
 interface Props {
@@ -36,9 +37,11 @@ type PickedTalent = {
   id: string;
   user_type?: string;
   screen_name?: string;
+  image?: string | null;
   user?: {
     department?: string;
     role?: string;
+    image?: string | null;
   };
 };
 const DEPT_NOTES = ["Direction", "Camera & Lighting", "Art & Set", "Costume & Makeup"];
@@ -46,7 +49,8 @@ const DEFAULT_CALL_SHEETS = [
   { id: "regular-call", name: "Regular", from_time: "07:00", to_time: "18:00" },
   { id: "night-call", name: "Night", from_time: "19:00", to_time: "03:00" },
 ];
-const CREW_ELEMENT_GROUPS = [
+type CrewGroupMember = { id: string; name: string; role: string; imageUrl?: string };
+const CREW_ELEMENT_GROUPS: { dept: string; label: string; members: CrewGroupMember[] }[] = [
   {
     dept: "Direction",
     label: "Direction Department",
@@ -126,6 +130,10 @@ export default function CallSheetOverlay({
   const [generalNotes, setGeneralNotes] = useState(cached?.generalNotes ?? "");
   const [castNoteRowId, setCastNoteRowId] = useState<string | null>(null);
   const [castNotes, setCastNotes] = useState<Record<string, string>>({});
+  const [crewNoteRowId, setCrewNoteRowId] = useState<string | null>(null);
+  const [crewNotes, setCrewNotes] = useState<Record<string, string>>({});
+  const [castElementOpen, setCastElementOpen] = useState(false);
+  const [castElementSearch, setCastElementSearch] = useState("");
 
   const [crewPickerOpen, setCrewPickerOpen] = useState(false);
   const [crewElementOpen, setCrewElementOpen] = useState(false);
@@ -166,6 +174,7 @@ export default function CallSheetOverlay({
     cached?.deptNotes ?? Object.fromEntries(DEPT_NOTES.map((d) => [d, ""]))
   );
   const activeCastNoteRow = castRows.find((row) => row.id === castNoteRowId) ?? null;
+  const activeCrewNoteRow = crewRows.find((row) => row.id === crewNoteRowId) ?? null;
 
   function closeLocationModal() {
     setLocationModalOpen(false);
@@ -195,7 +204,25 @@ export default function CallSheetOverlay({
       },
     ]);
   }
+  function addCastElement(element: CastElement) {
+    setCastRows((rows) => {
+      if (rows.some((row) => row.character.toLowerCase() === element.character.toLowerCase())) return rows;
+      return [
+        ...rows,
+        {
+          id: element.id,
+          character: element.character,
+          artist: "",
+          pickup: "",
+          onSet: activeGeneralCall,
+        },
+      ];
+    });
+  }
   function removeCastRow(id: string) { setCastRows((r) => r.filter((c) => c.id !== id)); }
+  function removeCastElement(element: CastElement) {
+    setCastRows((r) => r.filter((c) => c.character.toLowerCase() !== element.character.toLowerCase()));
+  }
   function updateCast(id: string, field: keyof CastRow, val: string) {
     setCastRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
   }
@@ -220,6 +247,9 @@ export default function CallSheetOverlay({
     });
   }
   function removeCrewRow(id: string) { setCrewRows((r) => r.filter((c) => c.id !== id)); }
+  function removeCrewElement(_dept: string, member: { id: string }) {
+    setCrewRows((r) => r.filter((c) => c.id !== member.id));
+  }
   function updateCrew(id: string, field: keyof CrewRow, val: string) {
     setCrewRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
   }
@@ -304,6 +334,23 @@ export default function CallSheetOverlay({
   const activeCallSheet = callSheetOptions.find((cs) => cs.id === activeCallSheetId) ?? callSheetOptions[0];
   const activeGeneralCall = formatCallTime(activeCallSheet?.from_time) || generalCall;
   const activeEstWrap = formatCallTime(activeCallSheet?.to_time) || estWrap;
+  const castElements = [
+    // Characters extracted from the day's scenes
+    ...Array.from(
+      new Set(
+        day.scenes.flatMap((placement) => placement.breakdown?.characters ?? [])
+          .map((character) => character.trim())
+          .filter(Boolean)
+      )
+    ).map((character) => ({
+      id: `cast-element-${character.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
+      character,
+    })),
+    // All crew members (directors, supporting actors, etc.)
+    ...CREW_ELEMENT_GROUPS.flatMap((group) =>
+      group.members.map((m) => ({ id: m.id, character: m.name, imageUrl: m.imageUrl }))
+    ),
+  ];
   const dateLabel = format(parseISO(day.date), "EEEE, d MMM yyyy").toUpperCase();
   const totalPages = day.scenes.reduce((acc, p) => {
     const n = parseFloat(p.breakdown?.pages ?? "0");
@@ -534,6 +581,14 @@ export default function CallSheetOverlay({
 
             <CastCallTimesTable
               rows={castRows}
+              elements={castElements}
+              elementOpen={castElementOpen}
+              elementSearch={castElementSearch}
+              onToggleElementOpen={() => setCastElementOpen((open) => !open)}
+              onCloseElement={() => setCastElementOpen(false)}
+              onElementSearchChange={setCastElementSearch}
+              onAddElement={addCastElement}
+              onRemoveElement={removeCastElement}
               onAddRow={addCastRow}
               onRemoveRow={removeCastRow}
               onUpdateRow={updateCast}
@@ -549,10 +604,12 @@ export default function CallSheetOverlay({
               onCloseElement={() => setCrewElementOpen(false)}
               onElementSearchChange={setCrewElementSearch}
               onAddElement={addCrewElement}
+              onRemoveElement={removeCrewElement}
               onAddRow={addCrewRow}
               onRemoveRow={removeCrewRow}
               onUpdateRow={updateCrew}
               onUpdateRowId={updateCrewId}
+              onOpenNote={setCrewNoteRowId}
             />
 
             <CallSheetRentalEquipment />
@@ -619,12 +676,22 @@ export default function CallSheetOverlay({
         )}
 
         {activeCastNoteRow && (
-          <CastCallNoteDialog
-            artist={activeCastNoteRow.artist}
-            character={activeCastNoteRow.character}
+          <CallSheetNoteDialog
+            eyebrow="Cast Note"
+            title={`${activeCastNoteRow.character || "Role"} - ${activeCastNoteRow.artist || "New Artist"}`}
             note={castNotes[activeCastNoteRow.id] ?? ""}
             onNoteChange={(note) => setCastNotes((notes) => ({ ...notes, [activeCastNoteRow.id]: note }))}
             onClose={() => setCastNoteRowId(null)}
+          />
+        )}
+
+        {activeCrewNoteRow && (
+          <CallSheetNoteDialog
+            eyebrow="Crew Note"
+            title={`${activeCrewNoteRow.role || "Role"} - ${activeCrewNoteRow.name || "Crew Member"}`}
+            note={crewNotes[activeCrewNoteRow.id] ?? ""}
+            onNoteChange={(note) => setCrewNotes((notes) => ({ ...notes, [activeCrewNoteRow.id]: note }))}
+            onClose={() => setCrewNoteRowId(null)}
           />
         )}
 

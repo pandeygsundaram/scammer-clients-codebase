@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Aperture, Camera, Check, Lightbulb, Move3D, Plus, Search, Settings2, Trash2, Wrench, X, Zap } from "lucide-react";
+import { Check, Plus, Search, Settings2, Trash2, X } from "lucide-react";
 
 type ManualRentalAgency = {
   id: string;
@@ -19,42 +19,6 @@ type RentalElementAgency = {
   phone: string;
 };
 
-const RENTAL_VENDORS = [
-  {
-    initials: "LC",
-    name: "Lumiere Camera Rentals",
-    contact: "Vikram Iyer",
-    phone: "+91 98201 22345",
-    items: [
-      { name: "ARRI Alexa Mini LF", qty: 1, icon: Camera, iconClass: "bg-blue-50 text-blue-600" },
-      { name: "Cooke S4/i 32mm", qty: 1, icon: Aperture, iconClass: "bg-violet-50 text-violet-600" },
-      { name: "Zeiss Supreme 50mm", qty: 1, icon: Aperture, iconClass: "bg-violet-50 text-violet-600" },
-      { name: "DJI Ronin 4D", qty: 1, icon: Move3D, iconClass: "bg-cyan-50 text-cyan-600" },
-    ],
-    tags: [
-      { label: "Camera 1", icon: Camera, className: "bg-blue-50 text-blue-700" },
-      { label: "Lens 2", icon: Aperture, className: "bg-violet-50 text-violet-700" },
-      { label: "Stabilizer 1", icon: Move3D, className: "bg-cyan-50 text-cyan-700" },
-    ],
-  },
-  {
-    initials: "SG",
-    name: "Skyline Grip & Lighting",
-    contact: "Mahesh Pawar",
-    phone: "+91 97400 11220",
-    items: [
-      { name: "ARRI SkyPanel S60-C", qty: 4, icon: Lightbulb, iconClass: "bg-amber-50 text-amber-600" },
-      { name: "Aputure 600D Pro", qty: 2, icon: Lightbulb, iconClass: "bg-amber-50 text-amber-600" },
-      { name: "C-Stand Heavy Duty", qty: 8, icon: Wrench, iconClass: "bg-stone-50 text-stone-600" },
-      { name: "62 KVA Silent Genset", qty: 1, icon: Zap, iconClass: "bg-yellow-50 text-yellow-600" },
-    ],
-    tags: [
-      { label: "Lighting 6", icon: Lightbulb, className: "bg-amber-50 text-amber-700" },
-      { label: "Grip 8", icon: Wrench, className: "bg-stone-100 text-stone-700" },
-      { label: "Generator 1", icon: Zap, className: "bg-yellow-50 text-yellow-700" },
-    ],
-  },
-];
 
 const RENTAL_ELEMENT_GROUPS = [
   {
@@ -105,51 +69,6 @@ function initials(name: string) {
     .join("") || "—";
 }
 
-function RentalVendorCard({ vendor }: { vendor: (typeof RENTAL_VENDORS)[number] }) {
-  return (
-    <div className="border border-gray-200 rounded-lg p-3.5 bg-white hover:border-gray-400 transition-colors flex flex-col">
-      <div className="flex items-start gap-3 pb-3 border-b border-gray-100">
-        <div className="w-10 h-10 rounded-lg bg-gray-900 text-white flex items-center justify-center text-[12px] font-black shrink-0">
-          {vendor.initials}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-black text-gray-900 leading-tight truncate">{vendor.name}</div>
-          <div className="text-[10px] font-medium text-gray-500 mt-0.5 truncate flex items-center gap-1.5">
-            <span>{vendor.contact}</span>
-            <span className="text-gray-300">·</span>
-            <span className="tabular-nums">{vendor.phone}</span>
-          </div>
-        </div>
-      </div>
-      <div className="pt-2.5 flex-1">
-        <div className="space-y-1.5">
-          {vendor.items.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div key={item.name} className="flex items-center gap-2.5">
-                <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${item.iconClass}`}>
-                  <Icon className="w-[11px] h-[11px]" strokeWidth={2.5} />
-                </div>
-                <div className="flex-1 min-w-0 text-[12px] font-semibold text-gray-800 truncate">{item.name}</div>
-                <div className="text-[11px] font-black text-gray-900 tabular-nums">×{item.qty}</div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-1 pt-2.5 mt-2 border-t border-gray-100">
-        {vendor.tags.map((tag) => {
-          const Icon = tag.icon;
-          return (
-            <span key={tag.label} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${tag.className}`}>
-              <Icon className="w-[9px] h-[9px]" strokeWidth={3} /> {tag.label}
-            </span>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 interface ManualRentalAgencyCardProps {
   agency: ManualRentalAgency;
@@ -314,13 +233,11 @@ export default function CallSheetRentalEquipment() {
   const [rentalElementOpen, setRentalElementOpen] = useState(false);
   const [rentalElementSearch, setRentalElementSearch] = useState("");
   const [rentalManagerOpen, setRentalManagerOpen] = useState(false);
-  const [addedRentalAgencies, setAddedRentalAgencies] = useState<Record<string, boolean>>({
-    "Lumiere Camera Rentals": true,
-  });
+  const [addedRentalAgencies, setAddedRentalAgencies] = useState<Record<string, boolean>>({});
   const [manualRentalAgencies, setManualRentalAgencies] = useState<ManualRentalAgency[]>([]);
 
-  const rentalItemCount = RENTAL_VENDORS.reduce(
-    (total, vendor) => total + vendor.items.reduce((sum, item) => sum + item.qty, 0),
+  const rentalItemCount = manualRentalAgencies.reduce(
+    (total, agency) => total + agency.items.length,
     0
   );
 
@@ -393,7 +310,7 @@ export default function CallSheetRentalEquipment() {
         <div className="flex items-center gap-3">
           <h3 className="text-sm font-black uppercase tracking-widest text-gray-900">Rentals & Equipment</h3>
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-            {RENTAL_VENDORS.length} Vendors • {rentalItemCount} Items
+            {manualRentalAgencies.length} Vendors • {rentalItemCount} Items
           </span>
         </div>
         <button
@@ -437,27 +354,52 @@ export default function CallSheetRentalEquipment() {
             />
           )}
 
-          <div className="grid grid-cols-2 gap-4">
-            {manualRentalAgencies.map((agency) => (
-              <ManualRentalAgencyCard
-                key={agency.id}
-                agency={agency}
-                onUpdateAgency={updateManualRentalAgency}
-                onRemoveAgency={removeManualRentalAgency}
-                onAddItem={addManualRentalItem}
-                onUpdateItem={updateManualRentalItem}
-                onRemoveItem={removeManualRentalItem}
-              />
-            ))}
-          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        {RENTAL_VENDORS.map((vendor) => (
-          <RentalVendorCard key={vendor.name} vendor={vendor} />
-        ))}
-      </div>
+      {manualRentalAgencies.length > 0 ? (
+        <div className="grid grid-cols-2 gap-3">
+          {manualRentalAgencies.map((agency) => (
+            <ManualRentalAgencyCard
+              key={agency.id}
+              agency={agency}
+              onUpdateAgency={updateManualRentalAgency}
+              onRemoveAgency={removeManualRentalAgency}
+              onAddItem={addManualRentalItem}
+              onUpdateItem={updateManualRentalItem}
+              onRemoveItem={removeManualRentalItem}
+            />
+          ))}
+        </div>
+      ) : (
+        <div style={{ paddingTop: "8px" }}>
+          <div
+            className="flex items-center justify-center"
+            style={{
+              width: "752px",
+              height: "82px",
+              background: "rgba(249, 250, 251, 0.4)",
+              border: "1px dashed #D1D5DC",
+              borderRadius: "14px",
+              padding: "32px 0px",
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "Poppins, sans-serif",
+                fontStyle: "italic",
+                fontWeight: 400,
+                fontSize: "12px",
+                lineHeight: "16px",
+                textAlign: "center",
+                color: "#99A1AF",
+              }}
+            >
+              No rental agencies added — use &ldquo;Add From Element&rdquo;
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import apiClient from "@/lib/api-client";
 import { api } from "@/lib/api/client";
-import { DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
+import { DJANGO_SCREENPLAY, DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 
 // ── API types ──────────────────────────────────────────────────────────────────
 
@@ -244,6 +244,18 @@ function parseStripboardDay(d: any): StripboardDay {
   };
 }
 
+function asApiList(value: any): any[] {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.data)) return value.data;
+  if (Array.isArray(value?.results)) return value.results;
+  if (Array.isArray(value?.revisions)) return value.revisions;
+  if (Array.isArray(value?.versions)) return value.versions;
+  if (Array.isArray(value?.data?.results)) return value.data.results;
+  if (Array.isArray(value?.data?.revisions)) return value.data.revisions;
+  if (Array.isArray(value?.data?.versions)) return value.data.versions;
+  return [];
+}
+
 function parseStripboardMaster(m: any): StripboardMaster {
   return {
     id: String(m.id),
@@ -468,14 +480,19 @@ export const useStripBoardStore = create<StripBoardStore>()(
 
       async fetchScreenplays(movieId) {
         try {
-          const res: any = await apiClient.get(DJANGO_STRIPBOARD.screenplayListing(), {
-            params: { movie: movieId },
-          });
-          const data: any[] = Array.isArray(res?.data)
-            ? res.data
-            : Array.isArray(res?.data?.results)
-              ? res.data.results
-              : [];
+          let data: any[] = [];
+          try {
+            const res: any = await apiClient.get(DJANGO_STRIPBOARD.screenplayListing(), {
+              params: { movie: movieId },
+            });
+            data = asApiList(res);
+          } catch {
+            data = [];
+          }
+          if (data.length === 0) {
+            const fallbackRes: any = await apiClient.get(DJANGO_SCREENPLAY.list(movieId));
+            data = asApiList(fallbackRes);
+          }
           const screenplays: ScreenplayItem[] = data.map((s: any) => ({
             id: String(s.id),
             title: s.title ?? s.name ?? "Untitled",
