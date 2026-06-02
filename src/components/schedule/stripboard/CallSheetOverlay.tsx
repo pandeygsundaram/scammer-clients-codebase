@@ -27,6 +27,7 @@ interface Props {
   onPublish: () => void;
   onPrev: () => void;
   onNext: () => void;
+  showSuccessOnPublished?: boolean;
 }
 
 type CastRow = CallSheetCastRow;
@@ -75,7 +76,16 @@ const CREW_ELEMENT_GROUPS = [
   },
 ];
 
-export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, onPublish, onPrev, onNext }: Props) {
+export default function CallSheetOverlay({
+  day,
+  dayIndex,
+  totalDays,
+  onClose,
+  onPublish,
+  onPrev,
+  onNext,
+  showSuccessOnPublished = true,
+}: Props) {
   const { activeStripboardId, publishDay, publishStripboard, callSheetForms, saveCallSheetForm } = useStripBoardStore();
 
   const cached = callSheetForms[day.id];
@@ -92,7 +102,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
   }
 
   const [publishing, setPublishing] = useState(false);
-  const [published, setPublished] = useState(day.status === "completed");
+  const [published, setPublished] = useState(showSuccessOnPublished && day.status === "completed");
   const [location, setLocation] = useState(cached?.location ?? "Film City");
   const [locationDetail, setLocationDetail] = useState(cached?.locationDetail ?? "Goregaon East\nMumbai, Maharashtra");
   const [locationModalOpen, setLocationModalOpen] = useState(false);

@@ -26,7 +26,6 @@ import { useAuditionStore } from "@/store/useAuditionStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import CallTimePopup from "./CallTimePopup";
 import SyncScriptDialog from "./SyncScriptDialog";
-import StripboardCallSheetPanel from "./StripboardCallSheetPanel";
 import CallSheetOverlay from "./CallSheetOverlay";
 
 /* ── Exact combo badge colors from reference ── */
@@ -350,6 +349,11 @@ export default function StripBoardDashboard() {
     callSheetDayObj && callSheetMode === "preview"
   );
 
+  function setScriptBreakdownExpanded(expanded: boolean) {
+    setBreakdownExpanded(expanded);
+    setBreakdownPreviewExpanded(expanded);
+  }
+
   if (loading)
     return (
       <div className="flex flex-1 items-center justify-center bg-[#F3F4F6] h-full">
@@ -440,7 +444,7 @@ export default function StripBoardDashboard() {
          ═══════════════════════════════════════════ */}
       <div
         className={`flex flex-1 overflow-hidden divide-x divide-gray-200 h-full rounded-2xl transition-all duration-300 ${
-          previewPanelOpen ? "pr-[520px]" : "pr-0"
+          previewPanelOpen ? "pr-[960px]" : "pr-0"
         }`}
       >
         {/* ── LEFT: Script Breakdown ── */}
@@ -465,7 +469,7 @@ export default function StripBoardDashboard() {
                 </span>
                 {breakdownExpanded ? (
                   <button
-                    onClick={() => setBreakdownExpanded(false)}
+                    onClick={() => setScriptBreakdownExpanded(false)}
                     className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer text-indigo-600 bg-white shadow-sm"
                     title="Restore View"
                     type="button"
@@ -474,7 +478,7 @@ export default function StripBoardDashboard() {
                   </button>
                 ) : (
                   <button
-                    onClick={() => setBreakdownExpanded(true)}
+                    onClick={() => setScriptBreakdownExpanded(true)}
                     className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer"
                     title="Maximize Breakdown"
                     type="button"
@@ -522,17 +526,17 @@ export default function StripBoardDashboard() {
               />
             </div>
 
-            {/* Column headers: # / SLUGLINE / PGS (image 8) */}
+            {/* Column headers: compact and expanded breakdown table */}
             {breakdownPreviewExpanded ? (
-              <div className="flex items-center px-3 py-2 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase grid grid-cols-[60px_2fr_1fr_1fr_60px] gap-4">
+              <div className="flex items-center px-3 py-2 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase grid grid-cols-[60px_2fr_1fr_1fr_96px] gap-4">
                 <span className="text-center">Scene #</span>
                 <span>Scene Name</span>
                 <span className="text-center">Setting</span>
                 <span>Location</span>
                 <div className="flex items-center justify-end gap-1.5">
-                  <span>Pages</span>
+                  <span>Cast ID</span>
                   <button
-                    onClick={() => setBreakdownPreviewExpanded(false)}
+                    onClick={() => setScriptBreakdownExpanded(false)}
                     className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
                     title="Collapse Preview"
                     type="button"
@@ -554,7 +558,7 @@ export default function StripBoardDashboard() {
                     PGS
                   </span>
                   <button
-                    onClick={() => setBreakdownPreviewExpanded(true)}
+                    onClick={() => setScriptBreakdownExpanded(true)}
                     className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
                     title="Expand Preview"
                     type="button"
@@ -592,21 +596,34 @@ export default function StripBoardDashboard() {
                   typeof scene.shoot_location === "object" && scene.shoot_location !== null
                     ? (scene.shoot_location as any).name ?? "—"
                     : scene.shoot_location ?? "—";
+                const displayLocation = location !== "—" ? location : scene.scene_label;
+                const displayDescription = scene.is_present
+                  ? `Completed sequence #${scene.scene_number}`
+                  : `Action sequence awaiting schedule #${scene.scene_number}`;
+                const expandedSetting = setting.replace(" / ", " - ");
+                const castIds = (scene.characters ?? [])
+                  .map((character, index) => {
+                    const match = String(character).match(/\d+/);
+                    return match?.[0] ?? String(index + 1);
+                  })
+                  .join(", ");
                 return breakdownPreviewExpanded ? (
                   <div
                     key={scene.id}
                     draggable={!scene.is_present}
                     onDragStart={() => handleDragStart(scene)}
-                    className={`grid grid-cols-[60px_2fr_1fr_1fr_60px] gap-4 items-center p-3 border-b border-gray-100 cursor-pointer group transition-colors ${
-                      scene.is_present ? "bg-gray-50 opacity-60" : "bg-white hover:bg-gray-50"
+                    className={`grid grid-cols-[60px_2fr_1fr_1fr_96px] gap-4 items-center p-3 border-b border-gray-100 cursor-pointer group transition-colors ${
+                      scene.is_present
+                        ? "hover:bg-gray-50 bg-gray-50 opacity-60"
+                        : "hover:bg-gray-50 bg-white"
                     }`}
                   >
-                    <div className="font-black text-xl text-gray-900 text-center border-r border-gray-200">
+                    <div className="font-mono font-black text-xl text-gray-900 text-center border-r border-gray-200">
                       {scene.scene_number}
                     </div>
                     <div className="flex flex-col justify-center h-full min-w-0 pr-2">
                       <div className="font-medium text-sm text-gray-800 line-clamp-1 truncate">
-                        {scene.description || "Action sequence awaiting schedule"}
+                        {displayDescription}
                       </div>
                       {scene.is_present && (
                         <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 uppercase bg-emerald-100 px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0 w-fit mt-1">
@@ -617,65 +634,91 @@ export default function StripBoardDashboard() {
                     </div>
                     <div className="text-xs font-bold uppercase text-gray-500 text-center">
                       <span className={`px-2 py-1 rounded border ${comboTag ? comboColor : "bg-white border-gray-300 text-gray-600"}`}>
-                        {setting}
+                        {expandedSetting}
                       </span>
                     </div>
-                    <div className="font-bold text-sm text-gray-700 truncate">{location}</div>
-                    <div className="font-bold text-sm text-gray-500 text-right pr-6">{scene.pages || ""}</div>
+                    <div className="font-bold text-sm text-gray-700 truncate">{displayLocation}</div>
+                    <div className="font-mono font-bold text-sm text-gray-500 text-right pr-6">
+                      {castIds || "—"}
+                    </div>
                   </div>
                 ) : (
                   <div
                     key={scene.id}
                     draggable={!scene.is_present}
                     onDragStart={() => handleDragStart(scene)}
-                    className={`border-b border-gray-100 px-3 py-2.5 group transition-all duration-200 relative ${
+                    className={`flex items-center gap-3 p-2.5 border-b border-gray-100 cursor-pointer group transition-all duration-200 relative select-none ${
                       scene.is_present
-                        ? "opacity-40 cursor-default bg-gray-100"
-                        : "hover:bg-gray-100 cursor-grab active:cursor-grabbing bg-gray-100"
+                        ? "bg-gray-100 hover:bg-gray-100"
+                        : "bg-white hover:bg-blue-50 hover:pl-3 shadow-sm z-10 hover:shadow-md cursor-grab active:cursor-grabbing"
                     }`}
                   >
-                    <div className="flex items-start gap-3">
-                      {/* Scene number column - large bold (image 8) */}
-                      <span className="text-xl font-bold text-gray-900 w-8 flex-shrink-0 leading-tight pt-0.5">
-                        {scene.scene_number}
-                      </span>
-
-                      {/* Vertical divider line */}
-                      <div className="w-px bg-gray-300 self-stretch my-0.5" />
-
-                      {/* Content column */}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[15px] font-bold text-gray-900 leading-snug truncate">
-                          {scene.description || "Action sequence awaiting schedt"}
-                        </p>
-                        <p className="text-[13px] text-gray-500 mt-0.5 truncate">
-                          {scene.scene_label}
-                        </p>
-                        <div className="flex items-center gap-1 mt-1.5">
-                          {comboTag && (
-                            <span
-                              className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase px-2 py-0.5 rounded-[4px] ${comboColor}`}
-                            >
-                              <LocationTagIcon className="min-w-[10px] flex-shrink-0" leftAccentClassName="border-l-gray-400" />
-                              {comboTag}
+                    <div
+                      className={`absolute left-0 top-0 bottom-0 w-1 transition-all ${
+                        scene.is_present
+                          ? "bg-emerald-500/30"
+                          : "bg-transparent group-hover:bg-indigo-500"
+                      }`}
+                    />
+                    {!scene.is_present && (
+                      <div className="absolute left-1.5 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <GripVertical className="w-3 h-3" />
+                      </div>
+                    )}
+                    <span
+                      className={`font-bold w-10 shrink-0 text-right pr-3 border-r border-gray-200 text-lg transition-colors ${
+                        scene.is_present ? "text-gray-400" : "text-gray-900"
+                      }`}
+                    >
+                      {scene.scene_number}
+                    </span>
+                    <div className="flex-1 min-w-0 pl-1">
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`truncate font-bold text-sm leading-none ${
+                              scene.is_present ? "text-gray-500" : "text-gray-800"
+                            }`}
+                          >
+                            {displayDescription}
+                          </span>
+                          {scene.is_present && (
+                            <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 uppercase bg-emerald-100 px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                              <CircleCheck className="w-2 h-2" />
+                              Shot Day 1/45
                             </span>
                           )}
                         </div>
-                      </div>
-
-                      {/* Page count column - right aligned */}
-                      <div className="flex-shrink-0 self-center">
-                        {scene.pages && (
-                          <span className="text-sm text-gray-400 font-medium">
-                            {scene.pages}
+                        <div
+                          className={`text-xs font-medium truncate leading-tight ${
+                            scene.is_present ? "text-gray-400" : "text-gray-500"
+                          }`}
+                        >
+                          {displayLocation}
+                        </div>
+                        <div className="flex items-center justify-between mt-0.5">
+                          <div className="flex items-center gap-2">
+                            {comboTag && (
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-sm border shrink-0 transition-colors ${
+                                  scene.is_present
+                                    ? "bg-gray-200 border-gray-300 text-gray-500"
+                                    : comboColor
+                                }`}
+                              >
+                                {comboTag}
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`text-[10px] font-medium ${
+                              scene.is_present ? "text-gray-400" : "text-gray-500"
+                            }`}
+                          >
+                            {scene.pages || ""}
                           </span>
-                        )}
+                        </div>
                       </div>
-
-                      {/* Drag handle */}
-                      {!scene.is_present && (
-                        <GripVertical className="w-3.5 h-3.5 text-gray-300 opacity-0 group-hover:opacity-100 transition flex-shrink-0 self-center" />
-                      )}
                     </div>
                   </div>
                 );
@@ -887,9 +930,21 @@ export default function StripBoardDashboard() {
       )}
 
       {callSheetDayObj && callSheetMode === "preview" && (
-        <StripboardCallSheetPanel
+        <CallSheetOverlay
           day={callSheetDayObj as any}
+          dayIndex={callSheetDayIdx! + 1}
+          totalDays={shootingDays.length}
           onClose={() => setCallSheetDayIdx(null)}
+          onPublish={() => setCallSheetDayIdx(null)}
+          onPrev={() =>
+            setCallSheetDayIdx((i) => Math.max(0, (i ?? 0) - 1))
+          }
+          onNext={() =>
+            setCallSheetDayIdx((i) =>
+              Math.min(shootingDays.length - 1, (i ?? 0) + 1)
+            )
+          }
+          showSuccessOnPublished={false}
         />
       )}
 

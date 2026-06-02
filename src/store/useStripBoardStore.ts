@@ -23,6 +23,7 @@ export interface BreakdownScene {
   shoot_location: string | null;
   elements_count?: number;
   notes: string | null;
+  characters?: string[];
   preview?: {
     heading?: string;
     characters?: string[];
@@ -216,6 +217,7 @@ function parseBreakdownScene(s: any): BreakdownScene {
       : s.shoot_location ?? null,
     elements_count: s.elements_count ?? 0,
     notes: s.notes ?? null,
+    characters: s.characters ?? s.preview?.characters ?? [],
     preview: s.preview,
     is_present: s.is_present ?? false,
   };
