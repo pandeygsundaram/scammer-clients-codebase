@@ -191,6 +191,7 @@ export function SidebarShell({ menu, pages }: SidebarShellProps) {
       {/* Collapse toggle */}
       <button
         onClick={toggleSidebar}
+        suppressHydrationWarning
         className="absolute -right-3 top-14 w-6 h-6 cursor-pointer bg-blue-600 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-blue-700 transition-all z-50 border-2 border-white"
         title={sidebarExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
       >

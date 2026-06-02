@@ -44,10 +44,10 @@ const PHASE_WEEKEND_COLORS: Record<string, { saturday: string; sunday: string }>
 
 function normalizePhaseKey(name: string): PhaseKey {
   const found = PHASES.find((p) => p.toLowerCase() === (name ?? "").toLowerCase());
-  return (found ?? "Development") as PhaseKey;
+  return (found ?? name) as PhaseKey;
 }
 
-const LEFT_COL_WIDTH = 220;
+const LEFT_COL_WIDTH = 248;
 
 function ganttStartDefault() {
   const d = startOfDay(new Date());
@@ -78,7 +78,8 @@ export default function ScheduleDashboard() {
     timelines, events, activeTimelineId, eventsLoading,
     updateEvent, createTimeline, setActiveTimeline, fetchTimelines,
     saveEvent, updateEventApi, deleteEventApi, fetchTimelineDetail,
-    createPhase, createCategory,
+    createPhase, renamePhase, deletePhase,
+    createCategory, renameCategory, deleteCategory,
   } = useScheduleStore();
   const router = useRouter();
   const movieId = useSelectedMovieId();
@@ -123,6 +124,11 @@ export default function ScheduleDashboard() {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [localPhases, setLocalPhases] = useState<Array<{ id: string; name: string; categories: string[] }>>([]);
   const [localApiCategories, setLocalApiCategories] = useState<Record<string, string[]>>({});
+  const [renamingPhaseKey, setRenamingPhaseKey] = useState<string | null>(null);
+  const [renamingPhaseValue, setRenamingPhaseValue] = useState("");
+  const [renamingCatKey, setRenamingCatKey] = useState<{ phaseKey: string; category: string } | null>(null);
+  const [renamingCatValue, setRenamingCatValue] = useState("");
+  const [createEventPreset, setCreateEventPreset] = useState<{ phase: PhaseKey; category: string } | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -248,18 +254,22 @@ export default function ScheduleDashboard() {
 
   function handlePhaseAction(action: "rename" | "addCategory" | "delete", phaseName: string) {
     setPhaseMenu(null);
-    // UI hooks only for now; wire to API actions when phase mutation endpoints are available.
-    if (action === "rename") window.alert(`Rename Phase: ${phaseName}`);
+    const phase = phasesToRender.find((p) => p.name === phaseName);
+    if (!phase) return;
+
+    if (action === "rename") {
+      setRenamingPhaseKey(phase.key);
+      setRenamingPhaseValue(phase.name);
+    }
     if (action === "addCategory") {
-      const phase = phasesToRender.find((p) => p.name === phaseName);
-      if (phase) handleAddCategory(phase.key);
+      handleAddCategory(phase.key);
     }
     if (action === "delete") {
       setDeleteConfirm({
         title: "Delete Phase",
-        message: `Are you sure you want to delete phase "${phaseName}"? This action cannot be undone.`,
+        message: `Are you sure you want to delete "${phaseName}"? All events in this phase will also be removed.`,
         onConfirm: () => {
-          window.alert(`Delete Phase: ${phaseName}`);
+          if (activeTimelineId) deletePhase(phase.key, activeTimelineId);
           setDeleteConfirm(null);
         },
       });
@@ -290,7 +300,7 @@ export default function ScheduleDashboard() {
 
     if (activeTimelineId) {
       const result = await createPhase(activeTimelineId, name);
-      // Remove the local placeholder — fetchTimelineDetail (called inside createPhase) will surface the real phase
+      // Remove the local placeholder — the store's optimistic update already surfaces the real phase
       if (result) {
         setLocalPhases((prev) => prev.filter((p) => p.id !== tempId));
       }
@@ -352,18 +362,54 @@ export default function ScheduleDashboard() {
 
   function handleCategoryAction(action: "rename" | "addEvent" | "delete", phaseName: string, category: string) {
     setCategoryMenu(null);
-    if (action === "rename") window.alert(`Rename Category: ${category} in ${phaseName}`);
-    if (action === "addEvent") window.alert(`Add Event in Category: ${category} (${phaseName})`);
+    const phase = phasesToRender.find((p) => p.name === phaseName);
+
+    if (action === "rename") {
+      if (!phase) return;
+      setRenamingCatKey({ phaseKey: phase.key, category });
+      setRenamingCatValue(category);
+    }
+    if (action === "addEvent") {
+      const phase = phasesToRender.find((p) => p.name === phaseName);
+      setCreateEventPreset(phase ? { phase: phase.phaseKey, category } : null);
+      setShowCreateEvent(true);
+    }
     if (action === "delete") {
+      if (!phase) return;
+      const activeTimeline = timelines.find((t) => t.id === activeTimelineId);
+      const apiPhase = activeTimeline?.phases?.find((p) => p.id === phase.key);
+      const apiCat = apiPhase?.categories.find((c) => c.name.toLowerCase() === category.toLowerCase());
       setDeleteConfirm({
         title: "Delete Category",
-        message: `Are you sure you want to delete category "${category}" from "${phaseName}"? This action cannot be undone.`,
+        message: `Are you sure you want to delete "${category}"? Events in this category will also be removed.`,
         onConfirm: () => {
-          window.alert(`Delete Category: ${category} in ${phaseName}`);
+          if (apiCat) deleteCategory(apiCat.id, phase.key);
+          else setLocalApiCategories((prev) => ({
+            ...prev,
+            [phase.key]: (prev[phase.key] ?? []).filter((c) => c !== category),
+          }));
           setDeleteConfirm(null);
         },
       });
     }
+  }
+
+  function submitRenamePhase() {
+    const name = renamingPhaseValue.trim();
+    if (name && renamingPhaseKey) renamePhase(renamingPhaseKey, name);
+    setRenamingPhaseKey(null);
+    setRenamingPhaseValue("");
+  }
+
+  function submitRenameCategory() {
+    const name = renamingCatValue.trim();
+    if (!name || !renamingCatKey) { setRenamingCatKey(null); return; }
+    const activeTimeline = timelines.find((t) => t.id === activeTimelineId);
+    const apiPhase = activeTimeline?.phases?.find((p) => p.id === renamingCatKey.phaseKey);
+    const apiCat = apiPhase?.categories.find((c) => c.name.toLowerCase() === renamingCatKey.category.toLowerCase());
+    if (apiCat) renameCategory(apiCat.id, renamingCatKey.phaseKey, name);
+    setRenamingCatKey(null);
+    setRenamingCatValue("");
   }
 
   function startResize(e: React.MouseEvent, ev: ScheduleEvent, side: "left" | "right") {
@@ -510,13 +556,18 @@ export default function ScheduleDashboard() {
       phaseKey: normalizePhaseKey(p.name),
       color: PHASE_PALETTE[i % PHASE_PALETTE.length].color,
       bg: PHASE_PALETTE[i % PHASE_PALETTE.length].bg,
-      categories: [
-        ...p.categories
+      categories: (() => {
+        const apiNames = p.categories
           .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
-          .map((c) => c.name),
-        ...(localApiCategories[p.id] ?? []),
-      ]
-        .filter((c) => !filterText.trim() || c.toLowerCase().includes(filterText.toLowerCase())),
+          .map((c) => c.name);
+        const apiNamesLower = new Set(apiNames.map((n) => n.toLowerCase()));
+        const localOnly = (localApiCategories[p.id] ?? []).filter(
+          (n) => !apiNamesLower.has(n.toLowerCase())
+        );
+        return [...apiNames, ...localOnly].filter(
+          (c) => !filterText.trim() || c.toLowerCase().includes(filterText.toLowerCase())
+        );
+      })(),
     }));
 
   const localPhasesToRender = localPhases
@@ -616,7 +667,7 @@ export default function ScheduleDashboard() {
   return (
     <div className="flex h-full min-h-0 flex-1 min-w-0 flex-col bg-[#F5F6FA] overflow-hidden">
       {/* ── Sub-header toolbar ── */}
-      <div className="bg-white border-b border-gray-100 px-4 py-2.5 min-h-[64px] max-[1280px]:min-h-[54px] max-[1280px]:py-1.5 flex items-center justify-between gap-4 flex-shrink-0">
+      <div className="bg-white border-b border-gray-100 px-4 max-[1280px]:px-3 py-2.5 min-h-[64px] max-[1280px]:min-h-[54px] max-[1280px]:py-1.5 flex items-center justify-between gap-4 max-[1280px]:gap-2 flex-shrink-0 flex-nowrap overflow-hidden">
         {/* Left: Timeline Manager + action buttons */}
         <div className="flex items-center gap-2">
           <span className="text-sm max-[1280px]:text-[13px] font-medium text-gray-500 whitespace-nowrap">Timeline Manager</span>
@@ -638,7 +689,7 @@ export default function ScheduleDashboard() {
         </div>
 
         {/* Right: Timeline selector + view toggle + nav */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-[1280px]:gap-1.5 flex-shrink-0">
           {/* Timeline selector */}
           <div className="relative" ref={timelineDropdownRef}>
             <button
@@ -744,11 +795,29 @@ export default function ScheduleDashboard() {
           style={{ width: LEFT_COL_WIDTH }}
         >
           {/* Left header */}
-          <div className="h-[28px] flex items-center px-3 border-b border-gray-200/60 bg-[#FAFBFC] flex-shrink-0">
-            <div className="flex items-center gap-1.5">
-              <LayoutGrid className="w-4 h-4 text-gray-400" />
-              <span className="text-[12px] font-semibold text-gray-400 uppercase tracking-wider">Phase / Category</span>
-            </div>
+          <div className="h-[28px] flex items-center gap-1.5 px-3 border-b border-gray-200/60 bg-[#FAFBFC] flex-shrink-0 overflow-hidden">
+            <LayoutGrid className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap flex-shrink-0">Phase / Category</span>
+            <button
+              type="button"
+              onClick={handleAddPhase}
+              className="flex items-center justify-center rounded cursor-pointer transition-colors hover:bg-blue-100"
+              style={{
+                width: 77,
+                height: 19,
+                background: "#EFF6FF",
+                borderRadius: 4,
+                fontFamily: "Poppins, Inter, sans-serif",
+                fontWeight: 700,
+                fontSize: 10,
+                lineHeight: "15px",
+                color: "#155DFC",
+                border: "none",
+                flexShrink: 0,
+              }}
+            >
+              + Add Phase
+            </button>
           </div>
           <div className="h-[40px] flex items-center px-3 border-b border-gray-200/80 bg-[#FAFBFC] flex-shrink-0">
             <div className="h-[28px] flex items-center bg-white rounded-lg px-2 py-[4px] border border-gray-200 focus-within:border-gray-300 transition-all w-full shadow-sm">
@@ -796,7 +865,24 @@ export default function ScheduleDashboard() {
                       : <ChevronDown className="w-3 h-3 shrink-0" style={{ color: p.color }} />
                     }
                     <span className="w-[10px] h-[10px] rounded-sm shrink-0" style={{ background: p.color }} />
-                    <span className="uppercase tracking-wide truncate text-[12px] font-bold" style={{ color: p.color }}>{p.name}</span>
+                    {renamingPhaseKey === p.key ? (
+                      <input
+                        autoFocus
+                        type="text"
+                        value={renamingPhaseValue}
+                        onChange={(e) => setRenamingPhaseValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") submitRenamePhase();
+                          if (e.key === "Escape") { setRenamingPhaseKey(null); setRenamingPhaseValue(""); }
+                        }}
+                        onBlur={submitRenamePhase}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex-1 bg-transparent outline-none text-[12px] font-bold uppercase tracking-wide min-w-0"
+                        style={{ color: p.color }}
+                      />
+                    ) : (
+                      <span className="uppercase tracking-wide truncate text-[12px] font-bold" style={{ color: p.color }}>{p.name}</span>
+                    )}
                     {count > 0 && (
                       <span
                         className="text-[12px] px-[6px] py-[1px] rounded-full shrink-0 ml-auto font-semibold"
@@ -826,7 +912,7 @@ export default function ScheduleDashboard() {
                     const cnt = catEventCount(p.phaseKey, cat);
                     return (
                       <div
-                        key={cat}
+                        key={`${p.key}-${cat}`}
                         className="group/cat relative flex items-center pl-8 border-b border-gray-200/80 bg-[#FAFBFC] cursor-pointer transition-all duration-200"
                         style={{ height: getCategoryRowHeight(p.phaseKey, cat) }}
                       >
@@ -836,7 +922,23 @@ export default function ScheduleDashboard() {
                         />
                         <div className="flex-1 flex items-start justify-between gap-1.5 pl-3 pr-1 pt-3 min-w-0">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[12px] truncate text-gray-600 font-medium uppercase tracking-[0.03em]">{cat}</span>
+                            {renamingCatKey?.phaseKey === p.key && renamingCatKey?.category === cat ? (
+                              <input
+                                autoFocus
+                                type="text"
+                                value={renamingCatValue}
+                                onChange={(e) => setRenamingCatValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") submitRenameCategory();
+                                  if (e.key === "Escape") { setRenamingCatKey(null); setRenamingCatValue(""); }
+                                }}
+                                onBlur={submitRenameCategory}
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex-1 bg-transparent outline-none text-[12px] font-medium uppercase tracking-[0.03em] text-gray-600 min-w-0"
+                              />
+                            ) : (
+                              <span className="text-[12px] truncate text-gray-600 font-medium uppercase tracking-[0.03em]">{cat}</span>
+                            )}
                             {cnt > 0 && (
                               <span
                                 className="text-[12px] px-[6px] py-[1px] rounded-full shrink-0 font-semibold"
@@ -935,8 +1037,7 @@ export default function ScheduleDashboard() {
                 <button
                   type="button"
                   onClick={handleAddPhase}
-                  className="mx-2 my-1.5 flex w-[calc(100%-16px)] items-center gap-1.5 rounded-lg border border-dashed border-gray-200 px-2.5 py-[5px] text-[12px] text-gray-400 hover:text-gray-600 hover:border-gray-300 hover:bg-gray-50/50 transition-all cursor-pointer"
-                  style={{ fontWeight: 500 }}
+                  className="mx-2 my-1.5 flex h-9 w-[calc(100%-16px)] items-center gap-1.5 rounded-lg border border-dashed border-gray-200 px-2.5 text-[12px] font-medium text-[#9CA3AF] hover:border-[#A5A6F6] hover:bg-[#F8F9FF] hover:text-[#7C7DEB] transition cursor-pointer"
                 >
                   <Plus className="w-2.5 h-2.5" />
                   Add Phase
@@ -1155,7 +1256,7 @@ export default function ScheduleDashboard() {
                       const dynamicRowHeight = getCategoryRowHeight(p.phaseKey, cat);
                       return (
                         <div
-                          key={cat}
+                          key={`${p.key}-${cat}`}
                           className="relative border-b"
                           style={{
                             height: dynamicRowHeight,
@@ -1253,10 +1354,17 @@ export default function ScheduleDashboard() {
       {showCreateEvent && (
         <CreateEventDialog
           open
-          onClose={() => setShowCreateEvent(false)}
+          onClose={() => { setShowCreateEvent(false); setCreateEventPreset(null); }}
           onSave={handleSaveNewEvent}
           timelineName={activeTimeline?.name}
           phases={activeTimeline?.phases ?? []}
+          initial={createEventPreset ? {
+            id: "", name: "", status: "In Progress", tasks: [], assignedMembers: [], notes: "",
+            startDate: new Date().toISOString().slice(0, 10),
+            endDate: new Date().toISOString().slice(0, 10),
+            phase: createEventPreset.phase,
+            category: createEventPreset.category,
+          } : undefined}
           onOpenStripboard={() => router.push("/schedule/strip-board")}
           onSaveAndOpenStripboard={handleSaveAndOpenStripboard}
         />
