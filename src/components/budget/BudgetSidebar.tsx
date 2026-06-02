@@ -29,7 +29,7 @@ import { BudgetListNameDialog } from "./BudgetListNameDialog";
 import { BudgetListDeleteDialog } from "./BudgetListDeleteDialog";
 
 const FILTER_ITEMS: { label: string; view: BudgetView }[] = [
-  { label: "Production Articles", view: "cast-crew" },
+  { label: "Cast & Crew", view: "cast-crew" },
   { label: "Rental", view: "rental" },
   { label: "Marketing", view: "marketing" },
 ];
@@ -256,10 +256,10 @@ export default function BudgetSidebar() {
         </div>
       </div>
 
-      {/* Filter by */}
+      {/* Production Articles */}
       <div className="p-3 flex-1 overflow-y-auto">
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-          Filter by
+          Production Articles
         </p>
         {FILTER_ITEMS.map(({ label, view }) => {
           // Only Marketing tracks an `open` state (it expands to a sub-nav).
@@ -326,7 +326,7 @@ export default function BudgetSidebar() {
                 <div className="mt-1 ml-2 pl-2 border-l border-gray-200 flex flex-col">
                   {MARKETING_MEDIA.map((group) => (
                     <div key={group.heading} className="mt-2 first:mt-1">
-                      <p className="px-2.5 pb-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">
+                      <p className="px-2.5 pb-1 text-[12px] font-semibold text-gray-400 uppercase tracking-wide">
                         {group.heading}
                       </p>
                       <div className="flex flex-col gap-0.5">
@@ -340,7 +340,7 @@ export default function BudgetSidebar() {
                               href={href}
                               aria-disabled={disabled || undefined}
                               onClick={disabled ? (e) => e.preventDefault() : undefined}
-                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition ${
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[14px] transition ${
                                 active
                                   ? "bg-blue-50 text-blue-600 font-medium"
                                   : disabled
@@ -361,14 +361,6 @@ export default function BudgetSidebar() {
             </div>
           );
         })}
-      </div>
-
-      {/* Settings */}
-      <div className="p-3 border-t border-gray-100">
-        <button className="flex items-center gap-2 text-gray-400 hover:text-gray-600 transition cursor-pointer">
-          <Settings className="w-4 h-4" />
-          <span className="text-xs">Settings</span>
-        </button>
       </div>
 
       {/* Create + Edit list dialogs — both share the same component
