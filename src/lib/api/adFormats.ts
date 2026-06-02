@@ -10,7 +10,7 @@ export interface AdFormat {
   width_cm?: number;
   base_price?: number;
   price: number;
-  format_type: "standard" | "custom";
+  format_type: "regular" | "custom";
   image?: string;
   images?: string[];           // Normalized array from ad_format_image or single image
   ad_format_image?: string[];  // Raw field from backend
@@ -38,7 +38,7 @@ export interface AdFormatCreateNormal {
   dimensions: string;
   area_sq_cm: number;
   price: string;
-  format_type: "standard";
+  format_type: "regular";
   images?: File[];
 }
 
@@ -63,7 +63,7 @@ export interface AdFormatUpdate {
   dimensions?: string;
   area_sq_cm?: number;
   price?: number;
-  format_type?: "standard" | "custom";
+  format_type?: "regular" | "custom";
   images?: File[];
 }
 
@@ -105,8 +105,8 @@ async getAll(mediaType: MediaType = "newsagency"): Promise<AdFormat[]> {
 
     return formats.map((format: any) => {
       const normalizedType =
-        (format.format_type?.toLowerCase() as "standard" | "custom") ||
-        "standard";
+        (format.format_type?.toLowerCase() as "regular" | "custom") ||
+        "regular";
 
       let length_cm = format.length_cm;
       let width_cm = format.width_cm;
@@ -142,7 +142,7 @@ async getAll(mediaType: MediaType = "newsagency"): Promise<AdFormat[]> {
     const formData = new FormData();
     formData.append("media_type", mediaType);
 
-    if (format.format_type === "standard") {
+    if (format.format_type === "regular") {
       formData.append("name", format.name);
       if (format.tagline) formData.append("tagline", format.tagline);
       formData.append("category", format.category);

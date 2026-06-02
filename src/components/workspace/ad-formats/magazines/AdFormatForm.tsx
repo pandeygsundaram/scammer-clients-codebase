@@ -31,7 +31,7 @@ export default function AdFormatForm({
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [formData, setFormData] = useState({
-format_type: "standard" as const,
+format_type: "regular" as const,
     name: "",
     description: "",
     length_cm: "",
@@ -72,11 +72,11 @@ format_type: "standard" as const,
       categoryId = editingFormat.category;
     }
 
-    const ftype = (editingFormat.format_type || "").toLowerCase() as "standard" | "custom";
+    const ftype = (editingFormat.format_type || "").toLowerCase() as "regular" | "custom";
 
-    if (ftype === "standard") {
+    if (ftype === "regular") {
       setFormData({
-        format_type: "standard",
+        format_type: "regular",
         name: editingFormat.name || "",
         description: (editingFormat as any).description || "",
         length_cm: editingFormat.length_cm?.toString() || "",
@@ -89,7 +89,7 @@ format_type: "standard" as const,
       });
     } else {
       setFormData({
-        format_type: "standard",
+        format_type: "regular",
         name: "",
         description: "",
         length_cm: "",
@@ -144,7 +144,7 @@ format_type: "standard" as const,
 
   // ── Auto-calculate area ───────────────────────────────────────────────────
   useEffect(() => {
-    if (formData.format_type === "standard") {
+    if (formData.format_type === "regular") {
       const l = parseFloat(formData.length_cm) || 0;
       const w = parseFloat(formData.width_cm) || 0;
       setArea(l * w);
@@ -174,7 +174,7 @@ format_type: "standard" as const,
 
   const resetForm = () => {
     setFormData({
-      format_type: "standard",
+      format_type: "regular",
       name: "",
       description: "",
       length_cm: "",
@@ -196,10 +196,10 @@ format_type: "standard" as const,
     setLoading(true);
 
     try {
-      const ftype = formData.format_type.toLowerCase() as "standard" | "custom";
+      const ftype = formData.format_type.toLowerCase() as "regular" | "custom";
 
       if (editingFormat) {
-        if (ftype === "standard") {
+        if (ftype === "regular") {
           const length = parseFloat(formData.length_cm);
           const width = parseFloat(formData.width_cm);
           const price = parseFloat(formData.base_price);
@@ -216,7 +216,7 @@ format_type: "standard" as const,
           fd.append("dimensions", `${length}*${width}`);
           fd.append("area_sq_cm", (length * width).toString());
           fd.append("price", price.toString());
-          fd.append("format_type", "standard");
+          fd.append("format_type", "regular");
           fd.append("media_type", mediaType);
 
           if (isMagazine) {
@@ -262,7 +262,7 @@ format_type: "standard" as const,
         setTimeout(() => onSuccess?.(), 500);
 
       } else {
-        if (ftype === "standard") {
+        if (ftype === "regular") {
           if (!formData.category || !formData.name || !formData.base_price) {
             toast.error("Please fill all required fields");
             return;
@@ -281,14 +281,14 @@ await adFormatsAPI.create(
     dimensions: `${length}*${width}`,
     area_sq_cm: length * width,
     price: price,
-    format_type: "standard",
+    format_type: "regular",
     images: formData.images,
   },
   mediaType
 );
           } else {
             await adFormatsAPI.create({
-              format_type: "standard",
+              format_type: "regular",
               name: formData.name,
               category: formData.category,
               dimensions: `${formData.length_cm}*${formData.width_cm}`,
@@ -379,11 +379,11 @@ await adFormatsAPI.create(
           <label className="text-sm font-medium text-slate-700 block">Format Type</label>
           <div className="relative">
           <select
-    value="standard"
+    value="regular"
     disabled
     className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 opacity-70 cursor-default appearance-none"
   >
-    <option value="standard">Standard Format</option>
+    <option value="regular">Standard Format</option>
   </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
               <svg className="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
@@ -427,7 +427,7 @@ await adFormatsAPI.create(
         <AnimatePresence mode="wait">
           {isStandard ? (
             /* ── STANDARD FIELDS — exact Figma layout ─────────────────────── */
-            <motion.div key="standard" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-4">
+            <motion.div key="regular" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-4">
 
               {/* Format Name */}
               <div className="space-y-2">

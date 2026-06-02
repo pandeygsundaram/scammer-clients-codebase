@@ -238,7 +238,7 @@ export default function ListOfAdsSection({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="standard">Standard</SelectItem>
+                <SelectItem value="regular">Regular</SelectItem>
                 <SelectItem value="custom">Custom</SelectItem>
               </SelectContent>
             </Select>
@@ -293,7 +293,7 @@ export default function ListOfAdsSection({
 
                   <TableCell className="py-2">
                     <span className={getAdTypeBadgeStyle()}>
-                      {(format.format_type || "").toLowerCase() === "standard" ? "Standard" : "Custom"}
+                      {(format.format_type || "").toLowerCase() === "custom" ?"Custom" : "Regular"  }
                     </span>
                   </TableCell>
 

@@ -36,7 +36,7 @@ const formatData = {
   category: "Full Page",
   price: "25000",
   dimensions: "33 x 52",
-  format_type: "standard",
+  format_type: "regular",
 };
 
 const customDimensions = [

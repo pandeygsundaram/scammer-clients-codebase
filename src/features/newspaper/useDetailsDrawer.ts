@@ -547,7 +547,7 @@ export function useDetailsDrawer({
       format_display: getFormatDisplayName(selectedFormatData),
       position: selectedPosition,
       position_id: selectedPosition,
-      position_display: selectedPositionData?.name || "Standard",
+      position_display: selectedPositionData?.name || "Regular",
 
       selected_days: isMagazine
         ? (selectedIssueIds
