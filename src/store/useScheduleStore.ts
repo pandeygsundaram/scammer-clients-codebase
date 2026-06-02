@@ -31,12 +31,12 @@ const STATUS_FROM_API: Record<string, EventStatus> = {
   "Needs Review":  "Needs Review",
 };
 
-// Normalise any string into a known PhaseKey (case-insensitive fallback)
+// Normalise any string into a known PhaseKey; fall back to the raw name so custom phases never bleed into "Development"
 function toPhaseKey(name: string): PhaseKey {
   const match = PHASES.find(
     (p) => p.toLowerCase() === (name ?? "").toLowerCase()
   );
-  return (match ?? "Development") as PhaseKey;
+  return (match ?? name) as PhaseKey;
 }
 
 // Build a FormData from an event + resolved IDs
@@ -113,7 +113,11 @@ interface ScheduleStore {
 
   // Phase / Category API
   createPhase: (timelineId: string, name: string, categories?: string[]) => Promise<ApiPhase | null>;
+  renamePhase: (phaseId: string, name: string) => Promise<void>;
+  deletePhase: (phaseId: string, timelineId: string) => Promise<void>;
   createCategory: (phaseId: string, name: string) => Promise<ApiCategory | null>;
+  renameCategory: (categoryId: string, phaseId: string, name: string) => Promise<void>;
+  deleteCategory: (categoryId: string, phaseId: string) => Promise<void>;
 
   // Event API
   fetchEvents: (timelineId: string, phaseIds?: Set<string>) => Promise<void>;
@@ -264,10 +268,14 @@ export const useScheduleStore = create<ScheduleStore>()(
       }
       const res: any = await apiClient.post(DJANGO_SCHEDULE.phases(), body);
       const raw = res?.data?.data ?? res?.data ?? res;
+      const existingPhases = get().timelines.find((t) => t.id === timelineId)?.phases ?? [];
+      const maxOrderIndex = existingPhases.length > 0
+        ? Math.max(...existingPhases.map((p) => p.order_index ?? 0))
+        : -1;
       const newPhase: ApiPhase = {
         id: String(raw.id),
         name: raw.name ?? name,
-        order_index: raw.order_index ?? 0,
+        order_index: raw.order_index ?? (maxOrderIndex + 1),
         categories: (raw.categories ?? []).map((c: any) => ({
           id: String(c.id),
           name: c.name ?? "",
@@ -282,8 +290,6 @@ export const useScheduleStore = create<ScheduleStore>()(
             : t
         ),
       }));
-      // Sync authoritative data from server
-      get().fetchTimelineDetail(timelineId);
       return newPhase;
     } catch (e: any) {
       console.error("createPhase error:", e?.message);
@@ -295,10 +301,16 @@ export const useScheduleStore = create<ScheduleStore>()(
     try {
       const res: any = await apiClient.post(DJANGO_SCHEDULE.categories(), { phase: phaseId, name });
       const raw = res?.data?.data ?? res?.data ?? res;
+      const existingCats = get().timelines
+        .flatMap((t) => t.phases ?? [])
+        .find((p) => p.id === phaseId)?.categories ?? [];
+      const maxCatIndex = existingCats.length > 0
+        ? Math.max(...existingCats.map((c) => c.order_index ?? 0))
+        : -1;
       const newCat: ApiCategory = {
         id: String(raw.id),
         name: raw.name ?? name,
-        order_index: raw.order_index ?? 0,
+        order_index: raw.order_index ?? (maxCatIndex + 1),
       };
       // Optimistic: append category to the matching phase in every timeline
       set((s) => ({
@@ -311,17 +323,79 @@ export const useScheduleStore = create<ScheduleStore>()(
           ),
         })),
       }));
-      // Sync: refetch the timeline that owns this phase
-      const { timelines, activeTimelineId } = get();
-      const ownerTimeline = timelines.find((t) =>
-        (t.phases ?? []).some((p) => p.id === phaseId)
-      );
-      if (ownerTimeline) get().fetchTimelineDetail(ownerTimeline.id);
-      else if (activeTimelineId) get().fetchTimelineDetail(activeTimelineId);
       return newCat;
     } catch (e: any) {
       console.error("createCategory error:", e?.message);
       return null;
+    }
+  },
+
+  async renamePhase(phaseId, name) {
+    // Optimistic
+    set((s) => ({
+      timelines: s.timelines.map((t) => ({
+        ...t,
+        phases: (t.phases ?? []).map((p) => p.id === phaseId ? { ...p, name } : p),
+      })),
+    }));
+    try {
+      await apiClient.patch(DJANGO_SCHEDULE.phase(phaseId), { name });
+    } catch (e: any) {
+      console.error("renamePhase error:", e?.message);
+    }
+  },
+
+  async deletePhase(phaseId, timelineId) {
+    // Optimistic
+    set((s) => ({
+      timelines: s.timelines.map((t) =>
+        t.id === timelineId
+          ? { ...t, phases: (t.phases ?? []).filter((p) => p.id !== phaseId) }
+          : t
+      ),
+    }));
+    try {
+      await apiClient.delete(DJANGO_SCHEDULE.phase(phaseId));
+    } catch (e: any) {
+      console.error("deletePhase error:", e?.message);
+    }
+  },
+
+  async renameCategory(categoryId, phaseId, name) {
+    // Optimistic
+    set((s) => ({
+      timelines: s.timelines.map((t) => ({
+        ...t,
+        phases: (t.phases ?? []).map((p) =>
+          p.id === phaseId
+            ? { ...p, categories: p.categories.map((c) => c.id === categoryId ? { ...c, name } : c) }
+            : p
+        ),
+      })),
+    }));
+    try {
+      await apiClient.patch(DJANGO_SCHEDULE.category(categoryId), { name });
+    } catch (e: any) {
+      console.error("renameCategory error:", e?.message);
+    }
+  },
+
+  async deleteCategory(categoryId, phaseId) {
+    // Optimistic
+    set((s) => ({
+      timelines: s.timelines.map((t) => ({
+        ...t,
+        phases: (t.phases ?? []).map((p) =>
+          p.id === phaseId
+            ? { ...p, categories: p.categories.filter((c) => c.id !== categoryId) }
+            : p
+        ),
+      })),
+    }));
+    try {
+      await apiClient.delete(DJANGO_SCHEDULE.category(categoryId));
+    } catch (e: any) {
+      console.error("deleteCategory error:", e?.message);
     }
   },
 
