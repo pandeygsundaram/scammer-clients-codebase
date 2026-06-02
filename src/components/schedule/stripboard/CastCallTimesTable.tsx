@@ -1,25 +1,77 @@
 "use client";
 
-import { FileText, Plus, Trash2 } from "lucide-react";
+import { FileText, Plus, Trash2, Users } from "lucide-react";
 import type { CallSheetCastRow } from "@/store/useStripBoardStore";
 import { initials } from "@/components/schedule/stripboard/callSheetUtils";
+import CastElementPicker, { type CastElement } from "@/components/schedule/stripboard/CastElementPicker";
 
 interface CastCallTimesTableProps {
   rows: CallSheetCastRow[];
+  elements: CastElement[];
+  elementOpen: boolean;
+  elementSearch: string;
+  onToggleElementOpen: () => void;
+  onCloseElement: () => void;
+  onElementSearchChange: (search: string) => void;
+  onAddElement: (element: CastElement) => void;
+  onRemoveElement: (element: CastElement) => void;
   onAddRow: () => void;
   onRemoveRow: (id: string) => void;
   onUpdateRow: (id: string, field: keyof CallSheetCastRow, value: string) => void;
   onOpenNote: (id: string) => void;
 }
 
-export default function CastCallTimesTable({ rows, onAddRow, onRemoveRow, onUpdateRow, onOpenNote }: CastCallTimesTableProps) {
+export default function CastCallTimesTable({
+  rows,
+  elements,
+  elementOpen,
+  elementSearch,
+  onToggleElementOpen,
+  onCloseElement,
+  onElementSearchChange,
+  onAddElement,
+  onRemoveElement,
+  onAddRow,
+  onRemoveRow,
+  onUpdateRow,
+  onOpenNote,
+}: CastCallTimesTableProps) {
   return (
     <div>
       <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
         <p className="text-sm font-black uppercase tracking-widest text-gray-900">Cast Call Times</p>
-        <button onClick={onAddRow} className="text-[13px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors cursor-pointer">
-          <Plus className="w-3 h-3" /> Add Row
-        </button>
+        <div className="relative flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onToggleElementOpen}
+            className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors"
+          >
+            <Users className="w-3 h-3" /> Add From Element
+          </button>
+          <span className="w-px h-4 bg-gray-300" />
+          <button onClick={onAddRow} className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors cursor-pointer">
+            <Plus className="w-3 h-3" /> Add Row
+          </button>
+          {elementOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={onCloseElement}
+              />
+              <div className="absolute right-0 top-full z-50 mt-2">
+                <CastElementPicker
+                  elements={elements}
+                  addedCharacters={new Set(rows.map((row) => row.character.toLowerCase()))}
+                  search={elementSearch}
+                  onSearchChange={onElementSearchChange}
+                  onAdd={onAddElement}
+                  onRemove={onRemoveElement}
+                  onClose={onCloseElement}
+                />
+              </div>
+            </>
+          )}
+        </div>
       </div>
       <div className="rounded-none overflow-hidden bg-white shadow-none">
         <table className="w-full text-sm border-collapse border border-gray-800">
