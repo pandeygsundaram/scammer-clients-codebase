@@ -173,7 +173,10 @@ function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDeta
             <p className="text-xs font-normal text-[#99A1AF] leading-[18px]">{dateStr}</p>
           </div>
         </div>
-        <div className={`h-[21px] flex items-center gap-1 px-2 rounded-full border text-[10px] font-semibold shrink-0 ${st.bg} ${st.border} ${st.text}`}>
+        <div
+          className={`h-[21px] flex items-center gap-1 px-2 rounded-full text-[10px] font-semibold shrink-0 ${st.bg}`}
+          style={{ border: `0.62px solid ${st.borderColor}`, color: st.textColor }}
+        >
           {st.icon}
           {day.status}
         </div>
@@ -203,13 +206,13 @@ function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDeta
       {/* Scene list */}
       <div className="px-4 pt-[10px] pb-0 flex flex-1 min-h-0 flex-col gap-1">
         {day.scenes.slice(0, 4).map((s, i) => {
-          const highlighted = i === day.scenes.slice(0, 4).length - 1 && i % 2 === 1;
+          const color = sceneColor(s.ie, s.dn);
           return (
             <div key={i} className="flex h-[18px] items-center gap-2">
-              <span className={`text-xs font-bold leading-[18px] w-4 shrink-0 ${highlighted ? "text-[#065F46]" : "text-[#374151]"}`}>{s.num}</span>
+              <span className="text-xs font-bold leading-[18px] w-4 shrink-0" style={{ color }}>{s.num}</span>
               <div className="w-px h-3 bg-[#E5E7EB] shrink-0" />
               <p className="text-[11px] font-normal text-[#99A1AF] truncate flex-1 leading-4">{s.desc}</p>
-              <span className={`text-[9px] leading-[14px] tracking-[0.18px] shrink-0 font-[Menlo,monospace] ${highlighted ? "text-[#065F46]" : "text-[#374151]"} opacity-80`}>
+              <span className="text-[9px] leading-[14px] tracking-[0.18px] shrink-0 opacity-80" style={{ fontFamily: "Menlo, monospace", color }}>
                 {s.ie} · {s.dn}
               </span>
             </div>
