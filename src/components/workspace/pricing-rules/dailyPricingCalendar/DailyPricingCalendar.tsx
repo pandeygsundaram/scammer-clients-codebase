@@ -1,18 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-// import {
-//   dailyPricingAPI,
-//   DAYS_OF_WEEK,
-//   DailyPricing,
-//   DayKey,
+import { useEffect, useMemo, useRef, useState } from "react";
 
-// } from "./dailyPricing";
-
-import { dailyPricingAPI } from "@/lib/api/dailyPricing"
+import { dailyPricingAPI } from "@/lib/api/dailyPricing";
 import { MediaType } from "@/lib/api/bookingDeadline";
-  import {mapDailyPricing} from "../pricing.helpers";
-import { SaveDiscardActionButton } from "./SaveDiscardActionButton";
+import { mapDailyPricing } from "../pricing.helpers";
 import { DailyPricingExample } from "./DailyPricingExample";
 import { DailyPricingInfoBox } from "./DailyPricingInfoBox";
 import { DailyPricingTable } from "./DailyPricingTable";
@@ -20,11 +12,11 @@ import { DailyPricing, DayKey } from "../pricing.types";
 import { DAYS_OF_WEEK } from "../pricing.constants";
 
 const BASE_AMOUNT = 100000;
-
-
+const AUTO_SAVE_DELAY = 700;
 
 export function DailyPricingCalendar() {
   const mediaType: MediaType = "newsagency";
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [pricingMap, setPricingMap] = useState<Record<DayKey, DailyPricing>>(
     {} as Record<DayKey, DailyPricing>,
@@ -78,18 +70,6 @@ export function DailyPricingCalendar() {
     }));
   };
 
-  const handleDiscard = () => {
-    const reset = DAYS_OF_WEEK.reduce(
-      (acc, day) => {
-        acc[day.key] = Number(pricingMap[day.key]?.price_multiplier ?? 1);
-        return acc;
-      },
-      {} as Record<DayKey, number>,
-    );
-
-    setDraft(reset);
-  };
-
   const handleSave = async () => {
     try {
       setSaving(true);
@@ -107,11 +87,42 @@ export function DailyPricingCalendar() {
         days: changedDays,
       });
 
-      await loadPricing();
+      setPricingMap((prev) => {
+        const updated = { ...prev };
+
+        DAYS_OF_WEEK.forEach((day) => {
+          if (!updated[day.key]) return;
+
+          updated[day.key] = {
+            ...updated[day.key],
+            price_multiplier: draft[day.key] ?? 1,
+          };
+        });
+
+        return updated;
+      });
     } finally {
       setSaving(false);
     }
   };
+
+  useEffect(() => {
+    if (!isDirty || loading || saving) return;
+
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current);
+    }
+
+    autoSaveTimer.current = setTimeout(() => {
+      handleSave();
+    }, AUTO_SAVE_DELAY);
+
+    return () => {
+      if (autoSaveTimer.current) {
+        clearTimeout(autoSaveTimer.current);
+      }
+    };
+  }, [draft, isDirty, loading]);
 
   if (loading) {
     return (
@@ -142,12 +153,6 @@ export function DailyPricingCalendar() {
         />
 
         <DailyPricingExample draft={draft} />
-        <SaveDiscardActionButton
-          saving={saving}
-          isDirty={isDirty}
-          onDiscard={handleDiscard}
-          onSave={handleSave}
-        />
       </div>
     </div>
   );

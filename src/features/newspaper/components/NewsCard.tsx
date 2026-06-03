@@ -199,14 +199,16 @@ export function NewsCard({
   // GRID VIEW
   return (
     <div
-      className="group bg-card border rounded-[18px]
+      className="group bg-card rounded-[16px]
 border border-[#E5E7EB]
 shadow-[0px_1px_3px_0px_rgba(0,0,0,0.08)]
-hover:shadow-[0px_4px_12px_rgba(0,0,0,0.10)] overflow-hidden  transition-all duration-300 flex flex-col h-full w-full min-w-0 cursor-pointer"
+hover:shadow-[0px_4px_12px_rgba(0,0,0,0.10)]
+overflow-hidden transition-all duration-300 flex flex-col
+w-full h-full min-w-0 cursor-pointer"
       onClick={() => onViewDetails(newspaper)}
     >
       {/* Image Area */}
-      <div className="relative h-[160px] w-full bg-muted overflow-hidden flex-shrink-0">
+   <div className="relative aspect-video w-full bg-muted overflow-hidden flex-shrink-0">
         <Image
           src={imageUrl}
           alt={newspaper.name}
@@ -218,66 +220,56 @@ hover:shadow-[0px_4px_12px_rgba(0,0,0,0.10)] overflow-hidden  transition-all dur
       </div>
 
       {/* Card Body */}
-      <div className="p-4 gap-4 flex flex-col flex-1 min-w-0 ">
+      <div className="p-4  flex flex-col flex-1 min-w-0 ">
         {/* Title Section */}
-        <div>
-          <h3
-            className="text-[15px]
-font-semibold
-leading-[20px]
-
-text-[#0A0A0A]   line-clamp-1"
-            style={{ fontWeight: 600 }}
-          >
+        <div className="pb-3">
+          <h3 className="font-inter text-[16px] leading-[20px] font-bold tracking-[0px] min-h-[18px]">
             {newspaper.name}
           </h3>
-          <p
-            className="text-[#717182] line-clamp-2 font-[400] leading-snug text-[12px]"
-            style={{ fontWeight: 400 }}
-          >
+          <p className="line-clamp-2 min-h-[38px]     font-inter text-[12px] leading-[16.5px] font-normal tracking-[0px] pt-[2px] text-[#717182] ">
             {newspaper.description ||
               `${formatDisplay} publication with extensive reach`}
           </p>
         </div>
 
         {/* Metrics Grid - 2 Columns */}
-        <div className="grid mt-auto grid-cols-2 gap-y-4 gap-x-3">
+        <div className="grid mt-auto pb-3 grid-cols-2 gap-y-4 gap-x-3">
           <div className="flex flex-col min-w-0">
-            <span className="text-[#717182] text-[10px]  font-normal uppercase tracking-wide">
+            <span className="text-[#717182] font-inter text-[10px] leading-[15px] font-medium tracking-[0.25px] uppercase pb-[2px]">
               Readership
             </span>
-            <span className="text-[#0A0A0A] font-medium text-[12px] leading-tight line-clamp-1">
+            <span className="text-[#0A0A0A] font-inter text-[12px] leading-[15px] font-semibold tracking-[0px] line-clamp-1">
               {safeString(newspaper.readership, "N/A")}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="text-[#717182] text-[10px]  font-normal uppercase tracking-wide">
+            <span className="text-[#717182] font-inter text-[10px] leading-[15px] font-medium tracking-[0.25px] uppercase pb-[2px]">
               Circulation
             </span>
-            <span className="text-[#0A0A0A] font-medium text-[12px] leading-tight line-clamp-1">
+            <span className="text-[#0A0A0A] font-inter text-[12px] leading-[15px] font-semibold tracking-[0px] line-clamp-1">
               {safeString(newspaper.circulation, "N/A")}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="text-[#717182] text-[10px]  font-normal uppercase tracking-wide">
+            <span className="text-[#717182] font-inter text-[10px] leading-[15px] font-medium tracking-[0.25px] uppercase pb-[2px]">
               Language
             </span>
-            <span className="text-[#0A0A0A] font-medium text-[12px] leading-tight line-clamp-1">
+            <span className="text-[#0A0A0A] font-inter text-[12px] leading-[15px] font-semibold tracking-[0px] line-clamp-1">
               {languageDisplay}
             </span>
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="text-[#717182] text-[10px]  font-normal uppercase tracking-wide">
+            <span className="text-[#717182] font-inter text-[10px] leading-[15px] font-medium tracking-[0.25px] uppercase pb-[2px]">
               Schedule
             </span>
-            <span className="text-[#0A0A0A] font-medium text-[12px] leading-tight line-clamp-1">
-              {formatDisplay}
+            <span className="text-[#0A0A0A] font-inter text-[12px] leading-[15px] font-semibold tracking-[0px] line-clamp-1">
+              {formatDisplay.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}
             </span>
           </div>
         </div>
 
         {/* Separator */}
-        <div className="h-px w-full bg-[#F3F4F6]" />
+        <div className="h-px w-full border-t border-[#F3F4F6] pb-3 " />
 
         {/* Footer */}
         <div className=" flex items-center justify-between gap-3">

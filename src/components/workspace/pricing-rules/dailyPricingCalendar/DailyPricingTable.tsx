@@ -65,7 +65,9 @@ export function DailyPricingTable({ draft, saving, handleChange ,BASE_AMOUNT }: 
                   className={
                     multiplier === 1
                       ? "w-fit rounded-[8px] bg-[#F8FAFC] px-2 py-1 text-[11px] font-[500] text-[#62748E] border border-[#E2E8F0]"
-                      : "w-fit rounded-[8px] bg-[#ECFDF5] px-2 py-1 text-[11px] font-[500] text-[#009966] border border-[#A4F4CF]"
+                      : multiplier > 1
+                      ? "w-fit rounded-[8px] bg-[#ECFDF5] px-2 py-1 text-[11px] font-[500] text-[#009966] border border-[#A4F4CF]"
+                      : "w-fit rounded-[8px]  px-2 py-1 border border-[#FEE685] font-[400] bg-[#FFFBEBB2] text-[12px] text-[#973C00]"
                   }
                 >
                   {getMultiplierLabel(multiplier)}

@@ -53,7 +53,7 @@ export const festivalPeriodsAPI = {
 
   async getAll(mediaType: MediaType = "newsagency"): Promise<FestivalPeriod[]> {
     try {
-      const res = await apiClient.get('/api/hoarding/ad-special-day/', {
+      const res = await apiClient.get('/api/newspaper/ad-special-day/', {
         params: { media_type: mediaType }
       }) as any;
       
@@ -84,7 +84,7 @@ export const festivalPeriodsAPI = {
 
   async getById(id: string | number): Promise<FestivalPeriod | null> {
     try {
-      const res = await apiClient.get(`/api/hoarding/ad-special-day/${id}/`) as any;
+      const res = await apiClient.get(`/api/newspaper/ad-special-day/${id}/`) as any;
       const period = res.data || res;
       
       const priceMultiplier = typeof period.price_multiplier === 'string' 
@@ -116,7 +116,7 @@ export const festivalPeriodsAPI = {
       media_type: mediaType,
     };
 
-    const res = await apiClient.post('/api/hoarding/ad-special-day/', body) as any;
+    const res = await apiClient.post('/api/newspaper/ad-special-day/', body) as any;
     const result = res.data || res;
 
     // Fetch the updated item if backend returns empty one (common in this app)
@@ -151,7 +151,7 @@ export const festivalPeriodsAPI = {
       body.is_active = period.active;
     }
 
-    const res = await apiClient.patch(`/api/hoarding/ad-special-day/${id}/`, body) as any;
+    const res = await apiClient.patch(`/api/newspaper/ad-special-day/${id}/`, body) as any;
     const result = res.data || res;
 
     if (!result.id) {
@@ -174,7 +174,7 @@ export const festivalPeriodsAPI = {
 
   async delete(id: string | number): Promise<void> {
     try {
-      await apiClient.delete(`/api/hoarding/ad-special-day/${id}/`);
+      await apiClient.delete(`/api/newspaper/ad-special-day/${id}/`);
     } catch (error) {
       console.error(`❌ Error deleting festival period:`, error);
       throw error;

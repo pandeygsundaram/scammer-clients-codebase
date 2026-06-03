@@ -7,8 +7,6 @@ import { DeadlineDaysTable } from "./DeadlineDaysTable";
 import { BookingDeadlineSummary } from "./BookingDeadlineSummary";
 import { SameDeadlineToggle } from "./SameDeadlineToggle";
 
-
-
 export function BookingDeadline() {
   const mediaType: MediaType = "newsagency";
 
@@ -17,12 +15,10 @@ export function BookingDeadline() {
     deadlineMap,
     sameForAll,
     loading,
-    saving,
     applySameForAll,
     updateDeadline,
     updateAllLeadTime,
     updateAllCutoffTime,
-    saveDeadline,
   } = useBookingDeadline(mediaType);
 
   if (loading) {
@@ -70,18 +66,7 @@ export function BookingDeadline() {
           />
         )}
 
-        <BookingDeadlineSummary deadlineMap={deadlineMap} />
-
-        <div className="mt-5 flex justify-end">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={saveDeadline}
-            className="rounded-[10px] bg-[#4880FF] px-5 py-2 text-[14px] font-[600] text-white disabled:opacity-60"
-          >
-            {saving ? "Saving..." : "Save Deadline"}
-          </button>
-        </div>
+        {sameForAll && <BookingDeadlineSummary deadlineMap={deadlineMap} />}
       </div>
     </div>
   );

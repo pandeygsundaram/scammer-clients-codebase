@@ -90,6 +90,7 @@ export function PublicationListingPage({
 />
 
           <PublicationResults
+          filteredNewspapers={listing.filteredNewspapers}
             isLoading={listing.isLoading}
             error={listing.error}
             newspapersLength={listing.newspapers.length}

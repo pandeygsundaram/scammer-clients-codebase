@@ -10,7 +10,7 @@ export interface AdFormat {
   width_cm?: number;
   base_price?: number;
   price: number;
-  format_type: "standard" | "custom";
+  format_type: "regular" | "custom";
   image?: string;
   images?: string[];           // Normalized array from ad_format_image or single image
   ad_format_image?: string[];  // Raw field from backend
@@ -38,7 +38,7 @@ export interface AdFormatCreateNormal {
   dimensions: string;
   area_sq_cm: number;
   price: string;
-  format_type: "standard";
+  format_type: "regular";
   images?: File[];
 }
 
@@ -63,7 +63,7 @@ export interface AdFormatUpdate {
   dimensions?: string;
   area_sq_cm?: number;
   price?: number;
-  format_type?: "standard" | "custom";
+  format_type?: "regular" | "custom";
   images?: File[];
 }
 
@@ -81,48 +81,58 @@ function normalizeImages(format: any): string[] {
 }
 
 export const adFormatsAPI = {
-  async getAll(mediaType: MediaType = "newsagency"): Promise<AdFormat[]> {
-    try {
-      const res = await apiClient.get('/api/newspaper/ad-format/', {
-        params: { media_type: mediaType, page_size: 200 }
-      }) as any;
-      
-      const data = res.data || res;
-      let formats: AdFormat[] = [];
+async getAll(mediaType: MediaType = "newsagency"): Promise<AdFormat[]> {
+  try {
+    const res = (await apiClient.get("/api/newspaper/ad-format/", {
+      params: { media_type: mediaType, page_size: 200 },
+    })) as any;
 
-      if (data?.results && Array.isArray(data.results)) {
-        formats = data.results;
-      } else if (Array.isArray(data)) {
-        formats = data;
+    const json = res.data || res;
+
+    let formats: AdFormat[] = [];
+
+    if (Array.isArray(json?.data?.results)) {
+      formats = json.data.results;
+    } else if (Array.isArray(json?.results)) {
+      formats = json.results;
+    } else if (Array.isArray(json?.data)) {
+      formats = json.data;
+    } else if (Array.isArray(json)) {
+      formats = json;
+    }
+
+
+
+    return formats.map((format: any) => {
+      const normalizedType =
+        (format.format_type?.toLowerCase() as "regular" | "custom") ||
+        "regular";
+
+      let length_cm = format.length_cm;
+      let width_cm = format.width_cm;
+
+      if (format.dimensions && !length_cm && !width_cm) {
+        const parts = format.dimensions.split("*");
+
+        if (parts.length === 2) {
+          length_cm = parseFloat(parts[0]);
+          width_cm = parseFloat(parts[1]);
+        }
       }
 
-      return formats.map((format: any) => {
-        const normalizedType = (format.format_type?.toLowerCase() as "standard" | "custom") || "standard";
-        let length_cm = format.length_cm;
-        let width_cm = format.width_cm;
-
-        if (format.dimensions && !length_cm && !width_cm) {
-          const parts = format.dimensions.split("*");
-          if (parts.length === 2) {
-            length_cm = parseFloat(parts[0]);
-            width_cm = parseFloat(parts[1]);
-          }
-        }
-
-        return {
-          ...format,
-          format_type: normalizedType,
-          length_cm,
-          width_cm,
-          images: normalizeImages(format),
-        };
-      });
-    } catch (error) {
-      console.error("❌ Error fetching formats:", error);
-      return [];
-    }
-  },
-
+      return {
+        ...format,
+        format_type: normalizedType,
+        length_cm,
+        width_cm,
+        images: normalizeImages(format),
+      };
+    });
+  } catch (error) {
+    console.error("❌ Error fetching formats:", error);
+    return [];
+  }
+},
   async getById(id: string | number): Promise<AdFormat | null> {
     const res = await apiClient.get(`/api/newspaper/ad-format/${id}/`) as any;
     return res.data || res;
@@ -132,7 +142,7 @@ export const adFormatsAPI = {
     const formData = new FormData();
     formData.append("media_type", mediaType);
 
-    if (format.format_type === "standard") {
+    if (format.format_type === "regular") {
       formData.append("name", format.name);
       if (format.tagline) formData.append("tagline", format.tagline);
       formData.append("category", format.category);
@@ -192,8 +202,9 @@ export const adFormatsAPI = {
     await apiClient.delete(`/api/newspaper/ad-format/${id}/`);
   },
 
-  async getRecent(limit: number = 10): Promise<AdFormat[]> {
-    const all = await this.getAll();
+  async getRecent(limit: number = 10, mediaType: MediaType = "newsagency"): Promise<AdFormat[]> {
+    const all = await this.getAll(mediaType);
+    
     return all.sort((a, b) => {
       const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
       const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
