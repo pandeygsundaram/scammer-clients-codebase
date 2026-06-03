@@ -838,7 +838,6 @@ export default function StripBoardDashboard() {
                     setCallSheetMode("preview");
                     setCallSheetDayIdx(idx);
                   }}
-                  isPublished={day.status === "completed"}
                   isPreviewSelected={
                     callSheetMode === "preview" && callSheetDayIdx === idx
                   }
@@ -973,7 +972,6 @@ interface ColProps {
   onSceneDragStart: (scene: BreakdownScene, sourceDayId?: string, sourcePlacementId?: string) => void;
   onCallTime: (e: React.MouseEvent) => void;
   onViewCallSheet: () => void;
-  isPublished: boolean;
   isPreviewSelected: boolean;
 }
 
@@ -988,7 +986,6 @@ function ShootingDayColumn({
   onSceneDragStart,
   onCallTime,
   onViewCallSheet,
-  isPublished,
   isPreviewSelected,
 }: ColProps) {
   const dateLabel = day.date
@@ -1049,16 +1046,12 @@ function ShootingDayColumn({
             </div>
             <button
               onClick={onViewCallSheet}
-              className={`text-[14px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 group/btn cursor-pointer ${
-                isPublished
-                  ? "text-green-600 hover:text-green-700"
-                  : "text-[#4880FF] hover:text-[#2f66e8]"
-              }`}
+              className="text-[11px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1 group/btn cursor-pointer text-[#4880FF] hover:text-[#2f66e8]"
               title="View Call Sheet Details"
               type="button"
             >
               <span>VIEW</span>
-              <FileText className={`w-4 h-4 ${isPublished ? "text-green-600 group-hover/btn:text-green-700" : "text-[#4880FF] group-hover/btn:text-[#2f66e8]"}`} />
+              <FileText className="w-3.5 h-3.5 text-[#4880FF] group-hover/btn:text-[#2f66e8]" />
             </button>
           </div>
         </div>
